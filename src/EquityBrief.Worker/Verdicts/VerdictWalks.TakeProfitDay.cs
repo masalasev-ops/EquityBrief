@@ -18,7 +18,11 @@ public sealed record DayHalf(IReadOnlyList<DayLevel> Levels, int? LeftOut, int U
 
 // One pick walked again at each level: its edge as the test made it, and each level's edge selling during the day with whether any
 // part sold during a day and whether it ended on a day holding both; none at a level whose trade has not ended.
-public sealed record DayRead(double? Close, IReadOnlyList<DayEdge?> Levels);
+public sealed record DayRead(double? Close, IReadOnlyList<DayEdge?> Levels)
+{
+    // The same pick walked from the same fill at each way a stop and a trailing price sell, once the market they read is given.
+    public Func<StopMarket, StopRead>? Stops { get; init; }
+}
 
 public sealed record DayEdge(double? Edge, bool InTheDay, bool HeldBoth);
 
@@ -34,10 +38,11 @@ public static partial class VerdictWalks
 
     // A pick the test walked, from its fill: none where its plan's sale, walked as the test walks it, does not end on the session
     // the test ended it.
-    static DayRead? DayOf(PlanOrder order, IReadOnlyList<double?> levels, SweepSeries one, (double[] Opens, double[] Lows, double[] Closes) prices, (int Bar, double Price, double Stop, int Ended) pick, double risk, double result, double? benchmark)
+    static DayRead? DayOf(PlanOrder order, IReadOnlyList<double?> levels, SweepSeries one, int listed, (double[] Opens, double[] Highs, double[] Lows, double[] Closes) prices, (int Bar, double Price, double Stop, int Ended) pick, double risk, double result, double? benchmark)
     {
-        var (opens, lows, closes) = prices;
-        var rsi = order.RsiAbove is null ? [] : PlanPoints.RsiOf(closes);
+        var (opens, highs, lows, closes) = prices;
+        double[] Rsi() => order.RsiAbove is null ? [] : PlanPoints.RsiOf(closes);
+        var rsi = Rsi();
 
         if (!(risk > 0) || PlanPoints.Walk(closes, opens, pick.Bar, pick.Price, pick.Stop, order.SaleFrom(pick.Price, pick.Stop), order.Cap, rsi) is not { } outcome
             || pick.Bar + outcome.Sessions != pick.Ended)
@@ -46,19 +51,24 @@ public static partial class VerdictWalks
         }
 
         var trip = ((outcome.Sold - pick.Price) / risk) - result;
-        var highs = new double[closes.Length];
-
-        for (var at = pick.Bar; at < highs.Length; at++)
-        {
-            highs[at] = Statistic.FromPrice(one.Bars[at].High);
-        }
 
         double? EdgeOf(double made) => benchmark is { } alternative && !PlanPoints.NoResult(made, made - alternative) ? made - alternative : null;
 
         return new DayRead(EdgeOf(result), [.. levels.Select(level =>
             DuringTheDay.Walk(opens, highs, lows, closes, pick.Bar, pick.Price, pick.Price == opens[pick.Bar], pick.Stop, (order with { TakeProfit = level }).SaleFrom(pick.Price, pick.Stop), order.Cap, rsi) is { } day
                 ? new DayEdge(EdgeOf(((day.Sold - pick.Price) / risk) - trip), day.InTheDay, day.HeldBoth)
-                : null)]);
+                : null)])
+        {
+            Stops = market =>
+            {
+                var read = Rsi();
+                var sale = order.SaleFrom(pick.Price, pick.Stop);
+
+                return StopsOf(
+                    (setting, readings) => StopsDuringTheDay.Walk(opens, highs, lows, closes, pick.Bar, pick.Price, pick.Price == opens[pick.Bar], pick.Stop, sale, order.Cap, setting, readings, read),
+                    ReadingsOf(one, listed, market), pick.Price, risk, trip, EdgeOf);
+            },
+        };
     }
 
     // A half's levels over the picks its record box counts, each with the edge its test made and its own walk again. From 2019 a

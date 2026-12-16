@@ -4787,7 +4787,7 @@ app.MapGet("/screens/loop/case", async (HttpRequest request, ReadApi read, Singl
     var (tested, passed) = await read.IdeasTestedAsync();
     var (presses, answers) = await read.PromotionSwapsAsync();
 
-    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers)) { TakeProfit = new(await read.TakeProfitAccountsAsync(), await read.TakeProfitWordAsync(), read.TakeProfitCanBeDecided) }, within, selector, await LoopFrameAsync(read, within)), "text/html; charset=utf-8");
+    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers)) { TakeProfit = new(await read.TakeProfitAccountsAsync(), await read.TakeProfitWordAsync(), read.TakeProfitCanBeDecided) { Stops = await read.StopAccountsAsync() } }, within, selector, await LoopFrameAsync(read, within)), "text/html; charset=utf-8");
 });
 
 // The operator's word on selling at the take-profit during the day, refused before the monthly run that decides it.

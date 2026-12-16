@@ -12,6 +12,7 @@ using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Families;
 using EquityBrief.Worker.Loop;
+using EquityBrief.Worker.Verdicts;
 using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Paper;
@@ -26,9 +27,12 @@ public sealed record TakeProfitEnd(DateOnly On, DateOnly SoldOn, double Result, 
 // one thing: it sells at the take-profit during the day. Each is entered once, on the first night this step runs, and counts the
 // trades listed from that night on; its trades and its live account's are each stored once ended, so the two records are read over
 // the same nights. A book's variant buys a stock again only where its book does. It moves no rule, list or account, and takes no
-// slot of a family's register.
+// slot of a family's register. Beside it each account has two versions selling at their stop another way, kept the same way: one
+// selling at it during the day with nothing else changed, entered on the first night this step runs, and one at the setting its
+// long test's earlier half chose, entered on the first night one is chosen.
 // see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
 // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
+// see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
 public sealed class TakeProfitPaper(IClock clock, string databaseFile, string dataRoot) : IComponent
 {
     public const string Stage = "take-profit-paper";
@@ -38,7 +42,12 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
         [
             new StoreTouch(Store.TakeProfitVariant, Touch.Read | Touch.Insert),
             new StoreTouch(Store.TakeProfitTrade, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.StopVariant, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.StopTrade, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.StopDay, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.PulledBar, Touch.Read),
+            new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.HeavyweightHolding, Touch.Read),
             new StoreTouch(Store.HeavyweightRuleHolding, Touch.Read),
             new StoreTouch(Store.IndexHeavyweightHolding, Touch.Read),
@@ -52,6 +61,12 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
     const string Variants = "SELECT id, index_code, account, starts FROM take_profit_variant ORDER BY id;";
 
     const string StoredSides = "SELECT variant_id, ticker, listed, side FROM take_profit_trade;";
+
+    const string StopVersions = "SELECT id, index_code, account, kind, trail, begins, sells, takes, starts FROM stop_variant ORDER BY id;";
+
+    const string StoredStopSides = "SELECT variant_id, ticker, listed, side FROM stop_trade;";
+
+    const string MarketCloses = "SELECT session_date, close FROM market_bar WHERE series = $series AND session_date <= $night ORDER BY session_date;";
 
     // Each book's holdings with the stop and the take-profit its exit placed, under the account that keeps them; the page's own
     // books keep theirs under no candidate.
@@ -71,12 +86,26 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
         INSERT INTO take_profit_trade (variant_id, ticker, listed, side, bought, buy, ended_on, sold_on, sale, result, ended_by, in_the_day, held_both, run_id)
         VALUES ($variant_id, $ticker, $listed, $side, $bought, $buy, $ended_on, $sold_on, $sale, $result, $ended_by, $in_the_day, $held_both, $run_id);";
 
+    const string InsertStopVersion = @"
+        INSERT INTO stop_variant (index_code, account, kind, trail, begins, sells, takes, starts, run_id)
+        VALUES ($index_code, $account, $kind, $trail, $begins, $sells, $takes, $starts, $run_id) RETURNING id;";
+
+    const string InsertStopTrade = @"
+        INSERT INTO stop_trade (variant_id, ticker, listed, side, bought, buy, ended_on, sold_on, sale, result, ended_by, in_the_day, held_both, run_id)
+        VALUES ($variant_id, $ticker, $listed, $side, $bought, $buy, $ended_on, $sold_on, $sale, $result, $ended_by, $in_the_day, $held_both, $run_id);";
+
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows, 0, 0, '0', $detail);";
 
     // A trade of an account with the side it is stored under, and its end once it has one.
     sealed record Side(string Index, string Account, PaperTrade Trade, string Name, TakeProfitEnd? End);
+
+    // A version selling at its stop another way: its setting, the night it counts listings from, and its row once entered; and one
+    // side of a trade of it.
+    sealed record StopVersion(string Index, string Account, string Kind, StopSetting Setting, DateOnly Starts, long? Id);
+
+    sealed record StopSide(StopVersion Version, PaperTrade Trade, string Name, TakeProfitEnd End);
 
     // A night's variants walked and stored: the rows written. A failure is a row on the run log and stops nothing after it.
     public async Task<int> RunAsync(DateOnly night, TextWriter output, CancellationToken cancellation = default)
@@ -105,7 +134,12 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
         var held = new HashSet<(long Variant, string Ticker, string Listed, string Side)>();
         var levels = new Dictionary<(string Index, string Family, string Account, string Ticker, DateOnly Chosen), (decimal? Stop, decimal? TakeProfit)>();
         var sides = new List<Side>();
+        var stops = new Dictionary<(string Index, string Account, string Kind), StopVersion?>();
+        var stopHeld = new HashSet<(long Variant, string Ticker, string Listed, string Side)>();
+        var stopSides = new List<StopSide>();
         var unread = new List<string>();
+        var reads = new PaperReads(databaseFile);
+        var tested = await reads.StopAccountsAsync();
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -116,7 +150,19 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                 entered[(row.GetString(1), row.GetString(2))] = (row.GetInt64(0), Day(row.GetString(3)));
             }
 
-            var from = entered.Count == 0 ? night : entered.Values.Min(variant => variant.Starts);
+            await foreach (var row in RowsAsync(connection, StopVersions, cancellation))
+            {
+                var version = new StopVersion(row.GetString(1), row.GetString(2), row.GetString(3), StopSettings.Read(row.GetString(4), row.GetString(5), row.GetString(6), row.GetString(7)), Day(row.GetString(8)), row.GetInt64(0));
+
+                stops[(version.Index, version.Account, version.Kind)] = version;
+            }
+
+            await foreach (var row in RowsAsync(connection, StoredStopSides, cancellation))
+            {
+                stopHeld.Add((row.GetInt64(0), row.GetString(1), row.GetString(2), row.GetString(3)));
+            }
+
+            var from = entered.Values.Select(variant => variant.Starts).Concat(stops.Values.Select(version => version!.Starts)).Append(night).Min();
 
             await foreach (var row in RowsAsync(connection, Holdings, cancellation, ("$from", Text(from))))
             {
@@ -135,6 +181,26 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
         bool Held(string index, string account, PaperTrade trade, string side) =>
             entered.TryGetValue((index, account), out var variant) && held.Contains((variant.Id, trade.Ticker, Text(trade.ListedOn), side));
 
+        // An account's version of a kind: the one entered, or the one tonight enters, none where its long test has chosen no setting.
+        StopVersion? StopOf(string index, string account, string kind)
+        {
+            if (!stops.TryGetValue((index, account, kind), out var version))
+            {
+                stops[(index, account, kind)] = version = (kind == StopVariants.Stop ? StopSetting.StopAlone : StopVariants.ChosenFor(tested, index, account)) is { } setting
+                    ? new StopVersion(index, account, kind, setting, night, null)
+                    : null;
+            }
+
+            return version;
+        }
+
+        StopVersion[] StopsOf(string index, string account) => [.. StopVariants.Kinds.Select(kind => StopOf(index, account, kind)).OfType<StopVersion>()];
+
+        // The first night any version of an account counts its listings from.
+        DateOnly Earliest(string index, string account) => StopsOf(index, account).Select(version => version.Starts).Append(Starts(index, account)).Min();
+
+        bool StopHeld(StopVersion version, PaperTrade trade, string side) => version.Id is { } id && stopHeld.Contains((id, trade.Ticker, Text(trade.ListedOn), side));
+
         // A holding's stop and take-profit as its own account's book stored them, or the page's book's where that keeps it.
         (decimal? Stop, decimal? TakeProfit) Placed(string index, string family, string account, PaperTrade trade) =>
             levels.TryGetValue((index, family, account, trade.Ticker, trade.ListedOn), out var own) ? own
@@ -142,7 +208,6 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
 
         var accounts = new List<(string Index, string Account)>();
         var settings = PaperFiguresRun.SettingsOf(dataRoot);
-        var reads = new PaperReads(databaseFile);
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -153,25 +218,92 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
             async Task<IReadOnlyList<SweepBar>> BarsAsync(string ticker) =>
                 bars.TryGetValue(ticker, out var kept) ? kept : bars[ticker] = await PlanTrades.BarsAsync(connection, null, ticker, night, cancellation);
 
-            async Task AddAsync(string index, string account, PaperTrade trade, double? liveResult, Func<IReadOnlyList<SweepBar>, TakeProfitEnd?>? walk)
+            var closes = new Dictionary<string, IReadOnlyList<(DateOnly Session, double Close)>>(StringComparer.Ordinal);
+
+            async Task<IReadOnlyList<(DateOnly Session, double Close)>> ClosesAsync(string series)
             {
-                if (trade.Ended is { } on && on <= night && liveResult is { } made && !Held(index, account, trade, TakeProfitVariants.AfterAClose))
+                if (!closes.TryGetValue(series, out var kept))
                 {
-                    sides.Add(new Side(index, account, trade, TakeProfitVariants.AfterAClose, new TakeProfitEnd(on, on, made, trade.Sale ?? trade.Buy, trade.EndedBy ?? DuringTheDay.OwnEnd, false, false)));
+                    var read = new List<(DateOnly Session, double Close)>();
+
+                    await foreach (var row in RowsAsync(connection, MarketCloses, cancellation, ("$series", series), ("$night", Text(night))))
+                    {
+                        read.Add((Day(row.GetString(0)), Statistic.FromPrice(Money.FromStorage(row.GetString(1)))));
+                    }
+
+                    closes[series] = kept = read;
                 }
 
-                if (Held(index, account, trade, TakeProfitVariants.DuringTheDay))
+                return kept;
+            }
+
+            // What a widened trail reads beside a trade's bars, its stock's beta on the night that listed it and the VIX's closes; no
+            // other setting reads either.
+            async Task<(StopMarket Market, double? Beta)> MarketAsync(string index, PaperTrade trade, StopSetting setting)
+            {
+                if (setting.Trail?.Width != TrailWidth.Widened)
+                {
+                    return (new StopMarket([], new Dictionary<DateOnly, double>()), null);
+                }
+
+                var own = await ClosesAsync(VerdictSplits.SeriesOf(index));
+
+                return (
+                    new StopMarket(own, (await ClosesAsync(Ledger.LedgerMarket.Vix)).ToDictionary(one => one.Session, one => one.Close)),
+                    await VerdictBetas.WorkedAsync(connection, trade.Ticker, trade.ListedOn, own, cancellation));
+            }
+
+            async Task AddAsync(string index, string account, PaperTrade trade, double? liveResult, Func<IReadOnlyList<SweepBar>, LaidTrade?>? lay)
+            {
+                var counted = trade.ListedOn >= Starts(index, account);
+                var versions = StopsOf(index, account).Where(version => trade.ListedOn >= version.Starts).ToArray();
+
+                if (trade.Ended is { } on && on <= night && liveResult is { } made)
+                {
+                    var own = new TakeProfitEnd(on, on, made, trade.Sale ?? trade.Buy, trade.EndedBy ?? DuringTheDay.OwnEnd, false, false);
+
+                    if (counted && !Held(index, account, trade, TakeProfitVariants.AfterAClose))
+                    {
+                        sides.Add(new Side(index, account, trade, TakeProfitVariants.AfterAClose, own));
+                    }
+
+                    stopSides.AddRange(versions.Where(version => !StopHeld(version, trade, StopVariants.AsItsAccount)).Select(version => new StopSide(version, trade, StopVariants.AsItsAccount, own)));
+                }
+
+                var during = counted && !Held(index, account, trade, TakeProfitVariants.DuringTheDay);
+
+                versions = [.. versions.Where(version => !StopHeld(version, trade, StopVariants.Own))];
+
+                if (!during && versions.Length == 0)
                 {
                     return;
                 }
 
-                if (walk is null)
+                if (lay is null)
                 {
                     unread.Add($"{index} {account} {trade.Ticker}");
+
+                    return;
                 }
-                else if (walk(await BarsAsync(trade.Ticker)) is { } end)
+
+                if (lay(await BarsAsync(trade.Ticker)) is not { } laid)
+                {
+                    return;
+                }
+
+                if (during && laid.AtItsTakeProfit() is { } end)
                 {
                     sides.Add(new Side(index, account, trade, TakeProfitVariants.DuringTheDay, end));
+                }
+
+                foreach (var version in versions)
+                {
+                    var (market, beta) = await MarketAsync(index, trade, version.Setting);
+
+                    if (laid.Ended(laid.At(version.Setting, market, beta)) is { } sold)
+                    {
+                        stopSides.Add(new StopSide(version, trade, StopVariants.Own, sold));
+                    }
                 }
             }
 
@@ -183,7 +315,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                 foreach (var view in worked.Views.Where(view => view is { Standing: PaperAccountView.Live, Walk: not null }))
                 {
                     var source = worked.Sources.First(one => one.Key == view.Key);
-                    var starts = Starts(index, view.Family);
+                    var starts = Earliest(index, view.Family);
 
                     accounts.Add((index, view.Family));
 
@@ -200,13 +332,13 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                             trade,
                             source.Trades.FirstOrDefault(own => own.Trade == trade).Result,
                             source.Book
-                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => OfHolding(trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, RestStop(view.Family, trade), stored) : null
-                                : planned?.Stop is { } stop ? stored => OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored) : null);
+                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => LaidTrade.OfHolding(trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, RestStop(view.Family, trade), stored) : null
+                                : planned?.Stop is { } stop ? stored => LaidTrade.OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored) : null);
                     }
                 }
 
                 var walked = new List<PickerWalked>();
-                var picks = Starts(index, TakeProfitVariants.Picker);
+                var picks = Earliest(index, TakeProfitVariants.Picker);
 
                 await AccountOrderWork.PickerAccountsAsync(reads, index, name, night, settings, picks, walked);
                 accounts.Add((index, TakeProfitVariants.Picker));
@@ -225,7 +357,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                             TakeProfitVariants.Picker,
                             trade with { Listed = pick.Night },
                             trade.Sale is { } sale ? Statistic.FromRatio((sale - trade.Buy) / (trade.Buy - stop)) : null,
-                            stored => OfPick(trade, pick.Hold, pick.Shape, stored));
+                            stored => LaidTrade.OfPick(trade, pick.Hold, pick.Shape, stored));
                     }
                 }
             }
@@ -258,8 +390,38 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
-        var rows = fresh.Length + sides.Count;
+        var versions = accounts.Distinct().SelectMany(account => StopsOf(account.Index, account.Account)).ToArray();
+        var freshStops = versions.Where(version => version.Id is null).ToArray();
+        var ids = versions.Where(version => version.Id is not null).ToDictionary(version => version, version => version.Id!.Value);
+
+        foreach (var version in freshStops)
+        {
+            await using var insert = Command(
+                writing, transaction, InsertStopVersion,
+                ("$index_code", version.Index), ("$account", version.Account), ("$kind", version.Kind), ("$trail", StopSettings.Trail(version.Setting)),
+                ("$begins", StopSettings.Starts(version.Setting)), ("$sells", StopSettings.Sells(version.Setting)), ("$takes", StopSettings.Takes(version.Setting)),
+                ("$starts", Text(night)), ("$run_id", runId));
+
+            ids[version] = Convert.ToInt64(await insert.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture);
+        }
+
+        foreach (var (version, trade, side, end) in stopSides)
+        {
+            await using var insert = Command(
+                writing, transaction, InsertStopTrade,
+                ("$variant_id", ids[version]), ("$ticker", trade.Ticker), ("$listed", Text(trade.ListedOn)), ("$side", side),
+                ("$bought", Text(trade.Bought)), ("$buy", Money.ToStorage(trade.Buy)), ("$ended_on", Text(end.On)), ("$sold_on", Text(end.SoldOn)),
+                ("$sale", Money.ToStorage(end.Sale)), ("$result", end.Result), ("$ended_by", end.End), ("$in_the_day", end.InTheDay ? 1L : 0L),
+                ("$held_both", end.HeldBoth ? 1L : 0L), ("$run_id", runId));
+
+            await insert.ExecuteNonQueryAsync(cancellation);
+        }
+
+        var unchosen = accounts.Distinct().Count(account => StopOf(account.Index, account.Account, StopVariants.Chosen) is null);
+        var rows = fresh.Length + sides.Count + freshStops.Length + stopSides.Count;
         var detail = FormattableString.Invariant($"{fresh.Length} variant(s) entered, {sides.Count(side => side.Name == TakeProfitVariants.DuringTheDay)} trade(s) ended selling during the day and {sides.Count(side => side.Name == TakeProfitVariants.AfterAClose)} selling after a close")
+            + FormattableString.Invariant($"; {freshStops.Length} version(s) selling at a stop another way entered, {stopSides.Count(side => side.Name == StopVariants.Own)} of their trade(s) ended and {stopSides.Count(side => side.Name == StopVariants.AsItsAccount)} of their accounts'")
+            + (unchosen == 0 ? string.Empty : FormattableString.Invariant($"; no setting chosen yet for {unchosen} account(s)"))
             + (unread.Count == 0 ? string.Empty : "; not walked, their order not stored: " + string.Join(", ", unread));
 
         await LogAsync(writing, transaction, runId, started, "ok", rows, detail, cancellation);
@@ -280,83 +442,12 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
             ? line.ExitOr(own).Half
             : own.Half;
 
-    // A trade bought under its rule's stored order, walked from that order over its stock's bars as they traded on its night's
-    // shares, as the order's own walk reads them; its result in the risk the rule's plan set at its night's close.
-    public static TakeProfitEnd? OfOrder(PlanOrder order, decimal entry, decimal ruleStop, DateOnly listed, IReadOnlyList<SweepBar> stored)
-    {
-        var bars = PlanBars.Of(stored);
-        var pick = bars.IndexOf(listed);
-        var risk = Statistic.FromPrice(entry) - Statistic.FromPrice(ruleStop);
+    // A listing's order, a pick of the AI stock picker and a book's holding, each sold at its take-profit during the day.
+    public static TakeProfitEnd? OfOrder(PlanOrder order, decimal entry, decimal ruleStop, DateOnly listed, IReadOnlyList<SweepBar> stored) =>
+        LaidTrade.OfOrder(order, entry, ruleStop, listed, stored)?.AtItsTakeProfit();
 
-        if (pick < 0 || !(risk > 0) || order.PlacesNoPrice())
-        {
-            return null;
-        }
-
-        var traded = bars.AsTradedOn(pick);
-        var rsi = order.RsiAbove is null ? default : PlanPoints.RsiOf(bars.Closes);
-
-        if (PlanHook.Walk(order, traded.Opens, traded.Lows, traded.Closes, pick, rsi) is not { FillBar: { } at, Fill: { } fill, Stop: { } stop })
-        {
-            return null;
-        }
-
-        return Ended(bars, DuringTheDay.Walk(traded.Opens, Highs(stored, bars, traded), traded.Lows, traded.Closes, at, fill, fill == traded.Opens[at], stop, order.SaleFrom(fill, stop), order.Cap, rsi), sold => (sold - fill) / risk);
-    }
-
-    // A pick of the AI stock picker, its sale the one its hold and shape place from its fill, its result in the risk it bought at.
-    public static TakeProfitEnd? OfPick(PaperTrade trade, string hold, string shape, IReadOnlyList<SweepBar> stored)
-    {
-        var buy = Statistic.FromPrice(trade.Buy);
-
-        return trade.Stop is { } floor && Statistic.FromPrice(floor) is var stop && buy > stop && JudgeAccounts.SaleOf(hold, shape, buy, buy - stop) is { } sale && trade.Cap is { } cap
-            ? OfTrade(trade, stop, sale, cap, null, stored, atTheNewest: true, sold => (sold - buy) / (buy - stop))
-            : null;
-    }
-
-    // A book's holding, sold at its take-profit during the day, on half where its book sells half with the stop on the rest at
-    // the price given, at its stop at the close past it, or for its book's own reason at the price its book sold it at; its
-    // result a share of the close its book chose it at.
-    // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
-    public static TakeProfitEnd? OfHolding(PaperTrade trade, bool half, decimal stopAfterHalf, IReadOnlyList<SweepBar> stored)
-    {
-        var buy = Statistic.FromPrice(trade.Buy);
-        var sum = trade.Planned is { } planned ? Statistic.FromPrice(planned) : buy;
-        double? aim = trade.Target is { } target ? Statistic.FromPrice(target) : null;
-        var sale = half ? new PlanSale(null, null, []) { HalfAt = aim } : new PlanSale(aim, null, []);
-
-        // What its book still held when it ended sold at that close, which a stored sale counting a half before it does not state.
-        (DateOnly, double)? ended = trade.Ended is { } on && (trade.RestSale ?? trade.Sale) is { } own ? (on, Statistic.FromPrice(own)) : null;
-
-        return OfTrade(trade, (trade.Stop ?? trade.ExitStop) is { } floor ? Statistic.FromPrice(floor) : 0, sale, stored.Count, ended, stored, atTheNewest: false, sold => (sold - buy) / sum, new BookEnds(Statistic.FromPrice(stopAfterHalf)));
-    }
-
-    static TakeProfitEnd? OfTrade(PaperTrade trade, double stop, PlanSale sale, int cap, (DateOnly On, double Price)? own, IReadOnlyList<SweepBar> stored, bool atTheNewest, Func<double, double> result, BookEnds? book = null)
-    {
-        var bars = PlanBars.Of(stored);
-        var at = bars.IndexOf(trade.Bought);
-
-        if (at < 0)
-        {
-            return null;
-        }
-
-        var traded = bars.AsTradedOn(atTheNewest ? bars.Sessions.Length - 1 : at);
-        var buy = Statistic.FromPrice(trade.Buy);
-        (int, double)? ownEnd = own is { } ended && bars.IndexOf(ended.On) is >= 0 and var bar ? (bar, ended.Price) : null;
-
-        return Ended(bars, DuringTheDay.Walk(traded.Opens, Highs(stored, bars, traded), traded.Lows, traded.Closes, at, buy, Math.Abs(traded.Opens[at] - buy) < SamePrice, stop, sale, cap, default, ownEnd, book), result);
-    }
-
-    // Two prices this near are one price read through the store's rounding.
-    const double SamePrice = 0.001;
-
-    static TakeProfitEnd? Ended(PlanBars bars, DayOutcome? day, Func<double, double> result) =>
-        day is { } end ? new TakeProfitEnd(bars.Sessions[end.Ended], bars.Sessions[end.SoldOn], result(end.Sold), Statistic.ToPrice(end.Sold), end.End, end.InTheDay, end.HeldBoth) : null;
-
-    // Each session's high at the prices its close traded at.
-    static double[] Highs(IReadOnlyList<SweepBar> stored, PlanBars bars, PlanBars traded) =>
-        [.. stored.Select((bar, at) => bars.Closes[at] > 0 ? Statistic.FromPrice(bar.High) * traded.Closes[at] / bars.Closes[at] : double.NaN)];
+    public static TakeProfitEnd? OfHolding(PaperTrade trade, bool half, decimal stopAfterHalf, IReadOnlyList<SweepBar> stored) =>
+        LaidTrade.OfHolding(trade, half, stopAfterHalf, stored)?.AtItsTakeProfit();
 
     async Task LogAsync(SqliteConnection connection, SqliteTransaction? transaction, string runId, DateTimeOffset started, string outcome, int rows, string detail, CancellationToken cancellation)
     {

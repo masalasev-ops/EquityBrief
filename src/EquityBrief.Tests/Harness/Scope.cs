@@ -5839,6 +5839,23 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store the entry read back above every running revision with both ways of selling beside each other, the level that tests better, what was left out and the nights on paper, and the AI stock picker's row; its control drawn unpressable and refused the day before the run that decides it, written from that day with the newest press over it; and the run's report opening with it",
             ByReadSurface),
+        // Stops and a trailing price selling during the day: the stores and the entry's table.
+        [CheckReach.Key(StoresTable, "Stop long tests")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a walked half's every setting stored under its run, today's own figure the record box's",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Stop versions")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over constructed stores each live account's two versions entered once, the chosen one from the first night after a long test is stored",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Stop trades")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over constructed stores each ended trade of a version and of its account stored once at the sale and the result worked by hand",
+            ByMigration),
+        [CheckReach.Key("15.27 The case for promotion", "The stops tested beside the decision")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store each account's two versions read back beneath the take-profit's table with what each does, its long test against its account's own figures, its counts and its paper record, the AI stock picker's beside them and no control among them; and the deciding run's report stating the same",
+            ByReadSurface),
         [CheckReach.Key(LimitsTable, "The live line's wait")] = new Scoped(
             Verdict.Pass,
             "an account's figures over a constructed year held back a week short of the wait and drawn at it, worked by hand, and the figure read off the document against its constant",
@@ -8850,6 +8867,7 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "A case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "The decision on selling at the take-profit during the day")] = "24.61",
+        [CheckReach.Key("15.27 The case for promotion", "The stops tested beside the decision")] = "24.66",
         [CheckReach.Key("15.29 The AI judge's review", "The newest week")] = "24.34",
         [CheckReach.Key("15.29 The AI judge's review", "Earlier weeks")] = "24.34",
         [CheckReach.Key("15.29 The AI judge's review", "No review yet")] = "24.34",

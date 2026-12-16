@@ -258,6 +258,9 @@ public class SchemaColumns
     // Selling at the take-profit during the day: the long test's levels, the paper variants, their trades and the decision.
     internal static string[] TakeProfitStoreRows => [.. new[] { "Take-profit long tests", "Take-profit variants", "Take-profit trades", "Take-profit decisions" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // Stops and a trailing price selling during the day: the long test's settings, the paper versions and their trades.
+    internal static string[] StopStoreRows => [.. new[] { "Stop long tests", "Stop versions", "Stop trades" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
+
     // The buy range's widths test.
     internal static string[] BuyRangeStoreRows => [CheckReach.Key(Scope.StoresTable, "Buy range widths")];
 
@@ -454,6 +457,7 @@ public class SchemaColumns
             .. VerdictSplitsStoreRows,
             .. VerdictRevisionStoreRows,
             .. TakeProfitStoreRows,
+            .. StopStoreRows,
             .. PickerRuleStoreRows,
             .. PickerVersionStoreRows,
             .. JudgeReviewStoreRows,

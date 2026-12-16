@@ -500,7 +500,7 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">kept 3 trading days</span></td>", target, StringComparison.Ordinal);
         Assert.Contains("<span class=\"gain\">+2.00</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+20.0%</span></span>", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+1.50</span> per $1 risked</td>", target, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Closed under its stop<span class=\"pb-day\">kept 2 trading days</span></td>", stop, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">kept 2 trading days</span></td>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"loss\">-1.20</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-12.0%</span></span>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\">not read yet</span>", stop, StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"true\">Closed · 2</a>", closed, StringComparison.Ordinal);

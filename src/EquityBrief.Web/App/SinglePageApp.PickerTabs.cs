@@ -404,7 +404,7 @@ public sealed partial class SinglePageApp
 
     // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
-    const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk</th>";
+    const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk if sold at its stop</th>";
 
     // Its cost as the account's statement counts it, half its round trip with it, where the statement holds it.
     static string MoneyCells(JudgeHeld held, Core.Paper.StatementTrade? stated = null) =>
@@ -598,11 +598,12 @@ public sealed partial class SinglePageApp
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     public static string WhySold(JudgeHeld held)
     {
+        // see: A sale on a close says when it sold and names the stop it closed under
         var why = held.EndedBy switch
         {
-            Core.Loop.PlanPoints.Stopped => "closed under its stop",
+            Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its stop", held.HalfSoldOn is not null && held.Stop is { } first ? Math.Max(first, held.Paid) : held.Stop),
             Core.Loop.PlanPoints.Reached => "reached its take-profit",
-            Core.Loop.PlanPoints.Trailed => "sold on its trailing give-up price",
+            Core.Loop.PlanPoints.Trailed => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing give-up price"),
             Core.Loop.PlanPoints.Timed => "reached its time limit",
             _ => "sold",
         };

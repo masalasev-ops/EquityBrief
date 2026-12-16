@@ -16174,3 +16174,73 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main once a night has run on it; whether a half-sold position counts
             half in its account, put to the operator; phase 24's sign-off and phase 25's, owed to a fresh session.
+
+### 24.66 - stops and a trailing stop that sell during the day, tested on the long history and traded on paper   2026-12-16
+
+Ordered:    by the operator on 14 Dec, in `prompts/2026-12-15-24.66-stops-during-the-day-order.md`, and on 16 Dec: "please finish
+            24.66 as well". Merged after the commits the fifth review's fixes stand at and outside what that sign-off reviews.
+Built:      - The walk, `StopsDuringTheDay`: a day whose low reaches the stop or the trailing price sells at it, a day opening
+              under it sells at the open, a day whose range holds both the stop and the take-profit counts as the stop, and a
+              trailing price rises only from the sessions before the day and never moves down (see: A stop sold at during the day
+              fills at its level or at an open under it, and a trailing price rises only from the sessions before the day).
+              Today's trail still rises from closes.
+            - The long test: the verdict sums walk each half again at 76 ways of selling for a rule and 114 for a book, today's
+              own first, over the picks, buys, stops, costs and benchmark its close-based figure is over, into `stop_day`. A book
+              is walked selling at the close that closed under its stop and at the next open after it, so what that same close is
+              worth is stated beside it.
+            - The setting each earlier half chooses, judged on the later half; the AI stock picker takes the one its index's rules
+              rank best together, and its own trades choose nothing (see: A rule's earlier half chooses its stop among the
+              settings other than today's, and one with no earlier half takes its index's rules' best together).
+            - The paper versions: the step `take-profit-paper` enters two more for each live rule, book and the AI stock picker on
+              each index, once each, one at its stop during the day with nothing else changed and one at the chosen setting from
+              the first night after a sums run has chosen it, and stores each trade listed from its first night on as the version
+              sold it and as its account did.
+            - The pages: the case for promotion's entry draws each version beneath the take-profit's with its long test and its
+              paper record and adds no control, and the report of the run of 6 Feb 2027 states the same. "At risk" over a trade
+              reads "At risk if sold at its stop". A sale on a close says it sold at the next open after closing under its stop or
+              its rising stop, or at the close of the day it closed under it, with the level, the lines earlier nights stored drawn
+              the same way (see: A sale on a close says when it sold and names the stop it closed under).
+            No rule, register row, account, order or pin moves.
+Stores:     migration 217: `stop_day`, `stop_variant` and `stop_trade`, each append-only.
+Amended:    this checkpoint amends its own done condition, in these words: each rule's and book's results by index on each half,
+            each book's both ways, the setting each earlier half chose with its later half, the first stored VIX close with the
+            sessions read as calm for want of one, the AI stock picker's trades since its first night and each paper version's
+            first night are read back off the live store after the merge, in an entry of their own, because all of them stand in
+            tables the merge's own migration creates and no run writes them before it. The rest of the condition stands as
+            written.
+The query:  the runbook's, under Selling at a stop during the day, reads each account's figures on every index, run here over a
+            constructed table alone.
+Pins:       no file a rule's version pins is touched, read by the test that holds every source the verdict sums write or change to
+            none of them; no register row is written, which the paper versions' test reads off the register.
+Looked:     the case for promotion on the day that decides it, the order changes, a rule's open trades, the AI stock picker's trades
+            and a stock's plans, over constructed stores at 1440 and a true 390 in both palettes, no page wider than its window. One
+            fault seen there and fixed: the case's paragraph stood against the table beneath it.
+Tests:      nineteen new, and the ones whose words changed reworked. 4866 to 4885, read off the suite's own list. The walk's days
+            are worked by hand over constructed bars, each case the done condition names among them; and BBB of the picker's store,
+            bought at 100 with its stop at 98, sells at 98 where its day trades down to 97.50, and at 98.94 at 3 per cent under its
+            highest price of 102, where its account sells it on its time at 100.
+Mutated:    the rule, stated before the run: for each rule the stage states, the one change that takes it away. Thirty-eight, each
+            restored. Thirty-three were red at the first run. Two of the other five lived because the filter left out the test
+            holding them, the round trip charged twice and the beta read off no night, and were red with it in. Three lived over no
+            case that could tell: the typical move read off the day itself, a trade listed before its version began, and the size
+            of a rule's figures weighing in its index's choice. A case of each was added and all three are red. The thirty-eight: a
+            low reaching the stop selling nothing; an open under it selling at the stop; the trail raised by the day's own high;
+            today's trail raised by highs; a trail moving down; its start ignored; a beta of 1.3 not read as high; the widened trail
+            past three moves; a VIX close of 25 read as calm; a missing VIX close uncounted; the typical move of the day itself; a
+            day holding both counted as the take-profit; a buy during a session read through its whole range; a book's stop sold at
+            its close whatever the setting, in both walks; a book's trail left out; today's own setting chosen; the next open
+            chosen; a widened trail chosen over sessions it could not read; size weighing in an index's choice; the picker's own
+            trades choosing; a version entered again; a trade listed before its version; a version's trade stored again; the round
+            trip twice; the beta off no night; a sale without its level; a book's sale said at the next open; a half-sold trade
+            naming its first stop; a book's closed row drawing its stored reason; an earlier night's words and its line drawn as
+            stored; the deciding report without the stops; the page drawing a stored line as stored; "At risk" alone over a new
+            order, over the picker's trades and over a rule's; and the picker's trade naming no stop.
+Claims:     1902, four new, each at this checkpoint: the long test's store, the paper versions' two stores and the case page's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4885 of 4885 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the readings the amendment names, once a sums run has walked them and a night has entered the versions; how long that
+            walk takes over the live store, which no run has measured; the case's long figures read "not tested yet" until then; the
+            accounts change how they sell only with the build made on the operator's word of 6 Feb 2027.

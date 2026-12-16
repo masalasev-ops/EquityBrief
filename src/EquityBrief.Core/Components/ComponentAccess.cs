@@ -323,6 +323,11 @@ public enum Store
     TakeProfitVariant,
     TakeProfitTrade,
     TakeProfitDecision,
+    // Each way a stop and a trailing price sell tested beside today's: the long test at each setting as the newest sums run worked
+    // it, and the paper versions with their trades and their accounts' over the same nights, which no rule reads.
+    StopDay,
+    StopVariant,
+    StopTrade,
     // Every plan's and trade's state on each index as the night's order changes worked it, one row a plan.
     PlanState,
     RunLog,

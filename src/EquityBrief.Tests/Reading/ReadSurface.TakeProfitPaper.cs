@@ -93,7 +93,7 @@ public partial class ReadSurface
             TakeProfitSaid.Paper(picker, new DateOnly(2026, 11, 27)));
     }
 
-    // The register, the picks and every account of the store stand as they did before the step ran: it writes its own two tables
+    // The register, the picks and every account of the store stand as they did before the step ran: it writes its own four tables
     // and its run's row alone.
     [Fact]
     public async Task EachLiveRuleIsEnteredOnceInASlotOfItsOwnAndNothingElseOfTheStoreMoves()
@@ -103,7 +103,7 @@ public partial class ReadSurface
 
         string Others()
         {
-            var tables = TakeProfitRows(store, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('take_profit_variant', 'take_profit_trade', 'run_log') ORDER BY name;");
+            var tables = TakeProfitRows(store, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('take_profit_variant', 'take_profit_trade', 'stop_variant', 'stop_trade', 'run_log') ORDER BY name;");
 
             return string.Join("\n", tables.Select(table => table + "|" + string.Join("|", TakeProfitRows(store, $"SELECT * FROM {table};"))));
         }

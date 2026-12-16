@@ -141,7 +141,7 @@ public partial class FixtureExpectations
 
         var summary = OrderChanges.Of(night, night.AddDays(-1), [index], [], reached);
 
-        Assert.Equal($"MTN, {PullbackOnTheMidCaps}: sold under revision 2 at $126.00 on its stop, -13.1%", Assert.Single(summary.Of(OrderChanges.Sold)).Words);
+        Assert.Equal($"MTN, {PullbackOnTheMidCaps}: sold under revision 2 at $126.00 at the next open after closing under its stop of $127.25, -13.1%", Assert.Single(summary.Of(OrderChanges.Sold)).Words);
         var filled = Assert.Single(summary.Of(OrderChanges.Filled));
 
         Assert.Equal((OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", (long?)60L), (filled.Row!.Rule, filled.Row.Shares));
@@ -282,7 +282,68 @@ public partial class FixtureExpectations
             Assert.Single(StockPlans.Of("SN", new OrderStatusBook(night, true, [state]), 104m, [], null, null, _ => null, "400").Every).What);
 
         Assert.Equal(
-            ["on its stop", "on its trailing stop of $41.00", "on a close under its stop", "on its take-profit", "on its time limit", "as it no longer qualified", "as it was no longer the leader", "as its score fell", "on a close under its 200-day average"],
-            new[] { "its stop", "its trailing stop of $41.00", RuleWording.TakeProfit.UnderItsStop, RuleWording.TakeProfit.TookProfit, ImprovingRule.TimeLimit, EquityBrief.Core.Books.OwnExit.NoLongerQualifies, EquityBrief.Core.Books.OwnExit.NoLongerTheLeader, ImprovingRule.ScoreFell, RuleWording.ImprovingRule.UnderItsAverage }.Select(OrderChanges.SoldOn));
+            ["at the next open after closing under its stop", "at the next open after closing under its trailing stop of $41.00", "at the next open after closing under its stop", "on its take-profit", "on its time limit", "as it no longer qualified", "as it was no longer the leader", "as its score fell", "on a close under its 200-day average"],
+            new[] { "its stop", "its trailing stop of $41.00", RuleWording.TakeProfit.UnderItsStop, RuleWording.TakeProfit.TookProfit, ImprovingRule.TimeLimit, EquityBrief.Core.Books.OwnExit.NoLongerQualifies, EquityBrief.Core.Books.OwnExit.NoLongerTheLeader, ImprovingRule.ScoreFell, RuleWording.ImprovingRule.UnderItsAverage }.Select(why => OrderChanges.SoldOn(why)));
+    }
+
+    // A sale a close decided says when it sold and names the stop it closed under, whatever the page it is said on: AAA sold whole
+    // at 93 under its stop of 95; HLF, bought at 100, its half sold at 110 and the rest at 98 under its stop, raised to its buy; and
+    // SN, held by Quality, sold at the close of the day it closed under its stop of 90. Each is said in the night's order changes,
+    // in its state, in a state an earlier night stored saying "on its stop", and on its closed row; and a line a night stored
+    // before is drawn in the same words with no stop it did not name.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    [Fact]
+    public void ASaleACloseDecidedNamesTheStopItClosedUnderAndWhenItSold()
+    {
+        var night = new DateOnly(2026, 12, 9);
+        var listed = new DateOnly(2026, 11, 13);
+        var qualityWho = SetupNames.WhoOf("quality", "S&P 400");
+        var whole = new PaperTrade("AAA", listed.AddDays(3), 100m, 95m, night, 93m, null, 1, Listed: listed, Target: 120m);
+        var half = new PaperTrade("HLF", listed.AddDays(3), 100m, 95m, night, 104m, null, 1, Listed: listed, Trail: 5m) { HalfSoldOn = new DateOnly(2026, 12, 1), HalfSale = 110m, RestSale = 98m };
+        var book = new PaperTrade("SN", listed.AddDays(3), 100m, null, night, 89m, null, 1, Listed: listed, Outcome: RuleWording.TakeProfit.UnderItsStop) { ExitStop = 90m };
+        var index = new IndexOrders(
+            "MID",
+            "S&P 400",
+            [],
+            [
+                new(PullbackOnTheMidCaps, false, [whole], [], "pullback") { Walked = [new PaperTaken(whole, 10, null)] },
+                new(qualityWho, true, [book], [], "quality") { Walked = [new PaperTaken(book, 10, null)] },
+            ],
+            [],
+            new Dictionary<string, decimal>(StringComparer.Ordinal));
+        var states = OrderStatuses.Of(index, night, true).ToDictionary(state => state.Ticker, StringComparer.Ordinal);
+
+        const string Whole = "at the next open after closing under its stop of $95.00";
+        const string Book = "at the close of the day it closed under its stop of $90.00";
+
+        Assert.Equal(
+            [$"AAA, {PullbackOnTheMidCaps}: sold at $93.00 {Whole}, -7.0%", $"SN, {qualityWho}: sold at $89.00 {Book}, -11.0%"],
+            OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold).Select(change => change.Words).Order(StringComparer.Ordinal));
+        Assert.Equal("Sold on 9 Dec at $93.00, 10 shares, " + Whole, states["AAA"].Words);
+        Assert.Equal(states["AAA"].Words, (states["AAA"] with { StoredWords = "Sold on 9 Dec at $93.00, 10 shares, on its stop" }).Words);
+        Assert.Equal("sold " + Whole, PaperAccount.Ended(whole, -1.4).Said);
+        Assert.Equal("sold " + Book, PaperAccount.Ended(book, -0.11).Said);
+        Assert.Equal((100m, 95m, 90m), (PaperAccount.StopAtSale(half), PaperAccount.StopAtSale(whole), PaperAccount.StopAtSale(book)));
+
+        Assert.Equal(
+            [
+                "on its take-profit for half, at $110.00 on 1 Dec, and the rest at the next open after closing under its stop of $100.00",
+                "on its take-profit for half, at $110.00 on 1 Dec, and the rest at the next open after closing under its trailing stop of $104.00",
+            ],
+            new[] { "its take-profit for half, at $110.00 on 1 Dec, and the rest on its stop", "its take-profit for half, at $110.00 on 1 Dec, and the rest on its trailing stop of $104.00" }.Select(why => OrderChanges.SoldOn(why, 100m)));
+
+        // A line a night stored: its words said again, its other reasons and its other lines as they were.
+        Assert.Equal(
+            [
+                "AAA, Pullback on the S&P 400: sold at $93.00 at the next open after closing under its stop, -7.0%",
+                "TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop of $103.00, +2.0%; 8 shares, $16",
+                "BBB, Pullback on the S&P 400: sold at $121.00 on its take-profit, +21.0%",
+            ],
+            new[]
+            {
+                "AAA, Pullback on the S&P 400: sold at $93.00 on its stop, -7.0%",
+                "TRL, New high on the S&P 500: sold at $102.00 on its trailing stop of $103.00, +2.0%; 8 shares, $16",
+                "BBB, Pullback on the S&P 400: sold at $121.00 on its take-profit, +21.0%",
+            }.Select(words => OrderChanges.LineAsDrawn(words, book: false)));
     }
 }

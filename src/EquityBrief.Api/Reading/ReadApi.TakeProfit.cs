@@ -11,6 +11,9 @@ public sealed partial class ReadApi
 {
     public Task<IReadOnlyList<TakeProfitAccount>> TakeProfitAccountsAsync() => KeptAsync("take-profit-accounts", Paper.TakeProfitAccountsAsync);
 
+    // Each account's stops tested another way, drawn beneath the take-profit's.
+    public Task<IReadOnlyList<StopAccount>> StopAccountsAsync() => KeptAsync("stop-accounts", Paper.StopAccountsAsync);
+
     public Task<TakeProfitWord?> TakeProfitWordAsync() => Paper.TakeProfitWordAsync();
 
     // Whether the entry's control counts today, by the session's own day.

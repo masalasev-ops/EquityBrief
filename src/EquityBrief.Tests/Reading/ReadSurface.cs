@@ -272,6 +272,9 @@ public partial class ReadSurface
             // The decision on selling at the take-profit during the day.
             .. TakeProfitEntryRows,
 
+            // The stops tested beside it.
+            .. StopEntryRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

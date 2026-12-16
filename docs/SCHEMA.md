@@ -277,6 +277,9 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `take_profit_variant` | TakeProfitPaper | none | none |
 | `take_profit_trade` | TakeProfitPaper | none | none |
 | `take_profit_decision` | ReadApi | none | none |
+| `stop_day` | VerdictSums | none | none |
+| `stop_variant` | TakeProfitPaper | none | none |
+| `stop_trade` | TakeProfitPaper | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
 
 **`bar` has four inserters and two deleters, and that is the one exception this file argues for.** Backfill inserts a name's first year, once, on the run that finds it holding none. BarFetcher inserts the day's bars and drops the sessions that fall out of the retention window on the night they fall out of it. CorporateActionChecker deletes and reinserts a name's whole year when an action changes its adjusted prices. LateBarAsker appends a member's one bar of the night, which the day file did not carry, and moves no stored bar (see: A member missing from the night's day file is asked for with its own request at the end of the fetch and once more in the off-peak run, at most 20 asks a night).
@@ -1724,6 +1727,78 @@ Grain: one row per press of the decision on selling at the take-profit during th
 Primary key: `id`.
 
 **The operator's word, inserted by the read surface alone from the day of the monthly run that decides it, and never updated or deleted** (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator). The newest press is the one that stands. Triggers refuse an update and a delete.
+
+### stop_day
+Grain: one row per sums run, index, family, half and way of selling, from 24.66.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that walked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family, or `picker` for the AI stock picker's running account |
+| `half` | TEXT | `long` for the years to 2018 or `recent` from 2019, the AI stock picker's own trades since its first night under `recent` |
+| `setting` | INTEGER | the setting's place, 0 today's own exits |
+| `trail` | TEXT | how far the trailing price stands behind: `today's` where the setting adds none, `one risk`, a share of the highest price as `3%`, typical daily moves as `1.5 moves`, or `widened` |
+| `begins` | TEXT | when an added trailing price starts: `the buy`, or `one risk up` once a close has stood one risk-width above the buy |
+| `sells` | TEXT | when the stop and the trailing price sell: `today` as the account does, `next open` after a book's close under it, or `day` at the level |
+| `takes` | TEXT | when the take-profit sells: `close` as the account does, or `day` during the day |
+| `counted` | INTEGER | the picks the figure is over, a book's months |
+| `edge` | REAL | the mean result less the benchmark, a statistic, a book's in points a month; null where nothing is counted |
+| `in_the_day` | INTEGER | the trades that sold any part during a day |
+| `held_both` | INTEGER | the trades that ended on a day whose range held both what sells at a loss and the take-profit, counted as stopped |
+| `read_as_calm` | INTEGER | the trades of a high-beta stock holding a session read as calm because no VIX close is stored for the session before it |
+| `left_out` | INTEGER | the trades left out because the paper accounts would refuse them; null for a book |
+| `unread` | INTEGER | the picks that did not walk again as their test walked them, in no figure |
+| `calm_sessions` | INTEGER | the half's sessions following one the store holds no VIX close for |
+| `no_beta` | INTEGER | the picks with no beta read on their night, walked as no high-beta stock |
+
+Primary key: `run_id`, `index_code`, `family`, `half`, `setting`.
+
+**Each half of each live rule's long test and the AI stock picker's own ended trades walked at every way a stop and a trailing price sell, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: A stop sold at during the day fills at its level or at an open under it, and a trailing price rises only from the sessions before the day). Each pick is bought where its test bought it, at the same stop and with the same costs and benchmark, so two settings' figures differ by the exits alone. A rule has 76 settings and a book 114, whose stop is walked selling at the next open after its close under it as well. Triggers refuse an update and a delete.
+
+### stop_variant
+Grain: one row per index, account and kind, from 24.66.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the version's slot |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `account` | TEXT | the live rule's family, or `picker` for the AI stock picker |
+| `kind` | TEXT | `stop` for the stop sold at during the day with nothing else changed, `chosen` for the setting the earlier half chose |
+| `trail` | TEXT | the setting's trailing price, in the words `stop_day` stores |
+| `begins` | TEXT | when it starts, in the same words |
+| `sells` | TEXT | when its stop and trailing price sell, in the same words |
+| `takes` | TEXT | when its take-profit sells, in the same words |
+| `starts` | TEXT | the night it was entered, whose trades are its first |
+| `run_id` | TEXT | the run that entered it |
+
+Primary key: `id`. Unique: `index_code`, `account`, `kind`.
+
+**Each live account's two paper versions selling at their stop another way, each inserted once by the take-profit paper step and never updated or deleted** (see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027) (see: A rule's earlier half chooses its stop among the settings other than today's, and one with no earlier half takes its index's rules' best together). The one at a chosen setting is entered on the first night a setting can be chosen for its account. Neither is a row of the candidate register. Triggers refuse an update and a delete.
+
+### stop_trade
+Grain: one row per version, stock, night it was listed and side, from 24.66.
+
+| Column | Type | Notes |
+|---|---|---|
+| `variant_id` | INTEGER | the version whose account bought it |
+| `ticker` | TEXT | the stock |
+| `listed` | TEXT | the night that listed it |
+| `side` | TEXT | `version` for the trade as the version sold it, `account` as its live account did |
+| `bought` | TEXT | the session it was bought |
+| `buy` | TEXT | the price it was bought at, the same on both sides |
+| `ended_on` | TEXT | the session that ended it |
+| `sold_on` | TEXT | the session its last part sold on |
+| `sale` | TEXT | the price its shares sold at, weighted by their share |
+| `result` | REAL | its result in the measure its live account keeps, per $1 risked or a book's share of its buy, a statistic |
+| `ended_by` | TEXT | how it ended |
+| `in_the_day` | INTEGER | 1 where any part sold during a day |
+| `held_both` | INTEGER | 1 where it ended on a day whose range held both what sells it at a loss and its take-profit |
+| `run_id` | TEXT | the run that stored it |
+
+Primary key: `variant_id`, `ticker`, `listed`, `side`.
+
+**Each trade of a version and of its live account, stored once it has ended by the take-profit paper step and never updated or deleted** (see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027). A trade still held is no row, and one whose order is not stored is named on the run's row. Triggers refuse an update and a delete.
 
 ### short_interest
 Grain: one row per stock per settlement FINRA reported its consolidated short interest at.

@@ -89,6 +89,7 @@ public partial class ArchitectureConformance
         ("24.63", [.. Reading.ReadSurface.LoopRedesignRows], []),
         ("24.61", [.. Reading.ReadSurface.TakeProfitDayRows], []),
         ("24.64", [], []),
+        ("24.66", [.. Reading.ReadSurface.StopsDuringTheDayRows], []),
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
@@ -294,6 +295,10 @@ public partial class ArchitectureConformance
 
         // The corrections before the sign-off's sweep, none as counted: each a clause of a row that stands.
         ("24.64", 0),
+
+        // Stops selling during the day, four of three: the long test's store, the paper versions' two stores and the case page's
+        // row, where the plan counted the versions' two stores as one row.
+        ("24.66", 1),
     ];
 
     [Fact]
@@ -350,7 +355,7 @@ public partial class ArchitectureConformance
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
         // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict, and 1870 with what a
         // change's test left out, and 1874 with the loop's tabs, its month in one line, its scatter and its pills, and
-        // 1881 with selling at the take-profit during the day.
-        Assert.Equal((1632, 1720, 1960, 1881), (before, low, high, actual));
+        // 1881 with selling at the take-profit during the day, and 1885 with selling at a stop during the day.
+        Assert.Equal((1632, 1720, 1960, 1885), (before, low, high, actual));
     }
 }

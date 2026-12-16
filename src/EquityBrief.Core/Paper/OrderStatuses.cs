@@ -116,7 +116,18 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: Every plan's state is stored by the night, and every page reads it from that record alone
     public string? StoredWords { get; init; }
 
-    public string Words => StoredWords is { } stored ? OrderChanges.SaleAsDrawn(stored) : OrderStatuses.Words(this);
+    public string Words => StoredWords is { } stored ? OrderChanges.SaleAsDrawn(stored, StopAtSale, Books) : OrderStatuses.Words(this);
+
+    public bool Books => HowItSells.IsBook(Family);
+
+    // The stop a sold trade closed under: the one it was bought with, or its buy for a rule's once half had sold; none for a book's
+    // rest, whose stop its reason names.
+    public decimal? StopAtSale => HalfSoldFirst ? Books || Stop is not { } stop || Paid is not { } paid ? null : Math.Max(stop, paid) : Stop;
+
+    bool HalfSoldFirst => Reason is { } why && why.StartsWith("its take-profit for half", StringComparison.Ordinal);
+
+    // Why it sold, as a sentence says it after its price.
+    public string? SoldOn => Reason is { } why ? OrderChanges.SoldOn(why, StopAtSale, Books) : null;
 
     public string Label => OrderStatuses.Label(Kind);
 }
@@ -489,7 +500,7 @@ public static class OrderStatuses
             : "Waiting: buys at the next open")
             + (state.LastDay is { } last ? ", last day " + Day(last) : string.Empty),
         OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares) + state.HalfSold,
-        OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.Reason is { } why ? ", " + OrderChanges.SoldOn(why) : string.Empty),
+        OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.SoldOn is { } why ? ", " + why : string.Empty),
         OrderStatus.NotBought => (state.ReachedOn is { } reached ? ReachedWords + Day(reached) + ", not bought: " : "Not bought: ") + (state.Reason ?? "no reason recorded"),
         OrderStatus.Expired => "Expired: its price never traded by its last day" + (state.On is { } ended ? ", " + Day(ended) : string.Empty),
         OrderStatus.Cancelled => "Cancelled: " + (state.Reason is { } cancelled && PlanOrderWords.IsReplaced(cancelled) ? cancelled["cancelled: ".Length..] : state.Reason ?? "no reason recorded"),

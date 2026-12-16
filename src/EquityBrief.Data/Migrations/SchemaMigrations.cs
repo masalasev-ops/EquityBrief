@@ -837,7 +837,85 @@ public static class SchemaMigrations
         new Migration(214, "rebuild trade_fill so a short-term dip's trade stands in it with its comparison; every row copied across", TradeFillTakesDips),
         new Migration(215, "add to each stored revision how many of its closed trades are compared and how many never will be with each reason; no row moves and each kept before says neither", AddRevisionCompared),
         new Migration(216, "rebuild order_change so a trade that rose past its take-profit during the day stands in its list; every row copied across", OrderChangeTakesRoseOver),
+        new Migration(217, "create stop_day, stop_variant and stop_trade: each way a stop and a trailing price sell tested beside today's, on the long test and on paper", CreateStops),
     ];
+
+    // Each way a stop and a trailing price sell, beside today's: each half of each live rule's long test and the AI stock picker's
+    // own ended trades at every setting, as the sums run walked them; the two versions of each account, each entered once; and each
+    // version's trades and its account's, each stored once ended. No row of any is updated or deleted, the triggers refusing both.
+    // see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
+    const string CreateStops = @"
+        CREATE TABLE stop_day (
+            run_id         TEXT NOT NULL,
+            index_code     TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family         TEXT NOT NULL,
+            half           TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            setting        INTEGER NOT NULL CHECK (setting >= 0),
+            trail          TEXT NOT NULL,
+            begins         TEXT NOT NULL CHECK (begins IN ('the buy', 'one risk up')),
+            sells          TEXT NOT NULL CHECK (sells IN ('today', 'next open', 'day')),
+            takes          TEXT NOT NULL CHECK (takes IN ('close', 'day')),
+            counted        INTEGER NOT NULL CHECK (counted >= 0),
+            edge           REAL,
+            in_the_day     INTEGER NOT NULL CHECK (in_the_day >= 0),
+            held_both      INTEGER NOT NULL CHECK (held_both >= 0),
+            read_as_calm   INTEGER NOT NULL CHECK (read_as_calm >= 0),
+            left_out       INTEGER CHECK (left_out >= 0),
+            unread         INTEGER NOT NULL CHECK (unread >= 0),
+            calm_sessions  INTEGER NOT NULL CHECK (calm_sessions >= 0),
+            no_beta        INTEGER NOT NULL CHECK (no_beta >= 0),
+            PRIMARY KEY (run_id, index_code, family, half, setting)
+        ) STRICT;
+
+        CREATE TRIGGER stop_day_takes_inserts_alone_on_change BEFORE UPDATE ON stop_day
+        BEGIN SELECT RAISE(ABORT, 'stop_day takes inserts alone.'); END;
+
+        CREATE TRIGGER stop_day_takes_inserts_alone_on_delete BEFORE DELETE ON stop_day
+        BEGIN SELECT RAISE(ABORT, 'stop_day takes inserts alone.'); END;
+
+        CREATE TABLE stop_variant (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            account      TEXT NOT NULL,
+            kind         TEXT NOT NULL CHECK (kind IN ('stop', 'chosen')),
+            trail        TEXT NOT NULL,
+            begins       TEXT NOT NULL CHECK (begins IN ('the buy', 'one risk up')),
+            sells        TEXT NOT NULL CHECK (sells IN ('today', 'next open', 'day')),
+            takes        TEXT NOT NULL CHECK (takes IN ('close', 'day')),
+            starts       TEXT NOT NULL,
+            run_id       TEXT NOT NULL,
+            UNIQUE (index_code, account, kind)
+        ) STRICT;
+
+        CREATE TRIGGER stop_variant_takes_inserts_alone_on_change BEFORE UPDATE ON stop_variant
+        BEGIN SELECT RAISE(ABORT, 'stop_variant takes inserts alone.'); END;
+
+        CREATE TRIGGER stop_variant_takes_inserts_alone_on_delete BEFORE DELETE ON stop_variant
+        BEGIN SELECT RAISE(ABORT, 'stop_variant takes inserts alone.'); END;
+
+        CREATE TABLE stop_trade (
+            variant_id   INTEGER NOT NULL REFERENCES stop_variant (id),
+            ticker       TEXT NOT NULL,
+            listed       TEXT NOT NULL,
+            side         TEXT NOT NULL CHECK (side IN ('version', 'account')),
+            bought       TEXT NOT NULL,
+            buy          TEXT NOT NULL,
+            ended_on     TEXT NOT NULL,
+            sold_on      TEXT NOT NULL,
+            sale         TEXT NOT NULL,
+            result       REAL NOT NULL,
+            ended_by     TEXT NOT NULL,
+            in_the_day   INTEGER NOT NULL CHECK (in_the_day IN (0, 1)),
+            held_both    INTEGER NOT NULL CHECK (held_both IN (0, 1)),
+            run_id       TEXT NOT NULL,
+            PRIMARY KEY (variant_id, ticker, listed, side)
+        ) STRICT;
+
+        CREATE TRIGGER stop_trade_takes_inserts_alone_on_change BEFORE UPDATE ON stop_trade
+        BEGIN SELECT RAISE(ABORT, 'stop_trade takes inserts alone.'); END;
+
+        CREATE TRIGGER stop_trade_takes_inserts_alone_on_delete BEFORE DELETE ON stop_trade
+        BEGIN SELECT RAISE(ABORT, 'stop_trade takes inserts alone.'); END;";
 
     // Selling at the take-profit during the day, beside selling after a close: each half of each live rule's long test at each
     // take-profit level, as the sums run walked it; the paper variants, one an account, each entered once; each variant's trades
