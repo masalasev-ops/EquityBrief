@@ -11,12 +11,19 @@ public sealed partial class SinglePageApp
     // What the two rows of an account are read with, said once over the tables.
     public const string StopsLede = "Each account trades two more ways on paper beside its own. The first sells at today's stop during the day. The second sells at the way its own earlier years rank best, a stop that follows the price up among them. A day that reaches both the stop and the take-profit counts as stopped, and a stock opening under its stop sells at that open.";
 
-    // One index's accounts, each with its two versions selling at a stop another way: what each does, its long test beside its
-    // account's own figures with its counts, and its paper record. No control: nothing here is decided before the run that reads it.
+    // What the tables are, said once over every index's, each index's table under its own name. No control: nothing here is decided
+    // before the run that reads it.
     // see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
+    static string StopsTables(IReadOnlyList<(string Code, string Name, IReadOnlyList<string> Families)> indices, IReadOnlyList<StopAccount> accounts, DateOnly night) =>
+        indices.Count == 0
+            ? string.Empty
+            : $"<div class=\"tp-stops-of\"><h3 class=\"lm-h\">{Escaped(StopsSaid.Title)}</h3><p class=\"lm-small\">{Escaped(StopsLede)}</p>{string.Concat(indices.Select(index => StopsTable(index.Code, index.Name, index.Families, accounts, night)))}</div>";
+
+    // One index's accounts, each with its two versions selling at a stop another way: what each does, its long test beside its
+    // account's own figures with its counts, and its paper record.
     static string StopsTable(string code, string name, IReadOnlyList<string> families, IReadOnlyList<StopAccount> accounts, DateOnly night)
     {
-        var html = new StringBuilder($"<div class=\"tp-stops-of\"><h4 class=\"lm-h\">{Escaped(StopsSaid.Title)}</h4><p class=\"lm-small\">{Escaped(StopsLede)}</p><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\" data-index=\"{Escaped(name)}\"><thead><tr><th>Setup</th><th>How it sells</th><th>Long test</th><th>Paper record</th></tr></thead><tbody>");
+        var html = new StringBuilder($"<h4 class=\"lm-h\">{Escaped(name)}</h4><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\" data-index=\"{Escaped(name)}\"><thead><tr><th>Setup</th><th>How it sells</th><th>Long test</th><th>Paper record</th></tr></thead><tbody>");
 
         foreach (var family in families.Append(StopVariants.Picker))
         {
@@ -31,7 +38,7 @@ public sealed partial class SinglePageApp
 
                 if (setting is null)
                 {
-                    html.Append($"<td data-h=\"How it sells\">{Escaped(StopsSaid.NotChosen)}</td><td data-h=\"Long test\">{StopsSaid.NotTested}</td><td data-h=\"Paper record\">{StopsSaid.NotTrading}</td></tr>");
+                    html.Append($"<td data-h=\"How it sells\">{Escaped(StopsSaid.NotChosen)}</td><td data-h=\"Long test\">{TakeProfitDue.NotTested}</td><td data-h=\"Paper record\">{TakeProfitDue.NotTrading}</td></tr>");
 
                     continue;
                 }
@@ -41,7 +48,7 @@ public sealed partial class SinglePageApp
             }
         }
 
-        return html.Append("</tbody></table></div></div>").ToString();
+        return html.Append("</tbody></table></div>").ToString();
     }
 
     // A version's long test: each half against the account's own figure, its counts beneath, and for a book what its stop's close

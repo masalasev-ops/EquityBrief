@@ -356,9 +356,9 @@ static async Task<int> OrderChangesVerb(string[] args)
             return 0;
         }
 
-        Console.Out.WriteLine(FormattableString.Invariant($"order-changes: no run wrote the order changes of {missing:yyyy-MM-dd}, so they are written now"));
+        Console.Out.WriteLine(FormattableString.Invariant($"order-changes: no run wrote the order changes of {missing:yyyy-MM-dd} or the last one failed, so they are written now"));
 
-        return await OrderChangesAfter(missing, word: true);
+        return await OrderChangesAfter(missing, word: true, quiet: await EquityBrief.Worker.Paper.OrderChangesRun.WrittenAsync(store.DatabaseFile, missing));
     }
 
     if (!DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
@@ -409,11 +409,12 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
 
         return 0;
     }
-    catch (Exception failure) when (failure is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or ProviderRefusal)
+    catch (Exception failure) when (!cancellation.IsCancellationRequested)
     {
         Console.Error.WriteLine("order-changes: " + failure.Message);
 
-        // Said on Home and the Run page until a run writes the night's; a store too busy to take the row keeps the line above.
+        // Whatever stopped it, what follows it runs, and Home and the Run page say so until a run writes the night's; a store too
+        // busy to take the row keeps the line above.
         // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
         if (word)
         {

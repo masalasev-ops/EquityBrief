@@ -343,7 +343,7 @@ public sealed partial class SecondSourceFill(string databaseFile, IClock clock, 
                 insert.Parameters.AddWithValue("$volume", bar.Volume);
                 insert.Parameters.AddWithValue("$source", source);
                 insert.Parameters.AddWithValue("$ratio", judgement.Ratio!.Value.ToString(RatioForm, CultureInfo.InvariantCulture));
-                insert.Parameters.AddWithValue("$volume_proportion",judgement.VolumeRatio!.Value.ToString(RatioForm, CultureInfo.InvariantCulture));
+                insert.Parameters.AddWithValue("$volume_proportion", judgement.VolumeRatio!.Value.ToString(RatioForm, CultureInfo.InvariantCulture));
                 insert.Parameters.AddWithValue("$run_id", runId);
                 await insert.ExecuteNonQueryAsync(cancellation);
             }

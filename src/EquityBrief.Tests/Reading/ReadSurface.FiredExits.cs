@@ -86,15 +86,15 @@ public partial class ReadSurface
         Assert.StartsWith($"sold half at its take-profit for $112.00 on ", SinglePageApp.WhySold(new JudgeHeld(placed.Bought, placed.Buy, placed.Stop, placed.Target, placed.Trail, placed.Ended, placed.Sale, null, null) { EndedBy = placed.EndedBy, HalfSoldOn = placed.HalfSoldOn, HalfSale = placed.HalfSale, RestSale = placed.RestSale }), StringComparison.Ordinal);
 
         // The picker's trades page says when a stop's sale sold and the stop it closed under: its own, what it paid once half has
-        // sold, and its trailing give-up price.
+        // sold, and its trailing stop, under the one name every page gives it.
         // see: A sale on a close says when it sold and names the stop it closed under
         var held = new JudgeHeld(night, 100.5m, 96m, 112m, null, sessions[5], 94m, null, null) { EndedBy = PlanPoints.Stopped };
 
         Assert.Equal("sold at the next open after closing under its stop of $96.00", SinglePageApp.WhySold(held));
         Assert.EndsWith("and the rest sold at the next open after closing under its stop of $100.50", SinglePageApp.WhySold(held with { HalfSoldOn = sessions[4], HalfSale = 112m }), StringComparison.Ordinal);
-        Assert.Equal("sold at the next open after closing under its trailing give-up price", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed }));
+        Assert.Equal("sold at the next open after closing under its trailing stop", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed }));
 
-        Assert.Equal("sold at the next open after closing under its trailing give-up price of $107.00", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed, GaveUpAt = 107m }));
+        Assert.Equal("sold at the next open after closing under its trailing stop of $107.00", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed, GaveUpAt = 107m }));
 
         // Reached today draws no close words for a trade the night recorded sold that day.
         var row = new ReachedRowView(ReachChecks.TakeProfit, "the live drift rule", "TGT", null, FiredListed, FiredFilled, 110m, 111m, ReachChecks.Confirmation, true) { Close = 111m };
@@ -128,6 +128,6 @@ public partial class ReadSurface
 
         var held = new JudgeHeld(trade.Bought, trade.Buy, trade.Stop, trade.Target, trade.Trail, trade.Ended, trade.Sale, null, null) { EndedBy = trade.EndedBy, GaveUpAt = trade.GaveUpAt, HalfSoldOn = trade.HalfSoldOn, HalfSale = trade.HalfSale };
 
-        Assert.EndsWith(level is { } price ? FormattableString.Invariant($"sold at the next open after closing under its trailing give-up price of ${price:0.00}") : "sold at the next open after closing under its stop of $98.00", SinglePageApp.WhySold(held), StringComparison.Ordinal);
+        Assert.EndsWith(level is { } price ? FormattableString.Invariant($"sold at the next open after closing under its trailing stop of ${price:0.00}") : "sold at the next open after closing under its stop of $98.00", SinglePageApp.WhySold(held), StringComparison.Ordinal);
     }
 }

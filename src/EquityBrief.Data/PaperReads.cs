@@ -135,14 +135,15 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     // Each swing trade in one column order after its account and family: its stock, night, place, close, stop, end, result
     // at its fill, target, the distance it trails, cap, round trip, the exit of the menu it is walked under and its stop's
-    // distance in typical moves and the close its exit fired on, a column a table keeps none of read as none.
-    static readonly string FamilyTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {FillColumns}, {NoneRead} FROM family_trade t {Filled("family_trade", "t", "'GSPC'", "t.candidate", "session_date")} ORDER BY t.session_date, t.place;";
+    // distance in typical moves, the close its exit fired on, the reason its table stored for its end and whether a stored plan
+    // is what sells it, a column a table keeps none of read as none.
+    static readonly string FamilyTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM family_trade t {Filled("family_trade", "t", "'GSPC'", "t.candidate", "session_date")} ORDER BY t.session_date, t.place;";
 
-    static readonly string RulePicksKept = $"SELECT t.rule, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, NULL, NULL, NULL, t.ended_on, {FillColumns}, {Never($" WHEN t.plan IS NULL THEN '{Uncompared.NoPlan}' WHEN t.members IS NOT NULL AND t.benchmark IS NULL THEN '{Uncompared.NoStock}'")} FROM rule_pick t {Filled("rule_pick", "t", "t.index_code", "t.rule", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string RulePicksKept = $"SELECT t.rule, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, NULL, NULL, NULL, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {Never($" WHEN t.plan IS NULL THEN '{Uncompared.NoPlan}' WHEN t.members IS NOT NULL AND t.benchmark IS NULL THEN '{Uncompared.NoStock}'")} FROM rule_pick t {Filled("rule_pick", "t", "t.index_code", "t.rule", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
-    static readonly string IndexFamilyTradesOn = $"SELECT t.family, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {FillColumns}, {NoneRead} FROM index_family_trade t {Filled("index_family_trade", "t", "t.index_code", "t.family", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string IndexFamilyTradesOn = $"SELECT t.family, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, 0, {FillColumns}, {NoneRead} FROM index_family_trade t {Filled("index_family_trade", "t", "t.index_code", "t.family", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
-    static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {FillColumns}, {NoneRead} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
     // Each holding in one column order after its account: its stock, rebalance, close, end, result at its fill, round
     // trip, sector, the reason its book sold it, the stop and take-profit its book's exit placed and the close its first half
@@ -186,7 +187,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // its edge over the index's other stocks as the fill step worked it.
     // see: A dip rule is registered as the family on its index and kept by the dip's own step alone
     static readonly string DipTradesOn =
-        $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {DipRule.Name}' ELSE t.rule END, '{DipRule.Name}', t.ticker, t.session_date, t.place, t.entry, t.stop, t.ended_on, t.result, NULL, NULL, t.time_limit, t.cost, NULL, t.risk_moves, NULL, " +
+        $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {DipRule.Name}' ELSE t.rule END, '{DipRule.Name}', t.ticker, t.session_date, t.place, t.entry, t.stop, t.ended_on, t.result, NULL, NULL, t.time_limit, t.cost, NULL, t.risk_moves, NULL, t.end_reason, t.plan IS NOT NULL, " +
         "t.fill, t.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.bought_on), NULL, t.past, f.edge, " +
         $"{Never(string.Empty)} FROM dip_trade t {Filled("dip_trade", "t", "t.index_code", "t.rule", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
@@ -285,6 +286,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
                 Exit = reader.IsDBNull(13) ? null : reader.GetInt32(13),
                 RiskMoves = Optional(reader, 14),
                 FiredOn = DayAt(reader, 15),
+                Ending = PaperRow.DipEnding(reader.IsDBNull(16) ? null : reader.GetString(16)),
+                UnderPlan = reader.GetInt32(17) == 1,
             });
 
         // A holding's stop and take-profit as its book's exit placed them, which every page draws it sold by.
@@ -340,7 +343,27 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             HalfSoldOn = DayAt(reader, 12),
         }));
 
-        return rows;
+        return await EndedOnTheirClosesAsync(connection, rows);
+    }
+
+    // The rows with each trade no plan sells told how it ended by the close its exit fired on, as the close traded on its night's
+    // shares, the scale its stop and its target are stored on.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    static async Task<IReadOnlyList<PaperRow>> EndedOnTheirClosesAsync(SqliteConnection connection, IReadOnlyList<PaperRow> rows)
+    {
+        PaperRow[] read = [.. rows.Where(row => row.EndsOnItsClose)];
+
+        if (read.Length == 0)
+        {
+            return rows;
+        }
+
+        var stored = await ClosesStoredAsync(connection, read.Min(row => row.Bought), read.Max(row => row.FiredOn!.Value), read.Select(row => row.Ticker));
+
+        return [.. rows.Select(row => row.EndsOnItsClose && stored.TryGetValue(row.Ticker, out var closes)
+            && ClosesOnNightShares(closes, row.Bought).FirstOrDefault(one => one.Session == row.FiredOn) is { Close: > 0m } fired
+                ? row.EndedAt(fired.Close)
+                : row)];
     }
 
     // Each stock's company, typical move and 200-session average on the night, keyed by the stock; a stock the store holds

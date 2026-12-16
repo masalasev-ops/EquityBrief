@@ -16,10 +16,10 @@ namespace EquityBrief.Tests.Checks;
 public partial class FixtureExpectations
 {
     // Bought at 100 with the stop at 95, five at risk, and no take-profit unless one is given.
-    static StopOutcome? StopWalk(StopSetting setting, (double Open, double High, double Low, double Close)[] bars, PlanSale? sale = null, TrailReadings? readings = null, bool atTheOpen = true, BookEnds? book = null, int cap = 10, double? from = null) =>
+    static StopOutcome? StopWalk(StopSetting setting, (double Open, double High, double Low, double Close)[] bars, PlanSale? sale = null, TrailReadings? readings = null, bool atTheOpen = true, BookEnds? book = null, int cap = 10, double? from = null, double stop = 95) =>
         StopsDuringTheDay.Walk(
             [.. bars.Select(bar => bar.Open)], [.. bars.Select(bar => bar.High)], [.. bars.Select(bar => bar.Low)], [.. bars.Select(bar => bar.Close)],
-            0, 100, atTheOpen, 95, sale ?? new PlanSale(null, null, []), cap, setting, readings, default, null, book, from);
+            0, 100, atTheOpen, stop, sale ?? new PlanSale(null, null, []), cap, setting, readings, default, null, book, from);
 
     static StopSetting Trailed(TrailWidth width, double size, bool after = false, StopSelling sells = StopSelling.DuringTheDay) => new(new TrailSetting(width, size, after), sells, false);
 
@@ -187,15 +187,65 @@ public partial class FixtureExpectations
         Assert.Equal(DuringADay(107, 2, PlanPoints.Trailed), StopWalk(moves with { Selling = StopSelling.DuringTheDay }, risen, readings: Readings(null), book: book));
     }
 
-    // Constructed bars wandering about 100, each session opening near the close before it, its range holding both and at cents.
-    static (double Open, double High, double Low, double Close)[] Wandering(Random from, int sessions)
+    // A book buys at the open whatever it opens at, its stop, its take-profit and its trailing price standing off the 105 it chose the
+    // stock at. An open over the take-profit sells there and never at the lower take-profit, for a rule as for a book.
+    [Fact]
+    public void ADayBoughtAtAnOpenPastAPriceItSellsAtSellsAtThatOpen()
+    {
+        var book = new BookEnds(105);
+
+        // Bought at 100 under a stop at 102, the day reaching 103: it sells at the 100 it opened at, a price the day traded at, where
+        // today's exit reads its close of 99.
+        Assert.Equal(DuringADay(100, 0, PlanPoints.Stopped), StopWalk(StopSetting.StopAlone, [(100, 103, 98, 99), DayQuiet], book: book, from: 105, stop: 102));
+        Assert.Equal(new StopOutcome(99, 0, 0, PlanPoints.Stopped, false, false, false), StopWalk(StopSetting.AsToday, [(100, 103, 98, 99), DayQuiet], book: book, from: 105, stop: 102));
+
+        // Three per cent behind the 105 it was chosen at is 101.85, over the open it was bought at.
+        Assert.Equal(DuringADay(100, 0, PlanPoints.Trailed), StopWalk(Trailed(TrailWidth.PerCent, 3), [(100, 103, 98, 99), DayQuiet], book: book, from: 105));
+
+        // Bought at 100 over a take-profit at 97, or at a half's: it sells at 100 and never at 97.
+        var takes = StopSetting.AsToday with { TakeProfitDuringTheDay = true };
+
+        Assert.Equal(DuringADay(100, 0, PlanPoints.Reached), StopWalk(takes, [(100, 103, 98, 99), DayQuiet], new PlanSale(97, null, []), book: book));
+        Assert.Equal(DuringADay(100, 0, PlanPoints.Reached), StopWalk(takes, [(100, 103, 98, 99), DayQuiet], new PlanSale(97, null, [])));
+        Assert.Equal(new DayOutcome(100, 0, 0, PlanPoints.Reached, true, false), DayWalk([(100, 103, 98, 99), DayQuiet], new PlanSale(97, null, [])));
+
+        // A buy made during a session is read on that session's close alone, whatever it opened at.
+        Assert.Equal(DuringADay(97, 0, PlanPoints.Reached), StopWalk(takes, [(100, 103, 98, 99), DayQuiet], new PlanSale(97, null, []), atTheOpen: false));
+
+        // A rule's order is never filled at or under its stop, and nothing is walked where it would be.
+        Assert.Null(StopWalk(StopSetting.StopAlone, [(100, 103, 98, 99), DayQuiet], stop: 102));
+    }
+
+    // A book reads its stop before its take-profit: with a trailing price added three per cent behind, 106.70 under the high of 110, a
+    // close of 106 over the take-profit of 105 is a close under the trailing price.
+    [Fact]
+    public void ACloseOverTheTakeProfitAndUnderTheTrailingPriceCountsAsTheStop()
+    {
+        var book = new BookEnds(100);
+        (double, double, double, double)[] risen = [DayQuiet, (101, 110, 101, 104), (109, 109.5, 105.5, 106), (106, 107, 105.5, 106.5), (107, 108, 106, 107)];
+        var trailed = Trailed(TrailWidth.PerCent, 3, sells: StopSelling.Today);
+
+        foreach (var sale in new[] { new PlanSale(105, null, []), new PlanSale(null, null, []) { HalfAt = 105 } })
+        {
+            Assert.Equal(new StopOutcome(106, 2, 2, PlanPoints.Trailed, false, false, false), StopWalk(trailed, risen, sale, book: book));
+            Assert.Equal(new StopOutcome(106, 2, 3, PlanPoints.Trailed, false, false, false), StopWalk(trailed with { Selling = StopSelling.NextOpen }, risen, sale, book: book));
+        }
+
+        // With no trailing price the same close takes its profit.
+        Assert.Equal(new StopOutcome(106, 2, 2, PlanPoints.Reached, false, false, false), StopWalk(StopSetting.AsToday, risen, new PlanSale(105, null, []), book: book));
+    }
+
+    // Constructed bars wandering about 100, each session opening near the close before it, its range holding both and at cents; with
+    // gaps given, one session in four opens as far as that share from it, up or down.
+    static (double Open, double High, double Low, double Close)[] Wandering(Random from, int sessions, double gap = 0)
     {
         var bars = new (double, double, double, double)[sessions];
         var close = 100.0;
 
         for (var at = 0; at < sessions; at++)
         {
-            var open = Math.Round(at == 0 ? 100 : close * (1 + ((from.NextDouble() - 0.5) * 0.03)), 2);
+            var opensAway = gap > 0 && from.Next(4) == 0 ? gap * 2 : 0.03;
+            var open = Math.Round(at == 0 ? 100 : close * (1 + ((from.NextDouble() - 0.5) * opensAway)), 2);
 
             close = Math.Round(open * (1 + ((from.NextDouble() - 0.5) * 0.06)), 2);
             bars[at] = (open, Math.Round(Math.Max(open, close) * (1 + (from.NextDouble() * 0.02)), 2), Math.Round(Math.Min(open, close) * (1 - (from.NextDouble() * 0.02)), 2), close);
@@ -220,7 +270,7 @@ public partial class FixtureExpectations
 
         for (var trial = 0; trial < 400; trial++)
         {
-            var bars = Wandering(from, 14);
+            var bars = Wandering(from, 14, trial % 2 == 0 ? 0 : 0.12);
             double[] opens = [.. bars.Select(bar => bar.Open)], highs = [.. bars.Select(bar => bar.High)], lows = [.. bars.Select(bar => bar.Low)], closes = [.. bars.Select(bar => bar.Close)];
             double[] rsi = [.. bars.Select(_ => from.NextDouble() * 70)];
 
@@ -269,11 +319,14 @@ public partial class FixtureExpectations
     public void ABooksHoldingsSellAtEverySettingWhereTheTradeWalkedAloneDoes()
     {
         var from = new Random(66);
-        var compared = 0;
+        var (compared, underItsStop, overItsAim) = (0, 0, 0);
 
-        for (var trial = 0; trial < 60; trial++)
+        for (var trial = 0; trial < 120; trial++)
         {
-            (decimal, decimal, decimal, decimal)[] Tape() => [.. Wandering(from, 16).Select(bar => ((decimal)bar.Open, (decimal)bar.High, (decimal)bar.Low, (decimal)bar.Close))];
+            // Half the stocks open far from the close before them one session in four, the session they are bought on among them.
+            var gap = trial % 2 == 0 ? 0 : 0.2;
+
+            (decimal, decimal, decimal, decimal)[] Tape() => [.. Wandering(from, 16, gap).Select(bar => ((decimal)bar.Open, (decimal)bar.High, (decimal)bar.Low, (decimal)bar.Close))];
 
             var tape = DayTape(Tape(), Tape());
             var buy = tape.Close[0][0];
@@ -292,13 +345,14 @@ public partial class FixtureExpectations
                     var alone = StopsDuringTheDay.Walk(
                         opens, highs, lows, closes, 1, opens[1], true, buy - 4, sale, closes.Length, setting, new TrailReadings(_ => 2, session => session % 3 == 0, 1.5), default, null, new BookEnds(buy), buy);
 
-                    // A buy opening under its stop is walked by the book alone, and the tape's last close under it waits for an open the
-                    // tape does not hold, which the book reads at that close.
-                    if (!(opens[1] > buy - 4) || (alone is null && setting.Selling == StopSelling.NextOpen && trade.End == closes.Length - 1))
+                    // The tape's last close under its stop waits for an open the tape does not hold, which the book reads at that close.
+                    if (alone is null && setting.Selling == StopSelling.NextOpen && trade.End == closes.Length - 1)
                     {
                         continue;
                     }
 
+                    underItsStop += opens[1] <= buy - 4 ? 1 : 0;
+                    overItsAim += opens[1] >= aim ? 1 : 0;
                     Assert.Equal(alone is null ? "held" : alone.Ended.ToString(CultureInfo.InvariantCulture), trade.End is { } end ? end.ToString(CultureInfo.InvariantCulture) : "held");
 
                     if (alone is not null)
@@ -317,7 +371,29 @@ public partial class FixtureExpectations
             }
         }
 
-        Assert.True(compared > 5_000, $"{compared} holdings ended");
+        Assert.True(compared > 10_000, $"{compared} holdings ended");
+        Assert.True(underItsStop > 500 && overItsAim > 500, $"{underItsStop} bought at or under their stop, {overItsAim} at or over their take-profit");
+    }
+
+    // Half sells at an open over the take-profit and the day then falls to the stop: the rest sells at the stop that session, in the
+    // book's own walk as in the trade walked alone.
+    [Fact]
+    public void ADayOpeningOverTheTakeProfitThatFallsToTheStopSellsHalfAtEach()
+    {
+        // Chosen at a close of 100 with typical moves of 2: the stop at 96 and the take-profit at 108.
+        (decimal, decimal, decimal, decimal)[] bars = [(100, 101, 99, 100), (101, 102, 100, 101), (110, 111, 95, 97), (97, 98, 96.5m, 97)];
+        var tape = DayTape(bars, bars);
+        var setting = StopSetting.StopAlone with { TakeProfitDuringTheDay = true };
+        var exits = new StopExits(tape, true, setting, (_, _) => null, _ => false);
+        var trade = DayBooks.Walk(tape, DayRebalance, HeavyweightExit.Drop, (2, 2), true, TakeProfitPlacing.Risk, exits.Step).Single(one => one.Name == 0);
+        var read = exits.Read(trade, new BookHolding(0, trade.End, 0, (_, _) => null, (_, _) => 0));
+        var alone = StopsDuringTheDay.Walk(
+            [100, 101, 110, 97], [101, 102, 111, 98], [99, 100, 95, 96.5], [100, 101, 97, 97], 1, 101, true, 96, new PlanSale(null, null, []) { HalfAt = 108 }, 4, setting, null, default, null, new BookEnds(100), 100);
+
+        // Half at 110 and half at 96 is 103, two over the 101 it was bought at, on the 100 it was chosen at.
+        Assert.Equal(new StopOutcome(103, 2, 2, PlanPoints.Stopped, true, false, false), alone);
+        Assert.Equal(2, trade.End);
+        Assert.Equal(0.02, read.Return(0, 2)!.Value, 9);
     }
 
     // Seventy-six settings for a rule and a hundred and fourteen for a book, today's own first, each read back from the words it is
@@ -366,5 +442,14 @@ public partial class FixtureExpectations
         Assert.Equal(StopSetting.StopAlone, StopVariants.ChosenFor(accounts, "MID", StopVariants.Picker));
         Assert.Equal(three, StopVariants.ChosenFor(accounts, "SML", StopVariants.Picker));
         Assert.Null(StopVariants.ChosenFor(accounts, "GSPC", StopVariants.Picker));
+
+        // A rule whose earlier half was walked and holds only today's own setting chooses nothing itself, so it takes its index's, and
+        // the sentence beside it says whose years chose it.
+        StopAccount[] nothingToChoose = [.. accounts, new("MID", "drift", RankedHalf(false, (StopSetting.AsToday, 0.9, 0)), null, [])];
+
+        Assert.Equal(StopSetting.StopAlone, StopVariants.ChosenFor(nothingToChoose, "MID", "drift"));
+        Assert.Equal("Chosen by its index's rules together over 2005 to 2018.", StopsSaid.ChosenBy(nothingToChoose[^1]));
+        Assert.Equal("Chosen by its own years 2005 to 2018.", StopsSaid.ChosenBy(accounts[0]));
+        Assert.Equal("Chosen by its index's rules together over 2005 to 2018.", StopsSaid.ChosenBy(accounts[2]));
     }
 }

@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
 using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Paper;
 
@@ -176,6 +178,12 @@ public partial class ReadSurface
         var entry = Blocks(page, "<table class=\"lm-table tp-stops\" data-index=\"S&P 400\">.*?</table>").Single();
         var stop = Blocks(entry, "<tr data-family=\"breakout\" data-version=\"stop\".*?</tr>").Single();
         var chosen = Blocks(entry, "<tr data-family=\"breakout\" data-version=\"chosen\".*?</tr>").Single();
+
+        // What the tables are is said once however many indices stand under it, each table under its own index's name.
+        Assert.Single(Regex.Matches(page, Regex.Escape(StopsSaid.Title)));
+        Assert.Single(Regex.Matches(page, Regex.Escape(SinglePageApp.StopsLede)));
+        Assert.Contains("<h4 class=\"lm-h\">S&P 400</h4><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\" data-index=\"S&P 400\">", page, StringComparison.Ordinal);
+        Assert.Equal(Blocks(page, "<table class=\"lm-table tp-stops\" data-index=\"[^\"]*\">").Distinct().Count(), Regex.Matches(page, "<h4 class=\"lm-h\">S&P \\d{3}</h4><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\"").Count);
 
         Assert.Contains("Sells at its stop during the day.", stop, StringComparison.Ordinal);
         Assert.Contains("2005 to 2018: +$0.09, against +$0.12 as it sells today, over 1,200 picks. From 2019: +$0.04, against +$0.05 as it sells today, over 300 picks.", stop, StringComparison.Ordinal);

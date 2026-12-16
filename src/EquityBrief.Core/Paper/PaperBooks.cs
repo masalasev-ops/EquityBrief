@@ -134,8 +134,10 @@ public static class PaperBooks
     // From the 19.4 correction of 2026-11-07 how each monthly setup sells a holding with no price stop, in the operator's
     // words, and a Fundamentals holding's state tonight by its rule's hold score.
     // see: A holding with no price stop draws how its rule sells it and whether it still qualifies tonight by its own rule
-    public static string HeavyweightSells(bool underAverage, DateOnly? next) =>
-        "Sold at the reshuffle if it no longer leads its sector" + (underAverage ? " or on a close under its 200-day average" : string.Empty) + NextOn(next);
+    public static string HeavyweightSells(BookSales sales, DateOnly? next) =>
+        sales.AtTheReshuffle
+            ? "Sold at the reshuffle if it no longer leads its sector" + (sales.UnderItsAverage ? " or on a close under its 200-day average" : string.Empty) + NextOn(next)
+            : "Sold on a close under its 200-day average";
 
     public static string QualitySells(DateOnly? next) => "Sold at the reshuffle if it no longer qualifies" + NextOn(next);
 
@@ -862,7 +864,7 @@ public static class PaperBooks
             row.Cap,
             row.Past,
             row.Edge,
-            row.Book ? row.Reason : null,
+            row.Book ? row.Reason : row.Ending,
             row.Exit,
             row.RiskMoves,
             FiredOn: row.FiredOn) { ExitStop = row.ExitStop, Uncompared = row.Edge is null ? row.Uncompared : null }), row.Result)),

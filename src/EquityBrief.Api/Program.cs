@@ -2493,7 +2493,7 @@ async Task<IResult> TonightScreenAsync(
             Growths(bookRows.Where(holding => holding.EndedOn is null).Select(holding => (holding.Ticker, holding.EnteredOn, holding.Growth))),
             false,
             _ => TonightScreen.StoresNoSectorReading,
-            RuleRegister.DesignB(indexHeavyweightVariant ?? heavyweightRule, indexRegister));
+            RuleRegister.DesignB(indexHeavyweightVariant ?? heavyweightRule, indexRegister)) with { Sales = RuleRegister.HeavyweightSales(indexHeavyweightVariant ?? heavyweightRule, indexRegister) };
 
         // On the operator's ruling of 2026-11-16 the live book's own exit beside it, a record only.
         // see: Each book's own exit is walked beside its live book as a record on its card, and registers no version and draws no pick
@@ -2892,7 +2892,7 @@ async Task<IResult> TonightScreenAsync(
             dated,
             Growths(heavyweightHoldings.Where(holding => holding.EndedOn is null).Select(holding => (holding.Ticker, holding.EnteredOn, holding.Growth))),
             heavyweightSettings.FundReturn,
-            sector => TonightScreen.EmptySectorReason(sector, heavyweightRead, heavyweightSettings.FundReturn, heavyweightSettings.HighBeta, heavyweightSettings.LookBack, heavyweightHoldings, heavyweights.NextRebalance));
+            sector => TonightScreen.EmptySectorReason(sector, heavyweightRead, heavyweightSettings.FundReturn, heavyweightSettings.HighBeta, heavyweightSettings.LookBack, heavyweightHoldings, heavyweights.NextRebalance)) with { Sales = RuleRegister.HeavyweightSales(heavyweightVariant, register) };
 
         // On the operator's ruling of 2026-11-16 the live book's own exit beside it, a record only.
         // see: Each book's own exit is walked beside its live book as a record on its card, and registers no version and draws no pick
@@ -3081,7 +3081,7 @@ app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, Endpoint
 
             // The S&P 500's three swing setups, which the Run page's counts are held to.
             var register = await read.RegisteredCandidatesAsync();
-            var listed = PicksScreen.Tabled(universe).Select(family => TradeGroups.Of(accounts.Sources, newest, accounts.Close, register, universe.Code, family, accounts.Sessions)).ToArray();
+            var listed = PicksScreen.Tabled(universe).Select(family => TradeGroups.Of(accounts.Sources, newest, accounts.Close, register, universe.Code, family, accounts.Sessions, accounts.Raised)).ToArray();
 
             if (universe == Universes.Large)
             {
@@ -3382,7 +3382,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
             accounts.Fund ?? (_ => null),
             accounts.Combined,
             accounts.Books,
-            await read.TrailStopsAsync(reading.Code),
+            accounts.Raised,
             walkedOn,
             accounts.Traded)
         : new PaperPageView([], [], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
@@ -3801,6 +3801,7 @@ async Task<IResult> HomeAsync(
         // On the operator's ruling of 2026-11-15 on the review of PR 699 the take-profit its book's card placed.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         TakeProfit = buy.TakeProfit,
+        SellsWhen = buy.SellsWhen,
         Ranged = buy.Ceiling is not null,
         Floor = buy.Floor,
         OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, buy.Stop is null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null),
@@ -4119,6 +4120,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
     Func<string, DateOnly, decimal?> Close = worked.Close;
     Func<DateOnly, decimal?> Fund = worked.Fund;
     var standings = await HoldingStandingsAsync(read, reading, night, sources, rows, register, provisional, stocks);
+    var raised = await read.TrailStopsAsync(reading.Code);
 
     // Whether each order still waits or was bought on the night is the account's answer from the one read of each order's state.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
@@ -4183,10 +4185,11 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         Fund,
         standings,
         PaperScreen.Averaged(views, settings, sessions, night, Close, Fund),
-        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, ReachedTodayOrders = reachedToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
+        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions, raised: raised) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, ReachedTodayOrders = reachedToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
     {
         Books = await BookLinesAsync(read, reading, night, sources, register, standings),
         Traded = worked.Traded,
+        Raised = raised,
         Planned = planned,
         StillWaiting = stillWaiting,
         BoughtToday = boughtToday,
@@ -4213,7 +4216,7 @@ async Task<IReadOnlyDictionary<string, PaperBookLine>> BookLinesAsync(ReadApi re
         var last = heavy.Trades.Select(one => (DateOnly?)one.Trade.ListedOn).Max();
         var next = last is null ? null : EquityBrief.Core.Families.HeavyweightRule.NextRebalance(night, last, settings);
 
-        lines[heavy.Family] = new PaperBookLine(PaperBooks.HeavyweightSells(settings.SoldUnderAverage, next), standings);
+        lines[heavy.Family] = new PaperBookLine(PaperBooks.HeavyweightSells(RuleRegister.HeavyweightSales(large ? null : heavy.Listed, register), next), standings);
     }
 
     if (heads.Any(account => account.Family == EquityBrief.Core.Families.QualityRule.Name))

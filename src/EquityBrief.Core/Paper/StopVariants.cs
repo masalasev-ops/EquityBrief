@@ -76,10 +76,14 @@ public static class StopVariants
         return common.Select((setting, at) => (setting, at)).OrderBy(one => read.Average(half => PlaceIn(half, one.setting))).ThenBy(one => one.at).Select(one => one.setting).FirstOrDefault();
     }
 
-    // The setting an account's version takes: its own earlier half's best, or where it holds no earlier half and for the AI stock
-    // picker, the one its index's rules' earlier halves rank best together.
+    // The setting an account's own earlier half chose; none for the AI stock picker, which holds none, for an account whose earlier
+    // half was not walked and for one whose earlier half holds no setting it may choose.
+    public static StopSetting? OwnChoice(StopAccount account) => account.IsPicker ? null : BestOf(account.Long);
+
+    // The setting an account's version takes: its own earlier half's, or where that chose none the one its index's rules' earlier
+    // halves rank best together.
     public static StopSetting? ChosenFor(IReadOnlyList<StopAccount> accounts, string index, string account) =>
-        account != Picker && BestOf(accounts.FirstOrDefault(one => one.Index == index && one.Account == account)?.Long) is { } own
+        accounts.FirstOrDefault(one => one.Index == index && one.Account == account) is { } held && OwnChoice(held) is { } own
             ? own
             : BestTogether([.. accounts.Where(one => one.Index == index && !one.IsPicker).Select(one => one.Long).OfType<StopHalfTest>()]);
 }

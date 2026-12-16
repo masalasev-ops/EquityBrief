@@ -218,7 +218,9 @@ public static class StopsDuringTheDay
         BookEnds? book = null,
         double? from = null)
     {
-        if (!(fill > stop) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
+        // A book buys at the open whatever it opens at, its stop standing off the close it chose the stock at, so a holding bought at
+        // or under its stop is walked as any other; a rule's order is never filled there.
+        if ((book is null && !(fill > stop)) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
         {
             return null;
         }
@@ -240,8 +242,9 @@ public static class StopsDuringTheDay
             var raised = standing;
             var both = false;
 
-            // Sold at a loss or at the trailing price at the open, before anything else the day holds.
-            if (day && session > fillBar && open <= floor)
+            // Sold at a loss or at the trailing price at the open, before anything else the day holds, the open it was bought at among
+            // them: a price the stock opened under is no price it traded at.
+            if (day && !duringTheBuy && open <= floor)
             {
                 return Out(sold + (held * open), session, session, Named(floor, standing), true, false);
             }
@@ -256,7 +259,7 @@ public static class StopsDuringTheDay
             // What a sell order waiting at a price sells at this session, none where the session does not reach it.
             double? At(double level)
             {
-                if (session > fillBar && open >= level)
+                if (!duringTheBuy && open >= level)
                 {
                     return open;
                 }
@@ -282,7 +285,8 @@ public static class StopsDuringTheDay
                     return At(level);
                 }
 
-                if (close < level || (day && reached) || close < standing)
+                // A book reads its stop before its take-profit, the trailing price the setting adds among them.
+                if (close < level || (day && reached) || close < (book is null ? standing : under))
                 {
                     return null;
                 }

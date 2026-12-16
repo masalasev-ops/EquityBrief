@@ -7,6 +7,24 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/RUNBOOK.md - why a trade sold and how a book sells read off what was stored, a failed night of order changes tried again, and 24.66 inside phase 24's sign-off, at the 24.66 correction
+Authorised by: One function says which kind every trade's ending is and the kinds a page counts add up to the trades closed; One function states how an account sells and every page states an exit by it; Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page; Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
+
+Was, the catalogue's row Order changes run: "by the off-peak run as its first step for a newest night no run wrote, `order-changes --missing`" with no word of a night whose last run failed; "a run that stopped before it stored them writes a failed row with why on the run log, and its process ends in an error"; and its reads ending at the phone messages, the run log not among them
+Was, its row of the read and write matrix: the run log written and not read
+Was, A plan's row: no word of what an order bought or reached on the night says under why it is here
+Was, a rule's page: "and its time limit, what changed from the revision before," with no word of a book's other ways of selling
+Was, A rule's lists: a closed trade sold on a stop "saying it sold at the next open after closing under its stop or its trailing stop with that level", with no word of what the reason is read off
+Was, What a run overnight did not do: the line standing "until a later run writes them"
+Was, the take-profit's entry on the case for promotion: the paper record "said over the nights since the variant began", with no word of the trades the record beside it counts, and "Not tested yet" and "Not trading yet" without their full stops
+Was, The stops tested beside the decision: "a table an index" with no name over each and no word of the tests said once; and the second way "its own years 2005 to 2018 rank best or where it has none its index's rules together;" with no word of which the page names
+Was, the sector heavyweights' card: "below its 200-day average and sold at the next reshuffle if it stops leading," with no word of a rule registered to sell under that average alone
+Was, BUILD_PLAN's finishing order for 24.66: "is built ahead of 24.45, and merged after the commit the sign-off reviews, outside it"
+Was, BUILD_PLAN's section on 24.66: "merged after the commit phase 24's sign-off reviews, falling outside it"
+Was, RUNBOOK's steps of the off-peak run: "the newest night's order changes where no run wrote them,"
+Was, RUNBOOK's order changes written again: "The off-peak run writes the newest night's order changes where no run wrote any," and "by hand it writes nothing where a run already wrote them"
+Why: the sixth review of phase 24 before its sign-off, over 3a93b9b6, found ten defects, and the operator asked for every one fixed in one pull request.
+
 ### 2026-12-16 - docs/BUILD_PLAN.md - the sign-offs of phases 24 and 25 wait on no sweep, and phase 26's stages wait on the sign-offs, at the 24.44 ruling
 Authorised by: The sign-offs of phases 24 and 25 wait on no sweep of the pages; No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made
 

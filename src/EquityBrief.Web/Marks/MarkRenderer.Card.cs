@@ -987,7 +987,7 @@ public sealed partial class MarkRenderer
                 : card.Family == EquityBrief.Core.Families.DipRule.Name
                     ? PlanTile("target", "No target", "Its exit", pick?.Exit is { } exit ? ReaderWords.Plain(exit) : "a close back above its short average")
                     : card.Family == EquityBrief.Core.Families.HeavyweightRule.Name
-                        ? PlanTile("target", "No target", "Kept while it leads", "sold at a month's reshuffle once it stops leading")
+                        ? PlanTile("target", "No target", "Its own exit", "sold as its setup's card says")
                         : PlanTile("target", "Target", "None", "no target stored");
 
     static string ThePlan(DecisionCardView card, string setup, FamilyPickCell? pick, bool levelsBelow = false, bool rewardLines = true)

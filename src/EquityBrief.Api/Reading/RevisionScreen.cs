@@ -394,8 +394,17 @@ public static class RevisionScreen
         {
             plan = null;
         }
-        var looksFor = LooksFor(family);
+        var keptUnderItsAverage = family == EquityBrief.Core.Families.HeavyweightRule.Name && parameters.TryGetValue(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.LeadingExitParameter, out var leads) && leads == 0;
+        var looksFor = keptUnderItsAverage ? LooksFor(family).Replace("held while they lead", "held until they close under their 200-day average", StringComparison.Ordinal) : LooksFor(family);
         string? Chip(string key) => chips.FirstOrDefault(chip => chip.Key == key)?.Words;
+
+        // The dip's own exit as a sentence says it after "after", its chip opening on how it sold.
+        var ownExit = Chip("exit") is { } sold
+            ? sold.StartsWith("sold when ", StringComparison.Ordinal) ? sold["sold when ".Length..]
+                : sold.StartsWith("sold on ", StringComparison.Ordinal) ? sold["sold on ".Length..]
+                : sold.StartsWith("sold over ", StringComparison.Ordinal) ? "a close over " + sold["sold over ".Length..]
+                : sold
+            : "its own exit";
 
         if (HowItSells.IsBook(family))
         {
@@ -414,8 +423,14 @@ public static class RevisionScreen
                             ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above the price it paid, or {exit.Multiple:0.##} times the risk where none stands.")
                             : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above the price it paid."),
                 family == EquityBrief.Core.Families.ImprovingRule.Name
-                    ? "Otherwise it sells when a filing drops it below its hold score, or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
-                    : "Otherwise it sells when it no longer qualifies at the reshuffle.");
+                    ? "Otherwise it sells when a filing drops it below its hold score, " + (On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter) ? "at " + UnderItsAverage + ", " : string.Empty) + "or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
+                    : family == EquityBrief.Core.Families.HeavyweightRule.Name
+                        ? BookSells(!Off(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.LeadingExitParameter), false, On(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.AverageExitParameter))
+                        : BookSells(true, On(EquityBrief.Core.Candidates.QualityCandidate.SaleParameter), On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter)));
+
+            bool On(string key) => parameters.GetValueOrDefault(key) == 1;
+
+            bool Off(string key) => parameters.TryGetValue(key, out var stated) && stated == 0;
         }
 
         var cap = family == EquityBrief.Core.Families.DipRule.Name ? null : parameters.TryGetValue(EquityBrief.Core.Candidates.IndexRuleCandidate.HoldParameter, out var hold) && hold > 0 ? (int?)hold : EquityBrief.Core.Families.SetupFamilies.Named(family)?.CapSessions;
@@ -432,12 +447,12 @@ public static class RevisionScreen
                     ? sells + " under its stop: " + (Chip("stop") ?? "its own stop") + "."
                     : sells + " under the stop its setup placed when it was picked.",
                 family == EquityBrief.Core.Families.DipRule.Name
-                    ? "At the next open after " + (Chip("exit") ?? "its own exit") + "."
+                    ? "At the next open after " + ownExit + "."
                     : sells + " at the price its setup placed to take profit at when it was picked" + (Chip("target") is { } target ? ", " + target.Replace("target ", string.Empty, StringComparison.Ordinal) : string.Empty) + ".",
                 limit);
         }
 
-        return new PlanRowsView(looksFor, Buys(plan), Loss(plan), Profit(plan, family, Chip("exit")), limit);
+        return new PlanRowsView(looksFor, Buys(plan), Loss(plan), Profit(plan, family, ownExit), limit);
     }
 
     // How a book's running revision buys: in the range its card and its order place, from the close it was chosen at.
@@ -474,10 +489,10 @@ public static class RevisionScreen
         : plan.Stop == EquityBrief.Core.Loop.PlanPoints.ZoneStop ? "At the next open after a close under the bottom of the zone it bought in."
         : "At the next open after a close " + plan.Stop.Replace("typical days under the buy", "typical daily moves under the price it paid", StringComparison.Ordinal).Replace("typical day under the buy", "typical daily move under the price it paid", StringComparison.Ordinal) + ".";
 
-    static string Profit(EquityBrief.Core.Loop.PlanCombination plan, string family, string? dipExit)
+    static string Profit(EquityBrief.Core.Loop.PlanCombination plan, string family, string dipExit)
     {
         var sale = plan.Exit == EquityBrief.Core.Loop.PlanPoints.RuleSale
-            ? family == EquityBrief.Core.Families.DipRule.Name ? "after " + (dipExit ?? "its own exit") : "a close at the price its setup placed when it was picked"
+            ? family == EquityBrief.Core.Families.DipRule.Name ? dipExit : "a close at the price its setup placed when it was picked"
             : plan.Exit == EquityBrief.Core.Loop.PlanPoints.FirstBand ? "a close at the first price band above the price it buys at where the stock turned down before, read on the night it was picked"
             : plan.Exit == EquityBrief.Core.Loop.PlanPoints.StagedSales ? "a close at each of the levels above the price it paid, a part at each"
             : null;
@@ -505,6 +520,22 @@ public static class RevisionScreen
         return sale is null || plan.Exit == EquityBrief.Core.Loop.PlanPoints.TimeLimit
             ? "At the next open after " + placed + "."
             : "At the next open after " + sale + ". Where that night read no such price above it, at the next open after " + placed + ".";
+    }
+
+    const string UnderItsAverage = "a close under its 200-day average";
+
+    // Every way a monthly book sells beside its stop and its take-profit, as its registration states them.
+    // see: One function states how an account sells and every page states an exit by it
+    static string BookSells(bool atTheReshuffle, bool onAFiling, bool underItsAverage)
+    {
+        string[] ways =
+        [
+            .. atTheReshuffle ? ["when it no longer qualifies at the reshuffle"] : (string[])[],
+            .. onAFiling ? ["when a filing drops its score"] : (string[])[],
+            .. underItsAverage ? ["at " + UnderItsAverage] : (string[])[],
+        ];
+
+        return "Otherwise it sells " + (ways.Length > 1 ? string.Join(", ", ways[..^1]) + " or " + ways[^1] : string.Concat(ways)) + ".";
     }
 
     // The sentence beneath a running revision's take-profit row: the take-profit is the one the test of the plan's buy and sell

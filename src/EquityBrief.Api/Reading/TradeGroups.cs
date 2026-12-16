@@ -20,7 +20,8 @@ public static class TradeGroups
         IReadOnlyList<CandidateRow> register,
         string indexCode,
         string? family = null,
-        IReadOnlyList<DateOnly>? sessions = null)
+        IReadOnlyList<DateOnly>? sessions = null,
+        IReadOnlyList<TrailStopRow>? raised = null)
     {
         var heads = sources.Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional && (family is null || account.Family == family)).ToArray();
 
@@ -43,16 +44,31 @@ public static class TradeGroups
         var since = heads.Select(head => head.Since).OfType<DateOnly>().ToArray();
         var index = Universes.Offered.FirstOrDefault(one => one.Code == indexCode)?.Name ?? indexCode;
 
+        // Each trade's family, whose stored trailing stop its sale is read against, as its row in a list is.
+        // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
+        var families = new Dictionary<PaperTrade, string>(ReferenceEqualityComparer.Instance);
+
+        foreach (var head in heads)
+        {
+            foreach (var trade in head.Trades.Select(one => one.Trade).Concat((head.Earlier ?? []).Select(one => one.Trade)).Concat(head.Same.Select(one => one.Trade)))
+            {
+                families[trade] = head.Family;
+            }
+        }
+
+        decimal? Stood(PaperTrade trade) =>
+            trade.Ended is { } end ? TrailStops.Before(raised, families.GetValueOrDefault(trade), trade.Ticker, trade.ListedOn, trade.FiredOn ?? end) : null;
+
         return new TradeGroupsView(
             FirstLive(register, indexCode, family),
             since.Length == 0 ? null : since.Min(),
-            Count([.. version, .. earlier, .. same], night, close, sessions),
-            Count(version, night, close, sessions),
-            Count(earlier, night, close, sessions),
+            Count([.. version, .. earlier, .. same], night, close, sessions, Stood),
+            Count(version, night, close, sessions, Stood),
+            Count(earlier, night, close, sessions, Stood),
             ToBuy(heads),
             ToBuy(heads.Where(head => head.Book && head.Family != Core.Families.ImprovingRule.Name)))
         {
-            SameTrades = Count(same, night, close, sessions),
+            SameTrades = Count(same, night, close, sessions, Stood),
             Night = night,
 
             // The very trades the counts above read, so the names and the count are one read.
@@ -88,10 +104,10 @@ public static class TradeGroups
                 .Select(one => new EarlierHoldingView(account.Family, one.Version, one.Trade.Bought, one.Version == PaperBooks.BeforeRegistration))),
     ];
 
-    public static TradeCountView Count(IReadOnlyList<(PaperTrade Trade, double? Result)> trades, DateOnly night, Func<string, DateOnly, decimal?> close, IReadOnlyList<DateOnly>? sessions = null)
+    public static TradeCountView Count(IReadOnlyList<(PaperTrade Trade, double? Result)> trades, DateOnly night, Func<string, DateOnly, decimal?> close, IReadOnlyList<DateOnly>? sessions = null, Func<PaperTrade, decimal?>? raised = null)
     {
         var closed = trades.Where(one => one.Trade.Ended is { } end && end <= night).ToArray();
-        var endings = closed.Select(one => PaperAccount.Ended(one.Trade, one.Result, sessions, close).Ending).ToArray();
+        var endings = closed.Select(one => PaperAccount.Ended(one.Trade, one.Result, sessions, close, raised?.Invoke(one.Trade)).Ending).ToArray();
         var returns = trades.Select(one => ReturnOf(one.Trade, night, close)).OfType<double>().ToArray();
 
         // A trade's ending is the words its row on Paper trading draws, read off the exit that sold it: the open after a close

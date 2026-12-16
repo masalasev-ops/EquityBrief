@@ -168,12 +168,13 @@ public partial class ReadSurface
         Assert.Equal(PaperAccount.TimeLimit, PaperAccount.Ended(Planned with { Cap = 3, Ended = Week[3], Sale = 90m }, -1.0, Week, Closes(95m, 92m, 90m)).Ending);
 
         // Under the menu's time exit ten sessions in unless it is above its buy: ten closes of 98, under its buy of 100 and
-        // clear of its stop and its target, sell it on the tenth at that exit, where its sale alone reads under its stop.
+        // clear of its stop and its target, sell it on the tenth at that exit, where its sale alone reads as an exit of its own,
+        // since it sold over its stop and before its time limit.
         var time = ExitMenu.Swing.Single(choice => choice is { Kind: ExitKind.Time, N: 10, X: 0 });
         DateOnly[] fortnight = [.. Week, new(2026, 10, 5), new(2026, 10, 6), new(2026, 10, 7), new(2026, 10, 8), new(2026, 10, 9), new(2026, 10, 12)];
         var timed = Planned with { Exit = time.Number, Ended = fortnight[^1], Sale = 98m };
 
-        Assert.Equal(PaperAccount.UnderStop, PaperAccount.Ended(timed, -0.2).Ending);
+        Assert.Equal(PaperAccount.OverItsStop, PaperAccount.Ended(timed, -0.2).Ending);
         Assert.Equal(PaperAccount.TimeExit, PaperAccount.Ended(timed, -0.2, fortnight, (_, session) => session == Filled.AddDays(-1) || session == Filled ? 100m : 98m).Ending);
 
         // Where a close is missing, or the closes the store holds would have ended it on another session, its sale is read,

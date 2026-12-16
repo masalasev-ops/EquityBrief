@@ -103,7 +103,7 @@ public partial class ReadSurface
             new MorningNotice(
                 MorningNotices.OrderChangesFailed,
                 "The order changes of the night of 5 Oct were not stored.",
-                "The run writing them stopped at 3:07 am ET, so Orders and every page saying where an order or trade stands may be missing what it would have written. This line goes once a run writes them."),
+                "The run writing them stopped at 3:07 am ET, so Orders and every page saying where an order or trade stands may be missing what it would have written. The next off-peak run tries again, and this line goes once a run writes them or the next night is in."),
             Assert.Single(MorningNotices.Of([], null, NeverCopied, [Peaked], UtcAt("2026-10-06T12:00:00Z"), NewYork, failed)));
 
         using (var host = new Host(store.Root))
@@ -129,7 +129,8 @@ public partial class ReadSurface
     {
         var program = EquityBrief.Tests.Checks.SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src/EquityBrief.Worker/Program.cs")));
 
-        Assert.Matches(@"catch \(Exception failure\)[^{]*\{[^}]*if \(word\)\s*\{\s*try\s*\{\s*await EquityBrief\.Worker\.Paper\.OrderChangesRun\.RecordFailureAsync\(store\.DatabaseFile, night, started, clock\.UtcNow, failure\.Message\);", program);
+        // Every failure but the process being stopped is caught, so no kind of it skips the line or ends what runs after it.
+        Assert.Matches(@"catch \(Exception failure\) when \(!cancellation\.IsCancellationRequested\)\s*\{[^}]*if \(word\)\s*\{\s*try\s*\{\s*await EquityBrief\.Worker\.Paper\.OrderChangesRun\.RecordFailureAsync\(store\.DatabaseFile, night, started, clock\.UtcNow, failure\.Message\);", program);
         Assert.Matches(@"changes = await OrderChangesAfter\(session, word: true, quiet: ", program);
         Assert.Matches(@"return changes == 0 \? code : changes;", program);
     }

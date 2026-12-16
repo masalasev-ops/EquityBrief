@@ -45,6 +45,18 @@ public partial class ReadSurface
         Assert.Contains(Reached + ". Nothing was bought, and the order waits no longer.", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("Bought only if the price falls", plans, StringComparison.Ordinal);
 
+        // Why it is here names the setup that picked it and what its order came to; no word of a fall it waits for or of a day that
+        // cancels it, which a bought order's says no more.
+        Assert.Contains("Picked by the Bounce in an uptrend setup on 25 Nov 2026. A strong stock dips to a price where it has bounced before. " + Reached + ".", plans, StringComparison.Ordinal);
+        Assert.DoesNotContain("cancelled if not filled", plans, StringComparison.OrdinalIgnoreCase);
+
+        var taken = order with { Bought = "Bought on 11 Dec at $19.23" };
+        var boughtToday = WebUtility.HtmlDecode(new MarkRenderer().EveryPlan([entry with { Group = PlanEntryView.BoughtToday, Order = taken }], night, "sp500", null));
+
+        Assert.Contains("A strong stock dips to a price where it has bounced before. Bought on 11 Dec at $19.23.", boughtToday, StringComparison.Ordinal);
+        Assert.DoesNotContain("cancelled if not filled", boughtToday, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("buys if it falls", boughtToday, StringComparison.OrdinalIgnoreCase);
+
         // A record the night wrote before it named the session takes it from the order's plan, and only a live rule's order at a
         // price does.
         var earlier = book.OfFamily("pullback", "VTRS", listed)! with { ReachedOn = null, Reason = "no cash at the open", StoredWords = "Not bought: no cash at the open" };

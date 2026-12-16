@@ -25,7 +25,6 @@ public static class MorningNotices
 {
     public const string OrderChangesFailed = "order-changes-failed";
 
-
     public const string ReportWaits = "report-waits";
 
     public const string ReportRefused = "report-refused";
@@ -60,7 +59,7 @@ public static class MorningNotices
             notices.Add(new MorningNotice(
                 OrderChangesFailed,
                 string.Create(CultureInfo.InvariantCulture, $"The order changes of the night of {failed.Night:d MMM} were not stored."),
-                $"The run writing them stopped at {OffPeakScreen.Stated(failed.At, now, zone)}, so Orders and every page saying where an order or trade stands may be missing what it would have written. This line goes once a run writes them."));
+                $"The run writing them stopped at {OffPeakScreen.Stated(failed.At, now, zone)}, so Orders and every page saying where an order or trade stands may be missing what it would have written. The next off-peak run tries again, and this line goes once a run writes them or the next night is in."));
         }
 
         if (Waiting(queue, run, pricings, now, zone) is { } waiting)
