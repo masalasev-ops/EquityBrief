@@ -170,10 +170,27 @@ public static class JudgeAccounts
             Cap: held.Sessions)
         {
             EndedBy = ended is null ? null : outcome!.End,
+            GaveUpAt = ended is not null && GaveUpAt(bars, at, at + outcome!.Sessions - 1, fill, fill - risk, sale, outcome.End) is { } level ? Statistic.ToPrice(level) : null,
             HalfSoldOn = halved is { } half ? bars.Sessions[half + 1] : null,
             HalfSale = halved is { } sold ? Statistic.ToPrice(bars.Opens[sold + 1]) : null,
             RestSale = halved is not null && ended is not null ? Statistic.ToPrice(bars.Opens[at + outcome!.Sessions]) : null,
         }, null);
+    }
+
+    // The trailing price a trade's last close was under, as its walk reads it: the highest close from its buy to the session before,
+    // less the distance it follows at, where that stood above its stop. Half sells two risks over the buy and the price follows
+    // one behind, so it stands over the buy a half-sold trade's stop moves to. None for a plan with no trailing price, and for
+    // one that ended any other way.
+    static double? GaveUpAt(JudgeBars bars, int from, int last, double fill, double stop, PlanSale sale, string end)
+    {
+        if (sale.Trail is not { } distance || end is not (PlanPoints.Trailed or PlanPoints.Stopped))
+        {
+            return null;
+        }
+
+        var level = bars.Closes[from..last].Append(fill).Max() - distance;
+
+        return level > stop ? level : null;
     }
 
     // Where a plan selling half at its take-profit sold its half, as its walk sells it: the first session from its fill to the

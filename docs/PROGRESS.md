@@ -16244,3 +16244,32 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the readings the amendment names, once a sums run has walked them and a night has entered the versions; how long that
             walk takes over the live store, which no run has measured; the case's long figures read "not tested yet" until then; the
             accounts change how they sell only with the build made on the operator's word of 6 Feb 2027.
+
+### 24.66 - correction: the AI stock picker's trailing sales name the price they closed under   2026-12-16
+
+Found:      on the live pages after 24.66's merge: COLM, one of the three sales the operator's order opens with, read "at the next
+            open after closing under its trailing stop" with no price, on its own page and on the picker's trades page, where the
+            order asks for the level. A rule's trailing stop is stored each night and was named; the picker's is worked by its own
+            walk, which kept it nowhere.
+Built:      - The picker's trade keeps the trailing price its last close was under, worked from the closes its walk read, and the
+              stock's page, the order changes and the picker's trades page name it (see: A sale on a close says when it sold and
+              names the stop it closed under).
+            - A fall carried past the stop as well names the trailing price, which stood above it, as a rule's does; and a sale
+              under the stop alone reads "its stop" whatever it opened at, where one opening above its stop read as its trailing
+              stop's.
+            No trade, price, result, rule, pin or stored row moves, and no migration is added. A line an earlier night stored
+            without the price is drawn without it.
+Tests:      five new. 4885 to 4890, read off the suite's own list. A pick bought at 101 with its stop at 98, worked by hand: highest
+            close 110, sold under 107; highest close 104, sold under 101, and under 101 again where the close fell to 97; and one
+            that never rose, opening at 98.50 after a close of 97, sold under its stop of 98.
+Mutated:    the rule, stated before the run: for each part of the fix, the one change that takes it away. Seven, each restored and
+            each red: the closes since the buy left out; a trailing price no higher than the stop named; a fall past the stop
+            naming the stop; the reason without the trade's price; a stop's sale over its stop read as its trailing stop's; the page
+            not handed the price; and the row without it.
+Claims:     1902, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4890 of 4890 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    what 24.66's entry above carries.

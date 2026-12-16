@@ -15,6 +15,32 @@ public partial class ReadSurface
     static string StatedFigure(string block, string mark) =>
         Regex.Match(block, $"data-{mark}=\"([^\"]+)\"").Groups[1].Value;
 
+    // AX made a 2-week pick selling half at 2 risks and the rest 3 under its highest close: bought at 100.5, it closes at 105 on
+    // 4 and 5 Nov and at 101.5 on the 6th, under 102, and sells at the next open. Its row on the trades page names 102.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    [Fact]
+    public async Task APickersTradeSoldUnderItsTrailingPriceNamesThatPriceInItsRow()
+    {
+        using var store = PickerTabsStore();
+
+        store.Execute($"UPDATE judge_pick SET hold = '2 weeks', take_profit = '{Core.Judge.JudgeMenu.HalfThenGiveUp}' WHERE ticker = 'AX';");
+        store.Execute("UPDATE bar SET high = '105', close = '105' WHERE ticker = 'AX' AND session_date IN ('2026-11-04', '2026-11-05');");
+        store.Execute("UPDATE bar SET high = '101.5', close = '101.5' WHERE ticker = 'AX' AND session_date = '2026-11-06';");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var trades = new List<string>();
+
+        for (var page = 1; page <= 2; page++)
+        {
+            trades.Add(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge-trades?closed={page}")));
+        }
+
+        var row = Assert.Single(trades.SelectMany(page => Regex.Matches(page, "<tr data-row data-row-of=\"picker-closed\">(?:(?!</tr>).)*>AX<(?:(?!</tr>).)*</tr>", RegexOptions.Singleline).Select(match => match.Value)));
+
+        Assert.Contains("<td>sold at the next open after closing under its trailing give-up price of $102.00</td>", row, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ThePickersTradesPageDrawsItsAccountsAsAStatementWhoseTradesAddUpToItsRow()
     {
