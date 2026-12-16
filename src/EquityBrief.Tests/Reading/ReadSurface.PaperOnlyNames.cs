@@ -108,7 +108,6 @@ public partial class ReadSurface
                     OrderChanges.Message(summary),
                     ReachChecks.Message(watched, name, slot, null),
                     FillCheck.Message(NamedNight, [watched], new Dictionary<string, DayLow>(StringComparer.Ordinal) { ["OKTA"] = new("OKTA", DateTimeOffset.UnixEpoch, 82m) }),
-                    MarkRenderer.ProofBanner([proof], "#/run"),
                     MarkRenderer.ProofCard([proof]),
                     proof.Message(),
                     SiteSweepResult.Line(new SiteSweepFinding("A stock (#/chart/OKTA)", string.Empty, string.Empty, SiteSweepResult.States, $"OKTA: {who}'s plan placed 3 Dec is not drawn")),
@@ -126,7 +125,7 @@ public partial class ReadSurface
             }
         }
 
-        Assert.Equal(2 * 4 * 14, read);
+        Assert.Equal(2 * 4 * 13, read);
 
         // Words naming a rule's account or the running picker's are left alone.
         Assert.Equal("Bounce in an uptrend on the S&P 400, $1,000 (paper only)", OrderChanges.AsDrawn("Bounce in an uptrend on the S&P 400, $1,000 (paper only)"));

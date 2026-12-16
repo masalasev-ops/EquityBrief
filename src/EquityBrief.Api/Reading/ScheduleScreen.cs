@@ -28,7 +28,7 @@ public static class ScheduleScreen
             row.Task.Words,
             row.Task.Name,
             row.State,
-            row.State != ScheduledTasks.On || row.Missed is not null,
+            row.PausedSince is null && (row.State != ScheduledTasks.On || row.Missed is not null),
             row.State switch
             {
                 ScheduledTasks.Off => "Switched off" + found,
@@ -48,6 +48,9 @@ public static class ScheduleScreen
                 _ when row.Said is { } said => "ended in an error: " + said,
                 { } code => "ended in an error, code " + code.ToString(CultureInfo.InvariantCulture) + ", and no log of the run was found",
             },
-            row.Next is { } next ? OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off");
+            row.Next is { } next ? OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off")
+        {
+            Paused = row.PausedSince is { } since ? "paused by you since " + TimeZoneInfo.ConvertTime(since, zone).ToString("d MMM", CultureInfo.InvariantCulture) : null,
+        };
     }
 }

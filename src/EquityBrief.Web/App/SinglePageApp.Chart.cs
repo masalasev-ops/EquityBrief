@@ -539,7 +539,8 @@ public sealed partial class SinglePageApp
         ["/screens/watch"] = "Watch list",
         ["/screens/history"] = "History",
         ["/screens/marking"] = "Marking",
-        ["/screens/find"] = "Find",
+        [FindRoute] = "Find",
+        [LightRoute] = "The light in the bar",
     };
 
     static string RouteWords(string path)

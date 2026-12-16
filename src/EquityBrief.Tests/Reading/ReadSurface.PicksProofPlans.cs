@@ -21,12 +21,14 @@ public partial class ReadSurface
         CheckReach.Key("15.10 Run", "Pages against the night's records"),
     ];
 
-    // A stored proof of 27 Nov that found EBAY drawn waiting on Plans: Home and the Run page open on the banner naming it, and
-    // the Run page lists the night with EBAY's line. A passing proof of 30 Nov stored after it: the banner leaves both, and the
-    // list holds both nights, newest first.
+    // A stored proof of 27 Nov that found EBAY drawn waiting on Plans: Plans says in one line that a figure of its own may be
+    // wrong, Home, which it did not name, says nothing, and the Run page's list holds the proof's row needing a look and EBAY's
+    // line beneath it. A passing proof of 30 Nov stored after it: the line leaves, the row needs no look, and the list holds both
+    // nights, newest first.
     // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task HomeAndTheRunPageOpenOnTheBannerWhileTheNewestProofHasNotPassed()
+    public async Task AProofThatHasNotPassedIsARowOfTheRunPagesListAndALineOnThePageItNamedAlone()
     {
         using var store = new TemporaryStore().Migrated();
         const string ebay = "EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33.";
@@ -41,12 +43,15 @@ public partial class ReadSurface
             var home = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home"));
             var run = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
-            Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-proof-banner data-night=\"2026-11-27\"", home, StringComparison.Ordinal);
-            Assert.Contains($"<li>{ebay}</li>", home, StringComparison.Ordinal);
-            Assert.StartsWith("<section class=\"proof-banner\"", run, StringComparison.Ordinal);
-            Assert.Contains($"<section class=\"card proof-card\" id=\"{MarkRenderer.ProofCardId}\"", run, StringComparison.Ordinal);
-            Assert.Contains($"<li data-index=\"GSPC\" data-ticker=\"EBAY\">{ebay}</li>", run, StringComparison.Ordinal);
+            Assert.StartsWith("<p class=\"own-figures\" role=\"note\" data-own-figures=\"proof\">", await client.GetStringAsync("/screens/tonight"), StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", home, StringComparison.Ordinal);
+            Assert.DoesNotContain(ebay, home, StringComparison.Ordinal);
             Assert.DoesNotContain("proof-card", home, StringComparison.Ordinal);
+
+            var row = Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{StatusScreen.ProofKey}\".*?</details>").Single();
+
+            Assert.Contains($"<section class=\"card proof-card\" id=\"{MarkRenderer.ProofCardId}\"", row, StringComparison.Ordinal);
+            Assert.Contains($"<li data-index=\"GSPC\" data-ticker=\"EBAY\">{ebay}</li>", row, StringComparison.Ordinal);
         }
 
         Kept("2026-11-30", PicksProofResult.Passed, 0, "[]");
@@ -56,8 +61,8 @@ public partial class ReadSurface
         {
             var run = await client.GetStringAsync("/screens/run");
 
-            Assert.DoesNotContain("data-proof-banner", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
-            Assert.DoesNotContain("data-proof-banner", run, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", await client.GetStringAsync("/screens/tonight"), StringComparison.Ordinal);
+            Assert.Contains($"id=\"status-{StatusScreen.ProofKey}\" data-status-row=\"{StatusScreen.ProofKey}\" data-warns=\"false\"", run, StringComparison.Ordinal);
             Assert.Matches("(?s)data-proof-night=\"2026-11-30\" data-outcome=\"passed\".*data-proof-night=\"2026-11-27\" data-outcome=\"failed\"", run);
             Assert.DoesNotContain("class=\"proof-list\"", run, StringComparison.Ordinal);
         }

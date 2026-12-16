@@ -81,10 +81,12 @@ public partial class ReadSurface
         Assert.Equal(3L, (long)read.ExecuteScalar()!);
     }
 
-    // A run that stopped before it stored the newest night's order changes is said at the top of Home and of the Run page until a
-    // later run of that night writes them; a run of another night says nothing.
+    // A run that stopped before it stored the newest night's order changes is a row of the Run page's list that needs a look, and one
+    // line on each page that draws an order's state, until a later run of that night writes them; a run of another night says
+    // nothing.
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task ANightWhoseOrderChangesWereNotStoredIsSaidOnHomeAndTheRunPageUntilTheyAre()
+    public async Task ANightWhoseOrderChangesWereNotStoredIsARowOfTheRunPagesListAndALineOnThePagesDrawingOrdersUntilTheyAre()
     {
         using var store = StatesStore();
         var day = DateOnly.Parse(StatesDay, CultureInfo.InvariantCulture);
@@ -109,13 +111,24 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         using (var client = host.CreateClient())
         {
-            foreach (var page in new[] { "/screens/home?universe=400", "/screens/run" })
+            var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
+
+            Assert.Contains("The order changes of the night of 5 Oct were not stored. The run writing them stopped at ", Blocks(run, "<details class=\"sb-row sb-warns\" id=\"status-order-changes-failed\".*?</details>").Single(), StringComparison.Ordinal);
+            Assert.DoesNotContain("CHECK constraint", run, StringComparison.Ordinal);
+
+            // A page that draws an order's state carries the line at its top, and one that draws none carries none.
+            foreach (var page in new[] { "/screens/home?universe=400", "/screens/tonight?universe=400", "/screens/paper/orders?universe=400", "/screens/universe?universe=400", "/screens/loop" })
             {
                 var drawn = WebUtility.HtmlDecode(await client.GetStringAsync(page));
 
-                Assert.Contains("data-morning=\"order-changes-failed\"><p><b>The order changes of the night of 5 Oct were not stored.</b>", drawn, StringComparison.Ordinal);
+                Assert.Equal(
+                    SiteSweep.DrawsAState(drawn),
+                    drawn.StartsWith("<p class=\"own-figures\" role=\"note\" data-own-figures=\"orders\">An order here may show an earlier state: the order changes of the night of 5 Oct were not stored. <a href=\"#/run/?row=order-changes-failed\">See why on Run</a>.</p>", StringComparison.Ordinal));
                 Assert.DoesNotContain("CHECK constraint", drawn, StringComparison.Ordinal);
             }
+
+            Assert.Contains("data-own-figures", await client.GetStringAsync("/screens/home?universe=400"), StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", await client.GetStringAsync("/screens/universe?universe=400"), StringComparison.Ordinal);
         }
 
         // A run of the same night that wrote them later takes the line away.

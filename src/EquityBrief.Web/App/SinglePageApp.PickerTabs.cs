@@ -98,10 +98,12 @@ public sealed partial class SinglePageApp
 
     public const string PickerNotYet = "The AI stock picker has not picked tonight's stocks yet: it starts once the store's copy ends.";
 
-    // Tonight's line in its place the morning the picker failed for the newest night: the failure.
+    // Tonight's line in its place the morning the picker failed for the newest night: that the night has no picks, with the way
+    // to the failure's row on the Run page.
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-    public static string PickerNotRunLine(string reason, UniverseChoice reading) =>
-        $"<p class=\"picker-line\" data-picker-line=\"not-run\">{Escaped(PickerMorning.Line(reason.TrimEnd('.')))}. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>";
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+    public static string PickerNotRunLine(string row, UniverseChoice reading) =>
+        $"<p class=\"picker-line\" data-picker-line=\"not-run\">The AI stock picker has no picks for this night, since its run did not finish. <a href=\"{Escaped(row)}\">See why on Run</a> <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>";
 
     // The one line Plans and the picker's pages draw once the newest night's picks are stored: the open they are for.
     public static string PickerOpenLine(DateOnly night, DateOnly open) =>

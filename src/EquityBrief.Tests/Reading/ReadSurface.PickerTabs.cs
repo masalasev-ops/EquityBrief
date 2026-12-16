@@ -230,7 +230,7 @@ public partial class ReadSurface
     [Fact]
     public void TheReadOnlyCopyDrawsNoLineToThePickersPages()
     {
-        foreach (var line in new[] { SinglePageApp.PickerTonightLine(3, Universes.Large), SinglePageApp.PickerPaperLine(Universes.Large) })
+        foreach (var line in new[] { SinglePageApp.PickerTonightLine(3, Universes.Large), SinglePageApp.PickerNotRunLine("#/run/?row=proof", Universes.Large), SinglePageApp.PickerPaperLine(Universes.Large) })
         {
             Assert.Equal("<p>the page</p>", EquityBrief.Web.Cloudflare.SiteCopy.Clean(line + "<p>the page</p>"));
         }

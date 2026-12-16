@@ -74,7 +74,7 @@ public partial class ReadSurface
 
         foreach (var (name, html) in pages)
         {
-            Assert.Contains($"<select data-universe-route=\"#/paper/{name}\"", html, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"page-index\" data-page-index=\"500\" data-index-route=\"#/paper/{name}\"", html, StringComparison.Ordinal);
             Assert.DoesNotContain("<select data-merge-key", html, StringComparison.Ordinal);
             Assert.DoesNotContain("data-oc-index", html, StringComparison.Ordinal);
         }

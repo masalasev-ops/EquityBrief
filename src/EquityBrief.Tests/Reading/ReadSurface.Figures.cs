@@ -202,19 +202,19 @@ public partial class ReadSurface
 
         Assert.Single(Regex.Matches(universe, "data-researched=\"2026-09-05\""));
 
-        // The search's list: every current member by its ticker, the researched one labelled with
-        // its day and no other labelled at all.
-        var find = await client.GetStringAsync("/screens/find");
+        // The search's list: every current member by its ticker with its company's short name, the researched one with its
+        // report's day and no other with one.
+        var (_, stocks) = SearchList(await client.GetStringAsync(SinglePageApp.FindRoute));
 
-        Assert.Contains("<option value=\"AAPL\">Apple Inc., researched 2026-09-05</option>", find, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"MSFT\">Microsoft Corporation</option>", find, StringComparison.Ordinal);
-        Assert.Single(Regex.Matches(find, "researched"));
+        Assert.Contains(("AAPL", "Apple", "500", "5 Sep 2026"), stocks);
+        Assert.Contains(("MSFT", "Microsoft", "500", null), stocks);
+        Assert.Single(stocks, stock => stock.Report is not null);
 
         // The shell carries the search on every screen, reads its list after the first screen, links
         // the list from the masthead and says so where text matches no name.
         var shell = await client.GetStringAsync("/");
 
-        Assert.Contains("<input id=\"find\" type=\"search\" list=\"findable\"", shell, StringComparison.Ordinal);
+        Assert.Contains("<input id=\"find\" type=\"search\" role=\"combobox\"", shell, StringComparison.Ordinal);
         Assert.Contains($"<a href=\"{SinglePageApp.ResearchedRoute}\" data-view=\"researched\">Researched</a>", shell, StringComparison.Ordinal);
         Assert.Contains("fetch('/screens/researched' + (query ? '?' + query : ''))", shell, StringComparison.Ordinal);
         Assert.Contains("show().then(() => fetch('/screens/find'))", shell, StringComparison.Ordinal);

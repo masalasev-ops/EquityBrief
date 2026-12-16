@@ -272,10 +272,12 @@ public partial class ReadSurface
     static string Words(string html) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), "\\s+", " ");
 
     // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
-    // two hours after its 9 am start on Saturday 5 December, each said on the Run page and on Home.
+    // two hours after its 9 am start on Saturday 5 December, each a row of the Run page's list that needs a look and neither said
+    // on Home.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task TheSumsTaskIsSaidOffAndPastItsRunOnTheRunPageAndHome()
+    public async Task TheSumsTaskOffOrPastItsRunIsARowOfTheRunPagesListAndHomeSaysNeither()
     {
         using var store = SweptNight();
 
@@ -293,19 +295,23 @@ public partial class ReadSurface
             $"task\tEquityBrief verdict sums\t{state}\t2026-11-28T14:00:02Z\t0\tweekly|2026-11-28T14:00:00Z|64",
         ];
 
+        static string SumsRow(string run) => Blocks(run, "<details class=\"sb-row sb-warns\" id=\"status-task-equitybrief-verdict-sums\".*?</details>").Single();
+
         Tools.ScheduledTasksTests.Written(store.Root, Tasks("off"), [.. Tools.ScheduledTasksTests.Changes, "2026-12-04T09:00:00Z\tEquityBrief verdict sums\toff"], Tools.ScheduledTasksTests.Starts);
 
         var (home, run) = await Pages("2026-12-04T13:00:00Z");
 
         Assert.Contains("<tr data-task=\"EquityBrief verdict sums\" data-state=\"off\" data-warns=\"true\"><td>The verdict sums job, on Saturdays</td><td><b class=\"schedule-warns\">Switched off, found so at 4:00 am ET</b>", run, StringComparison.Ordinal);
-        Assert.All(new[] { home, run }, page => Assert.Contains("data-morning=\"task-off\"><p><b>The verdict sums job is switched off.</b>", page, StringComparison.Ordinal));
+        Assert.Contains("<b>Switched off, found so at 4:00 am ET</b>", SumsRow(run), StringComparison.Ordinal);
+        Assert.DoesNotContain("verdict sums", home, StringComparison.Ordinal);
 
         Tools.ScheduledTasksTests.Written(store.Root, Tasks("on"), Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
 
         (home, run) = await Pages("2026-12-05T16:30:00Z");
 
         Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 9:00 am ET on Sat 5 Dec</b>", Regex.Match(run, "<tr data-task=\"EquityBrief verdict sums\".*?</tr>").Value, StringComparison.Ordinal);
-        Assert.All(new[] { home, run }, page => Assert.Contains("data-morning=\"task-missed\"><p><b>The verdict sums job missed its run.</b>", page, StringComparison.Ordinal));
+        Assert.Contains("<b>On, but did not start at 9:00 am ET on Sat 5 Dec</b>", SumsRow(run), StringComparison.Ordinal);
+        Assert.DoesNotContain("verdict sums", home, StringComparison.Ordinal);
     }
 
     // Before any sums run each card says no figure is worked out yet, the four still drawn and the sweep finding nothing.

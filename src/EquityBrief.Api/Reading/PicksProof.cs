@@ -392,6 +392,36 @@ public static partial class PicksProof
         _ => "does not show it",
     };
 
+    // Whether a line says the screen at an address draws a stock or a count wrong. Each part of a line opens with the page it
+    // speaks of, and the last of several says what Paper trading's trades or the night's records hold, so it blames no page.
+    public static bool Blames(PicksProofLine line, string screen)
+    {
+        if (NamedAs(screen) is not { } named)
+        {
+            return false;
+        }
+
+        var words = line.Ticker.Length > 0 && line.Words.IndexOf(": ", StringComparison.Ordinal) is var at and >= 0 ? line.Words[(at + 2)..] : line.Words;
+        var parts = words.Split("; ");
+
+        return parts.Take(Math.Max(1, parts.Length - 1)).Any(part =>
+            part.StartsWith(named + " ", StringComparison.Ordinal) && !(named == "Plans" && part.StartsWith("Plans of ", StringComparison.Ordinal))
+            || part.StartsWith(named + "'s ", StringComparison.Ordinal));
+    }
+
+    // How a line names a screen the proof reads, none for one it does not.
+    static string? NamedAs(string screen) => screen switch
+    {
+        "/screens/home" => "Home",
+        "/screens/tonight" => "Plans",
+        "/screens/reached" => ReachedPage,
+        "/screens/judge" => "The AI stock picker",
+        _ when screen.StartsWith("/screens/paper/rule/", StringComparison.Ordinal) => "Paper trading",
+        _ when screen.StartsWith("/screens/tonight/", StringComparison.Ordinal)
+            && DateOnly.TryParseExact(screen["/screens/tonight/".Length..], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) => "Plans of " + on.ToString("d MMM", CultureInfo.InvariantCulture),
+        _ => null,
+    };
+
     static bool Traded(PickLine line) => line.State == "open" || line.State.StartsWith("sold ", StringComparison.Ordinal);
 
     static string StateWords(PickLine line) =>

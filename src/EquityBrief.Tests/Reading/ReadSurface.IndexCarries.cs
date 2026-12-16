@@ -20,7 +20,7 @@ public partial class ReadSurface
     }
 
     static string[] IndexesDrawn(string page) =>
-        [.. Regex.Matches(page, "<label class=\"universe-pick\" data-universe=\"(\\d+)\"").Select(pick => pick.Groups[1].Value)];
+        [.. Regex.Matches(page, "<span class=\"page-index\" data-page-index=\"(\\d+)\"").Select(mark => mark.Groups[1].Value)];
 
     // The bar's links worked by hand: the entries that open a page reading an index, and those that open one reading none.
     static readonly string[] BarReadingNone = ["#/queue", "#/watch", "#/history"];
@@ -94,7 +94,7 @@ public partial class ReadSurface
         Assert.True(show.IndexOf("keepIndex();", StringComparison.Ordinal) < show.IndexOf("await fetch('/screens/", StringComparison.Ordinal), "the first screen is asked for before the choice is put into its address");
         Assert.Matches("addEventListener\\('hashchange', \\(\\) => \\{\\s*keepIndex\\(\\);\\s*if \\(!ldTo", shell);
         Assert.Contains("carryLinks();", shell[shell.IndexOf("function settle(", StringComparison.Ordinal)..], StringComparison.Ordinal);
-        Assert.Contains("if (universe) { chooseIndex(universe); }", shell, StringComparison.Ordinal);
+        Assert.Contains("indexMenu.addEventListener('change', () => chooseIndex(indexMenu.value));", shell, StringComparison.Ordinal);
         Assert.Contains("sessionStorage.setItem('eb-index', named)", shell, StringComparison.Ordinal);
         Assert.Contains("localStorage.setItem('eb-theme'", shell, StringComparison.Ordinal);
 

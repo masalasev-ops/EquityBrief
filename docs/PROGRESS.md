@@ -16301,3 +16301,53 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             run.
 Carried:    what 24.66's entry above carries; and phase 24's sign-off and phase 25's, each owed to a fresh session, and phase 23's,
             done later in a session of its own.
+
+### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, merging none until they say so: "dont merge
+            until i say so. You finish all the stages if you want on the worktree".
+Built:      - The index menu, drawn by the bar itself on every page, a stock's page showing the index that holds it. A page that
+              reads no index keeps its place and the next page opened reads the choice (see: The index menu and the search stand
+              in the bar on every page, a stock's page showing its own index).
+            - The search, in place of the browser's own list: the exact ticker, a ticker's start, the start of a word of the
+              company's name, then any other match, at most eight (see: The search puts the exact ticker first and shows at
+              most eight).
+            - The status light, counting the rows of the Run page's list that need a look and opening it.
+            - "I paused this" on each scheduled task's row, kept in a file under the data root until the scheduler is read with
+              the task on again (see: A task the operator paused reads so on the Run page and leaves the light until it is
+              switched on).
+            - The machine's warnings taken off Home, Plans, the top of the Run page and every other page, each a row of the Run
+              page's list. A page a check found a figure wrong on keeps one line, on that page alone (see: A status light in the
+              bar stands for the machine's warnings, and no reading page draws one).
+            - The read-only copy's bar holds the menu and a search over the stocks it holds, and no light.
+            - The sweep holds the bar on every page, the light to the list it opens, the menu to the index each page reads, and
+              every page but the Run page to no warning of the machine's.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited,
+            which a test asserts over every file that draws a page.
+Tests:      thirty-seven new. 4890 to 4927, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
+            to 1920, each of its parts whole, inside the window and over no other, the search at least 100 pixels wide. The
+            search's order is worked by hand over constructed names holding a match of each kind, more than eight of them. Each
+            check the sweep gains has its planted fault in the suite: a bar without its menu, its search or its light; a light
+            naming another count than the list it opens; a page on another index than its address reads; and a machine's warning
+            on a reading page.
+Mutated:    the rule, stated before the run: for each clause of the done condition, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Fifteen, each restored, all red:
+            a name match ranked before a ticker's start; nine results; the arrows turned round; no line where nothing matches; a
+            paused task still counted; a pause that outlives the task switched on; the light on the copy; the own-figures line on
+            every page; the sweep passing a bar with no light; the sweep taking the light's word; the sweep passing a stock's page
+            on another index; the sweep passing a warning on a reading page; a pinned file among the pages' files; the bar folding
+            at 1280; and an old address read as it stands. Fourteen were red at the first run. The paused task still counted
+            survived it, since no test held a paused task whose last run ended in an error; that case was added and it is red.
+Measured:   over the phase's copy of the store, 29.3 GB, made while nothing wrote. The light answers in 0.29 seconds with 5 needing a
+            look.
+Claims:     1907, five more than before. Eleven are new, each at this checkpoint: the bar's five rows, the paused task, what a run
+            overnight did not do in its place on the Run page, the Home notice's one line, the search's limit, and the light and the
+            search each with no answer. Six went with the warnings and notices they were about.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4927 of 4927 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 24 and 25,
+            which every stage waits on to merge unless the operator lets it sooner, and phase 23's, owed beside them; and after the
+            merge each main page timed against 3 seconds on 5152.

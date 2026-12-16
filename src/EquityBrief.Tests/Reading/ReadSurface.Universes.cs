@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Web.App;
 using EquityBrief.Worker.Indices;
 
 namespace EquityBrief.Tests.Reading;
@@ -87,13 +88,12 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
 
-        // The heading with the index's size of company, and the selector: the three indices each with its size of company
-        // and its members on the night, the S&P 400 chosen.
+        // The heading with the index's size of company, and what the bar's index menu takes from the page: the S&P 400 read, the
+        // night's own address for another index, and the three indices' members on the night.
         Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&P 400 mid cap\"><span class=\"m-screen\">Plans: S&P 400 mid cap</span>", page, StringComparison.Ordinal);
         Assert.Equal(
-            [("500", "2", "S&P 500 · large cap · 2 members", false), ("400", "3", "S&P 400 · mid cap · 3 members", true), ("600", "2", "S&P 600 · small cap · 2 members", false)],
-            Regex.Matches(Assert.Single(Blocks(page, "<label class=\"universe-pick\" data-universe=\"400\">.*?</label>")), "<option value=\"([^\"]+)\" data-members=\"([^\"]+)\"( selected)?>([^<]+)</option>")
-                .Select(match => (match.Groups[1].Value, match.Groups[2].Value, match.Groups[4].Value, match.Groups[3].Success)));
+            $"<span class=\"page-index\" data-page-index=\"400\" data-index-route=\"{SinglePageApp.NightRoute}{IndexNight}\" data-members=\"500:2 400:3 600:2\" hidden></span>",
+            Assert.Single(Blocks(page, "<span class=\"page-index\"[^>]*></span>")));
         Assert.Contains($"<section class=\"tonight\" data-night=\"{IndexNight}\" data-universe=\"400\" data-index-code=\"MID\"", page, StringComparison.Ordinal);
 
         // The line: the S&P 400's own breadth against the floor, the members a setup passed, M1 and M3, of the three,
@@ -161,7 +161,9 @@ public partial class ReadSurface
 
         Assert.Contains("data-title=\"Plans: S&P 600 small cap\"", small, StringComparison.Ordinal);
         Assert.Contains($"The S&P 600's families read nothing for {IndexNight}: no night of theirs is stored for it.", small, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"600\" data-members=\"2\" selected>S&P 600 · small cap · 2 members</option>", small, StringComparison.Ordinal);
+        Assert.Equal(
+            $"<span class=\"page-index\" data-page-index=\"600\" data-index-route=\"{SinglePageApp.NightRoute}{IndexNight}\" data-members=\"500:2 400:3 600:2\" hidden></span>",
+            Assert.Single(Blocks(small, "<span class=\"page-index\"[^>]*></span>")));
     }
 
     [Fact]
@@ -289,7 +291,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task AccountsRunUniverseAndResearchedOpenWithTheSelectorAndReadTheIndexItChose()
+    public async Task AccountsRunUniverseAndResearchedReadTheIndexTheMenuChoseAndTellItSo()
     {
         using var store = UniversesStore();
         using var host = new Host(store.Root);
@@ -299,7 +301,7 @@ public partial class ReadSurface
         // closed tables adding up.
         var accounts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
 
-        Assert.Contains("<label class=\"universe-pick\" data-universe=\"400\">", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"page-index\" data-page-index=\"400\" data-index-route=\"#/paper/accounts\"", accounts, StringComparison.Ordinal);
         Assert.Contains("<section class=\"paper\" data-universe=\"400\"", accounts, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(accounts));
 
@@ -331,7 +333,9 @@ public partial class ReadSurface
     // The masthead's search offers every current member of the three indices once, in the order of their tickers, whichever
     // index the page reads: the S&P 500's two, the S&P 400's three and the S&P 600's three, AB among them before the S&P
     // 500's BBB, BBB, which the S&P 600 holds as well, once under its S&P 500 name, and GONE, which the S&P 400 let go
-    // before the night, not at all.
+    // before the night, not at all; each with its index and its report's day, and beside them how many members each index held
+    // on the night.
+    // see: The search puts the exact ticker first and shows at most eight
     [Fact]
     public async Task TheMastheadsSearchOffersEveryCurrentMemberOfTheThreeIndicesOnce()
     {
@@ -345,11 +349,12 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var find = await client.GetStringAsync("/screens/find");
+        var (members, stocks) = SearchList(await client.GetStringAsync(SinglePageApp.FindRoute));
 
         Assert.Equal(
-            [("AAA", "Triple A, researched 2026-10-02"), ("AB", "Ay Bee"), ("BBB", "Double B"), ("M1", "Mid One, researched 2026-10-02"), ("M2", "Mid Two"), ("M3", "Mid Three"), ("S1", "Small One"), ("S2", "Small Two")],
-            Regex.Matches(find, "<option value=\"([^\"]+)\">([^<]+)</option>").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
+            [("AAA", "Triple A", "500", "2 Oct 2026"), ("AB", "Ay Bee", "600", null), ("BBB", "Double B", "500", null), ("M1", "Mid One", "400", "2 Oct 2026"), ("M2", "Mid Two", "400", null), ("M3", "Mid Three", "400", null), ("S1", "Small One", "600", null), ("S2", "Small Two", "600", null)],
+            stocks);
+        Assert.Equal([("500", 2), ("400", 3), ("600", 4)], members);
 
         // Text matching none of them says so over the three.
         Assert.Contains("'No stock in the S&P 500, 400 or 600 matches '", await client.GetStringAsync("/"), StringComparison.Ordinal);
@@ -370,7 +375,7 @@ public partial class ReadSurface
 
         Assert.Contains("on the S&P 400's picks is still open, so it is not bought again; its card is under Met the rules again.", FamilyCardOf(page, "pullback"), StringComparison.Ordinal);
         Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&P 500 large cap\">", page, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"500\" data-members=\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"page-index\" data-page-index=\"500\" data-index-route=\"", page, StringComparison.Ordinal);
     }
 
     // An S&P 600 night whose part failed: the night row names the failure and holds no answer, and the book holds S1 from

@@ -108,20 +108,15 @@ public static class Cards
 
     public static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    // The index menu a page reading an index draws, which the shell sets in its bar: the three indices, each with the
-    // size of company it holds and how many members it holds, the one the page reads selected, and the choice kept in
-    // the page's link under the route given.
+    // What a page tells the bar's index menu, drawn nowhere on the page: the index it reads, or the stock's own and none where
+    // no index holds it, the address another index chosen opens, and how many members each index held on the page's night.
     // see: Every page reads one index at a time chosen under Universe, and every figure names its index
-    // see: The bar's index menu chooses the index every page reads, each choice naming its cap and its members
-    public static string Universe(UniverseChoice chosen, IReadOnlyDictionary<string, int> members, string route) =>
-        $"<label class=\"universe-pick\" data-universe=\"{chosen.Word}\"><span class=\"universe-lbl\">Index</span> <select data-universe-route=\"{Escaped(route)}\" aria-label=\"Index\">"
-        + string.Concat(Universes.Offered.Select(choice =>
-        {
-            var count = members.TryGetValue(choice.Code, out var held) ? held : 0;
+    // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+    public static string Universe(UniverseChoice? chosen, IReadOnlyDictionary<string, int> members, string route) =>
+        $"<span class=\"{PageIndex}\" data-page-index=\"{chosen?.Word}\" data-index-route=\"{Escaped(route)}\" data-members=\"{string.Join(' ', Universes.Offered.Select(choice => choice.Word + ":" + members.GetValueOrDefault(choice.Code).ToString(CultureInfo.InvariantCulture)))}\" hidden></span>";
 
-            return $"<option value=\"{choice.Word}\" data-members=\"{count.ToString(CultureInfo.InvariantCulture)}\"{(choice == chosen ? " selected" : string.Empty)}>{Escaped(choice.Name)} · {Escaped(choice.Cap)} · {count.ToString(CultureInfo.InvariantCulture)} members</option>";
-        }))
-        + "</select></label>";
+    // The class of that mark, which the bar's menu and the sweep read a page by.
+    public const string PageIndex = "page-index";
 
     // The class a picker the read-only copy keeps carries.
     public const string KeptPicker = "day-picker";

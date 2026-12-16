@@ -102,8 +102,10 @@ public partial class ReadSurface
 
         if (everyPageTwice)
         {
-            // Every plan's address on an index asks for one drawing, so a drawing is asked for twice an address.
-            Assert.DoesNotContain(drawings, page => page.Value % 2 != 0);
+            // Every plan's address on an index asks for one drawing, so a drawing is asked for twice an address. The shell and the
+            // light are no page, and each is asked for once.
+            Assert.DoesNotContain(drawings, page => page.Value % 2 != 0 && page.Key is not (SinglePageApp.LightRoute or EquityBrief.Api.Reading.SiteSweep.ShellRoute));
+            Assert.Equal([1, 1], new[] { EquityBrief.Api.Reading.SiteSweep.ShellRoute, SinglePageApp.LightRoute }.Select(once => drawings[once]));
             Assert.DoesNotContain(planted, plant => drawings[plant.Route] != 2);
         }
 

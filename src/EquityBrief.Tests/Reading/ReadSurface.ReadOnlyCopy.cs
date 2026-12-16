@@ -208,7 +208,7 @@ public partial class ReadSurface
         Assert.Contains($"const place = {JsonSerializer.Serialize(SiteCopy.PlaceKeys)};", shell, StringComparison.Ordinal);
 
         // No press, no form, no address of the surface, no other site, and none of the screens the copy does not hold.
-        foreach (var never in new[] { SinglePageApp.PassHeader, "POST", "method:", "<form", "/screens/", "/passes/", "/quotes/", "/watch/", "http://", "https://", "#/run/", "#/queue", "#/watch", SinglePageApp.AccountRoute, "find" })
+        foreach (var never in new[] { SinglePageApp.PassHeader, "POST", "method:", "<form", "/screens/", "/passes/", "/quotes/", "/watch/", "http://", "https://", "#/run/", "#/queue", "#/watch", SinglePageApp.AccountRoute, SinglePageApp.FindRoute, SinglePageApp.LightRoute, "id=\"status-light\"" })
         {
             Assert.DoesNotContain(never, shell, StringComparison.Ordinal);
         }

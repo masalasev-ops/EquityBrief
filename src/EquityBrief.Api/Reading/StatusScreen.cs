@@ -2,17 +2,20 @@ using System.Globalization;
 using System.Net;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
 // The Run page's board: a row the night with the night's own page beneath it, a row each other scheduled job, each morning
 // notice, the newest picks proof, the newest sweeps of the main pages and of every page, and the scheduler's own read, each saying in plain words what
-// happened, what it found and what is next, the rows needing a look first; each opens in place to its detail.
+// happened, what it found and what is next, the rows needing a look first; each opens in place to its detail. The bar's light
+// counts the rows needing a look, so every warning of the machine's is a row here and stands on no other page.
 // see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public static class StatusScreen
 {
-    public const string NightKey = "night";
+    public const string NightKey = MarkRenderer.NightRow;
 
     public const string ProofKey = "proof";
 
@@ -36,7 +39,21 @@ public static class StatusScreen
     // The scheduled task of the night, whose row the night's own row takes the place of.
     public const string NightTask = "EquityBrief nightly";
 
+    // The tasks whose rows carry what their own runs left undone: the AI stock picker's failure, and the public copy's newest
+    // upload; and those whose notices need no look while the operator has them paused.
+    public const string PickerTask = "EquityBrief picker";
+
+    public static string PickerKey { get; } = "task-" + Slug(PickerTask);
+
+    public const string UploadTask = "EquityBrief publish";
+
+    public const string StoreCopyTask = "EquityBrief backup";
+
+    public const string OffPeakTask = "EquityBrief offpeak";
+
     public const string NightWhat = "The night: prices, readings, plans and orders";
+
+    public const string SchedulerWhat = "The computer's scheduler, read as each job starts";
 
     // The night the Run page drew and the page itself, whose marked parts stand under their own rows; no row opens unless the
     // address names it.
@@ -51,9 +68,16 @@ public static class StatusScreen
         TimeZoneInfo zone,
         NightDrawn? drawn = null,
         IReadOnlyDictionary<SiteSweepResult, string>? sweepMergedSince = null,
-        IReadOnlyList<ShortCheck>? shortChecks = null)
+        IReadOnlyList<ShortCheck>? shortChecks = null,
+        string? pickerFailed = null,
+        (SiteUploadView Upload, DateOnly Night)? upload = null)
     {
         var rows = new List<StatusRow>();
+
+        // A task off, gone or not started is said of Windows' scheduler alone: launchd says neither when a job ran nor when it
+        // runs next, and holds one job where Windows holds several.
+        var windows = schedule is { System: ScheduledTasks.Windows };
+        ScheduledTaskView[] tasks = schedule is null ? [] : [.. ScheduledTasks.Rows(schedule, now, zone).Select(row => ScheduleScreen.View(row, now, zone))];
 
         // A check of the session that ran out of quotes, until a later day's checks ask about every stock they watch.
         // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
@@ -69,30 +93,67 @@ public static class StatusScreen
                 string.Concat(shortChecks.Select(check => "<p>" + WebUtility.HtmlEncode($"The {Core.Quotes.ReachChecks.Words(check.Slot)} check on {check.Day.ToString("d MMM", CultureInfo.InvariantCulture)}: {check.Words[..1].ToLowerInvariant()}{check.Words[1..]}. Orders waiting are asked about first, then trades with a take-profit, then those with a stop alone; a stock not asked about is read by the night, which is the record of every fill and sale.") + "</p>"))));
         }
 
+        // What the operator's own paused task would have done is said and needs no look.
+        // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
         foreach (var notice in notices)
         {
-            rows.Add(new StatusRow(notice.Kind, notice.Opening, "This morning", notice.Says, "Said here until it is done", true, "<p>" + WebUtility.HtmlEncode(notice.Opening + " " + notice.Says) + "</p>"));
+            var paused = notice.Kind switch
+            {
+                MorningNotices.StoreNotCopied => tasks.FirstOrDefault(task => task.Name == StoreCopyTask)?.Paused,
+                MorningNotices.ReportWaits => tasks.FirstOrDefault(task => task.Name == OffPeakTask)?.Paused,
+                _ => null,
+            };
+            var says = (paused is null ? string.Empty : $"Its task is {paused}, so this needs no look. ") + notice.Says;
+            var queue = notice.Kind is MorningNotices.ReportWaits or MorningNotices.ReportRefused ? $"<p><a href=\"{SinglePageApp.QueueRoute}\">See the queue and the run's log.</a></p>" : string.Empty;
+
+            rows.Add(new StatusRow(notice.Kind, notice.Opening, "This morning", says, "Said here until it is done", paused is null, "<p>" + WebUtility.HtmlEncode(notice.Opening + " " + says) + "</p>" + queue) { Paused = paused is not null });
         }
 
-        var nightTask = (Next: (string?)null, Warns: false, Detail: string.Empty);
+        var sent = upload is { } record ? record.Upload.Line(record.Night) : null;
+        var unsent = upload is { } newestTry && newestTry.Upload.State(newestTry.Night) == SiteUploadView.FailedState;
+        var pickerSaid = pickerFailed is null ? null : Core.Judge.PickerMorning.Line(pickerFailed.TrimEnd('.')) + ".";
+        var nightTask = (Next: (string?)null, Warns: false, Paused: false, Says: (string?)null, Detail: string.Empty);
 
-        if (schedule is not null)
+        foreach (var task in tasks)
         {
-            foreach (var task in ScheduledTasks.Rows(schedule, now, zone).Select(row => ScheduleScreen.View(row, now, zone)))
+            var last = task.CameTo.Length == 0 ? task.LastRun : task.LastRun + ", " + task.CameTo;
+            var stopped = task.CameTo.StartsWith("ended in an error", StringComparison.Ordinal);
+            var due = windows && task.Warns;
+            var (failure, aside) = task.Name switch
             {
-                var last = task.CameTo.Length == 0 ? task.LastRun : task.LastRun + ", " + task.CameTo;
-                var warns = task.Warns || task.CameTo.StartsWith("ended in an error", StringComparison.Ordinal);
-                var detail = "<p>" + WebUtility.HtmlEncode($"Its task in the computer's scheduler is {task.Name}. {task.Says}. Last run: {last}. Next run: {task.Next}.") + "</p>";
+                PickerTask => (pickerSaid, null),
+                UploadTask => (unsent ? sent : null, unsent ? null : sent),
+                _ => ((string?)null, (string?)null),
+            };
+            var warns = task.Paused is null && (due || stopped || failure is not null);
+            var detail = "<p>" + WebUtility.HtmlEncode($"Its task in the computer's scheduler is {task.Name}. {task.Says}. Last run: {last}. Next run: {task.Next}.") + "</p>" + MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute);
 
-                if (drawn is not null && task.Name == NightTask)
-                {
-                    nightTask = (task.Next, warns, detail);
+            if (drawn is not null && task.Name == NightTask)
+            {
+                nightTask = (task.Next, warns, task.Paused is not null, task.Paused is { } held ? "is " + held : due ? "is " + Lowered(task.Says) : stopped ? task.CameTo : null, detail);
 
-                    continue;
-                }
-
-                rows.Add(new StatusRow("task-" + Slug(task.Name), task.Words, task.LastRun, task.Warns ? task.Says : task.CameTo.Length == 0 ? task.Says : Capitalised(task.CameTo), task.Next, warns, detail));
+                continue;
             }
+
+            string?[] found =
+            [
+                task.Paused is { } paused ? Capitalised(paused) : task.Warns ? task.Says : task.CameTo.Length == 0 ? task.Says : failure is null || !stopped ? Capitalised(task.CameTo) : null,
+                failure,
+                aside,
+            ];
+
+            rows.Add(new StatusRow("task-" + Slug(task.Name), task.Words, task.LastRun, Sentences(found), task.Next, warns, detail) { Paused = task.Paused is not null });
+        }
+
+        // Where the scheduler has not been read the picker's failure and the upload stand as rows of their own.
+        if (tasks.Length == 0 && pickerSaid is not null)
+        {
+            rows.Add(new StatusRow(PickerKey, "The AI stock picker", "This morning", pickerSaid, "After the next night", true, "<p>" + WebUtility.HtmlEncode(pickerSaid) + "</p>"));
+        }
+
+        if (tasks.Length == 0 && sent is not null)
+        {
+            rows.Add(new StatusRow("task-" + Slug(UploadTask), "The public copy's upload", "Not stated", sent, "After the next night", unsent, "<p>" + WebUtility.HtmlEncode(sent) + "</p>"));
         }
 
         IReadOnlyList<(string Key, string Found, string Html)> parts = [];
@@ -106,14 +167,15 @@ public static class StatusScreen
 
             parts = lifted;
 
+            // A night left unfinished needs a look whoever switched its task off.
             rows.Add(new StatusRow(
                 NightKey,
                 NightWhat,
                 last,
-                night is null ? "No night is stored yet" : MarkRenderer.NightHeadline(night) + (night.State == NightStates.Finished ? Minutes(night.Seconds) : string.Empty),
+                Sentences([night is null ? "No night is stored yet" : MarkRenderer.NightHeadline(night) + (night.State == NightStates.Finished ? Minutes(night.Seconds) : string.Empty), nightTask.Says is { } said ? "Its scheduled task " + said : null]),
                 nightTask.Next ?? "The next trading day's evening",
                 failed || nightTask.Warns,
-                nightTask.Detail + rest));
+                nightTask.Detail + rest) { Paused = nightTask.Paused && !failed });
 
             // The night's prices and the variants walked beside it, each a row of its own beside the night's.
             foreach (var (key, found, html) in parts.Where(part => part.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart))
@@ -130,13 +192,18 @@ public static class StatusScreen
 
         rows.AddRange(SiteSweepResult.Reaches.Select(reach => SweepRow(sweeps, reach, sweepMergedSince)));
 
+        // Nothing scheduled having started for longer than a day: the computer or its scheduler, and not one task.
+        var silent = windows && now - schedule!.ReadAt > ScheduledTasks.Stale;
+
         rows.Add(new StatusRow(
             SchedulerKey,
-            "The computer's scheduler, read as each job starts",
+            SchedulerWhat,
             schedule is null ? "Not read yet" : OffPeakScreen.Stated(schedule.ReadAt, now, zone),
-            schedule is null ? "Not read yet" : string.Create(CultureInfo.InvariantCulture, $"{ScheduledTasks.Rows(schedule, now, zone).Count} jobs read"),
+            schedule is null ? "Not read yet"
+                : silent ? $"No scheduled job has started for more than a day. The newest started at {OffPeakScreen.Stated(schedule.ReadAt, now, zone)}, so the computer or its scheduler may have been off since."
+                : string.Create(CultureInfo.InvariantCulture, $"{tasks.Length} jobs read"),
             "As the next job starts",
-            false,
+            silent,
             ScheduleScreen.Card(schedule, now, zone)));
 
         // Each other part beneath the row it belongs to: the monthly run's card under its job, the reports under the off-peak
@@ -240,10 +307,6 @@ public static class StatusScreen
 
     public const string VariantsWhat = "Variants walked in the background, waiting for a slot";
 
-    // The row a banner opens: the first needing a look, or the board's top where none does.
-    public static string FirstNeedingALook(IReadOnlyList<StatusRow> rows) =>
-        rows.FirstOrDefault(row => row.Warns)?.Key ?? rows.FirstOrDefault()?.Key ?? SweepKey;
-
     // The commit a surface built in the data root's folder of nights was built from, read off its copy's folder, which the
     // commit names; none for a build made anywhere else.
     public static string? BuildAt(string folder) =>
@@ -280,4 +343,14 @@ public static class StatusScreen
     static string Slug(string name) => string.Concat(name.ToLowerInvariant().Select(letter => char.IsLetterOrDigit(letter) ? letter : '-'));
 
     static string Capitalised(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+
+    static string Lowered(string words) => words.Length == 0 ? words : char.ToLowerInvariant(words[0]) + words[1..];
+
+    // What a row found, a lone part as it stands and several as sentences, each ended before the next begins.
+    static string Sentences(IEnumerable<string?> parts)
+    {
+        string[] said = [.. parts.OfType<string>().Where(part => part.Length > 0)];
+
+        return said.Length < 2 ? string.Concat(said) : string.Join(' ', said.Select(part => part.TrimEnd('.') + "."));
+    }
 }
