@@ -103,7 +103,14 @@ public sealed record BriefInputs(
     bool SizedOnExample = false,
     string? ShortHistoryWhy = null,
     DateOnly? NewestReport = null,
-    BriefHeld? Held = null);
+    BriefHeld? Held = null)
+{
+    // For a stock a monthly setup bought tonight the card the night stored for it, none on a night before its card held a stop,
+    // and the settings the Fundamentals rule live on its index is registered at.
+    public DecisionCardRow? Booked { get; init; }
+
+    public ImprovingSweepSetting Fundamentals { get; init; } = ImprovingGrid.Starting;
+}
 
 // A stock's brief read, written by code from templates over the figures the full page and the decision card already
 // work: each through the same core function, none worked out a second way, and a figure not stored said so in its line.
@@ -571,19 +578,31 @@ public static class BriefScreen
             ];
         }
 
-        // From 22.13 a stock the Fundamentals family bought tonight: its buy at the next open, and its sale by its score, its
-        // time or its leaving the index, since it sets no stop.
+        // From 22.13 a stock the Fundamentals family or Quality at a fair price bought tonight: its buy as its plan states it, the
+        // stop and the take-profit its card placed, moved with the price it buys at as its plan's are, and its rule's own sale.
         // see: A Fundamentals trade is held while its score stays at seven in nine, and judged against an equal-weighted hold of its index's members after its round trip
+        // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         if (inputs.Standing.FirstOrDefault(one => one.State == BriefStates.Bought) is { } bought)
         {
-            var settings = ImprovingRule.Starting;
+            var setting = inputs.Fundamentals;
+            var range = inputs.Booked is { Entry: { } chosenAt } && inputs.Night is { } boughtOn && EquityBrief.Core.Loop.BookRanges.RangedFamily(bought.Family, boughtOn)
+                && inputs.Member?.TypicalMove is { } typical ? EquityBrief.Core.Loop.BookRanges.Of(Statistic.FromPrice(chosenAt), typical) : null;
+            var buyAt = range is { } most ? Statistic.ToPrice(most.Ceiling) : inputs.Booked?.Entry;
+            var moved = buyAt - inputs.Booked?.Entry;
+            var (stopAt, takeAt) = (inputs.Booked?.Stop + moved, inputs.Booked?.Target + moved);
+            var exits = Management.BookExit(stopAt, takeAt, inputs.Booked?.TakeProfitFrom is { } from && EquityBrief.Core.Loop.TakeProfit.IsHalf(from));
+            var sells = stopAt is null && takeAt is null ? "It sells when " : "It also sells when ";
 
             return
             [
-                new BriefLine("buy", $"Picked tonight by {Label(bought.Family)}: buy at the next open."),
-                new BriefLine("stop", $"It sets no stop: it sells at the close when a new filing drops its score below {MarkRenderer.InEveryNine(settings.HoldInNine)}."),
-                new BriefLine("exit", Invariant($"Otherwise at the close of its {settings.Sessions}th trading day, or of its last day in the index.")),
-                .. Size(inputs, null),
+                new BriefLine("buy", range is { } one
+                    ? $"Picked tonight by {Label(bought.Family)}. " + EquityBrief.Core.Loop.BookRanges.CardWords(Statistic.ToPrice(one.Ceiling), one.Floor is { } floor ? Statistic.ToPrice(floor) : null)
+                    : $"Picked tonight by {Label(bought.Family)}: buy at the next open."),
+                new BriefLine("stop", stopAt is null ? "No stop is stored for it." : exits[0]),
+                new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
+                    ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
+                    : $"{new EquityBrief.Core.Paper.BookSales().When}, or on its last day in the index.")),
+                .. Size(inputs, buyAt is { } at && stopAt is not null ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, inputs.Booked.BookHoldings, inputs.Booked.RoundTrip, takeAt) : null),
             ];
         }
 

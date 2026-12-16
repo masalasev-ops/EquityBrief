@@ -56,28 +56,27 @@ public static class PlanOdds
     public static string TimedLine(int days, bool takesProfit) =>
         string.Create(CultureInfo.InvariantCulture, $"Ran out of time means still open after {days} days, above the stop{(takesProfit ? " and below the take-profit" : string.Empty)}.");
 
-    // The time limit a card's plan is read over where the card sets none: the Fundamentals family's trades sell by the rule's
-    // own exits, so its card alone reads the rule's most sessions held; none for every other family.
-    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
-    public static int? CardTimeLimit(string family) =>
-        family == Families.ImprovingRule.Name ? Families.ImprovingRule.Starting.Sessions : null;
-
-    // Whether a family's trades are a book's selling at its reshuffle, so its cards set no time limit and hold no odds.
+    // Whether a family's trades are a book's selling by its own rule and never after a number of days, so its cards set no time
+    // limit and hold no odds.
     // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
-    public static bool SellsAtItsReshuffle(string family) => Ledger.BookSetups.IsBook(family) && CardTimeLimit(family) is null;
+    public static bool SellsWithNoTimeLimit(string family) => Ledger.BookSetups.IsBook(family) && family != Families.ImprovingRule.Name;
 
-    // The time limit a card's plan is read over: its order's where its rule placed one, else its own, else its family's.
-    public static int? TimeLimitOf(string? plan, int? cap, string family) =>
-        (PlanOrder.FromJson(plan) is { } order ? order.Cap : cap) is > 0 and var days ? days : CardTimeLimit(family);
+    // The time limit a card's plan is read over: its order's where its rule placed one, else its own, else the one read for the
+    // card alone, the Fundamentals rule's most sessions held on its index.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public static int? TimeLimitOf(string? plan, int? cap, int? cardTimeLimit) =>
+        (PlanOrder.FromJson(plan) is { } order ? order.Cap : cap) is > 0 and var days ? days : cardTimeLimit;
 
-    // What a card with a stop and no time limit says in place of its odds: its book sells it at a reshuffle, or a limit it should
-    // have is not stored. None for a card with one.
-    public const string NoTimeLimit = "No odds for this card: it has no time limit, because it sells at a reshuffle and not after a set number of days.";
+    // What a card with a stop and no time limit says in place of its odds: when its own rule sells it, as its registration states
+    // it, or that a limit it should have is not stored. None for a card with one.
+    // see: One function states how an account sells and every page states an exit by it
+    public static string NoTimeLimit(string? sellsWhen) =>
+        $"No odds for this card: it has no time limit, because it sells {(sellsWhen is null ? "by its own rule" : "when " + sellsWhen)} and not after a set number of days.";
 
     public const string TimeLimitMissing = "No odds for this card: it should have a time limit and none is stored, which is a fault.";
 
-    public static string? WhyNone(string family, int? limit) =>
-        (limit ?? CardTimeLimit(family)) is > 0 ? null : SellsAtItsReshuffle(family) ? NoTimeLimit : TimeLimitMissing;
+    public static string? WhyNone(string family, int? limit, string? sellsWhen = null) =>
+        limit is > 0 ? null : SellsWithNoTimeLimit(family) ? NoTimeLimit(sellsWhen) : TimeLimitMissing;
 
     public const string RandomLabel = "If prices moved at random";
 

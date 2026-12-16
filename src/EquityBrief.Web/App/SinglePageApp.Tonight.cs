@@ -330,7 +330,7 @@ public sealed partial class SinglePageApp
             row.Close,
             MarkRenderer.SellsOnFilings,
             TonightHref(universe, EquityBrief.Core.Families.ImprovingRule.Name, row.Ticker),
-            row.EntryCheck) { Stop = row.Stop, TakeProfit = row.TakeProfit }),
+            row.EntryCheck) { Stop = row.Stop, TakeProfit = row.TakeProfit, TimeLimit = (improving.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting).Sessions }),
         .. (heavyweights?.Holdings ?? []).Where(holding => holding.SinceBought is null).Select(holding => new PlanlessBuyView(
             EquityBrief.Core.Families.HeavyweightRule.Name,
             "Sector heavyweights",
@@ -340,7 +340,7 @@ public sealed partial class SinglePageApp
             "not read",
             holding.Close,
             "Sells when " + heavyweights!.Sales.When,
-            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { SellsWhen = heavyweights.Sales.When, Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
+            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { Sales = heavyweights.Sales, Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
         .. (quality?.Cells ?? []).Where(cell => cell.SinceBought is null).Select(cell => new PlanlessBuyView(
             EquityBrief.Core.Families.QualityRule.Name,
             EquityBrief.Core.Families.QualityRule.Label,

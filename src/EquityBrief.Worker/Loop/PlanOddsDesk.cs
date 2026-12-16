@@ -3,6 +3,7 @@ using EquityBrief.Core.Components;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
@@ -36,6 +37,7 @@ public sealed class PlanOddsDesk(
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.LoopModel, Touch.Read),
+            new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.PlanOdds, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
@@ -235,7 +237,13 @@ public sealed class PlanOddsDesk(
                 }
             }
 
-            timed = [.. cards.Where(card => PlanOdds.TimeLimitOf(card.Plan, card.Cap, card.Family) is not null)];
+            // A card naming no time limit is read over the most sessions its index's live rule holds, off that rule's registration.
+            // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+            var register = (await PlanTrades.RegisterRowsAsync(connection, null, cancellation))
+                .Select(row => new CandidateRow(row.Id, row.Candidate, row.Evaluator, row.Event, row.Retires, row.RegisteredAt, row.Parameters, row.Evidence, row.EvaluatorVersion))
+                .ToArray();
+
+            timed = [.. cards.Where(card => PlanOdds.TimeLimitOf(card.Plan, card.Cap, RuleRegister.CardTimeLimit(card.Family, index, night, register)) is not null)];
             output.WriteLine(FormattableString.Invariant($"{Stage}: the {DecisionCards.NameOf(index)}'s night of {day}: {cards.Count} card(s) with a buy and a stop, {timed.Length} with a time limit"));
 
             if (!word || cards.Count == 0)
@@ -299,7 +307,7 @@ public sealed class PlanOddsDesk(
 
                 foreach (var card in asked.Where(one => one.Family == family))
                 {
-                    if (PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker!.TypicalOn(card.Ticker, night), PlanOdds.CardTimeLimit(family)) is not { Typical: { } typical } plan
+                    if (PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker!.TypicalOn(card.Ticker, night), RuleRegister.CardTimeLimit(family, index, night, register)) is not { Typical: { } typical } plan
                         || PlanOdds.MovesOf(plan.Buy, plan.Stop, plan.Take, typical) is not { } moves)
                     {
                         unplaced.Add($"{family} {card.Ticker}");
@@ -364,7 +372,7 @@ public sealed class PlanOddsDesk(
                 log.Parameters.AddWithValue("$stage", Stage);
                 log.Parameters.AddWithValue("$started_at", Instant(started));
                 log.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
-                log.Parameters.AddWithValue("$outcome", unplaced.Count > 0 || cards.Except(timed).Any(card => !PlanOdds.SellsAtItsReshuffle(card.Family)) ? "partial" : "ok");
+                log.Parameters.AddWithValue("$outcome", unplaced.Count > 0 || cards.Except(timed).Any(card => !PlanOdds.SellsWithNoTimeLimit(card.Family)) ? "partial" : "ok");
                 log.Parameters.AddWithValue("$rows", rows.Count);
                 log.Parameters.AddWithValue("$detail", detail);
                 await log.ExecuteNonQueryAsync(cancellation);
@@ -377,17 +385,17 @@ public sealed class PlanOddsDesk(
         return 0;
     }
 
-    // Why each card left with no odds holds none: its book's reshuffle, counted; and by name a card that should have a time limit
+    // Why each card left with no odds holds none: its setup's own rule selling it with no time limit, counted; and by name a card that should have a time limit
     // and stores none, and one whose plan sets no distance, each a fault in how the card was made.
     static IEnumerable<string> NamesOf(IEnumerable<(string Family, string Ticker)> untimed, IReadOnlyList<string> unplaced)
     {
         var ones = untimed.ToArray();
-        var books = ones.Count(one => PlanOdds.SellsAtItsReshuffle(one.Family));
-        var missing = ones.Where(one => !PlanOdds.SellsAtItsReshuffle(one.Family)).Select(one => $"{one.Family} {one.Ticker}").ToArray();
+        var books = ones.Count(one => PlanOdds.SellsWithNoTimeLimit(one.Family));
+        var missing = ones.Where(one => !PlanOdds.SellsWithNoTimeLimit(one.Family)).Select(one => $"{one.Family} {one.Ticker}").ToArray();
 
         if (books > 0)
         {
-            yield return FormattableString.Invariant($"{books} {HoldNone}, having no time limit because their book sells them at a reshuffle");
+            yield return FormattableString.Invariant($"{books} {HoldNone}, having no time limit because their setup's own rule sells them");
         }
 
         if (missing.Length > 0)

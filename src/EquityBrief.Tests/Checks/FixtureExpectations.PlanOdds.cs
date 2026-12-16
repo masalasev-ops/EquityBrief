@@ -231,10 +231,17 @@ public partial class FixtureExpectations
         Assert.Null(held.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, null));
         Assert.Equal(20, held.For("GSPC", night, Core.Families.ImprovingRule.Name, "HAND", null, 100m, 96m, 108m, 20)!.Sessions);
 
+        // An index whose live rule is registered to hold 63 sessions reads its cards over 63, and the others keep theirs; a pick
+        // of a night before that registration is read at the settings the family started with.
+        var mid = held with { Register = [FundamentalsHolding("MID", 63, new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero))], Typical = new Dictionary<(DateOnly, string), double> { [(new DateOnly(2026, 12, 3), "HAND")] = 2, [(new DateOnly(2026, 11, 13), "HAND")] = 2 } };
+        int Over(string index, DateOnly on) => mid.For(index, on, Core.Families.ImprovingRule.Name, "HAND", null, 100m, 96m, 108m, null)!.Sessions;
+
+        Assert.Equal((63, 126, 126, 126), (Over("MID", new DateOnly(2026, 12, 3)), Over("SML", new DateOnly(2026, 12, 3)), Over("GSPC", new DateOnly(2026, 12, 3)), Over("MID", new DateOnly(2026, 11, 13))));
+
         // A Fundamentals buy as a book's buy, with the stop and take-profit its card placed, draws the same plan on Tonight's
         // plan view: its probable price, its block and its limit over 126 trading days. A book selling at its reshuffle draws
         // none.
-        var buy = new PlanlessBuyView(Core.Families.ImprovingRule.Name, Core.Families.ImprovingRule.Label, "HAND", null, "Bought.", "9 of 9", 100m, "on its filings", "#/tonight") { Stop = 96m, TakeProfit = new TakeProfitView(108m, TakeProfitSource.Risk) };
+        var buy = new PlanlessBuyView(Core.Families.ImprovingRule.Name, Core.Families.ImprovingRule.Label, "HAND", null, "Bought.", "9 of 9", 100m, "on its filings", "#/tonight") { Stop = 96m, TakeProfit = new TakeProfitView(108m, TakeProfitSource.Risk), TimeLimit = 126 };
         var bought = held.For("GSPC", night, buy)!;
 
         Assert.Equal((126, 2.0, (double?)4.0), (bought.Sessions, bought.StopMoves, bought.TakeMoves));
@@ -247,7 +254,21 @@ public partial class FixtureExpectations
         Assert.Contains("data-timed-note>Ran out of time means still open after 126 days, above the stop and below the take-profit.", article, StringComparison.Ordinal);
         Assert.Contains("126 trading days", article, StringComparison.Ordinal);
         Assert.DoesNotContain("Its next reshuffle", article, StringComparison.Ordinal);
+
+        // Its plan's last exit is its own index's rule's, off the buy, and off its card where it waits for its price.
+        Assert.Contains("<dd class=\"limit\">63 trading days</dd>", new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [buy with { TimeLimit = 63 }], null, null).Single(), night, shown: true), StringComparison.Ordinal);
+
+        var card = new Api.Reading.DecisionCardRow("MID", new DateOnly(2026, 12, 3), Core.Families.ImprovingRule.Name, "HAND", 1, 100m, 96m, 108m, "Fundamentals", "{}", "[]", null);
+        var waiting = Api.Reading.CardScreen.View(card, Api.Reading.CardContext.None with { Register = mid.Register });
+
+        Assert.Equal(63, waiting.TimeLimit);
+        Assert.Contains("<dd class=\"limit\">63 trading days</dd>", new MarkRenderer().PlanArticle(new PlanEntryView(PlanEntryView.Waiting, Core.Families.ImprovingRule.Name, "HAND") { Card = waiting, Close = 100m }, night, shown: true), StringComparison.Ordinal);
     }
+
+    // A live Fundamentals rule registered on an index to hold a trade for the sessions given, its other settings the family's own.
+    static Core.Paper.CandidateRow FundamentalsHolding(string index, int sessions, DateTimeOffset at) =>
+        new(1, $"{Core.Candidates.FamilyRecords.LivePrefix}Fundamentals on {index}", new Core.Candidates.ImprovingCandidate(index).Name, Core.Candidates.CandidateFamily.Registered, null, at,
+            Core.Candidates.CandidateEvaluator.Write(Core.Candidates.ImprovingCandidate.ParametersOf(Core.Families.ImprovingGrid.Starting with { Sessions = sessions })));
 
     // The step over a constructed store, by hand: the night of 13 Feb 2010 holds a pullback card already worked and a
     // Fundamentals card setting no time limit, which the step could not work before. The night is pending again for that card
@@ -290,6 +311,19 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, await new PlanOddsDesk(FixedClock.At(new DateTimeOffset(2010, 2, 14, 11, 0, 0, TimeSpan.Zero), Core.Time.SessionZones.UnitedStates), store.DatabaseFile, store.Root, again, walkerOf: (_, _) => Task.FromResult(walker)).PendingAsync(true));
         Assert.Contains("plan-odds: 0 index-night(s) of cards holding no odds", again.ToString(), StringComparison.Ordinal);
+
+        // The S&P 400's, whose live rule is registered to hold 15 sessions, is worked over 15.
+        var rule = FundamentalsHolding("MID", 15, new DateTimeOffset(2010, 1, 20, 0, 0, 0, TimeSpan.Zero));
+
+        store.Execute(
+            "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) VALUES " +
+            $"(1, '{rule.Candidate}', 'rule', 'test', '{rule.Evaluator}', '{rule.Parameters}', 'v', 'registered', NULL, '2010-01-20T00:00:00Z', NULL);");
+        store.Execute(
+            "INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan, held_again) VALUES " +
+            $"('MID', '{night}', '{Core.Families.ImprovingRule.Name}', 'UPP', 0, '100', '98', '104', 'Fundamentals', '{{}}', '[]', NULL, NULL, NULL, NULL, NULL);");
+
+        Assert.Equal(0, await new PlanOddsDesk(FixedClock.At(new DateTimeOffset(2010, 2, 14, 12, 0, 0, TimeSpan.Zero), Core.Time.SessionZones.UnitedStates), store.DatabaseFile, store.Root, new StringWriter(), walkerOf: (_, _) => Task.FromResult(walker)).PendingAsync(true));
+        Assert.Equal(["UPP|15"], Query(store, "SELECT ticker || '|' || sessions FROM plan_odds WHERE index_code = 'MID';"));
     }
 
     // A night all of whose cards are books' selling at a reshuffle, and one whose pullback card lost its time limit beside a
@@ -333,7 +367,7 @@ public partial class FixtureExpectations
 
         string[] named =
         [
-            "ok|0 card(s), 0 with 30 or more past setups walked; 2 hold no odds, having no time limit because their book sells them at a reshuffle",
+            "ok|0 card(s), 0 with 30 or more past setups walked; 2 hold no odds, having no time limit because their setup's own rule sells them",
             "partial|0 card(s), 0 with 30 or more past setups walked; 1 hold no odds and should, their time limit missing: pullback LOST; 1 hold no odds and should, no typical daily move or no stop under the buy stored: pullback FLT",
         ];
 
@@ -359,18 +393,20 @@ public partial class FixtureExpectations
     [Fact]
     public void ACardWithNoTimeLimitSaysWhyItHasNoOdds()
     {
-        Assert.Equal((PlanOdds.NoTimeLimit, PlanOdds.TimeLimitMissing), (PlanOdds.WhyNone(Core.Families.QualityRule.Name, null), PlanOdds.WhyNone("pullback", null)));
+        Assert.Equal(
+            ("No odds for this card: it has no time limit, because it sells by its own rule and not after a set number of days.", PlanOdds.TimeLimitMissing),
+            (PlanOdds.WhyNone(Core.Families.QualityRule.Name, null), PlanOdds.WhyNone("pullback", null)));
         Assert.Null(PlanOdds.WhyNone("pullback", 20));
-        Assert.Null(PlanOdds.WhyNone(Core.Families.ImprovingRule.Name, null));
+        Assert.Equal((null, PlanOdds.TimeLimitMissing), (PlanOdds.WhyNone(Core.Families.ImprovingRule.Name, 63), PlanOdds.WhyNone(Core.Families.ImprovingRule.Name, null)));
 
         var night = new DateOnly(2026, 12, 1);
         var book = new PlanlessBuyView(Core.Families.QualityRule.Name, Core.Families.QualityRule.Label, "QLT", null, "Chosen.", "7 of 9", 100m, "at its reshuffle", "#/tonight") { Stop = 96m, TakeProfit = new TakeProfitView(108m, TakeProfitSource.Risk) };
         var article = new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [book], null, null).Single(), night, shown: true);
 
-        Assert.Contains("data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells at a reshuffle and not after a set number of days.</p>", article, StringComparison.Ordinal);
+        Assert.Contains("data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells when a monthly reshuffle drops it and not after a set number of days.</p>", article, StringComparison.Ordinal);
         Assert.DoesNotContain("data-odds>", article, StringComparison.Ordinal);
 
-        var fundamentals = new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [book with { Family = Core.Families.ImprovingRule.Name }], null, null).Single(), night, shown: true);
+        var fundamentals = new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [book with { Family = Core.Families.ImprovingRule.Name, TimeLimit = 126 }], null, null).Single(), night, shown: true);
 
         Assert.DoesNotContain("data-odds-none", fundamentals, StringComparison.Ordinal);
 

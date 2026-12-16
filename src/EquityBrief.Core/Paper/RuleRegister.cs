@@ -227,6 +227,37 @@ public static class RuleRegister
             ? new(found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.LeadingExitParameter, 1) == 1, found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.AverageExitParameter) == 1)
             : new(HeavyweightRule.Live.SoldOnLeading, HeavyweightRule.Live.SoldUnderAverage);
 
+    // The same for a pick of a night, by the live rule standing on its index at the night's end.
+    public static BookSales HeavyweightSalesOn(string index, DateOnly night, IReadOnlyList<CandidateRow> register) =>
+        HeavyweightSales(
+            index == QualityRule.LargeIndex ? null : LiveAndVariants(Standing(HeavyweightRule.Name, large: false, IndexRuleCandidate.NameOf(index), register, night)).Live?.Candidate,
+            register);
+
+    // The settings the Fundamentals rule live on an index at a night's end is registered at, its hold score and the most sessions
+    // it holds among them; the family's starting settings where no such rule stands or its registration states none.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public static ImprovingSweepSetting FundamentalsSettingOn(string index, DateOnly night, IReadOnlyList<CandidateRow> register)
+    {
+        if (LiveAndVariants(Standing(ImprovingRule.Name, index == ImprovingRule.LargeIndex, OwnStepCandidate.NameOf(index), register, night)).Live is not { } live)
+        {
+            return ImprovingGrid.Starting;
+        }
+
+        try
+        {
+            return ImprovingCandidate.SettingsOf(CandidateEvaluator.Read(live.Parameters));
+        }
+        catch (Exception failure) when (failure is ArgumentException or JsonException or InvalidCastException or KeyNotFoundException)
+        {
+            return ImprovingGrid.Starting;
+        }
+    }
+
+    // The most sessions a card naming no time limit of its own is read over, its index's live Fundamentals rule's; none for
+    // every other family, whose card without one holds none.
+    public static int? CardTimeLimit(string family, string index, DateOnly night, IReadOnlyList<CandidateRow> register) =>
+        family == ImprovingRule.Name ? FundamentalsSettingOn(index, night, register).Sessions : null;
+
     public static bool DesignB(string? candidate, IReadOnlyList<CandidateRow> register) =>
         BookParameters(candidate, register) is { } found && found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.DesignParameter) == IndexHeavyweightCandidate.DesignB;
 

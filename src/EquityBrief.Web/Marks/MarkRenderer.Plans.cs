@@ -663,9 +663,15 @@ public sealed partial class MarkRenderer
 
         // A Fundamentals buy sells after the rule's most sessions held, never at a reshuffle.
         // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
-        var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap ?? (entry.Planless is not null ? EquityBrief.Core.Loop.PlanOdds.CardTimeLimit(entry.Family) : null);
+        var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap ?? entry.Planless?.TimeLimit ?? card?.TimeLimit;
 
-        Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
+        // A monthly setup with no time limit sells as its rule was registered. The card's hold ends at its own time limit, or a
+        // month on where it sets none, so it names the day of that limit or of a next reshuffle and of no other sale.
+        // see: One function states how an account sells and every page states an exit by it
+        var sales = entry.Planless?.Sales ?? card?.Sales;
+        var dated = card?.Cap is not null || (cap is null && sales is not { AtTheReshuffle: false });
+
+        Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : sales?.After ?? "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting && dated ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
 
         // Its shares and money on the account, at the price it buys at, or paid where it was bought.
         // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
@@ -676,8 +682,8 @@ public sealed partial class MarkRenderer
 
         // A card that can hold no odds says why in their place: a book's, and one with a stop whose time limit is not stored.
         // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
-        var none = entry.Planless is not null || EquityBrief.Core.Loop.PlanOdds.SellsAtItsReshuffle(entry.Family) || card is { Stop: not null }
-            ? EquityBrief.Core.Loop.PlanOdds.WhyNone(entry.Family, cap)
+        var none = entry.Planless is not null || EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(entry.Family) || card is { Stop: not null }
+            ? EquityBrief.Core.Loop.PlanOdds.WhyNone(entry.Family, cap, sales?.When)
             : null;
 
         return html.Append("</dl>").Append(entry.Group == PlanEntryView.Held ? string.Empty : odds is { } plan ? PlanOddsMark.Block(plan) : none is { } why ? PlanOddsMark.None(why) : string.Empty).ToString();
