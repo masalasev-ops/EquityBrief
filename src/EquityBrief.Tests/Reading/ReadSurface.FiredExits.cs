@@ -94,10 +94,40 @@ public partial class ReadSurface
         Assert.EndsWith("and the rest sold at the next open after closing under its stop of $100.50", SinglePageApp.WhySold(held with { HalfSoldOn = sessions[4], HalfSale = 112m }), StringComparison.Ordinal);
         Assert.Equal("sold at the next open after closing under its trailing give-up price", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed }));
 
+        Assert.Equal("sold at the next open after closing under its trailing give-up price of $107.00", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed, GaveUpAt = 107m }));
+
         // Reached today draws no close words for a trade the night recorded sold that day.
         var row = new ReachedRowView(ReachChecks.TakeProfit, "the live drift rule", "TGT", null, FiredListed, FiredFilled, 110m, 111m, ReachChecks.Confirmation, true) { Close = 111m };
 
         Assert.NotNull(row.ClosedWords);
         Assert.Null((row with { Recorded = new ReachRecord("Sold at $111.00", 111m, true, null) }).ClosedWords);
+    }
+
+    // A 2-week pick bought at 101 on a typical move of 2: its stop 98, 3 under the buy, and a price following 3 behind its highest
+    // close. A close under that price sells at the next open and names it, one a fall carried past the stop as well; a pick that
+    // never rose names its stop, whatever it opened at.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    [Theory]
+    [InlineData(new double[] { 100, 102, 104, 108, 110, 106, 104, 104 }, new double[] { 100, 101, 103, 105, 109, 111, 105, 104 }, 107.0, "its trailing stop of $107.00 for the rest, at $105.00")]
+    [InlineData(new double[] { 100, 102, 104, 100, 99, 99 }, new double[] { 100, 101, 103, 104, 99.5, 99 }, 101.0, "its trailing stop of $101.00")]
+    [InlineData(new double[] { 100, 102, 104, 97, 96, 96 }, new double[] { 100, 101, 103, 104, 96.5, 96 }, 101.0, "its trailing stop of $101.00")]
+    [InlineData(new double[] { 100, 100, 97, 99, 99, 99 }, new double[] { 100, 101, 100, 98.5, 99, 99 }, null, "its stop")]
+    public void APickersSaleUnderItsTrailingPriceNamesThatPriceOnEveryPage(double[] closes, double[] opens, double? level, string why)
+    {
+        DateOnly[] sessions = [.. Enumerable.Range(0, closes.Length).Select(day => new DateOnly(2026, 11, 23).AddDays(day))];
+        var trade = JudgeAccounts.Placed("TRL", 1, "2 weeks", JudgeMenu.HalfThenGiveUp, 2.0, new JudgeBars(sessions, opens, closes, closes), _ => null)!.Trade!;
+
+        Assert.Equal((level is { } at ? (decimal)at : (decimal?)null, 98m), (trade.GaveUpAt, trade.Stop!.Value));
+        Assert.EndsWith(why, OrderChanges.SoldWhy(trade, false), StringComparison.Ordinal);
+
+        // A stock's page and an order's line say it after the price it sold at.
+        Assert.Contains(
+            level is { } named ? FormattableString.Invariant($"at the next open after closing under its trailing stop of ${named:0.00}") : "at the next open after closing under its stop of $98.00",
+            OrderChanges.SoldOn(OrderChanges.SoldWhy(trade, false), PaperAccount.StopAtSale(trade)),
+            StringComparison.Ordinal);
+
+        var held = new JudgeHeld(trade.Bought, trade.Buy, trade.Stop, trade.Target, trade.Trail, trade.Ended, trade.Sale, null, null) { EndedBy = trade.EndedBy, GaveUpAt = trade.GaveUpAt, HalfSoldOn = trade.HalfSoldOn, HalfSale = trade.HalfSale };
+
+        Assert.EndsWith(level is { } price ? FormattableString.Invariant($"sold at the next open after closing under its trailing give-up price of ${price:0.00}") : "sold at the next open after closing under its stop of $98.00", SinglePageApp.WhySold(held), StringComparison.Ordinal);
     }
 }

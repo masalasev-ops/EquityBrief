@@ -601,9 +601,9 @@ public sealed partial class SinglePageApp
         // see: A sale on a close says when it sold and names the stop it closed under
         var why = held.EndedBy switch
         {
-            Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its stop", held.HalfSoldOn is not null && held.Stop is { } first ? Math.Max(first, held.Paid) : held.Stop),
+            Core.Loop.PlanPoints.Stopped when held.GaveUpAt is null => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its stop", held.HalfSoldOn is not null && held.Stop is { } first ? Math.Max(first, held.Paid) : held.Stop),
             Core.Loop.PlanPoints.Reached => "reached its take-profit",
-            Core.Loop.PlanPoints.Trailed => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing give-up price"),
+            Core.Loop.PlanPoints.Trailed or Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing give-up price", held.GaveUpAt),
             Core.Loop.PlanPoints.Timed => "reached its time limit",
             _ => "sold",
         };

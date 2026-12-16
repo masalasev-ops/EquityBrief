@@ -53,6 +53,10 @@ public sealed record PaperTrade(
     // where the walk names none.
     public string? EndedBy { get; init; }
 
+    // The trailing price a walked plan's last close was under, where it stood above its stop; none where it did not.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    public decimal? GaveUpAt { get; init; }
+
     // A plan selling half at its take-profit: the session and the open its half sold at, and the open the rest sold at once
     // its walk ended, each as it traded; none where no half sold.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so

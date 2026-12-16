@@ -920,16 +920,23 @@ public static class OrderChanges
     public static string SoldWhy(PaperTrade trade, bool book, decimal? raised = null)
     {
         var sale = trade.Sale!.Value;
+
+        // A walked plan's own trailing price, where no night stored its stop: one whose walk says it closed under its stop, and
+        // not under a trailing price above it, sold on its stop whatever it opened at.
+        raised ??= trade.GaveUpAt;
+
+        var onItsStop = trade.EndedBy == PlanPoints.Stopped && raised is null;
         var trailing = raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop";
         var known = book ? null : (trade.EndedBy, trade.Outcome) switch
         {
             (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
+            (PlanPoints.Stopped, _) when trade.GaveUpAt is not null => trailing,
             (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
             (PlanPoints.Reached, _) or (_, PaperAccount.ReachedTarget) => "its take-profit",
             (PlanPoints.Timed, _) or (_, PaperAccount.TimeLimit) => "its time limit",
             _ => null,
         };
-        var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
+        var why = !onItsStop && PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
             ? trailing
             : known
             ?? ((trade.Stop ?? trade.ExitStop) is { } stop && (book ? trade.RestSale ?? sale : sale) <= stop ? "its stop"

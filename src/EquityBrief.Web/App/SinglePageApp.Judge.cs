@@ -62,6 +62,9 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
     // How its walk ended, as the walk names it, none while it is open.
     public string? EndedBy { get; init; }
 
+    // The trailing give-up price its last close was under, where it stood above its stop.
+    public decimal? GaveUpAt { get; init; }
+
     // Where it sold half at its take-profit: the session and the price, and the price the rest sold at; none where no half sold.
     public DateOnly? HalfSoldOn { get; init; }
 
