@@ -16089,3 +16089,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main; phase 24's sign-off and phase 25's, owed to a fresh session.
+
+### 24.63 - correction: a night whose trade rose past its take-profit during the day is stored, and one that could not be says so   2026-12-16
+
+Found:      by the fifth review of phase 24 before its sign-off, over 43e9fa43, its defect 1 of seven, in
+            `prompts/2026-12-16-24.44-phase-24-signoff-fifth-review-report.md`. At 3:07 am ET on 16 Dec the AI stock picker's process
+            could not write the night of 15 Dec's order changes again: "CHECK constraint failed: list IN ('new', 'filled', 'sold',
+            'ended', 'could-fill', 'differs')". The code has named the list "rose-over" since 8 Dec and the store's table never took
+            it; no night had held a line of it until FTNT's and NPK's. The process ended as a success and no page said so.
+Ordered:    by the operator on 16 Dec: "Can you check what needs to built and fix all the issues", and "there are other defects as
+            well. So dont forget to fix those". This pull request is the urgent one alone; the other six follow in the next.
+Built:      - Migration 216 rebuilds `order_change` with the list among those it takes, every row copied across in the order
+              written, its index and its two triggers made again.
+            - A run that stops before it has stored a night's order changes writes a failed row with why on the run log, and its
+              process ends in an error, the picker's whatever its picks came to.
+            - Home and the Run page open on a line naming the night and when that run stopped until a later run of the night writes
+              them (see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says
+              so on Home and the Run page).
+            No rule, register row, pin, pick, order or trade is touched.
+Tests:      five new and three reworked for the table rebuilt and the picker's exit. 4843 to 4848, read off the suite's own list.
+            The fixture's expectations are the night's rows and none moves, so none is added.
+Mutated:    the rule, stated before the run: for each behaviour built, the one change that takes it away. Six, all red, each
+            restored: the list left out of the table; the index not made again; a later run of the night ignored; the pages not
+            handed the failure; the failure kept off the run log; and the picker's process ending as a success.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4848 of 4848 tests ran with none failed, migrations
+            0 to 216 with none pending, schema version 216, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    on the operator's word after the merge, `tools/remedies/2026-12-16-24.63-order-changes-of-15-dec-again.txt`; the review's
+            other six defects, the five behaviours no test holds and its seven nits; one clean sweep of every page; phase 24's
+            sign-off and phase 25's, owed to a fresh session.

@@ -338,8 +338,9 @@ public class StoreNeverDeleted
         // with the picker's versions gaining a version made from the past cases among what one is made from; and nineteen with
         // the cards' odds and the reviews gaining a pass in their keys, so a night worked from short rows is worked again beside
         // the first; and twenty with the verdict sums' picks taking a live account's beside each half's; and twenty-one with the
-        // picker's versions gaining a version striking out its account's stocks among what one is made from.
-        Assert.Equal(["verdict_trade", "plan_odds", "review", "picker_version", "notebook","judge_fact", "judge_run", "judge_pick", "quality_holding", "improving_trade", "session_mark", "quality_holding", "improving_trade", "pulled_bar", "pulled_earnings", "release_document", "release_reading", "loop_model", "research_request", "membership", "picker_version", "trade_fill"], dropped);
+        // picker's versions gaining a version striking out its account's stocks among what one is made from; and the last with a
+        // night's order changes taking the trades that rose past their take-profit during the day among their lists.
+        Assert.Equal(["verdict_trade", "plan_odds", "review", "picker_version", "notebook","judge_fact", "judge_run", "judge_pick", "quality_holding", "improving_trade", "session_mark", "quality_holding", "improving_trade", "pulled_bar", "pulled_earnings", "release_document", "release_reading", "loop_model", "research_request", "membership", "picker_version", "trade_fill", "order_change"], dropped);
 
         foreach (var table in dropped)
         {

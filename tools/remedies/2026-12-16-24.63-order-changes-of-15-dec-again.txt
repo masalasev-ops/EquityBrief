@@ -1,0 +1,7 @@
+# The fifth review of phase 24's sign-off, defect 1, in
+# prompts/2026-12-16-24.44-phase-24-signoff-fifth-review-report.md: the AI stock picker's process could not write the night of
+# 2026-12-15's order changes again, the store refusing the list a trade that rose past its take-profit during the day stands in,
+# so the picker's orders are on no page and each plan's state is the one stored before its picks. The night's lists and states are
+# written again under the merged code, with no message sent and no trailing stop stored again. Run from main after the merge and
+# its migration, on the operator's word, while nothing is writing. No request and no model call.
+order-changes --night 2026-12-15 --word --quiet

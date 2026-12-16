@@ -394,6 +394,29 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         await transaction.CommitAsync(cancellation);
     }
 
+    public const string Failed = "failed";
+
+    // The run log row of a run that stopped before it had stored the night's order changes: the night in its run's name, as
+    // every run of them writes it, and why it stopped.
+    // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+    public static async Task RecordFailureAsync(string databaseFile, DateOnly night, DateTimeOffset started, DateTimeOffset ended, string why)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync();
+        await using var insert = connection.CreateCommand();
+
+        insert.CommandText = @"
+            INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
+            VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, 0, 0, 0, '0', $detail);";
+        insert.Parameters.AddWithValue("$run_id", FormattableString.Invariant($"{Stage}-{night:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}"));
+        insert.Parameters.AddWithValue("$stage", Stage);
+        insert.Parameters.AddWithValue("$started_at", Instant(started));
+        insert.Parameters.AddWithValue("$ended_at", Instant(ended));
+        insert.Parameters.AddWithValue("$outcome", Failed);
+        insert.Parameters.AddWithValue("$detail", why);
+        await insert.ExecuteNonQueryAsync();
+    }
+
     async Task LogAsync(string runId, DateTimeOffset started, int rows, string detail, CancellationToken cancellation, string stage = Stage)
     {
         await using var connection = await OpenAsync(cancellation);

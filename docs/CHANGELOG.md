@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the order changes' lists as the store takes them, and a night whose order changes fail said, at the 24.63 correction
+Authorised by: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+
+Was, SCHEMA's `order_change.list`: "`new`, `filled`, `sold`, `ended`, `could-fill` or `differs`, constrained in the table"
+Was, the order changes run's row in the component catalogue: ending "by hand it writes a night's states alone", with no word of a run that stopped
+Was, What a run overnight did not do: no line for order changes a run could not store
+Was, RUNBOOK's order changes written again: ending "so its Reached today reads each account's own lines", with no word of a run that could not write them
+Why: the fifth review of phase 24 before its sign-off, over 43e9fa43, found that the store refused a list the code names, and the operator asked for every issue fixed.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - how each account sells stated by one function, a half sale read where it is stored, left-out trades in no figure, and a short check said, at the 24.63 correction
 Authorised by: One function states how an account sells and every page states an exit by it; A book's half sale is read by every page, check and order off the holding it is stored on; A book's paper variant selling during the day ends at the close its book sells at and never at the next open; Every count and average of a rule's results leaves out a trade its account bought while it held the stock; The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so; An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read; An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick; A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
 

@@ -691,7 +691,7 @@ Grain: one row per run of the order changes, list and place, one line of a night
 |---|---|---|
 | `run_id` | TEXT | the run |
 | `session_date` | TEXT | the night |
-| `list` | TEXT | `new`, `filled`, `sold`, `ended`, `could-fill` or `differs`, constrained in the table |
+| `list` | TEXT | `new`, `filled`, `sold`, `ended`, `could-fill` or `differs`, or from migration 216 `rose-over`, a trade that rose past its take-profit during the day, constrained in the table (see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page) |
 | `place` | INTEGER | its place in its list, from 0; -1 on the one row a night with no change writes |
 | `index_code` | TEXT | the index, empty on that row |
 | `who` | TEXT | who placed the order, its setup and index, or the AI stock picker and its index |

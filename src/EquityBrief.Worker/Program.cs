@@ -399,10 +399,12 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var clock = SystemClock.ForUnitedStatesSessions();
+    var started = clock.UtcNow;
 
     try
     {
-        await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.OrderChangesRun.Stage))
+        await new EquityBrief.Worker.Paper.OrderChangesRun(clock, store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.OrderChangesRun.Stage))
             .RunAsync(night, word, Console.Out, cancellation, quiet: quiet);
 
         return 0;
@@ -410,6 +412,20 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
     catch (Exception failure) when (failure is InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or ProviderRefusal)
     {
         Console.Error.WriteLine("order-changes: " + failure.Message);
+
+        // Said on Home and the Run page until a run writes the night's; a store too busy to take the row keeps the line above.
+        // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+        if (word)
+        {
+            try
+            {
+                await EquityBrief.Worker.Paper.OrderChangesRun.RecordFailureAsync(store.DatabaseFile, night, started, clock.UtcNow, failure.Message);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException unwritten)
+            {
+                Console.Error.WriteLine("order-changes: the failure is not on the run log: " + unwritten.Message);
+            }
+        }
 
         return 1;
     }
@@ -1366,6 +1382,7 @@ static async Task<int> JudgePickRun(string[] args)
     }
 
     int code;
+    var changes = 0;
     var logged = false;
 
     // The night's order changes, written after the night, are written again once the picks are stored, so the picker's are among
@@ -1401,7 +1418,7 @@ static async Task<int> JudgePickRun(string[] args)
         }
         finally
         {
-            await OrderChangesAfter(session, word: true, quiet: await EquityBrief.Worker.Paper.OrderChangesRun.WrittenAsync(store.DatabaseFile, session));
+            changes = await OrderChangesAfter(session, word: true, quiet: await EquityBrief.Worker.Paper.OrderChangesRun.WrittenAsync(store.DatabaseFile, session));
         }
     }
     catch (Exception crash) when (!logged && crash is not OperationCanceledException)
@@ -1409,7 +1426,8 @@ static async Task<int> JudgePickRun(string[] args)
         return await Failed(crash.Message);
     }
 
-    return code;
+    // Order changes that were not written end the process in an error, whatever the picks came to.
+    return changes == 0 ? code : changes;
 }
 
 // The AI stock picker's facts of a stored night: with '--write' the night's rows written under the field list's version, a night

@@ -177,6 +177,10 @@ public static class OrderChanges
     // The list of the orders the 4:30 pm check read otherwise than the night, drawn only where it ran.
     public const string DiffersHeading = "Where the 4:30 pm check read it otherwise";
 
+    // Every list a line is stored in: the lists drawn every night and the check's differences.
+    // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+    public static IReadOnlyList<string> Stored { get; } = [.. Lists.Select(list => list.List), Differs];
+
     public const string NoneTonight = "None tonight";
 
     // How a fill's and a sale's line names its price, which Reached today reads back as what the night recorded.

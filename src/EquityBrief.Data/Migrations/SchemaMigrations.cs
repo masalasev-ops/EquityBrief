@@ -836,6 +836,7 @@ public static class SchemaMigrations
         new Migration(213, "rebuild picker_version so a version made from the running version with its account's stocks struck out is admitted; every row copied across", PickerHeldDropped),
         new Migration(214, "rebuild trade_fill so a short-term dip's trade stands in it with its comparison; every row copied across", TradeFillTakesDips),
         new Migration(215, "add to each stored revision how many of its closed trades are compared and how many never will be with each reason; no row moves and each kept before says neither", AddRevisionCompared),
+        new Migration(216, "rebuild order_change so a trade that rose past its take-profit during the day stands in its list; every row copied across", OrderChangeTakesRoseOver),
     ];
 
     // Selling at the take-profit during the day, beside selling after a close: each half of each live rule's long test at each
@@ -6765,6 +6766,41 @@ public static class SchemaMigrations
     const string AddRevisionCompared = @"
         ALTER TABLE verdict_revision ADD COLUMN compared INTEGER CHECK (compared >= 0);
         ALTER TABLE verdict_revision ADD COLUMN never_compared TEXT;
+    ";
+
+    // The trades that rose past their take-profit during the day admitted among a night's order changes: the table rebuilt with
+    // their list among the lists a line stands in, its rows copied across first in the order written, its index and triggers
+    // made again as they stood.
+    // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+    const string OrderChangeTakesRoseOver = @"
+        CREATE TABLE order_change_rebuilt (
+            run_id        TEXT NOT NULL,
+            session_date  TEXT NOT NULL,
+            list          TEXT NOT NULL CHECK (list IN ('new', 'filled', 'sold', 'rose-over', 'ended', 'could-fill', 'differs')),
+            place         INTEGER NOT NULL,
+            index_code    TEXT NOT NULL,
+            who           TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            words         TEXT NOT NULL,
+            checked       INTEGER NOT NULL CHECK (checked IN (0, 1)),
+            written_at    TEXT NOT NULL,
+            row           TEXT,
+            PRIMARY KEY (run_id, list, place)
+        ) STRICT;
+
+        INSERT INTO order_change_rebuilt (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row)
+        SELECT run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row
+        FROM order_change ORDER BY rowid;
+
+        DROP TABLE order_change;
+        ALTER TABLE order_change_rebuilt RENAME TO order_change;
+
+        CREATE INDEX order_change_by_session ON order_change (session_date, written_at);
+
+        CREATE TRIGGER order_change_takes_inserts_alone_on_change BEFORE UPDATE ON order_change
+        BEGIN SELECT RAISE(ABORT, 'order_change takes inserts alone.'); END;
+        CREATE TRIGGER order_change_takes_inserts_alone_on_removal BEFORE DELETE ON order_change
+        BEGIN SELECT RAISE(ABORT, 'order_change takes inserts alone.'); END;
     ";
 
     public static int LatestVersion => All.Max(migration => migration.Version);
