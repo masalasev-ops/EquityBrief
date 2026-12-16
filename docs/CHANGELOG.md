@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - how each account sells stated by one function, a half sale read where it is stored, left-out trades in no figure, and a short check said, at the 24.63 correction
+Authorised by: One function states how an account sells and every page states an exit by it; A book's half sale is read by every page, check and order off the holding it is stored on; A book's paper variant selling during the day ends at the close its book sells at and never at the next open; Every count and average of a rule's results leaves out a trade its account bought while it held the stock; The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so; An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read; An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick; A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
+
+Was, the site sweep keeper's row: "each earlier night's Home, Plans and Run opened by the sweep of every page and held by the page opened as Run and the Homes are, their drawing times kept", and the dollar figures of a section's prose ending "the figure the claim check accepted unchanged,"
+Was, the paragraph on the long test walked during the day: "where every account sells at the next open after a close at or above it, so each half", and "A book is walked again through the code its months are read from, at its own exit."
+Was, the paragraph on screens answering from their drawings: "and the last 20 nights' pages" naming no index, and its last sentence ending "until the store is next written)."
+Was, Every trade open now: a book's holding "as selling at the close of the day past them" with no half sale, and "left out of the rule's results" beside a second trade with no word of which figures leave it out
+Was, Order changes: "each fill's exits said as selling at the next open after a close below its stop or at or above its take-profit;" with no case for a book
+Was, Reached its take-profit: ""Closed at $x, under its take-profit: still held"" and no word of a half sold
+Was, Is everything running: no row for a check that asked about fewer stocks than it watches
+Was, Tonight's setups: ending "or that it is too new to know its usual", with no word of the AI stock picker's line beneath the tiles
+Was, section 17's The session's checks: "under the day's 500 asks;" and "the cap is the live quotes' own"
+Was, SCHEMA's `close_edge`: "the mean result less the benchmark selling at the next open after a close at or above the take-profit, a statistic;"
+Was, RUNBOOK's fill checks: "asks at most what the day's 500 asks leave, writes what it read,"
+Was, BUILD_PLAN 24.61's done condition: "every variant is registered, each in its own slot with no other retired, and its first paper night is read back;"
+Why: the fourth review of phase 24 before its sign-off, over 4bb85ed6, found eight defects and five smaller things, and the operator ordered them fixed in one pull request.
+
 ### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - an earlier night's Home, Plans and Run held by the page opened, and the AI stock picker's accounts walked once, at the 24.63 correction
 Authorised by: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are; The AI stock picker's accounts are walked once for every page that draws them until the store is next written
 

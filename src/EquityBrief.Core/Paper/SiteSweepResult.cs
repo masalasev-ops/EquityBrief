@@ -149,17 +149,20 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     bool StoppedShort => Findings.Any(finding => finding.Page == Itself);
 
     // The opening: that pages drew something wrong, where one did; that not every page was checked, where the sweep stopped
-    // short; that pages were slow, where that is all it found; or that the sweep did not run. A page past its time to answer is
+    // short; that every page held; that pages were slow, where that is all it found; or that the sweep did not run. A page past
+    // its time to answer is
     // slow and never wrong. The sweep of the main pages names its night and the sweep of every page the day it ran, since the
     // pages may say it on another day than the morning after.
     public string Opening => OfMainPages
         ? Outcome == NotRun ? $"The main pages were not checked {AfterItsNight}."
             : Faults.Count > 0 ? $"Some main pages drew something wrong {AfterItsNight}."
             : StoppedShort ? $"Not every main page was checked {AfterItsNight}."
+            : Outcome == Clean ? $"Every main page held {AfterItsNight}."
             : $"Some main pages were slow {AfterItsNight}."
         : Outcome == NotRun ? $"The check of every page did not run on {Ran}."
             : Faults.Count > 0 ? $"Some pages drew something wrong when every page was checked on {Ran}."
             : StoppedShort ? $"The check of every page stopped before its end on {Ran}."
+            : Outcome == Clean ? $"Every page held when every page was checked on {Ran}."
             : $"Some pages were slow when every page was checked on {Ran}.";
 
     // The sweeps whose findings still stand, of those given newest first by when they ran: of each reach every one that warns
@@ -198,6 +201,11 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
             var (wrong, slow) = (PagesOf(Faults), PagesOf([.. Findings.Where(finding => finding.Kind == Slow)]));
             var found = new[] { wrong > 0 ? Of(Faults.Count, "thing") + " wrong on " + Of(wrong, "page") : null, slow > 0 ? Of(slow, "slow page") : null }.OfType<string>().ToArray();
+
+            if (found.Length == 0 && !StoppedShort)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"{Named} drew {Of(Screens, "page")} and found nothing wrong on {(Screens == 1 ? "it" : "them")}.");
+            }
 
             if (found.Length == 0)
             {

@@ -212,7 +212,7 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
         var price = now * scale;
         var stop = RaisedStop(trade, night, sessions, close, traded);
-        var risks = PerDollar(trade.Buy, trade.Stop, price);
+        var risks = PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, price);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead
             : trade.Past == FillPast.Stop ? OpenedUnderStop
@@ -278,7 +278,7 @@ public static partial class PaperAccount
         var ending = Ending(trade, held, Replayed(trade, held, sessions, close), raised);
 
         // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
-        return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null)
+        return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null)
         {
             Uncompared = trade.Edge is null ? trade.Uncompared : null,
         };
@@ -508,8 +508,19 @@ public static partial class PaperAccount
         return new PaperWinners(finished.Length, LoopScreens.SwingTrades, finished.Length >= LoopScreens.SwingTrades && won.Length > 0 ? won.Average() : null);
     }
 
-    // An account's trades its walk bought, those open on the night and those ended.
+    // An account's trades its walk bought: those open on the night, and those ended that its results count.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
     public static (int Open, int Closed) Held(PaperWalk walk, DateOnly night) =>
         (walk.Trades.Count(one => one.Skipped is null && (one.Trade.Ended is null || one.Trade.Ended > night)),
-         walk.Trades.Count(one => one.Skipped is null && one.Trade.Ended is { } end && end <= night));
+         walk.Trades.Count(one => one.Skipped is null && !one.LeftOut && one.Trade.Ended is { } end && end <= night));
+
+    // The trades a rule's results count: every one it lists but those its account's walk bought while it held the stock. The
+    // count toward a verdict, the mean results and the progress bars all read this list.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    public static IReadOnlyList<(PaperTrade Trade, double? Result)> InResults(IReadOnlyList<(PaperTrade Trade, double? Result)> trades, PaperWalk? walk)
+    {
+        HashSet<PaperTrade> left = [.. (walk?.Trades ?? []).Where(one => one.LeftOut).Select(one => one.Trade)];
+
+        return left.Count == 0 ? trades : [.. trades.Where(one => !left.Contains(one.Trade))];
+    }
 }

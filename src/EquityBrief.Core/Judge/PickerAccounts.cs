@@ -101,5 +101,5 @@ public static class PickerAccounts
     public static string OnItsOwnWords(PickOnItsOwn own) =>
         string.Create(CultureInfo.InvariantCulture, $"{own.Shares:#,0} shares, ${own.Cost:#,0}")
         + (own.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
-        + (own.Dollars is { } made ? string.Create(CultureInfo.InvariantCulture, $"; {(made < 0m ? "-" : "+")}${Math.Abs(made):#,0.00}") + (own.PerDollar is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty);
+        + (own.Dollars is { } made ? "; " + SignedFigure.Of(made, SignedFigure.Money) + (own.PerDollar is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty);
 }

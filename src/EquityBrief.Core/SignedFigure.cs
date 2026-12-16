@@ -15,12 +15,27 @@ public static class SignedFigure
 
     public static string Of(decimal value, string places) => value.ToString(Sections(places), CultureInfo.InvariantCulture);
 
+    // The same with a loss's sign alone, a gain written as it stands.
+    public static string Loss(double value, string places) => value.ToString(places + ";-" + places + ";" + places, CultureInfo.InvariantCulture);
+
+    // Dollars and cents per $1 risked, and a sum of money with its thousands comma.
+    public const string Cents = "$0.00";
+
+    public const string Money = "$#,0.00";
+
     static string Sections(string places) => "+" + places + ";-" + places + ";" + places;
 
-    // A stored sentence as it reads: a doubled sign before a nought is the nought it stands for, and one before any other figure
-    // stands as it was stored.
-    public static string AsRead(string text) =>
-        text.Contains("-+", StringComparison.Ordinal) ? Doubled.Replace(text, "$1") : text;
+    // A stored sentence as it reads: a doubled sign before a nought, or a loss's sign before a nought in dollars, is the nought it
+    // stands for, and one before any other figure stands as it was stored.
+    // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
+    public static string AsRead(string text)
+    {
+        var single = text.Contains("-+", StringComparison.Ordinal) ? Doubled.Replace(text, "$1") : text;
+
+        return single.Contains("-$0.00", StringComparison.Ordinal) ? NoughtDollars.Replace(single, "$$0.00") : single;
+    }
+
+    static readonly Regex NoughtDollars = new(@"-\$0\.00(?!\d)", RegexOptions.CultureInvariant);
 
     static readonly Regex Doubled = new(@"-\+(0(?:\.0+)?)(?!\.?\d)", RegexOptions.CultureInvariant);
 }

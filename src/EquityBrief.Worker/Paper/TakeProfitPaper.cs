@@ -200,7 +200,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                             trade,
                             source.Trades.FirstOrDefault(own => own.Trade == trade).Result,
                             source.Book
-                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => OfHolding(trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, stored) : null
+                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => OfHolding(trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, PaperRow.StopAfterHalf(view.Family, trade.Planned ?? trade.Buy, trade.Buy), stored) : null
                                 : planned?.Stop is { } stop ? stored => OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored) : null);
                     }
                 }
@@ -309,19 +309,24 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
             : null;
     }
 
-    // A book's holding, sold at its take-profit during the day, on half where its book sells half, at its stop on a close, or for
-    // its book's own reason at the price its book sold it at; its result a share of the close its book chose it at.
-    public static TakeProfitEnd? OfHolding(PaperTrade trade, bool half, IReadOnlyList<SweepBar> stored)
+    // A book's holding, sold at its take-profit during the day, on half where its book sells half with the stop on the rest at
+    // the price given, at its stop at the close past it, or for its book's own reason at the price its book sold it at; its
+    // result a share of the close its book chose it at.
+    // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
+    public static TakeProfitEnd? OfHolding(PaperTrade trade, bool half, decimal stopAfterHalf, IReadOnlyList<SweepBar> stored)
     {
         var buy = Statistic.FromPrice(trade.Buy);
         var sum = trade.Planned is { } planned ? Statistic.FromPrice(planned) : buy;
         double? aim = trade.Target is { } target ? Statistic.FromPrice(target) : null;
         var sale = half ? new PlanSale(null, null, []) { HalfAt = aim } : new PlanSale(aim, null, []);
 
-        return OfTrade(trade, (trade.Stop ?? trade.ExitStop) is { } floor ? Statistic.FromPrice(floor) : 0, sale, stored.Count, trade is { Ended: { } on, Sale: { } own } ? (on, Statistic.FromPrice(own)) : null, stored, atTheNewest: false, sold => (sold - buy) / sum);
+        // What its book still held when it ended sold at that close, which a stored sale counting a half before it does not state.
+        (DateOnly, double)? ended = trade.Ended is { } on && (trade.RestSale ?? trade.Sale) is { } own ? (on, Statistic.FromPrice(own)) : null;
+
+        return OfTrade(trade, (trade.Stop ?? trade.ExitStop) is { } floor ? Statistic.FromPrice(floor) : 0, sale, stored.Count, ended, stored, atTheNewest: false, sold => (sold - buy) / sum, new BookEnds(Statistic.FromPrice(stopAfterHalf)));
     }
 
-    static TakeProfitEnd? OfTrade(PaperTrade trade, double stop, PlanSale sale, int cap, (DateOnly On, double Price)? own, IReadOnlyList<SweepBar> stored, bool atTheNewest, Func<double, double> result)
+    static TakeProfitEnd? OfTrade(PaperTrade trade, double stop, PlanSale sale, int cap, (DateOnly On, double Price)? own, IReadOnlyList<SweepBar> stored, bool atTheNewest, Func<double, double> result, BookEnds? book = null)
     {
         var bars = PlanBars.Of(stored);
         var at = bars.IndexOf(trade.Bought);
@@ -335,7 +340,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
         var buy = Statistic.FromPrice(trade.Buy);
         (int, double)? ownEnd = own is { } ended && bars.IndexOf(ended.On) is >= 0 and var bar ? (bar, ended.Price) : null;
 
-        return Ended(bars, DuringTheDay.Walk(traded.Opens, Highs(stored, bars, traded), traded.Lows, traded.Closes, at, buy, Math.Abs(traded.Opens[at] - buy) < SamePrice, stop, sale, cap, default, ownEnd), result);
+        return Ended(bars, DuringTheDay.Walk(traded.Opens, Highs(stored, bars, traded), traded.Lows, traded.Closes, at, buy, Math.Abs(traded.Opens[at] - buy) < SamePrice, stop, sale, cap, default, ownEnd, book), result);
     }
 
     // Two prices this near are one price read through the store's rounding.

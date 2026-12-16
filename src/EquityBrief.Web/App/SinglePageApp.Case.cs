@@ -402,7 +402,7 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"{Signed(figure)} over {record.Closed} closed");
 
     // What the decision due at the monthly run is, said over its entry.
-    public const string TakeProfitDueLede = "Today every account sells at the next open after a close at or above its take-profit. At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
+    public const string TakeProfitDueLede = "Today every account sells after a close at or above its take-profit. " + Core.Paper.HowItSells.EveryAccount + " At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
 
     public const string TakeProfitPostRoute = "/loop/take-profit";
 
@@ -489,12 +489,12 @@ public sealed partial class SinglePageApp
         : book ? Points(made)
         : Signed(made);
 
-    static string Points(double points) => string.Create(CultureInfo.InvariantCulture, $"{(points >= 0 ? "+" : "-")}{Math.Abs(points):0.00} points a month");
+    static string Points(double points) => Core.SignedFigure.Of(points, "0.00") + " points a month";
 
     // A book's record before a whole month has passed: its change so far, never a rate over no months.
-    public static string FirstMonth(double points) => string.Create(CultureInfo.InvariantCulture, $"{(points >= 0 ? "+" : "-")}{Math.Abs(points):0.00} points so far, in its first month");
+    public static string FirstMonth(double points) => Core.SignedFigure.Of(points, "0.00") + " points so far, in its first month";
 
-    static string Signed(double risks) => string.Create(CultureInfo.InvariantCulture, $"{(risks >= 0 ? "+" : "-")}${Math.Abs(risks):0.00}");
+    static string Signed(double risks) => Core.SignedFigure.Of(risks, Core.SignedFigure.Cents);
 
     static string Yes(bool met) => met ? "yes" : "no";
 

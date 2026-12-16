@@ -4730,7 +4730,7 @@ public sealed partial class SinglePageApp : IComponent
 
         if (own.Count == 0)
         {
-            return Invariant($"Nothing was tried for this strategy in the run for {run.Month}. The next check-up is on {next:yyyy-MM-dd}.");
+            return Invariant($"Nothing was tried for this strategy in the run for {run.Month}. The next check-up is on {next:d MMM yyyy}.");
         }
 
         if (decided is not null && own.Any(one => one.Passed && one.Change is not null && MarkRenderer.Declined(run, one, decided)))
@@ -4739,8 +4739,8 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         return decided is { Cutoff: { } cutoff } && own.Any(one => one.Passed && one.Change is not null && MarkRenderer.HeldByCutoff(one, decided))
-            ? Invariant($"Its passing proposal reads a release reading. {EquityBrief.Core.Loop.LoopDecisions.HeldByCutoffWords(cutoff)} The next check-up is on {next:yyyy-MM-dd}.")
-            : Invariant($"{(own.Count == 1 ? "Its one change did not pass" : $"None of its {own.Count} changes passed")}, so it stays as it is. The next check-up is on {next:yyyy-MM-dd}.");
+            ? Invariant($"Its passing proposal reads a release reading. {EquityBrief.Core.Loop.LoopDecisions.HeldByCutoffWords(cutoff)} The next check-up is on {next:d MMM yyyy}.")
+            : Invariant($"{(own.Count == 1 ? "Its one change did not pass" : $"None of its {own.Count} changes passed")}, so it stays as it is. The next check-up is on {next:d MMM yyyy}.");
     }
 
     // The first Saturday of the month after a run's month, the day the monthly run is scheduled on.

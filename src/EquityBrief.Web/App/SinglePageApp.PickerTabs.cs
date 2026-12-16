@@ -88,6 +88,14 @@ public sealed partial class SinglePageApp
             ? $"<p class=\"picker-line\" data-picker-line=\"waiting\">{PickerNotYet} <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>"
             : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
 
+    // An earlier night's one line: how many the picker picked on the index that night, and the way to them; none where it did not
+    // pick that night.
+    // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
+    public static string PickerNightLine(int? picked, DateOnly night, UniverseChoice reading) =>
+        picked is not { } count
+            ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"night\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} on the night of {night:d MMM}. <a href=\"{JudgeNightRoute}{night:yyyy-MM-dd}{IndexQuery(reading)}\">See its picks</a></p>");
+
     public const string PickerNotYet = "The AI stock picker has not picked tonight's stocks yet: it starts once the store's copy ends.";
 
     // Tonight's line in its place the morning the picker failed for the newest night: the failure.
@@ -311,7 +319,7 @@ public sealed partial class SinglePageApp
         var (picker, partner) = account.Key == PartnerKey ? (view.Record, version) : (version, view.Partner);
         var verdict = picker is { } own && partner is { } theirs ? Core.Judge.PartnerPicks.AgainstThePartner(own.Score, theirs.Score) : Core.Judge.JudgeScore.NotToldApart;
         var onItsOwn = version.Score.PerDollar is { } perDollar
-            ? string.Create(CultureInfo.InvariantCulture, $"{(perDollar < 0 ? "-" : "+")}${Math.Abs(perDollar):0.00} per $1 risked over {version.Score.Closed} closed")
+            ? string.Create(CultureInfo.InvariantCulture, $"{Core.SignedFigure.Of(perDollar, Core.SignedFigure.Cents)} per $1 risked over {version.Score.Closed} closed")
             : "none closed yet";
 
         return string.Create(CultureInfo.InvariantCulture, $"<p class=\"statement-check\" data-versus data-verdict=\"{Escaped(verdict)}\" data-record-count>{AgainstThePartnerTile}, each pick measured on its own: <b>{Escaped(verdict)}</b>, {picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each. {Escaped(account.Words)}'s picks on their own: {Escaped(onItsOwn)}.</p>");
@@ -621,7 +629,7 @@ public sealed partial class SinglePageApp
                 + $"<td>{Escaped(WhySold(held))}</td>"
                 + (stated is not null
                     ? StatedCells(stated, "proceeds")
-                    : $"<td class=\"r\">-</td><td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? (dollars < 0m ? "-" : "+") + Dollars(Math.Abs(dollars)) : string.Empty)}</td>")
+                    : $"<td class=\"r\">-</td><td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? Core.SignedFigure.Of(dollars, Core.SignedFigure.Money) : string.Empty)}</td>")
                 + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? Dollars(per) : string.Empty)}</td>"
                 + NamedCell(pick)
                 + "</tr>";

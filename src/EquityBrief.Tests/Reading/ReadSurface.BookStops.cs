@@ -107,6 +107,9 @@ public partial class ReadSurface
         // see: The AI stock picker's accounts are walked once for every page that draws them until the store is next written
         Assert.Contains(new ReadApi(store.DatabaseFile, clock).KeptNow(), what => what.StartsWith("picker-view|MID|", StringComparison.Ordinal) && what.Contains("|rules|", StringComparison.Ordinal));
 
+        // An index's accounts as of the night, which Home and Plans each ask for more than once, kept the same way.
+        Assert.Contains(new ReadApi(store.DatabaseFile, clock).KeptNow(), what => what.StartsWith("accounts|MID|", StringComparison.Ordinal));
+
         var before = new OrderStatusBook(day, true, [.. book.States.Select(state => state == held ? state with { Stop = null, TakeProfit = null } : state)]);
 
         Assert.Equal(
@@ -138,6 +141,12 @@ public partial class ReadSurface
         var rule = SetupNames.WhoOf(EquityBrief.Core.Families.SetupFamilies.Pullback, "S&P 400");
 
         Assert.Equal("Closed at $52.00, at or over it: sells at that close", Row(book, Core.Quotes.ReachChecks.TakeProfit, 51.1182m, 52m).ClosedWords);
+        // A close under a take-profit the day's high reached says what a sell order at a broker would have done, a book's row as a
+        // rule's.
+        // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+        Assert.Equal(
+            Enumerable.Repeat("Closed at $50.00. " + TakeProfitDue.BrokerWords(51.1182m, new DateOnly(2026, 12, 9)), 2),
+            new[] { book, rule }.Select(who => (Row(who, Core.Quotes.ReachChecks.TakeProfit, 51.1182m, 50m) with { Day = new DateOnly(2026, 12, 9) }).ClosedWords));
         Assert.Equal("Closed at $28.10, under it: sells at that close", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, 28.1m).ClosedWords);
         Assert.Equal("Closed at $29.00, at or over its stop: still held", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, 29m).ClosedWords);
         Assert.EndsWith("sells only at a close below it, at that close", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, null).TradeWords);

@@ -196,8 +196,9 @@ public static partial class AccountAudit
     // Each line of the night's order changes saying its bars did not act, held to the four reasons the walk gives: the
     // provider's bar and the check's quote disagree, both prices stated; the close reached the price and the sale waits for the
     // next open; a take-profit already reached on an earlier close, which sold its part then; or the day's prices crossed the
-    // price and the close did not, the rule acting on the close. A line none of the four explains is a breach naming the stock
-    // and the session.
+    // price and the close did not, the rule acting on the close. A book sells at the close that reaches its take-profit, so
+    // such a close it did not sell at waits for nothing. A line none of the four explains is a breach naming the stock and the
+    // session.
     public static IReadOnlyList<(Breach? Breach, string Reason)> Explained(IReadOnlyList<DiffersLine> lines, IReadOnlyList<CheckRead> reads, IReadOnlyDictionary<string, IReadOnlyList<StoredSession>> bars, DateOnly night)
     {
         var told = new List<(Breach?, string)>();
@@ -220,6 +221,7 @@ public static partial class AccountAudit
             var multipliers = AsTraded.Multipliers([.. through.Select(one => (one.Close, one.RawClose))]);
             var (open, high, low, close) = (through[at].Open * multipliers[at], through[at].High * multipliers[at], through[at].Low * multipliers[at], through[at].Close * multipliers[at]);
             var price = read.Price;
+            var book = SetupNames.IsBook(line.Who);
             string? reason = null;
 
             if (kind == Quotes.ReachChecks.Buy)
@@ -231,20 +233,22 @@ public static partial class AccountAudit
                 var earlier = read.HeldSince is { } since ? Array.FindIndex(through, one => one.Session >= since) : -1;
                 var used = earlier >= 0 ? Enumerable.Range(earlier, at - earlier).FirstOrDefault(bar => through[bar].Close * multipliers[bar] >= price, -1) : -1;
 
-                reason = used >= 0 ? Invariant($"its take-profit at {Money(price)} was already reached on the close of {through[used].Session:yyyy-MM-dd}, which sold its part at the next open")
-                    : close >= price ? Invariant($"it closed at {Money(close)}, at or over its take-profit at {Money(price)}, and sells at the next open")
+                reason = used >= 0 ? Invariant($"its take-profit at {Money(price)} was already reached on the close of {through[used].Session:yyyy-MM-dd}, which sold its part {HowItSells.Short(book)}")
+                    : close >= price ? book ? null : Invariant($"it closed at {Money(close)}, at or over its take-profit at {Money(price)}, and sells at the next open")
                     : high >= price ? Invariant($"its high reached {Money(high)} and it closed at {Money(close)}, under its take-profit at {Money(price)}, and the rule sells on the close")
                     : Invariant($"the provider's bar reads its high at {Money(high)} and the check read {Money(read.High ?? high)}");
             }
             else
             {
-                reason = close < price ? Invariant($"it closed at {Money(close)}, under its stop at {Money(price)}, and sells at the next open")
+                reason = close < price ? Invariant($"it closed at {Money(close)}, under its stop at {Money(price)}, and {HowItSells.Then(book)}")
                     : low < price ? Invariant($"its low reached {Money(low)} and it closed at {Money(close)}, over its stop at {Money(price)}, and the rule sells on the close")
                     : Invariant($"the provider's bar reads its low at {Money(low)} and the check read {Money(read.Low ?? low)}");
             }
 
             told.Add(reason is null
-                ? (new Breach(line.Index, line.Who, line.Ticker, night, Differs, Invariant($"its buy at {Money(price)}, the session opening at {Money(open)} and trading down to {Money(low)} as it traded, and the walk did not buy")), string.Empty)
+                ? (new Breach(line.Index, line.Who, line.Ticker, night, Differs, kind == Quotes.ReachChecks.TakeProfit
+                    ? Invariant($"its take-profit at {Money(price)}, the session closing at {Money(close)} as it traded, and its account did not sell at that close")
+                    : Invariant($"its buy at {Money(price)}, the session opening at {Money(open)} and trading down to {Money(low)} as it traded, and the walk did not buy")), string.Empty)
                 : (null, reason));
         }
 

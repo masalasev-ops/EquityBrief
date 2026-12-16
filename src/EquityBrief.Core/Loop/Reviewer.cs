@@ -145,5 +145,5 @@ public static class Reviewer
     public static string Line(Expectation? expectation) =>
         expectation is not { } held
             ? TooFew
-            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under this plan, {held.Reached} ({held.Share * 100:0}%) reached the take-profit before the stop; on average {(held.Mean < 0 ? "-$" : "$")}{Math.Abs(held.Mean):0.00} made or lost per $1 risked.");
+            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under this plan, {held.Reached} ({held.Share * 100:0}%) reached the take-profit before the stop; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked.");
 }

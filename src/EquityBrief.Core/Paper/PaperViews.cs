@@ -103,6 +103,9 @@ public sealed record PaperAccountView(
     // account.
     public DateOnly? VersionFrom { get; init; }
 
+    // Its finished trades that made money, off the trades its results count.
+    public PaperWinners Winners { get; init; } = PaperAccount.Winners([]);
+
     // A version's reach against its live rule, none for any other account.
     public VersionReachKind? Reach { get; init; }
 

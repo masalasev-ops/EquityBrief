@@ -16037,3 +16037,55 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main; phase 24's sign-off and phase 25's, owed to a fresh session.
+
+### 24.63 - correction: how each account sells stated once, a book's half sale and paper variant, left-out trades, short checks and earlier nights   2026-12-16
+
+Found:      by the fourth review of phase 24 before its sign-off, over 4bb85ed6: eight defects and five smaller things. Its
+            report is `prompts/2026-12-15-24.44-phase-24-signoff-fourth-review-report.md`.
+Ordered:    by the operator on 15 Dec: "Fix all the defects in one PR pronto."
+Built:      - A book's paper variant that sells during the day ends at the close past its stop, as its book sells, and the stop on
+              the rest after a half is the price its book moves it to (see: A book's paper variant selling during the day ends at
+              the close its book sells at and never at the next open).
+            - A trade a rule's account bought while it held the stock is in no count toward a verdict, no mean, no closed count
+              and no progress, on the rule's page, its variants, its earlier revisions and Home (see: Every count and average of a
+              rule's results leaves out a trade its account bought while it held the stock).
+            - One function writes when an account sells, and every page, order line, check and audit reason reads it; the sweep
+              fails a page saying a book's trade sells at the next open (see: One function states how an account sells and every
+              page states an exit by it).
+            - The day a book sold half is read off the holding it is stored on by Paper trading, the orders, the states and the
+              checks, with the stop on the rest and no take-profit (see: A book's half sale is read by every page, check and order
+              off the holding it is stored on).
+            - Each index's Home of the last 20 nights is drawn ahead and opened by the sweep of every page, and an index's accounts
+              are walked once until the store is next written (see: An earlier night's Home is drawn ahead and swept on every
+              index, since its night picker opens the index being read).
+            - A figure rounding to nought in dollars carries no sign, and the sweep fails a page drawing one that does (see: A
+              signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in
+              dollars).
+            - A book's row on Reached today says what a broker's sell order would have done, as every other trade's does.
+            - The session's checks ask for up to 1,500 stocks a day; one that asks about fewer than it watches says so on its log
+              row and the Run page, and a stock it read no quote for is no difference on Orders (see: The session's checks may ask
+              for 1,500 stocks a day, and a check that asks about fewer than it watches says so).
+            - An earlier night's Plans says how many the AI stock picker picked that night (see: An earlier night's Plans says how
+              many the AI stock picker picked that night and never that it has yet to pick); the Loop's dates read "7 Nov 2026"; a
+              plan's sentence says its floor, its range and the days it holds; and a clean sweep says it found nothing wrong.
+            No rule, register row, pin, pick, order or stored row is touched, and no migration is added.
+Amended:    this checkpoint amends 24.61's done condition, in these words: every variant stands in the take-profit variants' own
+            table, apart from the candidate register, where the condition said every variant is registered.
+Open:       a rule's account still walks a half-sold position whole until it ends, so its cash and worth count the sold half as
+            held. Put to the operator.
+Tests:      thirteen new and the ones whose words changed reworked. 4830 to 4843, read off the suite's own list. The fixture's
+            expectations are the night's rows and none moves, so none is added.
+Mutated:    the rule, stated before the run: for each behaviour built, the one change that puts back what the review found.
+            Sixteen, all red, each restored: a book's variant waiting for the next open; the heavyweights' stop after a half at
+            the buy; a half read on a night before it sold; a book said to sell at the next open; the sweep passing a book's card
+            that says so; a left-out trade counted, and averaged on its page; a short check saying nothing; an order no quote was
+            read for named a difference; earlier Homes drawn on the S&P 500 alone; an index's accounts walked on every ask; an
+            earlier night said not picked yet; a stored signed nought drawn as stored; the sweep passing one; a book's row with no
+            broker's sentence; and a plan's days held left unsaid. Not mutated: the loop's dates and the clean sweep's words.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4843 of 4843 tests ran with none failed, migrations
+            0 to 215 with none pending, schema version 215, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main; phase 24's sign-off and phase 25's, owed to a fresh session.

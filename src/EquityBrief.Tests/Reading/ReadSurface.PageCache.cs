@@ -589,9 +589,10 @@ public partial class ReadSurface
         var addresses = MainScreens.Addresses(nights);
 
         // Three indices of thirteen screens, four of them Paper trading's, none of them Past picks and one the picker's nights,
-        // the nine shared, and for the newest night and each of the 20 before it its Home, its Plans on each index and its Run
+        // the nine shared, and for the newest night and each of the 20 before it its Home and its Plans on each index and its Run
         // page.
-        Assert.Equal((3 * 13) + 9 + (21 * 5), addresses.Count);
+        // see: An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read
+        Assert.Equal((3 * 13) + 9 + (21 * 7), addresses.Count);
         Assert.Equal(addresses.Count, addresses.Distinct().Count());
         Assert.Equal(new DateOnly(2026, 10, 5), MainScreens.EarliestNight(nights));
         Assert.Contains("#/home/2026-10-05", addresses);
@@ -601,8 +602,10 @@ public partial class ReadSurface
         Assert.DoesNotContain("#/home/2026-10-04", addresses);
         Assert.DoesNotContain(MainScreens.Addresses([]), address => address.Contains("2026", StringComparison.Ordinal));
 
-        // A night's five follow one another, the newest night's first.
-        Assert.Equal(["#/home/2026-10-25", "#/night/2026-10-25", "#/night/2026-10-25?universe=400", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"], addresses.Skip(48).Take(6));
+        // A night's seven follow one another, the newest night's first.
+        Assert.Equal(
+            ["#/home/2026-10-25", "#/night/2026-10-25", "#/home/2026-10-25?universe=400", "#/night/2026-10-25?universe=400", "#/home/2026-10-25?universe=600", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"],
+            addresses.Skip(48).Take(8));
 
         // One stock's page on each index holding a member, before the nights.
         var stocks = MainScreens.Addresses(nights, new Dictionary<string, string> { ["GSPC"] = "A", ["SML"] = "AAP" });

@@ -310,10 +310,10 @@ public sealed partial class SinglePageApp
     public const string BookFamily = "book";
 
     public static string Points(double? points, bool waiting) =>
-        points is { } held ? (held < 0 ? "-" : "+") + Math.Abs(held).ToString("0.00", CultureInfo.InvariantCulture) + " points a month" : waiting ? "not yet" : "-";
+        points is { } held ? Core.SignedFigure.Of(held, "0.00") + " points a month" : waiting ? "not yet" : "-";
 
     public static string Edge(double? edge, bool waiting) =>
-        edge is { } held ? (held < 0 ? "-$" : "+$") + Math.Abs(held).ToString("0.00", CultureInfo.InvariantCulture) : waiting ? "not yet" : "-";
+        edge is { } held ? Core.SignedFigure.Of(held, Core.SignedFigure.Cents) : waiting ? "not yet" : "-";
 
     static string DayWords(string day) =>
         DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) ? on.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : day;

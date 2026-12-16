@@ -5,12 +5,17 @@ namespace EquityBrief.Core.Loop;
 // it during a day or at an open past it, and whether it ended on a day whose range held both its stop and its take-profit.
 public sealed record DayOutcome(double Sold, int Ended, int SoldOn, string End, bool InTheDay, bool HeldBoth);
 
+// A book's holding walked the same way: its stop sells at the close past it and never at the next open, and once half has sold
+// the stop stands at the price its book moves it up to.
+// see: A book's paper variant selling during the day ends at the close its book sells at and never at the next open
+public sealed record BookEnds(double StopAfterHalf);
+
 // A trade walked as a sell order at its take-profit would fill: a day opening at or past a price it takes profit at sells there
 // at the open; a day whose high reaches that price sells at it; and a day whose range holds both its stop and that price counts
 // as its stop, since the bar does not say which came first. Every other way out is the plan's own: the stop, the trail, the
-// bounce's reading and the time limit are read from the close and sell at the next open. A trade bought during a session, its
-// order waiting at a price, takes profit that session only where it closes at or past the price, since its high may have come
-// before the buy.
+// bounce's reading and the time limit are read from the close and sell at the next open, or at that close where a book holds the
+// trade. A trade bought during a session, its order waiting at a price, takes profit that session only where it closes at or past
+// the price, since its high may have come before the buy.
 // see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
 public static class DuringTheDay
 {
@@ -31,7 +36,8 @@ public static class DuringTheDay
         PlanSale sale,
         int cap,
         ReadOnlySpan<double> rsi = default,
-        (int Bar, double Price)? ownEnd = null)
+        (int Bar, double Price)? ownEnd = null,
+        BookEnds? book = null)
     {
         if (!(fill > stop) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
         {
@@ -75,7 +81,7 @@ public static class DuringTheDay
 
             if (halfAt is { } half && session >= sale.TakeProfitFromBar && At(half) is { } halved)
             {
-                (sold, held, halfAt, raised, halving, inTheDay) = (sold + (held / 2 * halved), held / 2, null, Math.Max(raised, fill), true, true);
+                (sold, held, halfAt, raised, halving, inTheDay) = (sold + (held / 2 * halved), held / 2, null, book?.StopAfterHalf ?? Math.Max(raised, fill), true, true);
             }
 
             while (next < levels.Length && At(levels[next]) is { } staged)
@@ -109,11 +115,26 @@ public static class DuringTheDay
                 return new DayOutcome(sold, session, session, PlanPoints.Reached, inTheDay, false);
             }
 
+            // A book sells what its close ends at that close, where every other account waits for the next open; and the close that
+            // sells half ends nothing else, as the book's own step reads it.
+            // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
+            if (book is not null && (both || (!halving && close < standing)))
+            {
+                return new DayOutcome(sold + (held * close), session, session, PlanPoints.Stopped, inTheDay, both);
+            }
+
             // What its own account ended it for beside these, a book's reshuffle or a stock leaving its index: what is still held
             // sells where the account sold it.
             if (ownEnd is { } own && session >= own.Bar && !both)
             {
-                return new DayOutcome(sold + (held * own.Price), session, Math.Min(session + 1, closes.Length - 1), OwnEnd, inTheDay, false);
+                return new DayOutcome(sold + (held * own.Price), session, book is null ? Math.Min(session + 1, closes.Length - 1) : session, OwnEnd, inTheDay, false);
+            }
+
+            if (book is not null)
+            {
+                standing = raised;
+
+                continue;
             }
 
             var end = both || close < standing ? PlanPoints.Stopped

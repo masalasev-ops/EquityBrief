@@ -37,6 +37,16 @@ public sealed partial class ReadApi
             string.Create(CultureInfo.InvariantCulture, $"picker-view|{code}|{settings}|{(withRules ? "rules" : "no-rules")}|{drawnNight?.DayNumber}|{(tiles ? "tiles" : "no-tiles")}|{(copying ? "copy" : "app")}"),
             build);
 
+    // Everything an index's pages draw of its accounts as of a night, worked once until the store is next written: one drawing
+    // of Home or Plans asks for it up to three times, under its line, the fundamentals' card and its own figures. The settings
+    // the accounts are walked on and those each order's state is read on are both in the name.
+    // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
+    public Task<T> AccountsAsync<T>(string code, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings, EquityBrief.Core.Cards.AccountSettings states, bool copying, Func<Task<T>> build)
+        where T : class =>
+        KeptAsync(
+            string.Create(CultureInfo.InvariantCulture, $"accounts|{code}|{night.DayNumber}|{settings}|{states}|{(copying ? "copy" : "app")}"),
+            build);
+
     // Each reason's record over every night the store holds, as Tonight and the Run page each draw it, worked once until the
     // store is next written: it reads every listing's stored reasons.
     public Task<IReadOnlyList<ReasonRecord>> ReasonRecordsAsync() =>

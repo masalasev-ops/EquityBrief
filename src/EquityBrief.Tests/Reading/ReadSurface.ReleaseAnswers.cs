@@ -214,7 +214,7 @@ public partial class ReadSurface
         Assert.Equal(2, Regex.Count(page, "<p class=\"degraded\" data-decision=\"held-cutoff\">" + Regex.Escape(OnPage) + "</p>"));
         Assert.Contains("data-after=\"-2.5\"", page, StringComparison.Ordinal);
         Assert.Contains("data-after=\"0\"", page, StringComparison.Ordinal);
-        Assert.Contains("Its passing change tried reads a release reading. " + OnPage + " The next check-up is on 2026-11-07.", page, StringComparison.Ordinal);
+        Assert.Contains("Its passing change tried reads a release reading. " + OnPage + " The next check-up is on 7 Nov 2026.", page, StringComparison.Ordinal);
         Assert.Equal("1", await Badge());
 
         // The presses: the held proposals refused with the words, an approval and a decline alike, writing nothing; the

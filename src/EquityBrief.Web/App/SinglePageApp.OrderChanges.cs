@@ -228,12 +228,14 @@ public sealed partial class SinglePageApp
         if (filled.Length > 0)
         {
             html.Append(Section(OrderChanges.Filled));
-            html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + OrderChanges.CloseExits));
-            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sells at the next open after a close below</th><th>Take-profit: sells at the next open after a close at or above</th></tr></thead><tbody>");
+            // see: One function states how an account sells and every page states an exit by it
+            html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + HowItSells.ToTradeAsItDoes(filled.Any(change => SetupNames.IsBook(change.Who)), filled.Any(change => !SetupNames.IsBook(change.Who)))));
+            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sells on a close below</th><th>Take-profit: sells on a close at or above</th></tr></thead><tbody>");
 
             foreach (var change in filled)
             {
                 var row = RowOf(change);
+                var sells = "<small>" + HowItSells.Short(SetupNames.IsBook(change.Who)) + "</small>";
 
                 html.Append(Row(change, row));
                 html.Append(StockCell(change));
@@ -244,7 +246,7 @@ public sealed partial class SinglePageApp
                     ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(exit)}</td></tr>")
                     : row.Bought is null
                         ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(row.Note ?? string.Empty)}</td></tr>")
-                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? OrderRow.Money(aim) : "none")}</td></tr>"));
+                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) + sells : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? OrderRow.Money(aim) + sells : "none")}</td></tr>"));
             }
 
             html.Append("</tbody></table></div></div>");

@@ -387,7 +387,7 @@ public sealed partial class SinglePageApp
     static string AccountMoneyWords(JudgeHeld held) =>
         string.Create(CultureInfo.InvariantCulture, $"In your account: {held.Shares:#,0} shares, ${held.Cost:#,0}")
         + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
-        + (held.Dollars is { } made ? string.Create(CultureInfo.InvariantCulture, $"; {(made < 0m ? "-" : "+")}${Math.Abs(made):#,0.00}") + (held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty)
+        + (held.Dollars is { } made ? "; " + Core.SignedFigure.Of(made, Core.SignedFigure.Money) + (held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty)
         + ".";
 
     public const string JudgeMenuLine = "The AI chose how long to hold and how to sell, from a fixed menu. Code sets every price from the stock's typical daily move and the price it buys at.";
@@ -1264,6 +1264,5 @@ public sealed partial class SinglePageApp
     // An account's value over the value it started at, less one, as the chart's return: the judge's chart's one crossing.
     static double ReturnFrom(decimal value, decimal start) => start > 0m ? Core.Prices.Statistic.FromRatio((value / start) - 1m) : 0.0;
 
-    static string Dollars(double value) =>
-        (value < 0 ? "-$" : "$") + Math.Abs(value).ToString("0.00", CultureInfo.InvariantCulture);
+    static string Dollars(double value) => Core.SignedFigure.Loss(value, Core.SignedFigure.Cents);
 }

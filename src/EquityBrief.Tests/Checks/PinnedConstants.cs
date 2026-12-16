@@ -662,7 +662,7 @@ public class PinnedConstants
             new("The fill check", "15", Core.Providers.EodhdDayLowFeed.Page, "EodhdDayLowFeed.Page"),
             new("The session's checks", "10", Core.Quotes.ReachChecks.Slots[0].Hour, "ReachChecks.Slots, the morning check's hour"),
             new("The session's checks", "3", Core.Quotes.ReachChecks.Slots[1].Hour - 12, "ReachChecks.Slots, the afternoon check's hour after noon"),
-            new("The session's checks", "500", Core.Quotes.ReachChecks.DayCap, "ReachChecks.DayCap"),
+            new("The session's checks", "1,500", Core.Quotes.ReachChecks.DayCap, "ReachChecks.DayCap"),
             new("The session's checks", "5", SinglePageApp.ReachedEvery / 60000, "SinglePageApp.ReachedEvery, in minutes"),
             new("The Ledger page's verdict", "24.59", null, Checkpoint, () => Landed("24.59")),
             new("The Ledger page's verdict", "2019", Core.Ledger.LedgerVerdict.FirstYear, "LedgerVerdict.FirstYear"),

@@ -288,7 +288,32 @@ public static partial class RuleSentences
             : plan.Stop == PlanPoints.ZoneStop ? "sells at a loss under the bottom of the zone it bought in"
             : "sells at a loss " + plan.Stop.Replace("typical days under the buy", "typical daily moves under the price it paid", StringComparison.Ordinal).Replace("typical day under the buy", "typical daily move under the price it paid", StringComparison.Ordinal);
 
-        return buys + ", " + loss + " and " + ProfitClause(plan);
+        return buys
+            + (plan.LevelFloor is { } floor ? FormattableString.Invariant($", and buys nothing on an open more than {floor:0.##} typical daily {(floor == 1 ? "move" : "moves")} under that price") : string.Empty)
+            + (plan.Range is { } range ? ", in its range: " + range.Words : string.Empty)
+            + ", " + loss + " and " + ProfitClause(plan)
+            + (plan.Sessions is { } held ? FormattableString.Invariant($", selling what it still holds after {held} trading days") : string.Empty);
+    }
+
+    // The hooks' parts as the rules' words join them, a plan's own clauses kept with the plan they belong to.
+    static IReadOnlyList<string> PartsOf(string words)
+    {
+        string[] clauses = [PlanCombination.InItsRange, PlanCombination.AboveItsFloor, PlanCombination.SoldAfter];
+        var parts = new List<string>();
+
+        foreach (var part in words.Split("; ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (parts.Count > 0 && parts[^1].StartsWith("plan: ", StringComparison.Ordinal) && clauses.Any(clause => ("; " + part).StartsWith(clause, StringComparison.Ordinal)))
+            {
+                parts[^1] += "; " + part;
+            }
+            else
+            {
+                parts.Add(part);
+            }
+        }
+
+        return parts;
     }
 
     // How a plan takes profit, in one clause.
@@ -329,7 +354,7 @@ public static partial class RuleSentences
     {
         var parts = new List<string>();
 
-        foreach (var part in words.Split("; ", StringSplitOptions.RemoveEmptyEntries))
+        foreach (var part in PartsOf(words))
         {
             if (part.StartsWith("plan: ", StringComparison.Ordinal))
             {
@@ -380,7 +405,7 @@ public static partial class RuleSentences
 
         string[] said =
         [
-            .. words.Split("; ", StringSplitOptions.RemoveEmptyEntries).Select(part =>
+            .. PartsOf(words).Select(part =>
                 part.StartsWith("plan: ", StringComparison.Ordinal) ? "buys at the next open and sells at its setup's own stop and sale, without the running revision's plan"
                 : part.StartsWith("exit: ", StringComparison.Ordinal) ? "sells by its setup's own sale, without the running revision's exit, " + part["exit: ".Length..]
                 : part.StartsWith("also requires ", StringComparison.Ordinal) ? "does not also need " + part["also requires ".Length..]

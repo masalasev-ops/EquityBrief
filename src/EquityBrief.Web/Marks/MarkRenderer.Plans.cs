@@ -327,7 +327,7 @@ public sealed partial class MarkRenderer
         {
             var moved = (close - fill) / fill;
 
-            return Formatted($"<span class=\"{(moved >= 0 ? "gain" : "loss")}\">{(moved >= 0 ? "+" : "−")}{Math.Abs(moved * 100):0.0}%</span><br><small>since bought</small>");
+            return Formatted($"<span class=\"{(moved >= 0 ? "gain" : "loss")}\">{EquityBrief.Core.SignedFigure.Of(moved * 100, "0.0").Replace('-', '−')}%</span><br><small>since bought</small>");
         }
 
         return "Bought<br><small>its fill not stored</small>";

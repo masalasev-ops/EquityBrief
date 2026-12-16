@@ -135,7 +135,7 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"{months.Average(month => month.Points):+0.00;-0.00;0.00} points a month over {months.Length} whole {(months.Length == 1 ? "month" : "months")}");
     }
 
-    static string Made(double? made) => made is { } value ? (value < 0 ? "-$" : "+$") + Math.Abs(value).ToString("0.00", CultureInfo.InvariantCulture) : "none closed";
+    static string Made(double? made) => made is { } value ? Core.SignedFigure.Of(value, Core.SignedFigure.Cents) : "none closed";
 
     static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 

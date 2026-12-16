@@ -50,6 +50,14 @@ public sealed record PaperBoughtView(
     // The shares its account's walk bought, none for a trade no walk took.
     public long? Shares { get; init; }
 
+    // Whether its account bought it while it held the stock, which its row draws and the rule's results leave out.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    public bool LeftOut { get; init; }
+
+    // When a book sold half of it and the shares left, beneath where it stands; none for one it holds whole.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public string? HalfSold { get; init; }
+
     // Why the account of the revision that listed it bought none of it, in the account's own words; none where it bought it.
     public string? NotBought { get; init; }
 
@@ -790,7 +798,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
         html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone", "r"));
-        html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and sells at the next open, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));
+        html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and when it sells, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));
         html.Append("</tr></thead><tbody>");
 
         foreach (var trade in trades)

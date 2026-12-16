@@ -83,7 +83,8 @@ public static class TakeProfitSaid
     // A swing rule's figure per $1 risked and a book's in points a month, as the pages write the two.
     public static string Figure(bool book, double? figure) =>
         figure is not { } made ? "no figure"
-        : (made >= 0 ? "+" : "-") + (book ? string.Empty : "$") + Math.Abs(made).ToString("0.00", CultureInfo.InvariantCulture) + (book ? " points a month" : string.Empty);
+        : book ? SignedFigure.Of(made, "0.00") + " points a month"
+        : SignedFigure.Of(made, SignedFigure.Cents);
 
     // What the report of the monthly run that decides it opens with: the entry's title, then each account's sentences.
     public static IReadOnlyList<string> Report(IReadOnlyList<TakeProfitAccount> accounts, DateOnly night) =>
@@ -92,7 +93,7 @@ public static class TakeProfitSaid
         "Press your choice on the case for promotion, under the Improvement loop.",
         .. accounts.SelectMany(account => new[]
         {
-            $"  {OwnStepCandidate.NameOf(account.Index)}, {(account.IsPicker ? "the AI stock picker" : account.Account)}:",
+            $"  {OwnStepCandidate.NameOf(account.Index)}, {(account.IsPicker ? "the AI stock picker" : SetupNames.ShortOf(account.Account))}:",
             "    Long test. " + (account.IsPicker ? TakeProfitDue.NoLongTest + "." : string.Join(" ", Long(account))),
             "    On paper. " + Paper(account, night),
         }),
