@@ -122,8 +122,8 @@ public partial class ReadSurface
             [new QuarterLine(QuarterLines.Revenue, 1_100_000_000m, 1_050_000_000m, 50_000_000m, 4.7619, 900_000_000m, 22.2222, null, null, false, null, null, null)]);
 
         Assert.Equal((new DateOnly(2026, 6, 30), new DateOnly(2025, 6, 30)), (latest.DrawnQuarter, latest.DrawnYearEarlier));
-        Assert.Contains("In the quarter to 2026-06-30,", MarkRenderer.ShortVersionLead(null, latest), StringComparison.Ordinal);
-        Assert.Contains("In the quarter to 2026-06-27,", MarkRenderer.ShortVersionLead(null, latest with { DrawnQuarter = new DateOnly(2026, 6, 27) }), StringComparison.Ordinal);
+        Assert.Contains("In the quarter to 30 Jun 2026,", MarkRenderer.ShortVersionLead(null, latest), StringComparison.Ordinal);
+        Assert.Contains("In the quarter to 27 Jun 2026,", MarkRenderer.ShortVersionLead(null, latest with { DrawnQuarter = new DateOnly(2026, 6, 27) }), StringComparison.Ordinal);
     }
 
     // The fundamentals card's note, the quarter awaited being still to file and so its label.

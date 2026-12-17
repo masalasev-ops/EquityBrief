@@ -112,7 +112,7 @@ public partial class ReadSurface
             + "<p class=\"card-money degraded\" data-account=\"unset\">Your account is not set: <a href=\"#/account\">set your account's size and risk</a>.</p><p class=\"card-money\" data-account=\"set\">kept money</p>"
             + "<ul><li data-line=\"stop\">Its stop</li><li data-line=\"size\">Your account is not set: <a href=\"#/account\">set it</a></li></ul>"
             + "<table class=\"close-table\"><tr><th>Stock</th><th class=\"tipped\" tabindex=\"0\" data-heading=\"Watch\"><span class=\"th-t\">Watch</span></th></tr><tr><td>MRVL</td><td><form class=\"watch-control close-watch\" method=\"post\" action=\"/watch/\" data-ticker=\"MRVL\"><button type=\"submit\">Watch</button></form></td></tr></table>"
-            + "<p class=\"date-line\">Night of 2026-10-27 · tonight's night runs at <time class=\"night-due\" datetime=\"2026-10-28T23:00Z\" title=\"23:00 UTC\">19:00 ET</time></p></section>";
+            + "<p class=\"date-line\">Night of 2026-10-27 · tonight's night runs at <time class=\"night-due\" datetime=\"2026-10-28T23:00Z\">7:00 pm ET</time></p></section>";
 
         var copied = SiteCopy.Clean(Fragment);
 

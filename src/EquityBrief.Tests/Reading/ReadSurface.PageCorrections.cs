@@ -336,7 +336,7 @@ public partial class ReadSurface
         ];
         var drawn = new MarkRenderer().LongView("CVX", closes, levels);
 
-        Assert.Equal(["100", "150", "200"], Regex.Matches(drawn, "<text class=\"m-tick\" x=\"[^\"]+\" y=\"[^\"]+\" text-anchor=\"end\">([^<]+)</text>").Select(match => match.Groups[1].Value));
+        Assert.Equal(["$100", "$150", "$200"], Regex.Matches(drawn, "<text class=\"m-tick\" x=\"[^\"]+\" y=\"[^\"]+\" text-anchor=\"end\">([^<]+)</text>").Select(match => match.Groups[1].Value));
         Assert.Equal(3, Regex.Matches(drawn, "<line class=\"m-gridline\"").Count);
     }
 

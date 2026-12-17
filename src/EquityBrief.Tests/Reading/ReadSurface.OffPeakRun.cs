@@ -248,8 +248,8 @@ public partial class ReadSurface
             var before = Times();
 
             Assert.Equal([TimeBasis.OffPeakGoing, TimeBasis.OffPeakGoing], before.Select(time => time.Basis));
-            Assert.Equal("written in the off-peak run going now, once it reaches the reports", QueueTimes.Words(before[0], rows[0], NewYork));
-            Assert.StartsWith("written in the off-peak run going now, once it reaches the reports, after ", QueueTimes.Words(before[1], rows[1], NewYork), StringComparison.Ordinal);
+            Assert.Equal("written in the off-peak run going now, once it reaches the reports", QueueTimes.Words(before[0], rows[0]));
+            Assert.StartsWith("written in the off-peak run going now, once it reaches the reports, after ", QueueTimes.Words(before[1], rows[1]), StringComparison.Ordinal);
 
             var drain = OffPeakSteps.All.Single(step => step.Name == OffPeakSteps.Drain);
 

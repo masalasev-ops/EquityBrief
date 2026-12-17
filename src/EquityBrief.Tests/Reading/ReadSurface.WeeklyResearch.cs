@@ -73,6 +73,6 @@ public partial class ReadSurface
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("The researcher has not run yet. It runs each Sunday at 13:00 UTC.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=research")), StringComparison.Ordinal);
+        Assert.Contains("The researcher has not run yet. It runs each Sunday morning.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=research")), StringComparison.Ordinal);
     }
 }

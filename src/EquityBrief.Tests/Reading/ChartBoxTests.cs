@@ -22,24 +22,24 @@ public class ChartBoxTests
     [Fact]
     public void TheBoxStatesTheSessionThePricesTheSignedChangeTheVolumeAndTheAverages()
     {
-        // Worked by hand: 110 on 100 is +10.00, +10.00%, in the gain's colour; volume in full; the 50's not stored.
+        // Worked by hand: 110 on 100 is +$10.00, +10.00%, in the gain's colour; volume in full; the 50's not stored.
         var box = MarkRenderer.ChartBox(Candles, 1);
 
-        Assert.Contains("<div class=\"chart-box-when\">2026-10-27</div>", box, StringComparison.Ordinal);
-        Assert.Contains("<dt>Open</dt><dd>100.00</dd><dt>High</dt><dd>111.00</dd><dt>Low</dt><dd>100.00</dd><dt>Close</dt><dd>110.00</dd>", box, StringComparison.Ordinal);
-        Assert.Contains("<dt>Change</dt><dd><span class=\"gain\">+10.00 (+10.00%)</span></dd>", box, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"chart-box-when\">27 Oct 2026</div>", box, StringComparison.Ordinal);
+        Assert.Contains("<dt>Open</dt><dd>$100.00</dd><dt>High</dt><dd>$111.00</dd><dt>Low</dt><dd>$100.00</dd><dt>Close</dt><dd>$110.00</dd>", box, StringComparison.Ordinal);
+        Assert.Contains("<dt>Change</dt><dd><span class=\"gain\">+$10.00 (+10.00%)</span></dd>", box, StringComparison.Ordinal);
         Assert.Contains("<dt>Volume</dt><dd>7,654,321</dd>", box, StringComparison.Ordinal);
-        Assert.Contains("<dt>20-session average</dt><dd>102.00</dd><dt>50-session average</dt><dd>not stored</dd><dt>200-session average</dt><dd>not stored</dd>", box, StringComparison.Ordinal);
+        Assert.Contains("<dt>20-session average</dt><dd>$102.00</dd><dt>50-session average</dt><dd>not stored</dd><dt>200-session average</dt><dd>not stored</dd>", box, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AWeeksCandleNamesItsFirstAndLastAndAFallIsInTheLossColourWithItsSign()
     {
-        // 99 on 110 is -11.00, -10.00%.
+        // 99 on 110 is -$11.00, -10.00%.
         var box = MarkRenderer.ChartBox(Candles, 2);
 
-        Assert.Contains("<div class=\"chart-box-when\">2026-10-28 to 2026-10-30</div>", box, StringComparison.Ordinal);
-        Assert.Contains("<dt>Change</dt><dd><span class=\"loss\">-11.00 (-10.00%)</span></dd>", box, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"chart-box-when\">28 Oct 2026 to 30 Oct 2026</div>", box, StringComparison.Ordinal);
+        Assert.Contains("<dt>Change</dt><dd><span class=\"loss\">-$11.00 (-10.00%)</span></dd>", box, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class ChartBoxTests
 
         Assert.Equal(3, carried.Count);
         Assert.Equal(MarkRenderer.ChartBox(Candles, 2), WebUtility.HtmlDecode(carried[2].Groups[1].Value));
-        Assert.Equal("99.00", carried[2].Groups[4].Value);
+        Assert.Equal("$99.00", carried[2].Groups[4].Value);
         Assert.Matches("<svg [^>]*tabindex=\"0\" aria-label=\"T's weekly chart: the arrow keys step from candle to candle\"", svg);
 
         // The line runs from the pane's top through the volume pane: the hit rectangle and the line are the same height.

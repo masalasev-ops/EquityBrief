@@ -30,7 +30,7 @@ public partial class ReadSurface
             Tools.ScheduledTasksTests.Changes,
             Tools.ScheduledTasksTests.Starts);
 
-        const string LastSent = "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026.";
+        const string LastSent = "The public copy was last uploaded at 12:58 am ET on 12 Nov 2026, with the night of 11 Nov 2026.";
         var zone = SessionZones.ResolveSessionZone(SessionZones.UnitedStates);
         var schedule = schedulerRead ? ScheduledTasks.Read(root.Path) : null;
         var ended = schedulerRead ? "Ended well. " : string.Empty;
@@ -50,7 +50,7 @@ public partial class ReadSurface
         Assert.Equal((ended + LastSent + " It is behind the newest night, 17 Nov 2026.", false), Row(sent, 17));
         Assert.Equal((ended + "No upload of the public copy is recorded yet.", false), Row(null, 17));
         Assert.Equal(
-            (ended + LastSent + " It is behind the newest night, 17 Nov 2026. The newest attempt, at 15:48 ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.", true),
+            (ended + LastSent + " It is behind the newest night, 17 Nov 2026. The newest attempt, at 3:48 pm ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.", true),
             Row(refused, 17));
     }
 
@@ -67,7 +67,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
         var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
-        Assert.Contains("No upload of the public copy is recorded yet. The newest attempt, at 01:50 ET on 4 Dec 2026, failed: Cloudflare could not be reached.", Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{UploadRow}\".*?</details>").Single(), StringComparison.Ordinal);
+        Assert.Contains("No upload of the public copy is recorded yet. The newest attempt, at 1:50 am ET on 4 Dec 2026, failed: Cloudflare could not be reached.", Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{UploadRow}\".*?</details>").Single(), StringComparison.Ordinal);
 
         foreach (var route in new[] { "/screens/home", "/screens/tonight" })
         {

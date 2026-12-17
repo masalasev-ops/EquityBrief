@@ -148,8 +148,9 @@ public partial class ReadSurface
 
         Assert.Equal(Sent, PageWords.Sent(Composed));
         Assert.Equal(Sent, PageWords.Sent(Sent));
-        Assert.Empty(PageWords.Unsaid(Sent));
-        Assert.Equal(6, PageWords.Unsaid(Composed).Count);
+        Assert.Empty(PageWords.ReadOf(Sent).Apart);
+        Assert.Equal(6, PageWords.ReadOf(Composed).Apart.Count);
+        Assert.All(PageWords.ReadOf(Composed).Apart, one => Assert.Equal(PageWords.Of.Name, one.Of));
 
         // A list of data leaves as it stands, and a page of any other kind is put.
         var sent = new SentPage(PageWords.Sent);
@@ -160,23 +161,27 @@ public partial class ReadSurface
         Assert.Same(page, sent.Of(page, null));
     }
 
-    // What a model or the operator wrote is drawn as written wherever a page draws it, whatever strategy's words it uses, and the
-    // sweep finds nothing in it; the same words of the page's own are put and, left as they were, found.
+    // What a model or the operator wrote is drawn as written wherever a page draws it, whatever strategy's words, date or amount it
+    // uses, and the sweep finds nothing in it; the same words of the page's own are put and, left as they were, found.
     [Fact]
     public void ASentenceAModelOrTheOperatorWroteStandsAsWritten()
     {
-        const string Wrote = "The partner of the company funds it, and Pullbacks to support have held.";
+        const string Wrote = "The partner of the company paid 5 dollars on 2026-12-03, and Pullbacks to support have held.";
         var written = $"<p>Why: {ReaderText.AsWritten(Wrote)}</p>";
+        var said = PageWords.Sent($"<p>Why: {Wrote}</p>");
 
         Assert.Equal(written, PageWords.Sent(written));
-        Assert.Empty(SiteSweep.OldNames(written));
+        Assert.Empty(SiteSweep.WordsApart(written));
         // A release quoted point by point stands whole, each point inside the list marked.
         var quoted = $"<ul{ReaderText.AsFiledMark}><li>{Wrote}</li><li class=\"beneath\">{Wrote}</li></ul>";
 
         Assert.Equal(quoted, PageWords.Sent(quoted));
-        Assert.Empty(SiteSweep.OldNames(quoted));
-        Assert.Contains("Bounce in an uptrend", PageWords.Sent($"<p>Why: {Wrote}</p>"), StringComparison.Ordinal);
-        Assert.Contains(SiteSweep.OldNames($"<p>Why: {Wrote}</p>"), words => words.Contains("The partner", StringComparison.Ordinal));
+        Assert.Empty(SiteSweep.WordsApart(quoted));
+        Assert.Contains("on 3 Dec 2026, and Bounce in an uptrend", said, StringComparison.Ordinal);
+        Assert.Equal(
+            [SiteSweepResult.Dates, SiteSweepResult.Names, SiteSweepResult.Prices],
+            SiteSweep.WordsApart($"<p>Why: {Wrote}</p>").Select(one => one.Kind).Distinct().Order(StringComparer.Ordinal));
+        Assert.Contains(SiteSweep.WordsApart(said), one => one.Kind == SiteSweepResult.Names && one.Words.Contains("The partner", StringComparison.Ordinal));
     }
 
     // The swept night with the Fundamentals family's rows beside the earlier rule's, and a ledger year of each.
@@ -199,11 +204,18 @@ public partial class ReadSurface
 
         var sweep = await SweepAsync(store);
         var pages = sweep.Pages.Where(page => page.Status == 200).ToArray();
-        var apart = pages.SelectMany(page => SiteSweep.OldNames(page.Html).Select(words => page.Address + ": " + words)).ToArray();
+        var apart = pages.SelectMany(page => SiteSweep.WordsApart(page.Html).Select(one => page.Address + ": " + one.Kind + ": " + one.Words)).ToArray();
 
         Assert.True(pages.Length > 200, $"{pages.Length} pages");
-        Assert.True(apart.Length == 0, apart.Length + " old names:\n" + string.Join("\n", apart.Take(30)));
-        Assert.DoesNotContain(sweep.Findings, finding => finding.Kind == SiteSweepResult.Names);
+        Assert.True(apart.Length == 0, apart.Length + " old names, stored dates and bare prices:\n" + string.Join("\n", apart.Take(60)));
+        Assert.DoesNotContain(sweep.Findings, finding => finding.Kind is SiteSweepResult.Names or SiteSweepResult.Dates or SiteSweepResult.Prices);
+
+        // The pages hold the forms the two checks are over, a time of day in New York and a loss among them.
+        var drawn = string.Join("\n", pages.Select(page => DrawnText(page.Html)));
+
+        var (dates, times, prices, losses) = (Regex.Count(drawn, @"\b\d{1,2} [A-Z][a-z]{2} 20\d\d\b"), Regex.Count(drawn, @"\b\d{1,2}:\d\d [ap]m ET\b"), Regex.Count(drawn, @"\$\d[\d,]*\.\d\d\b"), Regex.Count(drawn, @"-\$\d"));
+
+        Assert.True(dates > 1000 && times > 10 && prices > 500 && losses > 40,$"{dates} dates, {times} times, {prices} prices and {losses} losses");
 
         // A page holding a strategy's rows says its name.
         var held = 0;

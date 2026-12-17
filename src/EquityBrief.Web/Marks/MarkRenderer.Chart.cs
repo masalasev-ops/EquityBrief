@@ -78,18 +78,20 @@ public sealed partial class MarkRenderer
     public static string ChartReading(IReadOnlyList<ChartCandle> candles, int at)
     {
         var candle = candles[at];
-        var sessions = candle.First == candle.Last
-            ? FormattableString.Invariant($"{candle.Last:yyyy-MM-dd}")
-            : FormattableString.Invariant($"{candle.First:yyyy-MM-dd} to {candle.Last:yyyy-MM-dd}");
         var change = ChangeOf(candles, at) is { } moved
-            ? Formatted($", {SignedFigure(moved.Percent, 2, Formatted($"{(moved.Change > 0 ? "+" : string.Empty)}{Price(moved.Change)} ({Change2(moved.Percent)})"))}")
+            ? Formatted($", {SignedFigure(moved.Percent, 2, ChangeSaid(moved))}")
             : string.Empty;
-        var lines = string.Join(" · ", PageAverages.Select(average => AverageOf(candle, average.Name) is { } value
-            ? Formatted($"{average.Words} {value.ToString("#,##0.00", Invariant)}")
-            : Formatted($"{average.Words} not stored")));
+        var lines = string.Join(" · ", PageAverages.Select(average => LegendWords(average.Words, AverageOf(candle, average.Name))));
 
-        return Formatted($"{sessions}: open {Price(candle.Open)}, high {Price(candle.High)}, low {Price(candle.Low)}, close {Price(candle.Close)}, volume {candle.Volume.ToString("N0", Invariant)}{change}. {lines}");
+        return Formatted($"{SessionsOf(candle)}: open {Figures.Dollars(candle.Open)}, high {Figures.Dollars(candle.High)}, low {Figures.Dollars(candle.Low)}, close {Figures.Dollars(candle.Close)}, volume {candle.Volume.ToString("N0", Invariant)}{change}. {lines}");
     }
+
+    // A candle's session, or the first and last of a week's or a month's.
+    static string SessionsOf(ChartCandle candle) =>
+        candle.First == candle.Last ? DateWords.Of(candle.Last) : DateWords.Of(candle.First) + " to " + DateWords.Of(candle.Last);
+
+    static string ChangeSaid((decimal Change, double Percent) moved) =>
+        Formatted($"{Figures.SignedDollars(moved.Change)} ({Change2(moved.Percent)})");
 
     // Where a label in the column starts, past the plot's right edge.
     const int ColumnLabelAt = 9;
@@ -102,8 +104,8 @@ public sealed partial class MarkRenderer
         var longest = plans
             .SelectMany(plan => new (string Kind, decimal? Price)[] { ("buy", plan.Buy), ("stop", plan.Stop), ("target", plan.Target) })
             .Where(named => named.Price is not null)
-            .Select(named => Formatted($"{named.Kind} {Price(named.Price!.Value)}").Length)
-            .Append(Price(close).Length)
+            .Select(named => Formatted($"{named.Kind} {Figures.Dollars(named.Price!.Value)}").Length)
+            .Append(Figures.Dollars(close).Length)
             .Max();
 
         return Math.Max(AxisWidth, (int)Math.Ceiling(ColumnLabelAt + (longest * LegendCharacter) + 4));
@@ -181,7 +183,7 @@ public sealed partial class MarkRenderer
             var newest = AverageOf(candles[^1], average.Name);
 
             return left is { } start && OffChart(axis, start) is { Length: > 0 } off
-                ? Formatted($"{average.Words} {start.ToString("#,##0.00", Invariant)} at the left edge{off}")
+                ? Formatted($"{average.Words} {AverageSaid(start)} at the left edge{off}")
                 : newest is { } at
                     ? Formatted($"{LegendWords(average.Words, at)}{OffChart(axis, at)}")
                     : LegendWords(average.Words, null);
@@ -311,7 +313,7 @@ public sealed partial class MarkRenderer
             svg.Append(Invariant, $"data-open=\"{candle.Open.ToString(Invariant)}\" data-high=\"{candle.High.ToString(Invariant)}\" data-low=\"{candle.Low.ToString(Invariant)}\" data-close=\"{candle.Close.ToString(Invariant)}\" data-volume=\"{candle.Volume}\" ");
             svg.Append(Invariant, $"data-average20=\"{(candle.Sma20 is { } a20 ? a20.ToString("R", Invariant) : "none")}\" data-average50=\"{(candle.Sma50 is { } a50 ? a50.ToString("R", Invariant) : "none")}\" data-average200=\"{(candle.Sma200 is { } a200 ? a200.ToString("R", Invariant) : "none")}\" ");
             svg.Append(Invariant, $"data-reading=\"{Escaped(ChartReading(candles, index))}\" data-box=\"{Escaped(ChartBox(candles, index))}\" ");
-            svg.Append(Invariant, $"data-x=\"{Number(centre)}\" data-close-y=\"{Number(closeY)}\" data-close-shown=\"{Price(candle.Close)}\"");
+            svg.Append(Invariant, $"data-x=\"{Number(centre)}\" data-close-y=\"{Number(closeY)}\" data-close-shown=\"{Figures.Dollars(candle.Close)}\"");
 
             foreach (var (name, words) in PageAverages)
             {
@@ -450,7 +452,7 @@ public sealed partial class MarkRenderer
         svg.Append(Invariant, $"<g class=\"price-column\" data-close=\"{candles[^1].Close.ToString(Invariant)}\">");
         svg.Append(Invariant, $"<line class=\"m-axisline\" x1=\"{Width + 1}\" y1=\"0\" x2=\"{Width + 1}\" y2=\"{PriceHeight}\"/>");
         svg.Append(Invariant, $"<rect class=\"m-nowtag\" x=\"{Width + 4}\" y=\"{Number(now - 11)}\" width=\"{AxisWidth - 6}\" height=\"22\" rx=\"2\"/>");
-        svg.Append(Invariant, $"<text class=\"m-nowtag-t\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(now + 5)}\">{Price(candles[^1].Close)}</text>");
+        svg.Append(Invariant, $"<text class=\"m-nowtag-t\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(now + 5)}\">{Figures.Dollars(candles[^1].Close)}</text>");
 
         var placed = new List<double> { now };
 
@@ -483,7 +485,7 @@ public sealed partial class MarkRenderer
 
             if (y >= 8 && y <= PriceHeight - 4 && !placed.Any(other => Math.Abs(other - y) < 18))
             {
-                svg.Append(Invariant, $"<text class=\"m-tick price-grid-t\" data-price=\"{price.ToString("R", Invariant)}\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(y + 5)}\">{ChartScale.Label(price, step)}</text>");
+                svg.Append(Invariant, $"<text class=\"m-tick price-grid-t\" data-price=\"{price.ToString("R", Invariant)}\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(y + 5)}\">${ChartScale.Label(price, step)}</text>");
             }
         }
 
@@ -540,27 +542,22 @@ public sealed partial class MarkRenderer
     public static string ChartBox(IReadOnlyList<ChartCandle> candles, int at)
     {
         var candle = candles[at];
-        var sessions = candle.First == candle.Last
-            ? FormattableString.Invariant($"{candle.Last:yyyy-MM-dd}")
-            : FormattableString.Invariant($"{candle.First:yyyy-MM-dd} to {candle.Last:yyyy-MM-dd}");
-        var change = ChangeOf(candles, at) is { } moved
-            ? SignedFigure(moved.Percent, 2, Formatted($"{(moved.Change > 0 ? "+" : string.Empty)}{Price(moved.Change)} ({Change2(moved.Percent)})"))
-            : "no candle before";
+        var change = ChangeOf(candles, at) is { } moved ? SignedFigure(moved.Percent, 2, ChangeSaid(moved)) : "no candle before";
         var box = new StringBuilder();
 
-        box.Append(Invariant, $"<div class=\"chart-box-when\">{sessions}</div><dl>");
+        box.Append(Invariant, $"<div class=\"chart-box-when\">{SessionsOf(candle)}</div><dl>");
 
         var rows = new List<(string Label, string Value)>
         {
-            ("Open", Price(candle.Open)),
-            ("High", Price(candle.High)),
-            ("Low", Price(candle.Low)),
-            ("Close", Price(candle.Close)),
+            ("Open", Figures.Dollars(candle.Open)),
+            ("High", Figures.Dollars(candle.High)),
+            ("Low", Figures.Dollars(candle.Low)),
+            ("Close", Figures.Dollars(candle.Close)),
             ("Change", change),
             ("Volume", candle.Volume.ToString("N0", Invariant)),
         };
 
-        rows.AddRange(PageAverages.Select(average => (average.Words, AverageOf(candle, average.Name) is { } held ? held.ToString("#,##0.00", Invariant) : "not stored")));
+        rows.AddRange(PageAverages.Select(average => (average.Words, AverageOf(candle, average.Name) is { } held ? AverageSaid(held) : "not stored")));
 
         foreach (var (label, value) in rows)
         {
@@ -576,7 +573,10 @@ public sealed partial class MarkRenderer
 
     // An average as the legend names it at a candle: its words and its value there, or that none is stored.
     static string LegendWords(string words, double? value) =>
-        value is { } at ? Formatted($"{words} {at.ToString("#,##0.00", Invariant)}") : Formatted($"{words} not stored");
+        value is { } at ? Formatted($"{words} {AverageSaid(at)}") : Formatted($"{words} not stored");
+
+    // An average of closes, which is a statistic, drawn as the price it stands at.
+    static string AverageSaid(double value) => "$" + value.ToString("#,##0.00", Invariant);
 
     // The candle whose first and last sessions hold a day, or none.
     static int IndexHolding(IReadOnlyList<ChartCandle> candles, DateOnly session)

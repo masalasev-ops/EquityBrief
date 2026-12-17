@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,91 +12,321 @@ namespace EquityBrief.Web.Marks;
 // other attribute stand as they are, and so do the words someone else wrote: what a filer or a provider wrote, a report's written
 // sections and the headline a model wrote.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+// see: Every date and price on a page reads in one form, put there as the page is sent
 public static partial class PageWords
 {
-    // The words every page speaks, in the order they are put.
-    static readonly Func<string, string>[] Put = [StrategyNames.Read];
-
-    public static string Sent(string markup) => Walked(markup, Said);
-
-    // Each text of a page's the words would change, with what they say in its place: none over a page as it is sent.
-    public static IReadOnlyList<(string Was, string Said)> Unsaid(string markup)
+    // What a text is put into the page's words for: a strategy's name, a date or a time, a price or an amount.
+    public enum Of
     {
-        var apart = new List<(string Was, string Said)>();
-
-        Walked(markup, text =>
-        {
-            if (Said(text) is var said && said != text)
-            {
-                apart.Add((text.Trim(), said.Trim()));
-            }
-
-            return text;
-        });
-
-        return apart;
+        Name,
+        Date,
+        Price,
     }
 
-    // Each text a page draws, less what someone else wrote.
-    public static IReadOnlyList<string> TextsOf(string markup)
+    // A text a page draws that its words would change, as it is drawn and as they say it.
+    public sealed record Apart(Of Of, string Was, string Said);
+
+    // The words every page speaks, in the order they are put; a price is put last, by the words about it.
+    static readonly (Of Of, Func<string, string> Put)[] Steps = [(Of.Name, StrategyNames.Read), (Of.Date, DateWords.Read)];
+
+    // How much of a page's text before and after a figure says whether it is a price.
+    const int Near = 90;
+
+    public static string Sent(string markup) => Walked(markup, null, null);
+
+    // A page as its reader reads it, less what someone else wrote: each text it draws, and each the words would change, of which
+    // a page as it is sent holds none.
+    public static (IReadOnlyList<string> Texts, IReadOnlyList<Apart> Apart) ReadOf(string markup)
     {
+        var apart = new List<Apart>();
         var texts = new List<string>();
 
-        Walked(markup, text =>
-        {
-            texts.Add(text);
+        Walked(markup, apart, texts);
 
-            return text;
-        });
-
-        return texts;
+        return (texts, apart);
     }
 
     // Words outside any markup, as a page would send them.
-    public static string Said(string text) => Put.Aggregate(text, (read, put) => put(read));
+    public static string Said(string text) => MoneyWords.Read(Put(text));
 
-    static string Walked(string markup, Func<string, string> read)
+    static string Put(string text) => Steps.Aggregate(text, (read, step) => step.Put(read));
+
+    static void Judged(List<Apart> apart, string was, string said)
     {
-        var sent = new StringBuilder(markup.Length + 256);
+        var read = was;
+
+        foreach (var (of, put) in Steps)
+        {
+            var next = put(read);
+
+            if (next != read)
+            {
+                apart.Add(new Apart(of, read.Trim(), next.Trim()));
+            }
+
+            read = next;
+        }
+
+        if (read != said)
+        {
+            apart.Add(new Apart(Of.Price, read.Trim(), said.Trim()));
+        }
+    }
+
+    // A page's text between two of its tags, with the block it opens in and the place it holds in a table.
+    sealed record Piece(string Raw, bool Read, int Block, string? Table, string? Column, string? Row)
+    {
+        public string Was { get; init; } = string.Empty;
+
+        public string Words { get; set; } = string.Empty;
+    }
+
+    static string Walked(string markup, List<Apart>? apart, List<string>? texts)
+    {
+        var pieces = new List<Piece>();
+        var tables = new Stack<Columns>();
         var from = 0;
         string? kept = null;
         var depth = 0;
+        var block = 0;
+
+        // The label of the fact the walk stands in, which says what its figure is as a row's first cell does.
+        string? term = null;
+        var naming = false;
+
+        void Text(string raw)
+        {
+            if (raw.Length == 0)
+            {
+                return;
+            }
+
+            var read = kept is null && !string.IsNullOrWhiteSpace(raw);
+            var was = !read ? string.Empty : raw.Contains('&', StringComparison.Ordinal) ? WebUtility.HtmlDecode(raw) : raw;
+            var words = Put(was);
+            var place = tables.Count > 0 ? tables.Peek() : null;
+
+            if (read)
+            {
+                place?.Says(words);
+                term = naming ? term ?? words.Trim() : term;
+            }
+
+            pieces.Add(new Piece(raw, read, block, place?.Name, place?.Header, place?.RowHeader ?? (naming ? null : term)) { Was = was, Words = words });
+        }
+
+        string Attributes(string tag) => Spoken().Replace(tag, said =>
+        {
+            var raw = said.Groups["said"].Value;
+            var words = raw.Contains('&', StringComparison.Ordinal) ? WebUtility.HtmlDecode(raw) : raw;
+            var put = Said(words);
+
+            texts?.Add(words);
+
+            if (put == words)
+            {
+                return said.Value;
+            }
+
+            if (apart is not null)
+            {
+                Judged(apart, words, put);
+            }
+
+            return said.Groups["opens"].Value + WebUtility.HtmlEncode(put) + "\"";
+        });
 
         foreach (Match tag in Tag().Matches(markup))
         {
             var name = tag.Groups["name"].ValueSpan;
             var closes = tag.Groups["closes"].Length > 0;
 
-            sent.Append(kept is null ? Encoded(markup[from..tag.Index], read) : markup.AsSpan(from, tag.Index - from));
+            Text(markup[from..tag.Index]);
             from = tag.Index + tag.Length;
 
             if (kept is not null)
             {
-                sent.Append(tag.ValueSpan);
+                pieces.Add(new Piece(tag.Value, false, block, null, null, null));
 
                 if (name.Equals(kept, StringComparison.OrdinalIgnoreCase) && !tag.ValueSpan.EndsWith("/>", StringComparison.Ordinal))
                 {
                     depth += closes ? -1 : 1;
                     kept = depth == 0 ? null : kept;
                 }
+
+                continue;
             }
-            else if (closes)
+
+            if (Opens().IsMatch(name))
             {
-                sent.Append(tag.ValueSpan);
+                block++;
             }
-            else if (AsWritten(tag.Value, name) && !Empty(tag.ValueSpan, name))
+
+            if (name.Equals("dt", StringComparison.OrdinalIgnoreCase))
+            {
+                naming = !closes;
+                term = closes ? term : null;
+            }
+            else if (closes && name.Equals("dd", StringComparison.OrdinalIgnoreCase))
+            {
+                term = null;
+            }
+
+            if (name.Equals("table", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!closes)
+                {
+                    tables.Push(new Columns(ClassOf().Match(tag.Value).Groups["class"].Value));
+                }
+                else if (tables.Count > 0)
+                {
+                    tables.Pop();
+                }
+            }
+            else if (tables.Count > 0)
+            {
+                tables.Peek().Meets(name, closes, tag.Value);
+            }
+
+            if (!closes && AsWritten(tag.Value, name) && !Empty(tag.ValueSpan, name))
             {
                 kept = name.ToString();
                 depth = 1;
-                sent.Append(tag.ValueSpan);
+                pieces.Add(new Piece(tag.Value, false, block, null, null, null));
             }
             else
             {
-                sent.Append(Spoken().Replace(tag.Value, said => said.Groups["opens"].Value + Encoded(said.Groups["said"].Value, read) + "\""));
+                pieces.Add(new Piece(closes ? tag.Value : Attributes(tag.Value), false, block, null, null, null));
             }
         }
 
-        return sent.Append(kept is null ? Encoded(markup[from..], read) : markup[from..]).ToString();
+        Text(markup[from..]);
+
+        var sent = new StringBuilder(markup.Length + 256);
+
+        for (var at = 0; at < pieces.Count; at++)
+        {
+            var piece = pieces[at];
+
+            if (!piece.Read)
+            {
+                sent.Append(piece.Raw);
+                continue;
+            }
+
+            if (MoneyWords.Holds(piece.Words))
+            {
+                piece.Words = MoneyWords.Read(piece.Words, Beside(pieces, at, -1), Beside(pieces, at, 1), piece.Table, piece.Column, piece.Row);
+            }
+
+            texts?.Add(piece.Was);
+
+            if (piece.Words == piece.Was)
+            {
+                sent.Append(piece.Raw);
+                continue;
+            }
+
+            if (apart is not null)
+            {
+                Judged(apart, piece.Was, piece.Words);
+            }
+
+            sent.Append(WebUtility.HtmlEncode(piece.Words));
+        }
+
+        return sent.ToString();
+    }
+
+    // What a text's own block says on one side of it, as the page reads: the words before it as they were put, and those after.
+    static string Beside(List<Piece> pieces, int at, int step)
+    {
+        var words = string.Empty;
+
+        for (var next = at + step; next >= 0 && next < pieces.Count && words.Length < Near; next += step)
+        {
+            if (pieces[next].Block != pieces[at].Block)
+            {
+                break;
+            }
+
+            if (pieces[next].Read)
+            {
+                words = step < 0 ? pieces[next].Words + words : words + pieces[next].Words;
+            }
+        }
+
+        return Spaces().Replace(words, " ");
+    }
+
+    // A table's columns by the first words of each header, and the row's first cell, as the walk meets them.
+    sealed class Columns(string name)
+    {
+        readonly List<string?> heads = [];
+        int column = -1;
+        int span = 1;
+        bool heading = true;
+        bool inCell;
+        bool rowHeads;
+        string? first;
+
+        public string Name { get; } = name;
+
+        public string? Header => inCell && !heading && column >= 0 && column < heads.Count ? heads[column] : null;
+
+        public string? RowHeader => inCell && !heading && column > 0 ? first : null;
+
+        public void Meets(ReadOnlySpan<char> name, bool closes, string tag)
+        {
+            if (name.Equals("tr", StringComparison.OrdinalIgnoreCase))
+            {
+                heading = heading && !(closes && rowHeads);
+                column = closes ? column : -1;
+                span = 1;
+                first = closes ? first : null;
+            }
+            else if (name.Equals("th", StringComparison.OrdinalIgnoreCase) || name.Equals("td", StringComparison.OrdinalIgnoreCase))
+            {
+                inCell = !closes;
+
+                if (closes)
+                {
+                    return;
+                }
+
+                var head = name.Equals("th", StringComparison.OrdinalIgnoreCase);
+
+                heading = heading && head;
+                rowHeads |= head;
+                column += span;
+                span = SpanOf().Match(tag) is { Success: true } wide ? int.Parse(wide.Groups["n"].Value, CultureInfo.InvariantCulture) : 1;
+
+                while (heading && heads.Count < column + span)
+                {
+                    heads.Add(null);
+                }
+            }
+        }
+
+        public void Says(string words)
+        {
+            if (!inCell)
+            {
+                return;
+            }
+
+            if (heading)
+            {
+                for (var covered = column; covered < column + span; covered++)
+                {
+                    heads[covered] ??= words.Trim();
+                }
+            }
+            else if (column == 0)
+            {
+                first ??= words.Trim();
+            }
+        }
     }
 
     // Whether an element's own text stands as it was written.
@@ -111,22 +342,12 @@ public static partial class PageWords
         || name.Equals("img", StringComparison.OrdinalIgnoreCase)
         || name.Equals("br", StringComparison.OrdinalIgnoreCase);
 
-    // The words put over the text as a reader reads it, its entities decoded, and written back as it stood where nothing changed.
-    static string Encoded(string text, Func<string, string> read)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return text;
-        }
-
-        var words = text.Contains('&', StringComparison.Ordinal) ? WebUtility.HtmlDecode(text) : text;
-        var said = read(words);
-
-        return said == words ? text : WebUtility.HtmlEncode(said);
-    }
-
     [GeneratedRegex("<(?<closes>/?)(?<name>[a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*>|<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Tag();
+
+    // An element a sentence does not run across.
+    [GeneratedRegex("^(?:p|li|ul|ol|tr|td|th|table|section|article|details|summary|h[1-6]|dt|svg|text|div)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Opens();
 
     // A name a filer or a provider wrote; what a page drew, quoted; a report's written section; the headline a model wrote.
     [GeneratedRegex("\\s(?:" + ReaderText.AsFiled + "|" + ReaderText.AsQuoted + ")(?=[\\s=/>])|\\bclass=\"[^\"]*\\bwritten-section\\b|\\blead-line\\b[^>]*\\bdata-written=\"model\"|\\bdata-written=\"model\"[^>]*\\blead-line\\b", RegexOptions.CultureInvariant)]
@@ -135,4 +356,13 @@ public static partial class PageWords
     // A page's own heading, which the shell draws in its bar, and what a phone draws beside a cell are spoken as a hover is.
     [GeneratedRegex("(?<opens>\\s(?:title|aria-label|placeholder|alt|data-title|data-h|data-label)=\")(?<said>[^\"]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex Spoken();
+
+    [GeneratedRegex("\\bclass=\"(?<class>[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex ClassOf();
+
+    [GeneratedRegex("\\bcolspan=\"(?<n>\\d+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex SpanOf();
+
+    [GeneratedRegex("\\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex Spaces();
 }

@@ -86,8 +86,8 @@ public class ChartScaleTests
 
         Assert.Equal(43.07, low, 1);
         Assert.Equal(71.21, high, 1);
-        Assert.Equal("200-session average 171.32 at the left edge, off the chart above", Legend(svg, "sma200"));
-        Assert.Contains("data-sma200=\"200-session average 171.32, off the chart above\"", svg, StringComparison.Ordinal);
+        Assert.Equal("200-session average $171.32 at the left edge, off the chart above", Legend(svg, "sma200"));
+        Assert.Contains("data-sma200=\"200-session average $171.32, off the chart above\"", svg, StringComparison.Ordinal);
         Assert.Matches("<g class=\"moving-average\" data-average=\"sma200\"[^>]* clip-path=\"url\\(#chart-pane-FISV-daily-plain\\)\">", svg);
         Assert.Contains("<clipPath id=\"chart-pane-FISV-daily-plain\">", svg, StringComparison.Ordinal);
     }
@@ -97,9 +97,9 @@ public class ChartScaleTests
     {
         var svg = new MarkRenderer().CandleChart("T", "weekly", Candles(100m, 120m, sma200: 50), [], [], []);
 
-        Assert.Equal("200-session average 50.00 at the left edge, off the chart below", Legend(svg, "sma200"));
-        Assert.Equal("20-session average 110.00", Legend(svg, "sma20"));
-        Assert.DoesNotContain("data-sma20=\"20-session average 110.00, off", svg, StringComparison.Ordinal);
+        Assert.Equal("200-session average $50.00 at the left edge, off the chart below", Legend(svg, "sma200"));
+        Assert.Equal("20-session average $110.00", Legend(svg, "sma20"));
+        Assert.DoesNotContain("data-sma20=\"20-session average $110.00, off", svg, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -161,14 +161,14 @@ public class ChartScaleTests
 
         // The newest close, 57.14, has its tag in the column, so the 55 and the 60 either side are worked against it by hand:
         // the pane's 324 pixels over a scale of 28.15 is 11.5 a dollar, 55 stands 24.6 below the tag and 60 32.9 above it.
-        Assert.Equal(["45", "50", "55", "60", "65", "70"], labelled);
+        Assert.Equal(["$45", "$50", "$55", "$60", "$65", "$70"], labelled);
 
         var planned = new MarkRenderer().CandleChart("T", "daily", Candles(43.87m, 70.41m), [], [new ChartPlan("Rule", 57.14m, 45m, 70m)], []);
         var kept = Regex.Matches(planned, "<text class=\"m-tick price-grid-t\" data-price=\"[0-9.]+\"[^>]*>([^<]*)</text>").Select(one => one.Groups[1].Value).ToArray();
 
-        Assert.DoesNotContain("45", kept);
-        Assert.DoesNotContain("70", kept);
-        Assert.Contains("55", kept);
+        Assert.DoesNotContain("$45", kept);
+        Assert.DoesNotContain("$70", kept);
+        Assert.Contains("$55", kept);
     }
 
     [Fact]

@@ -173,7 +173,7 @@ public sealed partial class MarkRenderer
         foreach (var value in TickValues(low, top))
         {
             svg.Append(Formatted($"<line class=\"m-gridline\" x1=\"{Number(ChartLeft)}\" x2=\"{Number(ChartWide - Right)}\" y1=\"{Number(Y(value))}\" y2=\"{Number(Y(value))}\"/>"));
-            svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(ChartLeft - 6)}\" y=\"{Number(Y(value) + 4)}\" text-anchor=\"end\">{Unsigned(value, 4).ToString("0.####", Invariant)}</text>"));
+            svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(ChartLeft - 6)}\" y=\"{Number(Y(value) + 4)}\" text-anchor=\"end\">${Unsigned(value, 4).ToString("0.####", Invariant)}</text>"));
         }
 
         // Each level's name at the line's end, at its own height where it can be and pushed down a line where another's
@@ -208,7 +208,7 @@ public sealed partial class MarkRenderer
 
         foreach (var point in closes)
         {
-            svg.Append(Formatted($"<circle class=\"lv-dot\" cx=\"{Number(X(point.Session))}\" cy=\"{Number(Y(PlotValue(point.Close)))}\" r=\"1.6\" data-session=\"{DayOf(point.Session)}\" data-close=\"{point.Close.ToString(Invariant)}\"><title>{DayOf(point.Session)}: {Price(point.Close)}</title></circle>"));
+            svg.Append(Formatted($"<circle class=\"lv-dot\" cx=\"{Number(X(point.Session))}\" cy=\"{Number(Y(PlotValue(point.Close)))}\" r=\"1.6\" data-session=\"{DayOf(point.Session)}\" data-close=\"{point.Close.ToString(Invariant)}\"><title>{DayOf(point.Session)}: {Figures.Dollars(point.Close)}</title></circle>"));
         }
 
         foreach (var year in closes.Select(point => point.Session.Year).Distinct().Where(year => year % 2 == closes[^1].Session.Year % 2))
@@ -258,7 +258,7 @@ public sealed partial class MarkRenderer
         void Band(LadderBand band, bool over)
         {
             var hue = band.Role == "resistance" ? "res" : "sup";
-            var edges = band.LowEdge == band.HighEdge ? Price(band.LowEdge) : Formatted($"{Price(band.LowEdge)} to {Price(band.HighEdge)}");
+            var edges = band.LowEdge == band.HighEdge ? Figures.Dollars(band.LowEdge) : Formatted($"{Figures.Dollars(band.LowEdge)} to {Figures.Dollars(band.HighEdge)}");
             var away = Away(band.Away, over);
             var turns = band.Touches == 0
                 ? "never turned the price"

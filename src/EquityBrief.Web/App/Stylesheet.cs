@@ -160,16 +160,13 @@ code{font-size:.92em}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}
 .m-badge[hidden]{display:none}
 .page-head{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding-top:14px}
-.night-picker .np-short{display:none}
-/* on a phone the title holds one line and the date line is the night as a short date between its arrows; a date line
+/* on a phone the title holds one line and the date line is the night's date between its arrows; a date line
    drawing no arrows, a screen's sentence ending on its date and a stock's masthead line with its quote and its links
    among them, wraps whole */
 @media (max-width:560px){
  .page-head .m-screen{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .page-head .asof-words{display:none}
  .page-head .night-picker{margin-left:0}
- .night-picker .np-full{display:none}
- .night-picker .np-short{display:inline}
 }
 @media (max-width:1399px){
  .m-menu{display:inline-flex}
@@ -249,8 +246,6 @@ form.name-watch[method='post'] button:hover{color:var(--ink);border-color:var(--
 .queue-part{margin-block:22px}
 .queue-table td,.queue-table th{padding:6px 10px;text-align:left;white-space:nowrap}
 .queue-table th.num,.queue-table td.num{text-align:right}
-/* An instant on the queue page holds its time in UTC beneath the pointer, which the dotted line says is there. */
-.queue time[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;cursor:help}
 /* The off-peak run on the queue page: its step marked, and its log's lines wrapped beside their times. */
 .op-now{margin:0;font-size:15px}
 .op-now .status-pill{margin-right:6px}

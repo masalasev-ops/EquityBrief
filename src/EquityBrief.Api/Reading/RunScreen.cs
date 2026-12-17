@@ -2114,7 +2114,7 @@ public static class RunScreen
             Item(
                 "No drain stopped on an error",
                 stops.Length == 0,
-                string.Join("; ", stops.Select(stop => FormattableString.Invariant($"the drain that started at {stop.StartedAt.UtcDateTime:HH:mm} UTC stopped on an error: {stop.Detail}")))),
+                string.Join("; ", stops.Select(stop => $"the drain that started at {DateWords.Clock(stop.StartedAt)} stopped on an error: {stop.Detail}"))),
             .. storeCopy is null ? [] : CopyItems(night, storeCopy),
             .. pastTheirMark is null ? Array.Empty<WorryItem>() : [StretchItem(pastTheirMark)],
             .. month is null ? Array.Empty<WorryItem>() : [MonthItem(month)],
@@ -2248,7 +2248,7 @@ public static class RunScreen
             ];
         }
 
-        static string At(DateTimeOffset instant) => FormattableString.Invariant($"{instant.UtcDateTime:HH:mm} UTC on {instant.UtcDateTime:yyyy-MM-dd}");
+        static string At(DateTimeOffset instant) => DateWords.At(instant);
 
         var began = night.Started ?? DateTimeOffset.MinValue;
         var since = copy.MadeAt is { } made && made >= began

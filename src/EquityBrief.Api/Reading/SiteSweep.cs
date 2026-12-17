@@ -389,10 +389,12 @@ public static partial class SiteSweep
                 Found(IndexTold(page, stocksIndex) is { } told ? [Finding(page, SiteSweepResult.Bar, told)] : []);
                 assertions++;
 
+                // A strategy's one name, the one form of a date and a time, and the one form of a price, each read off the page.
                 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
-                Found(OldNames(page.Html).Select(words => Finding(page, SiteSweepResult.Names, words)));
+                // see: Every date and price on a page reads in one form, put there as the page is sent
+                Found(WordsApart(page.Html).Select(one => Finding(page, one.Kind, one.Words)));
                 Found(HeadingApart(page, menu) is { } apart ? [Finding(page, SiteSweepResult.Names, apart)] : []);
-                assertions += 2;
+                assertions += 4;
             }
 
             // The light asked for as the list it opens is drawn, so the two are read over one state.
@@ -623,7 +625,7 @@ public static partial class SiteSweep
         }
 
         return usual is { } start && Due(clock.UtcNow, start, clock.SessionZone)
-            ? string.Create(CultureInfo.InvariantCulture, $"the night is due to start at {start:HH:mm} UTC")
+            ? "the night is due to start at " + DateWords.Clock(EquityBrief.Core.Time.NightTime.On(clock.SessionDateAt(clock.UtcNow), start, clock.SessionZone))
             : null;
     };
 

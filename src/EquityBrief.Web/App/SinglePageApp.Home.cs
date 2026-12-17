@@ -126,17 +126,14 @@ public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Reco
     // The state of a newest attempt that failed, whatever an earlier upload sent.
     public const string FailedState = "failed";
 
-    // "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026." and, where it holds an
+    // "The public copy was last uploaded at 12:58 am ET on 12 Nov 2026, with the night of 11 Nov 2026." and, where it holds an
     // earlier night than the store's newest or the newest attempt failed, a sentence saying so.
     public string Line(DateOnly night)
     {
-        string When(DateTimeOffset instant) =>
-            TimeZoneInfo.ConvertTime(instant, Zone).ToString("HH:mm", CultureInfo.InvariantCulture) + " ET on " + TimeZoneInfo.ConvertTime(instant, Zone).ToString("d MMM yyyy", CultureInfo.InvariantCulture);
-
-        static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+        static string Day(DateOnly day) => DateWords.Of(day);
 
         var said = Record?.Uploaded is { } uploaded
-            ? "The public copy was last uploaded at " + When(uploaded) + (Record.Night is { } held ? ", with the night of " + Day(held) : string.Empty) + "."
+            ? "The public copy was last uploaded at " + DateWords.At(uploaded) + (Record.Night is { } held ? ", with the night of " + Day(held) : string.Empty) + "."
             : "No upload of the public copy is recorded yet.";
 
         if (Record?.Uploaded is not null && Record.Night is { } carried && carried < night)
@@ -146,7 +143,7 @@ public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Reco
 
         if (Record is { Failed: { } why } attempt)
         {
-            said += " The newest attempt, at " + When(attempt.Attempted) + ", failed: " + why + ".";
+            said += " The newest attempt, at " + DateWords.At(attempt.Attempted) + ", failed: " + why + ".";
         }
 
         return said;

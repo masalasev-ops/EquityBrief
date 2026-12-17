@@ -19,7 +19,7 @@ public sealed partial class MarkRenderer
         lead.Append(Formatted($"<section class=\"lead\" data-ticker=\"{Escaped(ticker)}\">"));
         lead.Append(headline is { } said
             ? Formatted($"<h1 class=\"lead-line\" data-written=\"{(said.Written ? "model" : "code")}\">{Escaped(said.Sentence)}</h1>")
-                + (said.WrittenOn is { } on ? "<p class=\"written-by\">written on " + DayOf(on) + "</p>" : string.Empty)
+                + (said.WrittenOn is { } on ? "<p class=\"written-by\">written on " + DateWords.Of(on) + "</p>" : string.Empty)
             : string.Empty);
 
         lead.Append(tiles is { } shown ? LeadTiles(shown) : string.Empty);

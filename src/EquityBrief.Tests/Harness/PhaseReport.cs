@@ -150,6 +150,9 @@ internal static class PhaseReport
         ["Each strategy's one name"] = new Placement(
             "the one name every page draws for each strategy with the word the store keeps for it, held word for word to the list the pages are put into names by, in both directions",
             Check: "plain-words"),
+        ["The one form of each date, time and amount"] = new Placement(
+            "the form every page draws of each date, time and amount the store keeps, each stored form put through what puts a page into its words as it leaves and read against the form beside it",
+            Check: "plain-words"),
         ["Each step a setup stores, in the reader's words"] = new Placement(
             "each step a setup's rule stores with what a stock one step short of it missed, held word for word to the pages' own list in both directions and to every step each rule stores",
             Check: "plain-words"),

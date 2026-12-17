@@ -139,7 +139,7 @@ public partial class ReadSurface
     }
 
     // 19.2: a night not yet run draws no notice on tonight's page and its date line says when it starts, in New York's
-    // time with UTC beneath the pointer; a run log holding no night says nothing of when; every other state keeps its
+    // time alone; a run log holding no night says nothing of when; every other state keeps its
     // notice and no such words.
     // see: The date line names tonight's night by the start the most of the newest seven nights share
     [Fact]
@@ -174,11 +174,11 @@ public partial class ReadSurface
         }
 
         // Nights before it at 23:00 UTC, asked at 22:00 UTC before the next night: no notice, and the date line saying
-        // tonight's night starts at 19:00 in New York with 23:00 UTC beneath the pointer.
+        // tonight's night starts at 7:00 pm in New York, with no second time beneath the pointer.
         var due = await TonightAt(new TimeOnly(22, 0), nights: true);
 
         Assert.DoesNotContain("class=\"night-notice\"", due, StringComparison.Ordinal);
-        Assert.Matches(@"computed after the close · tonight's night runs at <time class=""night-due"" datetime=""\d{4}-\d{2}-\d{2}T23:00Z"" title=""23:00 UTC"">19:00 ET</time>", due);
+        Assert.Matches(@"computed after the close · tonight's night runs at <time class=""night-due"" datetime=""\d{4}-\d{2}-\d{2}T23:00Z"">7:00 pm ET</time>", due);
 
         // No night in the run log: no notice and no time.
         var unknown = await TonightAt(new TimeOnly(22, 0), nights: false);
@@ -211,7 +211,7 @@ public partial class ReadSurface
             Assert.Equal(Line(NightStates.Waiting, MarkRenderer.NightTone(NightStates.Waiting), "Waiting to try again"), Notice(tonight));
             Assert.DoesNotContain("data-try=", tonight, StringComparison.Ordinal);
             Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline of 15 minute(s) and was stopped.</li>", run, StringComparison.Ordinal);
-            Assert.Contains("try 2 starts from that step at 00:00 UTC", run, StringComparison.Ordinal);
+            Assert.Contains("try 2 starts from that step at 8:00 pm ET", run, StringComparison.Ordinal);
             Assert.DoesNotContain("class=\"night-control\"", run + tonight, StringComparison.Ordinal);
         }
 
@@ -232,7 +232,7 @@ public partial class ReadSurface
         {
             var (_, tonight) = await BothPagesAsync(finished, "2026-09-11T01:00:00Z");
 
-            Assert.Equal("<section class=\"night-notice-box\"><p class=\"night-notice\" data-state=\"finished\" data-tone=\"ok\" data-session=\"2026-09-10\">The night of Thu 2026-09-10 finished; its last step was written at 23:41 UTC.</p></section>", Notice(tonight));
+            Assert.Equal("<section class=\"night-notice-box\"><p class=\"night-notice\" data-state=\"finished\" data-tone=\"ok\" data-session=\"2026-09-10\">The night of Thu 2026-09-10 finished; its last step was written at 7:41 pm ET.</p></section>", Notice(tonight));
         }
     }
 
