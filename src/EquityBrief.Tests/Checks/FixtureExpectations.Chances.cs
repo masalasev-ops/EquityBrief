@@ -15,8 +15,6 @@ namespace EquityBrief.Tests.Checks;
 // see: Every chance is drawn as about 1 in N beside the odds it needs
 public partial class FixtureExpectations
 {
-    internal static string[] ChanceRows => [CheckReach.Key("15.5 The mark vocabulary", "Chance of luck")];
-
     // The scale runs from one in one at 4 to one in ten thousand at 92, so a tenfold is 22 and the odds a change needs, 0.05 over
     // twelve runs a year or one in 240, stand at 4 + 22 x log10(240) = 4 + 22 x 2.38021 = 56.36.
     const string NeedsLine = "<line class=\"ch-needs\" x1=\"56.36\" y1=\"0\" x2=\"56.36\" y2=\"12\"></line>";

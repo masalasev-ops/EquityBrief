@@ -11,13 +11,15 @@ public partial class ArchitectureConformance
     // answered, the Run page's rows of a task the operator paused and of what a run overnight did not do, and the part of the
     // night's state on Plans that leads to the Run page, for the parts and banners those took the place of. None at 26.2, whose
     // table of each strategy's one name is placed whole under plain-words, which holds it to the list word for word, and none at
-    // 26.3, whose table of the one form of each date, time and amount is placed there too.
+    // 26.3, whose table of the one form of each date, time and amount is placed there too. None at 26.4, whose mark of a chance
+    // of luck takes the place, in one row, of the meter the Loop page's proposals were drawn with.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySixLanded =>
     [
         ("26.0", [], []),
         ("26.1", [.. Reading.ReadSurface.BarRows], [.. Reading.ReadSurface.RetiredWarningRows]),
         ("26.2", [], []),
         ("26.3", [], []),
+        ("26.4", [], []),
     ];
 
     // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.
