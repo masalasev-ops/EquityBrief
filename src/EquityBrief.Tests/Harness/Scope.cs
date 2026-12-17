@@ -5692,6 +5692,10 @@ internal static class Scope
             Verdict.Pass,
             "the search typed into over a constructed index of more matches than it shows drawing eight, and each figure read off the document against its constant",
             ByReadSurface),
+        [CheckReach.Key(LimitsTable, "A page's headings")] = new Scoped(
+            Verdict.Pass,
+            "a column heading and a page heading one character past their limits each found by the sweep on the page it was planted on and one at each limit passing, a heading's meaning and one a filer wrote counted for nothing, and each figure read off the document against its constant",
+            ByReadSurface),
         [CheckReach.Key(FailureTable, "The bar's light gets no answer")] = new Scoped(
             Verdict.Pass,
             "in a browser over the shell with the light's route answering an error and then nothing that can be read, the light reading Not read with no count and still opening the Run page's list, the count it stood at before gone",
@@ -10090,6 +10094,8 @@ internal static class Scope
         ["The monthly run's housekeeping asks"] = "21.12",
         // 26.1's row, which the plan names as the search's limit and the light.
         ["The bar's search and light"] = "26.1",
+        // The rows of the wording's limits, each at the checkpoint whose check the plan says holds it.
+        ["A page's headings"] = "26.5",
     };
 
     static readonly Dictionary<string, string> NightlySteps = new(StringComparer.Ordinal)

@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a word's meaning where it stands and headings held to their length, at 26.5
+Authorised by: A word's meaning opens where the word stands from its page's own glossary; The sweep holds every page to readable wording, each check with a stated limit
+
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of how long a heading runs
+Added: 15.23's paragraph on where a word's meaning opens and how a heading is kept short; and section 17's row A page's headings
+Why: the audit of 14 Dec 2026 found column headings past 30 characters on 72 of 124 page loads and page headings past 80 on 34, and each word's meaning at the foot of its page, a screen below the word.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
 Authorised by: Every chance is drawn as about 1 in N beside the odds it needs
 
