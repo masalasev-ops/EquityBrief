@@ -16459,3 +16459,58 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 24 and 25,
             which every stage waits on to merge unless the operator lets it sooner, and phase 23's, owed beside them; and after the
             merge each main page timed against 3 seconds on 5152.
+
+### 26.2 - one name for each strategy on every page, and headings that match the menu   2026-12-16
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, merging none until they say so.
+Built:      - The nine names from one list in `StrategyNames`: the operator's eight and "Fundamentals, the earlier rule". The second
+              map in Home's code is gone (see: Every strategy has one name on every page from one list, and a stored row keeps the
+              words it holds).
+            - The step every page takes as it is sent: the text between its tags, its heading and what a word or a picture says when
+              it is pointed at or read aloud are put into the names. Its marks, its addresses, its scripts and what a filer, a
+              provider or a model wrote stand as they are. The writers store what they stored.
+            - "Tonight" as a page's name gone for Plans, and each page headed with the words its menu entry carries. "Your decisions"
+              and "The safety alarm" open at cards of This month headed with those words, drawn whether or not a run is stored.
+            - Run on every index, and the Ledger, hold today's Fundamentals strategy and the earlier rule, each by its own name.
+              Run held no row for today's until this stage.
+            - Two checks of the sweep: an old name on a page, and a page the menu opens under no heading of its entry's words. The
+              sweep of every page opens each entry on each index it reads, where it had opened only what another page links.
+            - Section 15.23's table of the nine names, held word for word in both directions to the list by `plain-words`.
+            - Two faults the screenshots found: a page opened partway down hid its heading under the bar, and the Ledger's colour
+              marks touched the names beside them.
+            - What the sweeps and the reading of the pages found: a company's own words drawn without the mark that says so, on a
+              release's passage, a move's cause, its headlines, an analyst's article and a release quoted on a stock's chart page;
+              a model's or the operator's own sentence without it; and a fault the Run page quotes put into the names.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      twenty new. 4940 to 4960, read off the suite's own list. The suite's page tests read a page as it is composed, before the
+            step that puts its words, so a test asserts the new names where the page composes them and the stored words where it does
+            not; the sweep's tests and the names' own read it as it is sent. Sixty-two older test files follow the names the pages
+            now compose. Each word a writer stores for a strategy, over every list that holds one, reads as one of the nine, worked
+            by hand. Over the constructed night every page that holds a strategy's rows draws its name and no other, and each menu
+            entry opens under its words. An old name, a page called Tonight, the model without AI called the partner and a heading
+            apart from its entry are each planted and each found where it was planted.
+Mutated:    the rule, stated before the run: for each clause of the done condition, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Twenty, each restored, all red:
+            one of the nine names worded another way; the earlier rule under the Fundamentals strategy's name; a stored label left
+            out of the list; a price's own new high read as the strategy; a run's list of plans left in the stored words; what a
+            filer wrote put into the names; a hover left in the stored words; a held page sent as composed; the sweep passing an old
+            name; the sweep passing a heading apart from its menu entry; the sweep opening only the pages another page links; Your
+            decisions drawn only once a run is stored; the Fundamentals strategy's row off the Run page; the read-only copy's leak
+            check reading the registered words alone; the document's table naming a strategy apart from the list; a second strategy
+            named in small letters on a plan; a report's own partner read as the model without AI; a quoted old name put right on
+            the Run page; a headline's why left unmarked; and the partner's reason marked as a model's. Eighteen were red at their
+            first run. A price's own new high survived it, since no test held one; that case was added and it is red. The second
+            strategy in small letters had matched no test by its filter and is red under the right one.
+Measured:   over the phase's copy of the store. A sweep of every page with nothing else running drew 4,363 pages and held 72,534
+            checks with 0 findings in 26 minutes, over this stage's whole code. It is the third: the first found 13, each the new
+            check's own false alarm on a company's partner named in its report, and the second found 1, the quoted release above.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Twenty screenshots at
+            1440 and a true 390 in both palettes were taken and looked at, five of them again after the two faults above.
+Claims:     1907, as before: the table of names is placed whole under `plain-words` and raises no claim of its own.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4960 of 4960 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 71 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1923 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.1 carried: the read-only copy's whole publish after the merge, each main page timed against 3 seconds on 5152 after
+            it, and the sign-offs of phases 23, 24 and 25.
