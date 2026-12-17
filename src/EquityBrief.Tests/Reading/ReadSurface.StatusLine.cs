@@ -17,9 +17,9 @@ namespace EquityBrief.Tests.Reading;
 // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
 public partial class ReadSurface
 {
-    static readonly MonthlyRunState December = new("2026-12", new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 7));
+    static readonly MonthlyRunState DecembersRun = new("2026-12", new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 7));
 
-    static readonly MonthlyRunState November = new("2026-11", new DateOnly(2026, 11, 7), new DateOnly(2026, 11, 9));
+    static readonly MonthlyRunState NovembersRun = new("2026-11", new DateOnly(2026, 11, 7), new DateOnly(2026, 11, 9));
 
     // A month tested again reads its newest run in the line, and each earlier test is a choice of the menu beside it.
     [Fact]
@@ -28,7 +28,7 @@ public partial class ReadSurface
         static LoopRunRow Run(string id) => new(id, "2026-12", "GSPC", new DateOnly(2026, 11, 30), "2026-12-05T10:00:00Z", 5);
 
         MonthTest[] tests = [new(Run("loop-month-2026-12-b"), new DateOnly(2026, 12, 14), []), new(Run("loop-month-2026-12-a"), new DateOnly(2026, 12, 7), [DriftRule.Name])];
-        var frame = new LoopFrame(["2026-12", "2026-11"], [December, November]) { Month = "2026-12", Tests = tests };
+        var frame = new LoopFrame(["2026-12", "2026-11"], [DecembersRun, NovembersRun]) { Month = "2026-12", Tests = tests };
 
         var newest = WebUtility.HtmlDecode(SinglePageApp.LoopTop(Universes.Large, SinglePageApp.LoopMonthTab, frame));
 
@@ -47,7 +47,7 @@ public partial class ReadSurface
     [Fact]
     public void TheSweepFindsASecondStatusLineAndALineOutsideIt()
     {
-        var top = SinglePageApp.LoopTop(Universes.Large, SinglePageApp.LoopMonthTab, new LoopFrame(["2026-12"], [December]));
+        var top = SinglePageApp.LoopTop(Universes.Large, SinglePageApp.LoopMonthTab, new LoopFrame(["2026-12"], [DecembersRun]));
 
         Assert.Empty(SiteSweep.StatusApart(top));
         Assert.Equal(["it draws 2 status lines, where a page of the Improvement loop draws one"], SiteSweep.StatusApart(top + top).Take(1));
