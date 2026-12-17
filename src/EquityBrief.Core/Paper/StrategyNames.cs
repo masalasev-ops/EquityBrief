@@ -11,6 +11,10 @@ public static partial class StrategyNames
     // The trained partner, which holds no family's word of its own.
     public const string Partner = "partner";
 
+    // The AI stock picker's early account, which picked from every index's stocks at once and is no index's version.
+    // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
+    public const string FirstPicker = "across";
+
     public static IReadOnlyList<(string Key, string Name)> All { get; } =
     [
         (SetupFamilies.Pullback, "Bounce in an uptrend"),
@@ -22,6 +26,7 @@ public static partial class StrategyNames
         (QualityRule.Name, "Quality at a fair price"),
         (Partner, "Statistics only, no AI"),
         (FundamentalsRule.Name, "Fundamentals, the earlier rule"),
+        (FirstPicker, "The first picker, all 1,500 stocks"),
     ];
 
     static readonly Dictionary<string, string> Named = new(All.ToDictionary(one => one.Key, one => one.Name), StringComparer.Ordinal)
@@ -57,6 +62,8 @@ public static partial class StrategyNames
         ("Pullbacks?", SetupFamilies.Pullback),
         ("The trained partner", Partner),
         ("the trained partner", Partner),
+        ("The earlier version, version 1, across all 1,500 stocks", FirstPicker),
+        ("Version 1, all 1,500 stocks", FirstPicker),
     ];
 
     // The words in small letters that name a strategy whatever stands beside them.
@@ -81,7 +88,7 @@ public static partial class StrategyNames
         ("fundamentals", ImprovingRule.Name),
     ];
 
-    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     [GeneratedRegex("pullback|breakout|drift|dip", RegexOptions.CultureInvariant)]

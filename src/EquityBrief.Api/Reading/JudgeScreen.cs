@@ -255,9 +255,9 @@ public static class JudgeScreen
             };
         }
 
-        // The picker's versions are numbered in the order each first ran: the one that picked across the three indices is version 1
-        // wherever it ran, and an index's own follow it.
-        // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+        // An index's own versions are numbered in the order each first ran, after the early account that picked across the three
+        // indices wherever it ran, which is drawn by its name.
+        // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
         var before = picks.Any(pick => !pick.Replayed && pick.RunIndex is null) ? SinglePageApp.AcrossNumber : 0;
         var numbered = versions.Select((one, at) => (One: one, Number: before + at + 1)).ToArray();
         var apart = numbered.Where(pair => pair.One.Key != version).Select(pair => Apart(pair.One, pair.Number)).ToArray();
@@ -281,6 +281,7 @@ public static class JudgeScreen
 
             acrossView = new JudgeVersionView(SinglePageApp.AcrossNumber, acrossFirst, acrossPicks[^1].Session, cards, JudgeScore.Of(acrossResults), acrossWalk.Values)
             {
+                Across = true,
                 Statement = Core.Paper.PaperStatement.Of(acrossWalk, settings.Size, Close),
             };
             acrossOpen = cards.Any(card => card.Held is null or { Skipped: null, Ended: null });
@@ -454,7 +455,7 @@ public static class JudgeScreen
 
         // The version the index runs now, by its own number where a paper version took its place, and the night it began; and each
         // version trading on paper beside it, whatever it was made from, in an account walked as every picker account is.
-        // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+        // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
         (string Name, DateOnly Since)? runningVersion = !started ? null
             : runningNow > 0 && own.Standings.Where(one => one.Index == within && one.Made == runningNow && one.Standing == "running" && one.From <= today).Select(one => (DateOnly?)one.From).Max() is { } promoted
                 ? (SinglePageApp.PaperVersionName(runningNow, indexName), promoted)
@@ -697,7 +698,7 @@ public static class JudgeScreen
 
     // Each prompt version's number on an index as its picker page numbers it, and the prompt of the version it runs now: the
     // versions in the order each first ran, after the one that picked across the three indices.
-    // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+    // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
     public static (IReadOnlyDictionary<string, int> Numbers, string? Running) VersionNumbers(string within, IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks)
     {
         var apartRuns = runs.Where(run => run.Standing is not (null or "running")).Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);

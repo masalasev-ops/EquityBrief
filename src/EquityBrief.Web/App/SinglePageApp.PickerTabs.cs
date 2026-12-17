@@ -165,7 +165,7 @@ public sealed partial class SinglePageApp
 
         if (view.Across is { } across)
         {
-            accounts.Add(new TradesAccount("across", "Version 1, all 1,500 stocks", across, false, true));
+            accounts.Add(new TradesAccount("across", AcrossName, across, false, true));
         }
 
         return accounts;
@@ -232,7 +232,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append(PickerStatement(view, accounts, account, link));
-        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) || account.Across ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
+        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
         html.Append(VersusLine(view, account));
         html.Append(CorrectedLine(view, account));
         html.Append(TradesChart(view, account));

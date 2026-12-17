@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-17 - docs/ARCHITECTURE.html - the AI stock picker's early account drawn by one name and no number, at 26.2
+Authorised by: Each index's card names its running version and the night it began, and the picker's early account is The first picker
+
+Was, 15.26's Its three accounts: "each version the monthly run made and version 1;"
+Was, 15.26's The earlier version's picks across all three indices: "from the 24.57 correction of 2026-12-04 named version 1 wherever it is named"
+Was, both rows' citation: "Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1"
+Added: 15.23's sentence on the account and its row in the table Each strategy's one name
+Why: the account was drawn as version 1, as the earlier version and as both, beside a paper version of the picker that is version 1 too.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one name for each strategy on every page and headings that match the menu, at 26.2
 Authorised by: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 

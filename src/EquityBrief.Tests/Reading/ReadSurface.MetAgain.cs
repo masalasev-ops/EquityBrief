@@ -180,7 +180,7 @@ public partial class ReadSurface
         var before = Built(acrossRuns, acrossPicks);
 
         Assert.Equal((across, 5), before.AcrossNight);
-        Assert.Contains("<b>AI stock picker:</b> picked 5 stocks from all 1,500 on the night of 20 Nov, before it picked within each index. Bought at today's open in its own paper account.", SinglePageApp.JudgeHomeLine(before), StringComparison.Ordinal);
+        Assert.Contains("<b>AI stock picker:</b> picked 5 stocks from all 1,500 on the night of 20 Nov, before it picked within each index. Bought at today's open in a paper account of their own: The first picker, all 1,500 stocks.", SinglePageApp.JudgeHomeLine(before), StringComparison.Ordinal);
         Assert.DoesNotContain("Picked 0", SinglePageApp.JudgeHomeLine(before), StringComparison.Ordinal);
 
         JudgeRunRow[] withOwn = [.. acrossRuns, new("judge-gspc", own, "picked", string.Empty, 503, 2, false) { Index = "GSPC" }];
