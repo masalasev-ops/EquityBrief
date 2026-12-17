@@ -154,18 +154,22 @@ public partial class ReadSurface
         Assert.Same(page, sent.Of(page, null));
     }
 
-    // What a model or the operator wrote is drawn as written wherever a page draws it, whatever strategy's words it uses, and the
-    // sweep finds nothing in it; the same words of the page's own are put and, left as they were, found.
+    // What a model or the operator wrote is drawn as written wherever a page draws it, whatever strategy's words, date or amount it
+    // uses, and the sweep finds nothing in it; the same words of the page's own are put and, left as they were, found.
     [Fact]
     public void ASentenceAModelOrTheOperatorWroteStandsAsWritten()
     {
-        const string Wrote = "The partner of the company funds it, and Pullbacks to support have held.";
+        const string Wrote = "The partner of the company paid 5 dollars on 2026-12-03, and Pullbacks to support have held.";
         var written = $"<p>Why: {ReaderText.AsWritten(Wrote)}</p>";
+        var said = PageWords.Sent($"<p>Why: {Wrote}</p>");
 
         Assert.Equal(written, PageWords.Sent(written));
-        Assert.Empty(SiteSweep.OldNames(written));
-        Assert.Contains("Bounce in an uptrend", PageWords.Sent($"<p>Why: {Wrote}</p>"), StringComparison.Ordinal);
-        Assert.Contains(SiteSweep.OldNames($"<p>Why: {Wrote}</p>"), words => words.Contains("The partner", StringComparison.Ordinal));
+        Assert.Empty(SiteSweep.WordsApart(written));
+        Assert.Contains("on 3 Dec 2026, and Bounce in an uptrend", said, StringComparison.Ordinal);
+        Assert.Equal(
+            [SiteSweepResult.Dates, SiteSweepResult.Names, SiteSweepResult.Prices],
+            SiteSweep.WordsApart($"<p>Why: {Wrote}</p>").Select(one => one.Kind).Distinct().Order(StringComparer.Ordinal));
+        Assert.Contains(SiteSweep.WordsApart(said), one => one.Kind == SiteSweepResult.Names && one.Words.Contains("The partner", StringComparison.Ordinal));
     }
 
     // The swept night with the Fundamentals family's rows beside the earlier rule's, and a ledger year of each.
