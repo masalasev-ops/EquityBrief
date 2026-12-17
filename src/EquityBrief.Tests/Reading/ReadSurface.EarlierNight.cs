@@ -53,7 +53,7 @@ public partial class ReadSurface
             $"<p class=\"notice earlier-night\" data-night=\"{earlier}\" role=\"status\">This is {name} as the store held it after the close of {earlier}.",
             page,
             StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"#/name/{name}\">Tonight's page</a>", page, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"#/name/{name}\">Its page as of the newest night</a>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("earlier-night", tonight, StringComparison.Ordinal);
 
         // The figures are that evening's: its close, its trend state and its band, and none of

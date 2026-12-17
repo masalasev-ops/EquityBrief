@@ -203,7 +203,7 @@ public partial class ReadSurface
 
         var table = WebUtility.HtmlDecode(new MarkRenderer().UniverseTable(cells));
 
-        Assert.Contains("<span class=\"fam-tag short-tag\" data-family=\"breakout\" data-gate=\"volume\" title=\"One gate short of a breakout: the volume gate\"><span class=\"fam-swatch\" data-family=\"breakout\"></span>Breakout · volume</span>", table, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"fam-tag short-tag\" data-family=\"breakout\" data-gate=\"volume\" title=\"One gate short of Breakout: the volume gate\"><span class=\"fam-swatch\" data-family=\"breakout\"></span>Breakout · volume</span>", table, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(table, "class=\"fam-tag short-tag\"").Count);
 
         // The S&P 400's and 600's nights store only the first part each member failed, which the chip says in its place.

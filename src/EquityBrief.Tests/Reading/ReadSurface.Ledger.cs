@@ -138,7 +138,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
         var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger"));
 
-        Assert.Contains("Pullback's 2 newest settled setups, the newest on 9 Mar 2026; choose one to draw its path.", closed, StringComparison.Ordinal);
+        Assert.Contains("Bounce in an uptrend's 2 newest settled setups, the newest on 9 Mar 2026; choose one to draw its path.", closed, StringComparison.Ordinal);
         Assert.DoesNotContain(" open>", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"ledger-path\"", closed, StringComparison.Ordinal);
 

@@ -352,7 +352,7 @@ public sealed partial class MarkRenderer
         body.Append("<header class=\"pp-h\"><div>");
         body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> <span class=\"pp-co\">{Escaped(company ?? string.Empty)}</span></h3>");
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
-        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
+        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">{Escaped(AlsoWords(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
 
         body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(FamilyName(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
         body.Append(Invariant, $"</div><div class=\"pp-links\"><a class=\"open-stock\" href=\"{Escaped(stockHref ?? ChartOf(entry.Ticker))}\">Open {Escaped(entry.Ticker)}'s page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
@@ -696,7 +696,7 @@ public sealed partial class MarkRenderer
         var looks = SetupWords.TryGetValue(order.Family, out var words) ? " " + words.Plain.Split(". ")[0].TrimEnd('.') + "." : string.Empty;
         var state = order.Bought ?? order.Status?.Words;
 
-        return FormattableString.Invariant($"Picked by {FamilyName(order.Family)} on{order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");
+        return FormattableString.Invariant($"Picked by {FamilyName(order.Family)} on {order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");
     }
 
     // Why it is here, with the business, the news and the entry check where the night stored them.

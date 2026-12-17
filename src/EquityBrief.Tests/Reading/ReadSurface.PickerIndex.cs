@@ -172,9 +172,9 @@ public partial class ReadSurface
 
         // Each index's page names it and draws its own night's picks alone.
         Assert.Contains("<section class=\"judge\" data-index=\"GSPC\">", large, StringComparison.Ordinal);
-        Assert.Contains("AI stock picker: S&P 500 large cap", large, StringComparison.Ordinal);
+        Assert.Contains("AI stock picker · Latest picks: S&P 500 large cap", large, StringComparison.Ordinal);
         Assert.Contains("<section class=\"judge\" data-index=\"SML\">", small, StringComparison.Ordinal);
-        Assert.Contains("AI stock picker: S&P 600 small cap", small, StringComparison.Ordinal);
+        Assert.Contains("AI stock picker · Latest picks: S&P 600 small cap", small, StringComparison.Ordinal);
 
         string[] Tonight(string page) =>
             [.. Blocks(Blocks(page, "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single(), "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">").Select(card => card[^5..^2])];

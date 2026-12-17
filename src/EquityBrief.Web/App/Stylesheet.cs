@@ -96,6 +96,8 @@ public static class Stylesheet
 :root{ --muted:var(--soft); --rule:var(--hair); --panel:var(--plot); --support:var(--sup); --resistance:var(--res); }
 *{box-sizing:border-box}
 html,body{margin:0}
+/* The bar stays at the top of the window, so whatever a page opens at is brought in below it. */
+html{scroll-padding-top:calc(68px + env(safe-area-inset-top,0px))}
 body{background:var(--page);color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
@@ -181,6 +183,7 @@ code{font-size:.92em}
 /* on a phone the bar holds two rows, the brand with the light and the Menu button, then the index menu and the search, whose
    results stand across the whole width */
 @media (max-width:560px){
+ html{scroll-padding-top:calc(112px + env(safe-area-inset-top,0px))}
  .mast .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
  .m-brand{grid-area:1 / 1}
  .m-light{grid-area:1 / 2;justify-self:end}
@@ -536,11 +539,9 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .setup-tile .tile-state{font-size:12.5px;color:var(--ink-2)}
 .buy-points td.setup{white-space:nowrap}
 .buy-points tr.fold-row>td{white-space:normal;background:var(--plot);padding:12px}
-.buy-points tr[data-fold]{scroll-margin-top:84px}
 .selwrap{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:24px;align-items:start}
 .sel-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .sel-unwritten{margin:14px 0 0;font-size:13.5px;color:var(--ink-2)}
-#selected{scroll-margin-top:84px}
 
 /* paper trading: each account's line in its family's mark, a variant's dashed and the operator's in ink */
 .paper-families{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;font-size:13px}
@@ -2246,7 +2247,7 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .statement tr[data-total-replaced] td{color:var(--ink-2)}
 .statement tr[data-total-replaced] td.st-earlier{padding-left:12px}
 .statement tr.st-group th{text-align:left;font:600 14px var(--sans);color:var(--ink);padding-top:14px}
-.statement tr.st-group .fam-swatch{display:inline-block;margin-right:6px}
+.statement tr.st-group .fam-swatch,.ls-row .fam-swatch{display:inline-block;margin-right:6px}
 .statement tr.adds-no td{background:var(--down-fill);color:var(--down)}
 .statement .adds-miss{display:block;font-size:12.5px;font-weight:600;color:var(--down);margin-top:2px;white-space:normal}
 h3.st-h{margin:18px 0 6px;font:600 16px var(--sans);color:var(--ink)}

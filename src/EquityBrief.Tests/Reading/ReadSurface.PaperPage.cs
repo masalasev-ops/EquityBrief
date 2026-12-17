@@ -484,7 +484,7 @@ public partial class ReadSurface
         // and waiting on the next open, to buy, and every other listing bought; each stock linking to its chart; and the line
         // about entries.
         Assert.Contains(
-            "<p class=\"paper-tobuy\" data-tobuy=\"1\" data-family=\"pullback\"><b>Pullback's own account.</b> To buy at the next trading day's open: <a href=\"#/chart/U1\" title=\"listed 2026-10-02\">U1</a>.</p>",
+            "<p class=\"paper-tobuy\" data-tobuy=\"1\" data-family=\"pullback\"><b>Bounce in an uptrend's own account.</b> To buy at the next trading day's open: <a href=\"#/chart/U1\" title=\"listed 2026-10-02\">U1</a>.</p>",
             page,
             StringComparison.Ordinal);
         Assert.Contains("<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought or is to buy at the next open.</p>", page, StringComparison.Ordinal);
@@ -829,7 +829,7 @@ public partial class ReadSurface
         var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
 
         Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
-        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Pullback</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span><form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Bounce in an uptrend</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span><form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
         Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
 

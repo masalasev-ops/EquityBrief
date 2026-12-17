@@ -141,6 +141,9 @@ public static partial class StrategyNames
             yield return Put(@"(?<=(?:GSPC|MID|SML) )" + words + @"(?=[,:;])", _ => name);
             yield return Put(@"(?:(?<=^\s*)|(?<=; ))" + words + @"(?=: \d)", _ => name);
 
+            // A run's own list of the plans it names, "dip CVX, pullback FLT".
+            yield return Put(@"(?<=[:,] )" + words + @"(?= [A-Z][A-Z.]{0,5}(?:[,;]|\s*$))", _ => name);
+
             yield return Put(Alone + @"(?<the>[Tt]he )?" + words + @"(?= (?:rules?|family|families|setups?|revisions?|variants?|survivors?|picks|trades?|at the setting)\b)", match => match.Groups["the"].Value + name);
             yield return Put(Before + @"(?<said>(?:[Ww]hy|[Pp]ick of|[Ss]hort of|for|from|by|of the \d+) )(?:the|an?) " + words + @"(?= (?:picked|on|the|found|family|and)\b|[.,;:)]|\s*$)", match => match.Groups["said"].Value + name);
 

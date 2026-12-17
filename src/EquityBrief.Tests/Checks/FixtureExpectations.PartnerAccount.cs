@@ -100,9 +100,9 @@ public partial class FixtureExpectations
             "ranked:strength:1;ranked:rsi:4;grid:rsi:strength;grid:beta:rsi",
             PickerRules.Findings(rule, ["strength", "volume_ratio", "return_month", "rsi"], [("volume_ratio", "rsi"), ("rsi", "strength"), ("beta", "rsi")]));
         Assert.Equal(string.Empty, PickerRules.Findings(rule, ["volume_ratio"], [("volume_ratio", "return_month")]));
-        Assert.Equal("It reads none of the partner's findings.", SinglePageApp.FindingsWords(string.Empty));
+        Assert.Equal("It reads none of the statistics' findings.", SinglePageApp.FindingsWords(string.Empty));
         Assert.StartsWith("Written before", SinglePageApp.FindingsWords(null), StringComparison.Ordinal);
-        Assert.Contains("which the partner ranked 4th of the readings that mattered most", SinglePageApp.FindingsWords("ranked:rsi:4"), StringComparison.Ordinal);
+        Assert.Contains("which the statistics ranked 4th of the readings that mattered most", SinglePageApp.FindingsWords("ranked:rsi:4"), StringComparison.Ordinal);
     }
 
     // One tree over rsi: 0 at or under 30, 1 to 50, 2 to 70 and 3 over 70.

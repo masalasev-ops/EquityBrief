@@ -22,7 +22,7 @@ public sealed partial class SinglePageApp
         (LoopResearchPart, "The researcher's week", "What the researcher proposed this week and whether the loop is finding anything"),
         (LoopIdeasPart, "Your ideas", "The ideas you entered and what the tester made of each"),
         (LoopNotebookPart, "Every idea tested", "Every idea from every source, its verdict and why"),
-        (LoopLongPart, "The long history","The searches, buy and sell points, buy ranges and new readings tested back to 2005"),
+        (LoopLongPart, "The long history", "The searches, buy and sell points, buy ranges and new readings tested back to 2005"),
     ];
 
     public static bool IsLoopPage(string? part) => part is not null && LoopPages.Any(page => page.Part == part);

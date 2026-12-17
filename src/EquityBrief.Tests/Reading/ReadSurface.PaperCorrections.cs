@@ -288,7 +288,7 @@ public partial class ReadSurface
         var line = Regex.Match(page, "<p class=\"paper-unbought\"[^>]*data-family=\"drift\">.*?</p>").Value;
 
         Assert.Contains("<p class=\"paper-walks\" data-walks=\"each\">Each row is a trade of its setup's own account, which the Setup column names.</p>", page, StringComparison.Ordinal);
-        Assert.StartsWith("<p class=\"paper-unbought\" data-unbought=\"1\" data-family=\"drift\"><b>Earnings drift's own account.</b> Not bought: ", line, StringComparison.Ordinal);
+        Assert.StartsWith("<p class=\"paper-unbought\" data-unbought=\"1\" data-family=\"drift\"><b>Strong earnings' own account.</b> Not bought: ", line, StringComparison.Ordinal);
         Assert.Contains(">GWW</a>", line, StringComparison.Ordinal);
         Assert.DoesNotContain(">DD</a>", line, StringComparison.Ordinal);
         Assert.Contains("<tr data-ticker=\"DD\"", page, StringComparison.Ordinal);
@@ -329,7 +329,7 @@ public partial class ReadSurface
 
         // On the read-only copy's What the system bought, Accounts a statement: the drift's account buys ABNB and CPAY at the next open, ABNB named as the heavyweights' account holds it; the
         // heavyweights' account, which holds ABNB, draws no waiting for it; and no line of stocks not bought draws a wait.
-        Assert.Contains("<p class=\"paper-tobuy\" data-tobuy=\"2\" data-family=\"drift\"><b>Earnings drift's own account.</b> To buy at the next trading day's open: <a href=\"#/chart/ABNB\" title=\"listed 2026-11-06\">ABNB</a> (Sector heavyweights' own account already holds it), <a href=\"#/chart/CPAY\" title=\"listed 2026-11-06\">CPAY</a>.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"paper-tobuy\" data-tobuy=\"2\" data-family=\"drift\"><b>Strong earnings' own account.</b> To buy at the next trading day's open: <a href=\"#/chart/ABNB\" title=\"listed 2026-11-06\">ABNB</a> (Sector heavyweights' own account already holds it), <a href=\"#/chart/CPAY\" title=\"listed 2026-11-06\">CPAY</a>.</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-tobuy=\"1\" data-family=\"heavyweight\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("aits on the next", page, StringComparison.Ordinal);
         Assert.Contains("<tr data-ticker=\"ABNB\" data-family=\"heavyweight\"", page, StringComparison.Ordinal);
@@ -488,11 +488,11 @@ public partial class ReadSurface
         // No trade at all, every version narrowing: one line saying none could trade, and no table.
         var narrowing = Part(Row("list-pullback", PaperAccountView.Live, null, 0), Row("V1", PaperAccountView.Variant, VersionReachKind.Narrows, 0), Row("V2", PaperAccountView.Variant, VersionReachKind.Narrows, 0));
 
-        Assert.Contains(">Pullback has made no trade since its record began on 3 Nov, and each of its versions narrows it, so none could trade either.</p>", narrowing, StringComparison.Ordinal);
+        Assert.Contains(">Bounce in an uptrend has made no trade since its record began on 3 Nov, and each of its versions narrows it, so none could trade either.</p>", narrowing, StringComparison.Ordinal);
         Assert.DoesNotContain("<table class=\"paper-variants\"", narrowing, StringComparison.Ordinal);
 
         // One widening version: the line counts them.
-        Assert.Contains(">Pullback has made no trade since its record began on 3 Nov, and none of its 2 variants has traded either: 1 narrows it and 1 can take trades it cannot.</p>", Part(Row("list-pullback", PaperAccountView.Live, null, 0), Row("V1", PaperAccountView.Variant, VersionReachKind.Narrows, 0), Row("V8", PaperAccountView.Variant, VersionReachKind.Widens, 0)), StringComparison.Ordinal);
+        Assert.Contains(">Bounce in an uptrend has made no trade since its record began on 3 Nov, and none of its 2 variants has traded either: 1 narrows it and 1 can take trades it cannot.</p>", Part(Row("list-pullback", PaperAccountView.Live, null, 0), Row("V1", PaperAccountView.Variant, VersionReachKind.Narrows, 0), Row("V8", PaperAccountView.Variant, VersionReachKind.Widens, 0)), StringComparison.Ordinal);
 
         // A family with a trade draws its table, each version marked.
         var traded = Part(Row("list-pullback", PaperAccountView.Live, null, 2), Row("V1", PaperAccountView.Variant, VersionReachKind.Narrows, 1), Row("V8", PaperAccountView.Variant, VersionReachKind.Widens, 3));
@@ -632,7 +632,7 @@ public partial class ReadSurface
         Assert.Contains(">0%</text>", chart, StringComparison.Ordinal);
         Assert.Equal(["2026-10-19", "2026-10-26", "2026-11-02"], Regex.Matches(chart, "data-date=\"([0-9-]+)\"").Select(match => match.Groups[1].Value));
         Assert.True(Regex.Matches(chart, "<line class=\"paper-grid\"").Count >= 1);
-        Assert.Contains(">Earnings drift +1.4%</text>", chart, StringComparison.Ordinal);
+        Assert.Contains(">Strong earnings +1.4%</text>", chart, StringComparison.Ordinal);
         Assert.Contains(">Breakout +1.5%</text>", chart, StringComparison.Ordinal);
         var ends = Regex.Matches(chart, "<text class=\"paper-end\"[^>]* y=\"([0-9.]+)\">").Select(match => double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).Order().ToArray();
 
@@ -658,8 +658,8 @@ public partial class ReadSurface
         // A band a session: on 2 Nov the drift and the fund, on 3 Nov the drift, the breakout from its first day and the fund.
         Assert.Equal(
             [
-                ("Mon 2 Nov 2026", "Earnings drift|0.0%|drift|live;SPY|0.0%|fund|fund"),
-                ("Tue 3 Nov 2026", "Earnings drift|+1.2%|drift|live;Breakout|-0.5%|breakout|live;SPY|-2.0%|fund|fund"),
+                ("Mon 2 Nov 2026", "Strong earnings|0.0%|drift|live;SPY|0.0%|fund|fund"),
+                ("Tue 3 Nov 2026", "Strong earnings|+1.2%|drift|live;Breakout|-0.5%|breakout|live;SPY|-2.0%|fund|fund"),
             ],
             bands);
         Assert.Contains("<div class=\"paper-tip\" role=\"status\" hidden></div>", chart, StringComparison.Ordinal);
@@ -683,14 +683,14 @@ public partial class ReadSurface
 
         Assert.DoesNotContain("data-account=\"pullback\"", chart, StringComparison.Ordinal);
         Assert.DoesNotContain("data-end=\"pullback\"", chart, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"paper-key paper-key-none\" data-none=\"pullback\" data-family=\"pullback\" data-standing=\"live\"><span class=\"paper-key-mark\" data-family=\"pullback\" data-standing=\"live\"></span>Pullback, its starting settings, no trades yet</span>", chart, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"paper-key paper-key-none\" data-none=\"pullback\" data-family=\"pullback\" data-standing=\"live\"><span class=\"paper-key-mark\" data-family=\"pullback\" data-standing=\"live\"></span>Bounce in an uptrend, its starting settings, no trades yet</span>", chart, StringComparison.Ordinal);
         Assert.Contains("data-account=\"drift\"", chart, StringComparison.Ordinal);
 
         // With no account holding a trade, no chart, and each key still saying so.
         var none = WebUtility.HtmlDecode(new MarkRenderer().PaperChart([idle], null));
 
         Assert.Contains("data-paper-chart=\"none\">No account has a trade to draw yet.", none, StringComparison.Ordinal);
-        Assert.Contains("Pullback, its starting settings, no trades yet", none, StringComparison.Ordinal);
+        Assert.Contains("Bounce in an uptrend, its starting settings, no trades yet", none, StringComparison.Ordinal);
     }
 
     // Read back on 5152 at a true 390 on 2026-11-07, the chart drew its whole width into the phone's, its axis, dates and end

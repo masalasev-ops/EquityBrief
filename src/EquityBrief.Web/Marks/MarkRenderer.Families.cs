@@ -333,7 +333,7 @@ public sealed partial class MarkRenderer
         {
             body.Append(Invariant, $"On the page's list for {DayOf(view.Night)} under <b>{Escaped(view.Heading ?? view.Family)}</b>, at place {view.Place}{(view.Family == EquityBrief.Core.Families.DipRule.Name ? " among its own picks" : string.Empty)}");
             body.Append(view.Also.Count > 0
-                ? Formatted($"; it also qualified as {Escaped(string.Join(" and ", view.Also.Select(Article)))}.")
+                ? Formatted($"; it also qualified for {Escaped(string.Join(" and ", view.Also.Select(NameOf)))}.")
                 : ".");
         }
 
@@ -355,7 +355,7 @@ public sealed partial class MarkRenderer
     {
         var closed = checks.Where(check => !check.Open).ToArray();
 
-        static string Named(MarketCheckView check) => $"the {check.Setup.ToLowerInvariant()} list, {check.Words}";
+        static string Named(MarketCheckView check) => $"the {FamilyName(check.Family)} list, {check.Words}";
 
         return closed.Length == 0
             ? "each setup's own market check left its list open"
@@ -390,8 +390,8 @@ public sealed partial class MarkRenderer
                     ? Formatted($"{(read * 100).ToString("0.0", Invariant)}% of {index} stocks are above their 200-day average. ")
                     : "The share of stocks above their 200-day average could not be read tonight. ")
                 + string.Concat(closing.Select(check => check.Floor is { } floor
-                    ? Formatted($"The {check.Setup.ToLowerInvariant()}'s check needs {floor * 100:0.#}% and closed its list. ")
-                    : Formatted($"The {check.Setup.ToLowerInvariant()}'s check closed its list. ")));
+                    ? Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check needs {floor * 100:0.#}% and closed its list. ")
+                    : Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check closed its list. ")));
         }
         else
         {
@@ -1358,7 +1358,7 @@ public sealed partial class MarkRenderer
 
         foreach (var also in pick.Also)
         {
-            cells.Append(Invariant, $" <span class=\"also-family\" data-also=\"{Escaped(also)}\">also {Escaped(Article(also))}</span>");
+            cells.Append(Invariant, $" <span class=\"also-family\" data-also=\"{Escaped(also)}\">{Escaped(AlsoWords(also))}</span>");
         }
 
         cells.Append(control);
@@ -1421,9 +1421,10 @@ public sealed partial class MarkRenderer
             ? Formatted($"<td class=\"news-counts\" data-positive=\"{positive}\" data-negative=\"{negative}\"><span class=\"np {(positive > 0 ? "gain" : "flat")}\">{positive} good</span> · <span class=\"nn {(negative > 0 ? "loss" : "flat")}\">{negative} bad</span></td>")
             : "<td class=\"news-counts\" data-positive=\"none\" data-negative=\"none\"><span class=\"degraded\">no label</span></td>";
 
-    // A label's family with its article, as "also a sector leader" reads.
-    static string Article(string label) =>
-        label.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(label[0]), StringComparison.Ordinal) ? "an " + label.ToLowerInvariant() : "a " + label.ToLowerInvariant();
+    // The second strategy a stock passed, by its family's word or its label, as "also Breakout" reads.
+    static string AlsoWords(string also) => "also " + NameOf(also);
+
+    static string NameOf(string familyOrLabel) => EquityBrief.Core.Paper.StrategyNames.Read(FamilyName(familyOrLabel));
 
     static string PriceCell(string kind, decimal? price, string? instead) =>
         price is { } stated

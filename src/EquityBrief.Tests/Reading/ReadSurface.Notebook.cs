@@ -35,7 +35,7 @@ public partial class ReadSurface
         var small = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook"));
         var notebook = Blocks(small, "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        Assert.Contains("<h2>Every idea ever tested</h2>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<h2>Every idea tested</h2>", notebook, StringComparison.Ordinal);
         // Open under its counts and four questions, the passes said beneath and the rows paged twenty at a time.
         // see: Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it
         Assert.Contains("<p data-summary data-notebook=\"count\">2 ideas on the S&P 600 and 1 of your own that name no index yet: 1 came one check short, 1 failed, 1 waiting to be tested.</p>", notebook, StringComparison.Ordinal);

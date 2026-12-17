@@ -83,7 +83,7 @@ public static class ChartScreen
         var plans = inputs.Cards
             .Where(card => card.Entry is not null)
             .OrderBy(card => EquityBrief.Core.Families.SetupFamilies.OrderOf(card.Family))
-            .Select(card => new ChartPlan(MarkRenderer.FamilyName(card.Family),card.Entry!.Value, card.Stop, card.Target))
+            .Select(card => new ChartPlan(MarkRenderer.FamilyName(card.Family), card.Entry!.Value, card.Stop, card.Target))
             .ToArray();
 
         return new ChartPageView(

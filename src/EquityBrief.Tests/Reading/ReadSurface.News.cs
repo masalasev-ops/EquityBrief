@@ -126,7 +126,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"tag kind\">results</span><span class=\"tag dir\">positive</span>", rows["a1"].Markup, StringComparison.Ordinal);
         Assert.Contains("<span class=\"news-why\" tabindex=\"0\">why<span class=\"says\" role=\"tooltip\">Quarterly sales came in ahead of what the company had guided.</span></span>", rows["a1"].Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("<span class=\"says\"", rows["a5"].Markup, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"news-title\" href=\"https://example.invalid/a1\" rel=\"noopener\" target=\"_blank\">AG beats</a>", rows["a1"].Markup, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"news-title\" href=\"https://example.invalid/a1\" rel=\"noopener\" target=\"_blank\" data-as-filed>AG beats</a>", rows["a1"].Markup, StringComparison.Ordinal);
         Assert.Contains("<span class=\"news-meta\">wire.example, 2026-09-07</span>", rows["a1"].Markup, StringComparison.Ordinal);
         Assert.Equal(("labelled", "all negative"), (rows["a2"].State, rows["a2"].Tabs));
         Assert.Equal(("labelled", "all neutral"), (rows["a3"].State, rows["a3"].Tabs));

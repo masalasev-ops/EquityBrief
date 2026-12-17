@@ -108,6 +108,8 @@ public partial class ReadSurface
     [InlineData("New high on the S&P 400", "Breakout on the S&P 400")]
     [InlineData("The pullback's stop", "Bounce in an uptrend's stop")]
     [InlineData("holds it under Short dips in an uptrend", "holds it under Short-term dip")]
+    [InlineData("no stop under the buy stored: dip CVX, pullback FLT", "no stop under the buy stored: Short-term dip CVX, Bounce in an uptrend FLT")]
+    [InlineData("New high of 52.10 on 12 Nov", "New high of 52.10 on 12 Nov")]
     [InlineData("It closed at a new high on heavy volume.", "It closed at a new high on heavy volume.")]
     [InlineData("A price that pulls back to its support", "A price that pulls back to its support")]
     [InlineData("The quality of its earnings", "The quality of its earnings")]
@@ -194,7 +196,7 @@ public partial class ReadSurface
         Assert.True(held > 100, $"{held} strategies held");
 
         // Run on the S&P 400 and the Ledger hold today's Fundamentals strategy and the earlier rule, each by its own name.
-        var run = pages.First(page => page.Address.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal) && page.Address.EndsWith("universe=400", StringComparison.Ordinal)).Html;
+        var run = pages.Single(page => page.Address == SinglePageApp.RunRoute + "?universe=400").Html;
 
         Assert.Matches("<tr data-family=\"fundamentals\"[^>]*><td class=\"setup\">Fundamentals, the earlier rule</td>", run);
         Assert.Matches("<tr data-family=\"improving\" data-state=\"provisional\"[^>]*data-trades=\"2\" data-open=\"1\" data-finished=\"0\"><td class=\"setup\">Fundamentals</td>", run);

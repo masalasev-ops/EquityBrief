@@ -59,8 +59,7 @@ public static partial class SiteSweep
 
     // Whether an address is the one an entry opens, as it stands or on an index chosen.
     static bool Opens(string entry, string address) =>
-        address == entry || Universes.Offered.Any(index => address == SiteCopy.Canonical(entry + (entry.Contains('?', StringComparison.Ordinal) ? "&" : "?") + Universes.Query + "=" + index.Word));
-
+        address == entry || Universes.Offered.Any(index => address == OnIndex(entry, index));
     // "Tonight" as a page's name, which Plans and Home are, in a sentence and as a link's or a heading's own words: the night
     // itself is "tonight", which opens a sentence and heads a column in a capital.
     [GeneratedRegex(@"\b(?:and|on|as|sets|in) Tonight\b", RegexOptions.CultureInvariant)]

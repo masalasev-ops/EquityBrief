@@ -12,7 +12,7 @@ Authorised by: Every strategy has one name on every page from one list, and a st
 
 Was, 15.5's Family tag: "a setup family's word in ink on a light tint of the family's hue", used by "Tonight"
 Was, 15.22's Its plans and trades now: a picker account named "The trained partner (paper only)"
-Was, the catalogue's row Site sweep keeper, 15.10's The setup families, SCHEMA's `site_sweep.findings` and the roster's `plain-words`: no word of a strategy's one name
+Was, the catalogue's row Site sweep keeper, 15.10's The setup families, SCHEMA's `site_sweep.findings` and the roster's `plain-words`: no word of a strategy's one name, nor in the first of the sweep of every page drawing each menu entry on each index it reads
 Added: 15.23's paragraph on the one name, its place where a page is put into it and what is left as someone else wrote it, and the table Each strategy's one name
 Why: the audit of 14 Dec 2026 found the same strategy under different names on different pages, two of them in one cell of Plans' table of strategies, and the plan's reading of the live pages found headings no menu entry carries.
 

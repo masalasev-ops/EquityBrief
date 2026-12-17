@@ -294,19 +294,19 @@ public sealed partial class MarkRenderer
         var line = view.Line;
 
         // Tonight's picks and the setups they came from.
-        var listing = view.Tiles.Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Count > 0).Select(tile => tile.Label).ToList();
+        var listing = view.Tiles.Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Count > 0).Select(tile => FamilyName(tile.Family)).ToList();
         var setups = view.Tiles.Count(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name) + (view.Fundamentals is null ? 0 : 1);
 
         if (view.Fundamentals > 0)
         {
-            listing.Add(EquityBrief.Core.Families.ImprovingRule.Label);
+            listing.Add(FamilyName(EquityBrief.Core.Families.ImprovingRule.Name));
         }
 
         var from = listing.Count switch
         {
             0 => string.Empty,
-            1 => ", all from the " + listing[0].ToLowerInvariant(),
-            _ => ", from the " + string.Join(", the ", listing[..^1].Select(label => label.ToLowerInvariant())) + " and the " + listing[^1].ToLowerInvariant(),
+            1 => ", all from " + listing[0],
+            _ => ", from " + Listed(listing),
         };
         var opens = OpenDay(view.Night);
         var newPicks = line.BuyPoints + (view.Fundamentals ?? 0);

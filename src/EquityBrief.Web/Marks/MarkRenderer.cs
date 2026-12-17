@@ -4654,7 +4654,7 @@ public sealed partial class MarkRenderer : IComponent
         // A stock a family holds a trade in opens on that trade, before why it is or is not listed.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
         var holding = card is null && held is { } trade
-            ? FormattableString.Invariant($"Held on the trade the {SetupOf(trade.Card.Family)} picked it for on {trade.Pick.Night:yyyy-MM-dd}, {PickStatus.Words(trade.Pick.Status, trade.Pick.Night).ToLowerInvariant()}{(trade.Pick.Buy is { } fill ? ", bought at " + Price(fill) : string.Empty)}{(trade.RewardToRisk is { } heldRatio ? FormattableString.Invariant($", its reward to risk at the fill {heldRatio:0.00}") : string.Empty)}. ")
+            ? FormattableString.Invariant($"Held on the trade {FamilyName(trade.Card.Family)} picked it for on {trade.Pick.Night:yyyy-MM-dd}, {PickStatus.Words(trade.Pick.Status, trade.Pick.Night).ToLowerInvariant()}{(trade.Pick.Buy is { } fill ? ", bought at " + Price(fill) : string.Empty)}{(trade.RewardToRisk is { } heldRatio ? FormattableString.Invariant($", its reward to risk at the fill {heldRatio:0.00}") : string.Empty)}. ")
             : string.Empty;
 
         var why = holding + (passed is { } through
@@ -4692,9 +4692,9 @@ public sealed partial class MarkRenderer : IComponent
             : gates is { LivePlan: FilterSettings.LadderWord, LadderRewardToRisk: { } ratio, LadderStopMoves: { } moves }
                 ? Formatted($"{Capitalised(PlanWords(FilterSettings.LadderWord))}, the plan the trade gate read: reward to risk {ratio:0.00}, its stop {moves:0.00} typical moves below the entry.")
                 : card is not null
-                    ? Formatted($"Its trade is the one the {SetupOf(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
+                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
-                        ? FormattableString.Invariant($"Its trade is the one the {SetupOf(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
+                        ? FormattableString.Invariant($"Its trade is the one {FamilyName(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
                         : "No plan with an entry, a stop and a target is stored for this night.";
 
         var drawn = new StringBuilder();

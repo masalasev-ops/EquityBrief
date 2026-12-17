@@ -166,7 +166,7 @@ public partial class ReadSurface
         var home = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
         var line = Assert.Single(Blocks(home, "<p class=\"home-more home-reshuffle\".*?</p>"));
 
-        Assert.Contains("M3 (Strong business at a fair price)", line, StringComparison.Ordinal);
+        Assert.Contains("M3 (Quality at a fair price)", line, StringComparison.Ordinal);
         Assert.Contains("not from tonight's new picks.", line, StringComparison.Ordinal);
         Assert.DoesNotContain("M1", line, StringComparison.Ordinal);
     }

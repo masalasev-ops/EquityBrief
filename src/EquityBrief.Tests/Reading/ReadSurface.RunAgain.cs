@@ -36,7 +36,7 @@ public partial class ReadSurface
         Assert.Contains($"data-run=\"{again}\"", newest, StringComparison.Ordinal);
         Assert.Contains(
             "October 2026 was tested again on 14 Oct 2026, and this page reads that run. "
-            + $"The test of 1 Oct 2026 is kept, measured on the old rules of Pullback and Breakout. Open it.",
+            + $"The test of 1 Oct 2026 is kept, measured on the old rules of Bounce in an uptrend and Breakout. Open it.",
             PlainText(Regex.Match(newest, "<p class=\"loop-monthly\" data-run-again=\"newest\">.*?</p>", RegexOptions.Singleline).Value),
             StringComparison.Ordinal);
         Assert.Contains($"data-earlier-run=\"{first}\" data-old-rules=\"pullback breakout\"", newest, StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public partial class ReadSurface
         var earlier = await Page(opened[1..]);
 
         Assert.Contains($"data-run=\"{first}\"", earlier, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lp-differs\" data-run-again=\"earlier\" data-old-rules=\"pullback breakout\">This is the earlier test of October 2026, of 1 Oct 2026, measured on the old rules of Pullback and Breakout. It was run again on 14 Oct 2026, and every page reads that run. <a href=\"#/loop?universe=500&month=2026-10\">Open the newest run.</a></p>", earlier, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lp-differs\" data-run-again=\"earlier\" data-old-rules=\"pullback breakout\">This is the earlier test of October 2026, of 1 Oct 2026, measured on the old rules of Bounce in an uptrend and Breakout. It was run again on 14 Oct 2026, and every page reads that run. <a href=\"#/loop?universe=500&month=2026-10\">Open the newest run.</a></p>", earlier, StringComparison.Ordinal);
         Assert.Equal("Breakout 1 change tested · nearest about 1 in 100 · none passed Open Breakout's page", MonthGroupsOf(earlier).Single(group => group.Family == "breakout").Head);
         Assert.Contains($"{opened}&strategy=breakout\"", earlier, StringComparison.Ordinal);
         Assert.Contains($"{opened}&changes=breakout\"", earlier, StringComparison.Ordinal);

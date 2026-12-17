@@ -57,7 +57,7 @@ public sealed partial class SinglePageApp
         }
 
         yield return (LoopMonthTab, MonthEntry, LoopRoute + here + month);
-        yield return (LoopStrategyTab, StrategyEntry,LoopRoute + here + month + "&amp;strategy=" + Uri.EscapeDataString(strategy ?? LoopFamilies[0]));
+        yield return (LoopStrategyTab, StrategyEntry, LoopRoute + here + month + "&amp;strategy=" + Uri.EscapeDataString(strategy ?? LoopFamilies[0]));
         yield return (LoopResearchPart, LoopPages.First(page => page.Part == LoopResearchPart).Name, LoopRoute + here + "&amp;part=" + LoopResearchPart);
         yield return (LoopNotebookPart, LoopPages.First(page => page.Part == LoopNotebookPart).Name, LoopRoute + here + "&amp;part=" + LoopNotebookPart);
         yield return (LoopLongPart, LoopPages.First(page => page.Part == LoopLongPart).Name, LoopRoute + here + "&amp;part=" + LoopLongPart);

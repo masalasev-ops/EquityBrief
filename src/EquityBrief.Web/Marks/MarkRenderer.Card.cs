@@ -685,7 +685,7 @@ public sealed partial class MarkRenderer
         var pick = held.Pick;
         (string Key, string Value)[] rows =
         [
-            ("Setup", Capitalised(SetupOf(card.Family)) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
+            ("Setup", FamilyName(card.Family) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
             // see: One function states how an account sells and every page states an exit by it
             ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " below " + Price(stop) : "none"),
@@ -734,12 +734,12 @@ public sealed partial class MarkRenderer
     // holds a trade in, that trade's own exits in the same words.
     public string PicksOwnExit(DecisionCardView card, PickCell? held = null)
     {
-        var setup = SetupOf(card.Family);
+        var strategy = FamilyName(card.Family);
         var sold = SoldBy(card);
 
         return held is { } holding
-            ? FormattableString.Invariant($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\" data-held=\"{DayOf(holding.Night)}\">This stock is held on the trade the {Escaped(setup)} picked it for on {holding.Night:d MMM yyyy}, sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without that trade, and is not traded.</p>")
-            : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of the {Escaped(setup)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
+            ? FormattableString.Invariant($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\" data-held=\"{DayOf(holding.Night)}\">This stock is held on the trade {Escaped(strategy)} picked it for on {holding.Night:d MMM yyyy}, sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without that trade, and is not traded.</p>")
+            : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of {Escaped(strategy)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
     }
 
     // A trade's own exits in words: from 21.14 at the next open after a close at its target or below its stop, a book's at that

@@ -2646,7 +2646,7 @@ async Task<IResult> TonightScreenAsync(
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.PlansEntry,SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
+            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.PlansEntry, SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
             "text/html; charset=utf-8");
     }
 
@@ -5518,7 +5518,7 @@ app.MapGet("/screens/run/{night?}", async (
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.RunEntry,SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
+            SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.RunEntry, SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
             "text/html; charset=utf-8");
     }
 

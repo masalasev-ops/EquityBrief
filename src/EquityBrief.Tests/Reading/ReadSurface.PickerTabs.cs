@@ -186,11 +186,11 @@ public partial class ReadSurface
         Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">", page);
         // The partner stays as the yardstick, labelled as what it found.
         // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
-        Assert.Contains("The partner stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
+        Assert.Contains("It stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
         // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
         // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
         Assert.Contains(
-            "data-versus data-verdict=\"Not told apart yet\" data-record-count>AI against the partner, each pick measured on its own: <b>Not told apart yet</b>, 18 and 8 of 300 closed picks each.",
+            "data-versus data-verdict=\"Not told apart yet\" data-record-count>AI against statistics only, each pick measured on its own: <b>Not told apart yet</b>, 18 and 8 of 300 closed picks each.",
             page,
             StringComparison.Ordinal);
         // The chart draws the partner's line fifth, in its own colour, whichever lines before it hold no session.
@@ -201,7 +201,7 @@ public partial class ReadSurface
             ["0 AI stock picker", "2 Random picks", "4 The trained partner"],
             Regex.Matches(chart, "<li class=\"judge-key-([0-9])\">([^:<]+):").Select(match => match.Groups[1].Value + " " + match.Groups[2].Value));
         Assert.Contains("<polyline class=\"judge-line judge-line-4\"", chart, StringComparison.Ordinal);
-        Assert.Contains("data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the partner, the rules, random picks and the index</h2>", page, StringComparison.Ordinal);
+        Assert.Contains("data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against statistics only, the rules, random picks and the index</h2>", page, StringComparison.Ordinal);
         Assert.Contains("<span class=\"d\">Tue 17 Nov</span><span class=\"chips\"><i class=\"both\">LX</i><i>LY</i></span><span class=\"chips beside\" data-beside=\"2\"><em>The trained partner</em><i class=\"both\">LX</i><i>KY</i></span><span class=\"r\">1 in common · rated 7 worth buying · picked 2 ·", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights")), StringComparison.Ordinal);
 
         var partner = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=partner"));

@@ -292,7 +292,7 @@ public sealed partial class MarkRenderer
 
         foreach (var family in sorted.Select(order => order.Family).Distinct(StringComparer.Ordinal))
         {
-            Chip(family, family, FamilyName(family),sorted.Count(order => order.Family == family), chosen: false);
+            Chip(family, family, FamilyName(family), sorted.Count(order => order.Family == family), chosen: false);
         }
 
         return html.Append("</div>").ToString();

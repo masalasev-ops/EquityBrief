@@ -139,8 +139,8 @@ public partial class ReadSurface
         // From the operator's order of 2026-11-14 the line beneath names the setup that found nothing, the drift, the
         // fundamentals drawing no tile, and the open line names the index and those the current rules bought since the
         // earliest of the live rules' versions, the pullback's of 25 Sep.
-        Assert.Contains("<span class=\"g-s\">7 new picks to buy at Monday's open, from the pullback and the breakout.</span>", minute, StringComparison.Ordinal);
-        Assert.Contains("Earnings drift found nothing tonight.", Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>")), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-s\">7 new picks to buy at Monday's open, from Bounce in an uptrend and Breakout.</span>", minute, StringComparison.Ordinal);
+        Assert.Contains("Strong earnings found nothing tonight.", Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>")), StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", minute, StringComparison.Ordinal);
         Assert.Matches("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, 8 of them bought under the current rules since 25 Sep\\. See them on <a href=\"#/paper/accounts(\\?universe=500)?\">Paper trading's Accounts</a></p>", page);
         Assert.Contains(FormattableString.Invariant($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>2 stocks are one step from qualifying.</b></p><p class=\"minute-said\">They could become picks in the next few nights. <a class=\"close-open\" href=\"#/night/{TheSwitch}?universe=500&close=open\">See which, and the step each is missing</a></p></div>"), page, StringComparison.Ordinal);
@@ -419,7 +419,10 @@ public partial class ReadSurface
         Assert.Contains("[...screen.querySelectorAll('tr.card-row:not([hidden]), tr.fold-row:not([hidden])')]", shell, StringComparison.Ordinal);
         Assert.Contains("reopened.matches('tr.card-row, tr.fold-row')", shell, StringComparison.Ordinal);
         Assert.Contains(".buy-points tr.fold-row>td{white-space:normal;background:var(--plot);padding:12px}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".buy-points tr[data-fold]{scroll-margin-top:84px}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Equal(
+            ["68px", "112px"],
+            Regex.Matches(Stylesheet.Css, "html\\{scroll-padding-top:calc\\((\\d+px) \\+ env\\(safe-area-inset-top,0px\\)\\)\\}").Select(padding => padding.Groups[1].Value));
+        Assert.DoesNotContain("scroll-margin-top", Stylesheet.Css, StringComparison.Ordinal);
         Assert.DoesNotContain("family-table", page, StringComparison.Ordinal);
         Assert.Equal(
             ["pullback F1,F2,F3,F4,F5", "breakout K1,K2"],
@@ -461,7 +464,7 @@ public partial class ReadSurface
         // passed by the pullback and is held back by its trade from the night before; K1 is the breakout's.
         var listed = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/F1/{TheSwitch}"));
 
-        Assert.Contains($"<p class=\"listed-under\" data-night=\"{TheSwitch}\" data-family=\"pullback\" data-place=\"1\" data-also=\"Breakout\">On the page's list for {TheSwitch} under <b>Pullbacks to support</b>, at place 1; it also qualified as a breakout.</p>", listed, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"listed-under\" data-night=\"{TheSwitch}\" data-family=\"pullback\" data-place=\"1\" data-also=\"Breakout\">On the page's list for {TheSwitch} under <b>Pullbacks to support</b>, at place 1; it also qualified for Breakout.</p>", listed, StringComparison.Ordinal);
 
         var held = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/HELD/{TheSwitch}"));
 
