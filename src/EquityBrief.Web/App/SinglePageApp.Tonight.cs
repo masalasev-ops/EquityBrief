@@ -350,7 +350,7 @@ public sealed partial class SinglePageApp
             cell is { Passed: { } passed, Applied: { } applied } ? MarkRenderer.ChecksApply(passed, applied) : "not read",
             cell.Close,
             MarkRenderer.SellsAtAReshuffle,
-            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, cell.Ticker)) { Stop = cell.Stop, TakeProfit = cell.TakeProfit }),
+            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, cell.Ticker)) { Stop = cell.Stop, TakeProfit = cell.TakeProfit, Holdings = quality!.Holdings }),
     ];
 
     // Why the Fundamentals family bought a stock, in the reader's words: its rule and the checks its newest filing passes.

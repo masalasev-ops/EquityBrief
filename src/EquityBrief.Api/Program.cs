@@ -3776,7 +3776,7 @@ async Task<IResult> HomeAsync(
         return new HomeIdea(point.Family, pick.Row.Ticker, cells.GetValueOrDefault(pick.Row.Ticker)?.Name, why, pick.Buy, pick.Stop, pick.Target, pick.Trailing, pick.RewardToRisk, trail, pick.Card?.Winners, EntryCheck: pick.Card?.EntryCheck, StopMoves: MarkRenderer.ApprovedExitMovesTheStop(pick.Card?.Approved), LongRecord: longRecords.Of(reading.Code, point.Family), Odds: pick.Card?.Odds)
         {
             TakeProfit = pick.Card?.TakeProfit,
-            OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop),
+            OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(point.Family, null)),
         };
     }
 
@@ -3808,7 +3808,7 @@ async Task<IResult> HomeAsync(
         SellsWhen = buy.SellsWhen,
         Ranged = buy.Ceiling is not null,
         Floor = buy.Floor,
-        OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, buy.Stop is null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null),
+        OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(buy.Family, buy.Holdings)),
     };
 
     // Every buy in Tonight's order, read by the one function Tonight's buys draw them in; each is an idea to buy unless its

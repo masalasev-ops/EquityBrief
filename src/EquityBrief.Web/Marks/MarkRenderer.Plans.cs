@@ -675,7 +675,7 @@ public sealed partial class MarkRenderer
 
         // Its shares and money on the account, at the price it buys at, or paid where it was bought.
         // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
-        if (EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, entry.Order?.Paid ?? buy, stop, stop is null && entry.Planless is not null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null) is { } sized)
+        if (EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, entry.Order?.Paid ?? buy, stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(entry.Family, entry.Planless?.Holdings)) is { } sized)
         {
             Figure("account", EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel, sized, ReferenceEquals(sizedOn, EquityBrief.Core.Cards.AccountSettings.Example) ? "on the example account" : null);
         }

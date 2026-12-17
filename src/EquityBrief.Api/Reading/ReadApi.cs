@@ -3942,7 +3942,12 @@ public sealed partial class ReadApi : IComponent
     // ---- the decision cards ----
     // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
 
-    const string CardColumns = "index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, sector, trail, cap, round_trip, book_holdings, hits, score_rank, similar, approved, plan, take_profit_from, held_again";
+    // A Quality at a fair price card stores no holdings count of its own, so it reads its night's, the live rule's where the night
+    // kept one, which its account's walk sizes its holdings across.
+    // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
+    const string CardColumns = "index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, sector, trail, cap, round_trip, "
+        + "COALESCE(book_holdings, CASE WHEN family = '" + EquityBrief.Core.Families.QualityRule.Name + "' THEN (SELECT json_extract(q.settings, '$.holdings') FROM quality_night q "
+        + "WHERE q.index_code = decision_card.index_code AND q.session_date = decision_card.session_date ORDER BY q.rule LIKE '" + EquityBrief.Core.Candidates.FamilyRecords.LivePrefix + "%' DESC, q.rule LIMIT 1) END), hits, score_rank, similar, approved, plan, take_profit_from, held_again";
 
     const string DecisionCardsOn = "SELECT " + CardColumns + @" FROM decision_card
         WHERE index_code = $index AND session_date = $on

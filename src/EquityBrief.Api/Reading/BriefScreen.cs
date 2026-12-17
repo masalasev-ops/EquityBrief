@@ -495,7 +495,7 @@ public static class BriefScreen
     {
         if (inputs.Listed is { } listed)
         {
-            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap, card.BookHoldings, card.RoundTrip, card.Target) : null;
+            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(listed.Family, card.BookHoldings), card.RoundTrip, card.Target) : null;
         }
 
         return inputs.Levels.FirstOrDefault(row => row.Kind == PlanKind.Tranche && row.Traded) is { } tranche
@@ -615,7 +615,7 @@ public static class BriefScreen
                 new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
                     ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
                     : $"{new EquityBrief.Core.Paper.BookSales().When}, or on its last day in the index.")),
-                .. Size(inputs, buyAt is { } at && stopAt is not null ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, inputs.Booked.BookHoldings, inputs.Booked.RoundTrip, takeAt) : null),
+                .. Size(inputs, buyAt is { } at ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(bought.Family, inputs.Booked.BookHoldings), inputs.Booked.RoundTrip, takeAt) : null),
             ];
         }
 
@@ -669,7 +669,7 @@ public static class BriefScreen
             ? [new BriefLine("size-example", AccountSettings.ExampleSaid, Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: ".")]
             : [];
 
-        if (plan is null || PositionSize.Of(account, plan.Buy, plan.Stop, plan.BookHoldings, plan.RoundTrip) is not { } size)
+        if (plan is null || PositionSize.AsItsAccountBuys(account, plan.Buy, plan.Stop, plan.BookHoldings, plan.RoundTrip) is not { } size)
         {
             return [new BriefLine("size", "No size: the plan states no stop under its buy."), .. saying];
         }
