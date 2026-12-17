@@ -15,6 +15,12 @@ namespace EquityBrief.Core.Cards;
 // see: A redesigned page speaks in the reader's words: every card opens on a sentence from its numbers, and no internal term reaches the screen outside the glossary
 public static class Management
 {
+    // What a pick whose take-profit is not priced until its buy says of it.
+    public const string SetFromTheBuy = "Take profit at a price set from the buy: the nearest price above it where the stock turned down before, or a multiple of the risk above it.";
+
+    // What a trade that has sold part of itself says where its plan names no price for the rest.
+    public const string NoPriceOnTheRest = "Part of it has sold, and the rest has no price to sell at.";
+
     // A short-term dip pick's management: sold at the next session's open after a close under its stop or one its exit
     // reads, by its dial's level, above its exit's average of closes, from 22.3 its 2-session RSI closing above its level
     // or a close above the close before, and at the close of its last session where neither came.
@@ -35,7 +41,7 @@ public static class Management
         });
         words.Add(takeProfit is { } aim
             ? $"Sell at the next trading day's open after a day that closes at or above {Price(aim)}."
-            : "Take profit at a price set from the buy: the nearest price above it where the stock turned down before, or a multiple of the risk above it.");
+            : SetFromTheBuy);
 
         if (timeLimit is { } most)
         {
@@ -73,7 +79,7 @@ public static class Management
 
         words.Add((target ?? takeProfit) is { } goal
             ? $"Sell at the next trading day's open after a day that closes at or above {Price(goal)}."
-            : "Take profit at a price set from the buy: the nearest price above it where the stock turned down before, or a multiple of the risk above it.");
+            : SetFromTheBuy);
 
         if (cap is { } most)
         {

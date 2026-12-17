@@ -935,6 +935,8 @@ public static class PaperBooks
                 FiredWhy: cell.FiredWords)
                 {
                     Uncompared = WhyUncompared(cell.Ticker, cell.Night, own, planFrom),
+                    Parts = cell.Parts,
+                    StandsAt = cell.StandsAt,
                 }, cell.Result))),
     ];
 

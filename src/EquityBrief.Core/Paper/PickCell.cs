@@ -64,6 +64,12 @@ public sealed record PickCell(
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     public bool UnderPlan { get; init; }
 
+    // What its plan has sold of it while it holds the rest, and the stop the rest stands at where a part moved it up to the buy.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public IReadOnlyList<PartSale> Parts { get; init; } = [];
+
+    public decimal? StandsAt { get; init; }
+
     // Why its account bought none of it, with the status its plan gave it, which its rule's own record reads; none where it did.
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public string? NotTaken { get; init; }

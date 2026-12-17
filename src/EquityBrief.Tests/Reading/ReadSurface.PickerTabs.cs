@@ -217,7 +217,7 @@ public partial class ReadSurface
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,
         // risking 99 x 4.00 = $396.00.
-        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares>99</td><td class=\"r num\" data-cost=\"9949.50\">$9,950</td><td>$396.00</td><td class=\"dn\">$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
+        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares>99</td><td class=\"r num\" data-cost=\"9949.50\">$9,950</td><td>$396.00</td><td class=\"dn\" data-stands-at>$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
         Assert.DoesNotContain("rated 7 worth buying", partnerNights, StringComparison.Ordinal);
 
         // Why it picked one is code's sentence and no model's, so it is the page's own words and takes the partner's one name.

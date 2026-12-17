@@ -84,13 +84,23 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
 
     public Core.Judge.PickOnItsOwn? OnItsOwn { get; init; }
 
-    // The money of the shares its account bought: what they cost, what was at risk at the stop, and once sold what they made
-    // in dollars after the round trip.
+    // While it is open, the stop its next close is held to, which trails from its buy where its plan trails, and the shares it
+    // still holds, none of either once it has sold.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+    public decimal? StandsAt { get; init; }
+
+    public long? Left { get; init; }
+
+    // The money of the shares its account bought: what they cost; while it is open what the shares left lose at the stop they
+    // stand at, and once sold what was at risk at the first; and once sold what they made in dollars after the round trip, a
+    // half sold before the rest at its own price.
     public decimal? Cost => Shares is { } held ? held * Paid : null;
 
-    public decimal? Risk => Shares is { } held && Stop is { } stop && stop < Paid ? held * (Paid - stop) : null;
+    public decimal? Risk => (Left ?? Shares) is { } held && (StandsAt ?? Stop) is { } stop && stop < Paid ? held * (Paid - stop) : null;
 
-    public decimal? Dollars => Shares is { } held && Sold is { } sale ? (held * (sale - Paid)) - (held * (RoundTrip ?? 0m)) : null;
+    public decimal? Dollars => Shares is { } held && Sold is { } sale
+        ? Core.Cards.PartSales.Made(new Core.Cards.PaperTrade(string.Empty, Bought, Paid, Stop, Ended, sale, RoundTrip, 0) { HalfSoldOn = HalfSoldOn, HalfSale = HalfSale, RestSale = RestSale }, held)
+        : null;
 }
 
 // From the 24.14 correction of 2026-11-21 an earlier judge version as its page draws it apart from the record: its number in
@@ -918,7 +928,9 @@ public sealed partial class SinglePageApp
 
         html.Append("<p class=\"facts-h\">The plan</p><div class=\"judge-ladder\">");
         html.Append(BuyRow(pick, held));
-        html.Append($"<div class=\"lad-row\" data-sale=\"target\"><i class=\"dot tp\"></i><span>{(whole ? "Take profit at" : "Take profit on half at")}</span><b class=\"aim\">${Figures.Price(target)}</b><span class=\"sale-note judge-target\">2 times the risk: ${Figures.Price(2 * risk)} up for ${Figures.Price(risk)} down.</span>{Marks.PlanOddsMark.Distance(from, target, pick.Odds)}</div>");
+        var halfSold = held is { HalfSoldOn: { } soldOn, HalfSale: { } soldAt } ? $" Half sold on {soldOn.ToString("ddd d MMM", CultureInfo.InvariantCulture)} at ${Figures.Price(soldAt)}." : string.Empty;
+
+        html.Append($"<div class=\"lad-row\" data-sale=\"target\"><i class=\"dot tp\"></i><span>{(whole ? "Take profit at" : "Take profit on half at")}</span><b class=\"aim\">${Figures.Price(target)}</b><span class=\"sale-note judge-target\">2 times the risk: ${Figures.Price(2 * risk)} up for ${Figures.Price(risk)} down.{halfSold}</span>{Marks.PlanOddsMark.Distance(from, target, pick.Odds)}</div>");
 
         // The probable price at the hold's end, right under the take-profit.
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
@@ -927,12 +939,16 @@ public sealed partial class SinglePageApp
             html.Append($"<div class=\"lad-row\" data-sale=\"probable\" data-probable=\"{(probable.Past ? "past" : "too-few")}\"><i class=\"dot\"></i><span>{Escaped(probable.Label)}</span><b class=\"{probable.Kind}\">{Escaped(probable.Value)}</b><span class=\"sale-note\" data-probable-line>{Escaped(probable.Line)}</span></div>");
         }
 
+        // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
         if (!whole)
         {
-            html.Append($"<div class=\"lad-row\" data-sale=\"trail\"><i class=\"dot tp\"></i><span>The other half</span><b class=\"aim\">Trails</b><span class=\"sale-note\">Sells on a close under a give-up price that rises behind its highest close, ${Figures.Price(held?.Trail ?? pick.GiveUp ?? risk)} under it. Its stop moves up to the price it paid once the first half sells.</span></div>");
+            html.Append($"<div class=\"lad-row\" data-sale=\"trail\"><i class=\"dot tp\"></i><span>{(halfSold.Length > 0 ? "The other half" : "The rest")}</span><b class=\"aim\">Trails</b><span class=\"sale-note\">From the buy on, its stop rises behind its highest close, ${Figures.Price(held?.Trail ?? pick.GiveUp ?? risk)} under it, and never falls. {(halfSold.Length > 0 ? "The half it still holds sells on a close under it." : "A close under it sells everything it still holds, so a fall before half has sold sells the whole.")}</span></div>");
         }
 
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"lad-row\" data-sale=\"stop\"><i class=\"dot sl\"></i><span>Sell if it closes below</span><b class=\"stop\">${Figures.Price(stop)}</b><span class=\"sale-note judge-stop\">{moves:0.##} typical daily move{(moves == 1 ? string.Empty : "s")} under the price it {(held is null ? "pays" : "paid")}.</span>{Marks.PlanOddsMark.Distance(from, stop, pick.Odds)}</div>");
+        var stands = held?.StandsAt ?? stop;
+        var under = string.Create(CultureInfo.InvariantCulture, $"{moves:0.##} typical daily move{(moves == 1 ? string.Empty : "s")} under the price it {(held is null ? "pays" : "paid")}");
+
+        html.Append($"<div class=\"lad-row\" data-sale=\"stop\"><i class=\"dot sl\"></i><span>Sell if it closes below</span><b class=\"stop\">${Figures.Price(stands)}</b><span class=\"sale-note judge-stop\">{(stands > stop ? $"Risen behind its highest close from ${Figures.Price(stop)}, {under}" : under)}.</span>{Marks.PlanOddsMark.Distance(from, stands, pick.Odds)}</div>");
         html.Append($"<div class=\"lad-row\" data-sale=\"limit\"><i class=\"dot\"></i><span>Otherwise sell after</span><b class=\"aim judge-hold\">{Escaped(pick.Hold)}</b></div>");
         html.Append($"<div class=\"judge-rr\"><div class=\"home-rr\" role=\"img\" aria-label=\"Risks $1 to make about $2.00\"><div class=\"risk\" style=\"flex:1\"></div><div class=\"reward\" style=\"flex:2\"></div></div><span class=\"home-odds\">Risks $1 to make about $2.00{(whole ? string.Empty : " on the first half")}</span></div>");
         html.Append("</div>");
