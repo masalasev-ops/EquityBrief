@@ -75,6 +75,11 @@ public static partial class SiteSweep
         {
             yield return (SiteSweepResult.Repeats, $"its table draws {rows} rows reading \"{Shortened(words)}\", where from {RepeatedRows.Rows} a group with its count holds them once");
         }
+
+        foreach (var (sentence, times) in RepeatedSentences.Past(html))
+        {
+            yield return (SiteSweepResult.Said, $"it says \"{Shortened(sentence)}\" {times} times, where its list says it once with the same words behind a hover at each card");
+        }
     }
 
     static string KindOf(PageWords.Of of) => of switch
