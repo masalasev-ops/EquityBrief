@@ -43,14 +43,14 @@ public partial class ReadSurface
         Assert.Equal("shaky", SinglePageApp.HomeMarket(Day(moved: -1.0)));
         Assert.Equal("A healthy market: our rules are buying.", SinglePageApp.HomeHeadline(Day(moved: -0.99)));
         Assert.Equal("healthy", SinglePageApp.HomeMarket(Day(share: 0.45, moved: 0.3)));
-        Assert.Equal("A weak market: our rules are staying out tonight.", SinglePageApp.HomeHeadline(Day(share: 0.4499, moved: 0.3)));
+        Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Day(share: 0.4499, moved: 0.3)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Day(share: 0.40, moved: -2.5)));
 
         // The S&P 400, from how many of its rules are open: all three healthy, two mixed, none weak, and a fall of a
         // percent or more making either of the first two shaky.
         Assert.Equal("A healthy market: our rules are buying.", SinglePageApp.HomeHeadline(Mid(3)));
         Assert.Equal("A mixed market: some of our rules are buying.", SinglePageApp.HomeHeadline(Mid(2)));
-        Assert.Equal("A weak market: our rules are staying out tonight.", SinglePageApp.HomeHeadline(Mid(0)));
+        Assert.Equal("A weak market: the market check closed our rules tonight.", SinglePageApp.HomeHeadline(Mid(0)));
         Assert.Equal("shaky", SinglePageApp.HomeMarket(Mid(2, moved: -1.2)));
         Assert.Equal("weak", SinglePageApp.HomeMarket(Mid(0, moved: -1.2)));
 

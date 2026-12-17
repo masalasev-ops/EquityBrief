@@ -15,11 +15,18 @@ public sealed record LoopFrame(IReadOnlyList<string> Months, IReadOnlyList<Month
     public IReadOnlyList<EquityBrief.Core.Paper.TakeProfitAccount> TakeProfit { get; init; } = [];
 
     public EquityBrief.Core.Paper.TakeProfitWord? TakeProfitWord { get; init; }
+
+    // Each run of the month drawn, the newest first, where the page reads one.
+    public IReadOnlyList<MonthTest> Tests { get; init; } = [];
 }
 
-// The Improvement loop's frame, the same on every one of its pages: one row of tabs, and beneath it one strip holding when the
-// page was drawn, the decision due at the monthly run with its case, and the monthly run the pages read.
+// The Improvement loop's frame, the same on every one of its pages: one row of tabs, and beneath it one status line holding the
+// monthly run the page reads where it reads one, the other runs to open, when the page was drawn, and the decision due at the
+// monthly run as a badge opening its case.
 // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
+// see: The Improvement loop page says which monthly run it shows and whether the newest has finished
+// see: A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured
+// see: A loop page stands under one status line, and a list of strategies says why one holds nothing
 public sealed partial class SinglePageApp
 {
     public const string LoopMonthTab = "month";
@@ -77,11 +84,70 @@ public sealed partial class SinglePageApp
             html.Append($"<a href=\"{address}\" data-tab=\"{key}\"{(key == current ? " aria-current=\"page\"" : string.Empty)}>{Escaped(name)}{count}</a>");
         }
 
-        html.Append("</nav><div class=\"loop-strip\" data-loop-strip><span class=\"drawn-slot\" data-drawn-slot></span>");
-        html.Append(Invariant($"<p class=\"loop-due\" data-due=\"{Cards.Day(EquityBrief.Core.Paper.TakeProfitDue.DecidedAt)}\"><b>{Escaped(DueWords(frame.TakeProfitWord))}.</b> <a href=\"{CaseAtTakeProfit(reading)}\">See the case.</a></p>"));
-        html.Append(RunPicker(reading, current, frame, strategy));
+        // The pages that read the monthly run: the month and each strategy's.
+        var readsRun = current is LoopMonthTab or LoopStrategyTab;
+
+        html.Append("</nav><div class=\"loop-strip\" data-loop-strip data-status-line>");
+
+        if (readsRun)
+        {
+            html.Append(RunWords(reading, frame));
+            html.Append(RunPicker(reading, current, frame, strategy));
+        }
+
+        html.Append("<span class=\"drawn-slot\" data-drawn-slot></span>");
+        html.Append(Invariant($"<span class=\"loop-due\" data-due=\"{Cards.Day(EquityBrief.Core.Paper.TakeProfitDue.DecidedAt)}\"><b>{Escaped(DueWords(frame.TakeProfitWord))}.</b> <a href=\"{CaseAtTakeProfit(reading)}\">See the case.</a></span>"));
 
         return html.Append("</div>").ToString();
+    }
+
+    // The run a page reads, in a few words: its month, whether it was tested again or is an earlier test kept, and when it finished
+    // or that it has not; and where the newest run is another month's, how that one stands.
+    static string RunWords(UniverseChoice reading, LoopFrame frame)
+    {
+        if (frame.Months.Count == 0)
+        {
+            return "<span class=\"loop-monthly\" data-monthly=\"none\">No monthly run's tests are stored for this index</span>";
+        }
+
+        static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+        var shown = frame.Month ?? frame.Months[0];
+        var month = MonthlyRunState.Words(shown);
+        var run = frame.Runs.FirstOrDefault(one => one.Month == shown);
+        var newest = frame.Runs.Count > 0 ? frame.Runs[0] : null;
+        var earlier = frame.EarlierRun is { } id ? frame.Tests.FirstOrDefault(test => test.Run.RunId == id) : null;
+
+        string words;
+        var again = string.Empty;
+
+        if (earlier is not null && frame.Tests.Count > 0)
+        {
+            words = $"{month}'s earlier test, of {Day(earlier.Day)}, {Measured(earlier)}; every page reads the newest, of {Day(frame.Tests[0].Day)}";
+            again = $" data-run-again=\"earlier\" data-old-rules=\"{Escaped(string.Join(' ', earlier.OldRules))}\"";
+        }
+        else if (frame.Tests.Count > 1)
+        {
+            words = $"{month}'s run, tested again {Day(frame.Tests[0].Day)}";
+            again = " data-run-again=\"newest\"";
+        }
+        else
+        {
+            words = run?.Finished is { } done ? $"{month}'s run, finished {Day(done)}"
+                : run is { } going ? $"{month}'s run, started {Day(going.Started)} and not finished, so its changes are not drawn yet"
+                : $"{month}'s run";
+        }
+
+        if (newest is not null && newest.Month != shown)
+        {
+            words += newest.Finished is { } finished
+                ? $" · the newest, {MonthlyRunState.Words(newest.Month)}'s, finished {Day(finished)}"
+                : $" · {MonthlyRunState.Words(newest.Month)}'s run started {Day(newest.Started)} and has not finished, so its changes are not drawn yet";
+        }
+
+        var link = earlier is null ? string.Empty : $" <a href=\"{LoopRoute}?universe={reading.Word}&amp;month={Uri.EscapeDataString(shown)}\">Open the newest.</a>";
+
+        return $"<span class=\"loop-monthly{(earlier is null ? string.Empty : " lp-differs")}\" data-monthly=\"{Escaped(newest?.Month ?? shown)}\" data-monthly-finished=\"{(newest?.Finished is null ? "no" : "yes")}\"{again}>{Escaped(words)}.{link}</span>";
     }
 
     // The decision as the strip names it, due until the operator's word is given and their word from then.
@@ -90,8 +156,7 @@ public sealed partial class SinglePageApp
         : given.DuringTheDay ? "You chose that every account sells at the take-profit during the day"
         : "You chose that every account keeps selling after a close";
 
-    // The monthly run the pages read, each choice opening the page drawn on that run, or the month where the page drawn reads no
-    // run of its own.
+    // The other runs to open: every month's, and each earlier test of the month drawn, each opening the page drawn on that run.
     static string RunPicker(UniverseChoice reading, string current, LoopFrame frame, string? strategy)
     {
         if (frame.Months.Count == 0)
@@ -99,14 +164,30 @@ public sealed partial class SinglePageApp
             return string.Empty;
         }
 
-        string Finished(string month) => frame.Runs.FirstOrDefault(run => run.Month == month)?.Finished is { } day ? ", finished " + day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
+        static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+        string Finished(string month) => frame.Runs.FirstOrDefault(run => run.Month == month)?.Finished is { } day ? ", finished " + Day(day) : string.Empty;
 
         var held = frame.Month ?? frame.Months[0];
         var kept = current == LoopStrategyTab && strategy is not null ? "&amp;strategy=" + Uri.EscapeDataString(strategy) : string.Empty;
+        var options = new StringBuilder();
 
-        return "<label class=\"loop-runs\">Showing the monthly run for <select data-goto data-run-picker aria-label=\"Monthly run\">"
-            + string.Concat(frame.Months.Select(month => $"<option value=\"{LoopRoute}?universe={reading.Word}&amp;month={Uri.EscapeDataString(month)}{kept}\" data-month=\"{Escaped(month)}\"{(month == held ? " selected" : string.Empty)}>{Escaped(MonthlyRunState.Words(month))}{Escaped(Finished(month))}</option>"))
-            + "</select></label>";
+        foreach (var month in frame.Months)
+        {
+            var to = $"{LoopRoute}?universe={reading.Word}&amp;month={Uri.EscapeDataString(month)}{kept}";
+
+            options.Append($"<option value=\"{to}\" data-month=\"{Escaped(month)}\"{(month == held && frame.EarlierRun is null ? " selected" : string.Empty)}>{Escaped(MonthlyRunState.Words(month))}{Escaped(Finished(month))}</option>");
+
+            if (month == held)
+            {
+                foreach (var test in frame.Tests.Skip(1))
+                {
+                    options.Append($"<option value=\"{to}&amp;{RunKey}={Uri.EscapeDataString(test.Run.RunId)}\" data-earlier-run=\"{Escaped(test.Run.RunId)}\" data-old-rules=\"{Escaped(string.Join(' ', test.OldRules))}\"{(test.Run.RunId == frame.EarlierRun ? " selected" : string.Empty)}>{Escaped(MonthlyRunState.Words(month))}, the earlier test of {Day(test.Day)}, {Escaped(Measured(test))}</option>");
+                }
+            }
+        }
+
+        return $"<label class=\"loop-runs\"><span class=\"lr-words\">Other runs</span> <select data-goto data-run-picker aria-label=\"Monthly run\">{options}</select></label>";
     }
 
     // The seven strategies as pills in their own colours, the one drawn marked; choosing one draws the page again for it.

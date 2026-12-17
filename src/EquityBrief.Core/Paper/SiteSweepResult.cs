@@ -107,6 +107,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: The sweep holds every page to readable wording, each check with a stated limit
     public const string Headings = "heading";
 
+    // A page of the Improvement loop under more than one status line, and a list of strategies leaving one out without saying why.
+    // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
+    public const string Status = "status";
+
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
@@ -125,7 +129,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Status, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -286,6 +290,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Prices, "A price with no dollar sign", "A page draws a price with no dollar sign, or a figure with its unit written out, where every page draws $48.25 and 1%."),
         (Chances, "A chance drawn as a decimal", "A page draws a chance of luck as a decimal, where every page says it as about 1 in so many beside the odds it needs."),
         (Headings, "A heading that runs long", "A table's column heading or a page's heading says more than a heading should, whose detail belongs in its meaning or on the line beneath it."),
+        (Status, "A page with more than one status line, or a strategy left out", "A page of the Improvement loop says what it reads in more than one line above its cards, or a list of the strategies leaves one out without saying why it holds nothing."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),

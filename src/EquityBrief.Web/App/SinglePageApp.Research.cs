@@ -66,15 +66,25 @@ public sealed partial class SinglePageApp
     // with its closed picks and losers.
     string LosersGather(ResearchWeekView week)
     {
-        var html = new StringBuilder("<p data-summary>For each strategy, the readings its losing trades share more often than its trades as a whole do. The researcher reads these before it proposes anything.</p>");
+        var html = new StringBuilder("<p data-summary>For each strategy, the readings its losing trades share more often than its trades as a whole do. The researcher reads these before it proposes anything.</p><div class=\"lp-losers-all\" data-strategy-list>");
 
-        // The books' lists after the setups', a book the week read none for left out.
+        // The books' lists after the setups', each strategy the loop reads named, one the week stored no list for saying so.
         // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
-        var books = EquityBrief.Core.Paper.SetupNames.Short.Keys.Where(one => EquityBrief.Core.Ledger.BookSetups.IsBook(one) && week.Failures.Any(row => row.Family == one));
+        // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
+        var books = EquityBrief.Core.Paper.SetupNames.Short.Keys.Where(one => EquityBrief.Core.Ledger.BookSetups.IsBook(one) && (week.Failures.Any(row => row.Family == one) || LoopFamilies.Contains(one, StringComparer.Ordinal)));
 
-        foreach (var family in IdeaGrammar.Families.Concat(books))
+        foreach (var family in IdeaGrammar.Families.Concat(books).Distinct(StringComparer.Ordinal))
         {
-            html.Append($"<section class=\"lp-losers\" data-losers=\"{Escaped(family)}\"><h4>{FamilyTag(family)}</h4><div class=\"lp-pair\">");
+            if (!week.Failures.Any(row => row.Family == family) && EquityBrief.Core.Ledger.BookSetups.IsBook(family))
+            {
+                const string None = "This week's run stored no list of where its losers gather";
+
+                html.Append($"<section class=\"lp-losers\" data-losers=\"{Escaped(family)}\" data-strategy=\"{Escaped(family)}\" data-empty=\"true\" data-empty-why=\"{None}\"><h4>{FamilyTag(family)}</h4><p class=\"lm-small\">{None}.</p></section>");
+
+                continue;
+            }
+
+            html.Append($"<section class=\"lp-losers\" data-losers=\"{Escaped(family)}\" data-strategy=\"{Escaped(family)}\"><h4>{FamilyTag(family)}</h4><div class=\"lp-pair\">");
 
             foreach (var (population, words) in new[] { ("early", "Over 2005 to 2018"), ("live", "Since the rules restarted") })
             {
@@ -102,6 +112,8 @@ public sealed partial class SinglePageApp
 
             html.Append("</div></section>");
         }
+
+        html.Append("</div>").Append(MarkRenderer.StrategyListEnd);
 
         return Cards.Computed("Where each strategy's losers gather", html.ToString(), title: "The readings its losing trades share", region: "loop-losers");
     }

@@ -364,11 +364,30 @@ public sealed partial class SinglePageApp
             ? "Tonight's run hasn't finished yet. Showing " + view.Night.ToString("dddd", CultureInfo.InvariantCulture) + "'s results."
             : HomeMarket(view) switch
             {
-                "weak" => "A weak market: our rules are staying out tonight.",
+                "weak" => "A weak market: the market check closed our rules tonight.",
                 "shaky" => "A shaky day, but still a market our rules will buy in.",
                 "mixed" => "A mixed market: some of our rules are buying.",
                 _ => "A healthy market: our rules are buying.",
             };
+
+    // On a night the market check closed, what still buys and what does not: a new idea of a strategy whose own check let it buy,
+    // as the short-term dip's does, and an order placed on an earlier night, which fills if the price comes to it; and no new
+    // pick of a strategy the check closed. Home and Plans draw the same line.
+    // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
+    public static string StillBuysLine(int ideas, int waiting)
+    {
+        var still = (ideas, waiting) switch
+        {
+            (0, 0) => "Nothing still buys tonight: no strategy whose own check let it buy found a new idea, and no order from an earlier night is waiting.",
+            _ => "Still buying tonight: "
+                + (ideas == 0 ? "no new idea" : Invariant($"{ideas} new {(ideas == 1 ? "idea" : "ideas")} from strategies whose own market check let them buy"))
+                + ", and "
+                + (waiting == 0 ? "no order from an earlier night" : Invariant($"{waiting} {(waiting == 1 ? "order" : "orders")} placed on earlier nights, which still fill if the price comes to {(waiting == 1 ? "its" : "theirs")}"))
+                + ".",
+        };
+
+        return Invariant($"<p class=\"still-buys\" data-still-buys data-ideas=\"{ideas}\" data-waiting=\"{waiting}\">{Escaped(still)} Not buying: a new pick of any strategy the market check closed.</p>");
+    }
 
     // The line saying how many of an S&P 400's or 600's rules are open to buy.
     static string OpenLine(int open, int rules) => Invariant($"Each rule here checks its own market level; tonight {open} of {rules} are open to buy.");
@@ -460,6 +479,11 @@ public sealed partial class SinglePageApp
         // The day.
         region.Append(Invariant($"<section class=\"card home-day\" data-headline=\"{(view.Running ? "running" : HomeMarket(view))}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(view.Night.ToString("dddd d MMM", CultureInfo.InvariantCulture))} · after the market closed</div><h2>{Escaped(HomeHeadline(view))}</h2></div><div>{stamp}</div></div><div class=\"card-b\">"));
         region.Append(Invariant($"<p class=\"card-summary\">{Escaped(HomeSummary(view))}</p>"));
+
+        if (!view.Running && HomeMarket(view) == "weak")
+        {
+            region.Append(StillBuysLine(view.IdeasCount, view.StillWaiting.Count));
+        }
         region.Append(HomeReachedLine(view.Reached, view.Reading));
         region.Append(HomeDueLine(view.Today, view.TakeProfitDecided));
 

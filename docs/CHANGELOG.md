@@ -30,6 +30,15 @@ Was, 15.7's table of every task the system needs: "a last run that ended in an e
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - one status line on every page of the loop and every strategy listed, at 26.7
+Authorised by: A loop page stands under one status line, and a list of strategies says why one holds nothing
+
+Was, 15.20's The tabs and the strip: "the take-profit stage's due line with its link to the case", and its correction's "a line beneath the month's naming the day it was tested again and each earlier test by its day with the strategies whose old rules it measured; each earlier test opened from there with its own changes under a line in red saying so"
+Was, the drawing's part 1: "The tabs and the strip: every page of the loop under one row, and beneath it when the page was drawn, what is due and the choice of monthly run."
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a page's status lines or of a list of the strategies
+Added: 15.23's paragraph on the status line, a list of the strategies and what still buys on a night the market check closes
+Why: the audit of 14 Dec 2026 found four or five lines above each page of the loop, Accounts drawing nothing for a strategy that bought nothing, and the researcher's week leaving out the sector heavyweights.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the build's own words put into the reader's words on every page, at 26.6
 Authorised by: The build's own words are put into the reader's words from one list as a page is sent
 

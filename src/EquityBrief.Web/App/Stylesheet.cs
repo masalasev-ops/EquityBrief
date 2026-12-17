@@ -766,7 +766,10 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .loop-tabs a:hover{background:var(--hair)} .loop-tabs a[aria-current]{background:var(--ink);color:var(--page);font-weight:600}
 .lt-count{font-size:11.5px;margin-left:4px;opacity:.8}
 .loop-strip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}
-.loop-strip p{margin:0;font-size:13px} .loop-strip .page-earlier{margin:0} .loop-strip .loop-due{background:var(--warn-fill);color:var(--ink);border-radius:6px;padding:5px 10px}
+.loop-strip p{margin:0;font-size:13px} .loop-strip .page-earlier{margin:0} .loop-strip .loop-due{background:var(--warn-fill);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:12px}
+.loop-strip .loop-monthly{margin:0;color:var(--ink-2)} .loop-strip .loop-monthly.lp-differs{color:var(--down);font-weight:600} .loop-runs .lr-words{color:var(--soft)}
+.still-buys{margin:8px 0 0;font-size:13px;color:var(--ink-2);background:var(--surface-2,var(--surface));border-left:3px solid var(--warn-fill);padding:6px 10px}
+.strategy-key .sk-one{display:inline-block;margin:2px 10px 2px 0} .strategy-key .sk-one[data-empty]{color:var(--soft)}
 .loop-runs select,.nb-choices select,.nb-choices input,.nb-choices button{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;min-height:34px;padding:0 10px}
 .loop-monthly{margin:4px 0 0;font-size:13px;color:var(--soft)}
 .strategy-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}

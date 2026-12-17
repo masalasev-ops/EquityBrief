@@ -4342,9 +4342,7 @@ public sealed partial class SinglePageApp : IComponent
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
         region.Append(selector);
-        region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month, EarlierRun = earlierRun }, shown));
-        region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
-        region.Append(RunAgainLine(reading, run, monthTests ?? []));
+        region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month, EarlierRun = earlierRun, Tests = monthTests ?? [] }, shown));
 
         // What the operator decided on this index and what the apply step did, and the live alarm's periods, which the menu opens
         // by their own names and which stand whether or not a run is stored.
