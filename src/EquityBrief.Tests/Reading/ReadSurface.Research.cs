@@ -112,7 +112,7 @@ public partial class ReadSurface
 
             Assert.True(row.Success, $"no row for {session}");
 
-            var cell = Regex.Match(row.Groups[1].Value, "<td class=\"cause\" data-cause=\"([a-z]+)\">([^<]*)</td>");
+            var cell = Regex.Match(row.Groups[1].Value, "<td class=\"cause\" data-cause=\"([a-z]+)\"(?: data-as-filed)?>([^<]*)</td>");
 
             Assert.True(cell.Success, $"the row for {session} carries no cause cell");
 

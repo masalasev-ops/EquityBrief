@@ -394,8 +394,8 @@ public partial class ReadSurface
 
         // Research's sentence with its day and model; the story with its source, the opinion piece left out; the result
         // and the 10-Q filed on the third move's session; and none found for the fourth.
-        Assert.Contains("<td class=\"cause\">Shares rose on the guidance.</td><td class=\"cause-source\">research written 2026-01-20 by deepseek-flash</td>", table, StringComparison.Ordinal);
-        Assert.Contains(">Output cut</a> (wire.example, 2026-01-13, negative)</td><td class=\"cause-source\">the news labeller's labels</td>", table, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cause\" data-as-filed>Shares rose on the guidance.</td><td class=\"cause-source\">research written 2026-01-20 by deepseek-flash</td>", table, StringComparison.Ordinal);
+        Assert.Contains(" data-as-filed>Output cut</a> (wire.example, 2026-01-13, negative)</td><td class=\"cause-source\">the news labeller's labels</td>", table, StringComparison.Ordinal);
         Assert.DoesNotContain("Why I would sell", table, StringComparison.Ordinal);
         Assert.Contains("the results reported 2026-01-14, after the close, moving the session of 2026-01-15; ", table, StringComparison.Ordinal);
         Assert.Contains(">the 10-Q filed 2026-01-15</a></td><td class=\"cause-source\">the earnings calendar and the SEC's archive</td>", table, StringComparison.Ordinal);
