@@ -994,8 +994,8 @@ public static partial class SiteSweep
         }
     }
 
-    // Every holding a page states the exits of whose half its account has sold, drawn with no word in its take-profit's place that
-    // half sold and that no price sells the rest.
+    // Every trade a page states the exits of whose half or parts its account has sold with no price left to take profit at, drawn
+    // with no word in its take-profit's place of what sold and that no price sells the rest.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     public static IEnumerable<string> HalvesUnsaid(string html, OrderStatusBook book)
     {
@@ -1006,7 +1006,7 @@ public static partial class SiteSweep
             var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
 
             if (match.Value.Contains("data-exits-of", StringComparison.Ordinal)
-                && states[key].FirstOrDefault(state => state.Kind == OrderStatus.Bought) is { } own
+                && states[key].FirstOrDefault(state => state.Kind == OrderStatus.Bought) is { TakeProfit: null } own
                 && OrderStatuses.HalfTaken(own.Words) is { } half
                 && !Plain(match.Groups["body"].Value).Contains(half, StringComparison.OrdinalIgnoreCase))
             {

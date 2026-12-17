@@ -15,6 +15,10 @@ public sealed record PlanOddsView(double TypicalMove, double StopMoves, double? 
     // median last close and the last closes' 25th and 75th percentiles; none before the step stored them.
     public (double Median, double Low, double High)? Ends { get; init; }
 
+    // The trading days its rule holds a trade where the step worked its row over others; none where the two are one.
+    // see: A card whose odds were worked over other days than its rule holds says both, and its stored row stays
+    public int? RuleHolds { get; init; }
+
     // What the past bar says while the past setups are not worked.
     public string WaitingWords { get; init; } = PlanOdds.Waiting;
 
@@ -54,6 +58,7 @@ public static class PlanOddsMark
             ? string.Create(CultureInfo.InvariantCulture, $"<div data-bar=\"random\"><span>{PlanOdds.RandomLabel}</span>{Bar(PlanOdds.OutOfTen(chance), odds.TakeMoves is not null, soft: true)}</div>")
             : string.Empty);
         html.Append("</div>");
+        html.Append(odds.RuleHolds is { } holds ? $"<p class=\"rnote\" data-other-days=\"{holds.ToString(CultureInfo.InvariantCulture)}\">{WebUtility.HtmlEncode(PlanOdds.OtherDays(odds.Sessions, holds))}</p>" : string.Empty);
 
         // What running out of time means on this plan, under the bars.
         // see: Each bar of a plan card names its pieces as so many in 10 and what running out of time means

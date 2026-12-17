@@ -751,6 +751,8 @@ public static class JudgeScreen
             HalfSoldOn = trade.HalfSoldOn,
             HalfSale = trade.HalfSale,
             RestSale = trade.RestSale,
+            StandsAt = trade.Ended is null ? PaperAccount.StopNow(trade) : null,
+            Left = trade.Ended is null && taken is { Skipped: null } ? PartSales.Left(trade, taken.Shares, DateOnly.MaxValue) : null,
             Shares = taken is { Skipped: null } ? taken.Shares : null,
             RoundTrip = trade.RoundTrip,
             OnItsOwn = PickerAccounts.OnItsOwn(trade),

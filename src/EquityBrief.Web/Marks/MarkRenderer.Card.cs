@@ -369,6 +369,13 @@ public sealed record HeldTradeView(DecisionCardView Card, PickCell Pick)
     // Whether its stop and take-profit are its account's own, read from the trade the account holds.
     public bool AccountExits { get; init; }
 
+    // What its account has sold of it while it holds the rest, and what stands in its target's place where no price is left to
+    // take profit at; none of either for one held whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public string? SoldSoFar { get; init; }
+
+    public string? NoPriceLeft { get; init; }
+
     // The key of the trade its account holds, which the sweep holds the box's exits to; none where no account holds it.
     public string? ExitsKey { get; init; }
 
@@ -676,6 +683,10 @@ public sealed partial class MarkRenderer
         return body.Append("</ul></section>").ToString();
     }
 
+    // What a trade holding part of itself says in place of a reward against its risk, its stop and take-profit no longer the ones
+    // its plan was struck at.
+    const string PartHasSold = "not stated, part of it has sold";
+
     // The short card of the trade a family holds the stock on: the setup and the night it picked it, the fill, the stop, the
     // target, the last day its own limit gives it, where the trade stands and its reward against the risk at the fill.
     // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
@@ -689,11 +700,12 @@ public sealed partial class MarkRenderer
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
             // see: One function states how an account sells and every page states an exit by it
             ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " below " + Price(stop) : "none"),
-            ("Target", card.Target is { } target ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " at or above " + Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
+            ("Target", card.Target is { } target ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " at or above " + Price(target) : held.NoPriceLeft is { } sold ? sold : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
             ("Last day", card.Cap is { } cap ? Formatted($"after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty) : "its setup states no limit"),
             ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty) + (pick.Again is { } twice ? ". " + twice : string.Empty)),
-            ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : "not stated, its plan names no target"),
-            ("Reward to risk at the fill", held.RewardToRisk is { } ratio ? ratio.ToString("0.00", Invariant) + (ratio < 1m ? ", under 1: the open left less reward than risk" : string.Empty) : "not stated, the fill not stored or outside the stop and the target"),
+            ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : held.SoldSoFar is not null ? PartHasSold : "not stated, its plan names no target"),
+            ("Reward to risk at the fill", held.RewardToRisk is { } ratio ? ratio.ToString("0.00", Invariant) + (ratio < 1m ? ", under 1: the open left less reward than risk" : string.Empty) : held.SoldSoFar is not null ? PartHasSold : "not stated, the fill not stored or outside the stop and the target"),
+            .. held.SoldSoFar is { } part ? [("Sold so far", part)] : Array.Empty<(string, string)>(),
             .. held.TodayOf(pick.Night) is { } today ? [("Today", today)] : Array.Empty<(string, string)>(),
             .. held.Broker is { } broker ? [("At a broker", broker)] : Array.Empty<(string, string)>(),
             .. held.AlsoHeld.Select(other => ("Also held", AlsoHeldWords(other) + (held.TodayOf(other.Listed) is { } seen ? ". " + seen : string.Empty))),

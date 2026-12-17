@@ -246,7 +246,7 @@ public sealed partial class SinglePageApp
                     ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(exit)}</td></tr>")
                     : row.Bought is null
                         ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(row.Note ?? string.Empty)}</td></tr>")
-                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) + sells : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? OrderRow.Money(aim) + sells : "none")}</td></tr>"));
+                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) + sells : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? (row.TakeProfitPart is { } part ? Escaped(part) + " at " : string.Empty) + OrderRow.Money(aim) + sells : "none")}</td></tr>"));
             }
 
             html.Append("</tbody></table></div></div>");

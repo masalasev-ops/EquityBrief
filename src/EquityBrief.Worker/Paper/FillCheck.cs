@@ -161,14 +161,14 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         foreach (var trade in account.EveryTaken().Where(trade => trade.Ended is null && trade.FiredOn is null))
         {
-            watched.AddRange(RuleTradeWatched(index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day), await sinceListed(trade)));
+            watched.AddRange(RuleTradeWatched(index, account.Who, trade, TrailStops.Before(raised, account.Family, trade, day), await sinceListed(trade)));
         }
 
         return watched;
     }
 
     // A picker's open trade as the check watches it: where it sells half at its take-profit and a close as traded since its buy
-    // has reached it, the give-up price alone, its take-profit being used; otherwise its take-profit and its stop.
+    // has reached it, the give-up price alone, its take-profit being used; otherwise its take-profit and the stop it stands at.
     public static IEnumerable<Watched> PickerTradeWatched(string index, string who, Core.Cards.PaperTrade trade, IReadOnlyList<decimal> closes) =>
         trade.Trail is { } giveUp && trade.Target is { } half && closes.Any(close => close >= half)
             ? GiveUpWatched(index, who, trade, closes, giveUp)
@@ -248,9 +248,11 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             yield return new Watched(index, ReachChecks.TakeProfit, who, trade.Ticker, listed, trade.Bought, target);
         }
 
-        // A book's holding at the stop its book's exit placed, as at its take-profit.
+        // A book's holding at the stop its book's exit placed, as at its take-profit; any other trade at the stop it stands at, its
+        // buy once a part's sale raised it there and its trailing price where that has risen over it.
         // see: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
-        if ((raised ?? trade.Stop ?? trade.ExitStop) is { } stop)
+        // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+        if ((raised ?? Core.Cards.PaperAccount.StopNow(trade)) is { } stop)
         {
             yield return new Watched(index, ReachChecks.Stop, who, trade.Ticker, listed, trade.Bought, stop);
         }
