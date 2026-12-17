@@ -5,7 +5,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// Every page saying one thing one way: a strategy by its one name, a date as 11 Dec 2026, a time of day in New York and marked so, a
+// Every page saying one thing one way: a strategy by its one name, none of the build's own words, a date as 11 Dec 2026, a time of day in New York and marked so, a
 // price with its dollar sign, a figure's unit as its sign, a chance of luck as one in so many, and a heading no longer than its
 // limit. Read over what a page sends and never over what someone else wrote.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
@@ -41,6 +41,11 @@ public static partial class SiteSweep
                 yield return (SiteSweepResult.Prices, $"it draws \"{Around(text, unit)}\", a figure with its unit written out");
             }
 
+            if (CodeWords.Left(text) is { } left && !apart.Any(one => one.Of == PageWords.Of.Word && one.Was == text))
+            {
+                yield return (SiteSweepResult.Words, $"it draws \"{left}\" in \"{Shortened(text)}\", a word of the build's a reader is given none of");
+            }
+
             if (RawChance().Match(text) is { Success: true } chance)
             {
                 yield return (SiteSweepResult.Chances, $"it draws \"{Around(text, chance)}\", a chance as a figure, which every page says as about 1 in so many beside the odds it needs");
@@ -69,6 +74,7 @@ public static partial class SiteSweep
     static string KindOf(PageWords.Of of) => of switch
     {
         PageWords.Of.Name => SiteSweepResult.Names,
+        PageWords.Of.Word => SiteSweepResult.Words,
         PageWords.Of.Date => SiteSweepResult.Dates,
         _ => SiteSweepResult.Prices,
     };

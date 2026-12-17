@@ -88,6 +88,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
     public const string Names = "name";
 
+    // A word the build uses of itself, which every page draws in the reader's words.
+    // see: The build's own words are put into the reader's words from one list as a page is sent
+    public const string Words = "word";
+
     // A date as the store holds it, a time in UTC or on a 24-hour clock; and a price with no dollar sign or a figure with its unit
     // written out.
     // see: Every date and price on a page reads in one form, put there as the page is sent
@@ -121,7 +125,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Dates, Prices, Chances, Headings, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -277,6 +281,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Bar, "A page whose bar is wrong", "The bar at the top of every page is missing its index menu, its search or its light, the light counts otherwise than the list below, or the menu shows another index than the page reads."),
         (Warned, "A warning on a page for reading", "A page draws a warning of the machine's, which belongs on the list on this page, where the light at the top of every page leads."),
         (Names, "A name another page does not use", "A page calls a strategy or a page by another name than every other page does, or is headed otherwise than the menu entry that opens it."),
+        (Words, "A word a reader is not expected to know", "A page draws a word the system uses of its own parts, where every page draws the plain words for it."),
         (Dates, "A date or time in the store's form", "A page draws a date with its month as a number, or a time that is not New York's, where every page draws 11 Dec 2026 and 4:30 pm ET."),
         (Prices, "A price with no dollar sign", "A page draws a price with no dollar sign, or a figure with its unit written out, where every page draws $48.25 and 1%."),
         (Chances, "A chance drawn as a decimal", "A page draws a chance of luck as a decimal, where every page says it as about 1 in so many beside the odds it needs."),
@@ -306,7 +311,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         + ": " + OrderChanges.AsDrawn(finding.Words);
 
     // Whether a finding quotes words no page should draw, which the page drawing the finding puts into no words of its own.
-    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices or Chances or Signs or Tokens;
+    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Words or Dates or Prices or Chances or Signs or Tokens;
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;

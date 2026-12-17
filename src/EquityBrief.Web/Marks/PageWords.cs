@@ -13,12 +13,14 @@ namespace EquityBrief.Web.Marks;
 // sections and the headline a model wrote.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 // see: Every date and price on a page reads in one form, put there as the page is sent
+// see: The build's own words are put into the reader's words from one list as a page is sent
 public static partial class PageWords
 {
-    // What a text is put into the page's words for: a strategy's name, a date or a time, a price or an amount.
+    // What a text is put into the page's words for: a strategy's name, a word of the build's, a date or a time, a price or an amount.
     public enum Of
     {
         Name,
+        Word,
         Date,
         Price,
     }
@@ -26,8 +28,9 @@ public static partial class PageWords
     // A text a page draws that its words would change, as it is drawn and as they say it.
     public sealed record Apart(Of Of, string Was, string Said);
 
-    // The words every page speaks, in the order they are put; a price is put last, by the words about it.
-    static readonly (Of Of, Func<string, string> Put)[] Steps = [(Of.Name, StrategyNames.Read), (Of.Date, DateWords.Read)];
+    // The words every page speaks, in the order they are put: the names before the build's other words, which are read by the names
+    // beside them, and a price last, by the words about it.
+    static readonly (Of Of, Func<string, string> Put)[] Steps = [(Of.Name, StrategyNames.Read), (Of.Word, CodeWords.Read), (Of.Date, DateWords.Read)];
 
     // How much of a page's text before and after a figure says whether it is a price.
     const int Near = 90;
