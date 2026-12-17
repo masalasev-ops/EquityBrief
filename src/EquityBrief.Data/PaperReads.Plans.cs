@@ -113,12 +113,20 @@ public sealed partial class PaperReads
             {
                 // From the operator's correction of 2026-11-24 why an order holds no fill, and the day that was written.
                 Why = reader.IsDBNull(18) ? null : reader.GetString(18),
-                WhyOn = reader.IsDBNull(19) ? null : DateOnly.ParseExact(reader.GetString(19)[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                WhyOn = reader.IsDBNull(19) ? null : WrittenFor(reader.GetString(19)),
             });
         }
 
         return await FiredAsync(connection, rows, on);
     }
+
+    // The session an order's reason was written for: a fill's write, an instant in UTC, read as the session its night was for, and
+    // a dip's ending, a session already.
+    // see: An order that runs out is listed to remove on its own last day, read from the session its night was for
+    public static DateOnly WrittenFor(string stored) =>
+        stored.Length == 10
+            ? DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : Core.Time.SessionZones.SessionWrittenFor(DateTimeOffset.Parse(stored, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
 
     const string FiredCloses = "SELECT ticker, session_date, open, close, raw_close FROM bar WHERE session_date >= $from AND session_date <= $on AND ticker IN (SELECT value FROM json_each($tickers)) ORDER BY ticker, session_date;";
 

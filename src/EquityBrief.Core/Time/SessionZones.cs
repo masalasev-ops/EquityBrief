@@ -20,6 +20,27 @@ public static class SessionZones
     public static DateOnly NewYorkDay(DateTimeOffset instant) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, ResolveSessionZone(UnitedStates)).DateTime);
 
+    // The session a write after the close was made for: the New York day where it was written at or after four in the afternoon
+    // on a weekday, and otherwise the weekday before. A night starting at seven in New York writes at midnight UTC, the next day
+    // there, and one running past midnight in New York writes on the next day in both, each still for the session it read.
+    // see: An order that runs out is listed to remove on its own last day, read from the session its night was for
+    public static DateOnly SessionWrittenFor(DateTimeOffset instant)
+    {
+        var there = TimeZoneInfo.ConvertTime(instant, ResolveSessionZone(UnitedStates)).DateTime;
+        var day = DateOnly.FromDateTime(there);
+
+        if (there.Hour < 16 || day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            do
+            {
+                day = day.AddDays(-1);
+            }
+            while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday);
+        }
+
+        return day;
+    }
+
     public static TimeZoneInfo ResolveSessionZone(string identifier)
     {
         // An exchange session zone is area over location. A Windows identifier,
