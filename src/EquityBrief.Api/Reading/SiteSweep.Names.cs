@@ -18,7 +18,8 @@ public static partial class SiteSweep
             yield return $"it draws \"{Shortened(was)}\", which every other page says as \"{Shortened(said)}\"";
         }
 
-        var text = Visible(html);
+        // What someone else wrote names a partner and a Tonight of its own.
+        var text = string.Join(' ', PageWords.TextsOf(html));
 
         if (OldPage().Match(text) is { Success: true } page)
         {

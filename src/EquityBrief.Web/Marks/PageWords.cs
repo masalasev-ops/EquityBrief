@@ -36,6 +36,21 @@ public static partial class PageWords
         return apart;
     }
 
+    // Each text a page draws, less what someone else wrote.
+    public static IReadOnlyList<string> TextsOf(string markup)
+    {
+        var texts = new List<string>();
+
+        Walked(markup, text =>
+        {
+            texts.Add(text);
+
+            return text;
+        });
+
+        return texts;
+    }
+
     // Words outside any markup, as a page would send them.
     public static string Said(string text) => Put.Aggregate(text, (read, put) => put(read));
 
