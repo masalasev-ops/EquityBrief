@@ -165,7 +165,10 @@ public sealed partial class SinglePageApp
 
             html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"{EquityBrief.Web.Marks.StoredFigures.Mark(EquityBrief.Web.Marks.StoredFigures.Row(EquityBrief.Web.Marks.StoredFigures.Notebook, row.Id.ToString(CultureInfo.InvariantCulture)), ("early_edge", row.Early), ("late_edge", row.Late), ("adjusted", row.Adjusted))}><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
             html.Append(CultureInfo.InvariantCulture, $"<td data-h=\"Strategy\">{StrategyCell(row)}</td>");
-            html.Append($"<td data-h=\"The idea\">{Escaped(IdeaWords.Plain(IdeaWords.DipKeys(row.Words, row.Index ?? chosen.Code)))}{(row.Line is { } line ? IdeaWords.AsTested(LineCode(line)) : string.Empty)}</td>");
+            var idea = Escaped(IdeaWords.Plain(IdeaWords.DipKeys(row.Words, row.Index ?? chosen.Code)));
+
+            // An idea of the operator's that no rule has been written from yet is their own sentence.
+            html.Append($"<td data-h=\"The idea\">{(row.Source == "the operator" && row.Line is null ? EquityBrief.Web.Marks.ReaderText.AsWritten(idea) : idea)}{(row.Line is { } line ? IdeaWords.AsTested(LineCode(line)) : string.Empty)}</td>");
             var book = row.Family == BookFamily;
 
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");

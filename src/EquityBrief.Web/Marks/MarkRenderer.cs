@@ -7682,7 +7682,7 @@ public sealed partial class MarkRenderer : IComponent
             // the business word's sentences are.
             if (row.Reason is { } reason)
             {
-                region.Append(Invariant, $"<span class=\"news-why\" tabindex=\"0\">why<span class=\"says\" role=\"tooltip\">{Escaped(reason)}</span></span>");
+                region.Append(Invariant, $"<span class=\"news-why\" tabindex=\"0\">why<span class=\"says\" role=\"tooltip\"{ReaderText.AsFiledMark}>{Escaped(reason)}</span></span>");
             }
 
             region.Append("</li>");

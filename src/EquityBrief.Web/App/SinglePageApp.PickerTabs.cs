@@ -295,7 +295,8 @@ public sealed partial class SinglePageApp
 
         return "<td class=\"ap-named\">" + (pick.Named is { Count: > 0 } named
             ? string.Join("; ", named.Select(fact => Escaped(JudgeFactView.LabelOf(fact.Key, fact.Words)) + " " + Value(fact.Value)))
-            : Escaped(pick.Reason)) + "</td>";
+            : pick.ReasonByCode ? Escaped(pick.Reason)
+            : ReaderText.AsWritten(Escaped(pick.Reason))) + "</td>";
     }
 
     // An account's return over its values as a tile draws it, none yet before it holds two.

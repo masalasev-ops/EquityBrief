@@ -16,6 +16,9 @@ public sealed record JudgeCardView(int Rank, int Of, string Ticker, string? Comp
 
     public IReadOnlyList<JudgeFactView> Rest { get; init; } = [];
 
+    // Whether code wrote its reason, as it writes the partner's, which is then the page's own words and no model's.
+    public bool ReasonByCode { get; init; }
+
     // From the 24.14 correction of 2026-11-21, on an earlier version's card, the night it was picked on and what that
     // version's account did with it.
     public DateOnly? Night { get; init; }
@@ -883,7 +886,7 @@ public sealed partial class SinglePageApp
         var html = new StringBuilder();
 
         html.Append($"<p class=\"facts-h\">{Escaped(WhyTab)}</p>");
-        html.Append($"<p class=\"ai-quote\">\"{Escaped(pick.Reason)}\" <small>Its sentence, as your local model wrote it.</small></p>");
+        html.Append($"<p class=\"ai-quote\">\"{ReaderText.AsWritten(Escaped(pick.Reason))}\" <small>Its sentence, as your local model wrote it.</small></p>");
 
         if (pick.Named is { } named)
         {
