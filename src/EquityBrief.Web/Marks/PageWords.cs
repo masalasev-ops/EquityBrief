@@ -128,8 +128,8 @@ public static partial class PageWords
     [GeneratedRegex("<(?<closes>/?)(?<name>[a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*>|<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Tag();
 
-    // A name a filer or a provider wrote; a report's written section; the headline a model wrote.
-    [GeneratedRegex("\\s" + ReaderText.AsFiled + "(?=[\\s=/>])|\\bclass=\"[^\"]*\\bwritten-section\\b|\\blead-line\\b[^>]*\\bdata-written=\"model\"|\\bdata-written=\"model\"[^>]*\\blead-line\\b", RegexOptions.CultureInvariant)]
+    // A name a filer or a provider wrote; what a page drew, quoted; a report's written section; the headline a model wrote.
+    [GeneratedRegex("\\s(?:" + ReaderText.AsFiled + "|" + ReaderText.AsQuoted + ")(?=[\\s=/>])|\\bclass=\"[^\"]*\\bwritten-section\\b|\\blead-line\\b[^>]*\\bdata-written=\"model\"|\\bdata-written=\"model\"[^>]*\\blead-line\\b", RegexOptions.CultureInvariant)]
     private static partial Regex WrittenByOthers();
 
     // A page's own heading, which the shell draws in its bar, and what a phone draws beside a cell are spoken as a hover is.

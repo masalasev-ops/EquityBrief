@@ -256,6 +256,19 @@ public partial class ReadSurface
         Assert.Contains(names, finding => finding.Page.Contains("(#/queue)", StringComparison.Ordinal) && finding.Words.StartsWith("the menu opens it as \"Queue\", and it is headed \"", StringComparison.Ordinal));
     }
 
+    // Run draws what a sweep found, and a name it quotes stands as the page drew it, where the same name in a finding of another
+    // kind is put into the page's words.
+    [Fact]
+    public void RunDrawsAnOldNameAFindingQuotesAsThePageDrewIt()
+    {
+        SiteSweepFinding Of(string kind) => new("Paper trading's orders (#/paper/orders)", "S&P 400", string.Empty, kind, "it draws \"Placed by Short dips in an uptrend\"");
+
+        var card = WebUtility.HtmlDecode(PageWords.Sent(MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 11, 27), new DateTimeOffset(2026, 11, 28, 5, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 1204, 31877, [Of(SiteSweepResult.Names), Of(SiteSweepResult.States)])])));
+
+        Assert.Contains("<li data-kind=\"name\" data-index=\"S&P 400\" data-as-quoted>Paper trading's orders, S&P 400: it draws \"Placed by Short dips in an uptrend\"", card, StringComparison.Ordinal);
+        Assert.Contains("<li data-kind=\"state\" data-index=\"S&P 400\">Paper trading's orders, S&P 400: it draws \"Placed by Short-term dip\"", card, StringComparison.Ordinal);
+    }
+
     // The read-only copy's leak check knows a needle both as it is registered and as a page sends it, and takes a strategy's one
     // name for no leak.
     // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
