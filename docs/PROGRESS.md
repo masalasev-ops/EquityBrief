@@ -16502,8 +16502,9 @@ Carried:    the raised stops the nights of 15 and 16 Dec stored for CVLT and BAH
 
 ### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
 
-Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, merging none until they say so: "dont merge
-            until i say so. You finish all the stages if you want on the worktree".
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them: "ok start
+            building. I think you should also start merging to main. Any findings off of the review you can fix it here." (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
 Built:      - The index menu, drawn by the bar itself on every page, a stock's page showing the index that holds it. A page that
               reads no index keeps its place and the next page opened reads the choice (see: The index menu and the search stand
               in the bar on every page, a stock's page showing its own index).
@@ -16538,7 +16539,8 @@ Mutated:    the rule, stated before the run: for each clause of the done conditi
             survived it, since no test held a paused task whose last run ended in an error; that case was added and it is red.
 Measured:   over the phase's copy of the store, 29.3 GB, made while nothing wrote. The light answers in 0.29 seconds with 5 needing a
             look. A sweep of every page with nothing else running drew 3,985 pages and held 58,970 checks with 0 findings in 35
-            minutes, over the stage's tree before the 24.66 corrections' merges were brought into it. The copy's 44 tables of rules,
+            minutes, over the stage's tree before the 24.66 corrections' merges were brought into it; with them in, this stage's
+            pages were swept again inside 26.2's, whose entry states what that found. The copy's 44 tables of rules,
             orders, accounts and registrations count the same before and after. Eleven screenshots were taken and looked at: Home at
             1440, 1280 and a true 390, the search open at 1440 and 390 and with no match, a stock's page and the Run page at 1440 and
             390, and Plans on the S&P 400 at 1440, in both palettes between them, none wider than its screen.
@@ -16550,6 +16552,6 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
             1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
-Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 24 and 25,
-            which every stage waits on to merge unless the operator lets it sooner, and phase 23's, owed beside them; and after the
-            merge each main page timed against 3 seconds on 5152.
+Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 23, 24 and
+            25, which stay owed to fresh sessions; the picker's link to a night its list does not hold, at 26.15; and after the merge
+            each main page timed against 3 seconds on 5152.

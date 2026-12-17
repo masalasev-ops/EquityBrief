@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-17 - docs/BUILD_PLAN.md - phase 26's stages merge as each is done, and the picker's link to a night given to 26.15, at 26.1
+Authorised by: Each stage of phase 26 merges as it is done and waits on no sign-off
+
+Was, how phase 26 is built: "**No stage merges before the two sign-offs.** From 26.1 on, none merges until the sign-offs of phases 24 and 25 are made or the operator lets them merge sooner, so the commit each reviews carries no phase 26 code. Until then a finished stage waits with both gates green, the next is cut from its branch, and the operator opens it over the copy. Once both are made they merge in order, each with `main` merged in and both gates run again over the new tree. 26.0 is documents alone and is not held (see: No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made)."
+Was, phase 26's list of decisions: "No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made"
+Was, 26.15: no word of the picker's nights in what it builds, and "each link opens its own night; the press records a trade as it did"
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the bar's index menu, search and status light on every page, and the machine's warnings on the Run page's list alone, at 26.1
 Authorised by: A status light in the bar stands for the machine's warnings, and no reading page draws one; A task the operator paused reads so on the Run page and leaves the light until it is switched on; The index menu and the search stand in the bar on every page, a stock's page showing its own index; The search puts the exact ticker first and shows at most eight
 
