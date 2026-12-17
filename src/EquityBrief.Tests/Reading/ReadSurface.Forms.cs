@@ -46,6 +46,7 @@ public partial class ReadSurface
     public void ARunsOwnTimeWithNoDayIsReadOnTheDayItWasWritten()
     {
         Assert.Equal("the run was due at 6:00 am ET, and 5:05 pm ET on 30 Oct 2026", DateWords.Read(DateWords.Clocks("the run was due at 10:00 UTC, and 21:05 UTC on 2026-10-30", UtcAt("2026-10-30T12:00:00Z"))));
+        Assert.Equal("stopped at 8:05 pm ET on 28 Oct 2026", DateWords.Read(DateWords.Clocks("stopped at 00:05 UTC on 2026-10-29", UtcAt("2026-10-30T12:00:00Z"))));
         Assert.Equal("the run was due at 5:00 am ET", DateWords.Clocks("the run was due at 10:00 UTC", UtcAt("2026-11-02T12:00:00Z")));
         Assert.Equal("12:00 am ET", DateWords.Clock(UtcAt("2026-10-26T04:00:00Z")));
         Assert.Equal("12:00 pm ET", DateWords.Clock(UtcAt("2026-10-26T16:00:00Z")));
