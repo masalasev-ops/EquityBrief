@@ -295,6 +295,9 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
         + ": " + OrderChanges.AsDrawn(finding.Words);
 
+    // Whether a finding quotes words no page should draw, which the page drawing the finding puts into no words of its own.
+    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices;
+
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;
 

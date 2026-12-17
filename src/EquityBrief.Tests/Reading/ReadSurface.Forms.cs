@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
@@ -160,5 +162,13 @@ public partial class ReadSurface
 
         Assert.Equal(SiteSweepResult.Kinds.Where(kind => kind != SiteSweepResult.NotChecked).Order(StringComparer.Ordinal), drawn.Order(StringComparer.Ordinal));
         Assert.All(SiteSweepResult.GroupWords, group => Assert.Equal((group.Heading, group.Means), (PageWords.Said(group.Heading), PageWords.Said(group.Means))));
+
+        // A date and a price a finding quotes stand as the page drew them.
+        SiteSweepFinding Of(string kind) => new("Paper trading's orders (#/paper/orders)", "S&P 400", string.Empty, kind, "it draws \"It closed at 48.25 on 2026-12-04\"");
+
+        var card = WebUtility.HtmlDecode(PageWords.Sent(MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 12, 4), new DateTimeOffset(2026, 12, 5, 5, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 1204, 31877, [Of(SiteSweepResult.Dates), Of(SiteSweepResult.Prices), Of(SiteSweepResult.States)])])));
+
+        Assert.Equal(2, Regex.Count(card, "it draws \"It closed at 48\\.25 on 2026-12-04\""));
+        Assert.Equal(1, Regex.Count(card, "it draws \"It closed at \\$48\\.25 on 4 Dec 2026\""));
     }
 }
