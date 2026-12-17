@@ -38,6 +38,14 @@ Was, 15.7's table of every task the system needs: "a last run that ended in an e
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - rows sharing a key grouped and searches that tested nothing named once, at 26.8
+Authorised by: A repeated explanation is said once and a grouped row opens to every row it holds
+
+Was, 15.20's The notebook: no word of the monthly run's searches that tested no change counted apart from the ideas
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a table's rows reading alike
+Added: 15.23's paragraph on grouped rows, By strategy's one line and the notebook's two counts; and section 17's row A table's repeated rows
+Why: the audit of 14 Dec 2026 found tables of 23 page loads repeating one row's words, By strategy saying of each kind that its searches found nothing, and Every idea tested counting searches that tested nothing among its ideas.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - one status line on every page of the loop and every strategy listed, at 26.7
 Authorised by: A loop page stands under one status line, and a list of strategies says why one holds nothing
 

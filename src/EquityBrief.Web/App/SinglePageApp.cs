@@ -4471,7 +4471,7 @@ public sealed partial class SinglePageApp : IComponent
                 region: "loop-rule"));
 
             body.Append(Invariant($"<p class=\"cu-weigh\" data-pooled-line><b>{MarkRenderer.PooledHeading}.</b> {MarkRenderer.PooledCell(row.Pooled)}</p>"));
-            body.Append(marks.CheckUpGroups(own, put, words));
+            body.Append(marks.CheckUpGroups(own, put, words, run, family, To));
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 body.ToString(),

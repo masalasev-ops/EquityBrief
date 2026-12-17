@@ -210,9 +210,10 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // The changes tried for a strategy, under each kind of change, every row its own plain words and the tester's figures,
-    // the kinds that found nothing to change saying so in a line.
-    public string CheckUpGroups(IReadOnlyList<LoopProposalRow> proposals, LoopProposalRow? put, IReadOnlyList<LoopDecisionRow> words)
+    // The changes tried for a strategy, under each kind of change, every row its own plain words and the tester's figures; and
+    // beneath them one line naming every search that found nothing to change, as the month's page names them.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    public string CheckUpGroups(IReadOnlyList<LoopProposalRow> proposals, LoopProposalRow? put, IReadOnlyList<LoopDecisionRow> words, LoopRunRow run, string family, Func<string, string?, string> route)
     {
         var html = new StringBuilder();
 
@@ -220,14 +221,13 @@ public sealed partial class MarkRenderer
         {
             var own = proposals.Where(proposal => LoopPlain.GroupOf(proposal.Proposal) == group).ToArray();
 
-            if (own.Length == 0)
+            if (own.All(proposal => proposal.Words is null))
             {
                 continue;
             }
 
             var passed = own.Count(proposal => proposal.Passed);
             var drawn = own.Where(proposal => proposal.Words is not null).OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Adjusted ?? 1).ToArray();
-            var quiet = own.Length - drawn.Length;
 
             html.Append(Formatted($"<details class=\"cu-group\" data-group=\"{Escaped(group)}\" data-tried=\"{own.Length}\" data-passed=\"{passed}\"{(passed > 0 ? " open" : string.Empty)}><summary><b>{Escaped(group)}</b> <span class=\"cu-count\">{own.Length} tried, {(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span></summary>"));
 
@@ -245,12 +245,14 @@ public sealed partial class MarkRenderer
                 html.Append("</tbody></table></div>");
             }
 
-            if (quiet > 0)
-            {
-                html.Append($"<p class=\"cu-quiet\" data-quiet=\"{quiet.ToString(Invariant)}\">{(quiet == own.Length ? (quiet == 1 ? "It found" : Formatted($"All {quiet} found")) : (quiet == 1 ? "1 more found" : Formatted($"{quiet} more found")))} nothing better than today's rule.</p>");
-            }
-
             html.Append("</details>");
+        }
+
+        var quietAll = proposals.Where(proposal => proposal.Words is null).ToArray();
+
+        if (quietAll.Length > 0)
+        {
+            html.Append(QuietSearches(run, family, quietAll, route));
         }
 
         return html.ToString();

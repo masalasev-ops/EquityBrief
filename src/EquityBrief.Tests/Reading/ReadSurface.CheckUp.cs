@@ -94,16 +94,18 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&strategy=pullback"));
 
-        // Four tried: one condition and one score drawn, and both exits that chose nothing counted under their kind.
+        // Four tried: one condition and one score drawn under their kinds, and both exits that chose nothing named in one line
+        // beneath them, as the month's page names them.
         var groups = Regex.Matches(page, "data-group=\"([^\"]+)\" data-tried=\"(\\d+)\" data-passed=\"(\\d+)\"");
 
-        Assert.Equal(4, groups.Sum(group => int.Parse(group.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(2, groups.Sum(group => int.Parse(group.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Equal(2, Regex.Count(page, "<tr data-proposal=\""));
-        Assert.Contains("<p class=\"cu-quiet\" data-quiet=\"2\">All 2 found nothing better than today's rule.</p>", page, StringComparison.Ordinal);
+        Assert.Matches("<p class=\"month-quiet\" data-quiet=\"2\"[^>]*>2 searches found nothing better than today's rule, so tested no change: ", page);
+        Assert.DoesNotContain("cu-quiet", page, StringComparison.Ordinal);
 
         // The kind holding a pass stands open and the others shut, and the workings stand folded beneath every kind.
         Assert.Matches("<details class=\"cu-group\" data-group=\"What the winning picks had in common\" data-tried=\"1\" data-passed=\"1\" open>", page);
-        Assert.Matches("<details class=\"cu-group\" data-group=\"Different selling rules\" data-tried=\"2\" data-passed=\"0\"><summary>", page);
+        Assert.DoesNotContain("data-group=\"Different selling rules\"", page, StringComparison.Ordinal);
         Assert.True(page.LastIndexOf("class=\"cu-group\"", StringComparison.Ordinal) < page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal));
         Assert.True(page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal) < page.IndexOf("class=\"loop-row\"", StringComparison.Ordinal));
 
