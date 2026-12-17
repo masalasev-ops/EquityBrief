@@ -212,7 +212,7 @@ public partial class ReadSurface
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
-        Assert.Contains("The trained partner's picks on their own:", partner, StringComparison.Ordinal);
+        Assert.Contains("The trained partner, its picks on their own:", partner, StringComparison.Ordinal);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,

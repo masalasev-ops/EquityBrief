@@ -325,7 +325,7 @@ public sealed partial class SinglePageApp
             ? string.Create(CultureInfo.InvariantCulture, $"{Core.SignedFigure.Of(perDollar, Core.SignedFigure.Cents)} per $1 risked over {version.Score.Closed} closed")
             : "none closed yet";
 
-        return string.Create(CultureInfo.InvariantCulture, $"<p class=\"statement-check\" data-versus data-verdict=\"{Escaped(verdict)}\" data-record-count>{AgainstThePartnerTile}, each pick measured on its own: <b>{Escaped(verdict)}</b>, {picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each. {Escaped(account.Words)}'s picks on their own: {Escaped(onItsOwn)}.</p>");
+        return string.Create(CultureInfo.InvariantCulture, $"<p class=\"statement-check\" data-versus data-verdict=\"{Escaped(verdict)}\" data-record-count>{AgainstThePartnerTile}, each pick measured on its own: <b>{Escaped(verdict)}</b>, {picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each. {Escaped(account.Words)}, its picks on their own: {Escaped(onItsOwn)}.</p>");
     }
 
     static string TradesChart(JudgeView view, TradesAccount account)

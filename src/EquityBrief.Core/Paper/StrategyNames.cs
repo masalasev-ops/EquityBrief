@@ -88,7 +88,7 @@ public static partial class StrategyNames
         ("fundamentals", ImprovingRule.Name),
     ];
 
-    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a|s's\\b", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     [GeneratedRegex("pullback|breakout|drift|dip", RegexOptions.CultureInvariant)]
@@ -162,6 +162,12 @@ public static partial class StrategyNames
 
             yield return Put(Before + @"(?:[Tt]he|[Aa]n?) (?<!Sector |Short-term )" + words + @"(?= (?:picked|made|bought|placed|listed|passed|carried|sells?|found|uses|could|froze|began|reads)\b)", _ => name);
             yield return Put(Before + Article + @"(?<!Sector |Short-term )" + words + @"(?:'s|(?<=s)')(?=\.| (?!dry-up\b|depth\b|low\b|high\b))", _ => Owning(family));
+        }
+
+        // A name ending on an s owns with the mark alone, where a page wrote an s after it.
+        foreach (var (family, name) in All.Where(one => one.Name.EndsWith('s')))
+        {
+            yield return Put(Before + Regex.Escape(name) + @"'s(?!\w)", _ => Owning(family));
         }
     }
 }

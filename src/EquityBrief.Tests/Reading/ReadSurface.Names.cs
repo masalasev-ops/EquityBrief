@@ -112,6 +112,8 @@ public partial class ReadSurface
     [InlineData("for the drift, breakout and pullback on each index.", "for Strong earnings, Breakout and Bounce in an uptrend on each index.")]
     [InlineData("New high on the S&P 400", "Breakout on the S&P 400")]
     [InlineData("The pullback's stop", "Bounce in an uptrend's stop")]
+    [InlineData("Strong earnings's 12 newest settled setups", "Strong earnings' 12 newest settled setups")]
+    [InlineData("The first picker, all 1,500 stocks's trades", "The first picker, all 1,500 stocks' trades")]
     [InlineData("holds it under Short dips in an uptrend", "holds it under Short-term dip")]
     [InlineData("no stop under the buy stored: dip CVX, pullback FLT", "no stop under the buy stored: Short-term dip CVX, Bounce in an uptrend FLT")]
     [InlineData("New high of 52.10 on 12 Nov", "New high of 52.10 on 12 Nov")]
