@@ -40,7 +40,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-version=\"1\" data-standing=\"paper\"", html, StringComparison.Ordinal);
         Assert.Contains("Made 5 Dec 2026 from the month's lessons; its What changed tab lists them.", html, StringComparison.Ordinal);
-        Assert.Contains($"<ul class=\"rule-lessons\" data-lessons=\"2\"><li>{lessons[0]}</li><li>{lessons[1]}</li></ul>", html, StringComparison.Ordinal);
+        Assert.Contains($"<ul class=\"rule-lessons\" data-lessons=\"2\"><li data-as-filed>{lessons[0]}</li><li data-as-filed>{lessons[1]}</li></ul>", html, StringComparison.Ordinal);
         Assert.Contains("data-case=", html, StringComparison.Ordinal);
     }
 }

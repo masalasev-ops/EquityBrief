@@ -16,11 +16,15 @@ namespace EquityBrief.Web.Marks;
 // see: Paper trading, the Loop page and the Ledger draw every stored word through one table of phrases into the reader's words
 public static class ReaderText
 {
-    // The attribute an element carries where its text is a company's name or other words a filer or a provider wrote.
+    // The attribute an element carries where its text is a company's name or other words the page did not write: a filer's, a
+    // provider's, a model's own sentence or the operator's own idea.
     public const string AsFiled = "data-as-filed";
 
     // The attribute as an element's opening tag writes it.
     public const string AsFiledMark = " " + AsFiled;
+
+    // A sentence a model or the operator wrote, already escaped, standing as written inside a line of the page's own words.
+    public static string AsWritten(string escaped) => "<span" + AsFiledMark + ">" + escaped + "</span>";
 
     // The attribute an element carries where its text quotes what a page drew, as a sweep's finding does: the words every page
     // speaks would put right the very fault it names.

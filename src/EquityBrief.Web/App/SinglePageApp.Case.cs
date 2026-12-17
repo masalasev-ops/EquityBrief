@@ -198,7 +198,7 @@ public sealed partial class SinglePageApp
 
             foreach (var earlier in words.Earlier)
             {
-                html.Append($"<li>{Escaped(Written(earlier))}: for, {Escaped(earlier.For)} Against, {Escaped(earlier.Against)}</li>");
+                html.Append($"<li>{Escaped(Written(earlier))}: for, {ReaderText.AsWritten(Escaped(earlier.For))} Against, {ReaderText.AsWritten(Escaped(earlier.Against))}</li>");
             }
 
             html.Append("</ul></details>");
@@ -231,7 +231,7 @@ public sealed partial class SinglePageApp
     // sentence where none is written.
     static string Quote(string? model, string code, CaseWordsLine? line) =>
         model is { } said && line is { } by
-            ? $"<p class=\"ai-quote\" data-words=\"model\">{Escaped(said)}<small>{Escaped(Written(by))}</small></p>"
+            ? $"<p class=\"ai-quote\" data-words=\"model\">{ReaderText.AsWritten(Escaped(said))}<small>{Escaped(Written(by))}</small></p>"
             : $"<p class=\"ai-quote\" data-words=\"code\">{Escaped(code)}<small>{Escaped(CodeWords)}</small></p>";
 
     public static string Written(CaseWordsLine line) => $"Written on {Day(line.Written)} by {line.Model}";
