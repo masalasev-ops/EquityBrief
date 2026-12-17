@@ -16484,7 +16484,7 @@ Built:      - The nine names from one list in `StrategyNames`: the operator's ei
             No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
 Tests:      twenty new. 4940 to 4960, read off the suite's own list. The suite's page tests read a page as it is composed, before the
             step that puts its words, so a test asserts the new names where the page composes them and the stored words where it does
-            not; the sweep's tests and the names' own read it as it is sent. Sixty-two older test files follow the names the pages
+            not; the sweep's tests and the names' own read it as it is sent. Sixty-three older test files follow the names the pages
             now compose. Each word a writer stores for a strategy, over every list that holds one, reads as one of the nine, worked
             by hand. Over the constructed night every page that holds a strategy's rows draws its name and no other, and each menu
             entry opens under its words. An old name, a page called Tonight, the model without AI called the partner and a heading
