@@ -520,7 +520,7 @@ public static partial class NameScreen
                 || !DateOnly.TryParseExact(Text(guided, "filedOn"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var guidedOn)
                 || release.AcceptedOn > guidedOn))
         {
-            html.Append(Invariant($"<blockquote class=\"guidance release-opening\" data-exhibit=\"{Escaped(release.Exhibit)}\" data-accepted=\"{release.AcceptedOn:yyyy-MM-dd}\"><p class=\"guidance-heading\">The newest results release, accepted {release.AcceptedOn:yyyy-MM-dd}, opens</p><p>{Escaped(release.Line)}</p><p class=\"guidance-source\">From {Escaped(release.Exhibit)}, the exhibit to that day's results announcement. Management's own words, not a figure this report computed.</p></blockquote>"));
+            html.Append(Invariant($"<blockquote class=\"guidance release-opening\" data-exhibit=\"{Escaped(release.Exhibit)}\" data-accepted=\"{release.AcceptedOn:yyyy-MM-dd}\"><p class=\"guidance-heading\">The newest results release, accepted {release.AcceptedOn:yyyy-MM-dd}, opens</p><p{ReaderText.AsFiledMark}>{Escaped(release.Line)}</p><p class=\"guidance-source\">From {Escaped(release.Exhibit)}, the exhibit to that day's results announcement. Management's own words, not a figure this report computed.</p></blockquote>"));
         }
 
         // see: A stored fundamentals row read under a filer other than the company's own is not on file until its figures are fetched again
@@ -1123,7 +1123,7 @@ public static partial class NameScreen
             + "<blockquote class=\"guidance\" data-guidance=\"located\""
             + FormattableString.Invariant($" data-exhibit=\"{document}\" data-filed=\"{filedOn}\"")
             + FormattableString.Invariant($" data-heading=\"{heading}\">")
-            + "<p class=\"guidance-heading\">" + heading + ", as management filed it on " + filedOn + "</p>"
+            + "<p class=\"guidance-heading\">" + ReaderText.AsWritten(Escaped(heading)) + ", as management filed it on " + filedOn + "</p>"
             + Passage(passage)
             + "<p class=\"guidance-source\">From " + document + ", the exhibit to that day's results "
             + "announcement. Management's own words, not a figure this report computed.</p></blockquote>"
@@ -1140,7 +1140,7 @@ public static partial class NameScreen
 
         if (points.Count == 0)
         {
-            return "<p class=\"guidance-passage\">" + Escaped(passage) + "</p>";
+            return "<p class=\"guidance-passage\"" + ReaderText.AsFiledMark + ">" + Escaped(passage) + "</p>";
         }
 
         var html = new System.Text.StringBuilder();
@@ -1148,10 +1148,10 @@ public static partial class NameScreen
 
         if (before.Length > 0)
         {
-            html.Append("<p class=\"guidance-passage\">").Append(Escaped(before)).Append("</p>");
+            html.Append("<p class=\"guidance-passage\"" + ReaderText.AsFiledMark + ">").Append(Escaped(before)).Append("</p>");
         }
 
-        html.Append("<ul class=\"guidance-passage\">");
+        html.Append("<ul class=\"guidance-passage\"" + ReaderText.AsFiledMark + ">");
 
         foreach (Match point in points)
         {
