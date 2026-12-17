@@ -19,7 +19,9 @@ public sealed partial class MarkRenderer
     // A trade with its account's state from the one read.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     static PaperBoughtView Stated(PaperPageView page, PaperBoughtView trade) =>
-        page.Statuses is { } statuses ? trade with { Status = statuses.OfFamily(trade.Family, trade.Ticker, trade.Listed) } : trade;
+        page.Statuses?.OfFamily(trade.Family, trade.Ticker, trade.Listed) is { } status
+            ? trade with { Status = status, HalfSold = trade.HalfSold ?? (trade.Open is null ? null : EquityBrief.Core.Paper.OrderStatuses.SoldSoFar(status.Words)) }
+            : trade;
 
     // The trades an earlier revision bought, by the revision: "2 bought under revision 2, 1 bought before its first
     // registration"; empty where every trade is the running revision's.
@@ -60,10 +62,14 @@ public sealed partial class MarkRenderer
     // A trade's shares as its account bought them, off its own walk or the one read of the accounts.
     static long? SharesOf(PaperBoughtView trade) => trade.Shares ?? trade.Status?.Shares;
 
-    static string SharesTd(long? shares) =>
-        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{held}\">{held:#,0}</td>") : "<td class=\"r\">-</td>";
+    static string SharesTd(long? shares, long? left = null) =>
+        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{held}\">{held:#,0}{(left is { } rest && rest < held ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{held - rest:#,0} sold, {rest:#,0} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>";
 
-    // What a trade's shares would lose were it sold at its stop from the price it paid.
+    // The shares a trade still holds once the parts it sold had, every share of one held whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    static long? LeftOf(PaperBoughtView trade) => SharesOf(trade) is { } shares ? shares - PartSales.SoldOf(shares, trade.SoldPart) : null;
+
+    // What the shares a trade still holds would lose were they sold at its stop from the price it paid.
     static string AtRiskTd(long? shares, decimal paid, decimal? stop) =>
         shares is { } held && stop is { } under && paid > under ? FormattableString.Invariant($"<td class=\"r num\">${held * (paid - under):#,0}</td>") : "<td class=\"r\">-</td>";
 
@@ -153,7 +159,7 @@ public sealed partial class MarkRenderer
 
             foreach (var trade in rows)
             {
-                html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-row-of=\"{counted}\">{StockTd(trade.Ticker, trade.Company)}<td>{Escaped(FamilyName(trade.Family))}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}{SharesTd(SharesOf(trade))}"));
+                html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-row-of=\"{counted}\">{StockTd(trade.Ticker, trade.Company)}<td>{Escaped(FamilyName(trade.Family))}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}{SharesTd(SharesOf(trade), LeftOf(trade))}"));
                 html.Append(trade.Closed is { } ended
                     ? MoneyTd(ended.Sale, trade.Ended?.ToString("d MMM", Invariant)) + FormattableString.Invariant($"<td class=\"r\">{Escaped(Capitalised(ended.Said))}</td><td class=\"r num\">{(ended.Fraction is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}</td></tr>")
                     : MoneyTd(trade.Stop) + TakesProfitTd(trade) + FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } so ? PaperPercent(so) : "<span class=\"degraded\">not read</span>")}{ExitPress(trade)}</td></tr>"));

@@ -28,10 +28,10 @@ public static class PlanScreen
     }
 
     // A held trade on the chart page's brief as its plan made it, where a live rule's plan buying at a price bought it: its
-    // fill, the stop the plan placed from that fill and the plan's target.
+    // fill, the stop it stands at and how far it trails, and the price it takes profit at next.
     public static BriefHeld Held(BriefHeld held, string ticker, IReadOnlyList<PlannedTradeRow> planned) =>
         LiveBuying(planned).FirstOrDefault(row => row.Family == held.Family && row.Ticker == ticker && row.Listed == held.Listed) is { Fill: not null } row
-            ? held with { Planned = true, PlanStop = StopOf(row), PlanTarget = TakeProfitOf(row) }
+            ? held with { Planned = true, PlanStop = StopNow(row), PlanTrail = TrailOf(row), PlanTarget = TakeProfitNow(row), PartSold = row.EndedOn is null && row.Parts.Sold.Count > 0 }
             : held;
 
     // The short-term dip's trades alone with its plan's, and the swing families' alone with theirs, for a page reading one
@@ -55,7 +55,7 @@ public static class PlanScreen
             row.Fill ?? Price(row) ?? row.Entry,
             stop,
             TakeProfitOf(row),
-            row.Trail,
+            TrailOf(row),
             row.Cap,
             row.Fill is not null ? row.EndedOn : null,
             row.Fill is not null ? row.Result : null,

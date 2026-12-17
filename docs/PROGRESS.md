@@ -16433,3 +16433,69 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with the figures it states.
 Carried:    phase 24's sign-off, owed to a fresh session over the commit this pull request merges as; phase 25's, owed to a fresh
             session after Saturday's sums.
+
+### 24.66 - correction: a part of a trade sold is cash in its account from its sale, and a trailing pick's stop drawn where it stands   2026-12-16
+
+Found:      by the session answering the operator's fifth question, over 4d8da6ed. An account went on counting every share of a
+            half-sold trade at the close and left the half's money out of its cash until the rest sold, so its value, its cash and
+            its result were all wrong. Two open book trades stood so on the night of 15 Dec: FTNT in the S&P 500's Fundamentals
+            account, 36 shares of which 18 sold on 3 Dec at $157.10, drawn at $6,178 and $1,562 up where 18 shares at $171.60 are
+            $3,089 and the trade is about $1,301 up; and NPK in the S&P 600's, 33 of which 16 sold on 25 Nov, about $77 too high.
+            In the S&P 600's AI stock picker account TENB's half, about $5,681 sold on 4 Dec, was no cash until 9 Dec, and picks of
+            those nights were turned away for want of cash.
+            Read beside it: a part sold appeared in no night's list of sales; a fill's line and its line for a broker said the
+            first take-profit sells the whole where it sells a part; the pages and the checks in the session drew the stop a pick
+            or a plan's trade was bought with, after its trailing price or a part's sale had moved it; and twelve of the picker's
+            trades that sell half and trail had sold whole on the trailing price before their half, which its card said could not
+            happen.
+            And a trade bought under a plan with a fixed stop kept the trailing distance its listing stored. CVLT in the S&P 400's
+            Breakout account, bought on 15 Dec at $161.09 with a fixed stop of $144.35, was drawn at $155.15 "raised from 144.35" on
+            Paper trading and at $144.35 on Accounts, its chart's page said the stop rises after each close, the night stored the
+            raised stop and the checks in the session watched it; BAH, bought on 16 Dec, stood at $98.26 for $95.40. Every sale is
+            decided by the plan's own walk, so no trade sold wrongly. No trade on the S&P 500 or 600 stood so.
+            A stock's chart page also said a trade that had sold a part with no price on the rest takes profit "at a price set from
+            the buy".
+Ordered:    by the operator's fifth answer of 16 Dec, and their word on DCI's two cards in the same message, word for word in
+            `prompts/2026-12-16-24.44-answers-what-blocks-a-sign-off-and-half-sold-order.md`.
+Built:      - One set of arithmetic counts a part sold, in whole shares, for a book's half, a pick's half and each part a plan's walk
+              sells: the account's cash, its value, its chart and its worst fall, each statement row, each result and each line of the
+              night's orders (see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest
+              alone is what the account holds).
+            - Every buy before 18 Dec 2026, its shares and every pick an account turned away stand as they were decided; a buy from
+              that session on is sized and paid for from the cash and the shares the account has. The nightly audit reads both by
+              the same date.
+            - A trade's row says how many of its shares sold and are left, what the rest is worth and what the sold part paid in, the
+              stop it stands at and the price that sells next. A part sold is on its night's list of sales, and a line for a broker
+              sells the part alone.
+            - A pick that trails is drawn everywhere with the stop it stands at, and its card says the stop rises from the buy and a
+              fall before the half sells the whole (see: A pick selling half and trailing gives up on its trailing price from its
+              buy, and every page draws the stop it stands at). What the trades do is as it was.
+            - A card whose odds were worked over other days than its rule holds says both, read off the stored row and the
+              registration: DCI's of 3 and 4 Dec on the S&P 400, 126 and 63 (see: A card whose odds were worked over other days than
+              its rule holds says both, and its stored row stays).
+            - A trade under a plan trails only where the plan's own sale does, on every page, in the order changes, in what the
+              checks watch and in what a night stores (see: A trade under a plan trails its stop only where the plan's own sale
+              does, and a stored raised stop is read for no other). The chart's page says the rest of a part-sold trade has no
+              price to sell at where it has none.
+            No trade, pick, rule, register row, pin or stored row is touched, and no migration is added.
+Tests:      22 new, and the ones whose words changed reworked: 4903 to 4925, read off the suite's own list. Worked by hand among them: a
+            half-sold trade's cash, worth and result over both parts; four hundred made-up stretches of prices under each of seven
+            shapes a plan sells in, whose parts come to the price its walk came to; a buy on each side of 18 Dec 2026; a trade whose
+            plan sold half, read from a store by the account and every page that draws it; and CVLT's own figures, whose plan trails
+            nothing while its listing stored a trail.
+Mutated:    the rule, stated before the run: for each part of the fix, the one change that takes it away. Sixty-four. The first 57 left
+            18 standing, each a line no test held and not a fault in the code, so a test was written for each and all 18 run again,
+            with seven more for the trailing stop found while they were written. All 64 are red and restored: the arithmetic of a
+            part sold, the cash, worth and cost of an account, the buys on each side of the date, the audit's two readings, the
+            night's lists and the lines for a broker, a plan's parts and the stop they leave, each page's shares, stop and price, the
+            check's watched price, the two lines of days on a card, and a plan's trade trailing by its listing's distance.
+Claims:     1902, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4925 of 4925 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the raised stops the nights of 15 and 16 Dec stored for CVLT and BAH stand unread. No live plan sells in thirds, and the line
+            for a broker names no price for one, so a plan that did would say none. The long-history accounts of the Saturday sums
+            count a sale in parts at its end, by their own stated rule. Whether a pick that sells half and trails ought to trail only
+            once the half has sold is put to the operator.

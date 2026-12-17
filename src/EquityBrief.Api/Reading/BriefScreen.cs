@@ -49,7 +49,14 @@ public sealed record BriefHeld(string Family, DecisionCardRow Card, int? DipExit
 
     public decimal? PlanStop { get; init; }
 
+    // How far the plan's own sale trails its stop, none where that stop stays where it was placed.
+    // see: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+    public decimal? PlanTrail { get; init; }
+
     public decimal? PlanTarget { get; init; }
+
+    // Whether it has sold part of itself, so no target its listing night placed stands where the plan names no next one.
+    public bool PartSold { get; init; }
 }
 
 // The answers the night stored that a stock's standing under each setup is read from: on the S&P 500 the swing filter's
@@ -567,7 +574,13 @@ public static class BriefScreen
             var heldStop = held.Planned ? held.PlanStop ?? held.Card.Stop : held.Card.Stop;
             var steps = held.Family == DipRule.Name
                 ? Management.ForDip(heldStop, held.DipExitLevel ?? DipRule.Provisional.ExitLevel, held.Card.Cap)
-                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? held.Card.Target : held.Card.Target, held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name);
+                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name);
+
+            if (held is { PartSold: true, PlanTarget: null })
+            {
+                steps = [.. steps.Select(step => step == Management.SetFromTheBuy ? Management.NoPriceOnTheRest : step)];
+            }
+
             var boughtAt = held.Planned ? ", bought when its plan's price traded" : ", bought at the next open";
 
             return

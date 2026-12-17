@@ -138,7 +138,7 @@ public static class PaperScreen
         // fired stored for it.
         PaperEnded? Shut(PaperTrade trade, double? result, string family) =>
             trade.Ended is { } end && end <= night
-                ? PaperAccount.Ended(trade, result, sessions, close, TrailStops.Before(raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? end))
+                ? PaperAccount.Ended(trade, result, sessions, close, TrailStops.Before(raised, family, trade, trade.FiredOn ?? end))
                 : null;
 
         IReadOnlyList<(string Name, IReadOnlyList<PaperTrade> Trades)> VariantsOf(string family) =>
@@ -159,6 +159,9 @@ public static class PaperScreen
                 ? position with { Standing = words }
                 : open;
 
+        // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+        bool Held(PaperTrade trade) => trade.Ended is null || trade.Ended > night;
+
         PaperBoughtView DrawnSold(PaperAccountView head, PaperTrade trade, double? result, string? version, long? shares, bool book) =>
             new(
                 head.Key,
@@ -168,21 +171,22 @@ public static class PaperScreen
                 trade.ListedOn,
                 trade.Bought,
                 trade.Buy,
-                trade.Stop,
+                Held(trade) ? PaperAccount.StopNow(trade) : trade.Stop,
                 trade.Target,
                 trade.Trail is not null,
                 trade.Cap,
                 trade.Ended,
                 Standing(Opened(trade, head.Family), book, head.Family, trade.Ticker),
                 Shut(trade, result, head.Family),
-                version is null && (trade.Ended is null || trade.Ended > night) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
+                version is null && Held(trade) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
                 trade.Past,
                 version,
                 PaperAccount.Selling(trade, night, close))
             {
                 Sells = trade.Stop is null ? books?.GetValueOrDefault(head.Family)?.Sells : null,
                 Shares = shares,
-                HalfSold = trade.Ended is null || trade.Ended > night ? OrderStatuses.HalfSoldNote(trade, shares) : null,
+                HalfSold = Held(trade) ? OrderStatuses.HalfSoldNote(trade, shares) ?? (shares is { } whole ? OrderStatuses.PartsSoldNote(trade, whole) : null) : null,
+                SoldPart = Held(trade) ? PartSales.Of(trade).Where(part => part.On <= night).Select(part => part.Sold).DefaultIfEmpty(0m).Max() : 0m,
             };
 
         var bought = heads
