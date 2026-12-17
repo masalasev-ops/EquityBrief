@@ -65,7 +65,12 @@ public sealed record NotebookAsk(string? Words = null, string? Verdict = null, s
 // operator's own name no index yet, and the passes on the index by their source.
 public sealed record NotebookView(IReadOnlyList<NotebookRow> Rows, IReadOnlyDictionary<string, int> Counts)
 {
-    public int Total => Counts.Values.Sum();
+    // Every row on the index: the ideas, each verdict counted, and the searches that tested no change.
+    public int Total => Counts.Values.Sum() + Nothing;
+
+    // How many of the monthly run's searches found nothing better than today's rule, so tested no change, counted apart from the
+    // ideas.
+    public int Nothing { get; init; }
 
     public int Page { get; init; } = 1;
 
@@ -135,13 +140,15 @@ public sealed partial class SinglePageApp
         var survivors = SurvivorSources.Sum(source => view.PassedBySource.GetValueOrDefault(source));
         var counts = string.Join(", ", NotebookVerdicts.Where(one => view.Counts.GetValueOrDefault(one.Verdict) > 0).Select(one => string.Create(CultureInfo.InvariantCulture, $"{view.Counts[one.Verdict]:N0} {one.Words}")
             + (one.Verdict == "passed" ? string.Create(CultureInfo.InvariantCulture, $" ({(survivors == 0 ? "none" : survivors.ToString("N0", CultureInfo.InvariantCulture))} of them the kind that runs by itself)") : string.Empty)));
-        var indexed = view.Total - view.Unindexed;
+        var indexed = view.Total - view.Unindexed - view.Nothing;
         var own = view.Unindexed == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" and {view.Unindexed:N0} of your own that name no index yet");
+        var nothing = view.Nothing == 0 ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $" Beside them, {view.Nothing:N0} {(view.Nothing == 1 ? "search" : "searches")} of the monthly run found nothing better than today's rule, so tested no change.");
         var matched = view.Matched ?? view.Total;
         var pages = Math.Max(1, (matched + NotebookPage - 1) / NotebookPage);
         var from = ((view.Page - 1) * NotebookPage) + 1;
         var to = from + view.Rows.Count - 1;
-        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-notebook=\"count\">{indexed:N0} idea{(indexed == 1 ? string.Empty : "s")} on the {Escaped(chosen.Name)}{own}: {counts}.</p>"));
+        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-notebook=\"count\">{indexed:N0} idea{(indexed == 1 ? string.Empty : "s")} on the {Escaped(chosen.Name)}{own}{(counts.Length == 0 ? string.Empty : ": " + counts)}.{nothing}</p>"));
 
         html.Append($"<p class=\"lm-small\" data-notebook=\"passes\">{Escaped(PassesWords(chosen, view.PassedBySource))}</p>");
         html.Append(NotebookQuestions(chosen));

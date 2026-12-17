@@ -1,4 +1,5 @@
 using System.Text;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -41,19 +42,32 @@ public sealed partial class SinglePageApp
             body.Append(days.All
                 ? "<p class=\"lede\">A row a stock and New York day it was asked on, newest first, over every day, with what came of its newest request and how many times it was asked. Nothing is removed.</p>"
                 : Invariant($"<p class=\"lede\">A row a stock and New York day it was asked on, newest first, over the last {days.Days} days, with what came of its newest request and how many times it was asked. Nothing is removed.</p>"));
-            body.Append("<div class=\"tbl-wrap\"><table class=\"queue-table settled-days\"><thead><tr><th>Name</th><th>Day</th><th>Asked</th><th>Came to</th><th>Settled</th><th>Why</th></tr></thead><tbody>");
+            body.Append("<div class=\"tbl-wrap\"><table class=\"queue-table settled-days\"><thead><tr><th>Name</th><th>Day</th><th>Asked</th><th>Came to</th><th>Settled</th><th>Why</th></tr></thead>");
 
-            foreach (var day in days.Settled)
+            // The rows of one outcome together, each outcome in the order of its newest row and its rows newest first.
+            // see: A repeated explanation is said once and a grouped row opens to every row it holds
+            var rows = new List<(string Key, string Row)>();
+
+            foreach (var day in days.Settled.GroupBy(day => (day.State, day.Reason)).SelectMany(outcome => outcome))
             {
-                body.Append(Invariant($"<tr data-ticker=\"{Escaped(day.Ticker)}\" data-asked-at=\"{Escaped(day.AskedAt)}\" data-state=\"{Escaped(day.State)}\" data-day=\"{Escaped(day.Day)}\" data-asked=\"{day.Asked}\">"));
-                body.Append(Invariant($"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartRoute}{Uri.EscapeDataString(day.Ticker)}\">{Escaped(day.Ticker)}</a></td>"));
-                body.Append(Invariant($"<td class=\"q-day\">{Escaped(day.Day)}</td><td class=\"q-asked\">{(day.Asked == 1 ? "once" : Invariant($"{day.Asked} times"))}</td>"));
-                body.Append(Invariant($"<td class=\"q-state\">{Escaped(day.State)}</td>"));
-                body.Append(Invariant($"<td class=\"q-when\">{day.Settled ?? "<span class=\"degraded\">no time stored</span>"}</td>"));
-                body.Append(Invariant($"<td>{Escaped(day.Reason ?? string.Empty)}</td></tr>"));
+                var row = new StringBuilder();
+
+                row.Append(Invariant($"<tr data-ticker=\"{Escaped(day.Ticker)}\" data-asked-at=\"{Escaped(day.AskedAt)}\" data-state=\"{Escaped(day.State)}\" data-day=\"{Escaped(day.Day)}\" data-asked=\"{day.Asked}\">"));
+                row.Append(Invariant($"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartRoute}{Uri.EscapeDataString(day.Ticker)}\">{Escaped(day.Ticker)}</a></td>"));
+                row.Append(Invariant($"<td class=\"q-day\">{Escaped(day.Day)}</td><td class=\"q-asked\">{(day.Asked == 1 ? "once" : Invariant($"{day.Asked} times"))}</td>"));
+                row.Append(Invariant($"<td class=\"q-state\">{Escaped(day.State)}</td>"));
+                row.Append(Invariant($"<td class=\"q-when\">{day.Settled ?? "<span class=\"degraded\">no time stored</span>"}</td>"));
+                row.Append(Invariant($"<td>{Escaped(day.Reason ?? string.Empty)}</td></tr>"));
+                rows.Add((day.State + "\n" + day.Reason, row.ToString()));
             }
 
-            body.Append("</tbody></table></div>");
+            body.Append(RepeatedRows.Grouped(rows, 6, (outcome, count) =>
+            {
+                var parts = outcome.Split('\n');
+
+                return Invariant($"{Escaped(parts[0])}{(parts[1].Length == 0 ? string.Empty : ": " + Escaped(parts[1]))} <span class=\"group-count\">{count} stocks and days</span>");
+            }));
+            body.Append("</table></div>");
         }
 
         body.Append("</div>");

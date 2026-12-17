@@ -24,7 +24,9 @@ public sealed partial class ReadApi
           AND ($source IS NULL OR source = $source)
           AND ($words IS NULL OR instr(lower(words || ' ' || COALESCE(line, '') || ' ' || why), $words) > 0)";
 
-    const string NotebookCounts = NotebookRead + " SELECT verdict, source, index_code IS NULL, COUNT(*) FROM read GROUP BY verdict, source, index_code IS NULL;";
+    // Each verdict's count by source, a search that tested no change counted apart from the ideas.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    const string NotebookCounts = NotebookRead + " SELECT verdict, source, index_code IS NULL, why = $nothing, COUNT(*) FROM read GROUP BY verdict, source, index_code IS NULL, why = $nothing;";
 
     const string NotebookMatched = NotebookRead + " SELECT COUNT(*) FROM read" + NotebookAsked + ";";
 
@@ -64,13 +66,24 @@ public sealed partial class ReadApi
             return command;
         }
 
+        var nothing = 0;
+
         await using (var command = Command(NotebookCounts, narrowed: false))
         {
+            command.Parameters.AddWithValue("$nothing", IdeaTester.ChoseNothing);
+
             await using var reader = await command.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                var (verdict, source, none, count) = (reader.GetString(0), reader.GetString(1), reader.GetInt32(2) == 1, reader.GetInt32(3));
+                var (verdict, source, none, chose, count) = (reader.GetString(0), reader.GetString(1), reader.GetInt32(2) == 1, reader.GetInt32(3) == 0, reader.GetInt32(4));
+
+                if (!chose)
+                {
+                    nothing += count;
+
+                    continue;
+                }
 
                 unindexed += none ? count : 0;
                 counts[verdict] = counts.GetValueOrDefault(verdict) + count;
@@ -120,17 +133,19 @@ public sealed partial class ReadApi
             }
         }
 
-        return new NotebookView(rows, counts) { Page = at, Unindexed = unindexed, PassedBySource = passed, Ask = asked, Matched = matched };
+        return new NotebookView(rows, counts) { Page = at, Unindexed = unindexed, PassedBySource = passed, Ask = asked, Matched = matched, Nothing = nothing };
     }
 
-    // How many ideas the notebook holds on an index, the operator's own that name no index yet among them, beside its page's tab.
+    // How many ideas the notebook holds on an index, the operator's own that name no index yet among them, beside its page's tab; a
+    // search that tested no change is no idea.
     public async Task<int> NotebookCountAsync(string index)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT COUNT(*) FROM notebook WHERE index_code IS NULL OR index_code = $index;";
+        command.CommandText = "SELECT COUNT(*) FROM notebook WHERE (index_code IS NULL OR index_code = $index) AND why <> $nothing;";
         command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$nothing", IdeaTester.ChoseNothing);
 
         return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
     }
