@@ -210,7 +210,7 @@ public sealed partial class MarkRenderer
             VerdictYearView[] years = [.. sums.Years.Where(year => year.Half == half)];
             VerdictMarketView[] sides = [.. sums.Markets.Where(side => side.Half == half)];
 
-            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : picks ? "Picks" : "Trades closed")}</th><th>Against the other stocks, {Escaped(per)}</th><th>Better or worse</th></tr></thead><tbody>"));
+            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : picks ? "Picks" : "Trades closed")}</th>{Meanings.Short("Against the others", "Against the other stocks, " + per)}<th>Better or worse</th></tr></thead><tbody>"));
 
             foreach (var year in years)
             {

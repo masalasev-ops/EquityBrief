@@ -37,6 +37,10 @@ public sealed partial class MarkRenderer
     // The unit a family's figures are read in, named once in each heading.
     static string LedgerUnit(string family) => family == HeavyweightRule.Name ? "% of the buy" : "risks";
 
+    // The heading of a column of edges, drawn short in the family's own unit.
+    static string EdgeHeading(string family, string says) =>
+        family == HeavyweightRule.Name ? Meanings.Short("Gain, points", "Edge, points", "r", says) : Meanings.Short("Gain, per $1 risked", "Edge, risks", "r", says);
+
     public string LedgerYears(string family, IReadOnlyList<LedgerYear> years)
     {
         var table = new StringBuilder();
@@ -49,7 +53,7 @@ public sealed partial class MarkRenderer
         table.Append(TippedHeading("Picked", "of the setups the night wrote, the share its list picked; the history build writes no pick", "r"));
         table.Append(TippedHeading("Settled", "the setups whose path and benchmark have both ended", "r"));
         table.Append(TippedHeading(Formatted($"Result, {unit}"), family == HeavyweightRule.Name ? "the settled setups' mean return as a share of the buy" : "the settled setups' mean result in multiples of their risk", "r"));
-        table.Append(TippedHeading(Formatted($"Edge, {(family == HeavyweightRule.Name ? "points" : "risks")}"), family == HeavyweightRule.Name ? "the mean of each return less its size cut's, in points" : "the mean of each result less the same plan on every member that session, in risks", "r"));
+        table.Append(EdgeHeading(family, family == HeavyweightRule.Name ? "the mean of each return less its size cut's, in points" : "the mean of each result less the same plan on every member that session, in risks"));
         table.Append("</tr></thead><tbody>");
 
         foreach (var year in years)
@@ -156,7 +160,7 @@ public sealed partial class MarkRenderer
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-deciles\" data-family=\"{Escaped(year.Family)}\" data-year=\"{year.Year}\" data-settled=\"{year.Settled}\"><thead><tr>");
         table.Append(TippedHeading("Share below", "the share of the year's settled setups at or under the figure beside it"));
         table.Append(TippedHeading(Formatted($"Result, {LedgerUnit(year.Family)}"), "the result at that share", "r"));
-        table.Append(TippedHeading(Formatted($"Edge, {(year.Family == HeavyweightRule.Name ? "points" : "risks")}"), "the edge at that share", "r"));
+        table.Append(EdgeHeading(year.Family, "the edge at that share"));
         table.Append("</tr></thead><tbody>");
 
         for (var cut = 0; cut < LedgerSummaries.CutPoints; cut++)
@@ -185,7 +189,7 @@ public sealed partial class MarkRenderer
         table.Append(TippedHeading("Live rule", "whether the live rule's own setting passed it"));
         table.Append(TippedHeading("End", "how its path ended"));
         table.Append(TippedHeading(rows.Count > 0 ? Formatted($"Result, {LedgerUnit(rows[0].Family)}") : "Result", "what its path came to", "r"));
-        table.Append(TippedHeading(rows.Count > 0 && rows[0].Family == HeavyweightRule.Name ? "Edge, points" : "Edge, risks", "its result less its benchmark", "r"));
+        table.Append(EdgeHeading(rows.Count > 0 ? rows[0].Family : string.Empty, "its result less its benchmark"));
         table.Append("</tr></thead><tbody>");
 
         foreach (var row in rows)
@@ -286,7 +290,7 @@ public sealed partial class MarkRenderer
 
         var answers = table.Rows.Select(row => (row.Question, row.Answer)).Distinct().ToArray();
         var text = new StringBuilder();
-        var (result, edge) = (Formatted($"Result, {LedgerUnit(family)}"), family == HeavyweightRule.Name ? "Edge, points" : "Edge, risks");
+        var result = Formatted($"Result, {LedgerUnit(family)}");
 
         string Side(AnswerEdge? row) =>
             row is null
@@ -300,11 +304,11 @@ public sealed partial class MarkRenderer
         text.Append(TippedHeading("After: setups", "the settled setups whose release the SEC accepted after the cutoff", "r"));
         text.Append(TippedHeading("Won", "of those, the ones whose edge was above nothing", "r"));
         text.Append(TippedHeading(result, "their mean result", "r"));
-        text.Append(TippedHeading(edge, "their mean edge over their benchmark", "r"));
+        text.Append(EdgeHeading(family, "their mean edge over their benchmark"));
         text.Append(TippedHeading("Before: setups", "the settled setups whose release the SEC accepted on or before the cutoff", "r"));
         text.Append(TippedHeading("Won", "of those, the ones whose edge was above nothing", "r"));
         text.Append(TippedHeading(result, "their mean result", "r"));
-        text.Append(TippedHeading(edge, "their mean edge over their benchmark", "r"));
+        text.Append(EdgeHeading(family, "their mean edge over their benchmark"));
         text.Append("</tr></thead><tbody>");
 
         foreach (var (question, answer) in answers)

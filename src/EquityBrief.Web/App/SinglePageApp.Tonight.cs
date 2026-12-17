@@ -281,7 +281,7 @@ public sealed partial class SinglePageApp
         html.Append(Invariant($"<section class=\"card tn-setups\" id=\"setups\" data-card=\"setups\"><div class=\"card-h\"><div><h2>{Escaped(SetupsTitle(shown.Count))} tonight</h2></div></div><div class=\"card-b\">"));
         html.Append(Invariant($"<p class=\"tn-sub card-summary\" data-summary>{Escaped(MarkRenderer.FindingWords(finding, shown.Count))} {Escaped(MarkRenderer.QuietWords(view))} Open a setup for its rule, how the stocks it read were narrowed, its variants and its record.</p>"));
         html.Append(marks.OneStepLine(line));
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table st-tbl\"><thead><tr><th>Setup</th><th>Running</th><th>Tonight</th><th>Quiet nights</th><th>From 2019, against the index's stocks</th><th></th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table st-tbl\"><thead><tr><th>Setup</th><th>Running</th><th>Tonight</th><th>Quiet nights</th>" + Meanings.Short("From 2019", "From 2019, against the index's stocks") + "<th></th></tr></thead><tbody>");
 
         foreach (var tile in shown)
         {

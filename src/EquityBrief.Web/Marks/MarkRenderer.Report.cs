@@ -817,7 +817,7 @@ public sealed partial class MarkRenderer
     {
         var table = new StringBuilder();
 
-        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"peer-value-table\" data-industry=\"{Escaped(peers.Industry)}\" data-members=\"{peers.Rows.Count}\"><tr><th>Member</th><th class=\"num\">Multiple of four quarters' earnings</th><th class=\"num\">Dividend yield</th><th class=\"num\">Sales on a year</th></tr>"));
+        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"peer-value-table\" data-industry=\"{Escaped(peers.Industry)}\" data-members=\"{peers.Rows.Count}\"><tr><th>Member</th>{Meanings.Short("Times earnings", "Multiple of four quarters' earnings", "num")}<th class=\"num\">Dividend yield</th><th class=\"num\">Sales on a year</th></tr>"));
 
         foreach (var row in peers.Rows)
         {

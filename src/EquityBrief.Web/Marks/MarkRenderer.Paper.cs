@@ -878,7 +878,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
         html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone"
             + (trades.Any(trade => DrawsItsListingsRisk(trade.Buy, trade.Stop, trade.Closed?.Sale, trade.Closed?.Risks)) ? ". " + InItsListingsRisk : string.Empty), "r"));
-        html.Append(TippedHeading("Against the same plan on every stock", "its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with", "r"));
+        html.Append(Meanings.Short("Against every stock", "Against the same plan on every stock", "r", "Its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with."));
         html.Append("</tr></thead><tbody>");
 
         foreach (var trade in trades)

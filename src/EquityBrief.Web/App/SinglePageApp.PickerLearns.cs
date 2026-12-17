@@ -307,8 +307,8 @@ public sealed partial class SinglePageApp
         return Card(
             "partner-grid",
             "Statistics only, no AI · the best combination",
-            ReadingWords(grid.First) + " against " + Uncapitalised(ReadingWords(grid.Second)),
-            "Each cell: the average move over the next 2 weeks of every stock-day in it, 2005 to 2018, with how many there were. Greener did better.",
+            "Two readings together",
+            ReadingWords(grid.First) + " against " + Uncapitalised(ReadingWords(grid.Second)) + ". Each cell: the average move over the next 2 weeks of every stock-day in it, 2005 to 2018, with how many there were. Greener did better.",
             body.ToString());
     }
 

@@ -1060,7 +1060,7 @@ public static partial class NameScreen
         {
             var stated = Number(Text(dividend, "forwardYield"));
 
-            html.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"numbers-dividend-table\"><tr><th>Forward annual rate</th><th>Yield at the close{(figures?.CloseOn is { } on ? Invariant($" of {on:yyyy-MM-dd}") : string.Empty)}</th><th>Payout ratio</th><th>Ex-dividend date</th><th>Pay date</th></tr><tr>"));
+            html.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"numbers-dividend-table\"><tr><th>Forward annual rate</th>{Meanings.Short("Yield at the close", "Yield at the close" + (figures?.CloseOn is { } on ? Invariant($" of {on:yyyy-MM-dd}") : string.Empty))}<th>Payout ratio</th><th>Ex-dividend date</th><th>Pay date</th></tr><tr>"));
             html.Append(Cell(dividend, "forwardAnnualRate", Figures.PerShare));
             html.Append(Invariant($"<td class=\"num\" data-concept=\"{ConceptCheck.YieldAtTheClose}\" data-concept-value=\"{ConceptCheck.Yield(yieldAtTheClose)}\">{ConceptCheck.Yield(yieldAtTheClose)}{(OneValue.StruckYield(stated, annual, figures!.Close) is { Stale: true } stale ? Invariant($"<small>the provider states {Escaped(Figures.Percent(stale.Value))}, struck at a price of about {Figures.Price(stale.StruckAt)}, stale against the close</small>") : string.Empty)}</td>"));
         }
@@ -1221,7 +1221,7 @@ public static partial class NameScreen
                 continue;
             }
 
-            html.Append(FormattableString.Invariant($"<tr class=\"segment-group\" data-segment=\"{label}\"><th colspan=\"2\">{FieldWords.Spaced(FieldWords.FilerLabel(label))}</th></tr>"));
+            html.Append(FormattableString.Invariant($"<tr class=\"segment-group\" data-segment=\"{label}\"><th colspan=\"2\"{ReaderText.AsFiledMark}>{FieldWords.Spaced(FieldWords.FilerLabel(label))}</th></tr>"));
 
             foreach (var figure in quarter)
             {

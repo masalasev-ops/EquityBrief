@@ -298,7 +298,7 @@ public sealed partial class MarkRenderer
             double? shared = levels.Length == 1 ? levels[0] : null;
             var heading = family.First().Heading;
 
-            body.Append(Invariant, $"<tr class=\"family-head\" data-family=\"{Escaped(family.Key)}\" data-level=\"{(shared is { } level ? level.ToString("0.#####", Invariant) : "differs")}\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"{Escaped(family.Key)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family.Key)}\"></span>{Escaped(heading)}</span>{(shared is { } one ? $" · its looks read at a level of {EquityBrief.Core.Cards.ChanceWords.Odds(one)}" : string.Empty)}</th></tr>");
+            body.Append(Invariant, $"<tr class=\"family-head\" data-family=\"{Escaped(family.Key)}\" data-level=\"{(shared is { } level ? level.ToString("0.#####", Invariant) : "differs")}\"><th scope=\"rowgroup\" colspan=\"2\"><span class=\"fam-tag\" data-family=\"{Escaped(family.Key)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family.Key)}\"></span>{Escaped(heading)}</span></th><td colspan=\"4\">{(shared is { } one ? $"its looks read at a level of {EquityBrief.Core.Cards.ChanceWords.Odds(one)}" : string.Empty)}</td></tr>");
 
             foreach (var row in family)
             {

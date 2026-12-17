@@ -453,7 +453,7 @@ public sealed partial class MarkRenderer
     // see: One function states how an account sells and every page states an exit by it
     static string OpenRows(IReadOnlyList<PaperBoughtView> rows, Func<string, DateOnly, string>? against, string? revisionName, Func<string, DateOnly, string?>? placedBy, string counted)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk if sold at its stop</th><th class=\"r\">Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family) + " below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk if sold at its stop</th>" + Meanings.Short("Stop", "Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family) + " below", "r") + Meanings.Short("Take-profit", TakesProfitAt, "r") + "<th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var trade in rows)
         {
@@ -769,7 +769,7 @@ public sealed partial class MarkRenderer
 
         html.Append(none);
         html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Each opens on a page of its own.</p>"));
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr><th>Variant, named by how it differs from {Escaped(name.ToLowerInvariant())}</th><th class=\"r\">Trades</th><th class=\"r\">Trades {Escaped(name.ToLowerInvariant())} did not take</th><th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr>{Meanings.Short("Variant", "Variant, named by how it differs from " + name.ToLowerInvariant())}<th class=\"r\">Trades</th>{Meanings.Short("Not shared", "Trades " + name.ToLowerInvariant() + " did not take", "r")}<th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
 
         foreach (var variant in variants)
         {
@@ -861,7 +861,7 @@ public sealed partial class MarkRenderer
 
         var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card name-trades\" data-card=\"name-trades\" data-ticker=\"{Escaped(ticker)}\" data-trades=\"{trades.Count}\" data-as-worded><div class=\"card-b\"><h3 class=\"card-t\">{Escaped(ticker)} on the rules' paper trades</h3>"));
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table\"><thead><tr><th>Setup</th><th>State</th><th class=\"r\">Price</th><th class=\"r\">Sells on a close below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Days left</th><th>Where it stands</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table\"><thead><tr><th>Setup</th><th>State</th><th class=\"r\">Price</th><th class=\"r\">Sells on a close below</th>" + Meanings.Short("Take-profit", TakesProfitAt, "r") + "<th class=\"r\">Days left</th><th>Where it stands</th></tr></thead><tbody>");
 
         foreach (var trade in trades)
         {

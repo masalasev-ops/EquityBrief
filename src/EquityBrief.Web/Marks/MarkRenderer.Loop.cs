@@ -114,7 +114,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Listings", "the finished listings holding the reading, those that beat the same plan on every member that night and those that did not", "r"));
         html.Append(TippedHeading("Winners' median", "the median of the reading among the listings that beat the same plan on every member", "r"));
         html.Append(TippedHeading("Losers' median", "the median of the reading among the others", "r"));
-        html.Append(TippedHeading("Edge by tenth", "the mean edge after costs, in risks, of each tenth of the listings in the reading's order, lowest first"));
+        html.Append(Meanings.Short("Gain by tenth", "Edge by tenth", null, "the mean edge after costs, in risks, of each tenth of the listings in the reading's order, lowest first"));
         html.Append("</tr></thead><tbody>");
 
         foreach (var spread in spreads)

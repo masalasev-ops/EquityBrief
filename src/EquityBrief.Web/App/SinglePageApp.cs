@@ -977,22 +977,7 @@ public sealed partial class SinglePageApp : IComponent
           }
           try { localStorage.setItem(key, new Date().toISOString().slice(0, 10)); } catch (error) { }
         }
-        // A name's year in the peers table or the universe table, what a column holds in its heading,
-        // what the night measured a reason on tonight's list over, what a member's numbers say
-        // beside its state and why a story was labelled as it was, each shown by the stylesheet while its cell is under the pointer or holds
-        // the focus, placed beside the cell: beneath it where the window has room and above it where
-        // it does not.
-        function placePop(event) {
-          const cell = event.target.closest ? event.target.closest('.peers-table td.peer, .universe-table td.c-nm, th.tipped, .list-table .reason, .business, .news-why') : null;
-          const pop = cell ? cell.querySelector('.peer-pop, .head-tip, .why, .says') : null;
-          if (!pop) { return; }
-          const box = cell.getBoundingClientRect();
-          const tall = pop.offsetHeight || 150;
-          pop.style.left = Math.max(8, Math.min(box.left, innerWidth - (pop.offsetWidth || 340) - 8)) + 'px';
-          pop.style.top = (box.bottom + tall + 8 < innerHeight ? box.bottom + 4 : Math.max(8, box.top - tall - 4)) + 'px';
-        }
-        document.addEventListener('mouseover', placePop);
-        document.addEventListener('focusin', placePop);
+        {{{EquityBrief.Web.Marks.Meanings.Script}}}
         // The version a reader compares tonight's picks with lives in the link, so the view is one to share, and so
         // does the index a page reads, chosen under Universe.
         // A key merged into the link's own query, its path and every other key kept, so a card's chosen rule and the
@@ -2441,7 +2426,8 @@ public sealed partial class SinglePageApp : IComponent
                     "How to read it.",
                     Invariant($"Each row is an article naming {Escaped(ticker)} from the thirty days before this night, newest first, with the kind of story and the way it cuts for the company as the news labeller read it, and its one-sentence reason while the row is under the pointer or holds focus. The bar counts positive against negative over the window; an opinion piece sits in the opinion tab alone and counts in neither. A row the labeller could not read, or an article admissibility refused, says so."),
                     "The labels are context for a reader and decide nothing: no gate, reason, plan or candidate reads them."),
-                title: Invariant($"What was written about {Escaped(company)} in the thirty days before"),
+                title: "What was written in the thirty days before",
+                lede: Invariant($"About {Escaped(company)}."),
                 stamp: Cards.Night(session),
                 id: "news",
                 region: "news"));

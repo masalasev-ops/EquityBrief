@@ -41,7 +41,7 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table research-table\"><thead><tr><th>Strategy</th><th>What it proposes to change, and why</th><th>What became of it</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table research-table\"><thead><tr><th>Strategy</th>" + Meanings.Short("What it proposes", "What it proposes to change, and why") + "<th>What became of it</th></tr></thead><tbody>");
 
             foreach (var idea in week.Ideas)
             {
