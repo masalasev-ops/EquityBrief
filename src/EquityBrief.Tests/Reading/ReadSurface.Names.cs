@@ -163,6 +163,11 @@ public partial class ReadSurface
 
         Assert.Equal(written, PageWords.Sent(written));
         Assert.Empty(SiteSweep.OldNames(written));
+        // A release quoted point by point stands whole, each point inside the list marked.
+        var quoted = $"<ul{ReaderText.AsFiledMark}><li>{Wrote}</li><li class=\"beneath\">{Wrote}</li></ul>";
+
+        Assert.Equal(quoted, PageWords.Sent(quoted));
+        Assert.Empty(SiteSweep.OldNames(quoted));
         Assert.Contains("Bounce in an uptrend", PageWords.Sent($"<p>Why: {Wrote}</p>"), StringComparison.Ordinal);
         Assert.Contains(SiteSweep.OldNames($"<p>Why: {Wrote}</p>"), words => words.Contains("The partner", StringComparison.Ordinal));
     }
