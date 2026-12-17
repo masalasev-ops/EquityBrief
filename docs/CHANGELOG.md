@@ -32,6 +32,33 @@ Was, RUNBOOK's picker and order changes: "the Run page opens on "The AI stock pi
 Added: section 15.30, the bar, with its five rows; 15.10's rows A task the operator paused and What a run overnight did not do; section 17's row of the bar's search and light; section 18's rows of a light with no answer and a search with no list; the runbook's paragraph on pausing a task and its file `data/schedule/paused`; and a sentence on the copy's bar.
 Why: the operator ruled that the machine's warnings leave the pages they read for a light in the bar, and that the index menu and a ranked search stand in the bar on every page.
 
+### 2026-12-16 - docs/SCHEMA.md - which trades a stored raised stop is kept and read for, at the 24.66 correction
+Authorised by: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+
+Was, `trail_stop`'s grain: "for each trailing trade open on the night" with no word of when a trade under a plan trails or of the rows stored for one that does not
+Why: two live Breakout trades whose plans hold a fixed stop were stored and drawn with a stop raised by the distance their listing stored.
+
+### 2026-12-16 - docs/ARCHITECTURE.html - a part sold is cash in its account from its sale, the stop a trailing pick stands at, and a card whose odds were worked over other days, at the 24.66 correction
+Authorised by: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds; A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at; A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other; A card whose odds were worked over other days than its rule holds says both, and its stored row stays
+
+Was, Every trade open now: "its stop and its take-profit", with no word of which stop; and "once its book has sold half of it the day and the price it sold at in its take-profit's place with the shares left and the stop on the rest alone", with no word of a part another account sells, of what the rest is worth, of the cash the sale paid in or of the result over both
+Was, Order changes: ending at "names the stop it closed under)", with no word of a part sold on the night or of how much of the shares a take-profit sells
+Was, how an account is walked: from "a split alone moving the mark)." to "No store row," with no word of a trade that sells part of itself while it holds the rest
+Was, What a run overnight did not do: "a table of all twelve tasks", where the system needs fourteen
+Was, How a plan tends to end: "to hold for the card alone; a book's card", with no word of a card whose stored odds were worked over other days than its rule holds
+Was, the AI stock picker's menu: "the stop sat under the buy; each question asked", with no word of the trailing price rising from the buy
+Was, Trailing stops in what is stored: "the stop its plan placed and the stop as the night raised it", with no word of which trades under a plan trail
+Why: the operator asked whether a half-sold position's figures were wrong, and its value, its cash and its result all were; what else stood beside it was found while it was fixed.
+
+### 2026-12-16 - docs/BUILD_PLAN.md - what holds a sign-off, phase 25's waiting on Saturday's sums, and two items given to phase 26, at the 24.44 ruling on the operator's answers
+Authorised by: A sign-off is held only by a wrong result or a false sentence, and wording that is true but hard to read goes to phase 26
+
+Was, phase 24's finishing order: "then 24.44's sign-off by a fresh session, which waits on no sweep (see: The sign-offs of phases 24 and 25 wait on no sweep of the pages); the take-profit stage," with no word of what holds it
+Was, 25.13's section: "Phase 25's sign-off is a fresh session's." with no word of the sums of 19 Dec
+Was, 26.2: no word of the picker's early account, in its builds or its done condition
+Was, 26.7: no word of what still buys on a night the market check closes, in its builds or its done condition
+Why: the operator's answers of 2026-12-16, word for word in `prompts/2026-12-16-24.44-answers-what-blocks-a-sign-off-and-half-sold-order.md`.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html - a monthly setup's sale and its days read off its own index's live rule wherever a card states them, at the 24.66 correction
 Authorised by: One function states how an account sells and every page states an exit by it; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
 

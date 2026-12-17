@@ -56,6 +56,11 @@ public static class PlanOdds
     public static string TimedLine(int days, bool takesProfit) =>
         string.Create(CultureInfo.InvariantCulture, $"Ran out of time means still open after {days} days, above the stop{(takesProfit ? " and below the take-profit" : string.Empty)}.");
 
+    // What a card says where its stored odds were worked over other days than its rule holds a trade.
+    // see: A card whose odds were worked over other days than its rule holds says both, and its stored row stays
+    public static string OtherDays(int worked, int holds) =>
+        string.Create(CultureInfo.InvariantCulture, $"These odds were worked over {worked} trading days, while its rule holds a trade for {holds}.");
+
     // Whether a family's trades are a book's selling by its own rule and never after a number of days, so its cards set no time
     // limit and hold no odds.
     // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported

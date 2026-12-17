@@ -45,6 +45,10 @@ public sealed record PlannedTradeRow(
     public DateOnly? FiredOn { get; init; }
 
     public string? FiredAs { get; init; }
+
+    // Once filled, what it has sold of itself while it holds the rest, read off its stock's sessions as its walk sells it.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public PlanParts Parts { get; init; } = PlanParts.None;
 }
 
 // One trade a list or a book kept, in the one shape every paper account reads: the account it belongs to, by the

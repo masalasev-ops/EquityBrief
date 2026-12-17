@@ -361,8 +361,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
         var stored = await ClosesStoredAsync(connection, read.Min(row => row.Bought), read.Max(row => row.FiredOn!.Value), read.Select(row => row.Ticker));
 
         return [.. rows.Select(row => row.EndsOnItsClose && stored.TryGetValue(row.Ticker, out var closes)
-            && ClosesOnNightShares(closes, row.Bought).FirstOrDefault(one => one.Session == row.FiredOn) is { Close: > 0m } fired
-                ? row.EndedAt(fired.Close)
+            && OnNightShares(closes, row.Bought).FirstOrDefault(one => one.Session == row.FiredOn) is { Close: > 0 } fired
+                ? row.EndedAt(Core.Prices.Statistic.ToPrice(fired.Close))
                 : row)];
     }
 

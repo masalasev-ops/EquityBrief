@@ -50,6 +50,12 @@ public sealed record OrderRow
 
     public decimal? TakeProfit { get; init; }
 
+    // The part its take-profit sells, "half", and the shares that is; none where it sells the whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public string? TakeProfitPart { get; init; }
+
+    public long? TakeProfitShares { get; init; }
+
     public string? ExitWords { get; init; }
 
     public string? Note { get; init; }
@@ -94,7 +100,9 @@ public sealed record OrderRow
 
             if (TakeProfit is { } profit)
             {
-                exits.Add($"Sell {count}{ticker} limit {Money(profit)}");
+                var selling = TakeProfitShares is { } part ? part.ToString("#,0", CultureInfo.InvariantCulture) + " " : TakeProfitPart is { } share ? share + " of " : count;
+
+                exits.Add($"Sell {selling}{ticker} limit {Money(profit)}");
             }
 
             return exits;

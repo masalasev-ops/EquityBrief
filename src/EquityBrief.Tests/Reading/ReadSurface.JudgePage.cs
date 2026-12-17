@@ -112,7 +112,7 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"judge-saw\">It saw: Health Care, a mid-size company. No name, ticker or date.</p>", page, StringComparison.Ordinal);
         Assert.Contains("<b class=\"stop\">$97.00</b><span class=\"sale-note judge-stop\">1.5 typical daily moves under the price it pays.</span>", page, StringComparison.Ordinal);
         Assert.Contains("<span>Take profit on half at</span><b class=\"aim\">$106.00</b><span class=\"sale-note judge-target\">2 times the risk: $6.00 up for $3.00 down.</span>", page, StringComparison.Ordinal);
-        Assert.Contains("Sells on a close under a give-up price that rises behind its highest close, $3.00 under it.", page, StringComparison.Ordinal);
+        Assert.Contains("<span>The rest</span><b class=\"aim\">Trails</b><span class=\"sale-note\">From the buy on, its stop rises behind its highest close, $3.00 under it, and never falls.", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf("Alpha Corp", StringComparison.Ordinal) < page.IndexOf("Beta Inc", StringComparison.Ordinal));
 
         // No line states the price a stock opens at.

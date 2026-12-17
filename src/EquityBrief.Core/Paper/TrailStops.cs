@@ -26,6 +26,11 @@ public static class TrailStops
         return found?.Stop;
     }
 
+    // The same for a trade as its account sells it: none for one whose stop does not trail, whatever a night stored for it.
+    // see: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+    public static decimal? Before(IEnumerable<TrailStopRow>? rows, string? family, PaperTrade trade, DateOnly session) =>
+        trade.Trail is null ? null : Before(rows, family, trade.Ticker, trade.ListedOn, session);
+
     // Each of an account's trailing trades open on the night, with its stop as the night raised it.
     public static IReadOnlyList<TrailStopRow> Of(string family, IEnumerable<PaperTrade> trades, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?>? traded = null)
     {
