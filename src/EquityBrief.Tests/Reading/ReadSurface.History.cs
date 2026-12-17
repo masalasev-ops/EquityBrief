@@ -164,7 +164,7 @@ public partial class ReadSurface
         Assert.Contains("<rect class=\"lv-sup\"", drawn, StringComparison.Ordinal);
         Assert.Contains("<rect class=\"lv-res\"", drawn, StringComparison.Ordinal);
         Assert.Contains("<title>Trail begins, 217.78 to 217.78</title></rect>", drawn, StringComparison.Ordinal);
-        Assert.Contains("<title>2026-10-09: 211.55</title>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<title>2026-10-09: $211.55</title>", drawn, StringComparison.Ordinal);
         Assert.Contains(">Trail begins</text>", drawn, StringComparison.Ordinal);
         Assert.Contains(">Year's low</text>", drawn, StringComparison.Ordinal);
 
@@ -210,8 +210,8 @@ public partial class ReadSurface
             Regex.Matches(drawn, "<rect class=\"lf-pill (lf-[a-z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Contains(">resistance</text>", drawn, StringComparison.Ordinal);
         Assert.Contains(">support</text>", drawn, StringComparison.Ordinal);
-        Assert.Contains(">225.00 to 226.00</text>", drawn, StringComparison.Ordinal);
-        Assert.Contains(">217.78</text>", drawn, StringComparison.Ordinal);
+        Assert.Contains(">$225.00 to $226.00</text>", drawn, StringComparison.Ordinal);
+        Assert.Contains(">$217.78</text>", drawn, StringComparison.Ordinal);
 
         // The rows spaced evenly in price order and not on a price scale: the two above sit 7.22 apart in price and the
         // two below 4.02 apart by their high edges, and each pair stands one row apart.
@@ -448,7 +448,7 @@ public partial class ReadSurface
             var restated = reply.RootElement.GetProperty("distances").EnumerateArray().Single();
 
             Assert.Equal((band[0], band[1], "7.7 typical days " + side), (restated.GetProperty("low").GetString(), restated.GetProperty("high").GetString(), restated.GetProperty("ladder").GetString()));
-            Assert.Equal("231.40", reply.RootElement.GetProperty("priceText").GetString());
+            Assert.Equal("$231.40", reply.RootElement.GetProperty("priceText").GetString());
         }
 
         // The shell's script reaches each row's distance and the price row by the selector the figure answers.

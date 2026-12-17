@@ -22,7 +22,7 @@ public partial class ReadSurface
     internal static readonly string[] DrainStopRows =
     [
         CheckReach.Key("15.15 Queue", "A drain that stopped, the newest drain that stopped on an error outside a pass"),
-        CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and UTC and the error it stopped on"),
+        CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and the error it stopped on"),
         CheckReach.Key("15.15 Queue", "A drain that stopped, stated above the requests until a pass starts after it"),
         CheckReach.Key("15.15 Queue", "A drain that stopped, nothing where no drain stopped"),
         CheckReach.Key("15.10 Run", "Anything to worry about, no drain stopped on an error, and where one did the time it started named with its error"),
@@ -106,7 +106,7 @@ public partial class ReadSurface
         var stated = await QueueAt("2026-10-03T01:00:00Z");
 
         Assert.Contains(
-            "<p class=\"drain-stopped\" data-started-at=\"2026-10-03T00:26:14Z\">The drain that started at <time datetime=\"2026-10-03T00:26:14Z\" title=\"2026-10-03 00:26 UTC\">2026-10-02 20:26 ET</time> stopped on an error: SqliteException: SQLite Error 5: 'database is locked'.; what is queued waits for the next drain, which a press or the next night starts.</p>",
+            "<p class=\"drain-stopped\" data-started-at=\"2026-10-03T00:26:14Z\">The drain that started at <time datetime=\"2026-10-03T00:26:14Z\">8:26 pm ET on 2 Oct 2026</time> stopped on an error: SqliteException: SQLite Error 5: 'database is locked'.; what is queued waits for the next drain, which a press or the next night starts.</p>",
             stated,
             StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(stated, "class=\"drain-stopped\""));
@@ -148,7 +148,7 @@ public partial class ReadSurface
         var named = Read(stop)[7];
 
         Assert.Equal("No drain stopped on an error", named.Item);
-        Assert.Equal((WorryItem.Failed, "the drain that started at 00:26 UTC stopped on an error: SqliteException: database is locked"), (named.State, named.Why));
+        Assert.Equal((WorryItem.Failed, "the drain that started at 8:26 pm ET stopped on an error: SqliteException: database is locked"), (named.State, named.Why));
 
         // A failed row of another stage, and a night holding no stop, hold it.
         var other = LogRow("research-20260911T001000Z-MDT", "research", "2026-09-11T00:10:00Z", "2026-09-11T00:20:00Z", "failed");

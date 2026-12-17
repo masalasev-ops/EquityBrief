@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one form of each date, time and amount on every page, at 26.3
+Authorised by: Every date and price on a page reads in one form, put there as the page is sent; The queue page states when each request will be written in New York's time alone
+
+Was, 15.3's date line on a phone: "the date line is the night's short date between its arrows", and 15.7's legend, part 2: "on a phone the night's short date between its arrows"
+Was, 15.7's The night's state: "the date line saying when tonight's night runs in New York's time with UTC beneath the pointer as the newest seven nights' usual start gives it"
+Was, 15.7's The report's state and 15.15's When each will be written: each citing The queue page states when each request will be written in New York's time with UTC beneath the pointer, the second with "at in New York's time marked ET with UTC beneath the pointer"
+Was, 15.15's A drain that stopped: "the time it started in New York's time and UTC and the error it stopped on"
+Was, the drawings' dates and times: Figure 15.3's "Night of yyyy-mm-dd", "tonight's night runs at hh:mm ET" and "‹ yyyy-mm-dd ›"; Figure 15.4's "Last on the list  yyyy-mm-dd"; Figure 15.1's "hh:mm in New York, delayed about fifteen minutes" and "from completed sessions to yyyy-mm-dd"; and Figure 15.2's "the report of yyyy-mm-dd" and "optional, for yyyy-mm-dd"
+Was, the catalogue's row Site sweep keeper, SCHEMA's `site_sweep.findings` and the roster's `plain-words`: no word of a date's, a time's or a price's form
+Added: 15.23's paragraph on the one form, what puts a page into it and what is left as someone else wrote it, and the table The one form of each date, time and amount
+Why: the audit of 14 Dec 2026 found a date drawn as the store keeps it on nearly every page, times in UTC on some pages and in New York's time on others, and a price with a dollar sign on one page and bare on the next.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one name for each strategy on every page and headings that match the menu, at 26.2
 Authorised by: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 

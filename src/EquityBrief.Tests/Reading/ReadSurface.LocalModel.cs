@@ -40,7 +40,7 @@ public partial class ReadSurface
 
         // No run yet: the one line, naming each slot's start in UTC and its days, neither of them a Sunday.
         Assert.Contains(
-            "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at 12:05 UTC Monday to Friday, at 21:40 UTC Monday to Saturday, and by hand.</p>",
+            "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs in the morning Monday to Friday, in the afternoon Monday to Saturday, and by hand.</p>",
             await Region(),
             StringComparison.Ordinal);
 
@@ -99,7 +99,7 @@ public partial class ReadSurface
             .ToArray();
 
         // Each row's start and end each held on one line, a date and its time never broken apart on a narrow screen.
-        Assert.Equal(10, Regex.Matches(region, "<td><span class=\"nw\">\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</span> to <span class=\"nw\">\\d{2}:\\d{2} UTC</span></td>").Count);
+        Assert.Equal(10, Regex.Matches(region, "<td><span class=\"nw\">\\d{1,2} Oct 2026, \\d{1,2}:\\d{2} [ap]m ET</span> to <span class=\"nw\">\\d{1,2}:\\d{2} [ap]m ET</span></td>").Count);
 
         // Ten rows, newest first by the order the rows were written whatever the night the page is for, the card stamped as
         // read from the store, the eldest two not drawn and the other stage's row none.
@@ -120,23 +120,23 @@ public partial class ReadSurface
         var pinned = $"pin 1: google/gemma-4-26b-a4b-qat, file a586dac572e6, llama.cpp-win-x86_64-nvidia-cuda12-avx2 2.56.0, prompt {ReleaseQuestions.Version}";
 
         Assert.Equal(
-            ["twice", "2026-10-13 06:30 to 06:35 UTC", "0", "70", "2 cut off, 1 not one object", "3.2 s, slowest 8.5 s", pinned, "size and modified time", "finished: 69 of 70 answered alike when read twice"],
+            ["twice", "13 Oct 2026, 2:30 am ET to 2:35 am ET", "0", "70", "2 cut off, 1 not one object", "3.2 s, slowest 8.5 s", pinned, "size and modified time", "finished: 69 of 70 answered alike when read twice"],
             drawn[8].Cells);
         Assert.Equal(
-            ["pin", "2026-10-13 06:00 to 06:04 UTC", "0", "0", "none", "none read", pinned, "hashed whole", "finished"],
+            ["pin", "13 Oct 2026, 2:00 am ET to 2:04 am ET", "0", "0", "none", "none read", pinned, "hashed whole", "finished"],
             drawn[9].Cells);
         Assert.Equal(
-            ["early slot", "2026-10-16 12:05 to 12:05 UTC", "0", "0", "none", "none read", pinned, "size and modified time", "nothing to read: " + Waiting],
+            ["early slot", "16 Oct 2026, 8:05 am ET to 8:05 am ET", "0", "0", "none", "none read", pinned, "size and modified time", "nothing to read: " + Waiting],
             drawn[3].Cells);
 
         // A run the pin refused names what differed after what it came to.
         Assert.Equal(
-            ["late slot", "2026-10-17 21:40 to 21:43 UTC", "0", "0", "none", "none read", pinned, "hashed whole", "pin refused: the model's file is not pin 1's"],
+            ["late slot", "17 Oct 2026, 5:40 pm ET to 5:43 pm ET", "0", "0", "none", "none read", pinned, "hashed whole", "pin refused: the model's file is not pin 1's"],
             drawn[1].Cells);
 
         // A row whose detail cannot be read is drawn by its outcome alone.
         Assert.Equal(
-            ["a run", "2026-10-18 12:05 to 12:05 UTC", "0", "0", "none", "none read", "no pin read", "not checked", "finished"],
+            ["a run", "18 Oct 2026, 8:05 am ET to 8:05 am ET", "0", "0", "none", "none read", "no pin read", "not checked", "finished"],
             drawn[0].Cells);
     }
 }

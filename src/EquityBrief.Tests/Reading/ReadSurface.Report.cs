@@ -167,7 +167,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-mark=\"estimate-trend\" data-lines=\"1\"", trend, StringComparison.Ordinal);
         Assert.Equal(
-            ["90 9.00 This fiscal year: 9.00 90 days before the fetch", "60 9.20 This fiscal year: 9.20 60 days before the fetch", "30 9.50 This fiscal year: 9.50 30 days before the fetch", "7 9.90 This fiscal year: 9.90 7 days before the fetch", "0 10.00 This fiscal year: 10.00 at the fetch"],
+            ["90 9.00 This fiscal year: $9.00 90 days before the fetch", "60 9.20 This fiscal year: $9.20 60 days before the fetch", "30 9.50 This fiscal year: $9.50 30 days before the fetch", "7 9.90 This fiscal year: $9.90 7 days before the fetch", "0 10.00 This fiscal year: $10.00 at the fetch"],
             Regex.Matches(trend, "<circle class=\"et-0-dot\"[^>]*data-period=\"0y\" data-days-ago=\"(\\d+)\" data-eps=\"([^\"]+)\"><title>([^<]+)</title></circle>")
                 .Select(match => match.Groups[1].Value + " " + match.Groups[2].Value + " " + match.Groups[3].Value));
         Assert.Contains(">This fiscal year, the analysts' consensus</text>", trend, StringComparison.Ordinal);
@@ -229,11 +229,11 @@ public partial class ReadSurface
         Assert.Contains("data-mark=\"dividend-bars\" data-years=\"5\"", bars, StringComparison.Ordinal);
         Assert.Equal(
             [
-                "db-level 2022 4.00 4 not compared 2022: 4.00 a share over 4 payments",
-                "db-level 2023 4.00 4 no 2023: 4.00 a share over 4 payments",
-                "db-cut 2024 3.80 4 no 2024: 3.80 a share over 4 payments",
-                "db-raised 2025 4.00 4 yes 2025: 4.00 a share over 4 payments",
-                "db-level db-partial 2026 3.00 3 not compared 2026: 3.00 a share over 3 payments, so far this year",
+                "db-level 2022 4.00 4 not compared 2022: $4.00 a share over 4 payments",
+                "db-level 2023 4.00 4 no 2023: $4.00 a share over 4 payments",
+                "db-cut 2024 3.80 4 no 2024: $3.80 a share over 4 payments",
+                "db-raised 2025 4.00 4 yes 2025: $4.00 a share over 4 payments",
+                "db-level db-partial 2026 3.00 3 not compared 2026: $3.00 a share over 3 payments, so far this year",
             ],
             Regex.Matches(bars, "<rect class=\"(db-[a-z]+(?: db-partial)?)\"[^>]*data-year=\"(\\d+)\" data-total=\"([^\"]+)\" data-payments=\"(\\d+)\" data-raised=\"([^\"]+)\"><title>([^<]+)</title></rect>")
                 .Select(match => string.Join(' ', match.Groups.Values.Skip(1).Select(group => group.Value))));
@@ -367,7 +367,7 @@ public partial class ReadSurface
             quarter,
             StringComparison.Ordinal);
         Assert.Contains(
-            "<td class=\"num\"><span class=\"loss\" data-difference=\"-0.10\">-0.10</span> (<span class=\"loss\" data-against=\"-4.3478\">-4.3%</span>)</td>",
+            "<td class=\"num\"><span class=\"loss\" data-difference=\"-0.10\">-$0.10</span> (<span class=\"loss\" data-against=\"-4.3478\">-4.3%</span>)</td>",
             quarter,
             StringComparison.Ordinal);
         Assert.Contains($"<td class=\"num degraded\" data-reported=\"absent\">{QuarterLines.FetchedBefore}</td><td class=\"num degraded\" data-estimate=\"absent\">none published</td>", quarter, StringComparison.Ordinal);
@@ -422,7 +422,7 @@ public partial class ReadSurface
 
         Assert.Contains("<table class=\"consensus-table\" data-fetched=\"2026-09-27\"><tr><th>The analysts' estimate for</th>", consensus, StringComparison.Ordinal);
         Assert.Contains(
-            "<tr data-period=\"0y\" data-period-end=\"2026-12-31\"><td>This fiscal year to 2026-12-31</td><td class=\"num\" data-eps=\"10.00\">10.00</td><td class=\"num\">9.00 to 11.00</td><td class=\"num\" data-analysts=\"20\">20</td>"
+            "<tr data-period=\"0y\" data-period-end=\"2026-12-31\"><td>This fiscal year to 2026-12-31</td><td class=\"num\" data-eps=\"10.00\">$10.00</td><td class=\"num\">$9.00 to $11.00</td><td class=\"num\" data-analysts=\"20\">20</td>"
             + "<td class=\"num\"><span class=\"gain\" data-eps-growth=\"25\">+25.0%</span></td><td class=\"num\" data-revenue=\"1000000000\">$1.0B</td><td class=\"num\">$1.0B to $1.1B</td><td class=\"num\"><span class=\"gain\" data-revenue-growth=\"25\">+25.0%</span></td></tr>",
             consensus,
             StringComparison.Ordinal);
@@ -449,11 +449,11 @@ public partial class ReadSurface
 
         var safety = marks.DividendTable(DividendSafety.Of(4.00m, 100m, 8.00m, cash, kept, [(ReportNight, 4.20)], [], ReportNight)!, 100m, live: true, "USD");
 
-        Assert.Contains("<tr data-row=\"rate\"><td>Rate a share a year, forward</td><td class=\"num\"><span data-rate=\"4.00\">4.00</span></td></tr>", safety, StringComparison.Ordinal);
+        Assert.Contains("<tr data-row=\"rate\"><td>Rate a share a year, forward</td><td class=\"num\"><span data-rate=\"4.00\">$4.00</span></td></tr>", safety, StringComparison.Ordinal);
         Assert.Contains("<tr data-row=\"yield\"><td>Yield at 100.00, the quote</td><td class=\"num\"><span data-yield=\"4\">4.00%</span></td></tr>", safety, StringComparison.Ordinal);
         Assert.Contains("<tr data-row=\"ten-year\"><td>The Treasury's 10-year par yield on 2026-10-08</td><td class=\"num\"><span data-ten-year=\"4.2\">4.20%</span></td></tr>", safety, StringComparison.Ordinal);
         Assert.Matches("<tr data-row=\"spread\"><td>The yield against the 10-year</td><td class=\"num\"><span class=\"loss\" data-spread=\"-0\\.2[0-9]*\">-0\\.20 points</span></td></tr>", safety);
-        Assert.Contains("<span data-payout-earnings=\"50\">50.0%</span> of 8.00", safety, StringComparison.Ordinal);
+        Assert.Contains("<span data-payout-earnings=\"50\">50.0%</span> of $8.00", safety, StringComparison.Ordinal);
         Assert.Contains("<span data-payout-cash=\"50\">50.0%</span>, $2.0B of $4.0B", safety, StringComparison.Ordinal);
         Assert.Contains("<tr data-row=\"raised\"><td>Whole years in a row it raised the dividend</td><td class=\"num\"><span data-raised=\"1\">1</span></td></tr>", safety, StringComparison.Ordinal);
 

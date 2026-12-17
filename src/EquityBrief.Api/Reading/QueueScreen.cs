@@ -94,7 +94,7 @@ public static class QueueScreen
                     Dated(day.Day),
                     day.Latest.AskedAt.ToString(ResearchRequests.Instant, CultureInfo.InvariantCulture),
                     day.Latest.State,
-                    day.Latest.SettledAt is { } at ? QueueTimes.Marked(at, zone) : null,
+                    day.Latest.SettledAt is { } at ? QueueTimes.Marked(at) : null,
                     day.Latest.Reason,
                     day.Asked)),
             ],

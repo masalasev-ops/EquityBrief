@@ -33,7 +33,7 @@ public partial class ReadSurface
         Assert.Equal("1,234.50", Figures.Price(1234.5m));
         Assert.Equal("0.85", Figures.Ratio(0.8476m));
         Assert.Equal("27.0", Figures.Multiple(27.0123m));
-        Assert.Equal("7.86", Figures.PerShare(7.8576m));
+        Assert.Equal("$7.86", Figures.PerShare(7.8576m));
         Assert.Equal("190.3M", Figures.Shares(190287428m));
 
         // A stored value from a list of values: a number of a million or more in its scale, one

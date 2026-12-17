@@ -128,8 +128,8 @@ public partial class ReadSurface
                 switch (state)
                 {
                     case QueueState.Writing:
-                        Assert.Contains("data-report-state=\"writing\" data-at=\"2026-09-08T21:50:00Z\">being written since 2026-09-08 17:50 New York (UTC-04:00), 21:50 UTC</span>", page, StringComparison.Ordinal);
-                        Assert.Contains($"A report for {ticker} is being written since 2026-09-08 17:50 New York (UTC-04:00), 21:50 UTC.", WordsOf(card), StringComparison.Ordinal);
+                        Assert.Contains("data-report-state=\"writing\" data-at=\"2026-09-08T21:50:00Z\">being written since 5:50 pm ET on 8 Sep 2026</span>", page, StringComparison.Ordinal);
+                        Assert.Contains($"A report for {ticker} is being written since 5:50 pm ET on 8 Sep 2026.", WordsOf(card), StringComparison.Ordinal);
                         Assert.DoesNotContain("research-control", card, StringComparison.Ordinal);
                         break;
                     case QueueState.Queued:

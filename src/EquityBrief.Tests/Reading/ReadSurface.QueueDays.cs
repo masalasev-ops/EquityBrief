@@ -11,10 +11,9 @@ namespace EquityBrief.Tests.Reading;
 
 // read-surface, 19.6: the Queue. Settled requests a row a stock and New York day of asking with the newest's outcome and
 // how many were asked, over the fourteen New York days to the page's own with the older behind a link; the research
-// passes no request names a row a New York day with their reports and cost; and every instant in New York's time with
-// UTC beneath the pointer.
+// passes no request names a row a New York day with their reports and cost; and every instant in New York's time alone.
 // see: The queue page draws settled requests a row a stock and New York day over fourteen days, and the passes no request names a row a day
-// see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+// see: The queue page states when each request will be written in New York's time alone
 public partial class ReadSurface
 {
     // The rows 19.6 adds that this check reaches: the queue's passes written by hand and section 17's window.
@@ -155,7 +154,7 @@ public partial class ReadSurface
 
         // BDX's day is one row of its newest request, refused at 11:30 in New York, asked three times; IT is behind the link.
         Assert.Matches("<div class=\"queue-part\" data-region=\"settled\" data-rows=\"1\">", page);
-        Assert.Matches("<tr data-ticker=\"BDX\" data-asked-at=\"2026-10-12T15:00:00Z\" data-state=\"refused\" data-day=\"2026-10-12\" data-asked=\"3\">.*?<td class=\"q-asked\">3 times</td><td class=\"q-state\">refused</td><td class=\"q-when\"><time datetime=\"2026-10-12T15:30:00Z\" title=\"2026-10-12 15:30 UTC\">2026-10-12 11:30 ET</time></td><td>the pass came to unavailable</td></tr>", page);
+        Assert.Matches("<tr data-ticker=\"BDX\" data-asked-at=\"2026-10-12T15:00:00Z\" data-state=\"refused\" data-day=\"2026-10-12\" data-asked=\"3\">.*?<td class=\"q-asked\">3 times</td><td class=\"q-state\">refused</td><td class=\"q-when\"><time datetime=\"2026-10-12T15:30:00Z\">11:30 am ET on 12 Oct 2026</time></td><td>the pass came to unavailable</td></tr>", page);
         Assert.Contains("data-older=\"1\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ticker=\"IT\"", page, StringComparison.Ordinal);
 

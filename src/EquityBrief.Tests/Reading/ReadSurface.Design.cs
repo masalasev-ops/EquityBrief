@@ -71,7 +71,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("m-tick-res", chart, StringComparison.Ordinal);
 
         // The last close as a rule across the pane and a tag carrying the stored close.
-        var close = bars[^1].Close.ToString("#,##0.00", CultureInfo.InvariantCulture);
+        var close = "$" + bars[^1].Close.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
         Assert.Contains("class=\"m-now\"", chart, StringComparison.Ordinal);
         Assert.Contains($">{close}</text>", chart, StringComparison.Ordinal);
@@ -86,10 +86,11 @@ public partial class ReadSurface
         // Every price the right-hand column names is a stored one, the close or a band edge, to the
         // two places a picture prints a price at, and it names more than the close alone.
         var column = Regex.Match(chart, "<g class=\"price-column\".*?</g>", RegexOptions.Singleline).Value;
-        var named = Regex.Matches(column, ">([0-9.]+)</text>").Select(match => match.Groups[1].Value).ToArray();
+        var named = Regex.Matches(column, ">(\\$[0-9.]+)</text>").Select(match => match.Groups[1].Value).ToArray();
 
         Assert.True(named.Length >= 3, $"The column names {named.Length} price(s), expected at least 3.");
-        Assert.All(named, price => Assert.Contains(price, new[] { close, "104.00", "105.50", "111.00", "112.00" }));
+        Assert.DoesNotMatch(">[0-9.]+</text>", column);
+        Assert.All(named, price => Assert.Contains(price, new[] { close, "$104.00", "$105.50", "$111.00", "$112.00" }));
 
         // The dates beneath it are stored sessions, the first and the last among them.
         var axis = Regex.Match(chart, "<g class=\"time-axis\">.*?</g>", RegexOptions.Singleline).Value;

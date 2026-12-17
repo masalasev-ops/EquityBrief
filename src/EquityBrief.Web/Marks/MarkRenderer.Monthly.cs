@@ -39,7 +39,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"monthly-run\" data-state=\"{Escaped(view.State)}\" data-month=\"{Escaped(view.Month ?? "none")}\" data-families=\"{view.Families.Count}\">");
         if (view.Started is { } started)
         {
-            html.Append(Invariant, $"<p class=\"mr-state\" data-started=\"{started.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\"><span class=\"status-pill {(view.State == WorryItem.Held ? "live" : "failed")}\">{(view.State == WorryItem.Held ? "held" : "stopped")}</span> The monthly run for {Escaped(view.Month ?? "its month")} started at {started.UtcDateTime:HH:mm} UTC on {started.UtcDateTime:yyyy-MM-dd}{(view.Why is { } why ? ": " + Escaped(why) : ", and every step it ran held")}.</p>");
+            html.Append(Invariant, $"<p class=\"mr-state\" data-started=\"{started.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\"><span class=\"status-pill {(view.State == WorryItem.Held ? "live" : "failed")}\">{(view.State == WorryItem.Held ? "held" : "stopped")}</span> The monthly run for {Escaped(view.Month ?? "its month")} started at {DateWords.At(started)}{(view.Why is { } why ? ": " + Escaped(why) : ", and every step it ran held")}.</p>");
         }
         else
         {

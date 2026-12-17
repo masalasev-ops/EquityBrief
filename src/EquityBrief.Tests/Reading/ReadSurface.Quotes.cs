@@ -75,11 +75,11 @@ public partial class ReadSurface
             var page = await client.GetStringAsync($"/screens/name/{name}");
 
             Assert.Contains(
-                "<span class=\"m-price\" data-live=\"yes\"><span class=\"pill live\">LIVE</span><span class=\"m-px\" data-price=\"231.40\">231.40</span><span class=\"m-chg gain\" data-change=\"1.50\">+1.50 (+0.65%)</span></span>",
+                "<span class=\"m-price\" data-live=\"yes\"><span class=\"pill live\">LIVE</span><span class=\"m-px\" data-price=\"231.40\">$231.40</span><span class=\"m-chg gain\" data-change=\"1.50\">+$1.50 (+0.65%)</span></span>",
                 page,
                 StringComparison.Ordinal);
             Assert.Contains(
-                $"<span class=\"m-when\">Quote of 10:43 ET, delayed about 15 minutes. Previous close <span data-previous-close=\"229.90\">229.90</span>. Levels and the plan come from completed sessions to {night}</span>",
+                $"<span class=\"m-when\">Quote of 10:43 am ET, delayed about 15 minutes. Previous close <span data-previous-close=\"229.90\">229.90</span>. Levels and the plan come from completed sessions to {night}</span>",
                 page,
                 StringComparison.Ordinal);
             Assert.Contains(
@@ -114,12 +114,12 @@ public partial class ReadSurface
             var page = await client.GetStringAsync($"/screens/name/{name}");
 
             Assert.Contains(
-                "<span class=\"m-price\" data-live=\"no\"><span class=\"pill closed\">CLOSED</span><span class=\"m-px\" data-price=\"231.40\">231.40</span><span class=\"m-chg gain\" data-change=\"1.50\">+1.50 (+0.65%)</span></span>",
+                "<span class=\"m-price\" data-live=\"no\"><span class=\"pill closed\">CLOSED</span><span class=\"m-px\" data-price=\"231.40\">$231.40</span><span class=\"m-chg gain\" data-change=\"1.50\">+$1.50 (+0.65%)</span></span>",
                 page,
                 StringComparison.Ordinal);
             Assert.DoesNotContain("LIVE", page, StringComparison.Ordinal);
             Assert.Contains(
-                $"<span class=\"m-when\">Closed. The session's last quote, of 10:43 ET on 2026-10-07, delayed about 15 minutes; the night stores the day's close. Previous close <span data-previous-close=\"229.90\">229.90</span>. Levels and the plan come from completed sessions to {night}</span>",
+                $"<span class=\"m-when\">Closed. The session's last quote, of 10:43 am ET on 7 Oct 2026, delayed about 15 minutes; the night stores the day's close. Previous close <span data-previous-close=\"229.90\">229.90</span>. Levels and the plan come from completed sessions to {night}</span>",
                 page,
                 StringComparison.Ordinal);
             Assert.Contains("<div class=\"lead-tiles\" data-live=\"yes\">", page, StringComparison.Ordinal);
@@ -137,7 +137,7 @@ public partial class ReadSurface
             using var client = host.CreateClient();
             var page = await client.GetStringAsync($"/screens/name/{name}");
 
-            Assert.Contains("<span class=\"m-price\" data-live=\"no\"><span class=\"pill closed\">CLOSED</span><span class=\"m-px\">231.10</span>", page, StringComparison.Ordinal);
+            Assert.Contains("<span class=\"m-price\" data-live=\"no\"><span class=\"pill closed\">CLOSED</span><span class=\"m-px\">$231.10</span>", page, StringComparison.Ordinal);
             Assert.Contains("<span class=\"m-when\">As of the close of 2026-10-07, the last stored price.", page, StringComparison.Ordinal);
             Assert.Contains("<div class=\"lead-tiles\" data-live=\"no\">", page, StringComparison.Ordinal);
             Assert.DoesNotContain(atTheQuote, page, StringComparison.Ordinal);
@@ -247,8 +247,8 @@ public partial class ReadSurface
 
             Assert.True(root.GetProperty("live").GetBoolean());
             Assert.Equal("2026-10-07T14:55:00Z", root.GetProperty("askedAt").GetString());
-            Assert.StartsWith("<span class=\"pill live\">LIVE</span><span class=\"m-px\" data-price=\"231.40\">231.40</span>", root.GetProperty("price").GetString(), StringComparison.Ordinal);
-            Assert.StartsWith("Quote of 10:43 ET, delayed about 15 minutes.", root.GetProperty("asOf").GetString(), StringComparison.Ordinal);
+            Assert.StartsWith("<span class=\"pill live\">LIVE</span><span class=\"m-px\" data-price=\"231.40\">$231.40</span>", root.GetProperty("price").GetString(), StringComparison.Ordinal);
+            Assert.StartsWith("Quote of 10:43 am ET, delayed about 15 minutes.", root.GetProperty("asOf").GetString(), StringComparison.Ordinal);
             Assert.StartsWith("<div class=\"lead-tiles\" data-live=\"yes\">", root.GetProperty("tiles").GetString(), StringComparison.Ordinal);
             Assert.Equal(
                 ["240.5 244 1.8 typical days 1.8", "220 225.25 not measured none"],
@@ -264,8 +264,8 @@ public partial class ReadSurface
 
             Assert.False(root.GetProperty("live").GetBoolean());
             Assert.True(root.GetProperty("closed").GetBoolean());
-            Assert.StartsWith("<span class=\"pill closed\">CLOSED</span><span class=\"m-px\" data-price=\"231.40\">231.40</span>", root.GetProperty("price").GetString(), StringComparison.Ordinal);
-            Assert.StartsWith("Closed. The session's last quote, of 10:43 ET on 2026-10-07", root.GetProperty("asOf").GetString(), StringComparison.Ordinal);
+            Assert.StartsWith("<span class=\"pill closed\">CLOSED</span><span class=\"m-px\" data-price=\"231.40\">$231.40</span>", root.GetProperty("price").GetString(), StringComparison.Ordinal);
+            Assert.StartsWith("Closed. The session's last quote, of 10:43 am ET on 7 Oct 2026", root.GetProperty("asOf").GetString(), StringComparison.Ordinal);
         }
     }
 
@@ -377,7 +377,7 @@ public partial class ReadSurface
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().ResearchRegion(new ResearchPicture(new NightSpend(0m, 0m, 10m, 50m), [], Quotes: view)));
 
         Assert.Contains(
-            "<p class=\"rp-quotes\" data-session=\"2026-10-07\" data-asks=\"7\" data-stored=\"3\" data-unanswered=\"1\" data-cap=\"500\" data-median-delay=\"15\">The name pages asked for 7 delayed quotes in the session of 2026-10-07, and 3 quotes were stored against a cap of 500, each asked a median 15 min 0 s after its own time and at most 16 min 0 s; 1 run cap reached, 2 runs session closed; 1 ask no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"PBI\" data-asked-at=\"2026-10-07T17:08:28Z\">PBI at 17:08:28 UTC</span>.</p>",
+            "<p class=\"rp-quotes\" data-session=\"2026-10-07\" data-asks=\"7\" data-stored=\"3\" data-unanswered=\"1\" data-cap=\"500\" data-median-delay=\"15\">The name pages asked for 7 delayed quotes in the session of 2026-10-07, and 3 quotes were stored against a cap of 500, each asked a median 15 min 0 s after its own time and at most 16 min 0 s; 1 run cap reached, 2 runs session closed; 1 ask no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"PBI\" data-asked-at=\"2026-10-07T17:08:28Z\">PBI at 1:08 pm ET</span>.</p>",
             drawn,
             StringComparison.Ordinal);
 
@@ -423,7 +423,7 @@ public partial class ReadSurface
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().ResearchRegion(new ResearchPicture(new NightSpend(0m, 0m, 10m, 50m), [], Quotes: runs)));
 
         Assert.Contains("data-asks=\"3\" data-stored=\"1\" data-unanswered=\"2\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("; 2 asks no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"PBI\" data-asked-at=\"2026-10-07T17:08:28Z\">PBI at 17:08:28 UTC</span>, <span class=\"rp-unanswered\" data-ticker=\"JNJ\" data-asked-at=\"2026-10-07T19:04:56Z\">JNJ at 19:04:56 UTC</span>.</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains("; 2 asks no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"PBI\" data-asked-at=\"2026-10-07T17:08:28Z\">PBI at 1:08 pm ET</span>, <span class=\"rp-unanswered\" data-ticker=\"JNJ\" data-asked-at=\"2026-10-07T19:04:56Z\">JNJ at 3:04 pm ET</span>.</p>", drawn, StringComparison.Ordinal);
 
         // A quote asked at 19:30Z, 15:30 in New York, is the newest of the session the masthead draws, and the Run page
         // counts it among the session's quotes stored.
@@ -454,7 +454,7 @@ public partial class ReadSurface
 
         Assert.Equal((2, 0, 0), (unrun.Asks, unrun.Asked.Count, unrun.Outcomes.Count));
         Assert.Contains("data-asks=\"2\" data-stored=\"0\" data-unanswered=\"2\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("The name pages asked for 2 delayed quotes in the session of 2026-10-07, and 0 quotes were stored against a cap of 500; 2 asks no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"CVX\" data-asked-at=\"2026-10-07T14:38:23Z\">CVX at 14:38:23 UTC</span>, <span class=\"rp-unanswered\" data-ticker=\"CVX\" data-asked-at=\"2026-10-07T15:45:10Z\">CVX at 15:45:10 UTC</span>.</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains("The name pages asked for 2 delayed quotes in the session of 2026-10-07, and 0 quotes were stored against a cap of 500; 2 asks no run of the quote job answered, the job ending before it wrote its row or never starting: <span class=\"rp-unanswered\" data-ticker=\"CVX\" data-asked-at=\"2026-10-07T14:38:23Z\">CVX at 10:38 am ET</span>, <span class=\"rp-unanswered\" data-ticker=\"CVX\" data-asked-at=\"2026-10-07T15:45:10Z\">CVX at 11:45 am ET</span>.</p>", drawn, StringComparison.Ordinal);
         Assert.DoesNotContain("asked for no delayed quote", drawn, StringComparison.Ordinal);
 
         // The job answers the first ask alone: the second, of the same name, is still named, by its own instant.

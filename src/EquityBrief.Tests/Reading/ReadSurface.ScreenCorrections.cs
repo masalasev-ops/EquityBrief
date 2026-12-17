@@ -101,24 +101,23 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void OnAPhoneTheTitleHoldsOneLineAndTheDateLineIsTheNightsShortDateBetweenItsArrows()
+    public void OnAPhoneTheTitleHoldsOneLineAndTheDateLineIsTheNightsDateBetweenItsArrows()
     {
         var picker = Cards.NightPicker(new DateOnly(2026, 10, 12), [new DateOnly(2026, 10, 9), new DateOnly(2026, 10, 12)], SinglePageApp.NightRoute, "#/");
 
-        Assert.Contains("<summary class=\"np-date\" aria-label=\"Choose a night to view\"><span class=\"np-full\">2026-10-12</span><span class=\"np-short\">Oct 12</span></summary>", picker, StringComparison.Ordinal);
+        Assert.Contains("<summary class=\"np-date\" aria-label=\"Choose a night to view\">12 Oct 2026</summary>", picker, StringComparison.Ordinal);
 
         var css = Stylesheet.Css;
         var block = css[css.IndexOf("@media (max-width:560px){\n .page-head", StringComparison.Ordinal)..];
 
         block = block[..(block.IndexOf("\n}", StringComparison.Ordinal) + 2)];
 
-        Assert.Contains(".night-picker .np-short{display:none}", css, StringComparison.Ordinal);
+        // The date is drawn once, with no second form of it for a phone.
+        Assert.DoesNotContain("np-short", css + picker, StringComparison.Ordinal);
         Assert.Contains(" .page-head .m-screen{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}", block, StringComparison.Ordinal);
         Assert.Contains(" .page-head .asof-words{display:none}", block, StringComparison.Ordinal);
-        Assert.Contains(" .night-picker .np-full{display:none}", block, StringComparison.Ordinal);
-        Assert.Contains(" .night-picker .np-short{display:inline}", block, StringComparison.Ordinal);
 
-        // No rule holds a masthead's date line to one line or cuts it: the night picker's line is one line by its short
+        // No rule holds a masthead's date line to one line or cuts it: the night picker's line is one line by its one
         // date, and every line drawing no arrows wraps whole, a screen's sentence ending on its date, as Paper trading's
         // "as of the close of 2026-10-20", and a stock's masthead line with its previous close, its sector's link and the
         // name page's link back to its chart page among them.

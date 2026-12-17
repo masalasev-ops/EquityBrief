@@ -71,16 +71,16 @@ public partial class ReadSurface
 
         // Each estimate a hollow dot whole with a title, none for the print filing none.
         Assert.Equal(
-            ["2026-01-29 2.35 Reported 2026-01-29: the estimate before it 2.35", "2026-04-30 1.62 Reported 2026-04-30: the estimate before it 1.62"],
+            ["2026-01-29 2.35 Reported 2026-01-29: the estimate before it $2.35", "2026-04-30 1.62 Reported 2026-04-30: the estimate before it $1.62"],
             Regex.Matches(dots, "<circle class=\"ed-estimate\"[^>]*data-report-date=\"([^\"]+)\" data-estimate=\"([^\"]+)\"><title>([^<]+)</title>")
                 .Select(match => $"{match.Groups[1].Value} {match.Groups[2].Value} {match.Groups[3].Value}"));
 
         // Each reported figure filled by its beat or its miss, whole with its difference and a title saying it.
         Assert.Equal(
             [
-                "up 2026-01-29 2.40 0.05 Reported 2026-01-29: earnings a share 2.40, beating the estimate of 2.35 by 0.05",
-                "down 2026-04-30 1.57 -0.05 Reported 2026-04-30: earnings a share 1.57, missing the estimate of 1.62 by 0.05",
-                "none 2026-07-31 1.70  Reported 2026-07-31: earnings a share 1.70, no estimate filed before it",
+                "up 2026-01-29 2.40 0.05 Reported 2026-01-29: earnings a share $2.40, beating the estimate of $2.35 by $0.05",
+                "down 2026-04-30 1.57 -0.05 Reported 2026-04-30: earnings a share $1.57, missing the estimate of $1.62 by $0.05",
+                "none 2026-07-31 1.70  Reported 2026-07-31: earnings a share $1.70, no estimate filed before it",
             ],
             Regex.Matches(dots, "<circle class=\"ed-actual ed-actual-([a-z]+)\"[^>]*data-report-date=\"([^\"]+)\" data-actual=\"([^\"]+)\"(?: data-difference=\"([^\"]+)\")?><title>([^<]+)</title>")
                 .Select(match => string.Join(' ', match.Groups.Values.Skip(1).Select(group => group.Value))));
@@ -88,13 +88,13 @@ public partial class ReadSurface
         // Beneath each column the beat or the miss with its sign in the rise or the fall hue, and a print filing no estimate
         // saying so.
         Assert.Equal(
-            [("ed-result gain", "0.05", "Beat +0.05"), ("ed-result loss", "-0.05", "Missed -0.05"), ("m-tick", "none", "No estimate")],
+            [("ed-result gain", "0.05", "Beat +$0.05"), ("ed-result loss", "-0.05", "Missed -$0.05"), ("m-tick", "none", "No estimate")],
             Regex.Matches(dots, "<text class=\"([^\"]+)\"[^>]*data-difference=\"([^\"]+)\">([^<]+)</text>").Select(match => (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value)));
 
         // The quarter to report next its consensus alone, dashed and named.
-        Assert.Contains("data-ends=\"2026-09-30\" data-estimate=\"1.66\"><title>The quarter to 2026-09-30, not yet reported: the analysts' consensus 1.66</title>", dots, StringComparison.Ordinal);
+        Assert.Contains("data-ends=\"2026-09-30\" data-estimate=\"1.66\"><title>The quarter to 2026-09-30, not yet reported: the analysts' consensus $1.66</title>", dots, StringComparison.Ordinal);
         Assert.Contains(">Next</text>", dots, StringComparison.Ordinal);
-        Assert.Contains(">Est. 1.66</text>", dots, StringComparison.Ordinal);
+        Assert.Contains(">Est. $1.66</text>", dots, StringComparison.Ordinal);
 
         // Worked by hand: four columns over the plot from 46 to 626, a slot of 145 each, so the middles are 118.5, 263.5,
         // 408.5 and 553.5; and the figures span 1.57 to 2.40, padded by the half unit the axis keeps at least, so 1.07 to

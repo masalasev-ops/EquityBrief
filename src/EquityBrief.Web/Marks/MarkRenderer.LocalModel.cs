@@ -28,7 +28,7 @@ public sealed partial class MarkRenderer
     {
         if (runs.Count == 0)
         {
-            return FormattableString.Invariant($"<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at {LocalSlots.EarlyStart:HH:mm} UTC Monday to Friday, at {LocalSlots.LateStart:HH:mm} UTC Monday to Saturday, and by hand.</p>");
+            return "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs in the morning Monday to Friday, in the afternoon Monday to Saturday, and by hand.</p>";
         }
 
         var rows = string.Join(string.Empty, runs.Select(run =>
@@ -39,11 +39,11 @@ public sealed partial class MarkRenderer
             var time = run.MedianSeconds is { } median && run.SlowestSeconds is { } slowest
                 ? FormattableString.Invariant($"{median:0.0} s, slowest {slowest:0.0} s")
                 : "none read";
-            var ended = run.EndedAt is { } end ? FormattableString.Invariant($"<span class=\"nw\">{end.UtcDateTime:HH:mm} UTC</span>") : "no end";
+            var ended = run.EndedAt is { } end ? "<span class=\"nw\">" + DateWords.Clock(end) + "</span>" : "no end";
             var outcome = Escaped(run.Outcome) + (run.Why is { } why ? ": " + Escaped(why) : string.Empty);
 
             return FormattableString.Invariant($"<tr data-kind=\"{Escaped(run.Kind)}\" data-outcome=\"{Escaped(run.Outcome)}\">")
-                + FormattableString.Invariant($"<td>{Escaped(run.Kind)}</td><td><span class=\"nw\">{run.StartedAt.UtcDateTime:yyyy-MM-dd HH:mm}</span> to {ended}</td>")
+                + FormattableString.Invariant($"<td>{Escaped(run.Kind)}</td><td><span class=\"nw\">{DateWords.On(run.StartedAt)}</span> to {ended}</td>")
                 + FormattableString.Invariant($"<td>{run.Fetched}</td><td>{run.Read}</td><td>{refused}</td><td>{time}</td>")
                 + $"<td>{Escaped(run.Pin ?? "no pin read")}</td><td>{Escaped(run.FileCheck ?? "not checked")}</td><td>{outcome}</td></tr>";
         }));

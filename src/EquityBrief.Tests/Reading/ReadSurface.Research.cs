@@ -288,7 +288,7 @@ public partial class ReadSurface
         foreach (var row in written)
         {
             Assert.Contains($"<span class=\"dl-k\">Written</span><b>{row[1]}</b>", region, StringComparison.Ordinal);
-            Assert.Contains($"<p class=\"written-by\">written on {row[1]}</p>", region, StringComparison.Ordinal);
+            Assert.Contains($"<p class=\"written-by\">written on {DayDrawn(row[1])}</p>", region, StringComparison.Ordinal);
         }
 
         // A name with nothing written draws no written card and still stamps its computed

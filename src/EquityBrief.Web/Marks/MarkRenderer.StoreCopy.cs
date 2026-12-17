@@ -34,21 +34,21 @@ public sealed partial class MarkRenderer
     {
         if (copy is null)
         {
-            return "<p class=\"store-copy\" data-copies=\"none\">No copy of the store is recorded yet. Its own run copies the store at 07:00 UTC the morning after a weekday night.</p>";
+            return "<p class=\"store-copy\" data-copies=\"none\">No copy of the store is recorded yet. Its own run copies the store the morning after a weekday night.</p>";
         }
 
         var folder = Escaped(copy.Folder ?? "a folder the store cannot name");
         var kept = copy.Kept == 1 ? "1 copy is kept" : FormattableString.Invariant($"{copy.Kept} copies are kept");
         var made = copy.MadeAt is { } at && copy.Copy is { } name
-            ? FormattableString.Invariant($"The newest copy of the store was made at {at.UtcDateTime:HH:mm} UTC on {at.UtcDateTime:yyyy-MM-dd}, in {folder} as {Escaped(name)}, and opened and read; {kept}.")
+            ? FormattableString.Invariant($"The newest copy of the store was made at {DateWords.At(at)}, in {folder} as {Escaped(name)}, and opened and read; {kept}.")
             : "No copy of the store has been made yet.";
         var failed = copy.FailedAt is { } tried && copy.Failed is { } why
-            ? FormattableString.Invariant($" The copy tried at {tried.UtcDateTime:HH:mm} UTC on {tried.UtcDateTime:yyyy-MM-dd} was not made: {Escaped(why)}.")
+            ? FormattableString.Invariant($" The copy tried at {DateWords.At(tried)} was not made: {Escaped(why)}.")
             : string.Empty;
         var unfinished = copy.StartedAt is { } since
             ? copy.Gone
-                ? FormattableString.Invariant($" The copy started at {since.UtcDateTime:HH:mm} UTC on {since.UtcDateTime:yyyy-MM-dd} wrote no end: it was ended before it finished, and made none.")
-                : FormattableString.Invariant($" A copy started at {since.UtcDateTime:HH:mm} UTC on {since.UtcDateTime:yyyy-MM-dd} is waiting or copying, and has not written its end.")
+                ? FormattableString.Invariant($" The copy started at {DateWords.At(since)} wrote no end: it was ended before it finished, and made none.")
+                : FormattableString.Invariant($" A copy started at {DateWords.At(since)} is waiting or copying, and has not written its end.")
             : string.Empty;
         var missing = copy.Missing is { Count: > 0 } gone
             ? FormattableString.Invariant($" {(gone.Count == 1 ? "1 copy the copy before kept is" : gone.Count + " copies the copy before kept are")} gone from the folder, removed by no copy: {Escaped(string.Join(", ", gone))}.")

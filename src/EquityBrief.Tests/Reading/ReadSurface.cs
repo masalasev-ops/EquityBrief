@@ -3152,7 +3152,9 @@ public partial class ReadSurface
             // a person does, which is what the sweep found here.
             var cells = drawnRow.Groups["cells"].Value;
 
-            Assert.Contains(FormattableString.Invariant($"<td>{row.StartedAt.UtcDateTime:HH:mm:ss}</td>"), cells, StringComparison.Ordinal);
+            var inNewYork = TimeZoneInfo.ConvertTime(row.StartedAt, SessionZones.ResolveSessionZone(SessionZones.UnitedStates));
+
+            Assert.Contains("<td class=\"nw\">" + inNewYork.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant() + " ET</td>", cells, StringComparison.Ordinal);
             Assert.Contains($"<td>{row.RowsWritten}</td>", cells, StringComparison.Ordinal);
             Assert.Contains($"<td>{row.ModelCalls}</td><td>{row.NetworkRequests}</td>", cells, StringComparison.Ordinal);
             Assert.Contains($"<td>{row.Spend}</td><td>{row.Outcome}</td>", cells, StringComparison.Ordinal);
@@ -3200,8 +3202,8 @@ public partial class ReadSurface
         // provider posts the day's file.
         Assert.Contains("data-started=\"2026-09-05T21:00:00Z\"", drawn, StringComparison.Ordinal);
         Assert.Contains("data-started=\"2026-09-05T21:02:30Z\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("<td>21:00:00</td>", drawn, StringComparison.Ordinal);
-        Assert.Contains("<td>21:02:30</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"nw\">5:00 pm ET</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"nw\">5:02 pm ET</td>", drawn, StringComparison.Ordinal);
 
         Assert.Equal(
             [Utc("2026-09-05T21:00:00Z"), Utc("2026-09-05T21:02:30Z")],

@@ -142,7 +142,7 @@ public static class Cards
 
         return $"<span class=\"night-picker{(kept ? " " + KeptPicker : string.Empty)}\" data-route=\"{route}\" data-night=\"{Day(night)}\">"
             + Move("earlier", $"The {unit} before", "&#8249;", before)
-            + $"<details class=\"np-cal\"><summary class=\"np-date\" aria-label=\"Choose a {unit} to view\"><span class=\"np-full\">{Day(night)}</span><span class=\"np-short\">{night.ToString("MMM d", CultureInfo.InvariantCulture)}</span></summary>"
+            + $"<details class=\"np-cal\"><summary class=\"np-date\" aria-label=\"Choose a {unit} to view\">{Marks.DateWords.Of(night)}</summary>"
             + $"<div class=\"np-months\">{Months(night, held, route, query)}</div></details>"
             + Move("later", $"The {unit} after", "&#8250;", after)
             + (after is null ? string.Empty : $"<a class=\"np-newest\" href=\"{newest}\">newest</a>")

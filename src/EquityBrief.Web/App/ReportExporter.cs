@@ -42,8 +42,7 @@ public sealed partial class ReportExporter : IComponent
         var title = Escaped("EquityBrief: " + ticker + (session is null ? string.Empty : ", " + session));
         var held = session is null ? string.Empty : " on the session of " + session;
         var stamped = exportedAt is { } at
-            ? ", exported at " + TimeZoneInfo.ConvertTime(at, NewYork).ToString("HH:mm", CultureInfo.InvariantCulture) + " ET on "
-                + TimeZoneInfo.ConvertTime(at, NewYork).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ", the masthead's price as it stood then"
+            ? ", exported at " + Marks.DateWords.At(at) + ", the masthead's price as it stood then"
             : string.Empty;
         var instant = exportedAt is { } when ? when.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) : string.Empty;
 
@@ -78,8 +77,6 @@ public sealed partial class ReportExporter : IComponent
     // A delayed quote the page drew is marked as the price at the export rather than as live, since a file does not move.
     public static string Stamped(string html) =>
         html.Replace("<span class=\"pill live\">LIVE</span>", "<span class=\"pill live\">AT EXPORT</span>", StringComparison.Ordinal);
-
-    static readonly TimeZoneInfo NewYork = EquityBrief.Core.Time.SessionZones.ResolveSessionZone(EquityBrief.Core.Time.SessionZones.UnitedStates);
 
     // Every disclosure open, since a file handed to someone has nobody to press one.
     public static string Opened(string html) => Closed().Replace(html, "$0 open");

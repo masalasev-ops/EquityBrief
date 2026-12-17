@@ -17,7 +17,14 @@ public static partial class Figures
 
     public static string Price(decimal value) => value.ToString("#,##0.00", Invariant);
 
-    public static string PerShare(decimal value) => value.ToString("#,##0.00", Invariant);
+    public static string PerShare(decimal value) => Dollars(value);
+
+    // A price or an amount a share with its dollar sign, which a label that no words stand beside has to carry itself: 629.38
+    // is $629.38 and a loss of a quarter -$0.25, with no sign on one that rounds to nought.
+    public static string Dollars(decimal value) => value < 0 ? SignedDollars(value) : "$" + Price(value);
+
+    // The same of a change, a gain's sign written as well: "+$10.00" and "-$0.25".
+    public static string SignedDollars(decimal change) => Signed(change, "$" + Price(Math.Abs(change)));
 
     public static string Ratio(decimal value) => value.ToString("#,##0.00", Invariant);
 

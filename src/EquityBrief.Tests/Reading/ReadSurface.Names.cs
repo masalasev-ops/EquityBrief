@@ -141,8 +141,9 @@ public partial class ReadSurface
 
         Assert.Equal(Sent, PageWords.Sent(Composed));
         Assert.Equal(Sent, PageWords.Sent(Sent));
-        Assert.Empty(PageWords.Unsaid(Sent));
-        Assert.Equal(6, PageWords.Unsaid(Composed).Count);
+        Assert.Empty(PageWords.ReadOf(Sent).Apart);
+        Assert.Equal(6, PageWords.ReadOf(Composed).Apart.Count);
+        Assert.All(PageWords.ReadOf(Composed).Apart, one => Assert.Equal(PageWords.Of.Name, one.Of));
 
         // A list of data leaves as it stands, and a page of any other kind is put.
         var sent = new SentPage(PageWords.Sent);
@@ -173,11 +174,18 @@ public partial class ReadSurface
 
         var sweep = await SweepAsync(store);
         var pages = sweep.Pages.Where(page => page.Status == 200).ToArray();
-        var apart = pages.SelectMany(page => SiteSweep.OldNames(page.Html).Select(words => page.Address + ": " + words)).ToArray();
+        var apart = pages.SelectMany(page => SiteSweep.WordsApart(page.Html).Select(one => page.Address + ": " + one.Kind + ": " + one.Words)).ToArray();
 
         Assert.True(pages.Length > 200, $"{pages.Length} pages");
-        Assert.True(apart.Length == 0, apart.Length + " old names:\n" + string.Join("\n", apart.Take(30)));
-        Assert.DoesNotContain(sweep.Findings, finding => finding.Kind == SiteSweepResult.Names);
+        Assert.True(apart.Length == 0, apart.Length + " old names, stored dates and bare prices:\n" + string.Join("\n", apart.Take(60)));
+        Assert.DoesNotContain(sweep.Findings, finding => finding.Kind is SiteSweepResult.Names or SiteSweepResult.Dates or SiteSweepResult.Prices);
+
+        // The pages hold the forms the two checks are over, a time of day in New York and a loss among them.
+        var drawn = string.Join("\n", pages.Select(page => DrawnText(page.Html)));
+
+        var (dates, times, prices, losses) = (Regex.Count(drawn, @"\b\d{1,2} [A-Z][a-z]{2} 20\d\d\b"), Regex.Count(drawn, @"\b\d{1,2}:\d\d [ap]m ET\b"), Regex.Count(drawn, @"\$\d[\d,]*\.\d\d\b"), Regex.Count(drawn, @"-\$\d"));
+
+        Assert.True(dates > 1000 && times > 10 && prices > 500 && losses > 40,$"{dates} dates, {times} times, {prices} prices and {losses} losses");
 
         // A page holding a strategy's rows says its name.
         var held = 0;

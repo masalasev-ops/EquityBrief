@@ -336,10 +336,10 @@ public partial class ReadSurface
         // low at 81.86, the high at 530.14, the mean at 339.85, the median at 384.75 and the price at 528.93; the mean
         // 18.49 per cent under the price, in the fall hue.
         Assert.Contains("<rect class=\"tr-range\" x=\"81.86\" y=\"42\" width=\"448.28\" height=\"12\" rx=\"3\"><title>Yahoo's targets as asked on 2026-10-23: low 19.00, high 33.80</title></rect>", svg, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"tr-mean\" x=\"337.85\" y=\"36\" width=\"4\" height=\"24\"><title>The mean target as asked on 2026-10-23: 27.52</title></rect>", svg, StringComparison.Ordinal);
+        Assert.Contains("<rect class=\"tr-mean\" x=\"337.85\" y=\"36\" width=\"4\" height=\"24\"><title>The mean target as asked on 2026-10-23: $27.52</title></rect>", svg, StringComparison.Ordinal);
         Assert.Contains("<rect class=\"tr-median\" x=\"380.75\" y=\"44\" width=\"8\" height=\"8\" transform=\"rotate(45 384.75 48)\">", svg, StringComparison.Ordinal);
         Assert.Contains("<circle class=\"tm-price\" cx=\"528.93\" cy=\"48\" r=\"6\"><title>The price drawn: 33.76</title></circle>", svg, StringComparison.Ordinal);
-        Assert.Contains(">Mean 27.52</text>", svg, StringComparison.Ordinal);
+        Assert.Contains(">Mean $27.52</text>", svg, StringComparison.Ordinal);
         Assert.Contains(">Low 19.00</text>", svg, StringComparison.Ordinal);
         Assert.Contains(">High 33.80</text>", svg, StringComparison.Ordinal);
         Assert.Contains(">Price 33.76</text>", svg, StringComparison.Ordinal);
