@@ -1131,7 +1131,7 @@ public sealed partial class MarkRenderer
         {
             html.Append(Invariant, $"<details class=\"score-variants\" data-variants=\"{variants.Length}\"><summary>Its {variants.Length} {(variants.Length == 1 ? "variant" : "variants")}</summary><div class=\"tbl-wrap\"><table class=\"score-table\"><thead><tr>");
             html.Append(TippedHeading("Variant", "each variant by its number with the settings that differ from the rule's"));
-            html.Append(TippedHeading("On history", "its verdict in the newest monthly test, read against the live or provisional rule; its adjusted p under the pointer"));
+            html.Append(TippedHeading("On history", "its verdict in the newest monthly test, read against the live or provisional rule, with the chance that it is luck"));
             html.Append(TippedHeading("Years better", "the complete test years it stood above the running revision, of those the test counted", "r", "Years better than the running revision"));
             html.Append(TippedHeading("Since live", "its own decided trades, or a book's months, against the count a verdict reads", "r"));
             html.Append("</tr></thead><tbody>");
@@ -1140,7 +1140,7 @@ public sealed partial class MarkRenderer
             {
                 html.Append(Invariant, $"<tr data-account=\"{Escaped(variant.Key)}\" data-verdict=\"{Escaped(variant.Verdict)}\" data-better=\"{(variant.Better is { } better ? better.ToString(Invariant) : "none")}\">");
                 html.Append(Invariant, $"<td><b title=\"{Escaped(Capitalised(variant.Words))}\">{Escaped(variant.Short ?? variant.Name)}</b><span class=\"pb-co\">{Escaped(variant.Changes ?? variant.Words)}</span>{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? Formatted($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(reached)}</span>") : string.Empty)}{AccountNote(variant)}</td>");
-                html.Append(Invariant, $"<td><span class=\"pill\"{(variant.Adjusted is { } p ? Formatted($" title=\"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Tested is { } tested ? PooledChangeNote(tested, page.Pooled) : string.Empty)}</td>");
+                html.Append(Invariant, $"<td><span class=\"pill\">{Escaped(variant.Verdict)}</span>{(variant.Adjusted is { } p ? ChanceMark.Draw(p, LoopGate.Bar) : string.Empty)}{(variant.Tested is { } tested ? PooledChangeNote(tested, page.Pooled) : string.Empty)}</td>");
                 html.Append(Invariant, $"<td class=\"r num\">{(variant.Better is { } of && variant.Counted is { } counted ? Formatted($"{of} of {counted}") : "<span class=\"degraded\">not read</span>")}{JudgedFromNote(variant)}</td>");
                 html.Append(Invariant, $"<td class=\"r num\">{Progressed(variant.Progress, variant.Standing)}</td></tr>");
             }
@@ -1262,7 +1262,7 @@ public sealed partial class MarkRenderer
         var boxes = head.Boxes ?? [];
         var book = head.Unit == LoopPoints;
 
-        html.Append(Invariant, $"<div class=\"score-half history\"><div class=\"sh-h\"><span class=\"sh-lbl\">{(boxes.Count > 0 ? Formatted($"On history, {boxes.Min(box => box.Year)} to {boxes.Max(box => box.Year)}") : "On history")}</span> <span class=\"pill verdict\" data-verdict=\"{Escaped(head.Verdict)}\"{(head.Adjusted is { } p ? Formatted($" title=\"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(head.Verdict)}</span></div>");
+        html.Append(Invariant, $"<div class=\"score-half history\"><div class=\"sh-h\"><span class=\"sh-lbl\">{(boxes.Count > 0 ? Formatted($"On history, {boxes.Min(box => box.Year)} to {boxes.Max(box => box.Year)}") : "On history")}</span> <span class=\"pill verdict\" data-verdict=\"{Escaped(head.Verdict)}\">{Escaped(head.Verdict)}</span></div>");
 
         if (boxes.Count == 0)
         {
@@ -1300,8 +1300,7 @@ public sealed partial class MarkRenderer
 
         if (head.Luck is { } luck)
         {
-            html.Append(LuckScale(luck, head.Adjusted));
-            html.Append(Invariant, $"<p class=\"sh-line\" data-zone=\"{Escaped(luck.Zone)}\">{Escaped(luck.Zone)}: a rule picking at random would do this well {Escaped(luck.Words)}. To count as real it needs fewer than 1 in {PaperAccount.RealOneIn}.</p>");
+            html.Append(LuckSaid(luck));
         }
         else
         {
@@ -1325,19 +1324,10 @@ public sealed partial class MarkRenderer
             ? $"a total of {LoopAmount(unit, total)} points against {LoopAmount(unit, against)} points"
             : $"a total of {LoopAmount(unit, total)} against {LoopAmount(unit, against)}, risking $1 on each trade";
 
-    // The scale of luck: its three zones at their shares of the width, each named beneath it, the rule's mark at its place,
-    // its adjusted p against the bar under the pointer.
-    static string LuckScale(PaperLuck luck, double? adjusted)
-    {
-        const double Wide = 300;
-        var easily = Wide * PaperAccount.EasilyShare;
-        var maybe = Wide * PaperAccount.MaybeShare;
-        var real = Wide - easily - maybe;
-        var mark = Math.Clamp(luck.Place * Wide, 8, Wide - 8);
-        var said = adjusted is { } p ? Formatted($"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}") : "no adjusted p read";
-
-        return Formatted($"<figure class=\"luck\" data-place=\"{luck.Place.ToString("R", Invariant)}\" title=\"{said}\"><svg class=\"luck-scale\" viewBox=\"0 0 {Wide} 40\" role=\"img\" aria-label=\"{Escaped(luck.Zone)}, {said}\"><rect class=\"ls-easily\" x=\"0\" y=\"7\" width=\"{Number(easily - 2)}\" height=\"10\" rx=\"5\"></rect><rect class=\"ls-maybe\" x=\"{Number(easily)}\" y=\"7\" width=\"{Number(maybe - 2)}\" height=\"10\"></rect><rect class=\"ls-real\" x=\"{Number(easily + maybe)}\" y=\"7\" width=\"{Number(real)}\" height=\"10\" rx=\"5\"></rect><circle class=\"ls-mark\" cx=\"{Number(mark)}\" cy=\"12\" r=\"7\"></circle><text class=\"ls-word\" x=\"0\" y=\"34\">{Escaped(PaperAccount.EasilyLuck)}</text><text class=\"ls-word\" x=\"{Number(easily)}\" y=\"34\">{Escaped(PaperAccount.MaybeLuck)}</text><text class=\"ls-word\" x=\"{Number(Wide)}\" y=\"34\" text-anchor=\"end\">{Escaped(PaperAccount.Real)}</text></svg></figure>");
-    }
+    // The rule's luck on the wide scale with its zones named, and the same in a sentence beneath it.
+    static string LuckSaid(PaperLuck luck) =>
+        ChanceMark.Zoned(luck)
+        + $"<p class=\"sh-line\" data-zone=\"{Escaped(luck.Zone)}\">{Escaped(luck.Zone)}: the chance that a rule picking at random would do this well is {ChanceWords.Told(luck.Chance, LoopGate.Bar)} to count as real.</p>";
 
     // What a book's holdings are read against: the sector heavyweights' their size cut, and every other book's the index's
     // stocks over the same days.

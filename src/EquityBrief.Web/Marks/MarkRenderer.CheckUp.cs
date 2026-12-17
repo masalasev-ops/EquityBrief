@@ -117,7 +117,7 @@ public sealed partial class MarkRenderer
 
         if (change.Pooled is { Passed: false } pooled)
         {
-            html.Append($"<p class=\"cu-weigh\" data-pooled=\"did not pass\"><b>One thing to weigh.</b> Today's rules for this strategy, added up across {Escaped(IndicesSaid(pooled.Indices))} together, did not beat luck: {Escaped(LoopPlain.Luck(pooled.Adjusted).ToLowerInvariant())}, better in {pooled.Better} of {Counted(pooled.Counted, "year", "years")}. That is a test of today's rules, not of this change, and it cannot stop a change, so it is shown here for you to judge.</p>");
+            html.Append($"<p class=\"cu-weigh\" data-pooled=\"did not pass\"><b>One thing to weigh.</b> Today's rules for this strategy, added up across {Escaped(IndicesSaid(pooled.Indices))} together, did not beat luck: {ChanceWords.Said(pooled.Adjusted, LoopGate.Bar)}, better in {pooled.Better} of {Counted(pooled.Counted, "year", "years")}. That is a test of today's rules, not of this change, and it cannot stop a change, so it is shown here for you to judge.</p>");
         }
 
         html.Append("<p class=\"cu-beside\">Today's rule was picked on these same years, so it had a head start in this comparison.</p>");
@@ -140,10 +140,10 @@ public sealed partial class MarkRenderer
         var ahead = proposal.Trimmed is { } trimmed ? LoopTotal(proposal.Unit, trimmed) + ", ahead of today's rule with" : "No total is held against today's rule with";
         var checks = new (string Part, bool Met, string Title, string Said)[]
         {
-            ("gate", proposal.Gate, "Unlikely to be luck", Formatted($"{LoopPlain.Luck(proposal.Adjusted)} that this is luck. It had to be under {LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant()}.")),
-            ("stable", proposal.Stable, "Better in most years", Formatted($"Better in {proposal.Better} of {Counted(proposal.Counted, "full year", "full years")}. It needed {LoopScreens.StableOf} of {LoopScreens.StableIn}, with the latest one better.")),
-            ("trimmed", proposal.Trimmed > 0, "Not down to a few lucky trades", Formatted($"{ahead} the {LoopScreens.LeftOut} biggest results on each side taken out.")),
-            ("counts", proposal.Counts, "Enough history", book
+            ("gate", proposal.Gate, RuleVerdict.UnlikelyLuck, ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)),
+            ("stable", proposal.Stable, RuleVerdict.MostYears, Formatted($"Better in {proposal.Better} of {Counted(proposal.Counted, "full year", "full years")}. It needed {LoopScreens.StableOf} of {LoopScreens.StableIn}, with the latest one better.")),
+            ("trimmed", proposal.Trimmed > 0, RuleVerdict.NotAFew, Formatted($"{ahead} the {LoopScreens.LeftOut} biggest results on each side taken out.")),
+            ("counts", proposal.Counts, RuleVerdict.EnoughHistory, book
                 ? Formatted($"{Counted(proposal.Units, "month", "months")} of results. It needed {LoopScreens.BookMonths}.")
                 : Formatted($"{Counted(proposal.Units, "trade", "trades")} in all. It needed {LoopScreens.SwingTrades}.")),
         };
@@ -238,7 +238,7 @@ public sealed partial class MarkRenderer
                 {
                     var result = ResultOf(proposal, put, words);
 
-                    html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td class=\"num\">{Escaped(LoopPlain.Luck(proposal.Adjusted))}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopTotal(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
+                    html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td>{ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopTotal(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
                 }
 
                 html.Append("</tbody></table></div>");
@@ -304,7 +304,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder("<div class=\"cu-strongest\">");
 
         html.Append(row.Strongest is { } strongest
-            ? Formatted($"<p><b>The strongest change tried.</b> {PMeter(strongest.Adjusted)} <span class=\"loop-better\" data-better=\"{strongest.Better}\" data-counted=\"{strongest.Counted}\">{(strongest.Adjusted is { } p ? Formatted($"p {p.ToString("0.0000", Invariant)}, ") : "p not read, ")}better in {strongest.Better} of {Counted(strongest.Counted, "year", "years")}</span></p>")
+            ? Formatted($"<p><b>The strongest change tried.</b> {ChanceMark.Draw(strongest.Adjusted, LoopGate.Bar)} <span class=\"loop-better\" data-better=\"{strongest.Better}\" data-counted=\"{strongest.Counted}\">better in {strongest.Better} of {Counted(strongest.Counted, "year", "years")}</span></p>")
             : "<p class=\"degraded\">No change was tried.</p>");
         html.Append(Formatted($"<p><b>{PooledHeading}.</b> {PooledCell(row.Pooled)}</p><p class=\"loop-understated\">The rule today was chosen on these same test years, so a proposal reads understated against it.</p></div>"));
 

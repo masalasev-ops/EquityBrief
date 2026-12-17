@@ -281,7 +281,7 @@ public sealed partial class SinglePageApp
     {
         var past = one.Book ? $"{one.Same.Months - PromotionRule.Months} months past the {PromotionRule.Months}" : $"{one.Same.Closed - PromotionRule.Trades} trades past the {PromotionRule.Trades}";
 
-        return string.Create(CultureInfo.InvariantCulture, $"{tested:#,0} ideas tested to date, {passed:#,0} passed. An idea with no edge passes the bar each is held to about 1 time in {Math.Round(1 / LoopGate.Bar):#,0}, so luck alone would pass about {PromotionRule.LuckyPasses(tested):0.0} of them. It is {past}.");
+        return string.Create(CultureInfo.InvariantCulture, $"{tested:#,0} ideas tested to date, {passed:#,0} passed. The chance that an idea with no edge passes is {Core.Cards.ChanceWords.Odds(LoopGate.Bar, LoopGate.Bar)}, the bar each is held to, so luck alone would pass about {PromotionRule.LuckyPasses(tested):0.0} of them. It is {past}.");
     }
 
     // The stocks the variant would keep of the running revision's picks tonight, those it would leave out and those it would add.

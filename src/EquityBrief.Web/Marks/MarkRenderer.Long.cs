@@ -4,9 +4,9 @@ using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Web.Marks;
 
-// One rule's verdict over the long history, as the scorecard draws it: passed or not, its adjusted p, the years better of
-// those counted and its units, or why it was not walked; the family's first test year on the index; and its units and
-// total edge after costs over the years its setting never saw, before 2019, and over those it was chosen on.
+// One rule's verdict over the long history, as the scorecard draws it: passed or not, its chance of luck, the years better of
+// those counted and its units, or why it was not walked; the family's first test year on the index; its units and total edge
+// after costs over the years its setting never saw, before 2019, and over those it was chosen on; and the checks it missed.
 public sealed record PaperLongVerdict(
     string Family,
     string Standing,
@@ -21,7 +21,10 @@ public sealed record PaperLongVerdict(
     double NeverSeenTotal,
     int ChosenUnits,
     double ChosenTotal,
-    bool Book);
+    bool Book)
+{
+    public IReadOnlyList<string> Missed { get; init; } = [];
+}
 
 // From 23.7 the scorecard's part over the long history beneath the verdict across the three indices: the rule's own verdict
 // from its family's first test year with the years its setting never saw drawn apart from those it was chosen on, and the
@@ -51,7 +54,8 @@ public sealed partial class MarkRenderer
         {
             var word = own.Passed ? "passed" : "did not pass";
 
-            html.Append(Formatted($"<p data-long-line=\"verdict\"><span class=\"pill\" data-long-verdict=\"{word}\">{word}</span> from {own.FirstTestYear}: {(own.Adjusted is { } p ? Formatted($"p {p.ToString("0.0000", Invariant)}, ") : "p not read, ")}better in {own.Better ?? 0} of {Counted(own.Counted ?? 0, "year", "years")}, {(own.Units ?? 0).ToString("N0", Invariant)} {(book ? "months" : "trades")}.</p>"));
+            html.Append(Formatted($"<p data-long-line=\"verdict\"><span class=\"pill\" data-long-verdict=\"{word}\">{word}</span> from {own.FirstTestYear}: {ChanceMark.Draw(own.Adjusted, LoopGate.Bar)} better in {own.Better ?? 0} of {Counted(own.Counted ?? 0, "year", "years")}, {(own.Units ?? 0).ToString("N0", Invariant)} {(book ? "months" : "trades")}.</p>"));
+            html.Append(MissedLine(own));
             html.Append(LongYears("never seen", Formatted($"The years its setting never saw, {own.FirstTestYear} to {LongLedger.StandingFrom.Year - 1}"), own.NeverSeenUnits, own.NeverSeenTotal, book));
             html.Append(LongYears("chosen on", Formatted($"The years it was chosen on, {LongLedger.StandingFrom.Year} on"), own.ChosenUnits, own.ChosenTotal, book));
         }
@@ -60,6 +64,12 @@ public sealed partial class MarkRenderer
 
         return html.Append("</div>").ToString();
     }
+
+    // Which of the test's four checks the rule missed over the long history, read from the stored row's own checks.
+    static string MissedLine(PaperLongVerdict own) =>
+        own.Passed || own.Missed.Count == 0
+            ? string.Empty
+            : $"<p data-long-missed=\"{own.Missed.Count.ToString(Invariant)}\">{(own.Missed.Count == 1 ? "The check it failed: " : "The checks it failed: ")}{Escaped(string.Join(", ", own.Missed.Select((check, at) => at == 0 ? check : char.ToLowerInvariant(check[0]) + check[1..])))}.</p>";
 
     // One side of the years, its units and its mean edge after costs, a swing family's in its risk and a book's in points.
     static string LongYears(string side, string said, int units, double total, bool book) =>

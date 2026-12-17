@@ -738,7 +738,7 @@ public static partial class TonightScreen
                 + (view.EdgeAfterCosts is { } after ? FormattableString.Invariant($" and {after:0.000} after each trade's own round trip over the {view.Priced} priced") : string.Empty)
                 + (view.LooksTaken == 0
                     ? FormattableString.Invariant($"; {view.Blocks} whole blocks of the {view.NextLook} its first look reads")
-                    : FormattableString.Invariant($"; its last look read {view.PValue:0.0000} against {view.Level:0.0000}{(view.Crossed ? ", crossed" : ", not crossed")}"));
+                    : $"; its last look {(view.PValue is { } luck ? $"put the chance it is luck at {EquityBrief.Core.Cards.ChanceWords.Odds(luck)}" : "read no chance of luck")} at a level of {EquityBrief.Core.Cards.ChanceWords.Odds(view.Level)}{(view.Crossed ? ", crossed" : ", not crossed")}");
 
     // What a name's page says of the page's list on its night, from the name's own rows on it: the setup that
     // lists it, its place and the labels of the other setups it qualified under, and a sentence for a setup

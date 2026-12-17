@@ -93,7 +93,6 @@ public sealed partial class MarkRenderer
         var month = FittedMonth(run.Month);
         var tested = proposals.Count(Changes);
         var quiet = proposals.Count - tested;
-        var bar = LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant();
 
         html.Append($"<p class=\"card-summary\" data-summary data-tested=\"{tested.ToString(Invariant)}\" data-searches=\"{quiet.ToString(Invariant)}\"{MonthMark(run, StoredFigures.WholeRun, ("tested", tested), ("searches", quiet))}>");
         html.Append($"<span{(chosen is null ? Formatted($" data-count-of=\"{MonthRows}\" data-count=\"{tested}\"") : string.Empty)}>{Counted(tested, "change was", "changes were")}</span> tested in the {Escaped(month)} run, {(chosen is null ? "every one listed" : $"{Escaped(TheirOwn(FamilyName(chosen)))} {proposals.Count(one => one.Family == chosen && Changes(one)).ToString(Invariant)} listed here")}. ");
@@ -106,7 +105,7 @@ public sealed partial class MarkRenderer
             html.Append(chosen is null ? "each strategy names its own below. " : "each strategy names its own under its pill. ");
         }
 
-        html.Append($"A change needed a chance of luck {Escaped(bar)} or less and all four checks.</p>");
+        html.Append($"A change needed a chance of luck of {ChanceWords.Odds(LoopGate.Bar, LoopGate.Bar)} or rarer and all four checks.</p>");
         html.Append(MonthPills(run, proposals, tested, pick, chosen));
 
         foreach (var family in NearestFamilies(proposals).Where(family => chosen is null || family == chosen))
@@ -156,14 +155,14 @@ public sealed partial class MarkRenderer
 
         if (tested.Count > 0)
         {
-            html.Append($" · nearest {Escaped(LoopPlain.Luck(NearestOf(tested)?.Adjusted).ToLowerInvariant())} · <span data-passed=\"{passed.ToString(Invariant)}\">{(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span>");
+            html.Append($" · nearest {ChanceWords.Said(NearestOf(tested)?.Adjusted, LoopGate.Bar)} ·<span data-passed=\"{passed.ToString(Invariant)}\">{(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span>");
         }
 
         html.Append($"</span> <a class=\"month-open\" href=\"{route(family, null)}\">Open {Escaped(TheirOwn(name))} page</a></p>");
 
         if (tested.Count > 0)
         {
-            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table loop-month\"><thead><tr><th>The change, in plain words</th><th class=\"r\">Chance it is luck</th><th class=\"r\">Needed</th><th class=\"r\">Better in</th><th>Verdict</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table loop-month\"><thead><tr><th>The change, in plain words</th><th>Chance it is luck</th><th class=\"r\">Better in</th><th>Verdict</th></tr></thead><tbody>");
 
             foreach (var proposal in tested)
             {
@@ -195,8 +194,7 @@ public sealed partial class MarkRenderer
 
         return Formatted($"<tr data-row-of=\"{MonthRows} {MonthRowsOf(proposal.Family)}\" data-row-key=\"{Escaped(proposal.Family)} {Escaped(proposal.Proposal)}\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-verdict=\"{kind}\">")
             + $"<td data-h=\"The change\"><a href=\"{route(proposal.Family, proposal.Proposal)}\">{Escaped(LoopPlain.Explained(proposal))}</a></td>"
-            + $"<td data-h=\"Chance it is luck\" class=\"r num\">{Escaped(LoopPlain.Luck(proposal.Adjusted))}</td>"
-            + $"<td data-h=\"Needed\" class=\"r num\">{Escaped(LoopPlain.Luck(LoopGate.Bar))}</td>"
+            + $"<td data-h=\"Chance it is luck\">{ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)}</td>"
             + Formatted($"<td data-h=\"Better in\" class=\"r num\">{proposal.Better} of {Counted(proposal.Counted, "year", "years")}</td>")
             + $"<td data-h=\"Verdict\"><b class=\"cu-verdict\" data-verdict=\"{kind}\">{Escaped(verdict)}</b>{(blank ? $" <span class=\"row-note\">{BlankReadingsAgain}</span>" : why is not null ? $" <span class=\"row-note\">{Escaped(why)}</span>" : string.Empty)}</td></tr>";
     }

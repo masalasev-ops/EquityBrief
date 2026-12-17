@@ -33,9 +33,6 @@ public static class ReaderText
     public static IReadOnlyList<(string Phrase, string Words)> Phrases { get; } =
     [
         (@"upper edge of its tenth", "top of its tenth"),
-        (@"the gate: an adjusted p-value of", "could this be luck: a chance of"),
-        (@"an adjusted p-value of", "a chance it is luck of"),
-        (@"an adjusted p at or", "a chance it is luck at or"),
         (@"adjusted p-values?", "chance it is luck"),
         (@"adjusted p", "chance it is luck"),
         (@"step-down", "judging together with the other changes tried"),

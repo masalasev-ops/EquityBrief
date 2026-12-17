@@ -64,7 +64,7 @@ public sealed partial class MarkRenderer
 
         var word = row.Passed ? "passed" : "did not pass";
 
-        return Formatted($"<span class=\"pill pooled-pill\" data-pooled=\"{word}\" data-indices=\"{Escaped(string.Join(" ", row.Indices))}\"{(row.Adjusted is { } p ? Formatted($" title=\"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{word}</span> <span class=\"loop-better\" data-better=\"{row.Better}\" data-counted=\"{row.Counted}\">{(row.Adjusted is { } shown ? Formatted($"p {shown.ToString("0.0000", Invariant)}, ") : "p not read, ")}better in {row.Better} of {Counted(row.Counted, "year", "years")}, {PooledUnits(row)} on {Escaped(IndicesSaid(row.Indices))}{(row.CarriedBy is { } carried ? Formatted($"; the {IndexName(carried)} carried it") : string.Empty)}</span>");
+        return Formatted($"<span class=\"pill pooled-pill\" data-pooled=\"{word}\" data-indices=\"{Escaped(string.Join(" ", row.Indices))}\">{word}</span> {ChanceMark.Draw(row.Adjusted, LoopGate.Bar)} <span class=\"loop-better\" data-better=\"{row.Better}\" data-counted=\"{row.Counted}\">better in {row.Better} of {Counted(row.Counted, "year", "years")}, {PooledUnits(row)} on {Escaped(IndicesSaid(row.Indices))}{(row.CarriedBy is { } carried ? Formatted($"; the {IndexName(carried)} carried it") : string.Empty)}</span>");
     }
 
     // The scorecard's part: the head's setup summed across the indices with what it read, the line saying each index's own

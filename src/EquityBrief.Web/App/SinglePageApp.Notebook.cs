@@ -169,7 +169,7 @@ public sealed partial class SinglePageApp
             var book = row.Family == BookFamily;
 
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");
-            html.Append($"<td data-h=\"Chance it is luck\" class=\"num\">{Escaped(waiting ? "not yet" : row.Adjusted is null ? "-" : EquityBrief.Web.Marks.LoopPlain.Luck(row.Adjusted))}</td>");
+            html.Append($"<td data-h=\"Chance it is luck\">{(waiting ? "not yet" : row.Bar is { } bar ? EquityBrief.Web.Marks.ChanceMark.Draw(row.Adjusted, bar) : row.Adjusted is { } alone ? EquityBrief.Core.Cards.ChanceWords.Odds(alone) : "-")}</td>");
             html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.Why(row.Why)))}</td></tr>");
         }
 

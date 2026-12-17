@@ -228,9 +228,9 @@ public static class RuleScreen
         var line = verdict switch
         {
             { Passed: true, Adjusted: { } p } => FormattableString.Invariant(
-                $"This variant's design passed the year-by-year test: the run for {verdict.Month} put the chance that {named} six settings did as well by luck at {p:0.00}, within the {LoopGate.Bar:0.0000} it needs."),
+                $"This variant's design passed the year-by-year test: the run for {verdict.Month} put the chance that {named} six settings did as well by luck at {EquityBrief.Core.Cards.ChanceWords.Told(p, LoopGate.Bar)}."),
             { Adjusted: { } p } => FormattableString.Invariant(
-                $"This variant did not pass the year-by-year test: the run for {verdict.Month} put the chance that {named} six settings did as well by luck at {p:0.00}, against the {LoopGate.Bar:0.0000} it needs, so it does not read as better than the starting setup."),
+                $"This variant did not pass the year-by-year test: the run for {verdict.Month} put the chance that {named} six settings did as well by luck at {EquityBrief.Core.Cards.ChanceWords.Told(p, LoopGate.Bar)}, so it does not read as better than the starting setup."),
             _ => FormattableString.Invariant(
                 $"This variant did not pass the year-by-year test: the run for {verdict.Month} held too little history to read {named} six settings, so it does not read as better than the starting setup."),
         };

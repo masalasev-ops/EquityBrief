@@ -42,21 +42,11 @@ public sealed partial class MarkRenderer
     public static LoopProposalRow? NearestOf(IEnumerable<LoopProposalRow> proposals) =>
         NearestTheBar(proposals.Where(proposal => Changes(proposal) && proposal.Adjusted is not null)).FirstOrDefault();
 
-    // A change's odds that it is luck on the scale, the bar marked; a search that tested no change draws none.
-    public static string OddsBar(LoopProposalRow? proposal, bool axis = false)
-    {
-        if (proposal is null || !Changes(proposal) || proposal.Adjusted is not { } chance)
-        {
-            return "<span class=\"muted\" data-odds=\"none\">no change tested</span>";
-        }
-
-        var at = Number(OddsAt(chance));
-        var said = LoopPlain.Luck(chance);
-
-        return Formatted($"<div class=\"lp-odds\" data-odds=\"{chance.ToString("R", Invariant)}\" role=\"img\" aria-label=\"{Escaped(said)} that it is luck; the bar is {Escaped(LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant())}\"><div class=\"lp-fill\" style=\"width:{at}%\"></div><div class=\"lp-bar\" style=\"left:{Number(OddsAt(LoopGate.Bar))}%\"></div><div class=\"lp-dot\" style=\"left:{at}%\"></div></div>")
-            + (axis ? "<div class=\"lp-axis\"><span>even</span><span>1 in 10</span><span>1 in 100</span><span>1 in 1,000</span></div>" : string.Empty)
-            + $"<span class=\"lp-odds-said\">{Escaped(said)}</span>";
-    }
+    // A change's chance of luck beside the odds it needs; a search that tested no change has none.
+    public static string ChangeLuck(LoopProposalRow? proposal) =>
+        proposal is null || !Changes(proposal) || proposal.Adjusted is not { } chance
+            ? "<span class=\"muted\" data-chance=\"none\">no change tested</span>"
+            : ChanceMark.Draw(chance, LoopGate.Bar);
 
     // The four checks as a letter each, met or missed, the key beneath the table saying what each stands for.
     public static string CheckLetters(LoopProposalRow? proposal) =>
@@ -64,14 +54,14 @@ public sealed partial class MarkRenderer
             ? string.Empty
             : "<span class=\"lp-checks\">" + string.Concat(new (string Letter, string Name, bool Met)[]
             {
-                ("L", "Unlikely to be luck", proposal.Gate),
-                ("Y", "Better in most years", proposal.Stable),
-                ("T", "Not down to a few lucky trades", proposal.Trimmed > 0),
-                ("C", "Enough history", proposal.Counts),
+                ("L", RuleVerdict.UnlikelyLuck, proposal.Gate),
+                ("Y", RuleVerdict.MostYears, proposal.Stable),
+                ("T", RuleVerdict.NotAFew, proposal.Trimmed > 0),
+                ("C", RuleVerdict.EnoughHistory, proposal.Counts),
             }.Select(check => $"<i data-check=\"{check.Letter}\" data-met=\"{Flag(check.Met)}\" title=\"{check.Name}: {(check.Met ? "met" : "not met")}\">{check.Letter}</i>")) + "</span>";
 
     public static string ChecksKey() =>
-        Formatted($"<p class=\"lm-small\" data-checks-key>Checks: <b>L</b> unlikely to be luck ({LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant()} or less) · <b>Y</b> better in at least {LoopScreens.StableOf} of {LoopScreens.StableIn} full test years, the latest among them · <b>T</b> still ahead with the {LoopScreens.LeftOut} biggest results on each side taken out · <b>C</b> enough history ({LoopScreens.SwingTrades} trades, or {LoopScreens.BookMonths} months for a strategy that holds companies).</p>");
+        Formatted($"<p class=\"lm-small\" data-checks-key>Checks: <b>L</b> unlikely to be luck ({ChanceWords.Odds(LoopGate.Bar, LoopGate.Bar)} or rarer) · <b>Y</b> better in at least {LoopScreens.StableOf} of {LoopScreens.StableIn} full test years, the latest among them · <b>T</b> still ahead with the {LoopScreens.LeftOut} biggest results on each side taken out · <b>C</b> enough history ({LoopScreens.SwingTrades} trades, or {LoopScreens.BookMonths} months for a strategy that holds companies).</p>");
 
     // The month's changes from those tried to those that passed, each step a count of the run's stored rows.
     public static string LoopFunnel(IReadOnlyList<LoopProposalRow> tried, int strategies)
@@ -113,7 +103,7 @@ public sealed partial class MarkRenderer
             html.Append(nearest is null
                 ? $"<td data-h=\"Nearest change\"><span class=\"muted\">{(own.Count == 0 ? "Nothing was tried." : "Every search found nothing better than today's rule.")}</span></td>"
                 : $"<td data-h=\"Nearest change\"><a href=\"{route(row.Family, nearest.Proposal)}\">{Escaped(LoopPlain.Tried(nearest))}</a></td>");
-            html.Append($"<td data-h=\"Chance it is luck\">{OddsBar(nearest, axis: true)}</td>");
+            html.Append($"<td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td>");
             html.Append($"<td class=\"r num\" data-h=\"Ahead of today's rule\">{(nearest is null ? "none" : LoopTotal(nearest.Unit, nearest.Trimmed))}</td>");
             html.Append($"<td data-h=\"Checks\">{CheckLetters(nearest)}{(nearest is null ? string.Empty : $"<div class=\"lp-verdict\">{Escaped(MonthVerdict(nearest))}</div>")}</td>");
             html.Append($"<td class=\"cu-result\" data-h=\"This month\" data-result=\"{kind}\">{Escaped(result)}</td>");
@@ -147,7 +137,7 @@ public sealed partial class MarkRenderer
 
         foreach (var (run, at) in held.Select((run, at) => (run, at)))
         {
-            html.Append(Formatted($"<circle cx=\"{Number(X(at))}\" cy=\"{Number(Y(run.Proposal!.Adjusted!.Value))}\" r=\"3\" data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{run.Proposal.Adjusted.Value.ToString("R", Invariant)}\"><title>{Escaped(FittedMonth(run.Month))}: {Escaped(LoopPlain.Luck(run.Proposal.Adjusted))}</title></circle>"));
+            html.Append(Formatted($"<circle cx=\"{Number(X(at))}\" cy=\"{Number(Y(run.Proposal!.Adjusted!.Value))}\" r=\"3\" data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{run.Proposal.Adjusted.Value.ToString("R", Invariant)}\"><title>{Escaped(FittedMonth(run.Month))}: {ChanceWords.Said(run.Proposal.Adjusted, LoopGate.Bar)}</title></circle>"));
         }
 
         return html.Append("</svg>").ToString();
@@ -212,7 +202,7 @@ public sealed partial class MarkRenderer
 
             foreach (var one in own)
             {
-                svg.Append(Formatted($"<a href=\"{route(one.Family, one.Proposal)}\"><circle class=\"lp-mark\" data-family=\"{Escaped(one.Family)}\" data-proposal=\"{Escaped(one.Proposal)}\" data-adjusted=\"{one.Adjusted!.Value.ToString("R", Invariant)}\" data-trimmed=\"{one.Trimmed!.Value.ToString("R", Invariant)}\"{ChangeMark(run, one)} cx=\"{Number(X(one.Adjusted.Value))}\" cy=\"{Number(Y(Lead(one)))}\" r=\"5.5\"><title>{Escaped(FamilyName(one.Family))}: {Escaped(LoopPlain.Tried(one))}. {Escaped(LoopPlain.Luck(one.Adjusted))}, {Escaped(LoopTotalSaid(one.Unit, one.Trimmed.Value, null))}. {Escaped(MonthVerdict(one))}.</title></circle></a>"));
+                svg.Append(Formatted($"<a href=\"{route(one.Family, one.Proposal)}\"><circle class=\"lp-mark\" data-family=\"{Escaped(one.Family)}\" data-proposal=\"{Escaped(one.Proposal)}\" data-adjusted=\"{one.Adjusted!.Value.ToString("R", Invariant)}\" data-trimmed=\"{one.Trimmed!.Value.ToString("R", Invariant)}\"{ChangeMark(run, one)} cx=\"{Number(X(one.Adjusted.Value))}\" cy=\"{Number(Y(Lead(one)))}\" r=\"5.5\"><title>{Escaped(FamilyName(one.Family))}: {Escaped(LoopPlain.Tried(one))}. The chance it is luck: {ChanceWords.Said(one.Adjusted, LoopGate.Bar)}. {Escaped(LoopTotalSaid(one.Unit, one.Trimmed.Value, null))}. {Escaped(MonthVerdict(one))}.</title></circle></a>"));
             }
 
             return svg.Append("</svg>").ToString();
@@ -227,7 +217,7 @@ public sealed partial class MarkRenderer
         foreach (var run in runs.OrderByDescending(run => run.Month, StringComparer.Ordinal))
         {
             html.Append(run.Proposal is { } nearest
-                ? $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{nearest.Adjusted?.ToString("R", Invariant) ?? "none"}\"{ChangeMark(run.Run, nearest)}><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\">{Escaped(LoopPlain.Tried(nearest))}</td><td data-h=\"Chance it is luck\" class=\"num\">{Escaped(LoopPlain.Luck(nearest.Adjusted))}</td><td data-h=\"Verdict\">{Escaped(MonthVerdict(nearest))}</td></tr>"
+                ? $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{nearest.Adjusted?.ToString("R", Invariant) ?? "none"}\"{ChangeMark(run.Run, nearest)}><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\">{Escaped(LoopPlain.Tried(nearest))}</td><td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td><td data-h=\"Verdict\">{Escaped(MonthVerdict(nearest))}</td></tr>"
                 : $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"none\"><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\" class=\"muted\" colspan=\"3\">No change was tested: every search found nothing better than the rule of the day, or none ran.</td></tr>");
         }
 

@@ -298,7 +298,7 @@ public sealed partial class MarkRenderer
             double? shared = levels.Length == 1 ? levels[0] : null;
             var heading = family.First().Heading;
 
-            body.Append(Invariant, $"<tr class=\"family-head\" data-family=\"{Escaped(family.Key)}\" data-level=\"{(shared is { } level ? level.ToString("0.#####", Invariant) : "differs")}\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"{Escaped(family.Key)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family.Key)}\"></span>{Escaped(heading)}</span>{(shared is { } one ? Formatted($" · its looks read at a level of {one.ToString("0.####", Invariant)}") : string.Empty)}</th></tr>");
+            body.Append(Invariant, $"<tr class=\"family-head\" data-family=\"{Escaped(family.Key)}\" data-level=\"{(shared is { } level ? level.ToString("0.#####", Invariant) : "differs")}\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"{Escaped(family.Key)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family.Key)}\"></span>{Escaped(heading)}</span>{(shared is { } one ? $" · its looks read at a level of {EquityBrief.Core.Cards.ChanceWords.Odds(one)}" : string.Empty)}</th></tr>");
 
             foreach (var row in family)
             {
@@ -311,7 +311,7 @@ public sealed partial class MarkRenderer
                 body.Append(Invariant, $"<td class=\"fam-edge\" data-family=\"{Escaped(row.Family)}\" title=\"{Escaped(tip)}\"><span class=\"fam-tag\" data-family=\"{Escaped(row.Family)}\">{Escaped(row.Short ?? row.Rule)}</span>{(row.Live && row.Short is null ? " <b>live</b>" : string.Empty)}</td>");
                 body.Append(Invariant, $"<td class=\"r num\">{row.Trades}</td><td class=\"r num\">{row.Decided}</td>");
                 body.Append(Invariant, $"<td class=\"r num\">{(row.Edge is not { } shown ? "none yet" : row.Family == EquityBrief.Core.Families.HeavyweightRule.Name ? SignedTenth(shown * 100) + " points" : SignedFigure(shown, 3, Unsigned(shown, 3).ToString("+0.000;-0.000;0.000", Invariant)))}</td>");
-                body.Append(Invariant, $"<td class=\"r num\">{row.Blocks} of {row.NextLook}{(shared is null ? Formatted($", level {row.Level.ToString("0.####", Invariant)}") : string.Empty)}</td>");
+                body.Append(Invariant, $"<td class=\"r num\">{row.Blocks} of {row.NextLook}{(shared is null ? $", level {EquityBrief.Core.Cards.ChanceWords.Odds(row.Level)}" : string.Empty)}</td>");
                 body.Append(row.Verdict is { } verdict ? $"<td class=\"verdict-word\" data-rank=\"{EquityBrief.Core.Loop.RuleVerdict.Rank(verdict)}\">{Escaped(verdict)}</td></tr>" : "<td class=\"degraded\">not read</td></tr>");
             }
         }
@@ -521,7 +521,7 @@ public sealed partial class MarkRenderer
             if (tester == false)
             {
                 against.Add(figures.Adjusted is { } p
-                    ? Formatted($"the tester put its search's chance of being luck at {p.ToString("0.0000", Invariant)}, against the {EquityBrief.Core.Loop.LoopGate.Bar.ToString("0.0000", Invariant)} it needs")
+                    ? $"the tester put its search's chance of being luck at {EquityBrief.Core.Cards.ChanceWords.Told(p, EquityBrief.Core.Loop.LoopGate.Bar)}"
                     : "the tester read too little of its search to pass it");
             }
 

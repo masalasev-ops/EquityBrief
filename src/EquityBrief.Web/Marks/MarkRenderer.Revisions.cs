@@ -105,8 +105,8 @@ public sealed partial class MarkRenderer
     // it as the rule it varies in every year, read nothing of its change, so the monthly run's result is its one result.
     public static string PastCell(PaperAccountView variant) =>
         variant.Passed is { } pass && (variant.Verdict == RuleVerdict.NotTested || variant.Verdict.StartsWith(RuleVerdict.NotTestablePrefix, StringComparison.Ordinal) || WalkedAsItsRule(variant))
-            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} {(variant.Verdict == RuleVerdict.NotTested ? "The per-rule test has not read it yet." : "The per-rule test cannot walk what it changes, so it has not read it.")}</span>")
-            : FormattableString.Invariant($"<span class=\"pill\"{(variant.Adjusted is { } adjusted ? FormattableString.Invariant($" title=\"adjusted p {adjusted.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}");
+            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} {(variant.Verdict == RuleVerdict.NotTested ? "The per-rule test has not read it yet." : "The per-rule test cannot walk what it changes, so it has not read it.")}</span>")
+            : FormattableString.Invariant($"<span class=\"pill\">{Escaped(variant.Verdict)}</span>{(variant.Adjusted is { } adjusted ? ChanceMark.Draw(adjusted, LoopGate.Bar) : string.Empty)}{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}");
 
     // Whether the per-rule test read a variant as the rule it varies: every year it read the same total as that rule's.
     public static bool WalkedAsItsRule(PaperAccountView variant) =>
@@ -657,8 +657,7 @@ public sealed partial class MarkRenderer
 
         if (head.Luck is { } luck)
         {
-            html.Append(LuckScale(luck, head.Adjusted));
-            html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-zone=\"{Escaped(luck.Zone)}\">{Escaped(luck.Zone)}: a rule picking at random would do this well {Escaped(luck.Words)}. To count as real it needs fewer than 1 in {PaperAccount.RealOneIn}.</p>"));
+            html.Append(LuckSaid(luck));
         }
         else
         {
@@ -706,7 +705,6 @@ public sealed partial class MarkRenderer
         }
         else
         {
-            var luck = own.Adjusted is { } p ? PaperAccount.Luck(p).Words : null;
             var standingFrom = EquityBrief.Core.History.LongLedger.StandingFrom.Year;
             var none = own.FirstTestYear < standingFrom && own.NeverSeenUnits == 0;
 
@@ -722,7 +720,8 @@ public sealed partial class MarkRenderer
                 html.Append(FormattableString.Invariant($"<p data-long-years=\"holdings\">{Escaped(HeavyweightHoldingsLine)}</p>"));
             }
 
-            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {(none ? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}.{(luck is null ? string.Empty : FormattableString.Invariant($" A rule picking at random would do as well {Escaped(luck)}, and to pass it needs fewer than 1 in {PaperAccount.RealOneIn}."))}</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {(none ? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}. {LongLuck(own.Adjusted)}</p>"));
+            html.Append(MissedLine(own));
 
             if (own.NeverSeenUnits > 0)
             {
@@ -734,9 +733,7 @@ public sealed partial class MarkRenderer
 
         if (pooled is not null)
         {
-            var luck = pooled.Adjusted is { } p ? PaperAccount.Luck(p).Words : null;
-
-            html.Append(FormattableString.Invariant($"<p data-long-pooled=\"{(pooled.Passed ? "passed" : "did not pass")}\">{PooledHeading} over the long history: it {(pooled.Passed ? "passed" : "did not pass")}, better in {pooled.Better} of {pooled.Counted} years over {PooledUnits(pooled)} on {Escaped(IndicesSaid(pooled.Indices))}.{(luck is null ? string.Empty : FormattableString.Invariant($" A rule picking at random would do as well {Escaped(luck)}."))}</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-pooled=\"{(pooled.Passed ? "passed" : "did not pass")}\">{PooledHeading} over the long history: it {(pooled.Passed ? "passed" : "did not pass")}, better in {pooled.Better} of {pooled.Counted} years over {PooledUnits(pooled)} on {Escaped(IndicesSaid(pooled.Indices))}. {LongLuck(pooled.Adjusted)}</p>"));
         }
         else
         {
@@ -745,6 +742,9 @@ public sealed partial class MarkRenderer
 
         return html.Append("</div>").ToString();
     }
+
+    static string LongLuck(double? adjusted) =>
+        "The chance that a rule picking at random would do as well: " + ChanceMark.Draw(adjusted, LoopGate.Bar);
 
     // The running revision's variants, a row each that unfolds to its one change, its tiles and its own tabs, every row
     // saying what the running revision did with the same stock.

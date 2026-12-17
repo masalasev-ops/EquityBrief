@@ -18,37 +18,14 @@ public sealed record LoopSummaryRow(
     LoopDecisionRow? Word = null);
 
 // The Loop page's summary and its proposal rows from 19.7: a row a family in the one order, each strongest proposal's
-// adjusted p drawn as a meter against the bar the tester reads, one line saying what a change must pass, each proposal a
+// chance of luck drawn beside the odds the tester reads it at, one line saying what a change must pass, each proposal a
 // row opening to its reasons and its test years as paired bars beside their figures. Every figure is the tester's row.
 // see: A proposal passes the tester on a block sign-flip test of its total edge after costs against the current rule, corrected within a run and held to a fixed bar across runs
 public sealed partial class MarkRenderer
 {
-    // The meter's scale: an adjusted p from a ten-thousandth to one on a log scale, the bar marked on it.
-    const double MeterFloor = 0.0001;
-
-    const double MeterWide = 160;
-
     // What a change must pass, each figure from its constant.
     public static string LoopChangeLine() =>
-        Formatted($"<p class=\"loop-must\" data-bar=\"{LoopGate.Bar.ToString("R", Invariant)}\">A change reaches you only if it passes all four checks: {LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant()} or less that it is luck; better in at least {LoopScreens.StableOf} of every {LoopScreens.StableIn} full test years, including the latest; still ahead of today's rule with the {LoopScreens.LeftOut} biggest results on each side taken out; and at least {LoopScreens.SwingTrades} trades, or {LoopScreens.BookMonths} months for a strategy that holds companies.</p>");
-
-    // An adjusted p as a meter on a log scale from a ten-thousandth to one, the bar marked, filled in the gain's green at
-    // or under the bar and the loss's red over it; a p not read drawn as an empty track saying so.
-    public static string PMeter(double? adjusted)
-    {
-        static double X(double p) => MeterWide * Math.Clamp((Math.Log10(Math.Max(p, MeterFloor)) - Math.Log10(MeterFloor)) / -Math.Log10(MeterFloor), 0, 1);
-
-        var bar = X(LoopGate.Bar);
-
-        if (adjusted is not { } p)
-        {
-            return Formatted($"<svg class=\"p-meter\" data-adjusted=\"none\" viewBox=\"0 0 {MeterWide} 14\" width=\"{MeterWide}\" height=\"14\" role=\"img\" aria-label=\"no adjusted p read\"><rect class=\"pm-track\" x=\"0\" y=\"3\" width=\"{MeterWide}\" height=\"8\" rx=\"4\"></rect><line class=\"pm-bar\" x1=\"{Number(bar)}\" y1=\"0\" x2=\"{Number(bar)}\" y2=\"14\"></line></svg>");
-        }
-
-        var held = p <= LoopGate.Bar;
-
-        return Formatted($"<svg class=\"p-meter\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{Flag(held)}\" viewBox=\"0 0 {MeterWide} 14\" width=\"{MeterWide}\" height=\"14\" role=\"img\" aria-label=\"an adjusted p of {p.ToString("0.0000", Invariant)} against the bar of {LoopGate.Bar.ToString("0.0000", Invariant)}\"><rect class=\"pm-track\" x=\"0\" y=\"3\" width=\"{MeterWide}\" height=\"8\" rx=\"4\"></rect><rect class=\"pm-fill {(held ? "gain" : "loss")}\" x=\"{Number(X(p))}\" y=\"3\" width=\"{Number(MeterWide - X(p))}\" height=\"8\" rx=\"4\"></rect><line class=\"pm-bar\" x1=\"{Number(bar)}\" y1=\"0\" x2=\"{Number(bar)}\" y2=\"14\"></line></svg>");
-    }
+        Formatted($"<p class=\"loop-must\" data-bar=\"{LoopGate.Bar.ToString("R", Invariant)}\">A change reaches you only if it passes all four checks: a chance of {ChanceWords.Odds(LoopGate.Bar, LoopGate.Bar)} or rarer that it is luck; better in at least {LoopScreens.StableOf} of every {LoopScreens.StableIn} full test years, including the latest; still ahead of today's rule with the {LoopScreens.LeftOut} biggest results on each side taken out; and at least {LoopScreens.SwingTrades} trades, or {LoopScreens.BookMonths} months for a strategy that holds companies.</p>");
 
     // A strategy's rule today as chips, or that it was not read.
     public static string LoopChips(IReadOnlyList<string> chips) =>
@@ -59,7 +36,7 @@ public sealed partial class MarkRenderer
     // What stands between two figures of a row, so one never reads into the next however narrow the page.
     const string RowSeparator = "<span class=\"lr-sep\"> · </span>";
 
-    // A proposal as one row opening to its reasons: its change in short words, its p as a meter, its years better, its
+    // A proposal as one row opening to its reasons: its change in short words, its chance of luck, its years better, its
     // trimmed difference and its count in the summary, and beneath the part by part verdict, the test years as paired
     // bars beside their figures, and the presses.
     public string LoopProposalRow(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, string presses, DateOnly? cutoff = null, string? index = null)
@@ -70,7 +47,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<details class=\"loop-row\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><summary>");
         html.Append(Invariant, $"<span class=\"lr-name\">{Escaped(Capitalised(proposal.Proposal))}</span>");
         html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(App.IdeaWords.DipKeys(words, index)) : "proposes no change")}</span>");
-        html.Append(PMeter(proposal.Adjusted));
+        html.Append(ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar));
         html.Append(Invariant, $"<span class=\"lr-figures\"><span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>{RowSeparator}");
         html.Append(Invariant, $"<span class=\"lr-trimmed\">{(proposal.Trimmed is null ? "no total held" : LoopTotal(proposal.Unit, proposal.Trimmed) + ",")} against today's rule with the {LoopScreens.LeftOut} largest results on each side left out</span>{RowSeparator}");
         html.Append(Invariant, $"<span class=\"lr-count\">{LoopCount(proposal.Unit, proposal.Units)}, {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} needed</span></span>");
