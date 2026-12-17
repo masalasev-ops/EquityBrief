@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/BUILD_PLAN.md - what holds a sign-off, phase 25's waiting on Saturday's sums, and two items given to phase 26, at the 24.44 ruling on the operator's answers
+Authorised by: A sign-off is held only by a wrong result or a false sentence, and wording that is true but hard to read goes to phase 26
+
+Was, phase 24's finishing order: "then 24.44's sign-off by a fresh session, which waits on no sweep (see: The sign-offs of phases 24 and 25 wait on no sweep of the pages); the take-profit stage," with no word of what holds it
+Was, 25.13's section: "Phase 25's sign-off is a fresh session's." with no word of the sums of 19 Dec
+Was, 26.2: no word of the picker's early account, in its builds or its done condition
+Was, 26.7: no word of what still buys on a night the market check closes, in its builds or its done condition
+Why: the operator's answers of 2026-12-16, word for word in `prompts/2026-12-16-24.44-answers-what-blocks-a-sign-off-and-half-sold-order.md`.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html - a monthly setup's sale and its days read off its own index's live rule wherever a card states them, at the 24.66 correction
 Authorised by: One function states how an account sells and every page states an exit by it; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
 

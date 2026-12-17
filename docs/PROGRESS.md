@@ -16405,3 +16405,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    what the entry above carries.
+
+### 24.44 ruling - what holds a sign-off, phase 25's waiting on Saturday's sums, both sweeps kept, and two items given to phase 26   2026-12-16
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's seven answers of 2026-12-16, word for word in
+            `prompts/2026-12-16-24.44-answers-what-blocks-a-sign-off-and-half-sold-order.md`, and their correction of the sixth,
+            word for word in `prompts/2026-12-16-24.44-both-sweeps-kept-correction.md`.
+Ruled:      - "Only a wrong trade, order, size, stored row or figure, a failed check, or a sentence stating something false about
+              what the system does blocks the sign-off. Wording that is true but hard to read is listed for phase 26 and blocks
+              nothing." The review prompt of each sign-off carries it whole; and no new code goes into phase 24 until it is
+              signed, except a defect that blocks the sign-off (see: A sign-off is held only by a wrong result or a false
+              sentence, and wording that is true but hard to read goes to phase 26).
+            - Phase 25's sign-off waits for the verdict sums of Saturday 2026-12-19 to have run and been read.
+            - Both scheduled sweeps stay: "Keep both scheduled sweeps: the main pages after each night and every page on Sunday.
+              Neither holds a sign-off. Report what Sunday's finds as findings; a wrong figure is fixed, and wording goes to phase
+              26." It answers the question the 24.44 ruling on no sweep above left open.
+            - Phase 26 takes two more items: the AI stock picker's early account named "The first picker, all 1,500 stocks" in
+              the one list of names, at 26.2; and, on a night the market check closes, Home and Plans saying what still buys and
+              what does not, at 26.7.
+            - A half-sold trade's figures, asked about in the fifth answer, are wrong today, so they are a defect: the correction
+              below fixes them before the sign-off.
+Amended:    this ruling amends the done conditions of 26.2 and 26.7, each taking its item above.
+Changed:    in `BUILD_PLAN.md`, phase 24's finishing order, 25.13's section, 26.2 and 26.7, each prior text in the changelog.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull request,
+            with the figures it states.
+Carried:    phase 24's sign-off, owed to a fresh session over the commit this pull request merges as; phase 25's, owed to a fresh
+            session after Saturday's sums.
