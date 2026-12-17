@@ -23,7 +23,7 @@ public static partial class SiteSweep
             yield return (KindOf(one.Of), $"it draws \"{Shortened(one.Was)}\", which every other page says as \"{Shortened(one.Said)}\"");
         }
 
-        foreach (var words in OldNames(html))
+        foreach (var words in OldNames(html, texts))
         {
             yield return (SiteSweepResult.Names, words);
         }
@@ -66,8 +66,9 @@ public static partial class SiteSweep
     [GeneratedRegex(@"\d(?: (?:million|billion|thousand))? (?:dollars|per cent|percent)\b", RegexOptions.CultureInvariant)]
     private static partial Regex UnitWritten();
 
-    // A p-value by its name or its letter, a chance or a level said as a share of one, and what either is read against.
-    [GeneratedRegex(@"\badjusted p\b|\bp-values?\b|(?<![\w'’-])p(?: of| =|:)? 0?\.\d|\b(?:chance|luck|sign-flip|probability)\b[^.;$%]{0,40}?(?<![\d$+−-])0?\.\d{2,}(?![\d%])|\b(?:level|bar)(?: of)? 0?\.0\d+|\bagainst (?:the )?0?\.0\d+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // A p-value by its name or its letter, a chance or a level said as a share of one, and what either is read against. A result in
+    // points or a count of passes beside the word luck is none of these.
+    [GeneratedRegex(@"\badjusted p\b|\bp-values?\b|(?<![\w'’-])(?-i:p)(?: of| =|:)? 0?\.\d|\b(?:chance|luck|sign-flip|probability)\b[^.;$%]{0,40}?(?<![\d$+−-])0?\.\d{2,}(?![\d%]| (?:points|passes)\b)|\b(?:level|bar)(?: of)? 0?\.0\d+|\bagainst (?:the )?0?\.0\d+(?! points\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RawChance();
 
     [GeneratedRegex("<(?:td|dd|span|b|text)\\b[^>]*\\sdata-(?<of>price|close|buy|stop|target|exit|filled|estimate|actual|eps)=\"[+-]?\\d[^\"]*\"[^>]*>\\s*(?<n>[+-]?\\d[\\d,]*\\.\\d\\d)\\s*<", RegexOptions.CultureInvariant)]

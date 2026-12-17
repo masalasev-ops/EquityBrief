@@ -22,6 +22,12 @@ public static class ReaderText
     // The attribute as an element's opening tag writes it.
     public const string AsFiledMark = " " + AsFiled;
 
+    // The attribute an element carries where its text quotes what a page drew, as a sweep's finding does: the words every page
+    // speaks would put right the very fault it names.
+    public const string AsQuoted = "data-as-quoted";
+
+    public const string AsQuotedMark = " " + AsQuoted;
+
     // The attribute an element carries where its text is a sentence the operator worded, which the page draws as worded:
     // "Each position risks 1%" uses risks as a verb, never the tester's unit.
     // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at

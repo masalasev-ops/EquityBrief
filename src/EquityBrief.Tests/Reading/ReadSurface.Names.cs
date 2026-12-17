@@ -238,7 +238,8 @@ public partial class ReadSurface
     }
 
     // A stored name drawn as stored, a page called Tonight, the model without AI called the partner and a heading apart from its
-    // menu entry, each planted in what the surface answers and each found where it was planted and nowhere else.
+    // menu entry, each planted in what the surface answers and each found where it was planted and nowhere else; a report's own
+    // sentence naming a company's partner is none of them.
     [Fact]
     public async Task TheSweepFindsAnOldNameAPageCalledTonightAndAHeadingApartFromItsMenuEntry()
     {
@@ -249,6 +250,7 @@ public partial class ReadSurface
             "/screens/paper/orders?universe=400" => body + "<p>Placed by New high</p>",
             "/screens/paper/accounts?universe=400" => body + "<a href=\"#/plans\">Tonight</a>",
             "/screens/paper/orders?universe=600" => body + "<p>What the partner bought</p>",
+            "/screens/paper/accounts?universe=600" => body + "<section class=\"written-section\"><p>The deal ended because the partner failed to raise the money, and on Tonight its host said so.</p></section>",
             "/screens/queue" => body.Replace(SinglePageApp.QueueEntry, "Report list", StringComparison.Ordinal),
             _ => body,
         })));
@@ -260,6 +262,19 @@ public partial class ReadSurface
         Assert.Contains(names, finding => finding.Page == "Paper trading's accounts (#/paper/accounts?universe=400)" && finding.Words == "a link or a heading calls a page Tonight, and no page is called so");
         Assert.Contains(names, finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=600)" && finding.Words.Contains("the partner", StringComparison.Ordinal) && finding.Words.Contains("Statistics only, no AI", StringComparison.Ordinal));
         Assert.Contains(names, finding => finding.Page.Contains("(#/queue)", StringComparison.Ordinal) && finding.Words.StartsWith("the menu opens it as \"Queue\", and it is headed \"", StringComparison.Ordinal));
+    }
+
+    // Run draws what a sweep found, and a name it quotes stands as the page drew it, where the same name in a finding of another
+    // kind is put into the page's words.
+    [Fact]
+    public void RunDrawsAnOldNameAFindingQuotesAsThePageDrewIt()
+    {
+        SiteSweepFinding Of(string kind) => new("Paper trading's orders (#/paper/orders)", "S&P 400", string.Empty, kind, "it draws \"Placed by Short dips in an uptrend\"");
+
+        var card = WebUtility.HtmlDecode(PageWords.Sent(MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 11, 27), new DateTimeOffset(2026, 11, 28, 5, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 1204, 31877, [Of(SiteSweepResult.Names), Of(SiteSweepResult.States)])])));
+
+        Assert.Contains("<li data-kind=\"name\" data-index=\"S&P 400\" data-as-quoted>Paper trading's orders, S&P 400: it draws \"Placed by Short dips in an uptrend\"", card, StringComparison.Ordinal);
+        Assert.Contains("<li data-kind=\"state\" data-index=\"S&P 400\">Paper trading's orders, S&P 400: it draws \"Placed by Short-term dip\"", card, StringComparison.Ordinal);
     }
 
     // The read-only copy's leak check knows a needle both as it is registered and as a page sends it, and takes a strategy's one

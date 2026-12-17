@@ -160,17 +160,17 @@ public partial class ReadSurface
         // hides how hard the test actually was.
         // see: The significance threshold is divided by the family size, and the divisor is shown
         Assert.Contains("data-divisor=\"6\"", drawn, StringComparison.Ordinal);
-        Assert.Contains(FormattableString.Invariant($"{ReasonVerdict.Significance} divided by a family of {ReasonVerdict.LiveFamily}"), drawn, StringComparison.Ordinal);
+        Assert.Contains(FormattableString.Invariant($"1 in {1 / ReasonVerdict.Significance:0} divided by a family of {ReasonVerdict.LiveFamily}"), drawn, StringComparison.Ordinal);
         Assert.Contains("data-threshold=\"0.00833\"", drawn, StringComparison.Ordinal);
 
         // Half of 300 against a bar of 33.5 per cent is a reason well clear of
         // what its own plans demanded, so the verdict is drawn as cleared and the
-        // exact p is beside it.
+        // chance that it is luck is beside it.
         Assert.Contains("data-verdict=\"cleared\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("Clears at 0.00833", drawn, StringComparison.Ordinal);
         // 150 of 300 at 0.335 has a binomial tail of about 2.8 in a billion, worked in
-        // exact rational arithmetic, which is below the page's five places.
-        Assert.Contains("exact one-sided p below 0.00001", drawn, StringComparison.Ordinal);
+        // exact rational arithmetic, which is rarer than any page states, against 0.05 over 6, one in 120.
+        Assert.Contains("Clears: <span class=\"chance\"", drawn, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"chance-said\">under 1 in 100,000, needs about 1 in 120</span></span>, which is 1 in 20 divided by a family of 6</td>", drawn, StringComparison.Ordinal);
 
         // The row's own columns, unchanged from 8.1.
         var row = Assert.Single(Blocks(drawn, $"<tr data-reason=\"{ShortlistSeries.AtEntryZone}\".*?</tr>"));

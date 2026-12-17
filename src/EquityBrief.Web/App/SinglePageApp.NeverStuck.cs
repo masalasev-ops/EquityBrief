@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
 using EquityBrief.Web.Marks;
 

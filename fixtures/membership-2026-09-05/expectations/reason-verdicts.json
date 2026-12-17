@@ -178,8 +178,8 @@
   ]
  },
  "drawnProbability": {
-  "rule": "a probability is drawn to five places, and one below 0.00001 as the bound it lies under rather than as a zero, since no tail over setups that can lose is zero",
-  "resolution": 1e-05,
+  "rule": "a probability is drawn as about one in so many to the whole number beside the odds it needs, 0.05 divided by the live family of 6, one in 120, and one rarer than one in 100,000 as under it rather than as a zero, since no tail over setups that can lose is zero",
+  "rarest": 100000,
   "cases": [
    {
     "case": "250 setups each demanding a half, every one winning",
@@ -189,7 +189,7 @@
     "sessions": 60,
     "powerOfTwo": -250,
     "arithmetic": "each wins with probability a half and independently, so all 250 winning is a half to the 250th power, which is 2 to the power of -250",
-    "drawn": "below 0.00001"
+    "drawn": "under 1 in 100,000, needs about 1 in 120"
    },
    {
     "case": "the clearing case, 125 wins in 250 against a bar of 40 per cent",
@@ -198,8 +198,8 @@
     "breakEven": 40,
     "sessions": 60,
     "tail": 0.0008611238,
-    "arithmetic": "every setup demands the same bar, so the tail is the binomial sum over k from 125 to 250 of C(250, k) x 0.4^k x 0.6^(250 - k), summed in exact rational arithmetic outside the suite: 0.000861123777, which is 0.00086 to five places",
-    "drawn": "of 0.00086"
+    "arithmetic": "every setup demands the same bar, so the tail is the binomial sum over k from 125 to 250 of C(250, k) x 0.4^k x 0.6^(250 - k), summed in exact rational arithmetic outside the suite: 0.000861123777, and one over it is 1,161.27",
+    "drawn": "about 1 in 1,161, needs about 1 in 120"
    }
   ]
  },

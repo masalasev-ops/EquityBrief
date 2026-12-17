@@ -203,24 +203,6 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void ThePMeterDrawsAnAdjustedPAgainstTheBarOnALogScale()
-    {
-        // On a scale 160 wide from a ten-thousandth to one, a p of a hundredth sits at 160 times two quarters, 80; the bar
-        // of 0.05 over 12 at 160 times log10(0.0041667) plus 4 over 4, 64.79; a ten-thousandth and anything under it at 0.
-        var hundredth = MarkRenderer.PMeter(0.01);
-        var bar = (160 * (Math.Log10(0.05 / 12) + 4) / 4).ToString("0.##", CultureInfo.InvariantCulture);
-
-        Assert.Equal("64.79", bar);
-        Assert.Contains("data-adjusted=\"0.01\" data-held=\"false\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill loss\" x=\"80\" y=\"3\" width=\"80\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains($"<line class=\"pm-bar\" x1=\"{bar}\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill gain\" x=\"0\" y=\"3\" width=\"160\"", MarkRenderer.PMeter(0.00001), StringComparison.Ordinal);
-        Assert.Contains("data-held=\"true\"", MarkRenderer.PMeter(LoopGate.Bar), StringComparison.Ordinal);
-        Assert.Contains("data-adjusted=\"none\"", MarkRenderer.PMeter(null), StringComparison.Ordinal);
-        Assert.DoesNotContain("pm-fill", MarkRenderer.PMeter(null), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task TheLoopPageOpensOnASummaryAFamilyWithEachStrongestProposalsMeterAndTheOnePutToYou()
     {
         using var store = new TemporaryStore().Migrated();
@@ -254,13 +236,14 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">No change</td>", Regex.Match(summary, "<tr data-family=\"breakout\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
         Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">Nothing tried</td>", Regex.Match(summary, "<tr data-family=\"drift\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
-        // A strategy's full workings draw the strongest change's meter against the bar.
-        Assert.Contains("data-adjusted=\"0.0001\" data-held=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("p 0.0001, better in 3 of 4 years", page, StringComparison.Ordinal);
+        // A strategy's full workings draw the strongest change's chance beside the odds it needs.
+        var strongest = ChanceMark.Draw(0.0001, LoopGate.Bar);
 
-        // The breakout at 0.05: 160 times log10(0.05) plus 4 over 4 is 107.96, over the bar and drawn in red.
-        Assert.Contains("data-adjusted=\"0.05\" data-held=\"false\"", page, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill loss\" x=\"107.96\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"chance-said\">about 1 in 10,000, needs about 1 in 240</span>", strongest, StringComparison.Ordinal);
+        Assert.Contains($"<p><b>The strongest change tried.</b> {strongest} <span class=\"loop-better\" data-better=\"3\" data-counted=\"4\">better in 3 of 4 years</span></p>", page, StringComparison.Ordinal);
+
+        // The breakout at 0.05 or one in twenty: 4 + 22 x log10(20) is 32.62, short of the odds it needs and drawn in red.
+        Assert.Contains("<circle class=\"ch-dot unmet\" cx=\"32.62\" cy=\"6\" r=\"4\"></circle></svg><span class=\"chance-said\">about 1 in 20, needs about 1 in 240</span>", page, StringComparison.Ordinal);
         Assert.Contains("Its one change did not pass, so it stays as it is. The next check-up is on 7 Nov 2026.", page, StringComparison.Ordinal);
 
         // 2026-11-01 is a Sunday, so the first Saturday after the run's month is the seventh.
@@ -276,9 +259,8 @@ public partial class ReadSurface
         Assert.DoesNotContain("21.5", page, StringComparison.Ordinal);
 
         // The line on what a change must pass, each figure its constant, the bar of 0.05 over twelve a year read as one in 240.
-        Assert.Equal("About 1 in 240", LoopPlain.Luck(LoopGate.Bar));
         Assert.Contains(
-            "A change reaches you only if it passes all four checks: about 1 in 240 or less that it is luck; better in at least 3 of every 5 full test years, including the latest; still ahead of today's rule with the 5 biggest results on each side taken out; and at least 300 trades, or 36 months for a strategy that holds companies.",
+            "A change reaches you only if it passes all four checks: a chance of about 1 in 240 or rarer that it is luck; better in at least 3 of every 5 full test years, including the latest; still ahead of today's rule with the 5 biggest results on each side taken out; and at least 300 trades, or 36 months for a strategy that holds companies.",
             summary,
             StringComparison.Ordinal);
 

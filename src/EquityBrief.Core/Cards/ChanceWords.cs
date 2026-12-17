@@ -21,8 +21,8 @@ public static class ChanceWords
     // A level a test is read at, which is set and not measured.
     public static string Level(double level) => One(Needed(level));
 
-    // A chance as one in so many, to the whole number. Read against the odds it needs it is never rounded to them where it falls
-    // short of them, nor short of them where it meets them, so the words never say otherwise than the test did.
+    // A chance as one in so many, to the whole number. Read against the odds it needs it is never rounded up to them where it falls
+    // short of them, so the words never say otherwise than the test did.
     public static string Odds(double chance, double? needs = null)
     {
         if (chance * Rarest < 1)
@@ -32,9 +32,9 @@ public static class ChanceWords
 
         var odds = (int)Math.Round(1 / chance, MidpointRounding.AwayFromZero);
 
-        if (needs is { } held)
+        if (needs is { } held && !Meets(chance, held))
         {
-            odds = Meets(chance, held) ? Math.Max(odds, Needed(held)) : Math.Min(odds, Needed(held) - 1);
+            odds = Math.Min(odds, Needed(held) - 1);
         }
 
         return odds < 2 ? "more than " + One(2) : "about " + One(odds);

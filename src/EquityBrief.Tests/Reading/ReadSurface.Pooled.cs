@@ -59,9 +59,9 @@ public partial class ReadSurface
             var page = await LoopWhole(client, "universe=500");
 
             Assert.Contains("All three indexes together", page, StringComparison.Ordinal);
-            Assert.Contains("<span class=\"pill pooled-pill\" data-pooled=\"passed\" data-indices=\"GSPC MID SML\" title=\"adjusted p 0.0010 against the bar 0.0042\">passed</span> <span class=\"loop-better\" data-better=\"3\" data-counted=\"4\">p 0.0010, better in 3 of 4 years, 1,234 trades on the S&P 500, S&P 400 and S&P 600; the S&P 600 carried it</span>", page, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"pill pooled-pill\" data-pooled=\"passed\" data-indices=\"GSPC MID SML\">passed</span> {ChanceMark.Draw(0.001, LoopGate.Bar)} <span class=\"loop-better\" data-better=\"3\" data-counted=\"4\">better in 3 of 4 years, 1,234 trades on the S&P 500, S&P 400 and S&P 600; the S&P 600 carried it</span>", page, StringComparison.Ordinal);
             Assert.Contains("data-pooled=\"did not pass\" data-indices=\"GSPC SML\"", page, StringComparison.Ordinal);
-            Assert.Contains("p 0.2500, better in 1 of 4 years, 310 trades on the S&P 500 and S&P 600</span>", page, StringComparison.Ordinal);
+            Assert.Contains("<span class=\"chance-said\">about 1 in 4, needs about 1 in 240</span></span> <span class=\"loop-better\" data-better=\"1\" data-counted=\"4\">better in 1 of 4 years, 310 trades on the S&P 500 and S&P 600</span>", page, StringComparison.Ordinal);
             Assert.DoesNotContain("not summed yet", page, StringComparison.Ordinal);
 
             // Worked by hand: seven setups' own rules summed, 0.05 a setup a year, 0.35, one pass in about three years.
