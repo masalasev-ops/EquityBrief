@@ -5877,7 +5877,7 @@ public sealed partial class MarkRenderer : IComponent
                 {
                     var facts = heldOn?.Invoke(move.SessionDate);
 
-                    table.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
+                    table.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}{ReaderText.AsFiledMark}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
                 }
                 else
                 {
@@ -5930,9 +5930,10 @@ public sealed partial class MarkRenderer : IComponent
             table.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
             table.Append(ChangeCell(move.ChangePct));
             table.Append(GroupCell(move.Group));
-            var facts = taken.Kind == EquityBrief.Core.Moves.MoveCauses.Research ? heldOn?.Invoke(move.SessionDate) : null;
+            var written = taken.Kind == EquityBrief.Core.Moves.MoveCauses.Research;
+            var facts = written ? heldOn?.Invoke(move.SessionDate) : null;
 
-            table.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
+            table.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}{(written ? ReaderText.AsFiledMark : string.Empty)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
             table.Append("<td class=\"cause-source\">").Append(Escaped(CauseSourceWords(taken, cause))).Append("</td></tr>");
         }
 
@@ -5952,7 +5953,7 @@ public sealed partial class MarkRenderer : IComponent
         EquityBrief.Core.Moves.MoveCauses.Research => Escaped(Readable(taken.Written ?? string.Empty, facts, documents)),
         EquityBrief.Core.Moves.MoveCauses.News => string.Join(
             "; ",
-            taken.Stories.Take(3).Select(story => FormattableString.Invariant($"<a href=\"{Sent(story.Link)}\" rel=\"noopener\">{Sent(story.Title)}</a> ({Escaped(story.Source)}, {story.Published.UtcDateTime:yyyy-MM-dd}, {Escaped(story.Direction)})")))
+            taken.Stories.Take(3).Select(story => FormattableString.Invariant($"<a href=\"{Sent(story.Link)}\" rel=\"noopener\"{ReaderText.AsFiledMark}>{Sent(story.Title)}</a> ({Escaped(story.Source)}, {story.Published.UtcDateTime:yyyy-MM-dd}, {Escaped(story.Direction)})")))
             + (taken.Stories.Count > 3 ? Formatted($"; and {taken.Stories.Count - 3} more") : string.Empty)
             + (taken.Prints.Count + taken.Filings.Count > 0 ? "; inside the move as well, " + Dated(taken) : string.Empty),
         EquityBrief.Core.Moves.MoveCauses.Filed => Dated(taken),

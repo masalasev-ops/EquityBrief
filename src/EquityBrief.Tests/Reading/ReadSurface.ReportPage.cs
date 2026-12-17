@@ -603,7 +603,7 @@ public partial class ReadSurface
         Assert.Equal(
             "A sentence is withheld here: its source counted the revenue a miss against its own consensus, where the stored figures put the revenue at +0.2% against the estimate the page draws, a beat. A cited article called the quarter a disappointment.",
             cells[0].Said);
-        Assert.Equal((string.Empty, "The report on the quarter said revenue came in a fraction below the consensus estimate. A cited article called the quarter a disappointment."), cells[1]);
+        Assert.Equal((ReaderText.AsFiledMark, "The report on the quarter said revenue came in a fraction below the consensus estimate. A cited article called the quarter a disappointment."), cells[1]);
         Assert.DoesNotContain("[D", table, StringComparison.Ordinal);
     }
 
@@ -687,7 +687,7 @@ public partial class ReadSurface
         var released = NameScreen.Numbers(filings, new ConceptFigures(null, reportDate, null, null), newer);
 
         Assert.Contains("<blockquote class=\"guidance release-opening\"", released, StringComparison.Ordinal);
-        Assert.Contains("opens</p><p>Apple today announced financial results for its fiscal 2027 fourth quarter.</p>", WebUtility.HtmlDecode(released), StringComparison.Ordinal);
+        Assert.Contains("opens</p><p data-as-filed>Apple today announced financial results for its fiscal 2027 fourth quarter.</p>", WebUtility.HtmlDecode(released), StringComparison.Ordinal);
 
         if (payload.RootElement.TryGetProperty("guidance", out var guidance) && guidance.TryGetProperty("filedOn", out var guidedOn) && guidedOn.GetString() is { Length: 10 } guided)
         {

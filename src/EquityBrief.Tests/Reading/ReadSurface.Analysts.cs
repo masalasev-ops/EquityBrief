@@ -317,9 +317,9 @@ public partial class ReadSurface
         var drawn = new MarkRenderer().TipRanksRatings("PG", new TipRanksView(new DateTimeOffset(2026, 10, 23, 18, 29, 48, TimeSpan.Zero), new TipRanksAnswer(new DateOnly(2026, 10, 23), 2, [], [sent, bare])));
 
         Assert.Contains("<tr data-analyst=\"Ana &amp; Lee\" data-target=\"176\">", drawn, StringComparison.Ordinal);
-        Assert.Contains("<td>Ana &amp; Lee<span class=\"muted tr-article\"> Procter &amp; Gamble upgraded to Buy from Hold</span></td><td>Smith &amp; Co</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<td>Ana &amp; Lee<span class=\"muted tr-article\" data-as-filed> Procter &amp; Gamble upgraded to Buy from Hold</span></td><td>Smith &amp; Co</td>", drawn, StringComparison.Ordinal);
         Assert.Contains("<tr data-analyst=\"Bo &amp; Al\" data-target=\"176\">", drawn, StringComparison.Ordinal);
-        Assert.Contains("<td>Bo &amp; Al<span class=\"muted tr-article\"> Procter &amp; Gamble (NYSE: PG) and Nestlé SA</span></td><td>Jones &amp; Co</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<td>Bo &amp; Al<span class=\"muted tr-article\" data-as-filed> Procter &amp; Gamble (NYSE: PG) and Nestlé SA</span></td><td>Jones &amp; Co</td>", drawn, StringComparison.Ordinal);
         Assert.DoesNotContain("&amp;amp;", drawn, StringComparison.Ordinal);
     }
 

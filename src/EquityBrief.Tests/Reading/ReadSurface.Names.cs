@@ -165,6 +165,11 @@ public partial class ReadSurface
 
         Assert.Equal(written, PageWords.Sent(written));
         Assert.Empty(SiteSweep.WordsApart(written));
+        // A release quoted point by point stands whole, each point inside the list marked.
+        var quoted = $"<ul{ReaderText.AsFiledMark}><li>{Wrote}</li><li class=\"beneath\">{Wrote}</li></ul>";
+
+        Assert.Equal(quoted, PageWords.Sent(quoted));
+        Assert.Empty(SiteSweep.WordsApart(quoted));
         Assert.Contains("on 3 Dec 2026, and Bounce in an uptrend", said, StringComparison.Ordinal);
         Assert.Equal(
             [SiteSweepResult.Dates, SiteSweepResult.Names, SiteSweepResult.Prices],
