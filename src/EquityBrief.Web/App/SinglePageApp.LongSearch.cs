@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
