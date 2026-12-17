@@ -40,7 +40,7 @@ public partial class ReadSurface
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
         // Nothing of a change's workings stands on the opening page.
-        foreach (var part in new[] { "class=\"loop-row\"", "class=\"loop-proposal\"", "class=\"loop-rule\"", "class=\"cu-group\"", "class=\"cu-workings\"", "p-meter" })
+        foreach (var part in new[] { "class=\"loop-row\"", "class=\"loop-proposal\"", "class=\"loop-rule\"", "class=\"cu-group\"", "class=\"cu-workings\"" })
         {
             Assert.DoesNotContain(part, opening, StringComparison.Ordinal);
         }
@@ -67,7 +67,7 @@ public partial class ReadSurface
         var change = Assert.Single(Blocks(opening, "<div class=\"cu-change\" data-family=\"pullback\".*?</form><form.*?</form>"));
 
         Assert.Equal(["gate", "stable", "trimmed", "counts"], Regex.Matches(change, "<li data-part=\"([a-z]+)\" data-met=\"true\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("It had to be under about 1 in 240.", change, StringComparison.Ordinal);
+        Assert.Matches("<li data-part=\"gate\" data-met=\"true\".*?<circle class=\"ch-dot met\"[^>]*></circle></svg><span class=\"chance-said\">about 1 in [0-9,]+, needs about 1 in 240</span>", change);
         Assert.Contains("It needed 3 of 5, with the latest one better.", change, StringComparison.Ordinal);
         Assert.Contains("It needed 300.", change, StringComparison.Ordinal);
         Assert.Contains("<g data-year=\"2024\" data-complete=\"1\">", change, StringComparison.Ordinal);
@@ -210,6 +210,6 @@ public partial class ReadSurface
 
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
-        Assert.Contains("Today's rules for this strategy, added up across the S&P 500, S&P 400 and S&P 600 together, did not beat luck: about 1 in 5, better in 2 of 4 years. That is a test of today's rules, not of this change, and it cannot stop a change", opening, StringComparison.Ordinal);
+        Assert.Contains("Today's rules for this strategy, added up across the S&P 500, S&P 400 and S&P 600 together, did not beat luck: about 1 in 5, needs about 1 in 240, better in 2 of 4 years. That is a test of today's rules, not of this change, and it cannot stop a change", opening, StringComparison.Ordinal);
     }
 }

@@ -64,14 +64,14 @@ public partial class ReadSurface
     // The frozen card's figures line those figures give, worked by hand, from 22.6 in the reader's words: the setting read
     // where none passed, 1,033 trades at +0.023 risks, about $2.30 a $100 risked, and -0.010 without its five largest,
     // 0.091, 0.054, 0.033 and 0.078 above nothing of the eight, 2025 at -$7.10 and 2026 at -$9.60, then the count against
-    // luck and the tester's p against the bar of 0.05 over 12, 0.0042 to four places.
+    // luck and the tester's p of 0.1798 as one in 5.56 of it, against the bar of 0.05 over 12, one in 240.
     const string MidBreakoutFrozen =
         "<p class=\"family-frozen\" data-frozen=\"2026-10-02\" data-run=\"20261001T120000Z\" data-answer=\"none passed\" data-setting=\"high=251|volume=1.5|ceiling=1|stop=3|market=5\" " +
         "data-trades=\"1033\" data-edge=\"0.023\" data-years=\"2019=0.091 2020=0.054 2021=-0.012 2022=0.033 2023=-0.045 2024=0.078 2025=-0.071 2026=-0.096\" data-without-largest=\"-0.01\" " +
         "data-settings-read=\"378\" data-meeting=\"0\" data-luck=\"54.6\" data-tester-run=\"20261020T062626Z\" data-adjusted=\"0.1798\" data-tester-passed=\"false\" data-beat-luck=\"false\" data-ruled=\"none\" data-entry-kept=\"none\">" +
         "Its settings were fixed on 2 Oct 2026 at the strongest setting its search over settings read. " +
         "Over the history it was tested on, its 1,033 trades came to about $2.30 for every $100 risked beyond the same plan on every stock after costs, or about -$1.00 without its five largest results, and it came out ahead in 4 of the 8 years, 2025 at -$7.10 and 2026 at -$9.60. " +
-        "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 0 of the 378 settings it tried met its floors, where luck alone would pass about 54.6, and the tester put its search's chance of being luck at 0.1798, against the 0.0042 it needs, " +
+        "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 0 of the 378 settings it tried met its floors, where luck alone would pass about 54.6, and the tester put its search's chance of being luck at about 1 in 6, and it needs about 1 in 240, " +
         "so treat it as a starting point that has not yet proved itself.</p>";
 
     const string KeptLine = "<p class=\"family-sweep\" data-sweep=\"none passed\" data-lost=\"2025 2026\">Its search over settings found no setting that passed the floors, and the setting fixed here lost in 2025 and 2026.</p>";
@@ -146,7 +146,7 @@ public partial class ReadSurface
 
         // By hand: the setting its sweep would run, 335 holdings at 2.17 points and -0.08 without its five largest, 0.03,
         // 0.02, 0.04, 0.01, 0.05 and 0.0911 above nothing, six of the eight, 2025 at 9.11 points and 2026 at -2.81, then the
-        // count against luck and the p to four places, from 22.6 in the reader's words in its fold. No line: both designs
+        // count against luck and the p as one in 3.83, from 22.6 in the reader's words in its fold. No line: both designs
         // passed.
         Assert.Equal(
             "<p class=\"family-frozen\" data-frozen=\"2026-10-02\" data-run=\"20261001T120000Z\" data-answer=\"passed\" data-setting=\"size=10|look-back=251|leaders=2|beta=on|exit=drop\" " +
@@ -154,7 +154,7 @@ public partial class ReadSurface
             "data-settings-read=\"648\" data-meeting=\"53\" data-luck=\"93.7\" data-tester-run=\"20261020T062626Z\" data-adjusted=\"0.261\" data-tester-passed=\"false\" data-beat-luck=\"false\" data-ruled=\"none\" data-entry-kept=\"none\">" +
             "Its settings were fixed on 2 Oct 2026 at the best setting its search over settings found. " +
             "Over the history it was tested on, its 335 holdings came to +2.17 percentage points against the same companies by size after costs, or -0.08 points without its five largest results, and it came out ahead in 6 of the 8 years, 2025 at +9.11 points and 2026 at -2.81 points. " +
-            "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 53 of the 648 settings it tried met its floors, where luck alone would pass about 93.7, and the tester put its search's chance of being luck at 0.2610, against the 0.0042 it needs, " +
+            "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 53 of the 648 settings it tried met its floors, where luck alone would pass about 93.7, and the tester put its search's chance of being luck at about 1 in 4, and it needs about 1 in 240, " +
             "so treat it as a starting point that has not yet proved itself.</p>",
             Assert.Single(Blocks(card, "<p class=\"family-frozen\".*?</p>")));
         Assert.Contains("<p class=\"family-frozen\"", RuleFoldOf(card), StringComparison.Ordinal);
@@ -185,7 +185,7 @@ public partial class ReadSurface
             ">Its settings were fixed on 21 Oct 2026 at the best setting its search over settings found. Over the history it was tested on, its 717 trades came to about $19.00 for every $100 risked beyond the same plan on every stock after costs, " +
             "or about $14.80 without its five largest results, " +
             "and it came out ahead in 6 of the 8 years, 2025 at $42.40 and 2026 at $9.30. " +
-            "The best of many tries always looks better than it is, and no setting it tried beat the tester's bar: the tester put its search's chance of being luck at 0.6552, against the 0.0042 it needs, so treat it as a starting point that has not yet proved itself.</p>",
+            "The best of many tries always looks better than it is, and no setting it tried beat the tester's bar: the tester put its search's chance of being luck at about 1 in 2, and it needs about 1 in 240, so treat it as a starting point that has not yet proved itself.</p>",
             tested[tested.IndexOf(">Its settings were fixed on", StringComparison.Ordinal)..]);
         Assert.Contains("data-settings-read=\"none\" data-meeting=\"none\" data-luck=\"none\"", Frozen(pullback), StringComparison.Ordinal);
 
@@ -217,7 +217,7 @@ public partial class ReadSurface
             ">Its settings were fixed on 21 Oct 2026 at the setting the operator chose on 20 Oct 2026 from among those its search read. Over the history it was tested on, its 1,807 trades came to about $9.80 for every $100 risked beyond the same plan on every stock after costs, " +
             "and it came out ahead in 6 of the 8 years, 2025 at -$6.70 and 2026 at $9.90. " +
             "Its entry did not survive the search's second round, so it depends on its exact setting. " +
-            "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 0 of the 567 settings it tried met its floors, where luck alone would pass about 81.9, and the tester put its search's chance of being luck at 0.4104, against the 0.0042 it needs, so treat it as a starting point that has not yet proved itself.</p>",
+            "The best of many tries always looks better than it is, and no setting it tried beat what luck alone would produce or the tester's bar: 0 of the 567 settings it tried met its floors, where luck alone would pass about 81.9, and the tester put its search's chance of being luck at about 1 in 2, and it needs about 1 in 240, so treat it as a starting point that has not yet proved itself.</p>",
             line[line.IndexOf(">Its settings were fixed on", StringComparison.Ordinal)..]);
         Assert.DoesNotContain(MarkRenderer.EntryNotKept, Frozen(ruled with { EntryKept = true }, "none passed"), StringComparison.Ordinal);
     }

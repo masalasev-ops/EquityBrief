@@ -82,7 +82,7 @@ public partial class ReadSurface
 
         // The cover's book: its own holding under the band, with the line and no word of the twelve-month strength.
         var covered = await Card(cover);
-        const string Untested = "This variant did not pass the year-by-year test: the run for 2026-10 put the chance that design (a)'s six settings did as well by luck at 0.60, against the 0.0042 it needs, so it does not read as better than the starting setup.";
+        const string Untested = "This variant did not pass the year-by-year test: the run for 2026-10 put the chance that design (a)'s six settings did as well by luck at about 1 in 2, and it needs about 1 in 240, so it does not read as better than the starting setup.";
 
         Assert.Contains($"<p class=\"band-head\">A variant being tested, not tonight's holdings</p><p>Variant: needs a profit and its interest covered</p>", covered, StringComparison.Ordinal);
         Assert.Contains($"</div><p class=\"variant-untested\" data-adjusted=\"0.5999\">{Untested}</p>", covered, StringComparison.Ordinal);

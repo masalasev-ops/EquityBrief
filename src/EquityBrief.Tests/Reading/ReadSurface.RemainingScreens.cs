@@ -13,7 +13,7 @@ namespace EquityBrief.Tests.Reading;
 
 // read-surface, 19.7: the remaining screens. The Run page's monthly run in the retired loop's place, its setup families
 // a row a rule with its verdict, its durations in one form and its trades in one line; the Loop page's summary with each
-// strongest proposal's p as a meter against the bar; the Ledger's edge bars and decile strip; the Watch list's nearest
+// strongest proposal's chance of luck beside the odds it needs; the Ledger's edge bars and decile strip; the Watch list's nearest
 // setup; and the researched list's staleness, move, sections and why, each worked by hand over constructed rows and
 // read back off the rendered page.
 // see: A registered rule's looks and its futility are monitoring, and a change is adopted only by the operator's approval of a tested proposal
@@ -30,7 +30,7 @@ public partial class ReadSurface
         CheckReach.Key("15.10 Run", "The setup families, each rule named by its short words with its full name and where its record counts from and why it restarted under the pointer"),
         CheckReach.Key("15.10 Run", "The setup families, its verdict in the newest per-rule test"),
         CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval"),
-        CheckReach.Key("15.5 The mark vocabulary", "P meter"),
+        CheckReach.Key("15.5 The mark vocabulary", "Chance of luck"),
         CheckReach.Key("15.5 The mark vocabulary", "Edge bars"),
         CheckReach.Key("15.5 The mark vocabulary", "Decile strip"),
         CheckReach.Key("15.16 Watch list", "A name's nearest setup"),
@@ -190,10 +190,10 @@ public partial class ReadSurface
 
         // The breakout's heading carries its one level; the heavyweights' two levels stand on their rows.
         Assert.Contains("<tr class=\"family-head\" data-family=\"breakout\" data-level=\"0.0167\">", table, StringComparison.Ordinal);
-        Assert.Contains("· its looks read at a level of 0.0167</th>", table, StringComparison.Ordinal);
+        Assert.Contains("· its looks read at a level of about 1 in 60</th>", table, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"differs\">", table, StringComparison.Ordinal);
-        Assert.Contains("0 of 8, level 0.025</td>", table, StringComparison.Ordinal);
-        Assert.Contains("0 of 8, level 0.0125</td>", table, StringComparison.Ordinal);
+        Assert.Contains("0 of 8, level about 1 in 40</td>", table, StringComparison.Ordinal);
+        Assert.Contains("0 of 8, level about 1 in 80</td>", table, StringComparison.Ordinal);
 
         // A rule by its short words in its tint, its full name, its start and its restart under the pointer, its verdict.
         Assert.Contains("title=\"the breakout rule at a 251-session high. Its record counts from 2026-10-05. It restarted at its registration, since a trade differed.\"><span class=\"fam-tag\" data-family=\"breakout\">V1 · 251-session high</span></td>", table, StringComparison.Ordinal);

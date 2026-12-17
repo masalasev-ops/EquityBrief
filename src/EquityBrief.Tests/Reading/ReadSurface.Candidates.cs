@@ -103,7 +103,7 @@ public partial class ReadSurface
             var drawn = new MarkRenderer().CandidateRecords(region with { Registered = registered, Trials = trials });
             var line = FormattableString.Invariant(
                 $"<p data-trials=\"{trials}\">{registered} candidate condition(s) have ever been registered, which are {trials} distinct trial(s) counted, ") +
-                "the rules still running and the rules a look has read, and the level at the graph's first step is 0.05 over them. ";
+                "the rules still running and the rules a look has read, and the level at the graph's first step is 1 in 20 divided by them. ";
 
             Assert.Contains(line, drawn, StringComparison.Ordinal);
             Assert.DoesNotContain("revisit", drawn, StringComparison.Ordinal);
@@ -438,7 +438,7 @@ public partial class ReadSurface
             var article = drawn[start..drawn.IndexOf("</article>", start, StringComparison.Ordinal)];
 
             Assert.Contains("data-level=\"0.008333\" data-step=\"1\"", article, StringComparison.Ordinal);
-            Assert.Contains($"Step {before[candidate].Step} of the graph, at a level of 0.00833 of the 0.05 the family is tested at.", article, StringComparison.Ordinal);
+            Assert.Contains($"Step {before[candidate].Step} of the graph, at a level of about 1 in 120 of the 1 in 20 the family is tested at.", article, StringComparison.Ordinal);
         });
 
         // The six's first night moves nothing.

@@ -156,7 +156,7 @@ public sealed partial class MarkRenderer
 
         if (tested.Count > 0)
         {
-            html.Append($" · nearest {ChanceWords.Said(NearestOf(tested)?.Adjusted, LoopGate.Bar)} ·<span data-passed=\"{passed.ToString(Invariant)}\">{(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span>");
+            html.Append($" · nearest {ChanceWords.Said(NearestOf(tested)?.Adjusted, LoopGate.Bar)} · <span data-passed=\"{passed.ToString(Invariant)}\">{(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span>");
         }
 
         html.Append($"</span> <a class=\"month-open\" href=\"{route(family, null)}\">Open {Escaped(TheirOwn(name))} page</a></p>");

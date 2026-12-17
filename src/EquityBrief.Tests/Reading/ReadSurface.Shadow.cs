@@ -156,7 +156,7 @@ public partial class ReadSurface
 
         Assert.Contains(
             "<p data-trials=\"6\" data-level=\"0.00833\" data-releases=\"0.00019, 0.00232, 0.00833\">6 distinct trial(s) counted, the rules still running and the rules a look has read, " +
-            "so the level at Holm's first step is 0.05 over 6, 0.00833, which a candidate's looks release as 0.00019 by the first, 0.00232 by the second and 0.00833 by the last, " +
+            "so the level at Holm's first step is 1 in 20 divided by 6, about 1 in 120, which a candidate's looks release as about 1 in 5,244 by the first, about 1 in 432 by the second and about 1 in 120 by the last, " +
             "the first below the 1 in 256 that eight blocks can reach, so it can retire a candidate and never promote one</p>",
             drawn,
             StringComparison.Ordinal);

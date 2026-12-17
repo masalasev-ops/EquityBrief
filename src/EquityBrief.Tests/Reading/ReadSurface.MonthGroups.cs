@@ -120,14 +120,14 @@ public partial class ReadSurface
             Assert.Contains(">17 changes tried, 1 put to you, ", page, StringComparison.Ordinal);
             Assert.Contains("October 2026's run: 5 changes tested, nearest the bar first", WebUtility.HtmlDecode(card), StringComparison.Ordinal);
             Assert.StartsWith(
-                "5 changes were tested in the October 2026 run, every one listed. Another 11 searches looked for something better than today's rule and found nothing, so they tested no change; each strategy names its own below. A change needed a chance of luck about 1 in 240 or less and all four checks.",
+                "5 changes were tested in the October 2026 run, every one listed. Another 11 searches looked for something better than today's rule and found nothing, so they tested no change; each strategy names its own below. A change needed a chance of luck of about 1 in 240 or rarer and all four checks.",
                 PlainText(Regex.Match(card, "<p class=\"card-summary\".*?</p>", RegexOptions.Singleline).Value),
                 StringComparison.Ordinal);
 
             // Each group's heading and its one line, a kind named once with its ranks, and none where a strategy has none.
-            Assert.Equal("Bounce in an uptrend 2 changes tested · nearest about 1 in 5,000 · 1 passed Open Bounce in an uptrend's page", groups[0].Head);
-            Assert.Equal("Breakout 1 change tested · nearest about 1 in 100 · none passed Open Breakout's page", groups[1].Head);
-            Assert.Equal("Sector heavyweights 1 change tested · nearest about 1 in 10 · none passed Open Sector heavyweights' page", groups[2].Head);
+            Assert.Equal("Bounce in an uptrend 2 changes tested · nearest about 1 in 5,000, needs about 1 in 240 · 1 passed Open Bounce in an uptrend's page", groups[0].Head);
+            Assert.Equal("Breakout 1 change tested · nearest about 1 in 100, needs about 1 in 240 · none passed Open Breakout's page", groups[1].Head);
+            Assert.Equal("Sector heavyweights 1 change tested · nearest about 1 in 10, needs about 1 in 240 · none passed Open Sector heavyweights' page", groups[2].Head);
             Assert.Equal(
                 "7 searches found nothing better than today's rule, so tested no change: a score learned from past results setting the order · ideas from the AI model (ranked 2) · what the winning picks had in common (ranked 1 to 3) · different selling rules (ranked 1 and 3)",
                 Regex.Replace(groups[1].Words, " +(?=\\()", " "));

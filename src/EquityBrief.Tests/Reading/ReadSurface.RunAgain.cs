@@ -41,7 +41,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
         Assert.Contains($"data-earlier-run=\"{first}\" data-old-rules=\"pullback breakout\"", newest, StringComparison.Ordinal);
         Assert.Contains($"<a href=\"{opened}\">Open it.</a>", newest, StringComparison.Ordinal);
-        Assert.Equal("Breakout 1 change tested · nearest about 1 in 5 · none passed Open Breakout's page", MonthGroupsOf(newest).Single(group => group.Family == "breakout").Head);
+        Assert.Equal("Breakout 1 change tested · nearest about 1 in 5, needs about 1 in 240 · none passed Open Breakout's page", MonthGroupsOf(newest).Single(group => group.Family == "breakout").Head);
 
         // The earlier run opened: its own changes as it stored them, marked in red, with the way to the newest, and every link of the
         // page's own keeping it.
@@ -49,7 +49,7 @@ public partial class ReadSurface
 
         Assert.Contains($"data-run=\"{first}\"", earlier, StringComparison.Ordinal);
         Assert.Contains("<p class=\"lp-differs\" data-run-again=\"earlier\" data-old-rules=\"pullback breakout\">This is the earlier test of October 2026, of 1 Oct 2026, measured on the old rules of Bounce in an uptrend and Breakout. It was run again on 14 Oct 2026, and every page reads that run. <a href=\"#/loop?universe=500&month=2026-10\">Open the newest run.</a></p>", earlier, StringComparison.Ordinal);
-        Assert.Equal("Breakout 1 change tested · nearest about 1 in 100 · none passed Open Breakout's page", MonthGroupsOf(earlier).Single(group => group.Family == "breakout").Head);
+        Assert.Equal("Breakout 1 change tested · nearest about 1 in 100, needs about 1 in 240 · none passed Open Breakout's page", MonthGroupsOf(earlier).Single(group => group.Family == "breakout").Head);
         Assert.Contains($"{opened}&strategy=breakout\"", earlier, StringComparison.Ordinal);
         Assert.Contains($"{opened}&changes=breakout\"", earlier, StringComparison.Ordinal);
         Assert.Contains($"data-run=\"{first}\"", await Page($"{opened[1..]}&strategy=breakout"), StringComparison.Ordinal);
