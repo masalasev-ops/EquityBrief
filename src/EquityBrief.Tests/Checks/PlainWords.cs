@@ -27,6 +27,8 @@ public partial class PlainWords
 
     internal const string FormsTable = "The one form of each date, time and amount";
 
+    internal const string CodeWordsTable = "The build's own words as every page draws them";
+
     internal const string StepsTable = "Each step a setup stores, in the reader's words";
 
     internal const string HeadingsTable = "What higher means under each heading";
@@ -36,7 +38,7 @@ public partial class PlainWords
     internal static CheckReach Reach => new(
         "plain-words",
         ["docs/ARCHITECTURE.html", "fixtures/membership-2026-09-05"],
-        [TermsTable, NamesTable, FormsTable, StepsTable, HeadingsTable, PagesTable]);
+        [TermsTable, NamesTable, FormsTable, CodeWordsTable, StepsTable, HeadingsTable, PagesTable]);
 
     // The pages the check covers, by the name section 15.23's last table gives each, the checkpoint it is covered from,
     // the card regions each is read from, and whether the page is covered whole, every card it draws being of one of them,
@@ -297,6 +299,9 @@ public partial class PlainWords
         Assert.Equal(
             StrategyNames.All.Select(one => $"{one.Name}|{one.Key}"),
             Rows(NamesTable).Select(row => $"{row[0]}|{row[1]}"));
+        Assert.Equal(
+            CodeWords.List.Select(one => $"{one.Word}|{one.Words}"),
+            Rows(CodeWordsTable).Select(row => string.Join("|", row)));
         Assert.Equal(
             ReaderWords.Steps.Select(step => $"{step.Setup}|{step.Step}|{step.Passed}|{step.Missed}"),
             Rows(StepsTable).Select(row => string.Join("|", row)));

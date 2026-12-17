@@ -14,6 +14,14 @@ Was, 15.7's table of every task the system needs: "a last run that ended in an e
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the build's own words put into the reader's words on every page, at 26.6
+Authorised by: The build's own words are put into the reader's words from one list as a page is sent
+
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a page drawing a word the build uses of its own parts
+Was, 15.23's table The build's terms in the reader's words: "expected value | what the past setups most like it made on average after costs", "freeze | fixing a setup's settings", "family | setup", "families | setups", "book | holdings" and "learned score | a score fitted to past setups by code"
+Added: 15.23's paragraph on the build's own words and the table The build's own words as every page draws them
+Why: the audit of 14 Dec 2026 found pages saying setup, family, walked, the swing filter, the tester, book, the grammar, member-sessions and lanes, a count written finding(s), an index by its code and a filing by its file's name.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a word's meaning where it stands and headings held to their length, at 26.5
 Authorised by: A word's meaning opens where the word stands from its page's own glossary; The sweep holds every page to readable wording, each check with a stated limit
 
