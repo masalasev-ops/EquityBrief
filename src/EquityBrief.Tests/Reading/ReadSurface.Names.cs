@@ -154,6 +154,20 @@ public partial class ReadSurface
         Assert.Same(page, sent.Of(page, null));
     }
 
+    // What a model or the operator wrote is drawn as written wherever a page draws it, whatever strategy's words it uses, and the
+    // sweep finds nothing in it; the same words of the page's own are put and, left as they were, found.
+    [Fact]
+    public void ASentenceAModelOrTheOperatorWroteStandsAsWritten()
+    {
+        const string Wrote = "The partner of the company funds it, and Pullbacks to support have held.";
+        var written = $"<p>Why: {ReaderText.AsWritten(Wrote)}</p>";
+
+        Assert.Equal(written, PageWords.Sent(written));
+        Assert.Empty(SiteSweep.OldNames(written));
+        Assert.Contains("Bounce in an uptrend", PageWords.Sent($"<p>Why: {Wrote}</p>"), StringComparison.Ordinal);
+        Assert.Contains(SiteSweep.OldNames($"<p>Why: {Wrote}</p>"), words => words.Contains("The partner", StringComparison.Ordinal));
+    }
+
     // The swept night with the Fundamentals family's rows beside the earlier rule's, and a ledger year of each.
     static TemporaryStore NamesNight() => SweptNight(store =>
     {

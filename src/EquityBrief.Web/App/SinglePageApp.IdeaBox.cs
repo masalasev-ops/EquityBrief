@@ -44,7 +44,7 @@ public sealed partial class SinglePageApp
         {
             var key = "idea|" + idea.Id.ToString(CultureInfo.InvariantCulture);
 
-            html.Append(CultureInfo.InvariantCulture, $"<li class=\"idea-held\" data-idea-key=\"{key}\" data-idea=\"{StateOf(idea)}\"><p class=\"lm-small\">{Escaped(DayOf(idea.Day))}</p><p class=\"idea-words\">{Escaped(idea.Words)}</p>");
+            html.Append(CultureInfo.InvariantCulture, $"<li class=\"idea-held\" data-idea-key=\"{key}\" data-idea=\"{StateOf(idea)}\"><p class=\"lm-small\">{Escaped(DayOf(idea.Day))}</p><p class=\"idea-words\"{ReaderText.AsFiledMark}>{Escaped(idea.Words)}</p>");
             html.Append(StateOf(idea) switch
             {
                 "waiting" => "<p class=\"lm-small\">Waiting for the local model, which reads it once the night, a local run, the labeller or the picker lets it go.</p>",

@@ -220,6 +220,10 @@ public partial class ReadSurface
         Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares>99</td><td class=\"r num\" data-cost=\"9949.50\">$9,950</td><td>$396.00</td><td class=\"dn\">$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
         Assert.DoesNotContain("rated 7 worth buying", partnerNights, StringComparison.Ordinal);
 
+        // Why it picked one is code's sentence and no model's, so it is the page's own words and takes the partner's one name.
+        Assert.Contains("<td class=\"ap-named\">The trained partner scored it 1st of the index's members that night, by its fit on the index's own history.</td>", lists["open"], StringComparison.Ordinal);
+        Assert.Contains("<td class=\"ap-named\">Statistics only, no AI scored it 1st of", EquityBrief.Web.Marks.PageWords.Sent(lists["open"]), StringComparison.Ordinal);
+
         // Its night's cards are its own, saying code worked each and no model wrote a word of it.
         Assert.Contains("<article class=\"partner-pick\" data-ticker=\"LX\" data-rank=\"1\"><p class=\"lbl\">Pick 1 of 2 on the night of 17 Nov · The trained partner</p>", partnerNights, StringComparison.Ordinal);
         Assert.Contains("Code worked it; no model was asked.", partnerNights, StringComparison.Ordinal);

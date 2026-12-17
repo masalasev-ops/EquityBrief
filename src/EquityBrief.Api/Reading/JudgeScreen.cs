@@ -551,6 +551,7 @@ public static class JudgeScreen
                 var risk = pick.TypicalMove is { } move ? Statistic.ToPrice(move * PartnerPicks.StopMoves) : 0m;
                 var card = new JudgeCardView(pick.Rank, partnerPicks.Count(other => other.Session == pick.Session), pick.Ticker, null, null, null, PartnerReason(pick.Rank), pick.LastClose, pick.LastClose - risk, pick.LastClose + (JudgeMenu.TargetRisks * risk), null, PartnerPicks.Hold, PartnerPicks.Shape)
                 {
+                    ReasonByCode = true,
                     Night = pick.Session,
                     Range = JudgeAccounts.RangeOf(pick.Session, pick.LastClose, pick.TypicalMove),
                     Held = placed[at].NotBought is { } side

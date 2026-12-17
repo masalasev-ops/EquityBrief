@@ -80,7 +80,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("2ffe5f528f6cfc25", chains, StringComparison.Ordinal);
         Assert.Contains("<div class=\"cu-tile\" data-tile=\"since-pass\"><b class=\"cu-figure\">None yet</b><span class=\"cu-label\">no idea of the kind that runs by itself has ever passed on this index</span></div>", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"chip\">A stop 1.5 typical days under the buy</span>", Link("1", "next"), StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Narrow the band where momentum holds.</p>", Link("1", "next"), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: <span data-as-filed>Narrow the band where momentum holds.</span></p>", Link("1", "next"), StringComparison.Ordinal);
         Assert.Contains("<code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 5", Link("1", "next"), StringComparison.Ordinal);
         Assert.Matches("On [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2} the researcher reads both among the strategy's tested ideas", Link("1", "sunday"));
         Assert.Contains("data-next=\"waiting\"><span class=\"cu-label\">What the researcher tried next</span><p class=\"lm-small\">Nothing yet.</p>", Link("4", "next"), StringComparison.Ordinal);
