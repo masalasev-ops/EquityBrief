@@ -10,9 +10,10 @@ namespace EquityBrief.Api.Reading;
 public static partial class SiteSweep
 {
     // A page called Tonight and the model without AI called the partner, which no stored row says and a page's own words might.
-    public static IEnumerable<string> OldNames(string html)
+    static IEnumerable<string> OldNames(string html, IReadOnlyList<string> texts)
     {
-        var text = Visible(html);
+        // What someone else wrote names a partner and a Tonight of its own.
+        var text = string.Join(' ', texts);
 
         if (OldPage().Match(text) is { Success: true } page)
         {

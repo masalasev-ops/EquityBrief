@@ -21,7 +21,7 @@ public static partial class SiteSweep
             yield return (KindOf(one.Of), $"it draws \"{Shortened(one.Was)}\", which every other page says as \"{Shortened(one.Said)}\"");
         }
 
-        foreach (var words in OldNames(html))
+        foreach (var words in OldNames(html, texts))
         {
             yield return (SiteSweepResult.Names, words);
         }

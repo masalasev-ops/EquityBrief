@@ -269,6 +269,8 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Bar, "A page whose bar is wrong", "The bar at the top of every page is missing its index menu, its search or its light, the light counts otherwise than the list below, or the menu shows another index than the page reads."),
         (Warned, "A warning on a page for reading", "A page draws a warning of the machine's, which belongs on the list on this page, where the light at the top of every page leads."),
         (Names, "A name another page does not use", "A page calls a strategy or a page by another name than every other page does, or is headed otherwise than the menu entry that opens it."),
+        (Dates, "A date or time in the store's form", "A page draws a date with its month as a number, or a time that is not New York's, where every page draws 11 Dec 2026 and 4:30 pm ET."),
+        (Prices, "A price with no dollar sign", "A page draws a price with no dollar sign, or a figure with its unit written out, where every page draws $48.25 and 1%."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),

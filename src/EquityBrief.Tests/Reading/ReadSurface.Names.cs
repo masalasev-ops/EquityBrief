@@ -238,7 +238,8 @@ public partial class ReadSurface
     }
 
     // A stored name drawn as stored, a page called Tonight, the model without AI called the partner and a heading apart from its
-    // menu entry, each planted in what the surface answers and each found where it was planted and nowhere else.
+    // menu entry, each planted in what the surface answers and each found where it was planted and nowhere else; a report's own
+    // sentence naming a company's partner is none of them.
     [Fact]
     public async Task TheSweepFindsAnOldNameAPageCalledTonightAndAHeadingApartFromItsMenuEntry()
     {
@@ -249,6 +250,7 @@ public partial class ReadSurface
             "/screens/paper/orders?universe=400" => body + "<p>Placed by New high</p>",
             "/screens/paper/accounts?universe=400" => body + "<a href=\"#/plans\">Tonight</a>",
             "/screens/paper/orders?universe=600" => body + "<p>What the partner bought</p>",
+            "/screens/paper/accounts?universe=600" => body + "<section class=\"written-section\"><p>The deal ended because the partner failed to raise the money, and on Tonight its host said so.</p></section>",
             "/screens/queue" => body.Replace(SinglePageApp.QueueEntry, "Report list", StringComparison.Ordinal),
             _ => body,
         })));

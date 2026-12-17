@@ -150,4 +150,15 @@ public partial class ReadSurface
             ],
             found.OrderBy(one => one.Kind, StringComparer.Ordinal).ThenBy(one => one.Page, StringComparer.Ordinal).ThenBy(one => one.Words, StringComparer.Ordinal).ToArray());
     }
+
+    // Run groups what a sweep found by its kind, so a kind with no heading would be found and drawn nowhere: each has its words but
+    // what was not checked, which is one line of its own.
+    [Fact]
+    public void EveryKindASweepFindsIsDrawnUnderAHeadingOnRun()
+    {
+        string[] drawn = [.. SiteSweepResult.GroupWords.Select(group => group.Kind).Where(kind => kind != SiteSweepResult.Stopped)];
+
+        Assert.Equal(SiteSweepResult.Kinds.Where(kind => kind != SiteSweepResult.NotChecked).Order(StringComparer.Ordinal), drawn.Order(StringComparer.Ordinal));
+        Assert.All(SiteSweepResult.GroupWords, group => Assert.Equal((group.Heading, group.Means), (PageWords.Said(group.Heading), PageWords.Said(group.Means))));
+    }
 }
