@@ -170,7 +170,7 @@ public static partial class CodeWords
         Of(@"^(?<by>(?:After|Before): )?(?<s>[Ss])etups$", found => found.Groups["by"].Value + Cased("past cases", found.Groups["s"].Value)),
 
         // The step of a price check that asks for a dip, which the store keeps under the same word.
-        Of(@"^setup$", _ => "dip"),
+        Of(@"^setup$", _ => "dip check"),
         Said(@"through setup", "through the dip"),
         Said(@"the setup gate", "the dip check"),
         Said(@"by setup alone", "by the dip alone"),

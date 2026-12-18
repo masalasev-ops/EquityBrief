@@ -23,6 +23,8 @@ public partial class ReadSurface
     [InlineData("The swing filter reads the trend first", "The price checks read the trend first")]
     [InlineData("The tester has not run this month", "The four checks have not run this month")]
     [InlineData("Not in the grammar yet", "Not from the list of changes the system can try yet")]
+    // The step of the price checks that asks for a dip, stored under the word a strategy was once called by.
+    [InlineData("setup", "dip check")]
     // An account, and a reading's place among others.
     [InlineData("This book holds 10 stocks", "This account holds 10 stocks")]
     [InlineData("0.41, the 20th hundredth of those it learned on", "0.41, higher than 20% of those it learned from")]
@@ -52,6 +54,9 @@ public partial class ReadSurface
         Assert.Equal(reads, CodeWords.Read(stored));
         Assert.Equal(reads, CodeWords.Read(reads));
         Assert.Null(CodeWords.Left(reads));
+
+        // What a page sends reads the same when its words are put again: the strategies' names find nothing in it to put.
+        Assert.Equal(reads, EquityBrief.Core.Paper.StrategyNames.Read(reads));
     }
 
     // A company's, a model's and a script's own words stand.
