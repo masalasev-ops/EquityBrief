@@ -172,8 +172,8 @@ public static partial class PaperAccount
     // The one in so many a rule's result must be rarer than to count as real: the bar's reciprocal.
     public static int RealOneIn => (int)Math.Round(1 / LoopGate.Bar);
 
-    // A trailing trade's stop as a night raised it: its first stop raised under each close after its listing night to the night
-    // by its trail, at the trade's own scale, and never lowered; its own stop for any other, and its first where the close it was
+    // A trailing trade's stop as a night raised it: its first stop raised under its fill and each close from its fill's session
+    // to the night by its trail, at the trade's own scale, and never lowered, as the walk trails it from the fill; its own stop for any other, and its first where the close it was
     // marked from is not read. Where the closes as traded are given, each close is read as it traded on the shares the trade is
     // marked on, so a later dividend lowers no close it was raised under, as the night's walk reads it.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
@@ -193,8 +193,8 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
 
         return ClosesSinceListing(trade, sessions, close, traded)
-            .Where(one => one.Session > trade.ListedOn && one.Session <= night)
-            .Aggregate(first, (floor, at) => Math.Max(floor, (at.Close * scale) - trail));
+            .Where(one => one.Session >= trade.Bought && one.Session <= night)
+            .Aggregate(night >= trade.Bought ? Math.Max(first, trade.Buy - trail) : first, (floor, at) => Math.Max(floor, (at.Close * scale) - trail));
     }
 
     // A trade's stock's closes from its listing night on, as stored; or, where the closes as traded are given, as they traded on
