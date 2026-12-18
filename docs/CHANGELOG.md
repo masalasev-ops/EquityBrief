@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/BUILD_PLAN.md - 26.14 gains the Closed trades page on the operator's order, at 26.7
+Authorised by: A new screen is built only from the operator's mockup
+
+Was, 26.14's Builds: the rule pages' timeline and bars, "Its monthly test: within luck" explained and the account form's menu entry, with no word of closed trades
+Was, 26.14's Done when: "each bar's figure equals its stored year over a constructed rule; the form opens from the menu and saves as it did; and the phase's conditions hold."
+Added: 26.14's paragraph landing the operator's order of the Closed trades page, and its Done when clauses on that page
+Why: the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.14-closed-trades-order.md`, adding the page to 26.14's stage, built to their mockup.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a request whose pass found nothing due reads as not rewritten, at 26.6
 Authorised by: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
 
