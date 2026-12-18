@@ -55,10 +55,10 @@ public partial class ReadSurface
         // The line names when the drawing was made, in New York's time, its day where that is not today, and whether anything
         // has been written since.
         Assert.Equal(
-            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\">Drawn at 9:28 pm. Nothing has changed since.</p>",
+            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\">Drawn at 9:28 pm ET. Nothing has changed since.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: true, Stands: true)));
         Assert.Equal(
-            "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm on 30 Nov. Something has changed since, and a newer page is being drawn now; open this page again to see it.</p>",
+            "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm ET on Mon 30 Nov. Something has changed since, and a newer page is being drawn now; open this page again to see it.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at.AddDays(-1)), Earlier: true, Stands: false)));
 
         // One drawn as it was asked for says so, and nothing more; a drawing naming its night carries it.
@@ -66,8 +66,11 @@ public partial class ReadSurface
             "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"now\">Drawn just now.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: false, Stands: false)));
         Assert.Equal(
-            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\" data-night=\"2026-12-01\">Drawn at 9:28 pm. Nothing has changed since.</p>",
+            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\" data-night=\"2026-12-01\">Drawn at 9:28 pm ET. Nothing has changed since.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at) with { Night = new DateOnly(2026, 12, 1) }, Earlier: true, Stands: true)));
+
+        // The time is in the one form every page says a time in, which the sweep passes, an hour of two figures among them.
+        Assert.Empty(SiteSweep.WordsApart(cache.DrawnLine(new PageCache.Answered(Drawn("x", at.AddMinutes(70)), Earlier: true, Stands: true))));
     }
 
     // Once no night holds its lock, a kept drawing naming another night than the newest
@@ -184,7 +187,7 @@ public partial class ReadSurface
 
             Assert.Equal(("drawing 1", true, false), Said(during));
             Assert.Equal(1, drawings);
-            Assert.EndsWith(" data-stands=\"false\">Drawn at 9:28 pm. Something has changed since. A newer page will be drawn after the night finishes.</p>", cache.DrawnLine(during), StringComparison.Ordinal);
+            Assert.EndsWith(" data-stands=\"false\">Drawn at 9:28 pm ET. Something has changed since. A newer page will be drawn after the night finishes.</p>", cache.DrawnLine(during), StringComparison.Ordinal);
 
             // A page never drawn is drawn even so, since there is nothing to answer with.
             Assert.Equal(("drawing 2", false, false), Said(await cache.AnswerAsync("/screens/run", () => Draw(TimeSpan.Zero))));
@@ -204,7 +207,7 @@ public partial class ReadSurface
 
             Assert.Equal(("drawing 1", true, false), Said(slow));
             Assert.Equal(3, drawings);
-            Assert.EndsWith(">Drawn at 9:28 pm. Something has changed since, and a newer page is being drawn, which takes longer while the AI stock picker goes; it will be drawn again after that finishes.</p>", cache.DrawnLine(slow), StringComparison.Ordinal);
+            Assert.EndsWith(">Drawn at 9:28 pm ET. Something has changed since, and a newer page is being drawn, which takes longer while the AI stock picker goes; it will be drawn again after that finishes.</p>", cache.DrawnLine(slow), StringComparison.Ordinal);
         }
 
         // With neither going it is the page's own drawing the line names, and no line says how long it takes.

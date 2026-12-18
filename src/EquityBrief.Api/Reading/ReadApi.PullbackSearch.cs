@@ -36,7 +36,7 @@ public sealed partial class ReadApi
                 return null;
             }
 
-            (runId, day) = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1)[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture));
+            (runId, day) = (reader.GetString(0), DateThere(reader.GetString(1)));
         }
 
         var rows = new List<PullbackSearchRow>();

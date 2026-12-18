@@ -96,7 +96,7 @@ public partial class FixtureExpectations
             Assert.Contains("<p class=\"sweep-since\" data-lead>The sweep of every page found 2 things wrong on 2 pages of the 1,204 it drew.</p>", run, StringComparison.Ordinal);
             Assert.Contains($"id=\"{MarkRenderer.SweepCardId}\" data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"1\"", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-sweep-night=\"2026-11-27\" data-outcome=\"found\"><td class=\"num\">27 Nov 2026</td><td class=\"num\">27 Nov 2026</td><td>Pages drew something wrong</td><td class=\"r num\">1,204</td><td class=\"r num\">31,877</td><td class=\"r num\">2</td></tr>", run, StringComparison.Ordinal);
-            Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\">Paper trading, S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized <a href=\"#/paper\">Open the page</a></li>", run, StringComparison.Ordinal);
+            Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\" data-as-quoted>Paper trading, S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized <a href=\"#/paper\">Open the page</a></li>", run, StringComparison.Ordinal);
 
             // The findings a group a kind, each closed with its heading, its count on each index and what it means, beneath one
             // line saying whether a change has merged since.

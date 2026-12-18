@@ -16669,3 +16669,145 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1907 claims, 1907 passing, none out of scope and none unexamined, 1923 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.2 carried.
+
+### 26.3 - one form of each date, time, price and amount on every page, put there as the page is sent   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - The step every page takes as it is sent, from 26.2, now puts each date, time, price and amount into one form: "11 Dec
+              2026", "Fri 11 Dec", "3:00 pm ET", "$629.38", "$1,234.50", "+1.2%", "$0.10 per $1 risked" (see: Every date and price
+              on a page reads in one form, put there as the page is sent). A time is New York's on both sides of each change of the
+              clocks, and a run's own time beside another day keeps that day. `DateWords` and `MoneyWords` hold the forms; the
+              writers store what they stored, and a field a page copies from keeps the stored form.
+            - The night pickers that drew a date twice, the "Computed for" badges, "The run for 2026-12", Orders' "100,000 dollars,
+              1 per cent" and the Queue's times in UTC, each in the one form (see: The queue page states when each request will be
+              written in New York's time alone).
+            - A price of a thousand dollars or more with its commas, an index's level with no dollar sign, and a nought with no
+              loss's sign, "-0%" and "-$0" among them. An earnings print within half a cent of its estimate reads "In line".
+            - What a model, a filer or the operator wrote keeps its own dates and amounts, as 26.2's marks say where each stands.
+            - Three checks of the sweep: a date in the stored form or a time that is not New York's; a price drawn with no dollar
+              sign where its element holds it as a price; and a figure with its unit written out. A nought signed as a loss is found
+              under the check of a sign.
+            - Three faults the sweeps of every page found: a dividend's price on a stock's chart page drawn with no sign; the sweep
+              reading a trade's bought day, now "17 Nov 2026", beside the word open in the next cell as a count of trades; and a
+              kept page's stamp saying when it was drawn as the runtime writes a time, "10:38 pm" with no ET, now "10:38 pm ET".
+            - `main`'s work to 17 Dec, the phase 24 seventh review's corrections among it, is in this branch.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      thirty-six new. 5006 to 5042, read off the suite's own list. Each form is worked by hand over a date either side
+            of a daylight saving change, a price, a price over a thousand, a loss, a gain, an index's level and a nought. Over the
+            constructed store no page draws a stored date, a time in UTC or a price with no sign outside a field that copies it. Each
+            of the three checks is planted and found where it was planted. Forty-odd older test files follow the forms the pages
+            now draw.
+Mutated:    the rule, stated before the run: for each form the done condition names, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Eighteen, each restored, all red: a
+            time drawn without its move into New York's; a date drawn in the stored form; every time read as morning; the sweep
+            passing a stored date; the sweep passing a unit written out; the sweep's price check reading no price column; a
+            column's price drawn with no sign; a price over a thousand drawn without its commas; an index's level drawn as a price;
+            a nought left with its loss's sign; the sweep passing a signed nought; a print's difference left unrounded; an
+            insider's price drawn with no sign; the long view's scale drawn without its commas; the Queue's time drawn in
+            UTC; the dividend's price drawn with no sign; the sweep reading a bought day beside the word open as a count; and the
+            kept page's stamp drawn as the runtime writes a time. Seventeen were red at their first run. The sweep passing a unit
+            written out survived it, since no case held a figure with its unit after a dollar sign; that case was added and it is
+            red.
+Measured:   over the phase's copy of the store on C:. The first sweep of every page with nothing else running drew 4,363 pages,
+            held 81,265 checks and found 496: 476 the sweep's own count read off a bought day, 12 the dividend's price with no sign,
+            and 8 CNH's stored state, as 26.2 found. The second found the stamp on each page it answered from a kept drawing and was
+            stopped. The third, over this stage's whole code, drew 4,363 pages, held 81,266 checks and found 8, all CNH's: on the
+            S&P 400's Strong earnings it sold 100 of its 403 shares, so the pages draw the price the rest sells at, $13.28, while the
+            copy's newest stored state, written before PR 975, holds $12.41. The times the sweeps print are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Twenty screenshots
+            at 1440 and a true 390 in both palettes, of Home, the Queue, Orders, AAPL's page and Plans, were taken and looked at;
+            each fits its width.
+Claims:     1907, as before: the table of the one form of each date, time and amount is placed whole under `plain-words` and
+            raises no claim of its own.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5042 of 5042 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.2 carried: the read-only copy's whole publish after the merge, each main page timed against 3 seconds on 5152 after
+            it, and the sign-offs of phases 23, 24 and 25.
+
+### 26.3 - correction: the seventh review's remaining items, a zero difference, and the Sunday sweep that finished   2026-12-18
+
+Found:      by the phase 24 seventh sign-off review, its "For phase 26" items 2 to 5 and its coverage's Run row, in
+            `prompts/2026-12-17-24.44-phase-24-signoff-seventh-review-report.md`.
+Ordered:    by the operator on 17 Dec, word for word in `prompts/2026-12-17-26.3-seventh-review-remainder-and-sweep-row-order.md`:
+            items 1 to 4 fixed now as corrections, item 6 and item 7's words in 26.3, and "The correction table carries 1 to 4 as
+            new rows, for the eighth review to read." Items 5 and 7's plain words stay with 26.14 and 26.6.
+Built:      1. A day a page names from a stored UTC instant is the day it fell on in New York: the idea box, the buy ranges, the
+               data check, the recipes and data requests, the notebook, the judge's review, the pullback search, the researcher's
+               week, a stock's news and the loop's decisions. Not changed: the registration days the pinned `FamilyRecords.cs`
+               and the worker's plan trades read, the worker's nightly, ledger and readings reads, and the reports' as-of reads of
+               a fetch, each deciding which rows count rather than naming a day.
+            2. A trailing trade's stop is raised from its fill, as the walk trails it, and no close before the fill raises it; the
+               trailing other half says its give-up price never stands under the buy once the first half sells (see: A trailing
+               other half says its give-up price never stands under the buy once the first half sells).
+            3. An open trade's return counts a sold part by the whole shares its account sold, as its statement does.
+            4. The Sunday sweep that finished ran: its row says when, over which nights and what it found over how many pages and
+               checks, needs a look where it found any and opens to its findings; a run that stored no sweep still ended in an
+               error (see: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look). The sweep
+               of 13 Dec did not start: the task was on with its weekly trigger, the machine awake at 6 pm, no start recorded and
+               the scheduler's own log switched off, so why is not read. Nothing on the scheduler is changed.
+            6. A difference that rounds to nought reads "no more and no less", a worse year drawn at nought reads even, a reading
+               at nought has no sign, and a sweep's sign or code finding is drawn as a quote (see: A difference that rounds to
+               nought is drawn with no sign and called neither less nor worse).
+            The correction table carries rows V66 to V69. No trade, pick, rule, register row, pin or stored row is touched, and no
+            migration is added.
+Tests:      6 new and 2 reworked: 5042 to 5048, read off the suite's own list.
+Mutated:    the rule, stated before the run: for each fix, the line it changed put back. Nine, each run against its own tests, all
+            red and restored: the New York day read as the UTC one, the stop raised from the listing, the old line beneath the
+            other half, the return worked in exact halves, the sweep's run read as an error, "less" for a nought, "worse" for a
+            year at nought, a sign finding not quoted and a reading's "-0".
+Claims:     1907, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5048 of 5048 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.
+
+### 26.4 - every chance of luck drawn one way, as about 1 in so many beside the odds it needs   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - One piece every page draws a chance of luck through, `ChanceMark` over `ChanceWords`: "about 1 in 12, needs about 1 in
+              240" with a small scale running from a certainty to one in ten thousand, the odds needed marked across it and the
+              chance a dot on it, green where it is as rare as it needs to be and red where it is not (see: Every chance is drawn
+              as about 1 in N beside the odds it needs). A chance short of the odds is never rounded up to them, a chance rarer than
+              one in 100,000 reads as under it, and a chance no test read draws the empty scale.
+            - A rule's scorecard draws its three zones, easily luck, maybe luck and real, on the same scale.
+            - The long history's verdict names the checks a rule failed, read from its stored row's own four checks, and a rule
+              that passed names none.
+            - Every page that drew a p-value, a share of one or a level as a decimal now draws it through the piece: the loop's
+              pages, the frozen cards, the check-up, the sums, Paper trading's accounts and the Run page's families.
+            - One check of the sweep: a chance drawn as a figure, a p-value by its name or letter, or a level said as a share of
+              one. A result in points or a count of passes beside the word luck is none of these.
+            - 26.3 as it stands, with `main`'s work to 18 Dec, the seventh review's remaining items among it, is in this branch.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5 new: 5048 to 5053, read off the suite's own list. The words and the scale are worked by hand for a chance
+            that meets the odds it needs, one that falls short of them and one too small to state, and the scorecard's three zones
+            on the same scale. No file that draws a page words a chance itself. A chance drawn as a decimal is planted and found, and
+            a result beside the word luck is not. Twenty-odd older test files follow the one form.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the sweep gains, the one change
+            that takes away what holds it. Ten, each restored, all red: a chance meeting its odds read as short of them; a chance
+            short of its odds rounded up to them; a chance too small to state said as a figure; the scale's right end moved; the
+            sweep passing a raw chance; the sweep reading a result in points as a chance; a rule's row read as ahead once its best
+            trades are left out when it is not; a rule that passed naming a check failed; the scorecard's mark read against the
+            level one test is read at; and every dot drawn green. Nine were red at their first run. A rule that passed naming a
+            check failed survived it, since no case held a passed rule whose row missed a check; that case was added and it is red.
+            Two tests 26.3 brought in held the Run page's level and the gate's line in their old forms and were brought to the page.
+Measured:   over the phase's copy of the store on C:. The sweep of every page with nothing else running drew 4,362 pages, held
+            81,245 checks and found 8, all CNH's stored state as 26.3 found it: the pages draw the price the rest sells at, $13.28,
+            while the copy's newest stored state, written before PR 975, holds $12.41. No chance is drawn as a figure on any page.
+            The times the sweep prints are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Eight screenshots at
+            1440 and a true 390 in both palettes, of Bounce in an uptrend's page on By strategy and Strong earnings' rule page,
+            were taken and looked at; each fits its width and draws its chances on the one scale.
+Claims:     1907, none new: the chance of luck replaces the meter in its row and raises no claim of its own.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5053 of 5053 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.

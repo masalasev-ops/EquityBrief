@@ -1337,7 +1337,8 @@ public static partial class SiteSweep
     [GeneratedRegex("\\$\\d", RegexOptions.CultureInvariant)]
     private static partial Regex MoneyFigure();
 
-    [GeneratedRegex("(?<![\\d.,$%-])(?<!\\bof )\\b\\d[\\d,]* (?:open|waiting|closed)\\b(?: (?:trades?|orders?)\\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // A day's year beside the word in the next cell, as "17 Nov 2026" over "open", is a date and no count.
+    [GeneratedRegex("(?<![\\d.,$%-])(?<!\\bof )(?<!\\b(?-i:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) )\\b\\d[\\d,]* (?:open|waiting|closed)\\b(?: (?:trades?|orders?)\\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TradesCounted();
 
     [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b[^>]*\\bdata-record-count\\b[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

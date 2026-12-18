@@ -1287,8 +1287,9 @@ public sealed partial class MarkRenderer
 
         html.Append("<div class=\"sh-years\">");
 
-        foreach (var box in boxes)
+        foreach (var stored in boxes)
         {
+            var box = stored with { Word = YearWord(stored.Word, book ? stored.Edge * 100 : stored.Edge) };
             var kind = box.Word == PaperAccount.Better ? "better" : box.Word == PaperAccount.Worse ? "worse" : box.Word == PaperAccount.Even ? "even" : "none";
             var year = head.Years.FirstOrDefault(row => row.Year == box.Year);
             var before = head.JudgedFrom is { } judged && box.Year < judged;

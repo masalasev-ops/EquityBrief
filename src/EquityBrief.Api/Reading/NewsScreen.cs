@@ -127,7 +127,7 @@ public static class NewsScreen
                 article.ArticleId,
                 article.Title,
                 article.Source,
-                article.PublishedAt.Length >= 10 ? article.PublishedAt[..10] : article.PublishedAt,
+                ReadApi.DayThere(article.PublishedAt),
                 article.Link,
                 state,
                 labelled && article.Kind is { } kind ? NewsInstruction.NameOf(kind) : null,

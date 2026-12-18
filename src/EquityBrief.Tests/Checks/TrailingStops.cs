@@ -68,6 +68,30 @@ public class TrailingStops
         Assert.Null(TrailStops.Before(null, "breakout", "TRL", Listed, Sessions[4]));
     }
 
+    // Listed on 2 Nov, its order filled on 4 Nov at 106 with its first stop at 101 and a trail of 5, after a close of 112 on
+    // 3 Nov while it waited. By hand, as the walk trails it from the fill: 106 - 5 = 101, then 4 Nov's close of 108 raises it
+    // to 103, and 5 Nov's 103 lowers nothing; the 112 before the fill raises none, where it would have put the stop at 107.
+    // The walk over the same closes sells at 6 Nov's close of 101, the first under that 103.
+    [Fact]
+    public void ATrailingTradesStopIsRaisedFromItsFillAsTheWalkTrailsItAndNoCloseBeforeTheFillRaisesIt()
+    {
+        DateOnly[] sessions = [.. Sessions, new(2026, 11, 9)];
+        decimal[] closes = [100m, 112m, 108m, 103m, 101m, 100m];
+        var waited = new PaperTrade("WTD", Sessions[2], 106m, 101m, null, null, null, 1, Listed: Listed, Trail: 5m, Cap: 10);
+
+        decimal? Waited(string ticker, DateOnly session) => Array.IndexOf(sessions, session) is var at and >= 0 ? closes[at] : null;
+
+        Assert.Equal(101m, PaperAccount.RaisedStop(waited, Sessions[1], sessions, Waited));
+        Assert.Equal(103m, PaperAccount.RaisedStop(waited, Sessions[2], sessions, Waited));
+        Assert.Equal(103m, PaperAccount.RaisedStop(waited, Sessions[3], sessions, Waited));
+
+        double[] opens = [100, 111, 106, 104, 102, 99.5];
+        var walked = PlanPoints.Walk([.. closes.Select(close => (double)close)], opens, 2, 106, 101, new PlanSale(null, 5, []), 10);
+
+        Assert.Equal((99.5, PlanPoints.Trailed), (walked!.Sold, walked.End));
+        Assert.True(closes[3] >= PaperAccount.RaisedStop(waited, Sessions[2], sessions, Waited) && closes[4] < PaperAccount.RaisedStop(waited, Sessions[3], sessions, Waited));
+    }
+
     [Fact]
     public void ASaleAboveTheFirstStopIsSoldOnItsTrailingStopNeverItsTimeLimit()
     {

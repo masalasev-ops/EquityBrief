@@ -456,4 +456,50 @@ public class ScheduledTasksTests
         Assert.Contains("bash \"$root/tools/schedule\" started \"$job${*:+ $*}\"", File.ReadAllText(Repository.Tool("scheduled")), StringComparison.Ordinal);
         Assert.Contains("bash \"$root/tools/schedule\" started nightly ", File.ReadAllText(Repository.Tool("nightly")), StringComparison.Ordinal);
     }
+
+    // The Sunday sweep's run of 6 Dec started at 6 pm in New York, 23:00 UTC, and ended with code 1 over the 15 findings it
+    // stored at 6:49 pm: it ran, says when, over which nights and what it found over how many pages and checks, needs a look
+    // and opens to its findings. A clean run says so and needs none; a run that stored no sweep ended in an error.
+    [Fact]
+    public void TheSundaySweepThatFinishedWithFindingsSaysItRanAndNeedsALookAndOneThatStoredNoSweepEndedInAnError()
+    {
+        using var root = new TemporaryDirectory();
+
+        string[] Ended(long code) =>
+        [
+            .. Tasks.Select(line => line.StartsWith("task\tEquityBrief site sweep\t", StringComparison.Ordinal)
+                ? $"task\tEquityBrief site sweep\ton\t2026-12-06T23:00:01Z\t{code}\tweekly|2026-12-06T23:00:00Z|1"
+                : line.Replace("read\t2026-12-04T10:05:02Z", "read\t2026-12-07T12:00:00Z", StringComparison.Ordinal)),
+        ];
+
+        var now = At("2026-12-07T13:00:00Z");
+        Web.Marks.StatusRow Row(long code, params Core.Paper.SiteSweepResult[] sweeps)
+        {
+            Written(root.Path, Ended(code), Changes, [.. Starts, "2026-12-06T23:00:01Z\tsite-sweep --nights"]);
+
+            return Assert.Single(StatusScreen.Rows(ScheduledTasks.Read(root.Path), [], [], sweeps, now, NewYork), one => one.What == "The Sunday sweep of the twenty nights");
+        }
+
+        Core.Paper.SiteSweepFinding[] fifteen = [.. Enumerable.Range(1, 15).Select(at => new Core.Paper.SiteSweepFinding("#/name/T" + at, "S&P 500", string.Empty, Core.Paper.SiteSweepResult.Counts, "a count"))];
+        var found = new Core.Paper.SiteSweepResult(new DateOnly(2026, 12, 4), At("2026-12-06T23:49:00Z"), Core.Paper.SiteSweepResult.Found, 3771, 21838, fifteen);
+
+        var ran = Row(1, found);
+
+        Assert.Equal("Ran Sun 6 Dec at 6:00 pm ET over the nights to Fri 4 Dec: 15 findings over 3,771 pages and 21,838 checks.", ran.Found);
+        Assert.True(ran.Warns);
+        Assert.DoesNotContain("ended in an error", ran.Detail, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"<a href=\"{System.Net.WebUtility.HtmlEncode(Web.Marks.MarkRenderer.StatusRowAddress(Web.App.SinglePageApp.RunRoute, StatusScreen.SweepKey))}\">See what it found</a>", ran.Detail, StringComparison.Ordinal);
+
+        var clean = Row(0, found with { Outcome = Core.Paper.SiteSweepResult.Clean, Findings = [] });
+
+        Assert.Equal("Ran Sun 6 Dec at 6:00 pm ET over the nights to Fri 4 Dec: no findings over 3,771 pages and 21,838 checks.", clean.Found);
+        Assert.False(clean.Warns);
+
+        // A sweep stored before the run began, or none, is no sweep of this run's.
+        foreach (var stopped in new[] { Row(1), Row(1, found with { WorkedAt = At("2026-12-06T22:00:00Z") }) })
+        {
+            Assert.Equal("Ended in an error, code 1, and no log of the run was found", stopped.Found);
+            Assert.True(stopped.Warns);
+        }
+    }
 }

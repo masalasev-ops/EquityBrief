@@ -29,6 +29,9 @@ public partial class FixtureExpectations
 
         // The last report's surprise in per cent, and a logarithm the words leave as a size with no figure.
         Assert.Equal("Also needs its last earnings report to beat forecasts by at least 10.4%", Tried("the idea generator, ranked 1", "also requires surprise_percent at or above 10.4"));
+
+        // -0.04 to a tenth is nought, written with no sign.
+        Assert.Equal("Also needs its last earnings report to beat forecasts by at least 0%", Tried("the idea generator, ranked 1", "also requires surprise_percent at or above -0.04"));
         Assert.Equal("Also needs a larger company, and a 2-day strength gauge of at most 93.8 out of 100", Tried("winners against losers, ranked 1", "also requires company_value at or above 11.2247 and rsi_two at or under 93.7862"));
         Assert.Equal("Also needs a stock that moves at least 1.43 times as much as its index, and a stock with heavy daily dollar trading", Tried("winners against losers, ranked 1", "also requires beta at or above 1.425 and liquidity at or above 8.938"));
 

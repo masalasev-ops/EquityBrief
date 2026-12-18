@@ -222,7 +222,11 @@ public sealed partial class MarkRenderer
 
     public const string LoopRestoreRoute = "/loop/restore/";
 
-    static string DayOf(string instant) => instant.Length >= 10 ? instant[..10] : instant;
+    // The day an instant fell on in New York; a day stored alone is that day.
+    static string DayOf(string instant) =>
+        instant.Length > 10 && DateTimeOffset.TryParse(instant, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var at)
+            ? EquityBrief.Core.Time.SessionZones.NewYorkDay(at).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+            : instant.Length >= 10 ? instant[..10] : instant;
 
     // An instant's day as a page says it, "13 Nov 2026"; the instant as it stands where it names no day.
     static string DaySaid(string instant) =>
