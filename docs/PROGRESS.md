@@ -16727,3 +16727,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.2 carried: the read-only copy's whole publish after the merge, each main page timed against 3 seconds on 5152 after
             it, and the sign-offs of phases 23, 24 and 25.
+
+### 26.3 - correction: the seventh review's remaining items, a zero difference, and the Sunday sweep that finished   2026-12-18
+
+Found:      by the phase 24 seventh sign-off review, its "For phase 26" items 2 to 5 and its coverage's Run row, in
+            `prompts/2026-12-17-24.44-phase-24-signoff-seventh-review-report.md`.
+Ordered:    by the operator on 17 Dec, word for word in `prompts/2026-12-17-26.3-seventh-review-remainder-and-sweep-row-order.md`:
+            items 1 to 4 fixed now as corrections, item 6 and item 7's words in 26.3, and "The correction table carries 1 to 4 as
+            new rows, for the eighth review to read." Items 5 and 7's plain words stay with 26.14 and 26.6.
+Built:      1. A day a page names from a stored UTC instant is the day it fell on in New York: the idea box, the buy ranges, the
+               data check, the recipes and data requests, the notebook, the judge's review, the pullback search, the researcher's
+               week, a stock's news and the loop's decisions. Not changed: the registration days the pinned `FamilyRecords.cs`
+               and the worker's plan trades read, the worker's nightly, ledger and readings reads, and the reports' as-of reads of
+               a fetch, each deciding which rows count rather than naming a day.
+            2. A trailing trade's stop is raised from its fill, as the walk trails it, and no close before the fill raises it; the
+               trailing other half says its give-up price never stands under the buy once the first half sells (see: A trailing
+               other half says its give-up price never stands under the buy once the first half sells).
+            3. An open trade's return counts a sold part by the whole shares its account sold, as its statement does.
+            4. The Sunday sweep that finished ran: its row says when, over which nights and what it found over how many pages and
+               checks, needs a look where it found any and opens to its findings; a run that stored no sweep still ended in an
+               error (see: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look). The sweep
+               of 13 Dec did not start: the task was on with its weekly trigger, the machine awake at 6 pm, no start recorded and
+               the scheduler's own log switched off, so why is not read. Nothing on the scheduler is changed.
+            6. A difference that rounds to nought reads "no more and no less", a worse year drawn at nought reads even, a reading
+               at nought has no sign, and a sweep's sign or code finding is drawn as a quote (see: A difference that rounds to
+               nought is drawn with no sign and called neither less nor worse).
+            The correction table carries rows V66 to V69. No trade, pick, rule, register row, pin or stored row is touched, and no
+            migration is added.
+Tests:      6 new and 2 reworked: 5042 to 5048, read off the suite's own list.
+Mutated:    the rule, stated before the run: for each fix, the line it changed put back. Nine, each run against its own tests, all
+            red and restored: the New York day read as the UTC one, the stop raised from the listing, the old line beneath the
+            other half, the return worked in exact halves, the sweep's run read as an error, "less" for a nought, "worse" for a
+            year at nought, a sign finding not quoted and a reading's "-0".
+Claims:     1907, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5048 of 5048 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.
