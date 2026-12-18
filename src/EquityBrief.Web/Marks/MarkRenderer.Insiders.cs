@@ -22,24 +22,30 @@ public sealed partial class MarkRenderer
         }
         else
         {
-            html.Append("<div class=\"tbl-wrap\"><table class=\"insider-trades\"><thead><tr><th>Who</th><th>Role</th><th>Traded</th><th>Filed</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"insider-trades\"><thead><tr><th>Who</th><th>Role</th><th>Traded</th><th>Filed</th><th>Shares</th><th>Price</th><th>Value</th></tr></thead>");
+
+            var rows = new List<(string Key, string Row)>();
 
             foreach (var line in view.Lines)
             {
                 var kind = line.Purchase ? "purchase" : "sale";
+                var row = new StringBuilder();
 
-                html.Append(Formatted($"<tr class=\"{(line.Purchase ? "gain" : "loss")}\" data-kind=\"{kind}\" data-planned=\"{(line.Planned ? "1" : "0")}\" data-traded=\"{DayOf(line.Traded)}\" data-filed=\"{DayOf(line.Filed)}\">"));
-                html.Append($"<td>{Escaped(line.Owners)}</td><td>{Escaped(FieldWords.Spaced(line.Role))}</td>");
-                html.Append($"<td class=\"nw\">{DayOf(line.Traded)}</td><td class=\"nw\">{DayOf(line.Filed)}</td>");
-                html.Append(Formatted($"<td data-shares=\"{line.Shares}\">{line.Shares.ToString("#,##0.###", CultureInfo.InvariantCulture)}</td>"));
-                html.Append(line.Price is { } price ? Formatted($"<td data-price=\"{price}\">{Figures.Dollars(price)}</td>") : "<td data-price=\"\">not stated</td>");
-                html.Append(line.Dollars is { } dollars
+                row.Append(Formatted($"<tr class=\"{(line.Purchase ? "gain" : "loss")}\" data-kind=\"{kind}\" data-planned=\"{(line.Planned ? "1" : "0")}\" data-traded=\"{DayOf(line.Traded)}\" data-filed=\"{DayOf(line.Filed)}\">"));
+                row.Append($"<td>{Escaped(line.Owners)}</td><td>{Escaped(FieldWords.Spaced(line.Role))}</td>");
+                row.Append($"<td class=\"nw\">{DayOf(line.Traded)}</td><td class=\"nw\">{DayOf(line.Filed)}</td>");
+                row.Append(Formatted($"<td data-shares=\"{line.Shares}\">{line.Shares.ToString("#,##0.###", CultureInfo.InvariantCulture)}</td>"));
+                row.Append(line.Price is { } price ? Formatted($"<td data-price=\"{price}\">{Figures.Dollars(price)}</td>") : "<td data-price=\"\">not stated</td>");
+                row.Append(line.Dollars is { } dollars
                     ? Formatted($"<td data-value=\"{dollars}\">{Figures.SignedMoney(line.Purchase ? dollars : -dollars)}{(line.Planned ? " <span class=\"planned\">planned</span>" : string.Empty)}</td>")
                     : $"<td data-value=\"\">not stated{(line.Planned ? " <span class=\"planned\">planned</span>" : string.Empty)}</td>");
-                html.Append("</tr>");
+                rows.Add((line.Owners, row.Append("</tr>").ToString()));
             }
 
-            html.Append("</tbody></table></div>");
+            // An insider's trades stand together under their name with their count, the newest first.
+            // see: A repeated explanation is said once and a grouped row opens to every row it holds
+            html.Append(RepeatedRows.Grouped(rows, 7, (who, count) => Escaped(who) + Formatted($" <span class=\"group-count\">{count} trades</span>")));
+            html.Append("</table></div>");
         }
 
         html.Append("<div class=\"insider-totals\">");

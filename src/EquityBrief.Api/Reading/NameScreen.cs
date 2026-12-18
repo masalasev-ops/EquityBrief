@@ -491,7 +491,7 @@ public static partial class NameScreen
 
         html.Append(MarkRenderer.FetchedBefore(fetchedOn, reportedDay.On));
         html.Append(Invariant($"<div class=\"sub\">The last {shown} quarters</div><div class=\"tbl-wrap\">"));
-        html.Append("<table class=\"numbers-quarters\"><tr><th>Quarter</th><th>Revenue</th>");
+        html.Append("<table class=\"numbers-quarters\"" + EquityBrief.Web.Marks.RepeatedRows.Records(EquityBrief.Web.Marks.RepeatedRows.FiledQuarters) + "><tr><th>Quarter</th><th>Revenue</th>");
         html.Append("<th>Gross margin</th><th>Net margin</th><th>Net income</th><th>Filed</th></tr>");
 
         foreach (var filing in filings.Take(shown))
@@ -1197,7 +1197,7 @@ public static partial class NameScreen
         var html = new System.Text.StringBuilder();
 
         html.Append("<div class=\"tbl-wrap\">");
-        html.Append("<table class=\"numbers-segments\"")
+        html.Append("<table class=\"numbers-segments\"" + EquityBrief.Web.Marks.RepeatedRows.Records(EquityBrief.Web.Marks.RepeatedRows.FilingSegments))
             .Append(FormattableString.Invariant($" data-report=\"{report}\" data-months=\"{shortest}\""))
             .Append(FormattableString.Invariant($" data-period-end=\"{ended}\">"));
 

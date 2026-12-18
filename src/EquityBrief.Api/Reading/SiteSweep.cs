@@ -686,6 +686,14 @@ public static partial class SiteSweep
 
         made++;
 
+        // see: Every mark of a chart is filled by a rule its palette reaches, and the sweep fails a mark the browser fills black
+        foreach (var mark in Web.Marks.Unpainted.Of(page.Html))
+        {
+            Say(SiteSweepResult.Colours, mark);
+        }
+
+        made++;
+
         foreach (var exit in DayExits(page.Html))
         {
             Say(SiteSweepResult.States, exit);

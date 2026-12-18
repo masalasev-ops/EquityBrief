@@ -69,6 +69,12 @@ public static partial class SiteSweep
         {
             yield return (SiteSweepResult.Headings, $"it draws the heading \"{Shortened(heading)}\", past {Headings.Page} characters");
         }
+
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        foreach (var (words, rows) in RepeatedRows.Past(html).DistinctBy(one => one.Words))
+        {
+            yield return (SiteSweepResult.Repeats, $"its table draws {rows} rows reading \"{Shortened(words)}\", where from {RepeatedRows.Rows} a group with its count holds them once");
+        }
     }
 
     static string KindOf(PageWords.Of of) => of switch

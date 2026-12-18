@@ -260,7 +260,7 @@ public sealed partial class SinglePageApp
 
         var html = new StringBuilder("<section class=\"card\" data-region=\"picker-statement\"><div class=\"card-h\"><div><div class=\"lbl\">Its accounts</div><h2>Every account, as a statement</h2></div></div><div class=\"card-b\">");
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement\" data-statement-summary><thead><tr><th>Account</th><th class=\"r\">Started with</th><th class=\"r\">Closed result</th><th class=\"r\">Open result</th><th class=\"r\">Account now</th><th class=\"r\">Cash</th><th class=\"r\">In open trades</th><th class=\"r\">Return</th><th class=\"r\">Random picks, same days</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement\"" + Marks.RepeatedRows.Records(Marks.RepeatedRows.Statement) + " data-statement-summary><thead><tr><th>Account</th><th class=\"r\">Started with</th><th class=\"r\">Closed result</th><th class=\"r\">Open result</th><th class=\"r\">Account now</th><th class=\"r\">Cash</th><th class=\"r\">In open trades</th><th class=\"r\">Return</th><th class=\"r\">Random picks, same days</th></tr></thead><tbody>");
 
         foreach (var one in rows)
         {
@@ -402,7 +402,7 @@ public sealed partial class SinglePageApp
 
         return string.Create(CultureInfo.InvariantCulture, $"<details class=\"card ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span data-record-count>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
             + "<p class=\"pp-note\">How this account stood before every picker account was walked at a tenth of the account in one stock and holding no stock twice: the settings' own cap, a stock held twice allowed. Kept as it stood; nothing reads it but this page.</p>"
-            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
+            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.BeforeTheCap)}><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
     }
 
     // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
@@ -449,7 +449,7 @@ public sealed partial class SinglePageApp
     static string List(string list, string of, int count, string label, string heading, string? lede, string head, IReadOnlyList<string> rows, string pager, string empty, string foot = "") =>
         $"<section class=\"card\" data-list=\"{list}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(label)}</div><h2{ShownMarks(of, count, rows.Count)}>{Escaped(heading)}</h2>{(lede is null ? string.Empty : $"<p class=\"lede\">{Escaped(lede)}</p>")}</div></div><div class=\"card-b\">"
         + (rows.Count > 0
-            ? $"{pager}<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr>{head}</tr></thead><tbody>{string.Concat(rows)}{foot}</tbody></table></div>"
+            ? $"{pager}<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.PickerTrades)}><thead><tr>{head}</tr></thead><tbody>{string.Concat(rows)}{foot}</tbody></table></div>"
             : $"<p class=\"empty\" data-none-of=\"{of}\">{Escaped(empty)}</p>")
         + "</div></section>";
 
@@ -560,7 +560,7 @@ public sealed partial class SinglePageApp
     // The live orders alone, each waiting within its order; and beneath, closed until clicked, every pick its account bought
     // nothing of, each with why.
     // see: The picker's waiting table holds its live orders alone and its picks not bought sit closed beneath it, each with why
-    static string WaitingTrades(JudgeVersionView version, JudgeTradesLink link)
+    public static string WaitingTrades(JudgeVersionView version, JudgeTradesLink link)
     {
         JudgeCardView[] waiting = [.. version.Picks.Where(pick => pick.Held is null).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
         JudgeCardView[] unbought = [.. version.Picks.Where(pick => pick.Held is { Skipped: not null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
@@ -575,9 +575,12 @@ public sealed partial class SinglePageApp
         var notBought = unbought.Length == 0
             ? string.Empty
             : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary{ShownMarks(UnboughtCounted, unbought.Length, unbought.Length)}>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
-                + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead><tbody>"
-                + string.Concat(unbought.Select(pick => RowOf(pick, UnboughtCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
-                + "</tbody></table></div></details>";
+                + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead>"
+                + Marks.RepeatedRows.Grouped(
+                    unbought.GroupBy(WhereItStands, StringComparer.Ordinal).SelectMany(why => why).Select(pick => (WhereItStands(pick), RowOf(pick, UnboughtCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>")),
+                    4,
+                    (why, count) => $"{why} <span class=\"group-count\">{count.ToString(CultureInfo.InvariantCulture)} picks</span>")
+                + "</table></div></details>";
 
         const string End = "</div></section>";
 

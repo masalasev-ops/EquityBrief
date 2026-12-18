@@ -143,7 +143,7 @@ public sealed partial class SinglePageApp
 
     static string Table(IReadOnlyList<string> headings, IEnumerable<(string State, string[] Cells)> rows)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"lm-table survivors-table\"><thead><tr>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"lm-table survivors-table\"" + Marks.RepeatedRows.Records(Marks.RepeatedRows.Survivors) + "><thead><tr>");
 
         html.Append(string.Concat(headings.Select(heading => $"<th>{Escaped(heading)}</th>")));
         html.Append("</tr></thead><tbody>");

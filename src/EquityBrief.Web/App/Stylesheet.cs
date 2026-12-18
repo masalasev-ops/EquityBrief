@@ -797,6 +797,8 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .lp-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px;align-items:start} .lp-pair>*{min-width:0}
 .month-pills{margin:4px 0 6px}
 .month-group{margin:20px 0 0;padding:12px 0 0;border-top:2px solid var(--hair-2)}
+/* A group of a table's rows sharing a key: its head, the key and its count, above every row it holds, from 26.8 */
+tbody.row-group > tr.group-head > td{font-weight:600;color:var(--ink);border-top:2px solid var(--hair-2);padding-top:12px} .group-count{font-weight:400;color:var(--ink-2);white-space:nowrap} .group-count::before{content:"\00b7\00a0"}
 .month-group-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 6px;font-size:14px;color:var(--ink-2)} .month-group-head .fam-tag{font-size:14px;padding:3px 10px 3px 8px}
 .month-group .loop-month{table-layout:fixed;min-width:760px} .loop-month th:nth-child(1){width:42%} .loop-month th:nth-child(2){width:13%} .loop-month th:nth-child(3){width:12%} .loop-month th:nth-child(4){width:11%}
 .month-quiet{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:900px}
@@ -914,8 +916,8 @@ a.sort[aria-pressed='true']{color:var(--ink)}
 .news-region{position:relative}
 .news-bar{display:block;width:100%;max-width:520px;height:14px;margin:4px 0 8px}
 .nb-track{fill:var(--s2)}
-.name .nb-positive{fill:var(--up)}
-.name .nb-negative{fill:var(--down)}
+.name .nb-positive,.stock-page .nb-positive{fill:var(--up)}
+.name .nb-negative,.stock-page .nb-negative{fill:var(--down)}
 .news-counts-line{margin:0 0 8px;font-size:13.5px}
 .news-unlabelled,.news-none{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .news-region>.news-tab{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
@@ -1225,6 +1227,9 @@ table.risks-table th:first-child{width:50%}
 main .name,.exported .name{max-width:1000px;margin-inline:auto}
 /* The stock's one page runs the report's region and the pick's card the page column's width, as every tab does. */
 main .stock-page .name{max-width:none}
+/* Every chart of the stock's page drawn no wider than its own drawing, so its legend and axes read at the size every other
+   chart's do, however wide its card runs. */
+.stock-page .fig>svg[data-mark]{max-width:min(100%,640px)}
 .stock-page .decision-card{max-width:calc(100vw - 2*var(--gutter) - 24px)}
 .exported>h1,.exported>p.exported{max-width:1000px;margin-inline:auto}
 .m-ix{font:500 13px var(--sans);color:var(--ink-2)}
@@ -1276,24 +1281,24 @@ main .stock-page .name{max-width:none}
 .written-part{margin-top:14px;padding-top:6px;border-top:1px solid var(--hair)}
 .segments-raw>summary,.margins-table>summary{cursor:pointer;font:600 13.5px var(--sans);color:var(--ink);padding:6px 0}
 .analyst-target,.valuation-line{font-size:14px;color:var(--ink-2);margin:10px 0}
-.name .gb-rev-up{fill:var(--up)} .name .gb-rev-down{fill:var(--down)}
-.name .gb-eps-up{fill:var(--up-fill);stroke:var(--up);stroke-width:1.5} .name .gb-eps-down{fill:var(--down-fill);stroke:var(--down);stroke-width:1.5}
+.name .gb-rev-up,.stock-page .gb-rev-up{fill:var(--up)} .name .gb-rev-down,.stock-page .gb-rev-down{fill:var(--down)}
+.name .gb-eps-up,.stock-page .gb-eps-up{fill:var(--up-fill);stroke:var(--up);stroke-width:1.5} .name .gb-eps-down,.stock-page .gb-eps-down{fill:var(--down-fill);stroke:var(--down);stroke-width:1.5}
 .gb-rev.lg-swatch{fill:var(--ink-2)} .gb-eps.lg-swatch{fill:none;stroke:var(--ink-2);stroke-width:1.5}
 .ml-gross,.ml-operating,.ml-net,.et-0,.et-1,.yl-yield,.yl-ten,.mb-line{fill:none;stroke-linejoin:round;stroke-width:2}
 .ml-gross{stroke:var(--s3)} .ml-operating{stroke:var(--ink-2)} .ml-net{stroke:var(--ink)}
 .ml-gross-dot,.lg-swatch.ml-gross{fill:var(--s3);stroke:none} .ml-operating-dot,.lg-swatch.ml-operating{fill:var(--ink-2);stroke:none} .ml-net-dot,.lg-swatch.ml-net{fill:var(--ink);stroke:none}
 .sb-bar{fill:var(--s3)} .sb-change{font-size:11px;font-weight:600}
 .et-0{stroke:var(--ink)} .et-1{stroke:var(--s3)} .et-0-dot,.lg-swatch.et-0{fill:var(--ink);stroke:none} .et-1-dot,.lg-swatch.et-1{fill:var(--s3);stroke:none}
-.name .rt-strong-buy{fill:var(--up)} .name .rt-buy{fill:var(--up);fill-opacity:.5} .rt-hold{fill:var(--s2)} .name .rt-sell{fill:var(--down);fill-opacity:.5} .name .rt-strong-sell{fill:var(--down)}
+.name .rt-strong-buy,.stock-page .rt-strong-buy{fill:var(--up)} .name .rt-buy,.stock-page .rt-buy{fill:var(--up);fill-opacity:.5} .rt-hold{fill:var(--s2)} .name .rt-sell,.stock-page .rt-sell{fill:var(--down);fill-opacity:.5} .name .rt-strong-sell,.stock-page .rt-strong-sell{fill:var(--down)}
 .m-dash{fill:none;stroke:var(--dash-ink);stroke-width:1.3;stroke-dasharray:4 3}
-.name .db-raised{fill:var(--up)} .name .db-cut{fill:var(--down)} .db-level{fill:var(--s3)} .db-partial{fill-opacity:.55}
+.name .db-raised,.stock-page .db-raised{fill:var(--up)} .name .db-cut,.stock-page .db-cut{fill:var(--down)} .db-level{fill:var(--s3)} .db-partial{fill-opacity:.55}
 .yl-yield{stroke:var(--ink)} .yl-ten{stroke:var(--s3)} .yl-yield-dot,.lg-swatch.yl-yield{fill:var(--ink);stroke:none} .yl-ten-dot,.lg-swatch.yl-ten{fill:var(--s3);stroke:none}
 .mb-band,.lg-swatch.mb-band{fill:var(--s1)} .mb-line{stroke:var(--ink-2);stroke-width:1.6} .mb-dot,.lg-swatch.mb-line{fill:var(--ink-2);stroke:none} .mb-night,.lg-swatch.mb-night{fill:var(--ink)}
 .pd-dot{fill:var(--s3)} .pd-own{fill:var(--ink);stroke:var(--surface);stroke-width:2} .pd-median{stroke:var(--soft);stroke-width:1.5}
 /* the reactions against the typical earnings move, the long view, the ladder figure, the tranches' reward to risk and the
    chart's report and ex-dividend tags: a move by its sign in the rise or the fall hue, the plan's buys and sells in the
    level hues, and every other series a step of one neutral */
-.name .rr-up{fill:var(--up)} .name .rr-down{fill:var(--down)} .rr-move.lg-swatch{fill:var(--ink-2)}
+.name .rr-up,.stock-page .rr-up{fill:var(--up)} .name .rr-down,.stock-page .rr-down{fill:var(--down)} .rr-move.lg-swatch{fill:var(--ink-2)}
 .rr-range,.lg-swatch.rr-range{fill:var(--s1)} .rr-past{stroke:var(--ink);stroke-width:1.2}
 .lv-close{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round} .lg-swatch.lv-close,.lv-dot{fill:var(--ink);stroke:none}
 .lv-sup{fill:var(--sup-fill);stroke:var(--sup);stroke-width:1} .lv-res{fill:var(--res-fill);stroke:var(--res);stroke-width:1} .lv-rule{fill:var(--ink-2)}
@@ -1305,7 +1310,7 @@ main .stock-page .name{max-width:none}
 .typical-move,.long-view-basis,.long-view-levels,.plan-trail,.labels-cover,.shares-sum{font-size:13.5px;color:var(--ink-2);margin:8px 0}
 /* the calendar's timeline, the risks' two columns and the sources: results in ink, an ex-dividend date a neutral step,
    drawn hollow where estimated, and the Fed's and the CPI's dates in the caution hue */
-.ct-dot{stroke:var(--surface);stroke-width:2} .ct-results{fill:var(--ink)} .ct-ex-dividend{fill:var(--s3)} .name .ct-fomc,.name .ct-cpi{fill:var(--warn)}
+.ct-dot{stroke:var(--surface);stroke-width:2} .ct-results{fill:var(--ink)} .ct-ex-dividend{fill:var(--s3)} .name .ct-fomc,.name .ct-cpi,.stock-page .ct-fomc,.stock-page .ct-cpi{fill:var(--warn)}
 .ct-ex-dividend.ct-estimated{fill:var(--surface);stroke:var(--s3);stroke-width:2}
 .calendar-past,.computed-line{font-size:13.5px;color:var(--ink-2);margin:8px 0}
 .risk-cols .computed-line{font-weight:600;color:var(--ink)}

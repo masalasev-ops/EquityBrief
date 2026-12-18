@@ -39,7 +39,7 @@ public static partial class CodeWords
     ];
 
     // Whether a text may hold one of the words, read once before any phrase is.
-    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}Z|logarithm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // The words that follow a setup where the sentence means an example the rule found before and not the rule.
@@ -51,11 +51,11 @@ public static partial class CodeWords
         Of(@"(?<n>\d[\d,]*(?:\.\d+)?)(?<on>\s+(?:[^\s\d.;:,()][^\s.;:,()]*\s+){0,4}?)(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => found.Groups["n"].Value + found.Groups["on"].Value + Counted(found.Groups["word"].Value, found.Groups["many"].Value, found.Groups["n"].Value is "1")),
         Of(@"(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => Counted(found.Groups["word"].Value, found.Groups["many"].Value, one: false)),
 
-        // A run by its own id, and a file by its own name.
-        Of(@",? from the pull history-pull-(?<on>\d{8})T\d{6}Z(?<after>,?)", found => ", collected on " + Day(found.Groups["on"].Value) + found.Groups["after"].Value),
-        Of(@"the pull history-pull-(?<on>\d{8})T\d{6}Z", found => "collected on " + Day(found.Groups["on"].Value)),
-        Of(@"by fit partner-(?:[A-Z]+-)?(?<on>\d{8})T\d{6}Z", found => "by the sums of " + Day(found.Groups["on"].Value)),
-        Of(@"(?<![\\/\w-])(?:[A-Za-z]+-)+(?<on>\d{8})T\d{6}Z(?!\.db)", found => "the run of " + Day(found.Groups["on"].Value)),
+        // A run by its own id, its seconds whole or with their fraction, and a file by its own name.
+        Of(@",? from the pull history-pull-(?<on>\d{8})T\d{6}(?:\.\d+)?Z(?<after>,?)", found => ", collected on " + Day(found.Groups["on"].Value) + found.Groups["after"].Value),
+        Of(@"the pull history-pull-(?<on>\d{8})T\d{6}(?:\.\d+)?Z", found => "collected on " + Day(found.Groups["on"].Value)),
+        Of(@"by fit partner-(?:[A-Z]+-)?(?<on>\d{8})T\d{6}(?:\.\d+)?Z", found => "by the sums of " + Day(found.Groups["on"].Value)),
+        Of(@"(?<![\\/\w-])(?:[A-Za-z]+-)+(?<on>\d{8})T\d{6}(?:\.\d+)?Z(?!\.db)", found => "the run of " + Day(found.Groups["on"].Value)),
         Of(@"\b[Ff]rom [\w.-]+\.html?, the exhibit to", _ => "From the exhibit to"),
         Of(@"\bR\d+\.html?\b", _ => "the filing's tables"),
         Of(@"(?<![/\\\w.-])[\w-]+\.html?\b", _ => "the filing's document"),
@@ -266,6 +266,6 @@ public static partial class CodeWords
         DateOnly.TryParseExact(digits, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) ? DateWords.Of(on) : digits;
 
     // What is left of the list in small letters or at a sentence's start, as a word of its own.
-    [GeneratedRegex(@"(?<![\w’-])(?:[Ss]etups?|famil(?:y|ies)|[Ww]alk(?:s|ed|ing)?|[Ss]wing filter|[Tt]ester|books?(?! value)|[Gg]rammar|[Hh]undredths?|(?:member|stock|name)-sessions?|lanes?|null|logarithm)(?![\w-])|\w\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|\b[A-Z]+_old\d*\b|\b[\w-]+\.html?\b|\b[a-z]+-(?:[A-Za-z]+-)*\d{8}T\d{6}Z(?!\.db)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w’-])(?:[Ss]etups?|famil(?:y|ies)|[Ww]alk(?:s|ed|ing)?|[Ss]wing filter|[Tt]ester|books?(?! value)|[Gg]rammar|[Hh]undredths?|(?:member|stock|name)-sessions?|lanes?|null|logarithm)(?![\w-])|\w\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|\b[A-Z]+_old\d*\b|\b[\w-]+\.html?\b|\b[a-z]+-(?:[A-Za-z]+-)*\d{8}T\d{6}(?:\.\d+)?Z(?!\.db)", RegexOptions.CultureInvariant)]
     private static partial Regex Still();
 }

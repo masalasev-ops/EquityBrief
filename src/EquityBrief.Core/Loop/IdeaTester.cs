@@ -39,6 +39,10 @@ public static class IdeaTester
 
     public const string Failed = "failed";
 
+    // Why a search the monthly run made found nothing better than today's rule, so tested no change, which the notebook counts
+    // apart from its ideas.
+    public const string ChoseNothing = "Chose no change on the years it was chosen on.";
+
     public const string Waiting = "waiting";
 
     // Each reading's cut points over the event's setups of the early years alone; a reading holding fewer than ten values

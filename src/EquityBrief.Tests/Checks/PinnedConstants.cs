@@ -1239,6 +1239,8 @@ public class PinnedConstants
             new("The bar's search and light", "5", SinglePageApp.LightEvery / 60000, "SinglePageApp.LightEvery, in minutes"),
             new("A page's headings", "30", EquityBrief.Web.Marks.Headings.Column, "Headings.Column"),
             new("A page's headings", "80", EquityBrief.Web.Marks.Headings.Page, "Headings.Page"),
+            new("A table's repeated rows", "5", EquityBrief.Web.Marks.RepeatedRows.Rows, "RepeatedRows.Rows"),
+            new("A table's repeated rows", "3", EquityBrief.Web.Marks.RepeatedRows.Words, "RepeatedRows.Words"),
         ];
     }
 

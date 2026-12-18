@@ -359,7 +359,7 @@ public partial class ReadSurface
             ]);
         var quarter = marks.QuarterTable("CVX", new ReportView(latest, [], new DateOnly(2026, 9, 8), "USD", [], null, null, null, null));
 
-        Assert.Contains("<table class=\"quarter-table\" data-quarter=\"2026-06-30\" data-year-earlier=\"2025-06-30\">", quarter, StringComparison.Ordinal);
+        Assert.Contains("<table class=\"quarter-table\" data-quarter=\"2026-06-30\" data-year-earlier=\"2025-06-30\"" + EquityBrief.Web.Marks.RepeatedRows.Records(EquityBrief.Web.Marks.RepeatedRows.QuarterLines) + ">", quarter, StringComparison.Ordinal);
         Assert.Contains(
             "<tr data-line=\"Revenue\"><td>Revenue</td><td class=\"num\" data-reported=\"1100000000\">$1.1B</td><td class=\"num\" data-estimate=\"1050000000\">$1.1B</td>"
             + "<td class=\"num\"><span class=\"gain\" data-difference=\"50000000\">+$50.0M</span> (<span class=\"gain\" data-against=\"4.7619\">+4.8%</span>)</td>"
@@ -420,7 +420,7 @@ public partial class ReadSurface
             10.00m, 9.90m, 9.50m, 9.20m, 9.00m, 3, 8, null, 2);
         var consensus = marks.ConsensusTable(AnalystView.Of(new DateOnly(2026, 9, 27), [year], [], ReportNight, 150m)!, "USD");
 
-        Assert.Contains("<table class=\"consensus-table\" data-fetched=\"2026-09-27\"><tr><th>The analysts' estimate for</th>", consensus, StringComparison.Ordinal);
+        Assert.Contains("<table class=\"consensus-table\" data-fetched=\"2026-09-27\"" + EquityBrief.Web.Marks.RepeatedRows.Records(EquityBrief.Web.Marks.RepeatedRows.Estimates) + "><tr><th>The analysts' estimate for</th>", consensus, StringComparison.Ordinal);
         Assert.Contains(
             "<tr data-period=\"0y\" data-period-end=\"2026-12-31\"><td>This fiscal year to 2026-12-31</td><td class=\"num\" data-eps=\"10.00\">$10.00</td><td class=\"num\">$9.00 to $11.00</td><td class=\"num\" data-analysts=\"20\">20</td>"
             + "<td class=\"num\"><span class=\"gain\" data-eps-growth=\"25\">+25.0%</span></td><td class=\"num\" data-revenue=\"1000000000\">$1.0B</td><td class=\"num\">$1.0B to $1.1B</td><td class=\"num\"><span class=\"gain\" data-revenue-growth=\"25\">+25.0%</span></td></tr>",

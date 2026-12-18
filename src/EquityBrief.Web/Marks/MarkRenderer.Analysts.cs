@@ -137,11 +137,16 @@ public sealed partial class MarkRenderer
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     string ActionsTable(IEnumerable<YahooAction> actions, int first, bool counted)
     {
-        var table = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table actions-table\"><thead><tr><th class=\"r\">#</th><th>Day</th><th>Firm</th><th>Action</th><th>Rating</th><th class=\"r\">Target</th></tr></thead><tbody>");
+        var table = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table actions-table\"><thead><tr><th class=\"r\">#</th><th>Day</th><th>Firm</th><th>Action</th><th>Rating</th><th class=\"r\">Target</th></tr></thead>");
         var at = first;
+        var rows = new List<(string Key, string Row)>();
 
-        foreach (var action in actions)
+        // Each firm's actions together, the firms in the order of each one's newest action and each firm's newest first, numbered
+        // in the order drawn.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        foreach (var action in actions.GroupBy(action => action.Firm, StringComparer.Ordinal).SelectMany(firm => firm))
         {
+            var row = new StringBuilder();
             var moved = action.Target is { } target && action.PriorTarget is { } prior ? target > prior ? "gain" : target < prior ? "loss" : "flat" : "flat";
             var grade = action.ToGrade is not { } to ? "none stated"
                 : action.FromGrade is { } from && !string.Equals(from, to, StringComparison.Ordinal) ? Formatted($"{Escaped(from)} to {Escaped(to)}")
@@ -150,12 +155,15 @@ public sealed partial class MarkRenderer
                 : action.PriorTarget is { } before && before != now ? Formatted($"{Figures.Price(before)} to {Figures.Price(now)}")
                 : Figures.Price(now);
 
-            table.Append(Formatted($"<tr data-graded=\"{DayOf(Day(action.GradedAt))}\" data-firm=\"{Escaped(action.Firm)}\" data-action=\"{Escaped(action.Action)}\"{(action.Target is { } stated ? Formatted($" data-target=\"{stated.ToString(Invariant)}\"") : string.Empty)}{(counted ? " data-row-of=\"firm-actions\"" : string.Empty)}>"));
-            table.Append(Formatted($"<td class=\"r num\">{at}</td><td class=\"nw\">{DayOf(Day(action.GradedAt))}</td><td>{Escaped(action.Firm)}</td><td>{ActionWord(action.Action)}</td><td>{grade}</td><td class=\"r num {moved}\">{aimed}</td></tr>"));
+            row.Append(Formatted($"<tr data-graded=\"{DayOf(Day(action.GradedAt))}\" data-firm=\"{Escaped(action.Firm)}\" data-action=\"{Escaped(action.Action)}\"{(action.Target is { } stated ? Formatted($" data-target=\"{stated.ToString(Invariant)}\"") : string.Empty)}{(counted ? " data-row-of=\"firm-actions\"" : string.Empty)}>"));
+            row.Append(Formatted($"<td class=\"r num\">{at}</td><td class=\"nw\">{DayOf(Day(action.GradedAt))}</td><td>{Escaped(action.Firm)}</td><td>{ActionWord(action.Action)}</td><td>{grade}</td><td class=\"r num {moved}\">{aimed}</td></tr>"));
+            rows.Add((action.Firm, row.ToString()));
             at++;
         }
 
-        return table.Append("</tbody></table></div>").ToString();
+        table.Append(RepeatedRows.Grouped(rows, 6, (firm, count) => Formatted($"{Escaped(firm)} <span class=\"group-count\">{count} actions</span>")));
+
+        return table.Append("</table></div>").ToString();
     }
 
     // Yahoo's word for a firm's action, in the page's words.

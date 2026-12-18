@@ -25,7 +25,9 @@ public sealed partial class MarkRenderer
             return html.Append("<p class=\"degraded\" data-proofs=\"none\">No night's check is stored yet.</p></div></section>").ToString();
         }
 
-        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"proof-nights\"><caption>The last {Counted(proofs.Count, "night", "nights")}</caption><thead><tr><th>Night</th><th>Result</th><th class=\"r\">Mismatches</th><th class=\"r\">Stocks</th></tr></thead><tbody>"));
+        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"proof-nights\"><caption>The last {Counted(proofs.Count, "night", "nights")}</caption><thead><tr><th>Night</th><th>Result</th><th class=\"r\">Mismatches</th><th class=\"r\">Stocks</th></tr></thead>"));
+
+        var rows = new List<(string Key, string Row)>();
 
         foreach (var proof in proofs)
         {
@@ -36,10 +38,13 @@ public sealed partial class MarkRenderer
                 _ => "Pages did not match",
             };
 
-            html.Append(Formatted($"<tr data-proof-night=\"{DayOf(proof.Night)}\" data-outcome=\"{Escaped(proof.Outcome)}\"><td class=\"num\">{proof.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(said)}</td><td class=\"r num\">{proof.Mismatches}</td><td class=\"r num\">{proof.Stocks}</td></tr>"));
+            rows.Add((said, Formatted($"<tr data-proof-night=\"{DayOf(proof.Night)}\" data-outcome=\"{Escaped(proof.Outcome)}\"><td class=\"num\">{proof.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(said)}</td><td class=\"r num\">{proof.Mismatches}</td><td class=\"r num\">{proof.Stocks}</td></tr>")));
         }
 
-        html.Append("</tbody></table></div>");
+        // The nights stand by what their check came to, each group with how many nights it holds, the newest first.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        html.Append(RepeatedRows.Grouped(rows, 4, (said, count) => Escaped(said) + Formatted($" <span class=\"group-count\">{Counted(count, "night", "nights")}</span>")));
+        html.Append("</table></div>");
         html.Append(proofs[0].Warns ? "<p data-trust>" + Escaped(PicksProofResult.Trust) + "</p>" : string.Empty);
 
         if (proofs[0] is { Warns: true, Lines.Count: > 0 } newest)

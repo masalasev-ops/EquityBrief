@@ -41,14 +41,19 @@ public sealed partial class MarkRenderer
             return html.Append(main ? "<p class=\"degraded\" data-sweeps=\"none\">No sweep of the main pages is stored yet.</p></div></section>" : "<p class=\"degraded\" data-sweeps=\"none\">No sweep of every page is stored yet.</p></div></section>").ToString();
         }
 
-        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"proof-nights\"><caption>The last {Counted(sweeps.Count, "sweep", "sweeps")}</caption><thead><tr><th>Night</th><th>Ran on</th><th>Result</th><th class=\"r\">Pages</th><th class=\"r\">Checks</th><th class=\"r\">Found</th></tr></thead><tbody>"));
+        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"proof-nights\"><caption>The last {Counted(sweeps.Count, "sweep", "sweeps")}</caption><thead><tr><th>Night</th><th>Ran on</th><th>Result</th><th class=\"r\">Pages</th><th class=\"r\">Checks</th><th class=\"r\">Found</th></tr></thead>"));
+
+        var rows = new List<(string Key, string Row)>();
 
         foreach (var sweep in sweeps)
         {
-            html.Append(Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td class=\"num\">{sweep.RanOn.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(sweep.Result)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Raised.Count.ToString("N0", Invariant)}</td></tr>"));
+            rows.Add((sweep.Result, Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td class=\"num\">{sweep.RanOn.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(sweep.Result)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Raised.Count.ToString("N0", Invariant)}</td></tr>")));
         }
 
-        html.Append("</tbody></table></div>");
+        // The sweeps stand by what each came to, each group with how many sweeps it holds, the newest first.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        html.Append(RepeatedRows.Grouped(rows, 6, (result, count) => Escaped(result) + Formatted($" <span class=\"group-count\">{Counted(count, "sweep", "sweeps")}</span>")));
+        html.Append("</table></div>");
 
         // What the newest came to in a sentence where it was not clean; one that did not run lists no finding beneath it.
         html.Append(sweeps[0].Warns ? Formatted($"<p class=\"sweep-since\" data-lead>{Escaped(sweeps[0].Lead.TrimEnd(':', '.'))}.</p>") : string.Empty);

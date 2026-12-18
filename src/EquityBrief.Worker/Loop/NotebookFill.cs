@@ -100,7 +100,7 @@ public sealed class NotebookFill(IClock clock, string databaseFile)
 
         if (!chose)
         {
-            return "Chose no change on the years it was chosen on.";
+            return IdeaTester.ChoseNothing;
         }
 
         var short_ = new[] { (gate, "its gate"), (stable, "its stability"), (counts, "its count") }.Where(part => !part.Item1).Select(part => part.Item2).ToArray();

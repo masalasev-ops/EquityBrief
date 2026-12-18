@@ -80,7 +80,7 @@ public partial class ReadSurface
         }
 
         Assert.Contains($"The quarter to {Iso(stated[0])}, line by line", page, StringComparison.Ordinal);
-        Assert.Contains($"<table class=\"quarter-table\" data-quarter=\"{Iso(labels[0])}\" data-year-earlier=\"{Iso(labels[4])}\">", page, StringComparison.Ordinal);
+        Assert.Contains($"<table class=\"quarter-table\" data-quarter=\"{Iso(labels[0])}\" data-year-earlier=\"{Iso(labels[4])}\"{EquityBrief.Web.Marks.RepeatedRows.Records(EquityBrief.Web.Marks.RepeatedRows.QuarterLines)}>", page, StringComparison.Ordinal);
         Assert.Contains($"Quarter to {Iso(stated[4])}</th>", page, StringComparison.Ordinal);
         Assert.Contains($"Read from the quarter to {Iso(stated[0])}.", page, StringComparison.Ordinal);
         Assert.Contains($"Quarter to {Iso(stated[0])}, earnings a share", page, StringComparison.Ordinal);

@@ -109,7 +109,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<details class=\"loop-readings\" data-family=\"{Escaped(family)}\" data-readings=\"{spreads.Count}\"><summary>Each reading, winners against losers</summary>");
-        html.Append("<div class=\"tbl-wrap\"><table class=\"loop-reading-table\"><thead><tr>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"loop-reading-table\"" + RepeatedRows.Records(RepeatedRows.Readings) + "><thead><tr>");
         html.Append(TippedHeading("Reading", "the reading of the ledger's catalogue, read on each listing's session as the night reads it"));
         html.Append(TippedHeading("Listings", "the finished listings holding the reading, those that beat the same plan on every member that night and those that did not", "r"));
         html.Append(TippedHeading("Winners' median", "the median of the reading among the listings that beat the same plan on every member", "r"));

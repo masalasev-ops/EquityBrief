@@ -16983,3 +16983,87 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1908 claims, 1908 passing, none out of scope and none unexamined, 1926 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.8 - rows saying the same thing grouped with their count, and the searches that tested nothing named once   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - Rows of a table sharing a key stand in one group headed by the key and its count, every row inside as it stood
+              before, the groups in the order of each one's newest row and each group's rows newest first: a stock's firm
+              actions by firm, its big moves by cause, its insider trades by insider and the picks of it by the rule or account
+              that made them; the queue's settled stocks and days by what they came to and why; the AI stock picker's picks not
+              bought and a rule's picks not placed by why; the Run page's steps by the kind of step, and its sweeps and its
+              checks of the picks by what each came to; Marking's sessions by their mark or the mark proposed, and its long
+              setups by index and strategy; and Every idea tested's ideas on a page by where they came from, their strategy and
+              their verdict (see: A repeated explanation is said once and a grouped row opens to every row it holds).
+            - On the operator's ruling of 2026-12-18, word for word in
+              `prompts/2026-12-18-26.8-repeated-rows-records-ruling.md`: a table whose every row is a different stored record
+              carries its name, section 17's row lists the twenty, and the check passes over them alone (see: A table of
+              records is named in section 17 and passes over the repeated-rows check alone). The plan's 23 page loads counted
+              the main pages alone; the sweep of every page found about 5,000 such tables. The trade lists are paged and tabbed
+              by 26.14's Closed trades page and none is grouped. The filed quarters, one stored filing a row, joined the list when
+              the sweep of every page found five of them reading "filing date not on file".
+            - On the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.8-growth-chart-colours-order.md`,
+              as a correction of the stock's one page 24.59 built: the rules filling the growth chart, the moves around reports,
+              the news bar, the ratings, the dividends and the calendar's Fed and CPI dates reached the old page alone, and each
+              names the stock page beside it now, so revenue's bar is filled green or red and earnings a share's is outlined in
+              the same colour. Every chart of the stock page is drawn no wider than its own drawing, 640 pixels, its text at its
+              set size, where the report's charts ran 1,214 to 1,370 pixels wide at 1440 with text of 20 to 25 pixels. Section
+              17's row A chart's mark in black, held by the sweep on every page in both palettes (see: Every mark of a chart is
+              filled by a rule its palette reaches, and the sweep fails a mark the browser fills black). Over 316 pages saved
+              this phase the check found 24 kinds of shape unfilled before the rules named the stock page, on 36 stocks' pages,
+              and none after.
+            - As a correction of 26.6: a run's id the store keeps with its seconds' fraction, as the moves around reports name
+              the history pull, is put into the reader's words and found by the sweep where it is not, where whole seconds alone
+              were read.
+            - By strategy names every search that found nothing better than today's rule in one line beneath its kinds of
+              change, as This month does, and draws no kind for such searches alone.
+            - Every idea tested counts the monthly run's searches that tested no change apart from its ideas, its tab's count
+              holding the ideas alone, so the two add to the rows the notebook stores on the index.
+            - One check of the sweep, section 17's row A table's repeated rows: 5 rows or more of one table reading the same
+              once their figures, dates and stocks are set aside, with at least 3 words left, where rows a group holds are
+              none.
+            - 26.7 as merged, with `main`'s work to 18 Dec, is in this branch.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      15 new: 5110 to 5125, read off the suite's own list. Five rows reading alike found and four or a group of them
+            passing, a row of figures alone repeating nothing; a group holding every row it was given one by one; the sweep
+            finding five planted where they were planted; and over constructed rows, a stock's firm actions by firm, its big
+            moves by cause, its insider trades by insider, the Run page's steps by kind and its checks of the picks by what
+            each came to, the queue's settled days by what they came to and the picker's picks not bought by why, each
+            holding every row once in its group's order; a table of records passing only under a name the row lists, and the
+            row listing every name the code marks; and over a constructed store, Every idea tested's two counts adding to the
+            rows stored on the index. The queue's settled order, the loop's page items and four tables' opening tags read as
+            grouped or marked. A shape no rule fills found in each palette it goes unfilled in and none where a fill reaches it;
+            the stock page's charts filled in both palettes, each found unfilled with its rule reaching the old page alone, and
+            drawn no wider than their drawing; the sweep finding one planted where it was planted and none on a night's other
+            pages; and a run's id with its seconds' fraction read in the reader's words.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the stage adds, the one change
+            that takes away what holds it. Twenty-nine, each run against its own tests and restored, all red: five rows reading
+            alike let through; rows a group holds counted as repeats; a row of figures alone counted; a group dropping a row;
+            firm actions grouped by their action; the queue's rows grouped by what they came to without why; the picker's picks
+            not bought in one group; the searches that tested nothing counted as ideas; the tab counting them; the page's total
+            leaving them out; By strategy's line of them not drawn; a group's head drawn as a column heading; the sweep
+            reading no page for repeats; a table carrying any name passed over; no table of records passed over; one name
+            left off the code's list; the big moves keyed each by its own row; the insider trades by role; the steps by
+            outcome; the steps keyed by their whole name; the checks of the picks by night; the stock page's growth bars ruled
+            for the old page alone; a shape's surroundings not read; a palette's tokens not read; the sweep reading no page's
+            charts; a run's id read with whole seconds alone; the charts' width rule emptied; the filed quarters left off the
+            list; and what is not drawn where it stands read as a chart.
+Measured:   The sweep of every page over the copy of the store on C:, over this tree with nothing else on the copy: 4,359
+            screens, 89,870 assertions, 8 findings, all CNH's stored state as 26.3 found it: the pages draw $13.28 while the
+            copy's newest stored state, written before PR 975, holds $12.41. None is a table's repeated rows or a chart's mark
+            in black, and the times the sweep prints are not counted. The first sweep of every page this stage found 6,058 repeated
+            rows; the second, with the groupings and the tables of records, 159, every one since answered.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Forty-eight
+            screenshots at 1440 and a true 390 in both palettes, each looked at and none wider than its screen: a stock's big
+            moves and insider trades, Run's steps on 10 Dec, its sweeps and its checks of the picks, Marking, Every idea tested,
+            the queue and the picker's picks not bought, each opened at its first group; and KMB's growth chart, its moves
+            around reports and its calendar. Every chart of KMB's page measured in a browser at 640 pixels wide at 1440 and 560
+            at 390.
+Claims:     1910, 2 new: section 17's rows A table's repeated rows and A chart's mark in black, placed under read-surface.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5125 of 5125 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1910 claims, 1910 passing, none out of scope and none unexamined, 1928 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.

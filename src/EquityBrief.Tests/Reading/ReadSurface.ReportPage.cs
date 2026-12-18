@@ -803,7 +803,7 @@ public partial class ReadSurface
         var both = EquityBrief.Core.Report.OlderBands.Of(pulled, 2m, 441.65m, 10m, above: true, below: true);
 
         Assert.Contains(both, band => band is { Role: "support", Low: 300m, High: 305m });
-        Assert.Contains("<table class=\"older-bands\">", MarkRenderer.OlderBandsTable(both, 441.65m), StringComparison.Ordinal);
+        Assert.Contains("<table class=\"older-bands\"" + RepeatedRows.Records(RepeatedRows.OlderBands) + ">", MarkRenderer.OlderBandsTable(both, 441.65m), StringComparison.Ordinal);
         Assert.Contains("no rule, plan or listing reads them", MarkRenderer.OlderBandsTable(both, 441.65m), StringComparison.Ordinal);
         Assert.Equal(string.Empty, MarkRenderer.OlderBandsTable([], 441.65m));
     }
