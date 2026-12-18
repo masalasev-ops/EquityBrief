@@ -18,7 +18,7 @@ public static partial class RepeatedRows
     public const int Words = 3;
 
     // The mark a group of rows carries; the rows inside it share their words by design.
-    public const string Grouped = "data-grouped";
+    public const string GroupMark = "data-grouped";
 
     // Each table's words drawn by more rows than the limit, with how many rows draw them.
     public static IEnumerable<(string Words, int Rows)> Past(string markup)
@@ -56,8 +56,8 @@ public static partial class RepeatedRows
                 continue;
             }
 
-            html.Append($"<tbody class=\"row-group\" {Grouped} data-group=\"{WebUtility.HtmlEncode(group.Key)}\" data-count=\"{held.Length}\">")
-                .Append($"<tr class=\"group-head\"><th colspan=\"{columns}\" scope=\"rowgroup\">{head(group.Key, held.Length)}</th></tr>")
+            html.Append($"<tbody class=\"row-group\" {GroupMark} data-group=\"{WebUtility.HtmlEncode(group.Key)}\" data-count=\"{held.Length}\">")
+                .Append($"<tr class=\"group-head\"><td colspan=\"{columns}\">{head(group.Key, held.Length)}</td></tr>")
                 .Append(string.Concat(held.Select(row => row.Row)))
                 .Append("</tbody>");
         }
@@ -99,7 +99,7 @@ public static partial class RepeatedRows
     private static partial Regex Table();
 
     // A group of rows, its own rows inside, to its end.
-    [GeneratedRegex("<(?<tag>details|tbody)\\b[^>]*\\b" + Grouped + "\\b[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("<(?<tag>details|tbody)\\b[^>]*\\b" + GroupMark + "\\b[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Group();
 
     [GeneratedRegex("<tr\\b[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

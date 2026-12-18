@@ -255,6 +255,9 @@ public partial class ReadSurface
             // How long a heading runs, and its meaning where it stands.
             CheckReach.Key(Scope.LimitsTable, "A page's headings"),
 
+            // How many rows of one table may read alike, a group with its count holding them once.
+            CheckReach.Key(Scope.LimitsTable, "A table's repeated rows"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 

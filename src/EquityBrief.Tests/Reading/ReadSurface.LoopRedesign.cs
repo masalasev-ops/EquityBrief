@@ -220,7 +220,7 @@ public partial class ReadSurface
         ]),
         ("&strategy=breakout", [
             "data-tried=\"1\"", "data-passed=\"0\"", "data-card=\"loop-rule\"", "data-rule-results", "data-result=\"early\"", "data-result=\"late\"", "data-result=\"units\"", "class=\"rule-chips\"", "data-waiting=", "data-pooled-line",
-            "data-group=\"Different settings or market checks\"", "data-group=\"What the winning picks had in common\"", "data-quiet=\"1\"", "class=\"chance\"", "data-card=\"loop-years\"", "data-year=\"2025\"", "data-year=\"2026\"", "data-card=\"loop-runs\"",
+            "data-group=\"Different settings or market checks\"", "class=\"month-quiet\" data-quiet=\"1\"", "class=\"month-search\"", "class=\"chance\"", "data-card=\"loop-years\"", "data-year=\"2025\"", "data-year=\"2026\"", "data-card=\"loop-runs\"",
             "data-card=\"loop-workings\"", "data-detectable=", "data-stable-folds=", "data-figure=\"best\"", "data-reading=\"rsi\"", "data-deciles=", "data-choice=", "data-card=\"loop-survivors\"",
         ]),
         ("&part=research", [

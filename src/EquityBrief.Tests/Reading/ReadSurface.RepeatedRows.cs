@@ -36,7 +36,8 @@ public partial class ReadSurface
         var grouped = RepeatedRows.Grouped(rows.GroupBy(row => row.Key).SelectMany(row => row), 1, (key, count) => $"{key}: {count}");
 
         Assert.Equal(["1", "3", "5", "2", "4"], Regex.Matches(grouped, "<td>(\\d)</td>").Select(cell => cell.Groups[1].Value));
-        Assert.Equal(["b: 3"], Regex.Matches(grouped, "<th[^>]*>([^<]*)</th>").Select(head => head.Groups[1].Value));
+        Assert.Equal(["b: 3"], Regex.Matches(grouped, "<tr class=\"group-head\"><td colspan=\"1\">([^<]*)</td>").Select(head => head.Groups[1].Value));
+        Assert.DoesNotContain("<th", grouped, StringComparison.Ordinal);
         Assert.Contains("data-group=\"b\" data-count=\"3\"", grouped, StringComparison.Ordinal);
         Assert.Equal(rows.Select(row => row.Row).Order(), Regex.Matches(grouped, "<tr><td>\\d</td></tr>").Select(row => row.Value).Order());
     }

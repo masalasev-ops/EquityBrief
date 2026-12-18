@@ -560,7 +560,7 @@ public sealed partial class SinglePageApp
     // The live orders alone, each waiting within its order; and beneath, closed until clicked, every pick its account bought
     // nothing of, each with why.
     // see: The picker's waiting table holds its live orders alone and its picks not bought sit closed beneath it, each with why
-    static string WaitingTrades(JudgeVersionView version, JudgeTradesLink link)
+    public static string WaitingTrades(JudgeVersionView version, JudgeTradesLink link)
     {
         JudgeCardView[] waiting = [.. version.Picks.Where(pick => pick.Held is null).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
         JudgeCardView[] unbought = [.. version.Picks.Where(pick => pick.Held is { Skipped: not null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];

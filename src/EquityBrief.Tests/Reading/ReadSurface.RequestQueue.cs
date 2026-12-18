@@ -380,7 +380,8 @@ public partial class ReadSurface
     {
         // The region says "Newest first" on itself, because it is read to find out what
         // came of the one just asked for. The read hands it oldest first, so the order is
-        // the page's own and is asserted off the page's own markup.
+        // the page's own and is asserted off the page's own markup. From 26.8 the rows of one outcome stand together, each
+        // outcome in the order of its newest row, so the two written requests stand first, INCY above AAPL.
         QueuedCell[] held =
         [
             Queued("AAPL", "2026-09-20T10:00:00Z", ResearchRequests.Written),
@@ -393,7 +394,7 @@ public partial class ReadSurface
             .Where(row => row.Region == "settled")
             .Select(row => row.Ticker);
 
-        Assert.Equal(["INCY", "KEYS", "MSFT", "AAPL"], drawn);
+        Assert.Equal(["INCY", "AAPL", "KEYS", "MSFT"], drawn);
     }
 
     [Fact]
