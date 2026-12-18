@@ -34,6 +34,32 @@ public sealed partial class MarkRenderer
         return string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought {(Before(group.Key) ? string.Empty : "under ")}{group.Key.ToLowerInvariant()}")));
     }
 
+    // The note a list of every strategy ends at, which the sweep reads it to.
+    public const string StrategyListEnd = "<!-- the strategies end -->";
+
+    // Every strategy beneath the chart of the running revisions, each with a line drawn named and each with none saying why, so
+    // a reader sees all seven whether or not each has traded.
+    // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
+    public static string StrategiesOnTheChart(IReadOnlyList<PaperAccountView> accounts, string indexName)
+    {
+        var html = new StringBuilder("<p class=\"paper-keys strategy-key\" data-strategy-list>");
+
+        foreach (var family in EquityBrief.Core.Loop.LoopDecisions.LoopFamilies)
+        {
+            var head = accounts.FirstOrDefault(account => account.Head && account.Family == family);
+            var name = FamilyName(family);
+            var why = head is null ? $"it trades no account on the {indexName}"
+                : head.Walk is not { Values.Count: > 0 } || head.Walk.Taken == 0 ? "it has bought nothing since its revision began, so it draws no line yet"
+                : null;
+
+            html.Append(why is null
+                ? $"<span class=\"sk-one\" data-strategy=\"{Escaped(family)}\">{Escaped(name)}</span> "
+                : $"<span class=\"sk-one\" data-strategy=\"{Escaped(family)}\" data-empty=\"true\" data-empty-why=\"{Escaped(why)}\">{Escaped(name)}: {Escaped(why)}.</span> ");
+        }
+
+        return html.Append("</p>").Append(StrategyListEnd).ToString();
+    }
+
     // Why a rule with no trade and no order since its revision started is quiet: how many of the nights it was read on its market
     // check let it buy. None where it holds one, or where no night of it is read.
     public static string? QuietWords(PaperAccountView head, int held, int closed, int waiting, IReadOnlyList<(DateOnly Night, bool LetBuy)>? nights)

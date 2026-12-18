@@ -394,7 +394,8 @@ public static partial class SiteSweep
                 // see: Every date and price on a page reads in one form, put there as the page is sent
                 Found(WordsApart(page.Html).Select(one => Finding(page, one.Kind, one.Words)));
                 Found(HeadingApart(page, menu) is { } apart ? [Finding(page, SiteSweepResult.Names, apart)] : []);
-                assertions += 4;
+                Found(StatusApart(page.Html).Select(words => Finding(page, SiteSweepResult.Status, words)));
+                assertions += 5;
             }
 
             // The light asked for as the list it opens is drawn, so the two are read over one state.

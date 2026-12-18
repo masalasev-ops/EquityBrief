@@ -298,7 +298,10 @@ public partial class ReadSurface
                 Assert.All(tabs, tab => Assert.Contains("universe=" + word, tab.Address, StringComparison.Ordinal));
                 Assert.Single(Regex.Matches(drawn, "data-loop-strip"));
                 Assert.Contains($"<a href=\"#/loop/case?universe={word}&amp;at=take-profit-due\">See the case.</a>", drawn, StringComparison.Ordinal);
-                Assert.Equal(["2026-10", "2026-09"], Regex.Matches(Regex.Match(drawn, "<select data-goto data-run-picker.*?</select>", RegexOptions.Singleline).Value, "data-month=\"([0-9-]+)\"").Select(month => month.Groups[1].Value));
+                Assert.Single(Regex.Matches(drawn, "data-status-line"));
+                Assert.Equal(
+                    own is "month" or "strategy" ? ["2026-10", "2026-09"] : [],
+                    Regex.Matches(Regex.Match(drawn, "<select data-goto data-run-picker.*?</select>", RegexOptions.Singleline).Value, "data-month=\"([0-9-]+)\"").Select(month => month.Groups[1].Value));
             }
 
             // An earlier month chosen is kept by the tabs reading a month, its run the one shown in the strip.

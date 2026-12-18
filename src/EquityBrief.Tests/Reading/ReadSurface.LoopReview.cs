@@ -18,23 +18,39 @@ public partial class ReadSurface
 {
     static readonly MonthlyRunState November = new("2026-11", new DateOnly(2026, 11, 7), new DateOnly(2026, 11, 7));
 
+    // The page's one status line says the run it reads, when that run finished and how the newest stands where it is another's.
     [Fact]
     public void TheLoopPageSaysWhichMonthlyRunItShowsAndThatTheNewestHasNotFinished()
     {
         var running = new MonthlyRunState("2026-12", new DateOnly(2026, 12, 5), null);
-        var line = WebUtility.HtmlDecode(SinglePageApp.MonthlyRunLine("2026-11", [running, November]));
 
-        Assert.Contains("This page shows the monthly run for November 2026, which finished on 7 Nov 2026.", line, StringComparison.Ordinal);
-        Assert.Contains("December 2026's monthly run started on 5 Dec 2026 and has not finished", line, StringComparison.Ordinal);
+        string Line(string? month, params MonthlyRunState[] runs) => WebUtility.HtmlDecode(Regex.Match(
+            SinglePageApp.LoopTop(Universes.Large, SinglePageApp.LoopMonthTab, new LoopFrame([.. runs.Select(run => run.Month)], runs) { Month = month }),
+            "<span class=\"loop-monthly[^>]*>.*?</span>",
+            RegexOptions.Singleline).Value);
+
+        var line = Line("2026-11", running, November);
+
+        Assert.Contains("November 2026's run, finished 7 Nov 2026 · December 2026's run started 5 Dec 2026 and has not finished", line, StringComparison.Ordinal);
         Assert.Contains("data-monthly-finished=\"no\"", line, StringComparison.Ordinal);
 
         // The newest finished and shown says only the run it shows.
-        var shown = WebUtility.HtmlDecode(SinglePageApp.MonthlyRunLine("2026-12", [running with { Finished = new DateOnly(2026, 12, 7) }, November]));
+        var shown = Line("2026-12", running with { Finished = new DateOnly(2026, 12, 7) }, November);
 
-        Assert.Contains("This page shows the monthly run for December 2026, which finished on 7 Dec 2026.</p>", shown, StringComparison.Ordinal);
-        Assert.DoesNotContain("has not finished", shown, StringComparison.Ordinal);
+        Assert.Contains(">December 2026's run, finished 7 Dec 2026.</span>", shown, StringComparison.Ordinal);
         Assert.Contains("data-monthly-finished=\"yes\"", shown, StringComparison.Ordinal);
-        Assert.Equal(string.Empty, SinglePageApp.MonthlyRunLine(null, []));
+        Assert.Contains("No monthly run's tests are stored for this index", Line(null), StringComparison.Ordinal);
+
+        // A page that reads no run says none and offers none, and every page draws one line.
+        foreach (var tab in new[] { SinglePageApp.LoopMonthTab, SinglePageApp.LoopStrategyTab, SinglePageApp.LoopCaseTab, SinglePageApp.LoopReviewTab, SinglePageApp.LoopResearchPart })
+        {
+            var top = SinglePageApp.LoopTop(Universes.Large, tab, new LoopFrame([November.Month], [November]));
+            var readsRun = tab == SinglePageApp.LoopMonthTab || tab == SinglePageApp.LoopStrategyTab;
+
+            Assert.Single(Regex.Matches(top, "data-status-line"));
+            Assert.Equal(readsRun, top.Contains("data-run-picker", StringComparison.Ordinal));
+            Assert.Equal(readsRun, top.Contains("loop-monthly", StringComparison.Ordinal));
+        }
     }
 
     [Fact]

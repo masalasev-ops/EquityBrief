@@ -380,7 +380,7 @@ public sealed partial class MarkRenderer
             ? Formatted($"{Percent(breadth)} of stocks above their 200-day average; the rules need {Percent(floor)}.")
             : "Each setup reads its own market check; their states are under the markets.";
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-scroll=\"mk\" data-glance=\"market\" data-open=\"{Flag(line.Open)}\"><span class=\"g-k\">The market check</span><span class=\"g-v {(line.Open ? "ok" : "no")}\">{(line.Open ? "Healthy: the rules buy" : "Weak: the rules buy nothing")}</span>{GlanceGauge(line)}<span class=\"g-s\">{Escaped(share)}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-scroll=\"mk\" data-glance=\"market\" data-open=\"{Flag(line.Open)}\"><span class=\"g-k\">The market check</span><span class=\"g-v {(line.Open ? "ok" : "no")}\">{(line.Open ? "Healthy: the rules buy" : "Weak: no new pick of the rules it closed")}</span>{GlanceGauge(line)}<span class=\"g-s\">{Escaped(share)}</span></button>");
 
         var (picks, _) = PicksWords(view);
 
@@ -403,6 +403,12 @@ public sealed partial class MarkRenderer
         var counts = LeftOrderView.Kinds.ToDictionary(kind => kind, kind => left.Count(row => row.Kind == kind), StringComparer.Ordinal);
 
         body.Append(Invariant, $"<a class=\"g-tile\" href=\"{Escaped(recentHref)}\" data-glance=\"recent\" data-bought=\"{counts[LeftOrderView.BoughtKind]}\" data-sold=\"{counts[LeftOrderView.SoldKind]}\" data-cancelled=\"{counts[LeftOrderView.CancelledKind]}\" data-not-placed=\"{counts[LeftOrderView.NotPlacedKind]}\"><span class=\"g-k\">Last {LeftOrderView.Sessions} trading days</span><span class=\"g-v\">{counts[LeftOrderView.BoughtKind]} {LeftOrderView.BoughtKind}, {counts[LeftOrderView.SoldKind]} {LeftOrderView.SoldKind}</span><span class=\"g-s\">{counts[LeftOrderView.CancelledKind]} {LeftOrderView.CancelledKind}, {counts[LeftOrderView.NotPlacedKind]} {LeftOrderView.NotPlacedKind}. Listed on Paper trading.</span></a>");
+
+        // On a night the market check closed, what still buys and what does not, as Home says it.
+        if (!line.Open)
+        {
+            body.Append(App.SinglePageApp.StillBuysLine(newIdeas, waiting.Length));
+        }
 
         return body.Append("</section>").ToString();
     }

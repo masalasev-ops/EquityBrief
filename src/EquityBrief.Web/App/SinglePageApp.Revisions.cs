@@ -48,7 +48,7 @@ public sealed partial class SinglePageApp
             "Paper trading",
             MarkRenderer.CardSummary("The revision of each rule running now, whose picks you see on Home and Plans. Each card opens its rule.")
                 + MarkRenderer.RunningLine(page.Combined, page.Fund)
-                + (walked is null ? "<p class=\"degraded\" data-paper-chart=\"unset\">Set your account above to draw the accounts.</p>" : marks.PaperChart(accounts, link.Family, page.Combined, link, page.FundCloses, page.Fund?.Fund))
+                + (walked is null ? "<p class=\"degraded\" data-paper-chart=\"unset\">Set your account above to draw the accounts.</p>" : marks.PaperChart(accounts, link.Family, page.Combined, link, page.FundCloses, page.Fund?.Fund) + MarkRenderer.StrategiesOnTheChart(accounts, Universes.Of(link.Universe).Name))
                 + MarkRenderer.PickerCards(page.Pickers, link.Universe),
             title: "Every rule, the revision running now",
             stamp: Cards.Night(night),

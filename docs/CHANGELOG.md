@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/BUILD_PLAN.md - 26.14 gains the Closed trades page on the operator's order, at 26.7
+Authorised by: A new screen is built only from the operator's mockup
+
+Was, 26.14's Builds: the rule pages' timeline and bars, "Its monthly test: within luck" explained and the account form's menu entry, with no word of closed trades
+Was, 26.14's Done when: "each bar's figure equals its stored year over a constructed rule; the form opens from the menu and saves as it did; and the phase's conditions hold."
+Added: 26.14's paragraph landing the operator's order of the Closed trades page, and its Done when clauses on that page
+Why: the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.14-closed-trades-order.md`, adding the page to 26.14's stage, built to their mockup.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a request whose pass found nothing due reads as not rewritten, at 26.6
 Authorised by: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
 
@@ -29,6 +37,15 @@ Authorised by: The Sunday sweep that finished ran, and its row on Run says what 
 Was, 15.7's table of every task the system needs: "a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds", with nothing on a sweep that finished with findings
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
+
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - one status line on every page of the loop and every strategy listed, at 26.7
+Authorised by: A loop page stands under one status line, and a list of strategies says why one holds nothing
+
+Was, 15.20's The tabs and the strip: "the take-profit stage's due line with its link to the case", and its correction's "a line beneath the month's naming the day it was tested again and each earlier test by its day with the strategies whose old rules it measured; each earlier test opened from there with its own changes under a line in red saying so"
+Was, the drawing's part 1: "The tabs and the strip: every page of the loop under one row, and beneath it when the page was drawn, what is due and the choice of monthly run."
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a page's status lines or of a list of the strategies
+Added: 15.23's paragraph on the status line, a list of the strategies and what still buys on a night the market check closes
+Why: the audit of 14 Dec 2026 found four or five lines above each page of the loop, Accounts drawing nothing for a strategy that bought nothing, and the researcher's week leaving out the sector heavyweights.
 
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the build's own words put into the reader's words on every page, at 26.6
 Authorised by: The build's own words are put into the reader's words from one list as a page is sent

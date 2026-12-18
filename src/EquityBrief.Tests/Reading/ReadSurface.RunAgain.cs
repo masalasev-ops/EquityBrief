@@ -5,9 +5,9 @@ using EquityBrief.Tests.Harness;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface: a month tested again on an index, over a constructed store. The pages read the newer run; the earlier is named
-// beneath the month's line with its day and the strategies whose rule it measured in other words, opens from there with its own
-// changes under a line in red, and every stored row of it stands; a month tested once says nothing of it.
+// read-surface: a month tested again on an index, over a constructed store. The pages read the newer run; the earlier is a choice
+// of the status line's menu of runs with its day and the strategies whose rule it measured in other words, opens from there with
+// its own changes under the line in red, and every stored row of it stands; a month tested once says nothing of it.
 // see: A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured
 public partial class ReadSurface
 {
@@ -34,13 +34,13 @@ public partial class ReadSurface
         var opened = $"#/loop?universe=500&month=2026-10&run={first}";
 
         Assert.Contains($"data-run=\"{again}\"", newest, StringComparison.Ordinal);
+        Assert.Equal(
+            "October 2026's run, tested again 14 Oct 2026.",
+            PlainText(Regex.Match(newest, "<span class=\"loop-monthly\"[^>]*data-run-again=\"newest\">.*?</span>", RegexOptions.Singleline).Value));
         Assert.Contains(
-            "October 2026 was tested again on 14 Oct 2026, and this page reads that run. "
-            + $"The test of 1 Oct 2026 is kept, measured on the old rules of Bounce in an uptrend and Breakout. Open it.",
-            PlainText(Regex.Match(newest, "<p class=\"loop-monthly\" data-run-again=\"newest\">.*?</p>", RegexOptions.Singleline).Value),
+            $"<option value=\"{opened}\" data-earlier-run=\"{first}\" data-old-rules=\"pullback breakout\">October 2026, the earlier test of 1 Oct 2026, measured on the old rules of Bounce in an uptrend and Breakout</option>",
+            newest,
             StringComparison.Ordinal);
-        Assert.Contains($"data-earlier-run=\"{first}\" data-old-rules=\"pullback breakout\"", newest, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"{opened}\">Open it.</a>", newest, StringComparison.Ordinal);
         Assert.Equal("Breakout 1 change tested · nearest about 1 in 5, needs about 1 in 240 · none passed Open Breakout's page", MonthGroupsOf(newest).Single(group => group.Family == "breakout").Head);
 
         // The earlier run opened: its own changes as it stored them, marked in red, with the way to the newest, and every link of the
@@ -48,7 +48,8 @@ public partial class ReadSurface
         var earlier = await Page(opened[1..]);
 
         Assert.Contains($"data-run=\"{first}\"", earlier, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lp-differs\" data-run-again=\"earlier\" data-old-rules=\"pullback breakout\">This is the earlier test of October 2026, of 1 Oct 2026, measured on the old rules of Bounce in an uptrend and Breakout. It was run again on 14 Oct 2026, and every page reads that run. <a href=\"#/loop?universe=500&month=2026-10\">Open the newest run.</a></p>", earlier, StringComparison.Ordinal);
+        Assert.Contains(" data-run-again=\"earlier\" data-old-rules=\"pullback breakout\">October 2026's earlier test, of 1 Oct 2026, measured on the old rules of Bounce in an uptrend and Breakout; every page reads the newest, of 14 Oct 2026. <a href=\"#/loop?universe=500&month=2026-10\">Open the newest.</a></span>", earlier, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"loop-monthly lp-differs\"", earlier, StringComparison.Ordinal);
         Assert.Equal("Breakout 1 change tested · nearest about 1 in 100, needs about 1 in 240 · none passed Open Breakout's page", MonthGroupsOf(earlier).Single(group => group.Family == "breakout").Head);
         Assert.Contains($"{opened}&strategy=breakout\"", earlier, StringComparison.Ordinal);
         Assert.Contains($"{opened}&changes=breakout\"", earlier, StringComparison.Ordinal);
