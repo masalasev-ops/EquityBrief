@@ -7,12 +7,36 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a request whose pass found nothing due reads as not rewritten, at 26.6
+Authorised by: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
+
+Was, 15.15's Reads: "the request store, and the run log for the pass a claimed request is being written under,"
+Was, 15.15's row Settled: "...the older days behind a link that draws every day", with nothing on a pass that found nothing due
+Was, 26.6's Done when: "each row of the list is asserted on a page that drew it; a text a model or a company wrote holding one of the words draws unchanged and is no finding; and the phase's conditions hold."
+Added: 15.15's run log read for what each settled request's pass came to and why, and the Settled row's clause on not rewritten; 26.6's paragraph landing the operator's order and its Done when clause on the queue
+Why: the operator's order of 2026-12-18: a settled request whose pass wrote nothing because nothing was due read "refused" with "the pass came to not warranted, and its own run says why".
+
+### 2026-12-18 - docs/ARCHITECTURE.html - a research pass looks before it decides a report is not due, as a correction of 6.8
+Authorised by: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
+
+Was, figure 12.1's key: "The four staleness questions are all free, because the nightly run already computed their inputs. ... deciding not to spend money must not cost money.", with nothing after it on a look
+Added: the paragraph after it on the look a plain open takes where nothing is due, and what a fetch that fails and a look finding nothing read
+Why: the operator's order of 2026-12-18: a pass decided a stock's report was not due from the stored figures alone, which miss a filing or a run of news the night had not brought in.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - the Sunday sweep that finished ran, as a correction of 24.59
 Authorised by: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
 
 Was, 15.7's table of every task the system needs: "a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds", with nothing on a sweep that finished with findings
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
+
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the build's own words put into the reader's words on every page, at 26.6
+Authorised by: The build's own words are put into the reader's words from one list as a page is sent
+
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a page drawing a word the build uses of its own parts
+Was, 15.23's table The build's terms in the reader's words: "expected value | what the past setups most like it made on average after costs", "freeze | fixing a setup's settings", "family | setup", "families | setups", "book | holdings" and "learned score | a score fitted to past setups by code"
+Added: 15.23's paragraph on the build's own words and the table The build's own words as every page draws them
+Why: the audit of 14 Dec 2026 found pages saying setup, family, walked, the swing filter, the tester, book, the grammar, member-sessions and lanes, a count written finding(s), an index by its code and a filing by its file's name.
 
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a word's meaning where it stands and headings held to their length, at 26.5
 Authorised by: A word's meaning opens where the word stands from its page's own glossary; The sweep holds every page to readable wording, each check with a stated limit

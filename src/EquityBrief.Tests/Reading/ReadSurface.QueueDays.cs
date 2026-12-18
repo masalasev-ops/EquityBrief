@@ -140,7 +140,10 @@ public partial class ReadSurface
             + "('BDX', '2026-10-12T13:00:00Z', 'list', 'paid', 'written', '2026-10-12T13:20:00Z', 'research-20261012T130100Z-BDX', NULL),"
             + "('BDX', '2026-10-12T14:00:00Z', 'name', 'paid', 'withdrawn', '2026-10-12T14:01:00Z', NULL, 'taken out of the queue before it was written'),"
             + "('BDX', '2026-10-12T15:00:00Z', 'name', 'paid', 'refused', '2026-10-12T15:30:00Z', 'research-20261012T150100Z-BDX', 'the pass came to unavailable'),"
-            + "('IT', '2026-09-01T15:00:00Z', 'list', 'paid', 'written', '2026-09-01T15:20:00Z', 'research-20260901T150100Z-IT', NULL);"
+            + "('IT', '2026-09-01T15:00:00Z', 'list', 'paid', 'written', '2026-09-01T15:20:00Z', 'research-20260901T150100Z-IT', NULL),"
+            + "('SPGI', '2026-10-12T04:00:00Z', 'night', 'paid', 'refused', '2026-10-12T04:15:00Z', 'research-20261012T040100Z-SPGI', 'the pass came to not warranted, and its own run says why');"
+            + "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, model_calls, network_requests, spend, detail) VALUES "
+            + "('research-20261012T040100Z-SPGI', 'research', '2026-10-12T04:01:00Z', '2026-10-12T04:02:00Z', 'not warranted', 0, 0, '0', '{\"ticker\":\"SPGI\",\"outcome\":\"not warranted\",\"reason\":\"the research stands as written, the oldest section as of 2026-10-02\"}');"
             + "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, model_calls, network_requests, spend) VALUES "
             + "('research-20261012T130100Z-BDX', 'research call: The two cases', '2026-10-12T13:05:00Z', '2026-10-12T13:05:30Z', 'ok', 1, 1, '0.04'),"
             + "('research-20261012T170000Z-GM', 'research call: The two cases', '2026-10-12T17:05:00Z', '2026-10-12T17:05:30Z', 'ok', 1, 1, '0.05'),"
@@ -153,9 +156,15 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/queue"));
 
         // BDX's day is one row of its newest request, refused at 11:30 in New York, asked three times; IT is behind the link.
-        Assert.Matches("<div class=\"queue-part\" data-region=\"settled\" data-rows=\"1\">", page);
+        Assert.Matches("<div class=\"queue-part\" data-region=\"settled\" data-rows=\"2\">", page);
         Assert.Matches("<tr data-ticker=\"BDX\" data-asked-at=\"2026-10-12T15:00:00Z\" data-state=\"refused\" data-day=\"2026-10-12\" data-asked=\"3\">.*?<td class=\"q-asked\">3 times</td><td class=\"q-state\">refused</td><td class=\"q-when\"><time datetime=\"2026-10-12T15:30:00Z\">11:30 am ET on 12 Oct 2026</time></td><td>the pass came to unavailable</td></tr>", page);
         Assert.Contains("data-older=\"1\"", page, StringComparison.Ordinal);
+
+        // SPGI's pass found nothing due, so its row is not rewritten with its own run's reason in the page's words, and
+        // the words the drain stored for it are not drawn.
+        // see: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
+        Assert.Matches("<tr data-ticker=\"SPGI\" data-asked-at=\"2026-10-12T04:00:00Z\" data-state=\"not rewritten\" data-day=\"2026-10-12\" data-asked=\"1\">.*?<td class=\"q-state\">not rewritten</td><td class=\"q-when\"><time datetime=\"2026-10-12T04:15:00Z\">12:15 am ET on 12 Oct 2026</time></td><td>nothing new since its report of 2 Oct \\(no filing, earnings or news jump\\)</td></tr>", page);
+        Assert.DoesNotContain("the pass came to not warranted", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ticker=\"IT\"", page, StringComparison.Ordinal);
 
         // GM's regenerate is the one pass no request names, its trial's call left out of its cost.

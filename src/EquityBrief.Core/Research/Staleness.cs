@@ -85,6 +85,9 @@ public sealed record StalenessVerdict(
 // stored, the events the calendar holds, the pulse the counter wrote. No request
 // and no model call is made to decide whether a request or a model call is needed.
 // see: Deciding not to spend must not cost anything
+// Where that finds nothing due, a pass looks at the stock's own filings and news, at no money cost, and the same rules
+// judge what it found merged into what is stored.
+// see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
 // see: Research goes stale on an event dated after the section was written, and a news spike is dated by the session it began
 //
 // Per section rather than per record, because a record is written and dated per

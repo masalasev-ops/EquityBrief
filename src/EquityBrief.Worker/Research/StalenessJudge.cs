@@ -14,8 +14,10 @@ namespace EquityBrief.Worker.Research;
 // request and calls no model, which is the whole reason the news pulse counter
 // runs nightly. It writes the run log alone, so whether research is stale is
 // derived on read rather than stored, which is the shape the gap state already
-// has, and the name page reaches the same verdict through the same rules.
+// has, and the name page reaches the same verdict through the same rules. A pass's look at the stock's own filings and
+// news is fetched by the pass and handed in, so the judge still holds no client.
 // see: Deciding not to spend must not cost anything
+// see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
 // see: Research goes stale on an event dated after the section was written, and a news spike is dated by the session it began
 public sealed class StalenessJudge(IClock clock, string databaseFile) : IComponent
 {
@@ -83,6 +85,44 @@ public sealed class StalenessJudge(IClock clock, string databaseFile) : ICompone
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
+        var (night, sections, filed, earnings, pulse) = await InputsAsync(connection, ticker, cancellation);
+
+        var verdict = Staleness.Judge(night, sections, filed, earnings, pulse, refresh);
+
+        await using var record = connection.CreateCommand();
+
+        record.CommandText = AppendRun;
+        record.Parameters.AddWithValue("$run_id", runId);
+        record.Parameters.AddWithValue("$stage", Stage);
+        record.Parameters.AddWithValue("$started_at", Instant(startedAt));
+        record.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
+        record.Parameters.AddWithValue("$detail", Detail(ticker, verdict));
+
+        await record.ExecuteNonQueryAsync(cancellation);
+
+        return verdict;
+    }
+
+    // The judgement again with what a pass's look at the stock's own news and filings since its report found merged into
+    // what the store holds, by the same rules. It writes no row of its own: the judge's row is the first judgement's,
+    // and the pass's own row says what the look found.
+    // see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
+    public async Task<StalenessVerdict> AgainAsync(string ticker, ReportLooked looked, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var (night, sections, filed, earnings, pulse) = await InputsAsync(connection, ticker, cancellation);
+
+        return Staleness.Judge(night, sections, ReportLook.NewestFiling(filed, looked), earnings, ReportLook.Pulse(pulse, looked, night), refresh: false);
+    }
+
+    // What a judgement is made over, read from the store alone.
+    async Task<(DateOnly Night, List<SectionStanding> Sections, DateOnly? Filed, List<EarningsEvent> Earnings, List<PulseSession> Pulse)> InputsAsync(
+        SqliteConnection connection,
+        string ticker,
+        CancellationToken cancellation)
+    {
         var sections = new List<SectionStanding>();
 
         await ReadAsync(connection, NewestVersions, ticker, cancellation, reader =>
@@ -105,20 +145,7 @@ public sealed class StalenessJudge(IClock clock, string databaseFile) : ICompone
 
         var filed = await ScalarDateAsync(connection, NewestFiling, ticker, cancellation);
 
-        var verdict = Staleness.Judge(night, sections, filed, earnings, pulse, refresh);
-
-        await using var record = connection.CreateCommand();
-
-        record.CommandText = AppendRun;
-        record.Parameters.AddWithValue("$run_id", runId);
-        record.Parameters.AddWithValue("$stage", Stage);
-        record.Parameters.AddWithValue("$started_at", Instant(startedAt));
-        record.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
-        record.Parameters.AddWithValue("$detail", Detail(ticker, verdict));
-
-        await record.ExecuteNonQueryAsync(cancellation);
-
-        return verdict;
+        return (night, sections, filed, earnings, pulse);
     }
 
     // The run log's line: the name, the night it was judged as of, the state, and

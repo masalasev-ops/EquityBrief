@@ -17,13 +17,13 @@ public static class OffPeakSteps
 
     public static readonly IReadOnlyList<OffPeakStep> All =
     [
-        new("order-changes", ["order-changes", "--missing"], "Write the newest night's order changes if nothing has"),
+        new("order-changes", ["order-changes", "--missing"], "Write the newest night's order changes where none are written"),
         new("late-bars", ["late-bars", "--live"], "Ask again for stocks the night had no price for"),
         new("label-news", ["label-news"], "Label the news on the local model"),
         new("analysts-refresh", ["analysts-refresh"], "Refresh the analysts' ratings"),
         new("short-interest", ["short-interest"], "Read the newest short interest"),
         new("names", ["names"], "Check the companies' names, once a week"),
         new(Drain, [Drain], "Write the queued reports"),
-        new("review", ["review", "--pending", "--word"], "Count how past setups like each night's picks ended"),
+        new("review", ["review", "--pending", "--word"], "Count how past cases like each night's picks ended"),
     ];
 }
