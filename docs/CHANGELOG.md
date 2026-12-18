@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html - a research pass looks before it decides a report is not due, as a correction of 6.8
+Authorised by: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
+
+Was, figure 12.1's key: "The four staleness questions are all free, because the nightly run already computed their inputs. ... deciding not to spend money must not cost money.", with nothing after it on a look
+Added: the paragraph after it on the look a plain open takes where nothing is due, and what a fetch that fails and a look finding nothing read
+Why: the operator's order of 2026-12-18: a pass decided a stock's report was not due from the stored figures alone, which miss a filing or a run of news the night had not brought in.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - the Sunday sweep that finished ran, as a correction of 24.59
 Authorised by: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
 

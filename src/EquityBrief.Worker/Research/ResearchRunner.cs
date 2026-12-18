@@ -321,44 +321,75 @@ public sealed class ResearchRunner(
 
         var (industry, sector) = await IndustryAsync(connection, ticker, cancellation);
 
-        var notWritten = new List<UnwrittenSection>();
-        var warranted = new List<string>();
-        var themeWanted = false;
-
-        foreach (var section in ClaimRules.Sections)
+        // Which of the name's sections a verdict makes due, and whether the theme it is read under wants a refresh.
+        async Task<(List<string> Warranted, bool ThemeWanted, List<UnwrittenSection> NotWritten)> WarrantAsync(StalenessVerdict verdict)
         {
-            // A section asked for alone is the one section the pass writes, and the industry cycle, the theme's and not
-            // the name's, is never asked for alone.
-            if (asked.Section is { } alone)
+            var notWritten = new List<UnwrittenSection>();
+            var warranted = new List<string>();
+            var themeWanted = false;
+
+            foreach (var section in ClaimRules.Sections)
             {
-                if (string.Equals(section, alone, StringComparison.Ordinal) && !string.Equals(section, ClaimRules.CycleSection, StringComparison.Ordinal))
+                // A section asked for alone is the one section the pass writes, and the industry cycle, the theme's and not
+                // the name's, is never asked for alone.
+                if (asked.Section is { } alone)
+                {
+                    if (string.Equals(section, alone, StringComparison.Ordinal) && !string.Equals(section, ClaimRules.CycleSection, StringComparison.Ordinal))
+                    {
+                        warranted.Add(section);
+                    }
+
+                    continue;
+                }
+
+                // The industry cycle is judged by the theme's newest version, and it is never one
+                // of the name's own sections: a theme written today by another member of the
+                // industry is not bought again.
+                if (string.Equals(section, ClaimRules.CycleSection, StringComparison.Ordinal))
+                {
+                    if (industry is null)
+                    {
+                        notWritten.Add(new UnwrittenSection(section, NoIndustry));
+                    }
+                    else if (ThemeWarranted(await NewestThemeAsync(connection, industry, cancellation), verdict, asOf))
+                    {
+                        themeWanted = true;
+                    }
+
+                    continue;
+                }
+
+                if (Warranted(section, newest.GetValueOrDefault(section), verdict, asOf, fillLeftOut))
                 {
                     warranted.Add(section);
                 }
-
-                continue;
             }
 
-            // The industry cycle is judged by the theme's newest version, and it is never one
-            // of the name's own sections: a theme written today by another member of the
-            // industry is not bought again.
-            if (string.Equals(section, ClaimRules.CycleSection, StringComparison.Ordinal))
-            {
-                if (industry is null)
-                {
-                    notWritten.Add(new UnwrittenSection(section, NoIndustry));
-                }
-                else if (ThemeWarranted(await NewestThemeAsync(connection, industry, cancellation), verdict, asOf))
-                {
-                    themeWanted = true;
-                }
+            return (warranted, themeWanted, notWritten);
+        }
 
-                continue;
+        var (warranted, themeWanted, notWritten) = await WarrantAsync(verdict);
+
+        // Before a plain open decides nothing is due, it looks at the stock's own news and filings since its report was
+        // written, from the providers the pass reads its documents from, and judges them by the same triggers: a look it
+        // cannot read writes nothing and says it could not tell, and one that fires a trigger makes its sections due.
+        // see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
+        if (warranted.Count == 0 && !themeWanted && asked.Section is null)
+        {
+            var report = verdict.WrittenAsOf ?? asOf;
+            var (looked, failed) = await LookAsync(connection, ticker, report, asOf, cancellation);
+
+            if (looked is null)
+            {
+                return await RecordAsync(connection, runId, startedAt, Outcome(ticker, asOf, ReportLook.CouldNotTell, verdict.State, [], failed, notWritten), 0, news.Requests + archive.Requests, cancellation);
             }
 
-            if (Warranted(section, newest.GetValueOrDefault(section), verdict, asOf, fillLeftOut))
+            verdict = await judge.AgainAsync(ticker, looked, cancellation);
+            (warranted, themeWanted, notWritten) = await WarrantAsync(verdict);
+
+            if (warranted.Count == 0 && !themeWanted)
             {
-                warranted.Add(section);
+                return await RecordAsync(connection, runId, startedAt, Outcome(ticker, asOf, NotWarranted, verdict.State, [], ReportLook.NothingNew(report, clock.UtcNow, clock.SessionZone), notWritten), 0, news.Requests + archive.Requests, cancellation);
             }
         }
 
@@ -1292,6 +1323,54 @@ public sealed class ResearchRunner(
         command.Parameters.AddWithValue("$review", ", " + TrialCalls.ReviewRound);
 
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) > 0;
+    }
+
+    // The stock's own filings and news since its report was written, fetched from the archive and the news provider a
+    // pass reads its documents from: what they hold, or the line saying which fetch could not be read and when. An answer
+    // holding no filing or no article is one the look cannot read, since an empty answer reads as a company nobody filed
+    // or wrote about.
+    // see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
+    async Task<(ReportLooked? Looked, string? Failed)> LookAsync(SqliteConnection connection, string ticker, DateOnly report, DateOnly asOf, CancellationToken cancellation)
+    {
+        if ((await CikAsync(connection, ticker, cancellation)).Cik is not { } cik)
+        {
+            return (null, ReportLook.NoFiler(ticker, clock.UtcNow, clock.SessionZone));
+        }
+
+        DateOnly? filed;
+
+        try
+        {
+            var filings = await archive.FilingsAsync(ticker, cik, cancellation);
+
+            filed = filings.Periodic.Concat(filings.Results).Select(filing => (DateOnly?)filing.FilingDate).Max();
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            filed = null;
+        }
+
+        if (filed is null)
+        {
+            return (null, ReportLook.Failed("filings", ticker, clock.UtcNow, clock.SessionZone));
+        }
+
+        IReadOnlyList<NewsArticle> articles;
+
+        try
+        {
+            var read = await NewsWindows.ReadAsync(news, ticker, ReportLook.NewsWindow(report, asOf), cancellation);
+
+            articles = read.Unread.Count == 0 ? read.Articles : [];
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            articles = [];
+        }
+
+        return articles.Count == 0
+            ? (null, ReportLook.Failed("news", ticker, clock.UtcNow, clock.SessionZone))
+            : (new ReportLooked(filed, ReportLook.Days(articles, clock.SessionZone)), null);
     }
 
     // The day of the newest filing the store holds.

@@ -1108,6 +1108,7 @@ public sealed partial class ReadApi : IComponent
     public const string PassPaused = "paused";
     public const string PassAlreadyRunning = "already running";
     public const string PassNoFactsFile = "no facts file";
+    public const string PassCouldNotTell = EquityBrief.Core.Research.ReportLook.CouldNotTell;
 
     // The newest pass the run log holds for one name, as its stage recorded it: a
     // research pass, or a prose pass the local lane ran on its own. A research pass
@@ -1118,9 +1119,9 @@ public sealed partial class ReadApi : IComponent
     // reason 6.0 gave. A detail that is not JSON is passed over rather than read,
     // since every other stage writes a sentence there.
     //
-    // A press that found nothing to do and one refused because a pass was running are
-    // passed over too. Neither wrote or tried anything, and read as the newest they
-    // would take the lines of the pass that did off the page.
+    // A press that found nothing to do, one that could not tell whether anything was due and one refused because a pass
+    // was running are passed over too. None wrote or tried anything, and read as the newest they would take the lines of
+    // the pass that did off the page.
     //
     // A pass that wrote one section asked for alone is passed over as well: it is no report, and the report's own lines
     // stand beside it.
@@ -1128,7 +1129,7 @@ public sealed partial class ReadApi : IComponent
     const string NewestPassForName = @"
         SELECT detail FROM run_log
         WHERE stage IN ($prose, $research)
-          AND outcome NOT IN ($not_warranted, $already_running)
+          AND outcome NOT IN ($not_warranted, $could_not_tell, $already_running)
           AND CASE WHEN json_valid(detail) THEN json_extract(detail, '$.ticker') END = $ticker
           AND CASE WHEN json_valid(detail) THEN json_extract(detail, '$.alone') END IS NULL
         ORDER BY rowid DESC
@@ -6532,6 +6533,7 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$prose", ProseStage);
         command.Parameters.AddWithValue("$research", ResearchStage);
         command.Parameters.AddWithValue("$not_warranted", PassNotWarranted);
+        command.Parameters.AddWithValue("$could_not_tell", PassCouldNotTell);
         command.Parameters.AddWithValue("$already_running", PassAlreadyRunning);
         command.Parameters.AddWithValue("$ticker", ticker);
 
