@@ -65,7 +65,7 @@ public static class StatusScreen
             : null;
 
     // What the Sunday sweep's run came to: when it ran, the nights it read and what it found over how many pages and checks.
-    // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+    // see: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
     public static string SweepRan(DateTimeOffset began, SiteSweepResult swept, TimeZoneInfo zone)
     {
         var found = swept.Raised.Count;
