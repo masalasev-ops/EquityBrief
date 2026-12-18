@@ -86,7 +86,7 @@ public partial class ReadSurface
         // The cells a reader reads: the family's heading row with the level its rules share, the rule by its short words
         // with its full name and where its record counts from under the pointer, and the edge in points of the buy.
         Assert.Contains(
-            $"<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"0.0125\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"heavyweight\"><span class=\"fam-swatch\" data-family=\"heavyweight\"></span>{SetupFamilies.SectorHeavyweights.Heading}</span> · its looks read at a level of about 1 in 80</th></tr>",
+            $"<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"0.0125\"><th scope=\"rowgroup\" colspan=\"2\"><span class=\"fam-tag\" data-family=\"heavyweight\"><span class=\"fam-swatch\" data-family=\"heavyweight\"></span>{SetupFamilies.SectorHeavyweights.Heading}</span></th><td colspan=\"4\">its looks read at a level of about 1 in 80</td></tr>",
             records,
             StringComparison.Ordinal);
         Assert.Contains(

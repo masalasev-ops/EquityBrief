@@ -213,9 +213,9 @@ public sealed partial class MarkRenderer
             {
                 HeavyweightHoldingCell[] held = [.. card.Holdings.Where(holding => holding.Sector == sector.Sector)];
 
-                body.Append(Invariant, $"<tr class=\"hw-sector\" data-sector=\"{Escaped(sector.Sector)}\" data-holdings=\"{held.Length}\"><th scope=\"rowgroup\" colspan=\"{headings.Count}\">{Escaped(sector.Sector)}");
+                body.Append(Invariant, $"<tr class=\"hw-sector\" data-sector=\"{Escaped(sector.Sector)}\" data-holdings=\"{held.Length}\"><th scope=\"rowgroup\" colspan=\"2\">{Escaped(sector.Sector)}</th><td colspan=\"{headings.Count - 2}\">");
                 body.Append(FundReturnSpan(sector, card.LookBack));
-                body.Append("</th></tr>");
+                body.Append("</td></tr>");
 
                 foreach (var holding in held)
                 {

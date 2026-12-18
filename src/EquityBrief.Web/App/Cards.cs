@@ -97,9 +97,8 @@ public static class Cards
         (take is null ? string.Empty : $"<p class=\"take\"><b>What to take from it.</b> {take}</p>") +
         "</div>";
 
-    // Words and their meanings, as a key's body or a glossary's.
-    public static string Words(params (string Word, string Meaning)[] pairs) =>
-        "<dl class=\"dg\">" + string.Concat(pairs.Select(pair => $"<dt>{pair.Word}</dt><dd>{pair.Meaning}</dd>")) + "</dl>";
+    // A page's glossary: its words and their meanings, which the page's own words open.
+    public static string Words(params (string Word, string Meaning)[] pairs) => Marks.Meanings.List("dg", pairs);
 
     // The line naming what a screen is and as of when, which the shell moves into its
     // masthead and an exported report draws at its head.

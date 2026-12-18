@@ -427,7 +427,7 @@ public sealed partial class SinglePageApp
 
         foreach (var index in rows.Where(row => row.Revision is not null).GroupBy(row => (row.Index, row.IndexName)))
         {
-            html.Append($"<h3 class=\"lm-h\">{Escaped(index.Key.IndexName)}</h3><div class=\"tbl-wrap\"><table class=\"lm-table tp-due\" data-index=\"{Escaped(index.Key.IndexName)}\"><thead><tr><th>Setup</th><th>Running revision</th><th>Long test, selling after a close</th><th>Paper record, selling after a close</th><th>Long test, selling during the day</th><th>Paper record, selling during the day</th></tr></thead><tbody>");
+            html.Append($"<h3 class=\"lm-h\">{Escaped(index.Key.IndexName)}</h3><div class=\"tbl-wrap\"><table class=\"lm-table tp-due\" data-index=\"{Escaped(index.Key.IndexName)}\"><thead><tr><th>Setup</th><th>Running revision</th>{Meanings.Short("Long test, after a close", "Long test, selling after a close")}{Meanings.Short("Paper record, after a close", "Paper record, selling after a close")}{Meanings.Short("Long test, during the day", "Long test, selling during the day")}{Meanings.Short("Paper record, during the day", "Paper record, selling during the day")}</tr></thead><tbody>");
 
             foreach (var row in index)
             {

@@ -346,7 +346,7 @@ public sealed partial class MarkRenderer
 
         foreach (var target in targets)
         {
-            table.Append(Formatted($"<th class=\"num\">Reward to risk to {Price(target.Target)}{(target.TrailBegins ? ", where the trail begins" : string.Empty)}</th>"));
+            table.Append(Meanings.Short(Formatted($"Reward to risk to {Price(target.Target)}"), Formatted($"Reward to risk to {Price(target.Target)}{(target.TrailBegins ? ", where the trail begins" : string.Empty)}"), "num"));
         }
 
         table.Append("</tr>");

@@ -28,7 +28,7 @@ public partial class ReadSurface
         var css = Stylesheet.Css;
         var panels = PanelsShownOnHover(css);
         var shell = new SinglePageApp().Shell("EquityBrief");
-        var placed = Regex.Match(shell, @"const pop = cell \? cell\.querySelector\('([^']+)'\) : null;");
+        var placed = Regex.Match(shell, @"const pop = box \|\| cell\.querySelector\('([^']+)'\);");
 
         // The four there are: a name's year, a heading's sentence, a reason's values and a business's sentences.
         Assert.Equal(["head-tip", "peer-pop", "says", "why"], panels.Order(StringComparer.Ordinal));

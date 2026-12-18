@@ -6,11 +6,12 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // Every page saying one thing one way: a strategy by its one name, a date as 11 Dec 2026, a time of day in New York and marked so, a
-// price with its dollar sign, a figure's unit as its sign and a chance of luck as one in so many. Read over what a page sends and
-// never over what someone else wrote.
+// price with its dollar sign, a figure's unit as its sign, a chance of luck as one in so many, and a heading no longer than its
+// limit. Read over what a page sends and never over what someone else wrote.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 // see: Every date and price on a page reads in one form, put there as the page is sent
 // see: Every chance is drawn as about 1 in N beside the odds it needs
+// see: The sweep holds every page to readable wording, each check with a stated limit
 public static partial class SiteSweep
 {
     // What a page draws otherwise than every other page says it, each under the kind it is found as.
@@ -50,6 +51,18 @@ public static partial class SiteSweep
         foreach (var bare in BarePrice().Matches(html).Select(found => found.Groups["of"].Value + " of " + found.Groups["n"].Value).Distinct(StringComparer.Ordinal))
         {
             yield return (SiteSweepResult.Prices, $"it draws the {bare} with no dollar sign");
+        }
+
+        var (columns, pages) = Headings.Past(html);
+
+        foreach (var column in columns.Distinct(StringComparer.Ordinal))
+        {
+            yield return (SiteSweepResult.Headings, $"it heads a column \"{Shortened(column)}\", past {Headings.Column} characters");
+        }
+
+        foreach (var heading in pages.Distinct(StringComparer.Ordinal))
+        {
+            yield return (SiteSweepResult.Headings, $"it draws the heading \"{Shortened(heading)}\", past {Headings.Page} characters");
         }
     }
 

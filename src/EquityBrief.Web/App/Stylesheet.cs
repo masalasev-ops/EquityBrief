@@ -300,6 +300,8 @@ main{padding-block:8px 64px}
 .lbl{font:600 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 .card h2{font-size:23px;line-height:1.25;margin-top:3px}
 .lede{color:var(--soft);margin:4px 0 0;max-width:62ch;font-size:14.5px}
+/* what a heading goes on to say, on the line beneath it */
+.head-more{display:block;color:var(--ink-2);margin:4px 0 8px;max-width:72ch;font:400 14.5px/1.5 var(--sans)}
 .stamp{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--sans);border-radius:999px;padding:3px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stamp.computed{background:var(--accent);color:var(--accent-ink)}
 .stamp.fund{border:1px solid var(--s3);color:var(--ink-2)}
@@ -688,6 +690,7 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .monthly-run .mr-links a{margin-right:14px}
 .monthly-table td{vertical-align:top}
 .family-records .family-head th{text-align:left;font-weight:600;padding-top:10px}
+.family-records .family-head td{padding-top:10px;color:var(--ink-2)}
 /* the one piece every chance of luck is drawn through: its small scale, the odds it needs marked across it and its dot, the
    words beside it or, where a cell is narrow, beneath it */
 .chance{display:inline-flex;flex-wrap:wrap;align-items:center;gap:1px 8px;font-size:13px;font-variant-numeric:tabular-nums;vertical-align:middle}
@@ -986,6 +989,7 @@ details.expander>*:not(summary){margin:10px 12px}
 .hw-tile b{font:600 20px/1.2 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
 .hw-tile span{font-size:12px;color:var(--ink-2)}
 .heavyweight-table tr.hw-sector th{text-align:left;font:600 12.5px var(--sans);letter-spacing:0;text-transform:none;background:var(--plot);color:var(--ink);padding:6px 8px}
+.heavyweight-table tr.hw-sector td{background:var(--plot);padding:6px 8px;font-size:12.5px;height:auto}
 .hw-fund{font-weight:400;color:var(--ink-2);margin-left:8px}
 .hw-bar{display:inline-block;width:60px;height:7px;background:var(--hair);border-radius:2px;vertical-align:middle;overflow:hidden}
 .hw-fill{display:block;height:100%}
@@ -1682,13 +1686,13 @@ svg text{font-family:var(--sans)}
 .peer-pop{display:none;position:fixed;z-index:40;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow);padding:8px}
 .peer:hover .peer-pop,.peer:focus-within .peer-pop,.universe-table td.c-nm:hover .peer-pop,.universe-table td.c-nm:focus-within .peer-pop{display:block}
 .peer-pop svg{display:block;max-width:none}
-/* A column heading's account of what its column holds, shown while the pointer is over the heading or it has
-   the focus, fixed to the window and placed by the shell's script as a name's year is. It sets its own type,
+/* What a word or a column's heading means, shown while the pointer is over it, while it has the focus or once it
+   is tapped, fixed to the window and placed by the shell's script as a name's year is. It sets its own type,
    since a heading's capitals and tracking would otherwise carry into the sentence. */
-th.tipped{cursor:help}
-th.tipped .th-t{border-bottom:1px dotted var(--soft)}
+.tipped{cursor:help}
+.tipped .th-t,span.tipped{border-bottom:1px dotted var(--soft)}
 .head-tip{display:none;position:fixed;z-index:40;width:max-content;max-width:320px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow);padding:8px 10px;font:400 13px/1.45 var(--sans);letter-spacing:normal;text-transform:none;color:var(--ink);white-space:normal;text-align:left}
-th.tipped:hover .head-tip,th.tipped:focus-within .head-tip{display:block}
+.tipped:hover .head-tip,.tipped:focus-within .head-tip,.tipped.open .head-tip,#meaning.open{display:block}
 .m-track{stroke:var(--s2);stroke-width:1}
 .m-dist-sup{fill:var(--sup)} .m-dist-res{fill:var(--res)}
 .m-link-sup{stroke:var(--sup);stroke-width:1.5;fill:none} .m-link-res{stroke:var(--res);stroke-width:1.5;fill:none}
@@ -2240,6 +2244,7 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .statement tr[data-total-replaced] td{color:var(--ink-2)}
 .statement tr[data-total-replaced] td.st-earlier{padding-left:12px}
 .statement tr.st-group th{text-align:left;font:600 14px var(--sans);color:var(--ink);padding-top:14px}
+.statement tr.st-group td{padding-top:14px;color:var(--ink-2)}
 .statement tr.st-group .fam-swatch,.ls-row .fam-swatch{display:inline-block;margin-right:6px}
 .statement tr.adds-no td{background:var(--down-fill);color:var(--down)}
 .statement .adds-miss{display:block;font-size:12.5px;font-weight:600;color:var(--down);margin-top:2px;white-space:normal}

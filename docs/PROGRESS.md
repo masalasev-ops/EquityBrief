@@ -16811,3 +16811,51 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.5 - a word's and a column's meaning on hover, focus or a tap, and headings held to their length   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - One piece says what a word or a column's heading means, `Meanings`: a dotted line beneath it and its meaning beside it
+              while the pointer is over it, while it holds the keyboard's focus, or once it is tapped, Escape shutting it. A word
+              takes the meaning its page's own glossary gives it, marked where it first stands in each card and never in a link, a
+              button, a heading, a drawing or what someone else wrote; the glossary stays where it stands (see: A word's meaning
+              opens where the word stands from its page's own glossary). The read-only copy opens a meaning the same way.
+            - Column headings past 30 characters drawn short, their whole wording opening the meaning: "Gain, per $1 risked" and
+              "Gain by tenth" on the Ledger, "Take-profit" and "Stop" on Accounts, the rule pages and a stock's trades, "Long test,
+              after a close" and "Paper record, during the day" on the rule pages, "Median", "Verdict" and "Blocks" on the Run page,
+              "Times earnings" and "Yield at the close" on a stock's numbers, among others.
+            - A page's or a card's heading past 80 characters parted where a sentence or a part of it ends, the rest on the line
+              beneath it; a word the heading marks after its text, as a rule's "(retired)", stays in it, and a heading a model or a
+              filer wrote stands as written.
+            - One check of the sweep: a column heading past 30 characters or a page heading past 80, a heading's meaning and one
+              someone else wrote counted for nothing, held as section 17's row A page's headings.
+            - 26.4 as merged, with `main`'s work to 18 Dec, is in this branch.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      11 new: 5053 to 5064, read off the suite's own list. A glossary's word marked where it first stands in each card over a
+            page worked by hand; the twelve headings the constructed stores draw short, each opening with its whole wording; a heading
+            parted at a sentence, a colon and a part, with a marked word kept and one a model wrote left whole; the sweep finding a
+            column heading and a page heading one character past their limits and passing one at each; a meaning opened by pointer,
+            by key and by tap in a browser, on a page and on the read-only copy. Fifteen older tests read the headings drawn short and
+            the glossary's marks.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the sweep gains, the one change
+            that takes away what holds it. Ten, each restored, all red: a shortened heading's meaning without its whole wording; a
+            tap holding no meaning open; the keyboard's focus opening none; the column limit read one past 30; the page limit read
+            one past 80; a heading a model wrote counted; a heading under its limit parted; a page's glossary marking no word; the
+            sweep passing a long column heading; and a heading's marked word dropped when it is parted.
+Measured:   over the phase's copy of the store on C:. The first sweep of every page with nothing else running found 22 headings
+            on the Run page past 80 characters, a rule's stored name with "(retired)" marked after it, which the parting passed by;
+            a heading's marked word is now kept as it is parted, and that sweep was stopped. The second drew 4,362 pages, held
+            81,246 checks and found 8, all CNH's stored state as 26.3 found it: the pages draw the price the rest sells at, $13.28,
+            while the copy's newest stored state, written before PR 975, holds $12.41. No column heading runs past 30 characters
+            and no page heading past 80. The times the sweeps print are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Eight screenshots at
+            1440 and a true 390 in both palettes, of the Ledger and Paper trading's accounts, were taken and looked at; each fits
+            its width.
+Claims:     1908, one new: section 17's row A page's headings, reached by `read-surface`.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5064 of 5064 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1908 claims, 1908 passing, none out of scope and none unexamined, 1925 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.

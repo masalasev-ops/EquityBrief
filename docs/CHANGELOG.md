@@ -14,6 +14,13 @@ Was, 15.7's table of every task the system needs: "a last run that ended in an e
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a word's meaning where it stands and headings held to their length, at 26.5
+Authorised by: A word's meaning opens where the word stands from its page's own glossary; The sweep holds every page to readable wording, each check with a stated limit
+
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of how long a heading runs
+Added: 15.23's paragraph on where a word's meaning opens and how a heading is kept short; and section 17's row A page's headings
+Why: the audit of 14 Dec 2026 found column headings past 30 characters on 72 of 124 page loads and page headings past 80 on 34, and each word's meaning at the foot of its page, a screen below the word.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
 Authorised by: Every chance is drawn as about 1 in N beside the odds it needs
 

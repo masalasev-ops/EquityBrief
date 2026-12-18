@@ -14,9 +14,9 @@ public static partial class MoneyWords
     static readonly HashSet<string> Columns = new(StringComparer.Ordinal)
     {
         "Close", "Last close", "Closed at", "Needs to close above", "Price", "Buy", "Bought", "Sold", "Entry", "Stop", "Sold below",
-        "Target", "Takes profit after a close at or above", "Zone", "Band", "Edges", "Carried at", "Risk a share", "One-day move, in price",
+        "Target", "Take-profit", "Zone", "Band", "Edges", "Carried at", "Risk a share", "One-day move, in price",
         "Earnings per share", "Earnings a share", "Forward annual rate", "The days around it",
-        "Result, per $1 risked", "Gain over the easy alternative, per $1 risked",
+        "Result, per $1 risked", "Gain, per $1 risked",
     };
 
     // The same where a column's words are a price's on that table alone, by the table's class.

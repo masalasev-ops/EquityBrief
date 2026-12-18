@@ -621,17 +621,7 @@ public static partial class SiteCopy
             {{{SinglePageApp.PlansScript}}}
             {{{SinglePageApp.OpenNowScript}}}
             addEventListener('hashchange', () => { keepIndex(); if (!ldTo(location.hash)) { show(); } });
-            document.addEventListener('mouseover', placePop);
-            document.addEventListener('focusin', placePop);
-            function placePop(event) {
-              const cell = event.target.closest ? event.target.closest('.peers-table td.peer, .universe-table td.c-nm, th.tipped, .list-table .reason, .business, .news-why') : null;
-              const pop = cell ? cell.querySelector('.peer-pop, .head-tip, .why, .says') : null;
-              if (!pop) { return; }
-              const box = cell.getBoundingClientRect();
-              const tall = pop.offsetHeight || 150;
-              pop.style.left = Math.max(8, Math.min(box.left, innerWidth - (pop.offsetWidth || 340) - 8)) + 'px';
-              pop.style.top = (box.bottom + tall + 8 < innerHeight ? box.bottom + 4 : Math.max(8, box.top - tall - 4)) + 'px';
-            }
+            {{{EquityBrief.Web.Marks.Meanings.Script}}}
             document.addEventListener('click', (event) => {
               // A count of the stocks one gate short opens their card and brings it into view.
               const close = event.target.closest('a.close-open');

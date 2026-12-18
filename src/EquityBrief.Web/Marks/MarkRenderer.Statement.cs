@@ -199,7 +199,7 @@ public sealed partial class MarkRenderer
             StatementTrade[] open = [.. row.Statement.Trades.Where(trade => trade.Open).OrderByDescending(trade => trade.Trade.Bought).ThenBy(trade => trade.Trade.Ticker, StringComparer.Ordinal)];
             var part = FormattableString.Invariant($" data-on-group=\"{Escaped(row.Family)}\"");
 
-            html.Append(FormattableString.Invariant($"<tr class=\"st-group\"{part}><th colspan=\"10\"><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(row.Named)}<span class=\"row-note\">{App.SinglePageApp.CountSame(RowOf(row, StatementOpenCounted), open.Length, FormattableString.Invariant($"{open.Length} open"))}</span></th></tr>"));
+            html.Append(FormattableString.Invariant($"<tr class=\"st-group\"{part}><th scope=\"rowgroup\" colspan=\"3\"><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</th><td colspan=\"7\">{Escaped(row.Covers)}<span class=\"row-note\">{App.SinglePageApp.CountSame(RowOf(row, StatementOpenCounted), open.Length, FormattableString.Invariant($"{open.Length} open"))}</span></td></tr>"));
 
             foreach (var trade in open)
             {

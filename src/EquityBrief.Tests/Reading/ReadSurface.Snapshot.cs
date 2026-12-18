@@ -143,7 +143,7 @@ public partial class ReadSurface
 
         var headed = (InTheQuarter(segments.GetProperty("consolidated")) ? 1 : 0)
             + segments.GetProperty("groups").EnumerateArray().Count(group => InTheQuarter(group.GetProperty("figures")));
-        var labels = Regex.Matches(region, "<tr class=\"segment-group\" data-segment=\"([^\"]*)\"><th colspan=\"2\">([^<]*)</th></tr>")
+        var labels = Regex.Matches(region, "<tr class=\"segment-group\" data-segment=\"([^\"]*)\"><th colspan=\"2\" data-as-filed>([^<]*)</th></tr>")
             .Select(group => group.Groups[1].Value)
             .ToArray();
 
@@ -202,7 +202,7 @@ public partial class ReadSurface
         // than as a figure not filed, in the filing's table as filed.
         Assert.Equal(
             ["The company", "Operating Segments | Insurance"],
-            [.. Regex.Matches(raw, "<tr class=\"segment-group\" data-segment=\"[^\"]*\"><th colspan=\"2\">([^<]*)</th></tr>").Select(group => group.Groups[1].Value)]);
+            [.. Regex.Matches(raw, "<tr class=\"segment-group\" data-segment=\"[^\"]*\"><th colspan=\"2\" data-as-filed>([^<]*)</th></tr>").Select(group => group.Groups[1].Value)]);
         Assert.Contains("<tr class=\"segment-heading\" data-segment=\"The company\"><td colspan=\"2\">Operating expenses:</td></tr>", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("data-segment-figure=\"absent\"", raw, StringComparison.Ordinal);
         Assert.DoesNotContain("<td>The company</td>", raw, StringComparison.Ordinal);

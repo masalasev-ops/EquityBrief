@@ -230,7 +230,7 @@ public sealed partial class SinglePageApp
             html.Append(Section(OrderChanges.Filled));
             // see: One function states how an account sells and every page states an exit by it
             html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + HowItSells.ToTradeAsItDoes(filled.Any(change => SetupNames.IsBook(change.Who)), filled.Any(change => !SetupNames.IsBook(change.Who)))));
-            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sells on a close below</th><th>Take-profit: sells on a close at or above</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th>" + Meanings.Short("Stop", "Stop: sells on a close below") + Meanings.Short("Take-profit", "Take-profit: sells on a close at or above") + "</tr></thead><tbody>");
 
             foreach (var change in filled)
             {

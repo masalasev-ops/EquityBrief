@@ -1237,6 +1237,8 @@ public class PinnedConstants
             new("The live line's wait", "26", Core.Verdicts.VerdictArithmetic.LiveLineWait, "VerdictArithmetic.LiveLineWait"),
             new("The bar's search and light", "8", SinglePageApp.FoundShown, "SinglePageApp.FoundShown"),
             new("The bar's search and light", "5", SinglePageApp.LightEvery / 60000, "SinglePageApp.LightEvery, in minutes"),
+            new("A page's headings", "30", EquityBrief.Web.Marks.Headings.Column, "Headings.Column"),
+            new("A page's headings", "80", EquityBrief.Web.Marks.Headings.Page, "Headings.Page"),
         ];
     }
 

@@ -5047,7 +5047,7 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append("</p>");
 
-        region.Append("<div class=\"tbl-wrap\"><table class=\"shape-table\"><tr><th>Through</th><th>Median over the ordinary nights</th><th>Band, proposed</th></tr>");
+        region.Append("<div class=\"tbl-wrap\"><table class=\"shape-table\"><tr><th>Through</th>" + Meanings.Short("Median", "Median over the ordinary nights") + "<th>Band, proposed</th></tr>");
 
         foreach (var banded in shape.Gates.Append(shape.List))
         {
@@ -5080,7 +5080,7 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append("</p>");
 
-        region.Append("<div class=\"tbl-wrap\"><table class=\"reason-context\"><tr><th>Reason, as context</th><th>On the night</th><th>Median over the ordinary nights</th></tr>");
+        region.Append("<div class=\"tbl-wrap\"><table class=\"reason-context\"><tr><th>Reason, as context</th><th>On the night</th>" + Meanings.Short("Median", "Median over the ordinary nights") + "</tr>");
 
         foreach (var reason in shape.Reasons)
         {
@@ -5178,7 +5178,7 @@ public sealed partial class MarkRenderer : IComponent
         }
 
         region.Append(Invariant, $"<p>Over the rows filter version {Escaped(view.Version)} has stored{(view.From is { } from ? " from " + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty)}: the setups the filter admitted, and beside each gate and each exclusion the setups it alone rejected, every other gate passing and no other exclusion applying. Each group is its own population, read against its own planned break-even and calibrated null, and no figure is drawn below {Blocks.Floor} non-empty blocks. A member the setup gate rejects has no band to stop below, so it has no plan to score.</p>");
-        region.Append("<div class=\"tbl-wrap\"><table class=\"near-miss-table\"><tr><th>Setups</th><th class=\"num\">Rows</th><th class=\"num\">Resolved</th><th class=\"num\">Blocks</th><th>Against its break-even and null</th></tr>");
+        region.Append("<div class=\"tbl-wrap\"><table class=\"near-miss-table\"><tr><th>Setups</th><th class=\"num\">Rows</th><th class=\"num\">Resolved</th><th class=\"num\">Blocks</th>" + Meanings.Short("Verdict", "Against its break-even and null") + "</tr>");
 
         foreach (var group in view.Groups)
         {
@@ -5355,7 +5355,7 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append(Invariant, $"<p>Measured over the {comparison.Nights} night(s) from {first:yyyy-MM-dd} whose listings record what each order reads, the first {comparison.Drawn} rows each order would have drawn on each of them.</p>");
         region.Append("<div class=\"tbl-wrap\"><table class=\"orders\"><thead><tr><th>Order</th><th class=\"r\">Setups drawn</th><th class=\"r\">Whole window closed</th>");
-        region.Append(Invariant, $"<th class=\"r\">Blocks of {comparison.BlockSessions} sessions holding one</th></tr></thead><tbody>");
+        region.Append(Meanings.Short("Blocks", Formatted($"Blocks of {comparison.BlockSessions} sessions holding one"), "r") + "</tr></thead><tbody>");
 
         foreach (var order in comparison.Orders)
         {
@@ -6419,10 +6419,7 @@ public sealed partial class MarkRenderer : IComponent
     // What a column drawing the distance row holds, said alike wherever a table draws one.
     public static string DistanceSays { get; } = Formatted($"How far the close sits from its nearest support below and its nearest resistance above, in typical days' moves, a typical day's move being the stock's average true range over {EquityBrief.Core.Indicators.IndicatorSeries.Wilder} sessions. S is the gap between the close and the top of the support band, R the gap between the close and the bottom of the resistance band, so 0.0 means the close is at that band's edge. In the picture the close is the centre line, support is green to the left and resistance orange to the right, one tick per typical day, and an arrow marks a band more than {DistanceSpan} away.");
 
-    // A column heading carrying what its column holds, which the stylesheet shows while the pointer is over
-    // the heading or it has the focus. The words the heading shows are its name unless it is drawn short.
-    static string TippedHeading(string heading, string says, string? classes = null, string? shown = null) =>
-        Formatted($"<th class=\"{(classes is null ? string.Empty : classes + " ")}tipped\" tabindex=\"0\" data-heading=\"{Escaped(heading)}\"><span class=\"th-t\">{Escaped(shown ?? heading)}</span><span class=\"head-tip\" role=\"tooltip\">{WithSignedFigures(says)}</span></th>");
+    static string TippedHeading(string heading, string says, string? classes = null, string? shown = null) => Meanings.Heading(heading, says, classes, shown);
 
     // What each of the universe table's columns holds, in the order the columns are drawn, said in the
     // column's heading so a reader learns how to read a column without leaving the table. The windows
@@ -7337,7 +7334,7 @@ public sealed partial class MarkRenderer : IComponent
     // A sentence the code wrote, escaped, each figure in it written with its sign drawn in the gain's green or the loss's
     // red by that sign, from 19.2.
     // see: A figure that rose or fell is drawn green or red with its sign on every page
-    static string WithSignedFigures(string sentence) =>
+    internal static string WithSignedFigures(string sentence) =>
         Regex.Replace(
             Escaped(sentence),
             @"(?<![\w.,/:&;-])([+\-−])(\d+(?:[.,]\d+)*)",
@@ -7499,7 +7496,9 @@ public sealed partial class MarkRenderer : IComponent
 
         foreach (var (heading, says) in PicksHeadings(named))
         {
-            table.Append(TippedHeading(heading, heading == "Result" && stored ? says + " " + InItsListingsRisk : says,heading is "Buy" or "Stop" or TakesProfitAt or "Sessions held" or "Result" ? "r" : null));
+            table.Append(heading == TakesProfitAt
+                ? Meanings.Short("Take-profit", heading, "r", says)
+                : TippedHeading(heading, heading == "Result" && stored ? says + " " + InItsListingsRisk : says, heading is "Buy" or "Stop" or "Sessions held" or "Result" ? "r" : null));
         }
 
         table.Append("</tr></thead><tbody>");

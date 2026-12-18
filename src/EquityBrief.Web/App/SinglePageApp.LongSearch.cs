@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -132,7 +133,7 @@ public sealed partial class SinglePageApp
 
         string Pair(double? it, double? today) => $"{Bar(it, false)}{Bar(today, true)}<span class=\"lp-pairsaid\"><b>{Edge(it)}</b> · today {Edge(today)}</span>";
 
-        body.Append("<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"plan-points\"><thead><tr><th>Strategy</th><th>Recommended way to buy and sell</th><th class=\"r\">Times bought</th><th class=\"r\">Share of picks bought</th><th>Gain per pick, 2005 to 2018: it and today's plan</th><th>Gain per pick, from 2019: it and today's plan</th><th class=\"r\">Against the fund</th></tr></thead><tbody>");
+        body.Append("<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"plan-points\"><thead><tr><th>Strategy</th>" + Meanings.Short("Recommended plan", "Recommended way to buy and sell") + "<th class=\"r\">Times bought</th><th class=\"r\">Share of picks bought</th>" + Meanings.Short("Gain, 2005 to 2018", "Gain per pick, 2005 to 2018: it and today's plan") + Meanings.Short("Gain, from 2019", "Gain per pick, from 2019: it and today's plan") + "<th class=\"r\">Against the fund</th></tr></thead><tbody>");
 
         foreach (var row in points)
         {

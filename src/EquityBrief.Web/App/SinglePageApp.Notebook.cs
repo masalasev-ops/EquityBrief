@@ -237,7 +237,8 @@ public sealed partial class SinglePageApp
     static readonly string NotebookColumns =
         "<details class=\"guide\" data-columns><summary>What the columns mean</summary>"
         + Cards.Words(
-            ("2005 to 2018 and From 2019", "How much more the idea made than the easy alternative on the years it was chosen on, and on the years after them, which it is judged on."),
+            ("2005 to 2018", "How much more the idea made than the easy alternative on the years it was chosen on."),
+            ("From 2019", "How much more it made on the years after them, which it is judged on."),
             ("Chance it is luck", "How likely it is that luck alone gave a result this good, after allowing for every idea tested beside it. Each verdict says the chance it needed."),
             ("Verdict and why", "Passed means every check was met. One check short means one was missed, which the words after it name. Failed means two or more were missed."),
             ("As tested", "The line exactly as the test read it, under each idea in plain words."))

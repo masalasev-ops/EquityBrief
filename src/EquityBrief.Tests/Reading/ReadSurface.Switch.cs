@@ -322,8 +322,8 @@ public partial class ReadSurface
         var vocabulary = Assert.Single(ArchitectureTables.In(File.ReadAllText(Repository.Architecture)), table => table.Heading == "3. Vocabulary");
         var reason = Assert.Single(vocabulary.Body, row => row.Count > 1 && row[0] == "Reason")[1];
 
-        Assert.Contains($"<dt>Reason</dt><dd>{reason}</dd>", WebUtility.HtmlDecode(name), StringComparison.Ordinal);
-        Assert.Contains($"<dt>Reason</dt><dd>{reason}</dd>", WebUtility.HtmlDecode(export), StringComparison.Ordinal);
+        Assert.Contains($"<dt>Reason</dt><dd id=\"means-reason\">{reason}</dd>", WebUtility.HtmlDecode(name), StringComparison.Ordinal);
+        Assert.Contains($"<dt>Reason</dt><dd id=\"means-reason\">{reason}</dd>", WebUtility.HtmlDecode(export), StringComparison.Ordinal);
 
         // Shown to find what it looks for: the evening before the switch, listed by the reasons, says so,
         // drawn over the store read as one the filter never listed, since an evening before the filter's

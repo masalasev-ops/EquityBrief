@@ -743,11 +743,11 @@ public sealed partial class MarkRenderer
         (string Term, string Meaning)[] words = [.. TonightWords.Where(word => !Copying || word.Term is not ("Variant" or "One step short"))];
 
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>The {words.Length} words this page uses most, each with what it means here.</p>");
-        body.Append("<dl class=\"gloss tonight-words\">");
+        body.Append(Invariant, $"<dl class=\"gloss tonight-words\" {Meanings.Glossary}>");
 
         foreach (var (term, meaning) in words)
         {
-            body.Append(Invariant, $"<div class=\"gloss-row\"><dt>{Escaped(term)}</dt><dd>{Escaped(meaning)}</dd></div>");
+            body.Append(Invariant, $"<div class=\"gloss-row\">{Meanings.Entry(Escaped(term), Escaped(meaning))}</div>");
         }
 
         body.Append("</dl>");

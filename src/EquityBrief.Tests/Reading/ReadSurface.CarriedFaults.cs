@@ -321,7 +321,7 @@ public partial class ReadSurface
 
         var raw = await RawSegmentsOf(table);
 
-        Assert.Contains($"data-segment=\"{Label}\"><th colspan=\"2\">Income Statement Location [Axis]: cost of revenue</th>", raw, StringComparison.Ordinal);
+        Assert.Contains($"data-segment=\"{Label}\"><th colspan=\"2\" data-as-filed>Income Statement Location [Axis]: cost of revenue</th>", raw, StringComparison.Ordinal);
         Assert.Contains("<td>Number of reportable segments not disclosed flag</td>", raw, StringComparison.Ordinal);
         Assert.Null(FieldWords.Drawn(raw));
     }
