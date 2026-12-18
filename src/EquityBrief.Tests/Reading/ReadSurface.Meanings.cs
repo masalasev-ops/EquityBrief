@@ -94,6 +94,9 @@ public partial class ReadSurface
     [InlineData(
         "<h4>The close above its 50-day average, the volume under its own half-year mean and the sector rising</h4>",
         "<h4>The close above its 50-day average</h4><span class=\"head-more\">The volume under its own half-year mean and the sector rising</span>")]
+    [InlineData(
+        "<h4>Bounce in an uptrend in the top 3 sectors, top quarter of each, from version 5, its stop at the band <b>(retired)</b></h4>",
+        "<h4>Bounce in an uptrend in the top 3 sectors, top quarter of each <b>(retired)</b></h4><span class=\"head-more\">From version 5, its stop at the band</span>")]
     [InlineData("<h2>Every order on the index</h2>", "<h2>Every order on the index</h2>")]
     [InlineData(
         "<h1 class=\"lead-line\" data-written=\"model\">The company sold its freight arm and raised its year, though its margins fell for a third quarter</h1>",
