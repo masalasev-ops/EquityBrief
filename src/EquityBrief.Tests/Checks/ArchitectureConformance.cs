@@ -1523,8 +1523,9 @@ public partial class ArchitectureConformance
         // 394 with what a change's test left out. 398 with the loop's tabs, its month in one line, its scatter and its pills.
         // 399 with the decision on selling at the take-profit during the day. 400 with the stops tested beside it.
         // 404 with the bar's five rows and the Run page's two of a task paused and of what a run overnight did not do, Home's
-        // two banners and its row of what a run overnight did not do taken out.
-        Assert.Equal(404,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // two banners and its row of what a run overnight did not do taken out. 405 with the bar's line saying a newer version
+        // is running.
+        Assert.Equal(405,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1734,8 +1735,8 @@ public partial class ArchitectureConformance
         // 769 with the decision on selling at the take-profit during the day. 770 with the stops tested beside it.
         // 772 with the bar's five rows and the Run page's two of a task paused and of what a run overnight did not do, Home's
         // two banners and its row of what a run overnight did not do taken out, and the night's state on Plans read as four
-        // parts where it was six.
-        Assert.Equal(772,inDocument.Length);
+        // parts where it was six. 773 with the bar's line saying a newer version is running.
+        Assert.Equal(773,inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

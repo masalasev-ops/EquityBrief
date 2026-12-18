@@ -155,6 +155,9 @@ code{font-size:.92em}
 .m-light .m-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--soft)}
 .m-light[data-needs='0'] .m-dot{background:var(--up)}
 .m-light:not([data-needs='0'],[data-needs='']) .m-dot{background:var(--fail)}
+/* the one line saying the surface runs a newer build than the tab was drawn from, across the bar's whole width beneath it */
+.m-newer{padding:6px var(--gutter);border-top:1px solid var(--hair);background:var(--surface);font:500 13px var(--sans);color:var(--ink);text-align:center}
+.m-newer button{font:600 13px var(--sans);color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 .mast .theme{order:5;flex:none}
 .m-menu{order:6;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}

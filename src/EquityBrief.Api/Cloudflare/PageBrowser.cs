@@ -16,7 +16,7 @@ public sealed class PageBrowser : IAsyncDisposable
 
     readonly ClientWebSocket socket = new();
     readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> waiting = new();
-    readonly Func<string, Task<(int Status, string Type, byte[] Body)?>> answer;
+    readonly Func<string, Task<(int Status, string Type, byte[] Body, IReadOnlyList<KeyValuePair<string, string>> Headers)?>> answer;
     readonly CancellationTokenSource stopping = new();
     readonly Process process;
     readonly string profile;
@@ -25,7 +25,7 @@ public sealed class PageBrowser : IAsyncDisposable
     string session = string.Empty;
     TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    PageBrowser(Process process, string profile, Func<string, Task<(int Status, string Type, byte[] Body)?>> answer)
+    PageBrowser(Process process, string profile, Func<string, Task<(int Status, string Type, byte[] Body, IReadOnlyList<KeyValuePair<string, string>> Headers)?>> answer)
     {
         this.process = process;
         this.profile = profile;
@@ -50,7 +50,11 @@ public sealed class PageBrowser : IAsyncDisposable
 
     // The browser started and its page opened, every request it makes answered by the function given; none where the machine
     // has no browser.
-    public static async Task<PageBrowser?> OpenAsync(Func<string, Task<(int Status, string Type, byte[] Body)?>> answer)
+    public static Task<PageBrowser?> OpenAsync(Func<string, Task<(int Status, string Type, byte[] Body)?>> answer) =>
+        OpenWithHeadersAsync(async url => await answer(url) is { } page ? (page.Status, page.Type, page.Body, []) : null);
+
+    // The same, each answer given with headers of its own beside its type.
+    public static async Task<PageBrowser?> OpenWithHeadersAsync(Func<string, Task<(int Status, string Type, byte[] Body, IReadOnlyList<KeyValuePair<string, string>> Headers)?>> answer)
     {
         if (Browsers().FirstOrDefault(File.Exists) is not { } browser)
         {
@@ -298,7 +302,7 @@ public sealed class PageBrowser : IAsyncDisposable
         {
             if (answered is { } page)
             {
-                await SendAsync("Fetch.fulfillRequest", new { requestId = id, responseCode = page.Status, responseHeaders = new[] { new { name = "Content-Type", value = page.Type } }, body = Convert.ToBase64String(page.Body) });
+                await SendAsync("Fetch.fulfillRequest", new { requestId = id, responseCode = page.Status, responseHeaders = page.Headers.Select(header => new { name = header.Key, value = header.Value }).Prepend(new { name = "Content-Type", value = page.Type }).ToArray(), body = Convert.ToBase64String(page.Body) });
             }
             else
             {

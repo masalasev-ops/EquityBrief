@@ -17067,3 +17067,36 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1910 claims, 1910 passing, none out of scope and none unexamined, 1928 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.1 - correction: a tab drawn from an older build says a newer version is running   2026-12-18
+
+Found:      by the operator on 18 Dec: a tab opened before 26.8 merged kept the old app's styles, so a stock's growth bars
+            still drew black after the merge, and nothing on the page said a newer build was running.
+Ordered:    by the operator on 18 Dec, word for word in `prompts/2026-12-18-26.3-corrections-to-merged-stages-order.md` item 3
+            and `prompts/2026-12-18-26.1-build-version-line-and-24.59-sweep-row-go.md`.
+Built:      Every answer of the read surface names the build it runs in a header of its own, the commit the build stamps or,
+            where it stamps none, the app's own module. The shell holds the build it was drawn from in a line beneath the bar,
+            hidden; an answer naming another build shows it, "A newer version is running: reload", and the tab reloads only
+            when reload is pressed. An answer naming no build leaves it hidden, and the read-only copy's shell carries neither
+            the line nor its script (see: A tab drawn from an older build than the surface runs says a newer version is
+            running, with its reload on a press). The suite's browser answers a page with headers of its own as well as its
+            type. 15.30 gains the row A newer version running. No trade, pick, rule, register row, pin or stored row is
+            touched, and no migration is added.
+Tests:      2 new: 5125 to 5127, read off the suite's own list; the shell's design test, the copy's shell test and the
+            architecture's three counts of rows, subjects and claims follow the new row. Every answer of the surface over a constructed
+            store names the build the shell's hidden line holds, and the copy's shell holds neither; in a browser over the shell
+            as served, no line over answers naming the tab's own build or none, the line over answers naming another, and the
+            shell asked again only once reload is pressed.
+Mutated:    the rule, stated before the run: for each part of the order, the one change that takes it away. Five, each run
+            against its own tests and restored, all red: no answer naming its build; the line never shown; the line shown for
+            an answer naming no build; the tab reloaded by itself; and the answers naming another build than the shell's.
+Measured:   eight screenshots at 1440 and a true 390 in both palettes, the line opened by script over Home and a stock's page
+            on the copy of the store on C:, each looked at and none wider than its screen. No sweep of every page was run:
+            the line is hidden in the shell, which the sweep does not draw, and no screen it draws changed.
+Claims:     1911, 1 new: 15.30's row A newer version running, placed under read-surface.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5127 of 5127 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1911 claims, 1911 passing, none out of scope and none unexamined, 1929 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
