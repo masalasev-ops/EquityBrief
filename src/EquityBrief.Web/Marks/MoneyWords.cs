@@ -64,7 +64,8 @@ public static partial class MoneyWords
             return text;
         }
 
-        var said = Dollars().Replace(Percents().Replace(text, "${n}%"), found => "$" + found.Groups["n"].Value + found.Groups["scale"].Value);
+        // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
+        var said = Dollars().Replace(Percents().Replace(NoughtSigned().Replace(text, string.Empty), "${n}%"), found => "$" + found.Groups["n"].Value + found.Groups["scale"].Value);
 
         said = Unrounded().Replace(said, found => Figures.Dollars(decimal.Parse(found.Groups["n"].Value, NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture)));
 
@@ -83,8 +84,8 @@ public static partial class MoneyWords
             var ahead = before + put;
             var behind = said[(figure.Index + figure.Length)..] + after;
 
-            put.Append(priced || PricedBefore().IsMatch(ahead) || Following().IsMatch(ahead) || Behind().IsMatch(behind)
-                ? figure.Groups["sign"].Value + "$" + figure.Groups["n"].Value
+            put.Append(!IndexLevel().IsMatch(ahead) && (priced || PricedBefore().IsMatch(ahead) || Following().IsMatch(ahead) || Behind().IsMatch(behind))
+                ? figure.Groups["sign"].Value + "$" + Commas(figure.Groups["n"].Value)
                 : figure.Value);
             from = figure.Index + figure.Length;
         }
@@ -92,11 +93,25 @@ public static partial class MoneyWords
         return put.Append(said, from, said.Length - from).ToString();
     }
 
+    // A price of a thousand dollars or more with its thousands commas, as every other page draws one.
+    static string Commas(string figure) =>
+        figure.Contains(',', StringComparison.Ordinal)
+            ? figure
+            : decimal.Parse(figure, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture).ToString("#,0.00", CultureInfo.InvariantCulture);
+
+    // An index's level, which is in points and never a price.
+    [GeneratedRegex(@"\bindex closed (?:at )?$", RegexOptions.CultureInvariant)]
+    private static partial Regex IndexLevel();
+
     static bool IsPriced(string? table, string? column, string? row) =>
         (column is not null && (Columns.Contains(column) || (table is not null && ColumnsOf.Any(one => one.Column == column && table.Contains(one.Table, StringComparison.Ordinal)))))
         || (row is not null && (Facts.Contains(row) || Rows.Any(words => row.StartsWith(words, StringComparison.Ordinal))));
 
-    [GeneratedRegex(@"\d\.\d\d|\d (?:per cent|percent)\b|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|\bclosed) \d", RegexOptions.CultureInvariant)]
+    // A loss's sign before a figure of nought, in dollars or a percentage, which a page draws with no sign.
+    [GeneratedRegex(@"(?<![\w.,])[-−](?=\$?0(?:\.0+)?(?:%|(?![\d.,]*\d)))", RegexOptions.CultureInvariant)]
+    private static partial Regex NoughtSigned();
+
+    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:per cent|percent)\b|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|\bclosed) \d", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // A price a stored sentence says at the places it was filed at, which a page draws at two as every other.
