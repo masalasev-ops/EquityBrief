@@ -146,8 +146,15 @@ public partial class ReadSurface
         Assert.Contains("<td data-h=\"Strategy\">A ranked group of stocks</td><td data-h=\"The idea\">", research, StringComparison.Ordinal);
         Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: <span data-as-filed>The holdings lose where momentum has faded.</span></p>", research, StringComparison.Ordinal);
         Assert.Contains("<b>Passed</b>", research, StringComparison.Ordinal);
-        Assert.Contains("Over 2005 to 2018, of 200 closed picks, 60 losers:", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"quality\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-        Assert.DoesNotContain("closed picks", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"heavyweight\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Contains("Over 2005 to 2018, of 200 closed picks, 60 losers:", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"quality\"[^>]*>.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+
+        // A strategy the week stored no list for is named with why, the sector heavyweights among them.
+        var heavyweights = Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"heavyweight\"[^>]*>.*?</section>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("data-empty=\"true\"", heavyweights, StringComparison.Ordinal);
+        Assert.Contains("Sector heavyweights</span></h4><p class=\"lm-small\">This week's run stored no reading of where its losers gather.</p>", heavyweights, StringComparison.Ordinal);
+        Assert.DoesNotContain("closed picks", heavyweights, StringComparison.Ordinal);
+        Assert.Empty(EquityBrief.Api.Reading.SiteSweep.StatusApart(week));
 
         // Every card a book is drawn on speaks in the reader's words.
         Assert.Empty(Checks.PlainWords.FaultsOn(Checks.PlainWords.LoopPage, page, Checks.PlainWords.Terms()));

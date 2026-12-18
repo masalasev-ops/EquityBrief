@@ -45,9 +45,9 @@ public static partial class SiteSweep
 
     static string PartWords(string part) => part switch
     {
-        "loop-monthly" => "the run it reads",
+        "class=\"loop-monthly" => "the run it reads",
         "data-run-picker" => "the menu of runs",
-        "loop-due" => "the decision due",
+        "class=\"loop-due" => "the decision due",
         _ => "when it was drawn",
     };
 

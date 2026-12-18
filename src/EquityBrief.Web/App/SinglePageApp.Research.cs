@@ -77,7 +77,7 @@ public sealed partial class SinglePageApp
         {
             if (!week.Failures.Any(row => row.Family == family) && EquityBrief.Core.Ledger.BookSetups.IsBook(family))
             {
-                const string None = "This week's run stored no list of where its losers gather";
+                const string None = "This week's run stored no reading of where its losers gather";
 
                 html.Append($"<section class=\"lp-losers\" data-losers=\"{Escaped(family)}\" data-strategy=\"{Escaped(family)}\" data-empty=\"true\" data-empty-why=\"{None}\"><h4>{FamilyTag(family)}</h4><p class=\"lm-small\">{None}.</p></section>");
 

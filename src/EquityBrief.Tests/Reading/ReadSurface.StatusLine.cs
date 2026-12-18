@@ -53,6 +53,8 @@ public partial class ReadSurface
         Assert.Equal(["it draws 2 status lines, where a page of the Improvement loop draws one"], SiteSweep.StatusApart(top + top).Take(1));
         Assert.Equal(["it draws the run it reads outside its status line, which holds it"], SiteSweep.StatusApart(top + "<p class=\"loop-monthly\">December 2026</p>"));
         Assert.Equal(["it draws the decision due outside its status line, which holds it"], SiteSweep.StatusApart(top + "<p class=\"loop-due\">Due</p>"));
+        Assert.Equal(["it draws the menu of runs outside its status line, which holds it"], SiteSweep.StatusApart(top + "<select data-run-picker></select>"));
+        Assert.Equal(["it draws when it was drawn outside its status line, which holds it"], SiteSweep.StatusApart(top + "<span data-drawn-slot></span>"));
     }
 
     [Fact]
