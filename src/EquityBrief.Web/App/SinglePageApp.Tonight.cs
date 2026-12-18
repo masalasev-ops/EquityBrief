@@ -51,7 +51,7 @@ public sealed partial class SinglePageApp
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
         IReadOnlyList<PlanlessBuyView> planless =
         [
-            .. PlanlessBuys(universe, improving, heavyweights, quality, longRecords, night)
+            .. PlanlessBuys(universe, improving, heavyweights, quality, longRecords)
                 .Select(buy => buy.Ranged(night, extras?.TypicalOf?.Invoke(buy.Ticker)))
                 .Select(buy => extras?.OddsOf is { } oddsOf ? buy with { Odds = oddsOf(buy) } : buy),
         ];
@@ -339,19 +339,19 @@ public sealed partial class SinglePageApp
     // placed where it holds them.
     // see: Tonight's buys name every buy on the index, a book's buy drawn with its stop and take-profit where its card placed them
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
-    public static IReadOnlyList<PlanlessBuyView> PlanlessBuys(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality, SetupRecords? records = null, DateOnly? night = null) =>
+    public static IReadOnlyList<PlanlessBuyView> PlanlessBuys(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality, SetupRecords? records = null) =>
     [
-        .. PlanlessOf(universe, improving, heavyweights, quality, night).Select(buy => buy with { LongRecord = records?.Of(Universes.Of(universe).Code, buy.Family) }),
+        .. PlanlessOf(universe, improving, heavyweights, quality).Select(buy => buy with { LongRecord = records?.Of(Universes.Of(universe).Code, buy.Family) }),
     ];
 
-    // A monthly book's holding bought on the night shown: one chosen that night, where the night is given, since a holding's
-    // return since bought is stored for the newest night alone and an earlier night reads none for a stock held since before it;
-    // where no night is given, one with no return since bought.
+    // A sector heavyweights' holding bought on the night drawn: where the book's holdings are carried past that night, one
+    // chosen that night, since a holding's return since bought is stored for the later night alone and the night drawn reads
+    // none for a stock held since before it; otherwise one with no return since bought.
     // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
-    public static bool ChosenOnTheNight(DateOnly chosen, double? sinceBought, DateOnly? night) =>
-        night is { } shown ? chosen >= shown : sinceBought is null;
+    public static bool ChosenOnTheNight(DateOnly chosen, double? sinceBought, DateOnly? carriedPast) =>
+        carriedPast is { } shown ? chosen >= shown : sinceBought is null;
 
-    static IReadOnlyList<PlanlessBuyView> PlanlessOf(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality, DateOnly? night) =>
+    static IReadOnlyList<PlanlessBuyView> PlanlessOf(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality) =>
     [
         .. (improving?.Improving ?? []).Where(row => row.Status == MarkRenderer.BoughtWords).Select(row => new PlanlessBuyView(
             EquityBrief.Core.Families.ImprovingRule.Name,
@@ -364,7 +364,7 @@ public sealed partial class SinglePageApp
             MarkRenderer.SellsOnFilings,
             TonightHref(universe, EquityBrief.Core.Families.ImprovingRule.Name, row.Ticker),
             row.EntryCheck) { Stop = row.Stop, TakeProfit = row.TakeProfit, TimeLimit = (improving.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting).Sessions }),
-        .. (heavyweights?.Holdings ?? []).Where(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, night)).Select(holding => new PlanlessBuyView(
+        .. (heavyweights?.Holdings ?? []).Where(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights!.CarriedPast)).Select(holding => new PlanlessBuyView(
             EquityBrief.Core.Families.HeavyweightRule.Name,
             "Sector heavyweights",
             holding.Ticker,
@@ -374,7 +374,7 @@ public sealed partial class SinglePageApp
             holding.Close,
             "Sells when " + heavyweights!.Sales.When,
             TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { Sales = heavyweights.Sales, Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
-        .. (quality?.Cells ?? []).Where(cell => ChosenOnTheNight(cell.ChosenOn, cell.SinceBought, night)).Select(cell => new PlanlessBuyView(
+        .. (quality?.Cells ?? []).Where(cell => cell.SinceBought is null).Select(cell => new PlanlessBuyView(
             EquityBrief.Core.Families.QualityRule.Name,
             EquityBrief.Core.Families.QualityRule.Label,
             cell.Ticker,
@@ -438,7 +438,7 @@ public sealed partial class SinglePageApp
             return "Its first holdings are chosen on its first night.";
         }
 
-        var held = HoldingsWords(quality.Cells.Count, quality.Cells.Count(cell => ChosenOnTheNight(cell.ChosenOn, cell.SinceBought, night)), night);
+        var held = HoldingsWords(quality.Cells.Count, quality.Cells.Count(cell => cell.SinceBought is null), night);
 
         if (quality.LastReshuffle == night)
         {
@@ -481,7 +481,7 @@ public sealed partial class SinglePageApp
     // The sector heavyweights' tile line: its holdings and when it next reshuffles.
     static string HeavyweightTileLine(HeavyweightCardView heavyweights, DateOnly night)
     {
-        var held = HoldingsWords(heavyweights.Holdings.Count, heavyweights.Holdings.Count(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, night)), night);
+        var held = HoldingsWords(heavyweights.Holdings.Count, heavyweights.Holdings.Count(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights.CarriedPast)), night);
 
         if (heavyweights.LastRebalance == night)
         {

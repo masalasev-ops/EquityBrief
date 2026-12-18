@@ -2541,6 +2541,23 @@ public sealed partial class ReadApi : IComponent
             : null;
     }
 
+    // Whether an index's sector heavyweights carry a holding bought by a night to a later night, whose return since bought is
+    // stored for that later night alone.
+    // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
+    public async Task<bool> HeavyweightsCarriedPastAsync(string index, DateOnly night)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = index == Universes.Large.Code
+            ? "SELECT EXISTS (SELECT 1 FROM heavyweight_holding WHERE entered_on <= $on AND through > $on);"
+            : "SELECT EXISTS (SELECT 1 FROM index_heavyweight_holding WHERE index_code = $index AND entered_on <= $on AND through > $on);";
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$on", On(night));
+
+        return await command.ExecuteScalarAsync() is long found && found == 1;
+    }
+
     // Every night the listings hold, oldest first, which is what a dated screen's calendar offers.
     public async Task<IReadOnlyList<DateOnly>> NightsAsync()
     {
