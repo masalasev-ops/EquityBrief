@@ -69,7 +69,7 @@ public partial class ReadSurface
         // Each page names itself at its top, a rule's by its rule, and its index menu opens the same page on the index chosen.
         Assert.Contains("<span class=\"m-screen\">Orders: S&P 500", pages["orders"], StringComparison.Ordinal);
         Assert.Contains("<span class=\"m-screen\">Accounts: S&P 500", pages["accounts"], StringComparison.Ordinal);
-        Assert.Contains("<span class=\"m-screen\">Breakout: S&P 500", pages["rule/breakout"], StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-screen\">Rules · Breakout: S&P 500", pages["rule/breakout"], StringComparison.Ordinal);
         Assert.Contains("<span class=\"m-screen\">Your trades: S&P 500", pages["mine"], StringComparison.Ordinal);
 
         foreach (var (name, html) in pages)
@@ -141,7 +141,7 @@ public partial class ReadSurface
 
         // A group a statement row in the menu's order, the pullback's three costing 1,000, 950 and 1,000 and the breakout's one
         // 1,000, each subtotal its row's figures in the summary, and every row adding up.
-        Assert.Matches("data-subtotal-of=\"Pullback, [^\"]+\"><td colspan=\"3\">Pullback, <span[^>]*data-count=\"3\" data-count-same>3 open</span></td><td class=\"r num\" data-cost=\"2950.00\">\\$2,950</td>.*?data-subtotal-of=\"Breakout, [^\"]+\"><td colspan=\"3\">Breakout, <span[^>]*data-count=\"1\" data-count-same>1 open</span></td><td class=\"r num\" data-cost=\"1000.00\">\\$1,000</td>", page.ReplaceLineEndings(" "));
+        Assert.Matches("data-subtotal-of=\"Bounce in an uptrend, [^\"]+\"><td colspan=\"3\">Bounce in an uptrend, <span[^>]*data-count=\"3\" data-count-same>3 open</span></td><td class=\"r num\" data-cost=\"2950.00\">\\$2,950</td>.*?data-subtotal-of=\"Breakout, [^\"]+\"><td colspan=\"3\">Breakout, <span[^>]*data-count=\"1\" data-count-same>1 open</span></td><td class=\"r num\" data-cost=\"1000.00\">\\$1,000</td>", page.ReplaceLineEndings(" "));
         Assert.DoesNotContain("data-adds=\"no\"", page, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(page));
 
@@ -224,13 +224,13 @@ public partial class ReadSurface
         Assert.Contains("data-count=\"7\" data-count-shown=\"7\">Showing 7 of 7 open trades</p>", html, StringComparison.Ordinal);
         Assert.Equal(["P7", "P6", "P5", "P4", "P3", "P2", "P1"], Regex.Matches(html, "<tr class=\"st-trade\" data-on-group=\"pullback\" data-ticker=\"([A-Z0-9]+)\"").Select(match => match.Groups[1].Value));
         Assert.DoesNotContain(" hidden", html, StringComparison.Ordinal);
-        Assert.Contains("<tr class=\"st-sub\" data-on-group=\"pullback\" data-subtotal-of=\"Pullback, revision 1\"><td colspan=\"3\">Pullback, <span data-count-of=\"statement-open-list-pullback\" data-count=\"7\" data-count-same>7 open</span></td><td class=\"r num\" data-cost=\"700.00\">$700</td><td></td><td class=\"r num\" data-in-open=\"740.00\">$740</td><td class=\"r num\" data-open-result=\"40.00\">", html, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"st-sub\" data-on-group=\"pullback\" data-subtotal-of=\"Bounce in an uptrend, revision 1\"><td colspan=\"3\">Bounce in an uptrend, <span data-count-of=\"statement-open-list-pullback\" data-count=\"7\" data-count-same>7 open</span></td><td class=\"r num\" data-cost=\"700.00\">$700</td><td></td><td class=\"r num\" data-in-open=\"740.00\">$740</td><td class=\"r num\" data-open-result=\"40.00\">", html, StringComparison.Ordinal);
 
         // The summary: the pullback's 10,000 less 700 in cash and 740 in its trades, 10,040 in all; the breakout and the drift
         // untouched, saying no trade yet and why the drift is quiet where its nights are read; and the running revisions together
         // 30,040, with no replaced revisions' line where no revision is replaced.
-        Assert.Contains("<tr data-statement=\"Pullback, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
-        Assert.Matches("data-statement=\"Pullback, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
+        Assert.Contains("<tr data-statement=\"Bounce in an uptrend, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
+        Assert.Matches("data-statement=\"Bounce in an uptrend, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.DoesNotContain("data-total-replaced", summary, StringComparison.Ordinal);
@@ -281,10 +281,10 @@ public partial class ReadSurface
         var planted = MarkRenderer.StatementSummary(Page(10_050m), new PaperLink("500"));
 
         Assert.False(Row(10_050m).Statement.AddsUp);
-        Assert.Contains("<tr data-statement=\"Pullback, revision 1\" data-adds=\"no\" data-family=\"pullback\" class=\"adds-no\">", planted, StringComparison.Ordinal);
+        Assert.Contains("<tr data-statement=\"Bounce in an uptrend, revision 1\" data-adds=\"no\" data-family=\"pullback\" class=\"adds-no\">", planted, StringComparison.Ordinal);
         Assert.Equal(
             [
-                "its statement row \"Pullback, revision 1\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
+                "its statement row \"Bounce in an uptrend, revision 1\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
                 "its statement row \"The running revisions together\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
             ],
             SiteSweep.NotAddingUp(planted));

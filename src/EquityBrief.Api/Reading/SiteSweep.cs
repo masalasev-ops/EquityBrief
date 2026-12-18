@@ -314,6 +314,27 @@ public static partial class SiteSweep
         OfTheBar(shellStatus == 200 ? BarMissing(shell) : [string.Create(CultureInfo.InvariantCulture, $"it answered {shellStatus}, not 200")]);
         assertions++;
 
+        // What the menu opens, each held to be headed with its entry's words, a sweep of every page drawing each on every index
+        // it reads whether or not a page links it, as the index menu beside it does.
+        // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+        // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+        var menu = MenuEntries(shell);
+
+        foreach (var (address, _) in mainPages is null ? menu : [])
+        {
+            if (!SinglePageApp.ReadsIndex(address))
+            {
+                Enqueue(address, string.Empty);
+
+                continue;
+            }
+
+            foreach (var index in Universes.Offered)
+            {
+                Enqueue(OnIndex(address, index), index.Name);
+            }
+        }
+
         string? stopped = null;
 
         while (queue.Count > 0)
@@ -367,6 +388,11 @@ public static partial class SiteSweep
 
                 Found(IndexTold(page, stocksIndex) is { } told ? [Finding(page, SiteSweepResult.Bar, told)] : []);
                 assertions++;
+
+                // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+                Found(OldNames(page.Html).Select(words => Finding(page, SiteSweepResult.Names, words)));
+                Found(HeadingApart(page, menu) is { } apart ? [Finding(page, SiteSweepResult.Names, apart)] : []);
+                assertions += 2;
             }
 
             // The light asked for as the list it opens is drawn, so the two are read over one state.
@@ -1197,7 +1223,7 @@ public static partial class SiteSweep
             : null;
 
     public static string OnIndex(string screen, UniverseChoice index) =>
-        SiteCopy.Canonical(index == Universes.Large ? screen : screen + "?" + Universes.Query + "=" + index.Word);
+        SiteCopy.Canonical(index == Universes.Large ? screen : screen + (screen.Contains('?', StringComparison.Ordinal) ? "&" : "?") + Universes.Query + "=" + index.Word);
 
     static string IndexOf(string address, string fallback) =>
         Regex.Match(address, Universes.Query + "=(?<word>[0-9]+)", RegexOptions.CultureInvariant) is { Success: true } found

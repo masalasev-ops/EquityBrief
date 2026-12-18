@@ -186,11 +186,11 @@ public partial class ReadSurface
         Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">", page);
         // The partner stays as the yardstick, labelled as what it found.
         // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
-        Assert.Contains("The partner stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
+        Assert.Contains("It stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
         // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
         // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
         Assert.Contains(
-            "data-versus data-verdict=\"Not told apart yet\" data-record-count>AI against the partner, each pick measured on its own: <b>Not told apart yet</b>, 18 and 8 of 300 closed picks each.",
+            "data-versus data-verdict=\"Not told apart yet\" data-record-count>AI against statistics only, each pick measured on its own: <b>Not told apart yet</b>, 18 and 8 of 300 closed picks each.",
             page,
             StringComparison.Ordinal);
         // The chart draws the partner's line fifth, in its own colour, whichever lines before it hold no session.
@@ -201,7 +201,7 @@ public partial class ReadSurface
             ["0 AI stock picker", "2 Random picks", "4 The trained partner"],
             Regex.Matches(chart, "<li class=\"judge-key-([0-9])\">([^:<]+):").Select(match => match.Groups[1].Value + " " + match.Groups[2].Value));
         Assert.Contains("<polyline class=\"judge-line judge-line-4\"", chart, StringComparison.Ordinal);
-        Assert.Contains("data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the partner, the rules, random picks and the index</h2>", page, StringComparison.Ordinal);
+        Assert.Contains("data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against statistics only, the rules, random picks and the index</h2>", page, StringComparison.Ordinal);
         Assert.Contains("<span class=\"d\">Tue 17 Nov</span><span class=\"chips\"><i class=\"both\">LX</i><i>LY</i></span><span class=\"chips beside\" data-beside=\"2\"><em>The trained partner</em><i class=\"both\">LX</i><i>KY</i></span><span class=\"r\">1 in common · rated 7 worth buying · picked 2 ·", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights")), StringComparison.Ordinal);
 
         var partner = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=partner"));
@@ -212,13 +212,17 @@ public partial class ReadSurface
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
-        Assert.Contains("The trained partner's picks on their own:", partner, StringComparison.Ordinal);
+        Assert.Contains("The trained partner, its picks on their own:", partner, StringComparison.Ordinal);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,
         // risking 99 x 4.00 = $396.00.
         Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares>99</td><td class=\"r num\" data-cost=\"9949.50\">$9,950</td><td>$396.00</td><td class=\"dn\" data-stands-at>$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
         Assert.DoesNotContain("rated 7 worth buying", partnerNights, StringComparison.Ordinal);
+
+        // Why it picked one is code's sentence and no model's, so it is the page's own words and takes the partner's one name.
+        Assert.Contains("<td class=\"ap-named\">The trained partner scored it 1st of the index's members that night, by its fit on the index's own history.</td>", lists["open"], StringComparison.Ordinal);
+        Assert.Contains("<td class=\"ap-named\">Statistics only, no AI scored it 1st of", EquityBrief.Web.Marks.PageWords.Sent(lists["open"]), StringComparison.Ordinal);
 
         // Its night's cards are its own, saying code worked each and no model wrote a word of it.
         Assert.Contains("<article class=\"partner-pick\" data-ticker=\"LX\" data-rank=\"1\"><p class=\"lbl\">Pick 1 of 2 on the night of 17 Nov · The trained partner</p>", partnerNights, StringComparison.Ordinal);

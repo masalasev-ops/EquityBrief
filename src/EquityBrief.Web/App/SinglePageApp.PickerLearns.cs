@@ -62,7 +62,7 @@ public sealed partial class SinglePageApp
 
     public static IReadOnlyList<(string Key, string Words)> LearnsParts { get; } =
     [
-        ("partner", "The trained partner"),
+        ("partner", Core.Paper.StrategyNames.Of(Core.Paper.StrategyNames.Partner)),
         ("rules", "Its own rules"),
         ("reviews", "Weekly reviews"),
     ];
@@ -92,10 +92,12 @@ public sealed partial class SinglePageApp
         var html = new StringBuilder();
 
         html.Append(CultureInfo.InvariantCulture, $"<section class=\"picker-learns\" data-index=\"{Escaped(view.Index)}\" data-part=\"{shown}\">");
-        html.Append(Cards.Masthead("What the AI stock picker learns: " + chosen.Titled, $"<span class=\"m-screen\">What it learns: {Escaped(chosen.Titled)}</span>", view.Fit is null ? "No 2-week fit yet" : "The trained partner's newest fit"));
+        var heading = PickerMenu + " · " + PickerLearnsEntry + ": " + chosen.Titled;
+
+        html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", view.Fit is null ? "No 2-week fit yet" : "The newest 2-week fit"));
         html.Append(selector);
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"ap-title\"><div><div class=\"lbl\">AI stock picker</div><h1>What it learns, {Escaped(chosen.Name)}</h1>");
-        html.Append("<p class=\"lede\">How the picker gets better: what the trained partner found in the history from 2005 to 2018, the rules the picker wrote from it, and the weekly review that grades its picks. Each index learns on its own.</p></div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"ap-title\"><div><div class=\"lbl\">{PickerMenu}</div><h1>{PickerLearnsEntry}, {Escaped(chosen.Name)}</h1>");
+        html.Append("<p class=\"lede\">How the picker gets better: what the statistics found in the history from 2005 to 2018, the rules the picker wrote from it, and the weekly review that grades its picks. Each index learns on its own.</p></div>");
         html.Append("<nav class=\"ap-ver\" aria-label=\"Which part\">");
 
         foreach (var (key, words) in LearnsParts)
@@ -133,8 +135,8 @@ public sealed partial class SinglePageApp
     // The four parts and how they connect.
     static string Flow() =>
         "<section class=\"ap-flow\" data-region=\"flow\">"
-        + "<div class=\"fl p\"><b>The trained partner</b>a statistical model, no AI. Studies 2005 to 2014, checks itself on 2015 to 2018, and reports what mattered.</div><i aria-hidden=\"true\">&#8594;</i>"
-        + "<div class=\"fl a\"><b>The AI stock picker</b>your local model. Reads the partner's findings and writes rules of its own.</div><i aria-hidden=\"true\">&#8594;</i>"
+        + "<div class=\"fl p\"><b>Statistics only, no AI</b>a statistical model. Studies 2005 to 2014, checks itself on 2015 to 2018, and reports what mattered.</div><i aria-hidden=\"true\">&#8594;</i>"
+        + "<div class=\"fl a\"><b>The AI stock picker</b>your local model. Reads what the statistics found and writes rules of its own.</div><i aria-hidden=\"true\">&#8594;</i>"
         + "<div class=\"fl c\"><b>Code</b>tests each rule on 2005 to 2018. A rule that holds up becomes a new picker version on paper.</div><i aria-hidden=\"true\">&#8594;</i>"
         + "<div class=\"fl j\"><b>The weekly review</b>your local model grades the live picks, finds where they lose, and asks for changes.</div>"
         + "</section>";
@@ -161,7 +163,7 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">The trained partner has not been fitted on the 2 weeks after on the {Escaped(chosen.Name)} yet.</p>");
+            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">Statistics only, no AI has not been fitted on the 2 weeks after on the {Escaped(chosen.Name)} yet.</p>");
         }
 
         // The two verdicts side by side: every reading, which the picker reads, and the stocks' own readings alone, the readings
@@ -187,7 +189,7 @@ public sealed partial class SinglePageApp
             body.Append(CultureInfo.InvariantCulture, $"<p class=\"pp-note\" data-fit=\"earlier\">The earlier fit, read over the month after, stands as it was written: trained on {Whole(earlier.Trained)} stock-days and checked on {Whole(earlier.Checked)}, its top fifth's month {(earlier.Spread is { } spread ? SignedShare(spread) : "none")} against its bottom fifth's.</p>");
         }
 
-        return Card("partner-check", "The trained partner · did it find anything real?", "How it held up on years it never saw", null, body.ToString());
+        return Card("partner-check", "Statistics only, no AI · did it find anything real?", "How it held up on years it never saw", null, body.ToString());
     }
 
     public const string EveryReadingSaid = "With every reading: ";
@@ -223,7 +225,7 @@ public sealed partial class SinglePageApp
     {
         if (fit is null || fit.Shares.Count == 0)
         {
-            return Card("partner-shares", "The trained partner · what mattered", "The readings that mattered most", null, "<p class=\"empty\">No fit over the 2 weeks after holds its trees yet.</p>");
+            return Card("partner-shares", "Statistics only, no AI · what mattered", "The readings that mattered most", null, "<p class=\"empty\">No fit over the 2 weeks after holds its trees yet.</p>");
         }
 
         var most = fit.Shares.Max(one => one.Share);
@@ -238,7 +240,7 @@ public sealed partial class SinglePageApp
 
         return Card(
             "partner-shares",
-            "The trained partner · what mattered",
+            "Statistics only, no AI · what mattered",
             "The readings that mattered most",
             string.Create(CultureInfo.InvariantCulture, $"How much each reading helped it tell the stocks that rose over the next 2 weeks from those that did not, the top {fit.Shares.Count} by their share of its trees' decisions."),
             bars.ToString());
@@ -259,7 +261,7 @@ public sealed partial class SinglePageApp
     {
         if (fit is null || fit.Grids.Count == 0)
         {
-            return Card("partner-grid", "The trained partner · the best combination", "The best combination", null, "<p class=\"empty\">No grid over the 2 weeks after is stored yet.</p>");
+            return Card("partner-grid", "Statistics only, no AI · the best combination", "The best combination", null, "<p class=\"empty\">No grid over the 2 weeks after is stored yet.</p>");
         }
 
         var at = Math.Clamp(pair, 1, fit.Grids.Count);
@@ -304,7 +306,7 @@ public sealed partial class SinglePageApp
 
         return Card(
             "partner-grid",
-            "The trained partner · the best combination",
+            "Statistics only, no AI · the best combination",
             ReadingWords(grid.First) + " against " + Uncapitalised(ReadingWords(grid.Second)),
             "Each cell: the average move over the next 2 weeks of every stock-day in it, 2005 to 2018, with how many there were. Greener did better.",
             body.ToString());
@@ -315,17 +317,17 @@ public sealed partial class SinglePageApp
     {
         if (findings is null)
         {
-            return "Written before the rules recorded the partner findings they read.";
+            return "Written before the rules recorded which of the statistics' findings they read.";
         }
 
         var parts = findings.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(one => one.Split(':')).Select(one => one[0] switch
         {
-            PickerRules.RankedFinding when one.Length == 3 => string.Create(CultureInfo.InvariantCulture, $"{Uncapitalised(ReadingWords(one[1]))}, which the partner ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))} of the readings that mattered most"),
-            PickerRules.GridFinding when one.Length == 3 => $"the partner's grid of {Uncapitalised(ReadingWords(one[1]))} against {Uncapitalised(ReadingWords(one[2]))}",
+            PickerRules.RankedFinding when one.Length == 3 => string.Create(CultureInfo.InvariantCulture, $"{Uncapitalised(ReadingWords(one[1]))}, which the statistics ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))} of the readings that mattered most"),
+            PickerRules.GridFinding when one.Length == 3 => $"the statistics' grid of {Uncapitalised(ReadingWords(one[1]))} against {Uncapitalised(ReadingWords(one[2]))}",
             _ => null,
         }).OfType<string>().ToArray();
 
-        return parts.Length == 0 ? "It reads none of the partner's findings." : "It reads " + string.Join("; ", parts) + ".";
+        return parts.Length == 0 ? "It reads none of the statistics' findings." : "It reads " + string.Join("; ", parts) + ".";
     }
 
     static string Ordinal(int rank) => rank switch
@@ -341,7 +343,7 @@ public sealed partial class SinglePageApp
     {
         if (view.Rules.Count == 0)
         {
-            return Card("picker-rules", "What the picker took from it", "Its own rules built on the partner's findings", "Filled once the picker writes its first rules. Each rule names the findings it used and how code's test on 2005 to 2018 went.", $"<p class=\"empty\" data-rules=\"none\">No rule of its own yet on the {Escaped(chosen.Name)}.</p>");
+            return Card("picker-rules", "What the picker took from it", "Its own rules built on what the statistics found", "Filled once the picker writes its first rules. Each rule names the findings it used and how code's test on 2005 to 2018 went.", $"<p class=\"empty\" data-rules=\"none\">No rule of its own yet on the {Escaped(chosen.Name)}.</p>");
         }
 
         var body = new StringBuilder("<ol class=\"picker-rules\">");
@@ -361,6 +363,6 @@ public sealed partial class SinglePageApp
 
         body.Append("</ol>");
 
-        return Card("picker-rules", "What the picker took from it", "Its own rules built on the partner's findings", "Each rule names the findings it used and how code's test on 2005 to 2018 went.", body.ToString());
+        return Card("picker-rules", "What the picker took from it", "Its own rules built on what the statistics found", "Each rule names the findings it used and how code's test on 2005 to 2018 went.", body.ToString());
     }
 }

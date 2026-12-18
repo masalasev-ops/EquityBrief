@@ -481,7 +481,7 @@ public static partial class SiteCopy
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" + NoIndex + "\n<title>" + NotHeld + " · " + PublishedSite.Name + "</title>\n<style>\n"
         + Stylesheet.Css + CopyCss
         + "\n</style>\n</head>\n<body>\n<header class=\"mast\"><div class=\"wrap\"><a class=\"m-brand\" href=\"./\">" + Brand + "</a></div></header>\n" + Banner(night)
-        + "\n<main class=\"wrap\"><p class=\"notice copy-missing\">" + NotHeld + ". <a href=\"./\">Tonight</a></p></main>\n</body>\n</html>\n";
+        + "\n<main class=\"wrap\"><p class=\"notice copy-missing\">" + NotHeld + ". <a href=\"./\">Home</a></p></main>\n</body>\n</html>\n";
 
     // The copy's shell: the page's stylesheet, a bar naming the page a read-only copy and holding the screens the copy holds,
     // "Reports" opening the reports index, with the index menu and the search over the stocks the copy holds and no light, the

@@ -4654,7 +4654,7 @@ public sealed partial class MarkRenderer : IComponent
         // A stock a family holds a trade in opens on that trade, before why it is or is not listed.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
         var holding = card is null && held is { } trade
-            ? FormattableString.Invariant($"Held on the trade the {SetupOf(trade.Card.Family)} picked it for on {trade.Pick.Night:yyyy-MM-dd}, {PickStatus.Words(trade.Pick.Status, trade.Pick.Night).ToLowerInvariant()}{(trade.Pick.Buy is { } fill ? ", bought at " + Price(fill) : string.Empty)}{(trade.RewardToRisk is { } heldRatio ? FormattableString.Invariant($", its reward to risk at the fill {heldRatio:0.00}") : string.Empty)}. ")
+            ? FormattableString.Invariant($"Held on the trade {FamilyName(trade.Card.Family)} picked it for on {trade.Pick.Night:yyyy-MM-dd}, {PickStatus.Words(trade.Pick.Status, trade.Pick.Night).ToLowerInvariant()}{(trade.Pick.Buy is { } fill ? ", bought at " + Price(fill) : string.Empty)}{(trade.RewardToRisk is { } heldRatio ? FormattableString.Invariant($", its reward to risk at the fill {heldRatio:0.00}") : string.Empty)}. ")
             : string.Empty;
 
         var why = holding + (passed is { } through
@@ -4692,9 +4692,9 @@ public sealed partial class MarkRenderer : IComponent
             : gates is { LivePlan: FilterSettings.LadderWord, LadderRewardToRisk: { } ratio, LadderStopMoves: { } moves }
                 ? Formatted($"{Capitalised(PlanWords(FilterSettings.LadderWord))}, the plan the trade gate read: reward to risk {ratio:0.00}, its stop {moves:0.00} typical moves below the entry.")
                 : card is not null
-                    ? Formatted($"Its trade is the one the {SetupOf(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
+                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
-                        ? FormattableString.Invariant($"Its trade is the one the {SetupOf(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
+                        ? FormattableString.Invariant($"Its trade is the one {FamilyName(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
                         : "No plan with an entry, a stop and a target is stored for this night.";
 
         var drawn = new StringBuilder();
@@ -4959,7 +4959,7 @@ public sealed partial class MarkRenderer : IComponent
     // no date is on file, which admissibility refuses a document for, so a cited one
     // carries a date unless its row is older than the rule.
     static string Link(SourceCell document) =>
-        "<a href=\"" + Sent(document.Url) + "\">" + Sent(document.Title) + "</a>"
+        "<a href=\"" + Sent(document.Url) + "\"" + ReaderText.AsFiledMark + ">" + Sent(document.Title) + "</a>"
         + (document.PublishedOn is not null ? ", published on " + Published(document) : ", with no publish date on file");
 
     static string Published(SourceCell document) =>
@@ -5006,7 +5006,7 @@ public sealed partial class MarkRenderer : IComponent
         {
             region.Append(Invariant, $"<p class=\"refused\" data-category=\"{Escaped(document.Category)}\" ");
             region.Append(Invariant, $"data-url=\"{Sent(document.Url)}\">");
-            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(Unqueried(document.Url))}</p>");
+            region.Append(Invariant, $"{Escaped(document.Category)}: <span{ReaderText.AsFiledMark}>{Sent(document.Title)}</span>, {Sent(Unqueried(document.Url))}</p>");
         }
 
         region.Append("</section>");
@@ -5881,7 +5881,7 @@ public sealed partial class MarkRenderer : IComponent
                 {
                     var facts = heldOn?.Invoke(move.SessionDate);
 
-                    table.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
+                    table.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}{ReaderText.AsFiledMark}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
                 }
                 else
                 {
@@ -5934,9 +5934,10 @@ public sealed partial class MarkRenderer : IComponent
             table.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
             table.Append(ChangeCell(move.ChangePct));
             table.Append(GroupCell(move.Group));
-            var facts = taken.Kind == EquityBrief.Core.Moves.MoveCauses.Research ? heldOn?.Invoke(move.SessionDate) : null;
+            var written = taken.Kind == EquityBrief.Core.Moves.MoveCauses.Research;
+            var facts = written ? heldOn?.Invoke(move.SessionDate) : null;
 
-            table.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
+            table.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}{(written ? ReaderText.AsFiledMark : string.Empty)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
             table.Append("<td class=\"cause-source\">").Append(Escaped(CauseSourceWords(taken, cause))).Append("</td></tr>");
         }
 
@@ -5956,7 +5957,7 @@ public sealed partial class MarkRenderer : IComponent
         EquityBrief.Core.Moves.MoveCauses.Research => Escaped(Readable(taken.Written ?? string.Empty, facts, documents)),
         EquityBrief.Core.Moves.MoveCauses.News => string.Join(
             "; ",
-            taken.Stories.Take(3).Select(story => FormattableString.Invariant($"<a href=\"{Sent(story.Link)}\" rel=\"noopener\">{Sent(story.Title)}</a> ({Escaped(story.Source)}, {story.Published.UtcDateTime:yyyy-MM-dd}, {Escaped(story.Direction)})")))
+            taken.Stories.Take(3).Select(story => FormattableString.Invariant($"<a href=\"{Sent(story.Link)}\" rel=\"noopener\"{ReaderText.AsFiledMark}>{Sent(story.Title)}</a> ({Escaped(story.Source)}, {story.Published.UtcDateTime:yyyy-MM-dd}, {Escaped(story.Direction)})")))
             + (taken.Stories.Count > 3 ? Formatted($"; and {taken.Stories.Count - 3} more") : string.Empty)
             + (taken.Prints.Count + taken.Filings.Count > 0 ? "; inside the move as well, " + Dated(taken) : string.Empty),
         EquityBrief.Core.Moves.MoveCauses.Filed => Dated(taken),
@@ -6634,7 +6635,7 @@ public sealed partial class MarkRenderer : IComponent
 
             // A member one gate short of a setup, tagged in the setup's tint with the gate it missed.
             table.Append(row.ShortFamily is { } family
-                ? Formatted($"<span class=\"fam-tag short-tag\" data-family=\"{Escaped(family)}\" data-gate=\"{Escaped(row.ShortGate ?? string.Empty)}\" title=\"One gate short of a {Escaped(FamilyName(family).ToLowerInvariant())}: the {Escaped(row.ShortGate ?? "one")} gate\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))} · {Escaped(row.ShortGate ?? string.Empty)}</span>")
+                ? Formatted($"<span class=\"fam-tag short-tag\" data-family=\"{Escaped(family)}\" data-gate=\"{Escaped(row.ShortGate ?? string.Empty)}\" title=\"One gate short of {Escaped(FamilyName(family))}: the {Escaped(row.ShortGate ?? "one")} gate\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))} · {Escaped(row.ShortGate ?? string.Empty)}</span>")
                 : string.Empty);
             table.Append(Formatted($"<span class=\"peer-pop\" role=\"tooltip\">{YearLine(row.Ticker, row.Year, row.NearestSupport, row.NearestResistance)}</span></td>"));
             table.Append(Formatted($"<td>{Escaped(row.Sector)}</td>"));
@@ -7668,7 +7669,7 @@ public sealed partial class MarkRenderer : IComponent
         foreach (var row in view.Rows)
         {
             region.Append(Invariant, $"<li class=\"news-row\" data-article=\"{Escaped(row.ArticleId)}\" data-state=\"{Escaped(row.State)}\" data-tabs=\"{Escaped(row.Tabs)}\" data-kind=\"{Escaped(row.Kind ?? "none")}\" data-direction=\"{Escaped(row.Direction ?? "none")}\">");
-            region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\">{Sent(row.Title)}</a>");
+            region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\"{ReaderText.AsFiledMark}>{Sent(row.Title)}</a>");
             region.Append(row.State switch
             {
                 NewsRow.Labelled => Formatted($"<span class=\"tag kind\">{Escaped(row.Kind ?? string.Empty)}</span><span class=\"tag dir\">{Escaped(row.Direction ?? string.Empty)}</span>"),
@@ -7682,7 +7683,7 @@ public sealed partial class MarkRenderer : IComponent
             // the business word's sentences are.
             if (row.Reason is { } reason)
             {
-                region.Append(Invariant, $"<span class=\"news-why\" tabindex=\"0\">why<span class=\"says\" role=\"tooltip\">{Escaped(reason)}</span></span>");
+                region.Append(Invariant, $"<span class=\"news-why\" tabindex=\"0\">why<span class=\"says\" role=\"tooltip\"{ReaderText.AsFiledMark}>{Escaped(reason)}</span></span>");
             }
 
             region.Append("</li>");

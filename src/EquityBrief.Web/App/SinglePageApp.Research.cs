@@ -53,7 +53,7 @@ public sealed partial class SinglePageApp
                     _ => "Waits for next week's tests.",
                 };
 
-                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Strategy\">{FamilyTag(idea.Family)}</td><td data-h=\"The idea\">{MarkRenderer.LoopChips(IdeaWords.Chips(IdeaWords.OfLine(idea.Line)))}<p class=\"lm-small\" data-why-tried>Why the researcher tried it: {Escaped(idea.Reason)}</p>{IdeaWords.AsTested(LineCode(idea.Line))}</td><td data-h=\"What became of it\">{became}</td></tr>");
+                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Strategy\">{FamilyTag(idea.Family)}</td><td data-h=\"The idea\">{MarkRenderer.LoopChips(IdeaWords.Chips(IdeaWords.OfLine(idea.Line)))}<p class=\"lm-small\" data-why-tried>Why the researcher tried it: {Marks.ReaderText.AsWritten(Escaped(idea.Reason))}</p>{IdeaWords.AsTested(LineCode(idea.Line))}</td><td data-h=\"What became of it\">{became}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");

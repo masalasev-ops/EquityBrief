@@ -23,7 +23,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-url=\"https://www.example.invalid/news/1?utm_source=feed&amp;utm_medium=referral\"", sources, StringComparison.Ordinal);
         Assert.Contains(
-            "<a href=\"https://www.example.invalid/news/1?utm_source=feed&amp;utm_medium=referral\">Becton Dickinson &amp; Co's Dividend Analysis</a>",
+            "<a href=\"https://www.example.invalid/news/1?utm_source=feed&amp;utm_medium=referral\" data-as-filed>Becton Dickinson &amp; Co's Dividend Analysis</a>",
             sources,
             StringComparison.Ordinal);
         Assert.DoesNotContain("&amp;amp;", sources, StringComparison.Ordinal);

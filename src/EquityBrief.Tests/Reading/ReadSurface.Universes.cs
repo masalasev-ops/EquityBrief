@@ -113,8 +113,8 @@ public partial class ReadSurface
         var glance = Assert.Single(Blocks(page, "<section class=\"tn-glance\".*?</section>"));
         var setups = Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>"));
 
-        Assert.Contains("<span class=\"g-s\">1 new pick to buy at Monday's open, all from the breakout.</span>", glance, StringComparison.Ordinal);
-        Assert.Contains("Pullback and the earnings drift found nothing tonight.", setups, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"g-s\">1 new pick to buy at Monday's open, all from Breakout.</span>", glance, StringComparison.Ordinal);
+        Assert.Contains("Bounce in an uptrend and Strong earnings found nothing tonight.", setups, StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", glance, StringComparison.Ordinal);
         Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought under the current rules since 28 Sep. See them on <a href=\"#/paper/accounts?universe=400\">Paper trading's Accounts</a></p>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>Which stocks are one step from qualifying is not read tonight.</b></p><p class=\"minute-said\">This index's night stores only the first step each stock missed.</p></div>", setups, StringComparison.Ordinal);
@@ -308,7 +308,7 @@ public partial class ReadSurface
         // Run: the S&P 400's own night read off its rows.
         var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{IndexNight}?universe=400"));
 
-        Assert.Contains("data-title=\"Run evidence: S&P 400 mid cap\"", run, StringComparison.Ordinal);
+        Assert.Contains("data-title=\"Run: S&P 400 mid cap\"", run, StringComparison.Ordinal);
         Assert.Contains($"<li>3 S&P 400 members read on {IndexNight}</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>2 of 3 S&P 400 members passed a setup, 1 listed and 1 held back by a trade still open on any index's list</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>1 S&P 400 trade(s) kept tonight and 0 ended</li>", run, StringComparison.Ordinal);
@@ -317,7 +317,7 @@ public partial class ReadSurface
         // Universe: the S&P 600's two members and no other.
         var universe = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/universe?universe=600"));
 
-        Assert.Contains("data-title=\"The universe: S&P 600 small cap\"", universe, StringComparison.Ordinal);
+        Assert.Contains("data-title=\"Universe: S&P 600 small cap\"", universe, StringComparison.Ordinal);
         Assert.Contains("<section class=\"universe\" data-universe=\"600\" data-names=\"2\"", universe, StringComparison.Ordinal);
 
         // Researched: the S&P 400's researched member alone, and the S&P 500's alone where it is chosen.

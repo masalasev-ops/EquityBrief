@@ -107,7 +107,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"sp-p\" data-target=\"none\">Target over its 5-day average</span>", m2, StringComparison.Ordinal);
         Assert.Contains(RowProvisional, dip, StringComparison.Ordinal);
         Assert.Contains("M1 also qualified here tonight and is shown once, under Breakouts to a new high, with both labels. One stock is one trade.", dip, StringComparison.Ordinal);
-        Assert.Contains("M3 qualified tonight but its pullback trade from 2026-09-30 on the S&P 500's picks is still open, so it is not listed. One stock, one trade.", dip, StringComparison.Ordinal);
+        Assert.Contains("M3 qualified tonight but its Bounce in an uptrend trade from 2026-09-30 on the S&P 500's picks is still open, so it is not listed. One stock, one trade.", dip, StringComparison.Ordinal);
 
         // The cards in the page's order, the dip's after the drift's, the fundamentals-first family's drawn no more from 22.13,
         // each numbered among them.
@@ -306,7 +306,7 @@ public partial class ReadSurface
         Assert.Contains($"data-kept=\"{keptHere + 1}\"", night, StringComparison.Ordinal);
 
         // The name pages: M2 listed under the dip at its place, M3 held back by its pullback trade, and AAA, listed under the
-        // S&P 500's pullback, saying it also qualified as a short-term dip.
+        // S&P 500's pullback, saying it also qualified for Short-term dip.
         var m2 = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M2/{IndexNight}"));
 
         Assert.Contains("<p class=\"listed-under\" data-night=\"2026-10-02\" data-family=\"dip\" data-place=\"1\" data-also=\"\">On the page's list for 2026-10-02 under <b>Short dips in an uptrend</b>, at place 1 among its own picks.</p>", m2, StringComparison.Ordinal);
@@ -319,7 +319,7 @@ public partial class ReadSurface
         var listedUnder = Assert.Single(Blocks(aaa, "<p class=\"listed-under\".*?</p>"));
 
         Assert.Contains("data-family=\"pullback\" data-place=\"1\" data-also=\"Short-term dip\"", listedUnder, StringComparison.Ordinal);
-        Assert.Contains("it also qualified as a short-term dip.", listedUnder, StringComparison.Ordinal);
+        Assert.Contains("it also qualified for Short-term dip.", listedUnder, StringComparison.Ordinal);
     }
 
     // A stock the dip gave way to on its own index's list is drawn on its page under that list's family with the dip's label:
@@ -344,7 +344,7 @@ public partial class ReadSurface
         var m1 = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M1/{IndexNight}"));
 
         Assert.Equal(
-            "<p class=\"listed-under\" data-night=\"2026-10-02\" data-family=\"breakout\" data-place=\"1\" data-also=\"Short-term dip\">On the page's list for 2026-10-02 under <b>Breakouts to a new high</b>, at place 1; it also qualified as a short-term dip.</p>",
+            "<p class=\"listed-under\" data-night=\"2026-10-02\" data-family=\"breakout\" data-place=\"1\" data-also=\"Short-term dip\">On the page's list for 2026-10-02 under <b>Breakouts to a new high</b>, at place 1; it also qualified for Short-term dip.</p>",
             Assert.Single(Blocks(m1, "<p class=\"listed-under\".*?</p>")));
 
         var bbb = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/BBB/{IndexNight}"));

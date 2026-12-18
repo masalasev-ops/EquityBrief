@@ -71,7 +71,7 @@ public partial class ReadSurface
         // night and setup that placed it and its last day; with the trading days left and the plan's rows.
         foreach (var (order, card) in nearest.Select(ticker => (orders.Single(one => one.Ticker == ticker), cards.Single(card => card.Groups[1].Value == ticker).Value)))
         {
-            var setup = EquityBrief.Core.Families.SetupFamilies.Named(order.Family)!.Label;
+            var setup = order.Family == "drift" ? "Strong earnings" : "Bounce in an uptrend";
 
             Assert.Contains($"href=\"#/chart/{order.Ticker}\">{order.Ticker}</a>", card, StringComparison.Ordinal);
             // On the operator's answer of 2026-11-17, item 6, the company in full, as the pick cards draw it.
@@ -84,7 +84,7 @@ public partial class ReadSurface
             var share = Sixteen.Single(one => order.Ticker == FormattableString.Invariant($"W{one.At:00}")).Above;
 
             Assert.Contains(FormattableString.Invariant($"Buys only if it falls to $100.00. Needs to fall {share * 100:0.0}% from its last close of ${order.LastClose:#,##0.00} to reach its buy price of $100.00."), System.Net.WebUtility.HtmlDecode(card), StringComparison.Ordinal);
-            Assert.Contains(FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup.ToLowerInvariant()}. Cancelled if not filled by {order.LastDay:d MMM}, {PlanOrderWords.SessionsLeft(CarouselNight, order.LastDay)} trading days left."), System.Net.WebUtility.HtmlDecode(card), StringComparison.Ordinal);
+            Assert.Contains(FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup}. Cancelled if not filled by {order.LastDay:d MMM}, {PlanOrderWords.SessionsLeft(CarouselNight, order.LastDay)} trading days left."), System.Net.WebUtility.HtmlDecode(card), StringComparison.Ordinal);
             Assert.Contains($"<span class=\"fam-tag\" data-family=\"{order.Family}\">", card, StringComparison.Ordinal);
             Assert.Contains("<span class=\"wo-state\">Waiting to buy</span>", card, StringComparison.Ordinal);
             Assert.Contains("<span>Buy price $100.00</span>", card, StringComparison.Ordinal);

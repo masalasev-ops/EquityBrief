@@ -100,7 +100,7 @@ public partial class ReadSurface
         Assert.Contains("The AI stock picker's large-cap picks tonight (2)", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"judge-rank\">Pick 1 of 2 tonight, S&P 500</div><div class=\"home-ticker\">", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"home-co\">Alpha Corp</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"ai-quote\">\"Rising estimates and a breakout on heavy volume.\" <small>Its sentence, as your local model wrote it.</small></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"ai-quote\">\"<span data-as-filed>Rising estimates and a breakout on heavy volume.</span>\" <small>Its sentence, as your local model wrote it.</small></p>", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"judge-saw\">It saw: Industrials, a large company. No name, ticker or date.</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<span>Buys at</span><b>the next open</b><span class=\"sale-note judge-buy\">{SinglePageApp.BeforeRangeLine} Last close $100.00.</span>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("whatever price it opens", page, StringComparison.Ordinal);
@@ -398,7 +398,7 @@ public partial class ReadSurface
         var ccc = Blocks(picked, "<article class=\"home-idea judge-card\" data-ticker=\"CCC\">.*?</article>").Single();
         var sheet = JudgeFacts.In(JudgeRound.Sheet).Count();
 
-        Assert.Contains("\"Picked before the facts were stored.\"", ccc, StringComparison.Ordinal);
+        Assert.Contains("\"<span data-as-filed>Picked before the facts were stored.</span>\"", ccc, StringComparison.Ordinal);
         Assert.Contains($"<details class=\"all-facts\" data-facts=\"before\"><summary>Everything it saw ({sheet} facts): made before the picker named its facts</summary>", ccc, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"\" data-fact=\"rsi\"><td class=\"l\">Momentum (RSI)</td><td class=\"v\">40 of 100</td>", ccc, StringComparison.Ordinal);
         Assert.DoesNotContain("data-facts=\"named\"", ccc, StringComparison.Ordinal);

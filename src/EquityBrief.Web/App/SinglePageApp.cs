@@ -151,6 +151,24 @@ public sealed partial class SinglePageApp : IComponent
 
     public const string ReachedEntry = "Reached today";
 
+    // The words of the menu's other entries, which each page they open is headed with.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public const string UniverseEntry = "Universe";
+
+    public const string MonthEntry = "This month";
+
+    public const string StrategyEntry = "By strategy";
+
+    public const string DecisionsEntry = "Your decisions";
+
+    public const string AlarmEntry = "The safety alarm";
+
+    public const string QueueEntry = "Queue";
+
+    public const string RunEntry = "Run";
+
+    public const string LedgerEntry = "Ledger";
+
     // How often an open Reached today asks for new rows, in milliseconds: five minutes.
     public const int ReachedEvery = 5 * 60 * 1000;
 
@@ -460,12 +478,12 @@ public sealed partial class SinglePageApp : IComponent
         "<nav class=\"m-nav\" aria-label=\"Screens\">"
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
-        + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
+        + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">{UniverseEntry}</a>"
         + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This month<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">By strategy</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">Your decisions</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">The safety alarm</a>")
-        + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
-        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">{MonthEntry}<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">{StrategyEntry}</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">{DecisionsEntry}</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">{AlarmEntry}</a>")
+        + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">{QueueEntry}</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
+        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">{RunEntry}</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">{LedgerEntry}</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
 
     public string Shell(string title, string lane = PaidLane) =>
@@ -1948,7 +1966,7 @@ public sealed partial class SinglePageApp : IComponent
         // reader arriving on a link has nothing else to tell them which evening they are in.
         // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
         region.Append(night is { } evening
-            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. <a href=\"{NameRoute}{Escaped(ticker)}\">Tonight's page</a></p>")
+            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. <a href=\"{NameRoute}{Escaped(ticker)}\">Its page as of the newest night</a></p>")
             : string.Empty);
 
         // The masthead the chart page draws as well, with a link back to the stock's chart from 19.11.
@@ -2962,7 +2980,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlySet<string>? picked = null)
     {
         var reading = universe ?? Universes.Large;
-        var heading = "The universe: " + reading.Titled;
+        var heading = UniverseEntry + ": " + reading.Titled;
         var state = view?.State ?? new UniverseState();
         IReadOnlyList<UniverseCell> shown = view?.Kept ?? [.. rows
             .Where(row => trendFilter is null || (row.TrendState ?? "not classified") == trendFilter)
@@ -3218,8 +3236,8 @@ public sealed partial class SinglePageApp : IComponent
 
         return Invariant($"<section class=\"queue\" data-requests=\"{rows.Count}\" data-outstanding=\"{outstanding.Length}\" data-writing=\"{writing.Length}\" data-settled=\"{settled}\">")
             + Cards.Masthead(
-                "Queue",
-                "<span class=\"m-screen\">Report queue</span>",
+                QueueEntry,
+                $"<span class=\"m-screen\">{QueueEntry}</span>",
                 rows.Count == 0
                     ? "No report has been asked for yet"
                     : Invariant($"{outstanding.Length} outstanding, {writing.Length} being written, {settled} settled"))
@@ -3654,7 +3672,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<LocalRunView>? localRuns = null)
     {
         var region = new StringBuilder();
-        var heading = "Run evidence: " + Universes.Large.Titled;
+        var heading = RunEntry + ": " + Universes.Large.Titled;
 
         region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{Universes.Large.Word}\" data-stages=\"{stages.Count}\">"));
 
@@ -4077,7 +4095,7 @@ public sealed partial class SinglePageApp : IComponent
                 body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-listed=\"{(one.Listed ? "true" : "false")}\" data-nearest=\"{Escaped(one.Nearest?.Family ?? "none")}\" data-missed=\"{(one.Nearest is { } near ? near.Missed.ToString(CultureInfo.InvariantCulture) : "none")}\"><td class=\"num\">{at + 1}</td>"));
                 body.Append(Invariant($"<td><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{(one.Company is { Length: > 0 } company ? Invariant($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>"));
                 body.Append(one.Nearest is { } nearest
-                    ? Invariant($"<td><span class=\"fam-tag\" data-family=\"{Escaped(nearest.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(nearest.Family)}\"></span>{Escaped(FamilyLabel(nearest.Family))}</span> ")
+                    ? Invariant($"<td>{MarkRenderer.FamilyMark(nearest.Family)} ")
                         + (nearest.Missed == 0
                             ? "<span class=\"chip\" data-gate=\"passed\">passed tonight</span></td>"
                             : Invariant($"<span class=\"chip\" data-gate=\"{Escaped(nearest.Gate ?? string.Empty)}\" title=\"{Escaped(nearest.Words ?? string.Empty)}\">{nearest.Missed} short: {Escaped(nearest.Gate ?? string.Empty)}</span></td>"))
@@ -4136,21 +4154,8 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyDictionary<string, EquityBrief.Core.Ledger.AnswerTable?>? answers = null,
         ReadingSources? sources = null)
     {
-        static string Named(string word) => word switch
-        {
-            "pullback" => "Pullback",
-            "breakout" => "Breakout",
-            "drift" => "Earnings drift",
-            "heavyweight" => "Sector heavyweights",
-            EquityBrief.Core.Families.FundamentalsRule.Name => EquityBrief.Core.Families.SetupFamilies.FundamentalsFirst.Label,
-            EquityBrief.Core.Families.DipRule.Name => EquityBrief.Core.Families.SetupFamilies.Dips.Label,
-            EquityBrief.Core.Families.QualityRule.Name => EquityBrief.Core.Families.QualityRule.Label,
-            EquityBrief.Core.Families.ImprovingRule.Name => EquityBrief.Core.Families.ImprovingRule.Label,
-            _ => word,
-        };
-
         var region = new StringBuilder();
-        var heading = "Setup ledger: " + reading.Titled;
+        var heading = LedgerEntry + ": " + reading.Titled;
         var families = years.Select(year => year.Family).Distinct(StringComparer.Ordinal).OrderBy(EquityBrief.Core.Families.SetupFamilies.OrderOf).ToArray();
 
         region.Append(Invariant($"<section class=\"ledger\" data-universe=\"{reading.Word}\" data-families=\"{families.Length}\" data-family=\"{Escaped(family ?? "none")}\">"));
@@ -4163,7 +4168,7 @@ public sealed partial class SinglePageApp : IComponent
         if (years.Count == 0)
         {
             region.Append(Cards.Computed(
-                "Setup ledger",
+                LedgerEntry,
                 "<p class=\"degraded\" data-summary data-ledger=\"none\">The ledger holds no setup on this index yet. Each night appends the setups its families' loose gates pass, and the history build writes the years before the store's own.</p>",
                 title: "Every near-setup",
                 stamp: Cards.Night(night),
@@ -4193,15 +4198,15 @@ public sealed partial class SinglePageApp : IComponent
             var share = verdict.Share is { } taken ? Invariant($"{taken * 100:0}%") : "<span class=\"degraded\">none</span>";
 
             body.Append(Invariant($"<details class=\"ls-family\" data-family=\"{Escaped(word)}\" data-setups=\"{verdict.Setups}\" data-live-passes=\"{verdict.LivePasses}\" data-gain=\"{(verdict.Gain is { } g ? g.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-this-year-gain=\"{(verdict.ThisYearGain is { } t ? t.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-verdict=\"{Escaped(verdict.Verdict)}\"{(chosen ? " open" : string.Empty)}>"));
-            body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(Named(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
+            body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(MarkRenderer.FamilyName(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
             body.Append("<div class=\"ls-detail\">");
-            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(Named(word), rows))}</p>"));
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(MarkRenderer.FamilyName(word), rows))}</p>"));
             body.Append(marks.LedgerYears(word, rows));
             body.Append("<h4>How spread out the results are</h4>");
             body.Append(Invariant($"<p class=\"ledger-deciles-said\">{LedgerSpreadSaid(newest)}</p>"));
             body.Append(marks.LedgerDeciles(newest));
             body.Append("<h4>Newest settled setups</h4>");
-            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerPathSaid(Named(word), own, chosen ? path : null))}</p>"));
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerPathSaid(MarkRenderer.FamilyName(word), own, chosen ? path : null))}</p>"));
             body.Append(marks.LedgerSettled(own, reading.Word, LedgerRoute));
             body.Append(chosen && path is not null ? marks.LedgerPath(path) : string.Empty);
 
@@ -4224,7 +4229,7 @@ public sealed partial class SinglePageApp : IComponent
         body.Append("</details>");
 
         region.Append(Cards.Computed(
-            "Setup ledger",
+            LedgerEntry,
             body.ToString(),
             title: Invariant($"Every near-setup since {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear}"),
             stamp: Cards.Night(night),
@@ -4331,24 +4336,12 @@ public sealed partial class SinglePageApp : IComponent
         string? monthChanges = null,
         IReadOnlyList<MonthTest>? monthTests = null)
     {
-        static string Named(string word) => word switch
-        {
-            "pullback" => "Pullback",
-            "breakout" => "Breakout",
-            "drift" => "Earnings drift",
-            "heavyweight" => "Sector heavyweights",
-            EquityBrief.Core.Families.ImprovingRule.Name => EquityBrief.Core.Families.ImprovingRule.Label,
-            EquityBrief.Core.Families.DipRule.Name => EquityBrief.Core.Families.SetupFamilies.Dips.Label,
-            EquityBrief.Core.Families.QualityRule.Name => EquityBrief.Core.Families.QualityRule.Label,
-            _ => word,
-        };
-
         var region = new StringBuilder();
         var shown = strategy is not null && LoopFamilies.Contains(strategy, StringComparer.Ordinal) ? strategy : null;
         var onLong = shown is null && part == LoopLongPart;
         var opensAt = shown is not null || onLong ? null : part switch { LoopDecisionsPart => "loop-decisions", LoopAlarmPart => "loop-alarm", _ => null };
         var tab = shown is not null ? LoopStrategyTab : onLong ? LoopLongPart : LoopMonthTab;
-        var heading = (shown is not null ? Named(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName) + ": " + reading.Titled;
+        var heading = (shown is not null ? StrategyEntry + " · " + MarkRenderer.FamilyName(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName + " · " + MonthEntry) + ": " + reading.Titled;
 
         // The address of a place on this page, for the index and the month drawn.
         var earlierRun = run is not null && monthTests is { Count: > 1 } && monthTests[0].Run.RunId != run.RunId ? run.RunId : null;
@@ -4368,6 +4361,30 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
         region.Append(RunAgainLine(reading, run, monthTests ?? []));
 
+        // What the operator decided on this index and what the apply step did, and the live alarm's periods, which the menu opens
+        // by their own names and which stand whether or not a run is stored.
+        // see: An approved change is applied by the night's own build on the index it was approved on alone
+        // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
+        var namedParts = decided is null
+            ? string.Empty
+            : "<div class=\"lp-pair\">"
+                + Cards.Computed(
+                    MarkRenderer.CheckUpName,
+                    MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
+                    title: DecisionsEntry,
+                    stamp: Cards.Night(night),
+                    region: "loop-decisions")
+                + Cards.Computed(
+                    MarkRenderer.CheckUpName,
+                    MarkRenderer.CardSummary(MarkRenderer.LoopAlarmSaid(decided)) + marks.LoopAlarm(reading.Code, decided) + Cards.Key(
+                        "The safety alarm.",
+                        "Each month a running strategy's trades that ended in it are compared with how its trades did in the test years. If it does clearly worse two months running, the strategy is flagged. A sector heavyweights' holdings are read by quarter.",
+                        "Today's rule was chosen on those same test years, so the comparison is a demanding one and the alarm is for a strategy that has broken, not one drifting a little."),
+                    title: AlarmEntry,
+                    stamp: Cards.Night(night),
+                    region: "loop-alarm")
+                + "</div>";
+
         if (run is null)
         {
             region.Append(Cards.Computed(
@@ -4381,6 +4398,10 @@ public sealed partial class SinglePageApp : IComponent
             {
                 region.Append(LongOpening(reading, heldLong.Searches, heldLong.Points));
                 region.Append(LongSearchCard(reading, heldLong.Searches, heldLong.Points));
+            }
+            else if (shown is null && !onLong)
+            {
+                region.Append(namedParts);
             }
 
             return ReaderText.Page(region.ToString()) + (onLong ? longTests : survivors) + "</section>";
@@ -4471,7 +4492,7 @@ public sealed partial class SinglePageApp : IComponent
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 body.ToString(),
-                title: Escaped(Named(family)) + ": this month's changes, by where they came from",
+                title: Escaped(MarkRenderer.FamilyName(family)) +": this month's changes, by where they came from",
                 stamp: Cards.Night(night),
                 region: "loop-" + family));
 
@@ -4509,29 +4530,6 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-workings"));
         }
-
-        // What the operator decided on this index and what the apply step did, and the live alarm's periods.
-        // see: An approved change is applied by the night's own build on the index it was approved on alone
-        // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
-        var decisionsCard = decided is null
-            ? string.Empty
-            : Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
-                title: "Your decisions",
-                stamp: Cards.Night(night),
-                region: "loop-decisions");
-        var alarmCard = decided is null
-            ? string.Empty
-            : Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopAlarmSaid(decided)) + marks.LoopAlarm(reading.Code, decided) + Cards.Key(
-                    "The safety alarm.",
-                    "Each month a running strategy's trades that ended in it are compared with how its trades did in the test years. If it does clearly worse two months running, the strategy is flagged. A sector heavyweights' holdings are read by quarter.",
-                    "Today's rule was chosen on those same test years, so the comparison is a demanding one and the alarm is for a strategy that has broken, not one drifting a little."),
-                title: "The safety alarm",
-                stamp: Cards.Night(night),
-                region: "loop-alarm");
 
         // From 23.8 the long history's searches and buy and sell points, each a change tried.
         var longCard = longRead is { } read ? LongSearchCard(reading, read.Searches, read.Points) : string.Empty;
@@ -4607,10 +4605,7 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-month"));
 
-            if (decided is not null)
-            {
-                region.Append("<div class=\"lp-pair\">" + decisionsCard + alarmCard + "</div>");
-            }
+            region.Append(namedParts);
         }
 
         // The tests on the long history and the survivors say their own words and keep each idea's line as tested, so they are
@@ -4742,7 +4737,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<(string Family, string Rule, int Stretch, int Mark)>? pastTheirMark = null)
     {
         var region = new StringBuilder();
-        var heading = "Run evidence: " + universe.Titled;
+        var heading = RunEntry + ": " + universe.Titled;
         var query = "?" + Universes.Query + "=" + universe.Word;
 
         region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{universe.Word}\" data-stages=\"none\">"));

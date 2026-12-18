@@ -88,7 +88,7 @@ public sealed partial class SinglePageApp
         html.Append("<h3 class=\"lm-h\">1. Where it loses</h3>");
         html.Append(review switch
         {
-            { Outcome: JudgeReview.Written, Sentence: { } sentence } => $"<p class=\"ai-quote\" data-sentence>\"{Escaped(sentence)}\"<small>The judge's sentence, as the local model wrote it.</small></p>",
+            { Outcome: JudgeReview.Written, Sentence: { } sentence } => $"<p class=\"ai-quote\" data-sentence>\"{ReaderText.AsWritten(Escaped(sentence))}\"<small>The judge's sentence, as the local model wrote it.</small></p>",
             { Outcome: JudgeReview.Refused } => $"<p class=\"lm-p\" data-refused=\"{Escaped(review.Cause ?? string.Empty)}\">The judge's answer was refused on its last try ({Escaped(review.Cause ?? "no cause stored")}), so no sentence stands this week; the figures and code's asks below stand.</p>",
             _ => $"<p class=\"lm-p\" data-not-asked>{Escaped(JudgeReview.ShortWords(reading.Name, figures.Closed, review.Counted.Count == 0 ? 0 : review.Counted.Max(one => one.Weeks)))} So the judge was not asked this week.</p>",
         });

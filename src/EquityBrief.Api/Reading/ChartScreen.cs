@@ -83,7 +83,7 @@ public static class ChartScreen
         var plans = inputs.Cards
             .Where(card => card.Entry is not null)
             .OrderBy(card => EquityBrief.Core.Families.SetupFamilies.OrderOf(card.Family))
-            .Select(card => new ChartPlan(FamilyLabel(card.Family), card.Entry!.Value, card.Stop, card.Target))
+            .Select(card => new ChartPlan(MarkRenderer.FamilyName(card.Family), card.Entry!.Value, card.Stop, card.Target))
             .ToArray();
 
         return new ChartPageView(
@@ -178,12 +178,6 @@ public static class ChartScreen
     }
 
     static readonly string[] ChartAverages = [IndicatorSeries.Sma20, IndicatorSeries.Sma50, IndicatorSeries.Sma200];
-
-    static string FamilyLabel(string family) =>
-        EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label
-        ?? (string.Equals(family, EquityBrief.Core.Families.SetupFamilies.SectorHeavyweights.Name, StringComparison.Ordinal)
-            ? EquityBrief.Core.Families.SetupFamilies.SectorHeavyweights.Label
-            : family);
 
     // What the weekly and monthly charts read before the store's year, or why they start at its first session.
     static string? BeforeLine(ChartInputs inputs, IReadOnlyList<SessionBar> stored)

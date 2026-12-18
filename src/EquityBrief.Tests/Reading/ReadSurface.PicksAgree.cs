@@ -259,7 +259,7 @@ public partial class ReadSurface
         var held = HeldAgainView.Of("{\"family\":\"breakout\",\"night\":\"2026-10-23\",\"index\":\"MID\",\"ordered\":\"55.33\"}")! with { Fill = 54.31m, BoughtOn = new DateOnly(2026, 10, 26) };
 
         Assert.True(held.Ordered);
-        Assert.Equal("Also held by New high", held.Labelled);
+        Assert.Equal("Also held by Breakout", held.Labelled);
         Assert.Equal("CART met the pullback rules tonight. Breakout bought it on 26 Oct and that trade is still open; the pullback's own account holds no trade in it, so its rule placed its order tonight: it buys if it falls to $55.33.", held.Line("CART", "pullback"));
         Assert.False(HeldAgainView.Of("{\"family\":\"breakout\",\"night\":\"2026-10-23\",\"index\":\"MID\"}")!.Ordered);
     }

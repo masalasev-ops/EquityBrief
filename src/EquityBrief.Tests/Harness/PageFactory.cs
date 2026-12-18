@@ -1,5 +1,7 @@
 using EquityBrief.Api.Reading;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EquityBrief.Tests.Harness;
 
@@ -9,6 +11,22 @@ namespace EquityBrief.Tests.Harness;
 public abstract class PageFactory : WebApplicationFactory<ReadApi>
 {
     public const string PageAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+
+    // Whether a page is read as it is sent, its words put into the set every page speaks, or as it was composed. A test of what
+    // a page draws and where reads it as composed, so one page's test states its own words; the sweep over a constructed night
+    // and the tests of the words themselves read every page as sent.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    protected virtual bool AsSent => false;
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        if (!AsSent)
+        {
+            builder.ConfigureServices(services => services.AddSingleton(new SentPage(composed => composed)));
+        }
+
+        return base.CreateHost(builder);
+    }
 
     protected override void ConfigureClient(HttpClient client)
     {

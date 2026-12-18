@@ -132,12 +132,12 @@ public sealed partial class MarkRenderer
         if (running)
         {
             html.Append(FormattableString.Invariant($"<div class=\"running\" data-account=\"{Escaped(head.Key)}\" data-standing=\"{head.Standing}\" data-revision=\"{revision?.Number.ToString(Invariant) ?? "none"}\"><span class=\"vstate run\">{RunningWords}</span><span class=\"big\">{Escaped(revision is null ? "Its starting settings" : revision.Name + ", since " + RevisionView.Day(revision.From))}</span>"));
-            html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Tonight.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} No other revision of {Escaped(FamilyName(head.Family))} is trading.</span></div>"));
+            html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Plans.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} No other revision of {Escaped(FamilyName(head.Family))} is trading.</span></div>"));
         }
         else
         {
             html.Append(FormattableString.Invariant($"<div class=\"running was-running\" data-revision=\"{revision!.Number}\"><span class=\"vstate old\">No longer running</span><span class=\"big\">{Escaped(revision.Name + ", ran " + RevisionView.Ran(revision.From, revision.Until!.Value))}</span>"));
-            html.Append("<span class=\"was\">Its picks no longer show on Home and Tonight. A trade it placed and still holds stays with it and sells by its plan below.</span></div>");
+            html.Append("<span class=\"was\">Its picks no longer show on Home and Plans. A trade it placed and still holds stays with it and sells by its plan below.</span></div>");
         }
 
         if (page.Plans.GetValueOrDefault(key) is { } plan)

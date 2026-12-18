@@ -484,7 +484,7 @@ public static partial class TonightScreen
             var from = held.HeldNight is { } listed ? listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night";
             var where = held.HeldIndex is { } code ? $" on the {Universes.ByCode(code)?.Possessive ?? code} list" : string.Empty;
             var whose = held.HeldFamily is { } holder && holder != family.Name && !OutOfSight(holder)
-                ? $"its {(SetupFamilies.Named(holder)?.Label ?? holder).ToLowerInvariant()} trade from {from}{where}"
+                ? $"its {EquityBrief.Core.Paper.StrategyNames.Of(holder)} trade from {from}{where}"
                 : $"its trade from {from}{where}";
 
             // From the operator's order of 2026-11-14 its ending in their words, the card drawn in the group beneath.

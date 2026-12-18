@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.Cloudflare;
 
@@ -55,9 +57,22 @@ public static partial class SiteCopy
         return
         [
             .. needles
-                .Where(needle => (needle.InProse ? read : outside).Contains(needle.Text, needle.AnyCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                .Where(needle => Forms(needle.Text).Any(form => (needle.InProse ? read : outside).Contains(form, needle.AnyCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
                 .Select(needle => $"{file} carries {needle.Kind}: \"{needle.Text}\""),
         ];
+    }
+
+    // A needle's text as it is registered and as a page sends it, a page's words being put into every page's one set as it
+    // leaves; a text sent as a strategy's name alone is the name every page says and no leak.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    static IEnumerable<string> Forms(string needle)
+    {
+        yield return needle;
+
+        if (PageWords.Said(needle) is var said && said != needle && StrategyNames.All.All(one => one.Name != said))
+        {
+            yield return said;
+        }
     }
 
     // The class a report's written section is drawn in, its prose the model's under the claim checker.

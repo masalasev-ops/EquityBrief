@@ -125,7 +125,7 @@ public partial class ReadSurface
                 StringComparison.Ordinal);
 
             // Each group's heading and its one line, a kind named once with its ranks, and none where a strategy has none.
-            Assert.Equal("Pullback 2 changes tested · nearest about 1 in 5,000 · 1 passed Open Pullback's page", groups[0].Head);
+            Assert.Equal("Bounce in an uptrend 2 changes tested · nearest about 1 in 5,000 · 1 passed Open Bounce in an uptrend's page", groups[0].Head);
             Assert.Equal("Breakout 1 change tested · nearest about 1 in 100 · none passed Open Breakout's page", groups[1].Head);
             Assert.Equal("Sector heavyweights 1 change tested · nearest about 1 in 10 · none passed Open Sector heavyweights' page", groups[2].Head);
             Assert.Equal(
@@ -134,7 +134,7 @@ public partial class ReadSurface
             Assert.Equal("2 searches found nothing better than today's rule, so tested no change: what the winning picks had in common (ranked 1 and 3)", groups[0].Words);
             Assert.Equal(string.Empty, groups[2].Words);
             Assert.Equal("1 search found nothing better than today's rule, so tested no change: different settings of its rule", groups[4].Words);
-            Assert.StartsWith("Earnings drift 0 changes tested Open", groups[4].Head, StringComparison.Ordinal);
+            Assert.StartsWith("Strong earnings 0 changes tested Open", groups[4].Head, StringComparison.Ordinal);
             Assert.Equal($"Nothing was tried for {MarkRenderer.FamilyName("improving")} this month.", groups[6].Words);
 
             // A kind's name opens every search it names, and a change its own row, on the strategy's page.

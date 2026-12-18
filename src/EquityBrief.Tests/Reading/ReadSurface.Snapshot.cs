@@ -212,9 +212,9 @@ public partial class ReadSurface
         var fold = Regex.Match(region, "<details class=\"guidance-fold\"><summary>[^<]+</summary><blockquote class=\"guidance\".*?</blockquote><button type=\"button\" class=\"fold-hide\">Hide</button></details>", RegexOptions.Singleline);
 
         Assert.True(fold.Success, "The guidance passage is not folded.");
-        Assert.Contains("<p class=\"guidance-passage\">Headline results for the quarter</p>", fold.Value, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"guidance-passage\" data-as-filed>Headline results for the quarter</p>", fold.Value, StringComparison.Ordinal);
         Assert.Contains(
-            "<ul class=\"guidance-passage\"><li>Revenue rose on demand</li><li>Margins held</li><li class=\"beneath\">Services led the gain</li><li>Guidance affirmed</li></ul>",
+            "<ul class=\"guidance-passage\" data-as-filed><li>Revenue rose on demand</li><li>Margins held</li><li class=\"beneath\">Services led the gain</li><li>Guidance affirmed</li></ul>",
             fold.Value,
             StringComparison.Ordinal);
 

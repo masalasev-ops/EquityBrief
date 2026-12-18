@@ -180,10 +180,10 @@ public partial class FixtureExpectations
 
         // The newest answer's words with their day and model, the counted part above the case against's words, and the earlier
         // answer kept below as its history.
-        Assert.Contains($"<p class=\"ai-quote\" data-words=\"model\">It stayed ahead.<small>Written on 4 Jan 2027 by {Gemma}</small></p>", page, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"ai-quote\" data-words=\"model\">A bad run would close it.<small>Written on 4 Jan 2027 by {Gemma}</small></p>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"ai-quote\" data-words=\"model\"><span data-as-filed>It stayed ahead.</span><small>Written on 4 Jan 2027 by {Gemma}</small></p>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"ai-quote\" data-words=\"model\"><span data-as-filed>A bad run would close it.</span><small>Written on 4 Jan 2027 by {Gemma}</small></p>", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf("Counted by code:", StringComparison.Ordinal) < page.IndexOf("A bad run would close it.", StringComparison.Ordinal));
-        Assert.Contains($"<li>Written on 7 Dec 2026 by {Gemma}: for, It held its lead. Against, It may be luck.</li>", page, StringComparison.Ordinal);
+        Assert.Contains($"<li>Written on 7 Dec 2026 by {Gemma}: for, <span data-as-filed>It held its lead.</span> Against, <span data-as-filed>It may be luck.</span></li>", page, StringComparison.Ordinal);
 
         // The refused case draws code's sentences, and two reads draw the same page.
         var decision = page.IndexOf("data-loop-key=\"case|SML|breakout\"", StringComparison.Ordinal);

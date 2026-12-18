@@ -74,7 +74,7 @@ public partial class ReadSurface
         var pick = Regex.Match(cards, "<article class=\"sk-plan\".*?</article>").Value;
 
         Assert.Contains($"data-plan-set=\"{Order}\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\" data-state=\"waiting\" data-key=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\"", order, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Pullback revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Bounce in an uptrend revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-note", order, StringComparison.Ordinal);
         Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\" data-exit-stop=\"109.10\" data-exit-take-profit=\"131.40\"><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
 
@@ -174,28 +174,28 @@ public partial class ReadSurface
         Assert.Equal(("Revision 6", true, 0.15m), states.Where(state => state.Listed == new DateOnly(2026, 11, 18)).Select(state => (state.Revision, state.Replaced, state.CloseStop)).Single());
         Assert.Equal(("Revision 7", false, (decimal?)null), states.Where(state => state.Listed == new DateOnly(2026, 11, 25)).Select(state => (state.Revision, state.Replaced, state.CloseStop)).Single());
 
-        Assert.Equal("Bought 19 Nov by Pullback revision 6 · still held", Live(18).Placed);
+        Assert.Equal("Bought 19 Nov by Bounce in an uptrend revision 6 · still held", Live(18).Placed);
         Assert.Equal(
             [
-                "Bought by Pullback revision 6, which a later revision has replaced; it runs to its own exit and counts in Pullback revision 6's record.",
+                "Bought by Bounce in an uptrend revision 6, which a later revision has replaced; it runs to its own exit and counts in Bounce in an uptrend revision 6's record.",
                 "Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.",
             ],
             Live(18).Notes);
 
-        Assert.Equal("Bought 27 Nov by Pullback revision 7 · still held", Live(25).Placed);
+        Assert.Equal("Bought 27 Nov by Bounce in an uptrend revision 7 · still held", Live(25).Placed);
         Assert.Equal([OrderStatuses.AgainLeftOut + "."], Live(25).Notes);
 
         var sold = Assert.Single(stock.Sold);
 
-        Assert.Equal("Sold 12 Nov at $95.00 · bought 6 Nov by Pullback revision 6", sold.Placed);
-        Assert.Equal(["Bought by Pullback revision 6, which a later revision has replaced; it ran to its own exit and counts in Pullback revision 6's record."], sold.Notes);
+        Assert.Equal("Sold 12 Nov at $95.00 · bought 6 Nov by Bounce in an uptrend revision 6", sold.Placed);
+        Assert.Equal(["Bought by Bounce in an uptrend revision 6, which a later revision has replaced; it ran to its own exit and counts in Bounce in an uptrend revision 6's record."], sold.Notes);
 
         // Drawn as worded beneath each card, and the sold trade beneath the live ones under its own heading.
         var cards = WebUtility.HtmlDecode(new MarkRenderer().StockPlans(stock));
 
         Assert.Contains("<p class=\"sk-note\" data-note data-as-worded>Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.</p>", cards, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"sk-note\" data-note data-as-worded>{OrderStatuses.AgainLeftOut}.</p>", cards, StringComparison.Ordinal);
-        Assert.True(cards.IndexOf("Sold 12 Nov at $95.00", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Pullback revision 7", StringComparison.Ordinal));
+        Assert.True(cards.IndexOf("Sold 12 Nov at $95.00", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Bounce in an uptrend revision 7", StringComparison.Ordinal));
         Assert.Contains("Bought again while the account already held this stock", ReaderText.Page(cards), StringComparison.Ordinal);
     }
 

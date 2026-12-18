@@ -62,7 +62,7 @@ public partial class ReadSurface
         // A family on a page of its own, open, and no other family's years.
         var families = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=families"));
 
-        Assert.Contains("href=\"#/history?part=families&family=drift\" data-family-page=\"drift\">Drift</a>", families, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/history?part=families&family=drift\" data-family-page=\"drift\">Strong earnings</a>", families, StringComparison.Ordinal);
 
         var drift = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=families&family=drift"));
 

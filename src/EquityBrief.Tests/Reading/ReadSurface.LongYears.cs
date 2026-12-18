@@ -50,7 +50,7 @@ public partial class ReadSurface
         var crisis = Regex.Match(pullback, "<tr data-year=\"2008\" data-seen=\"never seen\" data-crisis=\"2008\">(.*?)</tr>", RegexOptions.Singleline).Groups[1].Value;
         var cells = Regex.Matches(crisis, "<td class=\"n\"[^>]*>(.*?)</td>", RegexOptions.Singleline).Select(match => Regex.Replace(match.Groups[1].Value, "<[^>]+>", string.Empty)).ToArray();
 
-        Assert.Contains("<summary>Pullback: 60 trades, 2008 to 2019</summary>", pullback, StringComparison.Ordinal);
+        Assert.Contains("<summary>Bounce in an uptrend: 60 trades, 2008 to 2019</summary>", pullback, StringComparison.Ordinal);
         Assert.Equal(
         [
             "30", "40%", "+0.10 R last price +0.06 R",

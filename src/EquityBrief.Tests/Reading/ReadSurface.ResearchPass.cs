@@ -665,7 +665,7 @@ public partial class ReadSurface
         {
             var row = Rows(store, $"SELECT published_on, url, title FROM source_document WHERE id = '{document.Groups[1].Value}';").Single();
 
-            var link = Regex.Match(document.Groups[4].Value, "^<a href=\"([^\"]*)\">([^<]*)</a>, published on ([0-9-]+)$");
+            var link = Regex.Match(document.Groups[4].Value, "^<a href=\"([^\"]*)\" data-as-filed>([^<]*)</a>, published on ([0-9-]+)$");
 
             // The link and the title as the provider meant them, a character it sent written as an entity read once.
             Assert.Equal(row[0], document.Groups[2].Value);

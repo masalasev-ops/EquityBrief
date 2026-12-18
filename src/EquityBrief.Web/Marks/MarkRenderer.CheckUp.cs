@@ -103,7 +103,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"cu-change\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-state=\"{kind}\">"));
-        html.Append(Formatted($"<div class=\"cu-change-head\"><span class=\"fam-tag\" data-family=\"{Escaped(proposal.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(proposal.Family)}\"></span>{Escaped(FamilyName(proposal.Family))}</span><span class=\"pill cu-state\" data-state=\"{kind}\">{Escaped(state)}</span></div>"));
+        html.Append(Formatted($"<div class=\"cu-change-head\">{FamilyMark(proposal.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\">{Escaped(state)}</span></div>"));
         html.Append($"<p class=\"cu-what\">{Escaped(LoopPlain.Explained(proposal))}</p>");
         html.Append(ScoreReadsOfChange(proposal.Change));
         html.Append("<div class=\"cu-grid\"><div class=\"cu-years\"><h4>How it would have done, year by year</h4>");

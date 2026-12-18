@@ -59,7 +59,7 @@ public partial class ReadSurface
 
         // The card: the third of the page's families, two picks, on provisional settings.
         Assert.Contains(FormattableString.Invariant($"<section class=\"family-card\" data-family=\"drift\" data-place=\"3\" data-of=\"{families}\" data-picks=\"2\" data-state=\"provisional\" data-live-since=\"none\" data-variants=\"0\" data-rule=\"live\" data-variant=\"none\" data-folded=\"false\">"), card, StringComparison.Ordinal);
-        Assert.Contains("<b>Strong earnings</b><small>Earnings drift</small>", card, StringComparison.Ordinal);
+        Assert.Contains("<b>Strong earnings</b></td>", card, StringComparison.Ordinal);
         // Its rule in words, written from the settings it froze at: 3 sessions to buy, a reaction of 0.5 typical moves
         // on twice the volume and a target at 2.5 times the risk, from 22.6 in the reader's words behind its fold.
         Assert.Contains("<p class=\"rule-words\">A company beats its estimate and the stock closes up at least 0.5 typical days' moves on 2 times its usual volume. Bought within 3 trading days while it holds above that day's low. Stop at that day's low, target the nearer of the next price band about two typical days' moves up, or 2.5 times the risk.</p>", card, StringComparison.Ordinal);

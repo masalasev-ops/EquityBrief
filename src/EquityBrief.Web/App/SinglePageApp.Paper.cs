@@ -13,7 +13,7 @@ public sealed partial class SinglePageApp
 {
     // How paper trading is read, opened from its fold.
     public const string PaperGuide =
-        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Tonight, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought after the night that picked it at its order's price, in its range from that night's close, or at the open where it opens under them, sized off the account's value at its buy by the card's own sizing, risking the risk setting and holding at most a tenth of the account; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The statement draws each running revision's account from what it started with to what it holds now, its return since it started running beside the index's fund over the same days, and every row adds up; the chart draws each account's return session by session, and a key's press hides or shows its line. A revision's account counts only its own trades, and the trades of earlier revisions stay under their own revision, left out of every figure of the running one. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
+        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Plans, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought after the night that picked it at its order's price, in its range from that night's close, or at the open where it opens under them, sized off the account's value at its buy by the card's own sizing, risking the risk setting and holding at most a tenth of the account; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The statement draws each running revision's account from what it started with to what it holds now, its return since it started running beside the index's fund over the same days, and every row adds up; the chart draws each account's return session by session, and a key's press hides or shows its line. A revision's account counts only its own trades, and the trades of earlier revisions stay under their own revision, left out of every figure of the running one. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
 
     // From 22.17 how the read-only copy's paper trading is read, and what it is, which name no variant and no version.
     public const string PlainPaperGuide =
@@ -145,7 +145,7 @@ public sealed partial class SinglePageApp
             "Paper trading",
             MarkRenderer.CardSummary(MarkRenderer.PaperVariantsSaid(page, variants)) + marks.PaperVariants(page, link, variants),
             title: "What the variants did differently",
-            lede: "Each variant is its rule with a setting changed, trading in the background and never on Tonight: what it changes, the trades it shared with its rule and those it took alone.",
+            lede: "Each variant is its rule with a setting changed, trading in the background and never on Home or Plans: what it changes, the trades it shared with its rule and those it took alone.",
             stamp: Cards.Night(night),
             region: "paper-variants"));
 
@@ -175,13 +175,4 @@ public sealed partial class SinglePageApp
 
     static string Guide(string guide) =>
         $"<details class=\"guide\"><summary>{GuideWords}</summary><p class=\"guide-b\">{Escaped(guide)}</p></details>";
-
-    static string FamilyLabel(string family) =>
-        family == EquityBrief.Core.Families.HeavyweightRule.Name
-            ? EquityBrief.Core.Families.SetupFamilies.SectorHeavyweights.Heading
-            : family == EquityBrief.Core.Families.QualityRule.Name
-                ? EquityBrief.Core.Families.QualityRule.Label
-                : family == EquityBrief.Core.Families.ImprovingRule.Name
-                    ? EquityBrief.Core.Families.ImprovingRule.Label
-                    : EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family;
 }

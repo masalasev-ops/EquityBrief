@@ -27,7 +27,7 @@ public sealed partial class SinglePageApp
     [
         ("rules", "The rules", false),
         ("picker", "The AI stock picker", false),
-        ("partner", "The trained partner", true),
+        ("partner", StrategyNames.Of(StrategyNames.Partner), true),
     ];
 
     // The tab a line belongs to, by its account: the rules', the picker's running version's, the partner's, a version of the

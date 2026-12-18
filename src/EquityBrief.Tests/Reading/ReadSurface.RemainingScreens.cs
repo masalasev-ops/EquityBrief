@@ -387,7 +387,7 @@ public partial class ReadSurface
         }
 
         Assert.True(held.IndexOf("data-family=\"drift\" data-setups=", StringComparison.Ordinal) < held.IndexOf("data-family=\"fundamentals\" data-setups=", StringComparison.Ordinal));
-        Assert.Contains($"<span class=\"fam-swatch\" data-family=\"fundamentals\"></span>{EquityBrief.Core.Families.SetupFamilies.FundamentalsFirst.Label}</span>", Card(held, "ledger-summary"), StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"fam-swatch\" data-family=\"fundamentals\"></span>Fundamentals, the earlier rule</span>", Card(held, "ledger-summary"), StringComparison.Ordinal);
         Assert.Contains("data-families=\"2\"", held, StringComparison.Ordinal);
     }
 

@@ -98,6 +98,14 @@ public sealed partial class ReadApi
         ORDER BY chosen_on, ticker;
     ";
 
+    // Every trade chosen by the night, those bought and not ended by it, and those ended by it.
+    const string ImprovingTradeCountsOn = @"
+        SELECT COUNT(*),
+               COALESCE(SUM(CASE WHEN bought_on <= $on AND (ended_on IS NULL OR ended_on > $on) THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN ended_on <= $on THEN 1 ELSE 0 END), 0)
+        FROM improving_trade WHERE rule = $rule AND index_code = $index AND chosen_on <= $on;
+    ";
+
     // The earnings reports the calendar holds after a night and through a later day.
     const string ImprovingReportsBetween = @"
         SELECT DISTINCT ticker, event_date FROM calendar
@@ -227,6 +235,22 @@ public sealed partial class ReadApi
         }
 
         return rows;
+    }
+
+    // How many trades the family has kept on an index by a night, how many stand open after it and how many have ended.
+    public async Task<(int Kept, int Open, int Ended)> ImprovingTradeCountsAsync(string index, DateOnly on, string rule = ImprovingProvisional)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = ImprovingTradeCountsOn;
+        command.Parameters.AddWithValue("$rule", rule);
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$on", Day(on));
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        return await reader.ReadAsync() ? (reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2)) : (0, 0, 0);
     }
 
     // Every earnings report the calendar holds after a night and through a later day, by stock.

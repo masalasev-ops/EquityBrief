@@ -198,12 +198,12 @@ public sealed partial class SinglePageApp
 
             foreach (var earlier in words.Earlier)
             {
-                html.Append($"<li>{Escaped(Written(earlier))}: for, {Escaped(earlier.For)} Against, {Escaped(earlier.Against)}</li>");
+                html.Append($"<li>{Escaped(Written(earlier))}: for, {ReaderText.AsWritten(Escaped(earlier.For))} Against, {ReaderText.AsWritten(Escaped(earlier.Against))}</li>");
             }
 
             html.Append("</ul></details>");
         }
-        html.Append($"<div data-part=\"tonight\"><h4>What would change on Tonight's cards</h4><p>{Escaped(TonightLine(one))}</p></div>");
+        html.Append($"<div data-part=\"tonight\"><h4>What would change on tonight's cards</h4><p>{Escaped(TonightLine(one))}</p></div>");
         html.Append("</div>");
 
         var disabled = view.FrozenUntil is null ? string.Empty : " disabled";
@@ -231,7 +231,7 @@ public sealed partial class SinglePageApp
     // sentence where none is written.
     static string Quote(string? model, string code, CaseWordsLine? line) =>
         model is { } said && line is { } by
-            ? $"<p class=\"ai-quote\" data-words=\"model\">{Escaped(said)}<small>{Escaped(Written(by))}</small></p>"
+            ? $"<p class=\"ai-quote\" data-words=\"model\">{ReaderText.AsWritten(Escaped(said))}<small>{Escaped(Written(by))}</small></p>"
             : $"<p class=\"ai-quote\" data-words=\"code\">{Escaped(code)}<small>{Escaped(CodeWords)}</small></p>";
 
     public static string Written(CaseWordsLine line) => $"Written on {Day(line.Written)} by {line.Model}";
@@ -294,7 +294,7 @@ public sealed partial class SinglePageApp
 
         if (one.RunningTonight.Count == 0 && one.Tonight.Count == 0)
         {
-            return $"Neither picked a stock tonight, so Tonight's cards would read the same.";
+            return "Neither picked a stock tonight, so tonight's cards would read the same.";
         }
 
         var said = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"Tonight it would have kept {kept.Length} of {revision}'s {one.RunningTonight.Count} pick{(one.RunningTonight.Count == 1 ? string.Empty : "s")}"));

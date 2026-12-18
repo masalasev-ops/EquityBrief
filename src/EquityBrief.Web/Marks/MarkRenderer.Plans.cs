@@ -71,12 +71,6 @@ public sealed record PlansAsked(string? List = null, string? Of = null, DateOnly
 // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
 public sealed partial class MarkRenderer
 {
-    // A setup in a few plain words, as the list and the plan's header name it, its rule's name beside it on the setups' table;
-    // from 24.47 kept in the core, which the night's order changes name each setup by too.
-    public static IReadOnlyDictionary<string, string> SetupShort => EquityBrief.Core.Paper.SetupNames.Short;
-
-    public static string ShortOf(string family) => SetupShort.GetValueOrDefault(family) ?? Capitalised(SetupOf(family));
-
     // The address of one plan on Plans, on the index shown, and its old address on Tonight, which opens it.
     // see: The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans
     public const string PlanRoute = "#/plans/";
@@ -278,7 +272,7 @@ public sealed partial class MarkRenderer
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
         var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}{AlsoHeldMark(entry, "r-again r-also")}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(FamilyName(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}{AlsoHeldMark(entry, "r-again r-also")}</span><span class=\"r-fig\">{figure}</span></a>");
     }
 
     // From the operator's ruling of 2026-12-05 a new idea another setup's account holds or has ordered names that setup.
@@ -358,9 +352,9 @@ public sealed partial class MarkRenderer
         body.Append("<header class=\"pp-h\"><div>");
         body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> <span class=\"pp-co\">{Escaped(company ?? string.Empty)}</span></h3>");
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
-        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
+        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">{Escaped(AlsoWords(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
 
-        body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
+        body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(FamilyName(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
         body.Append(Invariant, $"</div><div class=\"pp-links\"><a class=\"open-stock\" href=\"{Escaped(stockHref ?? ChartOf(entry.Ticker))}\">Open {Escaped(entry.Ticker)}'s page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
 
         if (entry.Group == PlanEntryView.Waiting && card is null)
@@ -702,7 +696,7 @@ public sealed partial class MarkRenderer
         var looks = SetupWords.TryGetValue(order.Family, out var words) ? " " + words.Plain.Split(". ")[0].TrimEnd('.') + "." : string.Empty;
         var state = order.Bought ?? order.Status?.Words;
 
-        return FormattableString.Invariant($"Picked by the {EquityBrief.Core.Paper.SetupNames.ShortOf(order.Family)} setup on {order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");
+        return FormattableString.Invariant($"Picked by {FamilyName(order.Family)} on {order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");
     }
 
     // Why it is here, with the business, the news and the entry check where the night stored them.
