@@ -143,9 +143,12 @@ public static partial class CodeWords
         Said(@"(its|their) book (does|sells)", "$1 strategy $2"),
         Said(@"books carried", "accounts carried"),
         Said(@"books'", "accounts'"),
+        Said(@"a book's", "an account's"),
+        Said(@"a book(?! value)", "an account"),
         Said(@"book's", "account's"),
-        Said(@"(this|the|a|each|its|their|own|one|beside the|no) book", "$1 account"),
+        Said(@"(this|the|a|each|its|their|own|one|beside the|no) book(?! value)", "$1 account"),
         Said(@"(the|these|those|both|two|three|our|monthly) books", "$1 accounts"),
+        Of(@"(?<![\w’-])book(?<s>s?)(?![\w-]| value)", found => "account" + found.Groups["s"].Value),
 
         // A past case, where the sentence counts or compares them.
         Said(@"the setup ledger", "the Ledger"),
@@ -190,12 +193,33 @@ public static partial class CodeWords
         Said(@"family", "strategy"),
     ];
 
-    // A text in the reader's words, and any other as it stands.
-    public static string Read(string text) =>
-        Any().IsMatch(text) ? Phrases.Aggregate(text, (read, phrase) => phrase.Words.Replace(read, phrase.Put)) : text;
+    // A text in the reader's words, and any other as it stands. A web address is a document's own and is passed over whole.
+    public static string Read(string text)
+    {
+        if (!Any().IsMatch(text))
+        {
+            return text;
+        }
 
-    // A word of the build's a text still draws, which no phrase here put, with the word as it stands.
-    public static string? Left(string text) => Still().Match(text) is { Success: true } found ? found.Value : null;
+        var read = new System.Text.StringBuilder();
+        var at = 0;
+
+        foreach (Match address in Address().Matches(text))
+        {
+            read.Append(Put(text[at..address.Index])).Append(address.Value);
+            at = address.Index + address.Length;
+        }
+
+        return read.Append(Put(text[at..])).ToString();
+
+        static string Put(string part) => Phrases.Aggregate(part, (done, phrase) => phrase.Words.Replace(done, phrase.Put));
+    }
+
+    // A word of the build's a text still draws, which no phrase here put, with the word as it stands, a web address passed over.
+    public static string? Left(string text) => Still().Match(Address().Replace(text, " ")) is { Success: true } found ? found.Value : null;
+
+    [GeneratedRegex(@"https?://[^\s""<>]+", RegexOptions.CultureInvariant)]
+    private static partial Regex Address();
 
     static (Regex, MatchEvaluator) Of(string pattern, MatchEvaluator put) => (new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.Compiled), put);
 
@@ -242,6 +266,6 @@ public static partial class CodeWords
         DateOnly.TryParseExact(digits, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) ? DateWords.Of(on) : digits;
 
     // What is left of the list in small letters or at a sentence's start, as a word of its own.
-    [GeneratedRegex(@"(?<![\w’-])(?:[Ss]etups?|famil(?:y|ies)|[Ww]alk(?:s|ed|ing)?|[Ss]wing filter|[Tt]ester|books?|[Gg]rammar|[Hh]undredths?|(?:member|stock|name)-sessions?|lanes?|null|logarithm)(?![\w-])|\w\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|\b[A-Z]+_old\d*\b|\b[\w-]+\.html?\b|\b[a-z]+-(?:[A-Za-z]+-)*\d{8}T\d{6}Z(?!\.db)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w’-])(?:[Ss]etups?|famil(?:y|ies)|[Ww]alk(?:s|ed|ing)?|[Ss]wing filter|[Tt]ester|books?(?! value)|[Gg]rammar|[Hh]undredths?|(?:member|stock|name)-sessions?|lanes?|null|logarithm)(?![\w-])|\w\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|\b[A-Z]+_old\d*\b|\b[\w-]+\.html?\b|\b[a-z]+-(?:[A-Za-z]+-)*\d{8}T\d{6}Z(?!\.db)", RegexOptions.CultureInvariant)]
     private static partial Regex Still();
 }

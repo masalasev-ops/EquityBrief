@@ -27,6 +27,10 @@ public partial class ReadSurface
     [InlineData("setup", "dip check")]
     // An account, and a reading's place among others.
     [InlineData("This book holds 10 stocks", "This account holds 10 stocks")]
+    [InlineData("one holding a stock, kept in a book of its own", "one holding a stock, kept in an account of its own")]
+    [InlineData("the stated book chosen, and the trades and the books of a rule", "the stated account chosen, and the trades and the accounts of a rule")]
+    [InlineData("the book steps read a book's line", "the account steps read an account's line")]
+    [InlineData("its book value per share", "its book value per share")]
     [InlineData("0.41, the 20th hundredth of those it learned on", "0.41, higher than 20% of those it learned from")]
     [InlineData("over 1,204 member-sessions", "over 1,204 stock-days")]
     [InlineData("It has to beat the within-night null's 95th percentile", "It has to beat what shuffling the same nights' picks reached 1 time in 20")]
@@ -39,6 +43,8 @@ public partial class ReadSurface
     [InlineData("against GSPC, MID and SML", "against S&P 500, S&P 400 and S&P 600")]
     [InlineData("AAN_old left the index", "AAN, an earlier listing left the index")]
     [InlineData("read from R45.htm", "read from the filing's tables")]
+    // A web address is a document's own, read whole.
+    [InlineData("from https://www.sec.gov/Archives/edgar/data/78003/pfe-6282026xex99.htm and R45.htm", "from https://www.sec.gov/Archives/edgar/data/78003/pfe-6282026xex99.htm and the filing's tables")]
     [InlineData("the pull history-pull-20261025T101500Z", "collected on 25 Oct 2026")]
     [InlineData("Not bought by 11 Dec: limit", "Not bought by 11 Dec: the price never came down to the order's")]
     // How much of a stock trades, which a reader is told on no scale of logarithms.
