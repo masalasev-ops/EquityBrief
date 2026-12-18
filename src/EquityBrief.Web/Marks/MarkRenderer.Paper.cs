@@ -54,9 +54,13 @@ public sealed record PaperBoughtView(
     // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
     public bool LeftOut { get; init; }
 
-    // When a book sold half of it and the shares left, beneath where it stands; none for one it holds whole.
+    // When part of it sold and the shares left, beneath where it stands; none for one it holds whole.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     public string? HalfSold { get; init; }
+
+    // How much of the shares bought has sold while the rest is held, nought for one held whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public decimal SoldPart { get; init; }
 
     // Why the account of the revision that listed it bought none of it, in the account's own words; none where it bought it.
     public string? NotBought { get; init; }

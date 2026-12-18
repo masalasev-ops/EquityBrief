@@ -76,6 +76,11 @@ public sealed record HeavyweightCardView(
 
     // How the rule the card draws sells beside its stop and its take-profit, as its registration states it.
     public EquityBrief.Core.Paper.BookSales Sales { get; init; } = new();
+
+    // The night drawn where the book's holdings are carried to a later night, whose return since bought is stored for that
+    // later night alone; none where they are carried to the night drawn.
+    // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
+    public DateOnly? CarriedPast { get; init; }
 }
 
 public sealed partial class MarkRenderer

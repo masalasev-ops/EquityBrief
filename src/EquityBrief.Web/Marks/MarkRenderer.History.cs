@@ -173,7 +173,7 @@ public sealed partial class MarkRenderer
         foreach (var value in TickValues(low, top))
         {
             svg.Append(Formatted($"<line class=\"m-gridline\" x1=\"{Number(ChartLeft)}\" x2=\"{Number(ChartWide - Right)}\" y1=\"{Number(Y(value))}\" y2=\"{Number(Y(value))}\"/>"));
-            svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(ChartLeft - 6)}\" y=\"{Number(Y(value) + 4)}\" text-anchor=\"end\">${Unsigned(value, 4).ToString("0.####", Invariant)}</text>"));
+            svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(ChartLeft - 6)}\" y=\"{Number(Y(value) + 4)}\" text-anchor=\"end\">${Unsigned(value, 4).ToString("#,0.####", Invariant)}</text>"));
         }
 
         // Each level's name at the line's end, at its own height where it can be and pushed down a line where another's

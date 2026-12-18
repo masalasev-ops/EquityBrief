@@ -2149,7 +2149,10 @@ static async Task<HeavyweightCardView> WithStandingAsync(
             ? EquityBrief.Core.Families.GicsSectors.Funds.TryGetValue(sector, out var fund) && funds.TryGetValue(fund, out var closes) ? TonightScreen.ReturnOf(closes) : null
             : EquityBrief.Core.Families.HeavyweightStandings.MembersMean(sectors.Where(member => member.Value == sector).Select(member => stocks.TryGetValue(member.Key, out var closes) ? TonightScreen.ReturnOf(closes) : null));
 
-    return TonightScreen.WithStanding(card, night, stocks, funds, growth, SectorReturn, reason, designB, largeFunds);
+    return TonightScreen.WithStanding(card, night, stocks, funds, growth, SectorReturn, reason, designB, largeFunds) with
+    {
+        CarriedPast = await read.HeavyweightsCarriedPastAsync(universe.Code, night) ? night : null,
+    };
 }
 
 // Each open holding's growth carried to the night, the newest buy of a stock taking it.
@@ -2603,6 +2606,7 @@ async Task<IResult> TonightScreenAsync(
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
+            HeldOf = await HeldOfAsync(read, reading.Code, dated),
         };
 
         return Results.Content(
@@ -3040,6 +3044,7 @@ async Task<IResult> TonightScreenAsync(
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
+            HeldOf = await HeldOfAsync(read, reading.Code, dated),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
         };
 
@@ -3849,7 +3854,7 @@ async Task<IResult> HomeAsync(
         return new HomeIdea(point.Family, pick.Row.Ticker, cells.GetValueOrDefault(pick.Row.Ticker)?.Name, why, pick.Buy, pick.Stop, pick.Target, pick.Trailing, pick.RewardToRisk, trail, pick.Card?.Winners, EntryCheck: pick.Card?.EntryCheck, StopMoves: MarkRenderer.ApprovedExitMovesTheStop(pick.Card?.Approved), LongRecord: longRecords.Of(reading.Code, point.Family), Odds: pick.Card?.Odds)
         {
             TakeProfit = pick.Card?.TakeProfit,
-            OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop),
+            OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(point.Family, null)),
         };
     }
 
@@ -3881,7 +3886,7 @@ async Task<IResult> HomeAsync(
         SellsWhen = buy.SellsWhen,
         Ranged = buy.Ceiling is not null,
         Floor = buy.Floor,
-        OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, buy.Stop is null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null),
+        OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(buy.Family, buy.Holdings)),
     };
 
     // Every buy in Tonight's order, read by the one function Tonight's buys draw them in; each is an idea to buy unless its
@@ -4178,6 +4183,18 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 EquityBrief.Core.Cards.AccountSettings StatusSettings() =>
     (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(app.Services.GetRequiredService<StoreLocation>().DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+
+// The trade an account holds in a stock under a family on a night, the newest it listed, from the one read of each order's state.
+// see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+async Task<Func<string, string, EquityBrief.Core.Paper.OrderStatus?>> HeldOfAsync(ReadApi read, string index, DateOnly night)
+{
+    var book = await read.OrderStatusesAsync(index, night, StatusSettings());
+
+    return (family, ticker) => book.States
+        .Where(state => state.Family == family && state.Ticker == ticker && state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded)
+        .OrderByDescending(state => state.Listed)
+        .FirstOrDefault();
+}
 
 Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings) =>
     read.AccountsAsync(reading.Code, night, settings, StatusSettings(), copying, () => WorkPaperAccountsAsync(read, reading, night, settings));

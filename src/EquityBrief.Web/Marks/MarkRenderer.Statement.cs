@@ -211,7 +211,7 @@ public sealed partial class MarkRenderer
                 html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\">{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
                 html.Append(MoneyCell(trade.Cost, "cost"));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
-                html.Append(MoneyCell(trade.Worth, "value"));
+                html.Append(MoneyCell(trade.Worth, "value").Replace("</td>", PaidNote(trade) + "</td>", StringComparison.Ordinal));
                 html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}</td>"));
                 html.Append(drawn is null ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
                     : drawn.Stop is null && drawn.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>")
@@ -233,6 +233,12 @@ public sealed partial class MarkRenderer
 
         return html.ToString();
     }
+
+    // What an open trade's sold part paid into the account's cash, beneath what the shares left are worth; none for one holding
+    // the whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    static string PaidNote(StatementTrade trade) =>
+        trade.Paid > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-paid-in=\"{trade.Paid.ToString("0.00", Invariant)}\">and ${trade.Paid:#,0} in cash from what it sold</span>") : string.Empty;
 
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
     static string HalvedFlag(StatementTrade trade) => trade.Trade.Halved ? " data-halved=\"true\"" : string.Empty;

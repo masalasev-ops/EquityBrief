@@ -1,4 +1,5 @@
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Tests.Harness;
 using Xunit;
@@ -101,6 +102,79 @@ public class TrailingStops
 
         Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop of $103.00, +2.0%"], OrderChanges.Of(night, fired, [Index(stored)]).Of(OrderChanges.Sold).Select(change => change.Words));
         Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop, +2.0%"], OrderChanges.Of(night, fired, [Index(null)]).Of(OrderChanges.Sold).Select(change => change.Words));
+    }
+
+    // CVLT on the S&P 400, listed at $174.48 on 3 Dec by a rule whose listing stores a trail of $25.11, under a plan that waits for
+    // $161.09, places its stop two typical days of $8.37 under the fill, $144.35, and trails nothing. Whatever it closes at, the
+    // trade stands at $144.35: no night stores a raised stop for it, one a night did store is read by no check in the session and
+    // by no sale, and its row says its stop sold it and not a trailing one. Under a plan that trails $25.11 the trade trails.
+    // see: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+    [Fact]
+    public async Task APlansTradeTrailsOnlyWhereItsPlanDoesWhateverItsListingStored()
+    {
+        const string Owner = EquityBrief.Core.Candidates.FamilyRecords.LivePrefix + "S&P 400 breakout rule";
+        const string Who = "New high on the S&P 400";
+        var (listed, filled, night, ended) = (new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 15), new DateOnly(2026, 12, 16), new DateOnly(2026, 12, 18));
+        DateOnly[] sessions = [.. Enumerable.Range(0, 16).Select(at => listed.AddDays(at)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))];
+        decimal? Closed(string ticker, DateOnly session) => session == listed ? 174.48m : session < filled ? 183m : session == filled ? 167.17m : 173.18m;
+
+        PlannedTradeRow Row(double? trail) => new(Owner, "MID", "breakout", "CVLT", listed, 1, 174.48m, 149.37m, null, 25.11m, 63,
+            new PlanOrder("its plan", "1.6 typical days under the close", 161.09, 20, PlanPoints.TypicalStop(2), 149.37, null, 8.37, 211.31, [], trail, null, 63), filled, 161.09m, false, null, null, null);
+        PaperTrade Held(PlannedTradeRow row)
+        {
+            var trade = new PaperTrade("CVLT", filled, 161.09m, 149.37m, null, null, null, 1, Listed: listed, Planned: 174.48m, Trail: 25.11m);
+            var account = new PaperAccountSource(Owner, "breakout", PaperAccountView.Live, "Breakout", "the live rule", null, false, [(trade, null)], listed, Listed: Owner);
+
+            return Assert.Single(Assert.Single(PlannedTrades.Accounts([account], [row])).Trades).Trade;
+        }
+
+        TrailStopRow[] stored = [new("breakout", "CVLT", listed, filled, 144.35m, 155.15m)];
+        var held = Held(Row(null));
+        var trailing = Held(Row(25.11));
+
+        Assert.Equal((144.35m, 211.31m, (decimal?)null, (decimal?)144.35m), (held.Stop!.Value, held.Target!.Value, held.Trail, PaperAccount.RaisedStop(held, night, sessions, Closed)));
+        Assert.Empty(TrailStops.Of("breakout", [held], night, sessions, Closed));
+        Assert.Equal(((decimal?)null, (decimal?)155.15m), (TrailStops.Before(stored, "breakout", held, night), TrailStops.Before(stored, "breakout", trailing, night)));
+        Assert.Equal(25.11m, trailing.Trail);
+        Assert.Single(TrailStops.Of("breakout", [trailing], night, sessions, Closed));
+
+        async Task<decimal> Watched(PaperTrade trade) =>
+            Assert.Single(await EquityBrief.Worker.Paper.FillCheck.RuleTradesWatchedAsync("MID", new AccountOrders(Who, false, [trade], [], "breakout") { Walked = [new PaperTaken(trade, 59, null)] }, stored, night, _ => Task.FromResult<IReadOnlyList<(double, double)>>([])), one => one.Kind == EquityBrief.Core.Quotes.ReachChecks.Stop).Price;
+
+        Assert.Equal((144.35m, 155.15m), (await Watched(held), await Watched(trailing)));
+
+        // A close of 16 and 17 Dec under its stop sells it at the open of 18 Dec, its sale said the same on the order changes, its
+        // state and its ended row.
+        var sold = held with { Ended = ended, Sale = 143m, FiredOn = new DateOnly(2026, 12, 17) };
+        var index = new IndexOrders("MID", "S&P 400", [], [new AccountOrders(Who, false, [sold], [], "breakout") { Walked = [new PaperTaken(sold, 59, null)] }], [], new Dictionary<string, decimal>(StringComparer.Ordinal), stored);
+
+        Assert.EndsWith("sold at $143.00 at the next open after closing under its stop of $144.35, -11.2%", Assert.Single(OrderChanges.Of(ended, new DateOnly(2026, 12, 17), [index]).Of(OrderChanges.Sold)).Words, StringComparison.Ordinal);
+        Assert.EndsWith("at the next open after closing under its stop of $144.35", Assert.Single(OrderStatuses.Of(index, ended, true)).Words, StringComparison.Ordinal);
+
+        // The stock's own cells: waiting or bought, the plan that trails nothing says it trails nothing.
+        PickCell Cell(double? trail, bool bought) =>
+            Assert.Single(PlannedTrades.Cells(
+                [new PickCell("CVLT", null, listed, "breakout", 174.48m, 149.37m, null, EquityBrief.Web.Marks.PickStatus.Open, 2, null, 1.0, null, null, night, 173.18m, null, Family: "breakout", Setup: "Breakout", Trailing: true)],
+                [bought ? Row(trail) : Row(trail) with { Fill = null, FilledOn = null }],
+                night));
+
+        Assert.Equal([false, false, true, true], new[] { Cell(null, true), Cell(null, false), Cell(25.11, true), Cell(25.11, false) }.Select(cell => cell.Trailing));
+
+        // Its row among the index's trades and its chart page's brief are handed its plan's trail and not its listing's.
+        decimal?[] Handed(double? trail) =>
+        [
+            Assert.Single(EquityBrief.Api.Reading.PlanScreen.IndexRows([], [Row(trail)])).Trail,
+            EquityBrief.Api.Reading.PlanScreen.Held(new("breakout", new("MID", listed, "breakout", "CVLT", 1, 174.48m, 149.37m, null, "the live rule", "{}", "[]", null, Trail: 25.11m, Cap: 63), null, listed, 161.09m), "CVLT", [Row(trail)]).PlanTrail,
+        ];
+
+        Assert.Equal([null, null, 25.11m, 25.11m], Handed(null).Concat(Handed(25.11)));
+
+        // A sale no close of its plan's stop, price or last day fired was its trailing stop's where the plan trails, and its
+        // take-profit's where it does not.
+        (DateOnly, decimal)[] closes = [(filled, 167.17m), (night, 173.18m), (new(2026, 12, 17), 170m), (ended, 170m)];
+        string As(double? trail) => PlannedTrades.Fired(Row(trail) with { EndedOn = ended, Sale = 170m }, closes, ended)!.Value.As;
+
+        Assert.Equal((PickStates.Target, PickStates.Stopped), (As(null), As(25.11)));
     }
 
     [Fact]

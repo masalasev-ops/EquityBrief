@@ -166,6 +166,11 @@ public partial class ReadSurface
 
         Assert.Contains("HH of 2026-11-25", unsaid, StringComparison.Ordinal);
         Assert.Contains(unsaid, await StatesFound("/screens/paper/accounts", Row("HH", "sells by its rule") + Row("WW", "$157.10"), book));
+
+        // A trade its plan sold part of with a price still to sell the rest at is drawn with that price, which is nothing unsaid.
+        var priced = new OrderStatusBook(new DateOnly(2026, 12, 15), true, [book.States[0] with { TakeProfit = 165m }]);
+
+        Assert.Empty(SiteSweep.HalvesUnsaid(Row("HH", "$165.00"), priced));
     }
 
     // The S&P 400's quality rule chose M1 at 41 on 2 Oct, bought it at 40 on 5 Oct with its stop at 36 and its take-profit at 48,

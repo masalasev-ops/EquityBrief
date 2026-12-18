@@ -60,7 +60,7 @@ public static class PlannedTrades
 
         static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row)
         {
-            var sells = trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
+            var sells = trade with { Stop = StopOf(row), Target = TakeProfitNow(row), Parts = row.Parts.Sold, StandsAt = trade.Ended is null ? row.Parts.Stands : null, Trail = TrailOf(row), TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
 
             return sells with { Outcome = sells.Trail is null && sells.Ended is not null ? trade.Outcome ?? EndedAs(row) : trade.Outcome };
         }
@@ -141,15 +141,34 @@ public static class PlannedTrades
     public static TradeExit? ExitOf(PlannedTradeRow row) =>
         row.Fill is { } fill ? TradeExit.Filled(row.Order, Statistic.FromPrice(fill)) : TradeExit.Waiting(row.Order);
 
+    // How far under its highest close the plan's own sale trails its stop, none for a plan whose stop stays where it was placed,
+    // whatever trail the night that listed it stored.
+    // see: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+    public static decimal? TrailOf(PlannedTradeRow row) => row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : null;
+
     // The price the plan first takes profit at, which every page draws as its take-profit.
     public static decimal? TakeProfitOf(PlannedTradeRow row) => ExitOf(row)?.First is { } first ? Statistic.ToPrice(first) : null;
 
+    // The price an open trade takes profit at next: its plan's first, or once a part has sold the price the rest sells at, none
+    // where the rest sells at its stop or its time limit alone; its plan's first for one that ended.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public static decimal? TakeProfitNow(PlannedTradeRow row) => row.EndedOn is null && row.Parts.Sold.Count > 0 ? row.Parts.Next : TakeProfitOf(row);
+
+    // The stop an open trade stands at: its plan's, or its buy once a part's sale moved it up there; its plan's for one that
+    // ended.
+    public static decimal? StopNow(PlannedTradeRow row) => row.EndedOn is null && row.Parts.Stands is { } stands ? stands : StopOf(row);
+
     // Which part of its plan placed a trade's take-profit, in the words its row draws beneath the price: the band above read
     // on its night, its setup's own sale, the price it turned down at, or the multiple of the risk, saying where the band its
-    // plan sells at first stood none on its night; none where it names no price.
+    // plan sells at first stood none on its night; none where it names no price. Once a part has sold, what sold and when.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
     public static string? TakeProfitFromWords(PlannedTradeRow row)
     {
+        if (row.EndedOn is null && row.Parts.Sold.Count > 0)
+        {
+            return SoldInParts(row.Parts.Sold);
+        }
+
         var from = row.Fill is { } fill ? Statistic.FromPrice(fill) : row.Order.Level;
 
         if (from is not { } buy || PlanPoints.StopOf(row.Order.Stop, buy, row.Order.RuleStop, row.Order.ZoneStop, row.Order.TypicalDay) is not { } stop || !(buy > stop))
@@ -182,6 +201,21 @@ public static class PlannedTrades
             TakeProfitSource.Risk => sale == PlanPoints.FirstBand ? multiple + ": no band above on its night" : multiple,
             _ => null,
         };
+    }
+
+    // The parts a trade has sold while it holds the rest, each by its share of the whole: "half sold on 12 Dec at $235.48".
+    public static string SoldInParts(IReadOnlyList<PartSale> parts)
+    {
+        var before = 0m;
+        var words = new List<string>();
+
+        foreach (var part in parts)
+        {
+            words.Add(FormattableString.Invariant($"{PartSales.ShareWords(part.Sold - before)} sold on {part.On:d MMM} at ${part.Price:#,0.00}"));
+            before = part.Sold;
+        }
+
+        return string.Join(", ", words);
     }
 
     // The plan's stop placed from its fill, or from its price while it waits, the rule's own where the plan places none.
@@ -233,11 +267,13 @@ public static class PlannedTrades
 
         var close = held[at].Close;
         var stop = StopOf(row);
-        var fired = stop is { } floor && close < floor ? PickStates.Stopped
+        // A part sold by that session had moved the stop on the rest up to the buy, while its take-profit is placed from its first.
+        var stood = stop is { } first && row.Fill is { } paid && row.Parts.Sold.Any(part => part.Raises && part.On <= held[at].Session) ? Math.Max(first, paid) : stop;
+        var fired = stood is { } floor && close < floor ? PickStates.Stopped
             : TargetOf(row, stop) is { } target && close >= target ? PickStates.Target
             : at + 1 >= row.Cap ? PickStates.Time
             : sold is null ? null
-            : row.Trail is not null ? PickStates.Stopped
+            : TrailOf(row) is not null ? PickStates.Stopped
             : PickStates.Target;
 
         return fired is null ? null : (held[at].Session, fired);
@@ -269,6 +305,7 @@ public static class PlannedTrades
                 Buy = Price(row) ?? cell.Buy,
                 Stop = stop,
                 Target = TakeProfitOf(row),
+                Trailing = TrailOf(row) is not null,
                 Status = Unfilled(row) ? PickStates.NotFilled : PickStates.Waiting,
                 Result = null,
                 Along = null,
@@ -294,7 +331,10 @@ public static class PlannedTrades
         {
             Buy = fill,
             Stop = stop,
-            Target = TakeProfitOf(row),
+            Target = ended ? TakeProfitOf(row) : TakeProfitNow(row),
+            Trailing = TrailOf(row) is not null,
+            Parts = row.Parts.Sold,
+            StandsAt = ended ? null : row.Parts.Stands,
             Status = ended ? row.FiredAs ?? Ending(row, stop) : PickStates.Open,
             Result = ended ? row.Result : null,
             EndedOn = ended ? row.EndedOn : null,

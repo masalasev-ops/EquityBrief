@@ -4,22 +4,28 @@ using EquityBrief.Core.Prices;
 namespace EquityBrief.Core.Paper;
 
 // One trade on an account's statement: the trade, the shares its walk bought, what they cost with half the round trip, what
-// they came to, the sale less half the round trip where the walk sold it or their value at the walk's last close while it is
-// open, whether it is open and whether its stock's close was read to mark it, and the revision that bought it where an
-// earlier revision's account did.
+// they came to, the sale less half the round trip where the walk sold it or the value of those it still holds at the walk's
+// last close while it is open, whether it is open and whether its stock's close was read to mark it, and the revision that
+// bought it where an earlier revision's account did.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
 public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost, decimal Worth, bool Open, bool Marked)
 {
     public string? Version { get; init; }
 
+    // The shares an open trade still holds, and what the parts it sold paid into the account's cash.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public long Left { get; init; } = Shares;
+
+    public decimal Paid { get; init; }
+
     // Whether its account bought it while it held the stock, so it is left out of the rule's results.
     // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
     public bool LeftOut { get; init; }
 
-    public decimal Result => Worth - Cost;
+    public decimal Result => Worth + Paid - Cost;
 
     // The price a share stands at: its sale, or while open its buy moved by its stock's closes since, so a split moves nothing.
-    public decimal Price => !Open ? Trade.Sale ?? Trade.Buy : Shares > 0 ? Worth / Shares : Trade.Buy;
+    public decimal Price => !Open ? Trade.Sale ?? Trade.Buy : Left > 0 ? Worth / Left : Trade.Buy;
 
     public double? Fraction => Cost > 0m ? Statistic.FromRatio(Result / Cost) : null;
 }
@@ -65,18 +71,25 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
             var half = trade.RoundTrip is { } trip ? taken.Shares * trip / 2m : 0m;
             var cost = (taken.Shares * trade.Buy) + half;
 
-            if (trade.Ended is { } ended && ended >= trade.Bought && walked.Contains(ended) && trade.Sale is { } sale)
+            if (trade.Ended is { } ended && ended >= trade.Bought && walked.Contains(ended) && PartSales.Proceeds(trade, taken.Shares) is { } proceeds)
             {
-                trades.Add(new StatementTrade(trade, taken.Shares, cost, (taken.Shares * sale) - half, false, true) { Version = version, LeftOut = taken.LeftOut });
+                trades.Add(new StatementTrade(trade, taken.Shares, cost, proceeds, false, true) { Version = version, LeftOut = taken.LeftOut });
 
                 continue;
             }
 
+            var left = last is { } by ? PartSales.Left(trade, taken.Shares, by) : taken.Shares;
             decimal? worth = last is { } on && close(trade.Ticker, on) is { } now && trade.MarkedAt is var then && then > 0m
-                ? taken.Shares * trade.Buy * (now / then)
+                ? left * trade.Buy * (now / then)
                 : null;
 
-            trades.Add(new StatementTrade(trade, taken.Shares, cost, worth ?? taken.Shares * trade.Buy, true, worth is not null) { Version = version, LeftOut = taken.LeftOut });
+            trades.Add(new StatementTrade(trade, taken.Shares, cost, worth ?? left * trade.Buy, true, worth is not null)
+            {
+                Version = version,
+                LeftOut = taken.LeftOut,
+                Left = left,
+                Paid = last is { } until ? PartSales.Paid(trade, taken.Shares, until) : 0m,
+            });
         }
 
         return new PaperStatement(started, walk.Values.Count > 0 ? walk.Held ?? walk.Values[^1].Value : started, walk.Cash, trades, walk.FundReturn);

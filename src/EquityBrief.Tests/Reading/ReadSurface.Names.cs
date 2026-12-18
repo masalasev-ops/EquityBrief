@@ -19,7 +19,7 @@ namespace EquityBrief.Tests.Reading;
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 public partial class ReadSurface
 {
-    // The operator's eight names, and the older rule's.
+    // The operator's eight names, the older rule's, and the AI stock picker's early account's.
     static readonly (string Family, string Name)[] NamesByHand =
     [
         ("pullback", "Bounce in an uptrend"),
@@ -31,6 +31,7 @@ public partial class ReadSurface
         ("quality", "Quality at a fair price"),
         ("partner", "Statistics only, no AI"),
         ("fundamentals", "Fundamentals, the earlier rule"),
+        ("across", "The first picker, all 1,500 stocks"),
     ];
 
     static string NameByHand(string family) => NamesByHand.Single(one => one.Family == (family == LeaderRule.Name ? "pullback" : family)).Name;
@@ -39,7 +40,7 @@ public partial class ReadSurface
     public void EachStrategyHasTheNameGivenItAndNoTwoShareOne()
     {
         Assert.Equal(NamesByHand, StrategyNames.All);
-        Assert.Equal(9, StrategyNames.All.Select(one => one.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(10, StrategyNames.All.Select(one => one.Name).Distinct(StringComparer.Ordinal).Count());
 
         foreach (var (family, name) in NamesByHand)
         {
@@ -89,6 +90,10 @@ public partial class ReadSurface
         stored.Add((StrategyNames.Partner, PartnerPicks.AccountName, NameByHand("partner")));
         stored.Add((StrategyNames.Partner, OrderChanges.PartnerWhoOn("S&P 500"), NameByHand("partner") + " on the S&P 500 (paper only)"));
 
+        // The names a page gave the picker's early account, which no writer stores.
+        stored.Add((StrategyNames.FirstPicker, "Version 1, all 1,500 stocks", NameByHand("across")));
+        stored.Add((StrategyNames.FirstPicker, "The earlier version, version 1, across all 1,500 stocks", NameByHand("across")));
+
         // Nothing is read over an empty list: the eight the order changes name, the six the setups' list keeps and the rest.
         Assert.Equal(8, SetupNames.Short.Count);
         Assert.True(stored.Count >= 50, $"{stored.Count} stored words");
@@ -107,6 +112,8 @@ public partial class ReadSurface
     [InlineData("for the drift, breakout and pullback on each index.", "for Strong earnings, Breakout and Bounce in an uptrend on each index.")]
     [InlineData("New high on the S&P 400", "Breakout on the S&P 400")]
     [InlineData("The pullback's stop", "Bounce in an uptrend's stop")]
+    [InlineData("Strong earnings's 12 newest settled setups", "Strong earnings' 12 newest settled setups")]
+    [InlineData("The first picker, all 1,500 stocks's trades", "The first picker, all 1,500 stocks' trades")]
     [InlineData("holds it under Short dips in an uptrend", "holds it under Short-term dip")]
     [InlineData("no stop under the buy stored: dip CVX, pullback FLT", "no stop under the buy stored: Short-term dip CVX, Bounce in an uptrend FLT")]
     [InlineData("New high of 52.10 on 12 Nov", "New high of 52.10 on 12 Nov")]
@@ -252,6 +259,49 @@ public partial class ReadSurface
         }
     }
 
+    // Every page that draws the picker's early account, on the night it picked and on a later one, with a paper version that is
+    // version 1 beside it: the account reads its one name, and version 1 is the paper version's alone.
+    // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
+    [Fact]
+    public async Task ThePickersEarlyAccountReadsItsOneNameOnEveryPageThatDrawsItAndNoOtherAccountIsVersionOne()
+    {
+        const string Name = "The first picker, all 1,500 stocks";
+
+        using var store = AcrossStore(ownNights: true);
+
+        store.Execute("INSERT INTO picker_version (index_code, made, rule_line, cuts, parent_id, made_from, notebook_id, made_on, run_id, written_at) VALUES ('GSPC', 1, NULL, NULL, NULL, 'past cases', NULL, '2026-11-20', 'r', '2026-11-20T13:00:00Z');");
+        store.Execute("INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ('GSPC', 1, 'paper', '2026-11-20', 'made', '2026-11-20T13:00:00Z');");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var numbered = 0;
+
+        foreach (var universe in Universes.Offered)
+        {
+            foreach (var (page, least) in new[]
+            {
+                ("/screens/judge", 4), ("/screens/judge/2026-11-20", 6), ("/screens/judge-trades", 2), ("/screens/judge-trades?account=across", 3),
+                ("/screens/judge-nights", 1), ("/screens/judge-nights?account=across", 1),
+            })
+            {
+                var html = await client.GetStringAsync(page + (page.Contains('?') ? "&" : "?") + "universe=" + universe.Word);
+                var said = DrawnText(html) + " " + string.Join(" | ", Regex.Matches(html, "(?:title|aria-label)=\"([^\"]*)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)));
+
+                Assert.True(Regex.Matches(said, Regex.Escape(Name)).Count >= least, $"{page} on {universe.Name} says it {Regex.Matches(said, Regex.Escape(Name)).Count} times");
+                Assert.DoesNotContain("earlier version, version", said, StringComparison.Ordinal);
+
+                foreach (Match one in Regex.Matches(said, "(?<before>.{0,10})\\b[Vv]ersion 1\\b"))
+                {
+                    numbered++;
+                    Assert.EndsWith("AI picker ", one.Groups["before"].Value, StringComparison.Ordinal);
+                }
+            }
+        }
+
+        // The paper version is on the S&P 500's page, so version 1 was there to be told apart.
+        Assert.True(numbered >= 1, "no page drew the paper version");
+    }
+
     static async Task<string> ShellOf(TemporaryStore store)
     {
         using var host = new Host(store.Root, asSent: true);
@@ -274,13 +324,15 @@ public partial class ReadSurface
             "/screens/paper/accounts?universe=400" => body + "<a href=\"#/plans\">Tonight</a>",
             "/screens/paper/orders?universe=600" => body + "<p>What the partner bought</p>",
             "/screens/paper/accounts?universe=600" => body + "<section class=\"written-section\"><p>The deal ended because the partner failed to raise the money, and on Tonight its host said so.</p></section>",
+            "/screens/judge-trades?universe=400" => body + "<p>Version 1, all 1,500 stocks</p>",
             "/screens/queue" => body.Replace(SinglePageApp.QueueEntry, "Report list", StringComparison.Ordinal),
             _ => body,
         })));
 
         var names = sweep.Findings.Where(finding => finding.Kind == SiteSweepResult.Names).ToArray();
 
-        Assert.Equal(4, names.Length);
+        Assert.Equal(5, names.Length);
+        Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=400)", StringComparison.Ordinal) && finding.Words == "it draws \"Version 1, all 1,500 stocks\", which every other page says as \"The first picker, all 1,500 stocks\"");
         Assert.Contains(names, finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=400)" && finding.Words == "it draws \"Placed by New high\", which every other page says as \"Placed by Breakout\"");
         Assert.Contains(names, finding => finding.Page == "Paper trading's accounts (#/paper/accounts?universe=400)" && finding.Words == "a link or a heading calls a page Tonight, and no page is called so");
         Assert.Contains(names, finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=600)" && finding.Words.Contains("the partner", StringComparison.Ordinal) && finding.Words.Contains("Statistics only, no AI", StringComparison.Ordinal));

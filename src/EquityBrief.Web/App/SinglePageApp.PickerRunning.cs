@@ -7,7 +7,7 @@ namespace EquityBrief.Web.App;
 // Which version of the AI stock picker an index runs and since when, the rule every version works by, the other versions trading
 // on paper there with each one's difference and result so far, how a version comes to replace the running one, and the line an
 // account's page carries where its record was corrected.
-// see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+// see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
 public sealed partial class SinglePageApp
 {
     public static string NumberedVersion(int number) => string.Create(CultureInfo.InvariantCulture, $"Version {number}");
@@ -67,7 +67,7 @@ public sealed partial class SinglePageApp
 
         if (view.Across is { } across)
         {
-            rows.Add(("across", NumberedVersion(across.Number), string.Create(CultureInfo.InvariantCulture, $"Picked from all 1,500 stocks at once on the night of {across.First:d MMM}{(across.Last > across.First ? string.Create(CultureInfo.InvariantCulture, $" to {across.Last:d MMM}") : string.Empty)}, before each index had a version of its own. It picks no more, and its trades run to their ends."), Account(across, "across")));
+            rows.Add(("across", AcrossName, string.Create(CultureInfo.InvariantCulture, $"Picked from all 1,500 stocks at once on the night of {across.First:d MMM}{(across.Last > across.First ? string.Create(CultureInfo.InvariantCulture, $" to {across.Last:d MMM}") : string.Empty)}, before each index had a version of its own. It picks no more, and its trades run to their ends."), Account(across, "across")));
         }
 
         if (rows.Count == 0)

@@ -57,7 +57,7 @@ public static class TradeGroups
         }
 
         decimal? Stood(PaperTrade trade) =>
-            trade.Ended is { } end ? TrailStops.Before(raised, families.GetValueOrDefault(trade), trade.Ticker, trade.ListedOn, trade.FiredOn ?? end) : null;
+            trade.Ended is { } end ? TrailStops.Before(raised, families.GetValueOrDefault(trade), trade, trade.FiredOn ?? end) : null;
 
         return new TradeGroupsView(
             FirstLive(register, indexCode, family),

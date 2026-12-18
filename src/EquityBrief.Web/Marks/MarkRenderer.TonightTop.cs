@@ -45,6 +45,10 @@ public sealed record PlanlessBuyView(string Family, string Label, string Ticker,
 
     public decimal? Floor { get; init; }
 
+    // The holdings its book's account sizes a holding across, where its night stored a count of its own.
+    // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
+    public int? Holdings { get; init; }
+
     // The price its plan is worked from: the most it pays where it buys in a range, its close otherwise.
     public decimal? Buy => Ceiling ?? Close;
 

@@ -49,7 +49,14 @@ public sealed record BriefHeld(string Family, DecisionCardRow Card, int? DipExit
 
     public decimal? PlanStop { get; init; }
 
+    // How far the plan's own sale trails its stop, none where that stop stays where it was placed.
+    // see: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+    public decimal? PlanTrail { get; init; }
+
     public decimal? PlanTarget { get; init; }
+
+    // Whether it has sold part of itself, so no target its listing night placed stands where the plan names no next one.
+    public bool PartSold { get; init; }
 }
 
 // The answers the night stored that a stock's standing under each setup is read from: on the S&P 500 the swing filter's
@@ -488,7 +495,7 @@ public static class BriefScreen
     {
         if (inputs.Listed is { } listed)
         {
-            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap, card.BookHoldings, card.RoundTrip, card.Target) : null;
+            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(listed.Family, card.BookHoldings), card.RoundTrip, card.Target) : null;
         }
 
         return inputs.Levels.FirstOrDefault(row => row.Kind == PlanKind.Tranche && row.Traded) is { } tranche
@@ -567,7 +574,13 @@ public static class BriefScreen
             var heldStop = held.Planned ? held.PlanStop ?? held.Card.Stop : held.Card.Stop;
             var steps = held.Family == DipRule.Name
                 ? Management.ForDip(heldStop, held.DipExitLevel ?? DipRule.Provisional.ExitLevel, held.Card.Cap)
-                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? held.Card.Target : held.Card.Target, held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name);
+                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name);
+
+            if (held is { PartSold: true, PlanTarget: null })
+            {
+                steps = [.. steps.Select(step => step == Management.SetFromTheBuy ? Management.NoPriceOnTheRest : step)];
+            }
+
             var boughtAt = held.Planned ? ", bought when its plan's price traded" : ", bought at the next open";
 
             return
@@ -602,7 +615,7 @@ public static class BriefScreen
                 new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
                     ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
                     : $"{new EquityBrief.Core.Paper.BookSales().When}, or on its last day in the index.")),
-                .. Size(inputs, buyAt is { } at && stopAt is not null ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, inputs.Booked.BookHoldings, inputs.Booked.RoundTrip, takeAt) : null),
+                .. Size(inputs, buyAt is { } at ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(bought.Family, inputs.Booked.BookHoldings), inputs.Booked.RoundTrip, takeAt) : null),
             ];
         }
 
@@ -656,7 +669,7 @@ public static class BriefScreen
             ? [new BriefLine("size-example", AccountSettings.ExampleSaid, Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: ".")]
             : [];
 
-        if (plan is null || PositionSize.Of(account, plan.Buy, plan.Stop, plan.BookHoldings, plan.RoundTrip) is not { } size)
+        if (plan is null || PositionSize.AsItsAccountBuys(account, plan.Buy, plan.Stop, plan.BookHoldings, plan.RoundTrip) is not { } size)
         {
             return [new BriefLine("size", "No size: the plan states no stop under its buy."), .. saying];
         }

@@ -145,5 +145,11 @@ public static class PositionSize
             stop is null);
     }
 
+    // A pick's size on a card as its account buys it: a book's holding at an equal share of the book whatever stop its exit
+    // places, since its account's walk sizes it with no stop, and every other pick by its risk at its stop.
+    // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
+    public static PositionPlan? AsItsAccountBuys(AccountSettings account, decimal? buy, decimal? stop, int? bookHoldings, decimal? roundTripAShare) =>
+        bookHoldings is > 0 ? Of(account, buy, null, bookHoldings, roundTripAShare) : Of(account, buy, stop, null, roundTripAShare);
+
     static long Whole(decimal amount) => amount <= 0m ? 0 : decimal.ToInt64(decimal.Floor(amount));
 }

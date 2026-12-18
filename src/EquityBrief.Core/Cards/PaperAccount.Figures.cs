@@ -170,9 +170,12 @@ public static partial class PaperAccount
     {
         var then = trade.MarkedAt;
 
-        if (trade.Trail is not { } trail || trade.Stop is not { } first || then <= 0m)
+        // A part's sale raised the stop on the rest to the buy, and no close under it lowers it again.
+        var placed = IsABooks(trade) ? trade.Stop : trade.StandsAt ?? (PartSales.Raised(trade, night) ? Math.Max(trade.Stop!.Value, trade.Buy) : trade.Stop);
+
+        if (trade.Trail is not { } trail || placed is not { } first || then <= 0m)
         {
-            return trade.Stop;
+            return placed;
         }
 
         var scale = trade.Buy / then;
@@ -227,7 +230,10 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
         var price = now * scale;
         var stop = RaisedStop(trade, night, sessions, close, traded);
-        var risks = PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, price);
+        // A trade that sold part of itself counts that part at the price it sold at.
+        // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+        var blended = PartSales.Blended(trade, night, price);
+        var risks = PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, blended);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead
             : trade.Past == FillPast.Stop ? OpenedUnderStop
@@ -235,7 +241,7 @@ public static partial class PaperAccount
             : stop is { } under && price < under ? ClosedUnder(trade.Trail is not null && trade.Stop is { } own && price >= own ? UnderTrail : UnderStop, night)
             : Standing(price, stop, trade.Target, typicalMove is { } move ? move * Statistic.FromRatio(scale) : null);
 
-        return new PaperPosition(now, price, stop, risks, Statistic.FromRatio((now / then) - 1m), held, standing);
+        return new PaperPosition(now, price, stop, risks, Statistic.FromRatio((blended == price ? now / then : blended / trade.Buy) - 1m), held, standing);
     }
 
     // A trade's result per $1 risked at a price, the one figure every page draws for it open or sold: its move from its buy over
@@ -306,8 +312,18 @@ public static partial class PaperAccount
     // The stop a trade stood at when it sold: its plan's, raised to its buy once half had sold, or a book's as its holding keeps it.
     public static decimal? StopAtSale(PaperTrade trade) =>
         IsABooks(trade) ? trade.ExitStop ?? trade.Stop
-        : trade.HalfSoldOn is null ? trade.Stop
-        : Math.Max(trade.Stop!.Value, trade.Buy);
+        : PartSales.Of(trade).Any(part => part.Raises) ? Math.Max(trade.Stop!.Value, trade.Buy)
+        : trade.Stop;
+
+    // The stop an open trade stands at tonight: its trailing price where that has risen over the stop it was placed with, its buy
+    // once a part's sale raised it there, or its plan's.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+    public static decimal? StopNow(PaperTrade trade) => trade.StandsAt ?? StopAtSale(trade);
+
+    // The money an open trade's account loses if the shares it still holds sell at the stop it stands at; none where that stop is
+    // at its buy or over it, where no such sale loses, and for a trade with no stop.
+    public static decimal? AtRisk(PaperTrade trade, long shares) =>
+        trade.Stop is not null && StopNow(trade) is { } stop && stop < trade.Buy ? PartSales.Left(trade, shares, DateOnly.MaxValue) * (trade.Buy - stop) : null;
 
     // Whether a trailing trade sold on its trailing stop: above its first stop, or under a stop a night stored above its first.
     public static bool SoldOnItsTrail(PaperTrade trade, decimal? raised) =>

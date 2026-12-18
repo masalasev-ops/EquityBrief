@@ -70,8 +70,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{TheSwitch}"));
-        var records = Assert.Single(Blocks(run, "<table class=\"list-table family-records\".*?</table>"));
-        var rows = Regex.Matches(records, "<tr data-family=\"heavyweight\" data-rule=.*?</tr>", RegexOptions.Singleline).Select(match => match.Value).ToArray();
+        var records = Assert.Single(Blocks(run, "<table class=\"list-table family-records\".*?</table>"));        var rows = Regex.Matches(records, "<tr data-family=\"heavyweight\" data-rule=.*?</tr>", RegexOptions.Singleline).Select(match => match.Value).ToArray();
 
         // One row a rule, the live rule first and the variants in their names' order, each read over its own book at
         // the family's own level, 0.05 over its four distinct trials.
@@ -87,7 +86,7 @@ public partial class ReadSurface
         // The cells a reader reads: the family's heading row with the level its rules share, the rule by its short words
         // with its full name and where its record counts from under the pointer, and the edge in points of the buy.
         Assert.Contains(
-            $"<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"0.0125\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"heavyweight\"><span class=\"fam-swatch\" data-family=\"heavyweight\"></span>{SetupFamilies.SectorHeavyweights.Heading}</span> · its looks read at a level of 0.0125</th></tr>",
+            $"<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"0.0125\"><th colspan=\"6\"><span class=\"fam-tag\" data-family=\"heavyweight\"><span class=\"fam-swatch\" data-family=\"heavyweight\"></span>{SetupFamilies.SectorHeavyweights.Heading}</span> · its looks read at a level of about 1 in 80</th></tr>",
             records,
             StringComparison.Ordinal);
         Assert.Contains(

@@ -1064,8 +1064,8 @@ public static partial class SiteSweep
         }
     }
 
-    // Every holding a page states the exits of whose half its account has sold, drawn with no word in its take-profit's place that
-    // half sold and that no price sells the rest.
+    // Every trade a page states the exits of whose half or parts its account has sold with no price left to take profit at, drawn
+    // with no word in its take-profit's place of what sold and that no price sells the rest.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     public static IEnumerable<string> HalvesUnsaid(string html, OrderStatusBook book)
     {
@@ -1076,7 +1076,7 @@ public static partial class SiteSweep
             var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
 
             if (match.Value.Contains("data-exits-of", StringComparison.Ordinal)
-                && states[key].FirstOrDefault(state => state.Kind == OrderStatus.Bought) is { } own
+                && states[key].FirstOrDefault(state => state.Kind == OrderStatus.Bought) is { TakeProfit: null } own
                 && OrderStatuses.HalfTaken(own.Words) is { } half
                 && !Plain(match.Groups["body"].Value).Contains(half, StringComparison.OrdinalIgnoreCase))
             {
@@ -1194,7 +1194,7 @@ public static partial class SiteSweep
         (new Regex(@"\$(?![\d(]|\s*\d)", RegexOptions.CultureInvariant), "a dollar sign with no figure"),
         (new Regex(@"\$\d{4,}(?![\d,])", RegexOptions.CultureInvariant), "a dollar figure without its thousands comma"),
         // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
-        (new Regex(@"[-−]\$0(?:\.0+)?(?![\d.,]*\d)", RegexOptions.CultureInvariant), SignedNought),
+        (new Regex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?<=\$0(?:\.0+)?)(?![\d.,]*\d))", RegexOptions.CultureInvariant), SignedNought),
         // A name the code keeps a setting or a reading under, its words joined by underscores, and not a piece of an address.
         // see: A page names every setting and reading in plain words, and the sweep fails a page drawing a name joined by underscores
         (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w/@\-=]|\.[a-z])", RegexOptions.CultureInvariant), "a name the code keeps, not a word"),

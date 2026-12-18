@@ -122,7 +122,7 @@ public partial class ReadSurface
         // The record is version 2's alone from 23 Nov: BBB bought and open, none closed, and the page says so.
         Assert.Contains("<b>0</b> picks closed<span>0 of 300 needed for a firm verdict</span>", drawn, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 23), 2), drawn, StringComparison.Ordinal);
-        Assert.Equal("Its record counts version 2's picks alone, from the night of 23 Nov 2026. Each earlier version's picks are bought and walked to their exits in an account of their own, drawn apart under its number and never added to the record.", SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 23), 2));
+        Assert.Equal("Its record counts version 2's picks alone, from the night of 23 Nov 2026. Each earlier version's picks are bought and walked to their exits in an account of their own, drawn apart under its own name and never added to the record.", SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 23), 2));
         Assert.Contains("The AI stock picker's large-cap picks tonight (1)", drawn, StringComparison.Ordinal);
 
         // No pick is drawn without an account that buys it: each card is tonight's under the record, or an earlier version's

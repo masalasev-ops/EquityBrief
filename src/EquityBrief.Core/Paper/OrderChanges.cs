@@ -294,9 +294,9 @@ public static class OrderChanges
 
     // A fill's row: its price, its shares and the stop and the take-profit to set, or where it places neither, the words its
     // own exit sells by with no order to place.
-    static OrderRow FilledRow(string rule, PaperTrade trade, long? shares)
+    static OrderRow FilledRow(string rule, PaperTrade trade, long? shares, decimal? firstPart)
     {
-        var stop = trade.Stop ?? trade.ExitStop;
+        var stop = PaperAccount.StopNow(trade);
 
         return new OrderRow
         {
@@ -305,9 +305,23 @@ public static class OrderChanges
             Shares = shares,
             Stop = stop,
             TakeProfit = trade.Target,
+            TakeProfitPart = trade.Target is null || firstPart is not { } part ? null : PartSales.ShareWords(part),
+            TakeProfitShares = trade.Target is null || firstPart is not { } share || shares is not { } held ? null : PartSales.SoldOf(held, share),
             ExitWords = stop is null && trade.Target is null ? NoteOf(Exits(trade), string.Empty, string.Empty) + ". " + OrderRow.NoOrderToPlace : null,
         };
     }
+
+    // How much of a trade its first take-profit sells, none where that price sells the whole or it names none: half for a pick
+    // that trails the rest, half for a book whose exit sells half, and for a rule's trade the part its plan's walk sells there.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    static decimal? FirstPartOf(IndexOrders index, AccountOrders account, PaperTrade trade) =>
+        account.Book
+            ? account.Family is { } book && BookExits.Of(book, index.Index).Half ? 0.5m : null
+            : index.Planned.FirstOrDefault(row => row.Family == account.Family && row.Ticker == trade.Ticker && row.Listed == trade.ListedOn && row.FilledOn == trade.Bought) is { } row && PlannedTrades.ExitOf(row) is { FirstIsPart: true } exit
+                ? exit.First == exit.Half ? 0.5m : 1m / (exit.Staged.Count + 1)
+                : null;
+
+    static decimal? FirstPartOf(PaperTrade pick) => pick.Trail is not null && pick.Target is not null ? 0.5m : null;
 
     static IEnumerable<OrderChange> OfIndex(DateOnly night, DateOnly previous, IndexOrders index)
     {
@@ -435,10 +449,12 @@ public static class OrderChanges
         {
             foreach (var trade in account.Taken.Where(trade => trade.Bought == night))
             {
-                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade)}")
+                var part = FirstPartOf(index, account, trade);
+
+                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade, part)}")
                 {
-                    Sized = account.SharesOf(trade) is { } shares ? $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {BoughtMoney(shares, trade)}; {Exits(trade)}" : null,
-                    Row = FilledRow(RuleOf(account.Who), trade, account.SharesOf(trade)),
+                    Sized = account.SharesOf(trade) is { } shares ? $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {BoughtMoney(shares, trade)}; {Exits(trade, part)}" : null,
+                    Row = FilledRow(RuleOf(account.Who), trade, account.SharesOf(trade), part),
                 };
             }
 
@@ -459,11 +475,12 @@ public static class OrderChanges
                 if (taken.Skipped is null)
                 {
                     var bought = $"bought {Under(revision)} at ${Price(trade.Buy)}";
+                    var part = FirstPartOf(index, account, trade);
 
-                    yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {bought}; {Exits(trade)}")
+                    yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {bought}; {Exits(trade, part)}")
                     {
-                        Sized = $"{trade.Ticker}, {account.Who}: {bought}; {BoughtMoney(taken.Shares, trade)}; {Exits(trade)}",
-                        Row = FilledRow(RuleOf(account.Who) + " " + Under(revision), trade, taken.Shares),
+                        Sized = $"{trade.Ticker}, {account.Who}: {bought}; {BoughtMoney(taken.Shares, trade)}; {Exits(trade, part)}",
+                        Row = FilledRow(RuleOf(account.Who) + " " + Under(revision), trade, taken.Shares, part),
                     };
                 }
                 else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder or OrderGates.BoughtTooClose)
@@ -485,20 +502,29 @@ public static class OrderChanges
                     {
                         Row = new OrderRow { Rule = RuleOf(picker.Who), Note = NotBoughtWords(why) },
                     }
-                    : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}")
+                    : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade, FirstPartOf(pick.Trade))}")
                     {
-                        Sized = pick.Shares is { } shares ? $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {BoughtMoney(shares, pick.Trade)}; {Exits(pick.Trade)}" : null,
-                        Row = FilledRow(RuleOf(picker.Who), pick.Trade!, pick.Shares),
+                        Sized = pick.Shares is { } shares ? $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {BoughtMoney(shares, pick.Trade)}; {Exits(pick.Trade, FirstPartOf(pick.Trade))}" : null,
+                        Row = FilledRow(RuleOf(picker.Who), pick.Trade!, pick.Shares, FirstPartOf(pick.Trade!)),
                     };
             }
         }
 
-        // Sales: each trade sold today, at what price, why and what it came to, with its shares and dollars.
+        // Sales: each trade sold today, at what price, why and what it came to, with its shares and dollars; and each that sold
+        // part of itself today and holds the rest, with what it sold and the stop the rest stands at.
         foreach (var account in index.Accounts)
         {
+            var parted = account.Walked.Where(one => one.Skipped is null).Select(one => (Taken: one, Revision: (string?)null))
+                .Concat(account.Earlier().Where(one => one.Taken.Skipped is null).Select(one => (one.Taken, Revision: (string?)one.Revision)));
+
+            foreach (var change in parted.Select(one => PartSold(night, index.Index, account.Who, one.Taken.Trade, one.Taken.Shares, one.Revision)).OfType<OrderChange>())
+            {
+                yield return change;
+            }
+
             foreach (var trade in account.Taken.Where(trade => trade.Ended == night && trade.Sale is not null))
             {
-                var raised = TrailStops.Before(index.Raised, account.Family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? night);
+                var raised = TrailStops.Before(index.Raised, account.Family, trade, trade.FiredOn ?? night);
                 var words = SoldWords(trade, account.Who, account.Book, raised);
 
                 yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
@@ -513,7 +539,7 @@ public static class OrderChanges
             foreach (var (taken, revision) in account.Earlier().Where(one => one.Taken.Skipped is null && one.Taken.Trade.Ended == night && one.Taken.Trade.Sale is not null))
             {
                 var trade = taken.Trade;
-                var raised = TrailStops.Before(index.Raised, account.Family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? night);
+                var raised = TrailStops.Before(index.Raised, account.Family, trade, trade.FiredOn ?? night);
                 var words = SoldWords(trade, account.Who, account.Book, raised, revision);
 
                 yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
@@ -526,6 +552,11 @@ public static class OrderChanges
 
         foreach (var picker in PickerAccountsOf(index))
         {
+            foreach (var change in picker.Orders.Where(pick => pick is { NotBought: null, Skipped: null, Shares: not null, Trade: not null }).Select(pick => PartSold(night, index.Index, picker.Who, pick.Trade!, pick.Shares!.Value, null)).OfType<OrderChange>())
+            {
+                yield return change;
+            }
+
             foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Skipped is null && pick.Shares is not null && pick.Trade is { Sale: not null } trade && trade.Ended == night))
             {
                 var words = SoldWords(pick.Trade!, picker.Who, false);
@@ -680,7 +711,7 @@ public static class OrderChanges
     // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     public static string? OnYourAccount(AccountSettings settings, decimal? buy, decimal? stop, int? bookHoldings = null)
     {
-        if (buy is not { } price || PositionSize.Of(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
+        if (buy is not { } price || PositionSize.AsItsAccountBuys(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
         {
             return null;
         }
@@ -694,22 +725,46 @@ public static class OrderChanges
     // A whole-dollar figure with its thousands comma.
     public static string Dollars(decimal amount) => "$" + Math.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
 
-    // A filled trade's shares, cost and money at risk at its stop, after its price.
+    // A filled trade's shares, cost and the money at risk at the stop it stands at on the shares it still holds, after its price.
     public static string BoughtMoney(long shares, PaperTrade trade) =>
         $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {Dollars(shares * trade.Buy)}"
-        + (trade.Stop is { } stop && stop < trade.Buy ? $", risking {Dollars(shares * (trade.Buy - stop))}" : string.Empty);
+        + (PaperAccount.AtRisk(trade, shares) is { } risk ? $", risking {Dollars(risk)}" : string.Empty);
 
-    // A sold trade's shares and what they made in dollars after the round trip.
+    // A sold trade's shares and what they made in dollars after the round trip, a part sold before the rest at its own price.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public static string SoldMoney(long shares, PaperTrade trade)
     {
-        if (trade.Sale is not { } sale)
+        if (PartSales.Made(trade, shares) is not { } made)
         {
             return string.Empty;
         }
 
-        var made = (shares * (sale - trade.Buy)) - (shares * (trade.RoundTrip ?? 0m));
-
         return $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {SignedFigure.Of(made, SignedFigure.Money)}";
+    }
+
+    // A trade that sold part of itself on the night and holds the rest: the price, what the part came to over the buy after its
+    // round trip, the shares left and the stop they stand at; none where it sold no part that night or sold the whole.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    static OrderChange? PartSold(DateOnly night, string index, string who, PaperTrade trade, long shares, string? revision)
+    {
+        if (trade.Ended <= night || PartSales.Each(trade, shares).FirstOrDefault(part => part.On == night) is not { Shares: > 0 } sold)
+        {
+            return null;
+        }
+
+        var parts = PartSales.Of(trade);
+        var share = parts.First(part => part.On == night).Sold - parts.Where(part => part.On < night).Select(part => part.Sold).DefaultIfEmpty(0m).Max();
+        var left = PartSales.Left(trade, shares, night);
+        var stop = PaperAccount.StopNow(trade) is { } stands ? $" with its stop at ${Price(stands)}" : string.Empty;
+        var words = $"{trade.Ticker}, {who}: sold {PartSales.ShareWords(share)}{(revision is null ? string.Empty : " " + Under(revision))} at ${Price(sold.Price)} on its take-profit, and holds {(left > 0 ? "the rest" + stop : "none of it")}";
+        var made = (sold.Shares * (sold.Price - trade.Buy)) - (trade.RoundTrip is { } trip ? sold.Shares * trip : 0m);
+        var sized = words + FormattableString.Invariant($"; {sold.Shares:#,0} of {shares:#,0} shares, {SignedFigure.Of(made, SignedFigure.Money)}");
+
+        return new OrderChange(Sold, index, who, trade.Ticker, words)
+        {
+            Sized = sized,
+            Row = new OrderRow { Rule = RuleOf(who) + (revision is null ? string.Empty : " " + Under(revision)), Shares = sold.Shares, Note = NoteOf(sized, trade.Ticker, who) },
+        };
     }
 
     // The first night an account places no order for a stock it holds or waits on.
@@ -850,6 +905,10 @@ public static class OrderChanges
                     ? new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {HalfSold(half, night)}")
                     : new OrderChange(Differs, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it" + NotSoldAtThatClose);
             }
+            else if (PartsOf(on, row) is { } parts && !trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
+            {
+                yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {(parts.Firing > 0m ? PartSales.ShareWords(parts.Firing) + " of it sells at tomorrow's open" : PlannedTrades.SoldInParts(parts.Sold) + ", the rest still held")}");
+            }
             else if (trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
@@ -861,11 +920,19 @@ public static class OrderChanges
         }
     }
 
-    // What a picker's trade does after a close at or over its take-profit: a plan selling the whole sells at tomorrow's open; one
-    // selling half there and trailing the rest sells half, and holds the rest where its half has sold already.
+    // What a rule's trade a check read has sold of itself or sells at the next open while it holds the rest, read off its plan's
+    // own row; none for one that has sold no part and sells none.
+    static PlanParts? PartsOf(IEnumerable<IndexOrders> on, ReachedRow read) =>
+        on.SelectMany(index => index.Planned.Where(row => row.Ticker == read.Ticker && row.Listed == read.Listed && SetupNames.WhoOf(row.Family, index.Name) == read.Who))
+            .OrderByDescending(row => row.Live)
+            .Select(row => row.Parts)
+            .FirstOrDefault(parts => parts.Sold.Count > 0 || parts.Firing > 0m);
+
+    // What a picker's trade does after a close at or over its take-profit: a plan selling the whole sells at tomorrow's open, as
+    // does any on its last day; one selling half there sells half, and holds the rest where its half has sold already.
     static string PickerSells(PaperTrade trade, DateOnly night) =>
         trade.HalfSoldOn is { } sold && sold <= night ? HalfSold(sold, null)
-        : trade.Trail is not null ? "half of it sells at tomorrow's open"
+        : trade.Trail is not null && !(trade.Cap is { } cap && PaperAccount.HeldDays(trade.Bought, night) >= cap) ? "half of it sells at tomorrow's open"
         : "sells at tomorrow's open";
 
     // A trade whose half has sold, the rest still held: a book's half sold tonight sold at tonight's close.
@@ -876,14 +943,18 @@ public static class OrderChanges
     // time limit; a book's that has sold half says so and what sells the rest.
     // see: One function states how an account sells and every page states an exit by it
     // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
-    public static string Exits(PaperTrade trade)
+    //
+    // A trade whose take-profit sells part of it says which part, and one that trails from its buy that its stop rises.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+    public static string Exits(PaperTrade trade, decimal? firstPart = null)
     {
         var book = trade.BookHoldings is not null;
         var sells = "sells " + HowItSells.Once(book);
 
-        return (trade.Stop ?? trade.ExitStop, trade.Target) switch
+        return (PaperAccount.StopNow(trade), trade.Target) switch
         {
             ({ } stop, null) when book && trade.HalfSoldOn is { } half => $"half sold on {Day(half)}; the rest {sells} below ${Price(stop)}",
+            ({ } stop, { } target) when firstPart is { } part => $"{sells} below ${Price(stop)}{(trade.Trail is null ? string.Empty : ", a stop raised as the price climbs and never lowered")}, and {PartSales.ShareWords(part)} of it {HowItSells.Once(book)} at or above ${Price(target)}",
             ({ } stop, { } target) => $"{sells} below ${Price(stop)} or at or above ${Price(target)}",
             ({ } stop, null) when book => $"{sells} below ${Price(stop)}, with no take-profit",
             ({ } stop, null) when trade.Trail is not null => $"{sells} below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
@@ -952,10 +1023,38 @@ public static class OrderChanges
             return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why, PaperAccount.StopAtSale(trade), book)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
         }
 
+        if (trade.Parts.Count > 0)
+        {
+            return PartsWords(trade.Parts) + (trade.Parts[^1].Sold < 1m ? $", and {why} for the rest" + (PartSales.RestOf(trade) is { } left ? $", at ${Price(left)}" : string.Empty) : string.Empty);
+        }
+
         return trade.HalfSoldOn is { } halfOn && trade.HalfSale is { } half
             ? $"its take-profit for half, at ${Price(half)} on {Day(halfOn)}, and {why} for the rest" + (trade.RestSale is { } rest ? $", at ${Price(rest)}" : string.Empty)
             : why;
     }
+
+    // The parts a plan sold before the rest, each by its share, its price and its day. A part whose sale moves the stop on the
+    // rest up to the buy is its take-profit, and one that leaves the stop where it stands is a sale price of its plan's, so a
+    // reader of the words knows which stop the rest stood at.
+    static string PartsWords(IReadOnlyList<PartSale> parts)
+    {
+        var (before, said) = (0m, new List<string>());
+
+        foreach (var part in parts)
+        {
+            said.Add($"{(part.Raises ? OnItsTakeProfitFor : said.Count == 0 ? OnItsFirstPriceFor : "its next sale price for ")}{PartSales.ShareWords(part.Sold - before)}, at ${Price(part.Price)} on {Day(part.On)}");
+            before = part.Sold;
+        }
+
+        return string.Join(", then ", said);
+    }
+
+    const string OnItsTakeProfitFor = "its take-profit for ";
+
+    const string OnItsFirstPriceFor = "its first sale price for ";
+
+    // Whether a sale's reason says a part sold that moved the stop on the rest up to the buy.
+    public static bool SaysTheStopWasRaised(string why) => why.Contains(OnItsTakeProfitFor, StringComparison.Ordinal);
 
     // A book's own reasons for a sale, as its store keeps them, that "sold at $x on" does not read before, each with the words
     // that do.
@@ -994,10 +1093,12 @@ public static class OrderChanges
 
     const string StopNamed = @"(?<why>a close under its stop|its stop|its trailing stop(?: of \$[\d,]+\.\d\d)?)";
 
-    // A half sold at its take-profit and the rest on a stop, the two ways a reason has been kept saying it.
-    static readonly System.Text.RegularExpressions.Regex RestOnAStop = new(@"^(?<half>its take-profit for half, .*, and (?:the rest (?=on ))?)(?:on )?" + StopNamed + "(?<rest> for the rest.*|, at .*|)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    const string PartFirst = "its (?:take-profit|first sale price) for [a-z ]+, ";
 
-    static readonly System.Text.RegularExpressions.Regex StoredOnAStop = new("^(?<head>.*?), on (?<why>its stop|its trailing stop.*|a close under its stop|its take-profit for half, .*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    // A part sold first and the rest on a stop, the two ways a reason has been kept saying it.
+    static readonly System.Text.RegularExpressions.Regex RestOnAStop = new(@"^(?<half>" + PartFirst + @".*, and (?:the rest (?=on ))?)(?:on )?" + StopNamed + "(?<rest> for the rest.*|, at .*|)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex StoredOnAStop = new("^(?<head>.*?), on (?<why>its stop|its trailing stop.*|a close under its stop|" + PartFirst + ".*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     static readonly System.Text.RegularExpressions.Regex LineOnAStop = new("(?<= )on " + StopNamed + "(?=[,;]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
