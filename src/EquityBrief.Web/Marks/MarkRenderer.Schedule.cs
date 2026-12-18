@@ -8,6 +8,9 @@ public sealed record ScheduledTaskView(string Words, string Name, string State, 
 {
     // For a task the operator said they paused, "paused by you since 12 Dec"; none otherwise.
     public string? Paused { get; init; }
+
+    // When its last run started, as the scheduler gave it; none where it has not run.
+    public DateTimeOffset? LastRunAt { get; init; }
 }
 
 // The scheduled tasks the system needs, as the machine's scheduler was last read, and the press by which the operator says one

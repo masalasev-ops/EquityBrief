@@ -51,6 +51,30 @@ public static class StatusScreen
 
     public const string OffPeakTask = "EquityBrief offpeak";
 
+    // The Sunday sweep's task, whose run ends with a failing code when it found something, which is a run that finished.
+    public const string SweepTask = "EquityBrief site sweep";
+
+    // The longest from the sweep's start to the sweep it stores: four hours waiting for the run it may not overlap, four
+    // drawing, and margin.
+    static readonly TimeSpan SweepSpan = TimeSpan.FromHours(10);
+
+    // The sweep of every page the task's last run stored, where it finished; none where it stopped or stored nothing.
+    static SiteSweepResult? SweptBy(ScheduledTaskView task, IReadOnlyList<SiteSweepResult> sweeps) =>
+        task.Name == SweepTask && task.LastRunAt is { } began
+            ? sweeps.Where(sweep => sweep.Reach == SiteSweepResult.EveryPage && sweep.Finished && sweep.WorkedAt >= began && sweep.WorkedAt <= began + SweepSpan).MaxBy(sweep => sweep.WorkedAt)
+            : null;
+
+    // What the Sunday sweep's run came to: when it ran, the nights it read and what it found over how many pages and checks.
+    // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+    public static string SweepRan(DateTimeOffset began, SiteSweepResult swept, TimeZoneInfo zone)
+    {
+        var found = swept.Raised.Count;
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"Ran {TimeZoneInfo.ConvertTime(began, zone):ddd d MMM} at {DateWords.Clock(began)} over the nights to {swept.Night:ddd d MMM}: {(found == 0 ? "no" : found.ToString("N0", CultureInfo.InvariantCulture))} {(found == 1 ? "finding" : "findings")} over {swept.Screens:N0} pages and {swept.Assertions:N0} checks.");
+    }
+
     public const string NightWhat = "The night: prices, readings, plans and orders";
 
     public const string SchedulerWhat = "The computer's scheduler, read as each job starts";
@@ -114,10 +138,15 @@ public static class StatusScreen
         var pickerSaid = pickerFailed is null ? null : Core.Judge.PickerMorning.Line(pickerFailed.TrimEnd('.')) + ".";
         var nightTask = (Next: (string?)null, Warns: false, Paused: false, Says: (string?)null, Detail: string.Empty);
 
-        foreach (var task in tasks)
+        foreach (var read in tasks)
         {
+            // The Sunday sweep that finished ran, whatever it found: its findings need a look and the row opens to them, and
+            // an error is kept for a run that stopped or could not finish.
+            var swept = SweptBy(read, sweeps);
+            var task = swept is null ? read : read with { CameTo = SweepRan(read.LastRunAt!.Value, swept, zone) };
             var last = task.CameTo.Length == 0 ? task.LastRun : task.LastRun + ", " + task.CameTo;
             var stopped = task.CameTo.StartsWith("ended in an error", StringComparison.Ordinal);
+            var findings = swept is { Raised.Count: > 0 };
             var due = windows && task.Warns;
             var (failure, aside) = task.Name switch
             {
@@ -125,8 +154,10 @@ public static class StatusScreen
                 UploadTask => (unsent ? sent : null, unsent ? null : sent),
                 _ => ((string?)null, (string?)null),
             };
-            var warns = task.Paused is null && (due || stopped || failure is not null);
-            var detail = "<p>" + WebUtility.HtmlEncode($"Its task in the computer's scheduler is {task.Name}. {task.Says}. Last run: {last}. Next run: {task.Next}.") + "</p>" + MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute);
+            var warns = task.Paused is null && (due || stopped || findings || failure is not null);
+            var detail = "<p>" + WebUtility.HtmlEncode($"Its task in the computer's scheduler is {task.Name}. {task.Says}. {(swept is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
+                + (findings ? $"<p><a href=\"{WebUtility.HtmlEncode(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, SweepKey))}\">See what it found</a></p>" : string.Empty)
+                + MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute);
 
             if (drawn is not null && task.Name == NightTask)
             {
