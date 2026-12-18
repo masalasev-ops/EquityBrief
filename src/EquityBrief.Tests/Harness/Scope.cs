@@ -991,16 +991,16 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.15 Queue", "When each will be written")] = new Scoped(
             Verdict.Pass,
-            "every request drawn carries when its pass starts or started and ends or ended, read back off the page against a computation of the test's own: now, the end of a peak window, from the 19.6 correction of 2026-10-14 the next off-peak run five minutes after a window ends for a queue of the night's requests alone with nothing being written and not where a press's request is among them, and after the requests ahead of it on the median of the finished passes, which names how many, with a store holding none saying it cannot estimate, and from 19.6 each instant in New York's time marked ET on both sides of the change of 2026-11-01 with UTC beneath the pointer, the instants asked at and settled at among them and no instant on the page in another form",
+            "every request drawn carries when its pass starts or started and ends or ended, read back off the page against a computation of the test's own: now, the end of a peak window, from the 19.6 correction of 2026-10-14 the next off-peak run five minutes after a window ends for a queue of the night's requests alone with nothing being written and not where a press's request is among them, and after the requests ahead of it on the median of the finished passes, which names how many, with a store holding none saying it cannot estimate, and from 19.6 each instant in New York's time marked ET on both sides of the change of 2026-11-01, the instants asked at and settled at among them and no instant on the page in another form, none in UTC",
             ByReadSurface),
         // The 9.2 correction of 2026-10-03, a drain that stops on an error, as the four parts its row states.
         [CheckReach.Key("15.15 Queue", "A drain that stopped, the newest drain that stopped on an error outside a pass")] = new Scoped(
             Verdict.Pass,
             "of two drains that stopped after the newest pass, the newer drawn and the older not, and a failed row of another stage newer than both drawing nothing, read back off the queue page over a constructed run log",
             ByReadSurface),
-        [CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and UTC and the error it stopped on")] = new Scoped(
+        [CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and the error it stopped on")] = new Scoped(
             Verdict.Pass,
-            "the instant the drain started stated in New York's time with its offset and in UTC, and the error's type and words, read back off the queue page against the row",
+            "the instant the drain started stated in New York's time, and the error's type and words, read back off the queue page against the row",
             ByReadSurface),
         [CheckReach.Key("15.15 Queue", "A drain that stopped, stated above the requests until a pass starts after it")] = new Scoped(
             Verdict.Pass,
@@ -3245,9 +3245,9 @@ internal static class Scope
             Verdict.Pass, "the table's columns and types are asserted against SCHEMA.md", ByMigration),
         [CheckReach.Key(LimitsTable, "Which readings go with winners")] = new Scoped(
             Verdict.Pass, "one row worked by hand over a constructed ledger with its shuffle's percentile over every arrangement, a reading going with losers, too few in a year and a reading held level, and two years drawn at the seed; the figures read off the document against the constants", ByExpectations),
-        [CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer")] = new Scoped(
+        [CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time")] = new Scoped(
             Verdict.Pass,
-            "the usual start worked by hand over constructed run ids, the most of the newest seven nights' first tries with a tie to the newest, and a night not yet run drawn with no notice and its time on the date line in New York's time with UTC beneath the pointer",
+            "the usual start worked by hand over constructed run ids, the most of the newest seven nights' first tries with a tie to the newest, and a night not yet run drawn with no notice and its time on the date line in New York's time, with none in UTC beneath it",
             ByReadSurface),
         [CheckReach.Key("15.18 The decision card", "What is behind it")] = new Scoped(
             Verdict.Pass,
@@ -8345,7 +8345,7 @@ internal static class Scope
         [CheckReach.Key("15.5 The mark vocabulary", "What is behind it")] = "19.2",
         [CheckReach.Key("15.7 Tonight", "Tonight's setups")] = "19.2",
         [CheckReach.Key("15.7 Tonight", "Tonight's buy points")] = "19.2",
-        [CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer")] = "19.2",
+        [CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time")] = "19.2",
         [CheckReach.Key("15.18 The decision card", "What is behind it")] = "19.2",
         [CheckReach.Key("15.9 Name", "Swing readings, the chart of what is behind the stock beneath them")] = "19.2",
         [CheckReach.Key("15.10 Run", "How last night went, how long the night took")] = "19.2",
@@ -8658,7 +8658,7 @@ internal static class Scope
         [CheckReach.Key("15.15 Queue", "Which lane would write one")] = "9.4",
         [CheckReach.Key("15.15 Queue", "When each will be written")] = "11.2",
         [CheckReach.Key("15.15 Queue", "A drain that stopped, the newest drain that stopped on an error outside a pass")] = "9.2",
-        [CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and UTC and the error it stopped on")] = "9.2",
+        [CheckReach.Key("15.15 Queue", "A drain that stopped, the time it started in New York's time and the error it stopped on")] = "9.2",
         [CheckReach.Key("15.15 Queue", "A drain that stopped, stated above the requests until a pass starts after it")] = "9.2",
         [CheckReach.Key("15.15 Queue", "A drain that stopped, nothing where no drain stopped")] = "9.2",
         [CheckReach.Key("15.7 Tonight", "The report's state")] = "11.3",
@@ -9038,7 +9038,7 @@ internal static class Scope
             ["listed and its number", "the first gate that stopped it with that gate's reason", "what excluded it", "that no answer is stored for the night"],
         // The 9.2 correction of 2026-10-03: the queue page's drain that stopped, as the four parts its row states.
         [CheckReach.Key("15.15 Queue", "A drain that stopped")] =
-            ["the newest drain that stopped on an error outside a pass", "the time it started in New York's time and UTC and the error it stopped on", "stated above the requests until a pass starts after it", "nothing where no drain stopped"],
+            ["the newest drain that stopped on an error outside a pass", "the time it started in New York's time and the error it stopped on", "stated above the requests until a pass starts after it", "nothing where no drain stopped"],
         // The 12.2 correction's Past picks screen, each row's clauses as the row states them.
         // The 12.2 correction that reads one open trade per stock on the pages: Still open, as the nine parts its
         // row enumerates and states.
@@ -9237,7 +9237,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "How last night went")] =
             ["a status mark and a headline naming the night's state as its own run log rows give it", "four headline figures being the stocks read and the provider requests with the research spend and the steps run again", "a time bar of the night's steps in six named groups showing where a stopped night stopped", "each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished", "a press running the rest of a night left unfinished", "the commit the night was built from", "each index's members beside the time to the close on a night that read more than one index", "how long the night took", "the harness verdict", "every length of time on the page in whole minutes and seconds from 19.7"],
         [CheckReach.Key("15.7 Tonight", "The night's state")] =
-            ["a notice at the top naming the night's state as the Run page's headline names it", "on a night that did not finish that a plan on the page may be from the night before it with a link opening the night's row of the Run page", "a one-line note where the night finished", "a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer"],
+            ["a notice at the top naming the night's state as the Run page's headline names it", "on a night that did not finish that a plan on the page may be from the night before it with a link opening the night's row of the Run page", "a one-line note where the night finished", "a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time"],
         // 12.7's correction: the nine parts close to a buy point enumerates, and the line a closed market draws
         // and the key, which its row states outside the enumerations.
         [CheckReach.Key("15.7 Tonight", "Close to a buy point")] =

@@ -28,7 +28,7 @@ public sealed partial class SinglePageApp
     {
         if (week is null)
         {
-            return Cards.Computed("This week's ideas", "<p class=\"empty\" data-research=\"none\" data-summary>The researcher has not run yet. It runs each Sunday at 13:00 UTC.</p>", title: "What the researcher proposed", lede: Escaped(ResearchLede), region: "loop-research");
+            return Cards.Computed("This week's ideas", "<p class=\"empty\" data-research=\"none\" data-summary>The researcher has not run yet. It runs each Sunday morning.</p>", title: "What the researcher proposed", lede: Escaped(ResearchLede), region: "loop-research");
         }
 
         var html = new StringBuilder(week.Outcome == "failed"

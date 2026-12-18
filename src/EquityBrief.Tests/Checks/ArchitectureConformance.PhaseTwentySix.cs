@@ -10,12 +10,14 @@ public partial class ArchitectureConformance
     // planning; and at 26.1 the bar's five rows with section 17's row of its search and light and section 18's two of neither
     // answered, the Run page's rows of a task the operator paused and of what a run overnight did not do, and the part of the
     // night's state on Plans that leads to the Run page, for the parts and banners those took the place of. None at 26.2, whose
-    // table of each strategy's one name is placed whole under plain-words, which holds it to the list word for word.
+    // table of each strategy's one name is placed whole under plain-words, which holds it to the list word for word, and none at
+    // 26.3, whose table of the one form of each date, time and amount is placed there too.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySixLanded =>
     [
         ("26.0", [], []),
         ("26.1", [.. Reading.ReadSurface.BarRows], [.. Reading.ReadSurface.RetiredWarningRows]),
         ("26.2", [], []),
+        ("26.3", [], []),
     ];
 
     // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.

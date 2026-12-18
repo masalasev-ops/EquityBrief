@@ -199,7 +199,7 @@ public partial class ReadSurface
         CheckReach.Key("15.5 The mark vocabulary", "What is behind it"),
         CheckReach.Key("15.7 Tonight", "Tonight's setups"),
         CheckReach.Key("15.7 Tonight", "Tonight's buy points"),
-        CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer"),
+        CheckReach.Key("15.7 Tonight", "The night's state, a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time"),
         CheckReach.Key("15.18 The decision card", "What is behind it"),
         CheckReach.Key("15.9 Name", "Swing readings, the chart of what is behind the stock beneath them"),
     ];

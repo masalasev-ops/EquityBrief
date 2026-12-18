@@ -134,7 +134,7 @@ public partial class ClaimAdmissibility
         const string Before = "<p class=\"written-before\"";
 
         Assert.Contains(
-            FormattableString.Invariant($"{Before} data-check=\"{check:yyyy-MM-dd}\">Written before the citation check, which holds for sections written from {check:yyyy-MM-dd}"),
+            FormattableString.Invariant($"{Before} data-check=\"{check:yyyy-MM-dd}\">Written before the citation check, which holds for sections written from {EquityBrief.Web.Marks.DateWords.Of(check)}"),
             marks.WrittenSection("CVX", new("The two cases", "It sells fuel [D1].", check.AddDays(-1), "a writer", ["r"]), [document]),
             StringComparison.Ordinal);
         Assert.DoesNotContain(Before, marks.WrittenSection("CVX", new("The two cases", "It sells fuel [D1].", check, "a writer", ["r"]), [document]), StringComparison.Ordinal);
@@ -155,7 +155,7 @@ public partial class ClaimAdmissibility
 
         string Drawn(DateOnly written) => marks.WrittenSection("CVX", new("The two cases", "It sells fuel [D1].", written, "a writer", ["r"]), [document]);
 
-        Assert.Contains("Written before the citation check, which holds for sections written from 2026-10-10", Drawn(new DateOnly(2026, 10, 9)), StringComparison.Ordinal);
+        Assert.Contains("Written before the citation check, which holds for sections written from 10 Oct 2026", Drawn(new DateOnly(2026, 10, 9)), StringComparison.Ordinal);
 
         foreach (var weekend in new[] { new DateOnly(2026, 10, 10), new DateOnly(2026, 10, 11) })
         {

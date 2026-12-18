@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
-using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -10,16 +9,11 @@ namespace EquityBrief.Api.Reading;
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 public static partial class SiteSweep
 {
-    // Each old name a page draws for a strategy or for a page, with the words about it.
-    public static IEnumerable<string> OldNames(string html)
+    // A page called Tonight and the model without AI called the partner, which no stored row says and a page's own words might.
+    static IEnumerable<string> OldNames(string html, IReadOnlyList<string> texts)
     {
-        foreach (var (was, said) in PageWords.Unsaid(html).DistinctBy(one => one.Was))
-        {
-            yield return $"it draws \"{Shortened(was)}\", which every other page says as \"{Shortened(said)}\"";
-        }
-
         // What someone else wrote names a partner and a Tonight of its own.
-        var text = string.Join(' ', PageWords.TextsOf(html));
+        var text = string.Join(' ', texts);
 
         if (OldPage().Match(text) is { Success: true } page)
         {
@@ -61,6 +55,7 @@ public static partial class SiteSweep
     // Whether an address is the one an entry opens, as it stands or on an index chosen.
     static bool Opens(string entry, string address) =>
         address == entry || Universes.Offered.Any(index => address == OnIndex(entry, index));
+
     // "Tonight" as a page's name, which Plans and Home are, in a sentence and as a link's or a heading's own words: the night
     // itself is "tonight", which opens a sentence and heads a column in a capital.
     [GeneratedRegex(@"\b(?:and|on|as|sets|in) Tonight\b", RegexOptions.CultureInvariant)]

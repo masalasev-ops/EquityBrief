@@ -1464,8 +1464,8 @@ app.MapGet(SinglePageApp.QuoteRoute + "{ticker}", async (string ticker, ReadApi 
                 live = false,
                 closed = true,
                 askedAt = quote.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-                price = SinglePageApp.PriceNow([], null, quote, closed: true),
-                asOf = SinglePageApp.QuoteAsOf(quote, quote.Night, closed: true),
+                price = PageWords.Sent(SinglePageApp.PriceNow([], null, quote, closed: true)),
+                asOf = PageWords.Sent(SinglePageApp.QuoteAsOf(quote, quote.Night, closed: true)),
             });
     }
 
@@ -1490,13 +1490,13 @@ app.MapGet(SinglePageApp.QuoteRoute + "{ticker}", async (string ticker, ReadApi 
     {
         live = true,
         askedAt = quote.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-        price = SinglePageApp.PriceNow([], null, quote),
-        asOf = SinglePageApp.QuoteAsOf(quote, quote.Night),
-        tiles = marks.LeadTiles(tiles),
+        price = PageWords.Sent(SinglePageApp.PriceNow([], null, quote)),
+        asOf = PageWords.Sent(SinglePageApp.QuoteAsOf(quote, quote.Night)),
+        tiles = PageWords.Sent(marks.LeadTiles(tiles)),
         // The price as the ladder figure writes it, and each band's distance in the level table's words and the figure's,
         // on the side of the quote's price the band stands.
         // see: Distances are stated as typical days' moves
-        priceText = Figures.Price(quote.Price),
+        priceText = Figures.Dollars(quote.Price),
         distances = quote.Distances.Select(band => new
         {
             low = band.Low.ToString(CultureInfo.InvariantCulture),
@@ -1569,7 +1569,7 @@ app.MapGet(SinglePageApp.AnalystsRoute + "{ticker}", async (string ticker, ReadA
     {
         answered = true,
         answeredAt = yahoo.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-        html = SinglePageApp.AnalystsSection(marks, named, graphs),
+        html = PageWords.Sent(SinglePageApp.AnalystsSection(marks, named, graphs)),
         run = ran,
     });
 });
@@ -1623,7 +1623,7 @@ app.MapGet(SinglePageApp.RatingsRoute + "{ticker}", async (string ticker, ReadAp
     {
         answered = tipranks is not null,
         answeredAt = tipranks?.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-        html = SinglePageApp.RatingsSection(marks, named, tipranks, await read.TipRanksCallsAsync(), clock.UtcNow),
+        html = PageWords.Sent(SinglePageApp.RatingsSection(marks, named, tipranks, await read.TipRanksCallsAsync(), clock.UtcNow)),
         run = run is { } last ? new { startedAt = last.StartedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture), outcome = last.Outcome, detail = last.Detail } : null,
     });
 });
@@ -1733,7 +1733,7 @@ app.MapPost(SinglePageApp.WriteNowRoute + "{ticker}", async (string ticker, Http
     {
         return Said(
             "peak",
-            $"Nothing was started: the research model is at its peak price, {QueueTimes.Times(peak.Multiple)} its off-peak price, until {QueueTimes.Stated(peak.Ends, clock.SessionZone)}, and writing {named} now needs that price confirmed.",
+            $"Nothing was started: the research model is at its peak price, {QueueTimes.Times(peak.Multiple)} its off-peak price, until {DateWords.At(peak.Ends)}, and writing {named} now needs that price confirmed.",
             StatusCodes.Status409Conflict);
     }
 
@@ -2356,7 +2356,7 @@ async Task<IResult> TonightScreenAsync(
     // regular session is open Yahoo's quotes, asked at most once every five minutes.
     // see: The market strip draws each market's close and its change on the day from the night's store, and Yahoo's delayed quote in the session
     var (quoted, quotedAt) = !copying && await read.NewestNightAsync() == dated ? await stripQuotes.AskAsync(clock.UtcNow, clock.SessionZone) : (null, null);
-    var strip = await MarketStripScreen.DrawAsync(read, marks, reading, dated, quoted, quotedAt, clock.SessionZone);
+    var strip = await MarketStripScreen.DrawAsync(read, marks, reading, dated, quoted, quotedAt);
 
     // The live alarm's flag on each family of the index chosen, as its newest period stands, drawn on the newest night.
     // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
@@ -2411,7 +2411,7 @@ async Task<IResult> TonightScreenAsync(
             indexCardContext = indexCardContext with { Dip = TonightScreen.SettingOf(indexDipNight).Setting };
         }
 
-        var queueStates = QueueTimes.States(indexQueued, indexTimes, clock.SessionZone);
+        var queueStates = QueueTimes.States(indexQueued, indexTimes);
         // Each card drawn by the rule the link chooses for it, the provisional rule or the live rule where it names none,
         // with its funnel, its stretch line and, under the breakout card, the breakouts forming.
         // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
@@ -2773,9 +2773,9 @@ async Task<IResult> TonightScreenAsync(
 
     // What the queue holds for each listed name, from the times the queue page states, so a
     // row and the selected name say a report is queued or being written and when.
-    // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+    // see: The queue page states when each request will be written in New York's time alone
     var (queued, times, _) = await QueueRead(read, clock);
-    var states = QueueTimes.States(queued, times, clock.SessionZone);
+    var states = QueueTimes.States(queued, times);
     IReadOnlyList<EquityBrief.Web.Marks.ListingCell> rows = [.. listed.Select(row => states.TryGetValue(row.Ticker, out var state) ? row with { Queue = state } : row)];
     IReadOnlyList<EquityBrief.Web.Marks.ListingCell>? nearRows = near is null ? null : [.. near.Select(row => states.TryGetValue(row.Ticker, out var state) ? row with { Queue = state } : row)];
 
@@ -5447,10 +5447,10 @@ app.MapGet("/screens/researched", async (HttpRequest request, ReadApi read, Sing
 // store and writes nothing: the presses that write it are the two routes above. When each
 // request will be written is worked out from the queue, the passes that ran to their end,
 // the peak windows the worker's prices state and the instant the page is drawn at, and
-// marked in New York's time with UTC beneath the pointer. What settled is drawn a row a
+// marked in New York's time. What settled is drawn a row a
 // stock and New York day over the window to the page's own day, or over every day where
 // `all` asks for them, beside the passes no request names with what they cost.
-// see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+// see: The queue page states when each request will be written in New York's time alone
 // see: The queue page draws settled requests a row a stock and New York day over fourteen days, and the passes no request names a row a day
 app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
@@ -5473,8 +5473,8 @@ app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp pag
                     times[at].Basis.ToString(),
                     times[at].Starts?.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
                     times[at].Ends?.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-                    QueueTimes.Words(times[at], row, clock.SessionZone)),
-                QueueTimes.Marked(row.AskedAt, clock.SessionZone))),
+                    QueueTimes.Words(times[at], row)),
+                QueueTimes.Marked(row.AskedAt))),
         ],
         QueueScreen.Drawn(rows, await read.PaidCallSpendsAsync(), clock.SessionZone, clock.UtcNow, all is { Length: > 0 }),
         new QueueEstimate(
@@ -5485,10 +5485,10 @@ app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp pag
             ? null
             : new QueueStop(
                 stop.StartedAt.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
-                QueueTimes.Marked(stop.StartedAt, clock.SessionZone),
+                QueueTimes.Marked(stop.StartedAt),
                 stop.Error),
         QueueTimes.Peak(QueuePrices(builder.Configuration), clock.UtcNow) is { } peak
-            ? new QueuePeak(QueueTimes.Marked(peak.Ends, clock.SessionZone), QueueTimes.Times(peak.Multiple))
+            ? new QueuePeak(QueueTimes.Marked(peak.Ends),QueueTimes.Times(peak.Multiple))
             : null,
         OffPeakNow(rows, store, clock)),
         "text/html; charset=utf-8");

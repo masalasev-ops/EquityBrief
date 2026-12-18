@@ -84,14 +84,14 @@ public partial class ReadSurface
         Assert.Equal("0 years, not compared past 2025: 2 payments against 1", (await Grid("BBB", "dividend"))["Raised in a row"]);
 
         Assert.Equal([.. dividend.Select(_ => SinglePageApp.PaysNone)], dividend.Select(label => none[label]));
-        Assert.Equal([SinglePageApp.PaysNone, "0.50 in 2025, 1 payment", SinglePageApp.PaysNone, SinglePageApp.PaysNone], dividend.Select(label => stopped[label]));
+        Assert.Equal([SinglePageApp.PaysNone, "$0.50 in 2025, 1 payment", SinglePageApp.PaysNone, SinglePageApp.PaysNone], dividend.Select(label => stopped[label]));
         Assert.Equal(
-            ["1.00% on the last year's payments of 0.50", "0.50 in 2025, 2 payments", "not stored (degraded)", $"not stored: {DividendSafety.TooFewYearsToCompare} (degraded)"],
+            ["1.00% on the last year's payments of $0.50", "$0.50 in 2025, 2 payments", "not stored (degraded)", $"not stored: {DividendSafety.TooFewYearsToCompare} (degraded)"],
             dividend.Select(label => payer[label]));
         Assert.Equal([.. dividend.Select(_ => "not stored (degraded)")], dividend.Select(label => nothing[label]));
-        Assert.Equal([SinglePageApp.PaysNone, "0.40 in 2025, 1 payment", SinglePageApp.PaysNone, SinglePageApp.PaysNone], dividend.Select(label => unrated[label]));
+        Assert.Equal([SinglePageApp.PaysNone, "$0.40 in 2025, 1 payment", SinglePageApp.PaysNone, SinglePageApp.PaysNone], dividend.Select(label => unrated[label]));
         Assert.Equal(
-            ["2.00% on the forward rate of 1.00", "0.50 in 2025, 2 payments", "not stored (degraded)", "1 year"],
+            ["2.00% on the forward rate of $1.00", "$0.50 in 2025, 2 payments", "not stored (degraded)", "1 year"],
             dividend.Select(label => raising[label]));
 
         // The report's yield tile says a company paying none pays none, on S1's own page and on S2's, one storing neither
@@ -108,7 +108,7 @@ public partial class ReadSurface
         Assert.Contains(PaysNoneWords, await Tile("S2"), StringComparison.Ordinal);
         Assert.Contains("No dividend is stored for it.", await Tile("M3"), StringComparison.Ordinal);
         Assert.DoesNotContain("It pays none", await Tile("M3"), StringComparison.Ordinal);
-        Assert.Matches(@"^\s*Dividend yield\s+1\.00%\s+0\.50\s+paid in the last year at\s+50\.00\s+, the last close; the 10-year not read yet\s*$", await Tile("M2"));
+        Assert.Matches(@"^\s*Dividend yield\s+1\.00%\s+\$0\.50\s+paid in the last year at\s+\$50\.00\s+, the last close; the 10-year not read yet\s*$", await Tile("M2"));
 
         // At the quote inside the session of 2026-10-07 the live tiles read the same: S1 pays none, and M2's one dividend
         // still inside that day's year, 0.25 of 2025-12-10, is half a per cent of the quote of 50.
@@ -130,6 +130,6 @@ public partial class ReadSurface
         }
 
         Assert.Contains(PaysNoneWords, await LiveTiles("S1"), StringComparison.Ordinal);
-        Assert.Matches(@"Dividend yield\s+0\.50%\s+0\.25\s+paid in the last year at\s+50\.00\s+, the quote", await LiveTiles("M2"));
+        Assert.Matches(@"Dividend yield\s+0\.50%\s+\$0\.25\s+paid in the last year at\s+\$50\.00\s+, the quote", await LiveTiles("M2"));
     }
 }

@@ -130,6 +130,6 @@ public partial class ReadSurface
         Assert.Equal((TimeBasis.Now, now, 0), (times[1].Basis, times[1].Starts!.Value, times[1].Ahead));
         Assert.Equal((TimeBasis.Estimated, 1), (times[0].Basis, times[0].Ahead));
         Assert.True(times[0].Starts >= UtcAt("2026-10-27T10:00:00Z"), "the report starts before the peak window ends");
-        Assert.StartsWith("What management said alone on the local model: starts now", QueueTimes.Words(times[1], alone, TimeZoneInfo.Utc), StringComparison.Ordinal);
+        Assert.StartsWith("What management said alone on the local model: starts now", QueueTimes.Words(times[1], alone), StringComparison.Ordinal);
     }
 }

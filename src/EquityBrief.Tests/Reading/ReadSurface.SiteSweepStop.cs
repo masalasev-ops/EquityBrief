@@ -17,7 +17,7 @@ public partial class ReadSurface
     {
         using var store = SweptNight();
 
-        const string Why = "the night is due to start at 00:00 UTC";
+        const string Why = "the night is due to start at 7:00 pm ET";
         var asked = 0;
         var sweep = await SweepAsync(store, stopFor: () => ++asked > 5 ? Why : null);
 
@@ -78,6 +78,6 @@ public partial class ReadSurface
         }
 
         Assert.Null(stopFor());
-        Assert.Equal("the night is due to start at 00:00 UTC", SiteSweep.StopFor(store.Root, FixedClock.At(new DateTimeOffset(2026, 12, 7, 23, 55, 0, TimeSpan.Zero), SessionZones.UnitedStates), new TimeOnly(0, 0))());
+        Assert.Equal("the night is due to start at 7:00 pm ET", SiteSweep.StopFor(store.Root, FixedClock.At(new DateTimeOffset(2026, 12, 7, 23, 55, 0, TimeSpan.Zero), SessionZones.UnitedStates), new TimeOnly(0, 0))());
     }
 }

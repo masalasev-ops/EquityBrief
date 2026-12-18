@@ -68,7 +68,7 @@ public partial class ReadSurface
 
         Assert.Equal((TimeBasis.OffPeakRun, UtcAt("2026-10-14T04:05:00Z"), UtcAt("2026-10-14T04:21:00Z")), (night[0].Basis, night[0].Starts!.Value, night[0].Ends!.Value));
         Assert.Equal((TimeBasis.Estimated, UtcAt("2026-10-14T04:21:00Z")), (night[1].Basis, night[1].Starts!.Value));
-        Assert.Contains("at the off-peak run the night's requests wait for", QueueTimes.Words(night[0], FromTheNight("JBL", "2026-10-13T23:32:54Z"), NewYork), StringComparison.Ordinal);
+        Assert.Contains("at the off-peak run the night's requests wait for", QueueTimes.Words(night[0], FromTheNight("JBL", "2026-10-13T23:32:54Z")), StringComparison.Ordinal);
 
         // A press's request among them started the drain, which takes the night's first: now, since twenty-six minutes
         // from 00:18 end before the 01:00 window.
@@ -197,7 +197,7 @@ public partial class ReadSurface
             var page = await client.GetStringAsync("/screens/queue");
 
             Assert.Contains("data-writes=\"KEYS\" data-peak=\"true\" data-multiple=\"twice\">", page, StringComparison.Ordinal);
-            Assert.Contains("title=\"2026-10-15 04:00 UTC\">2026-10-15 00:00 ET</time></span>", page, StringComparison.Ordinal);
+            Assert.Contains("datetime=\"2026-10-15T04:00:00Z\">12:00 am ET on 15 Oct 2026</time></span>", page, StringComparison.Ordinal);
 
             // Refused without the confirmation, saying until when and at what multiple, and starting nothing.
             var unconfirmed = await client.SendAsync(Press(SinglePageApp.WriteNowRoute, "KEYS", SinglePageApp.PassHeaderValue));
@@ -205,7 +205,7 @@ public partial class ReadSurface
 
             Assert.Equal(HttpStatusCode.Conflict, unconfirmed.StatusCode);
             Assert.Contains("data-now=\"peak\"", said, StringComparison.Ordinal);
-            Assert.Contains("twice its off-peak price, until 2026-10-15 00:00 New York", said, StringComparison.Ordinal);
+            Assert.Contains("twice its off-peak price, until 12:00 am ET on 15 Oct 2026", said, StringComparison.Ordinal);
             Assert.Single(launcher.Now);
 
             // Confirmed, it starts at the peak price.

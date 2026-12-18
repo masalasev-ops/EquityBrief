@@ -40,6 +40,9 @@ public partial class ReadSurface
             Assert.Equal(["\"3 waiting\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"], CountsOn("<span>3 waiting</span>", address));
             Assert.Equal(["\"4 closed trades\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"], CountsOn("<span>4 closed trades</span>", address));
             Assert.Empty(CountsOn("<span data-record-count>26 open, 4 closed trades</span><b>49 of 50 closed trades</b>", address));
+
+            // A trade's row drawing the day it was bought beside the word open in the next cell.
+            Assert.Empty(CountsOn("<table><tr><td>$205.50</td><td>17 Nov 2026</td><td>open</td></tr></table>", address));
         }
 
         Assert.Empty(CountsOn("<span>26 open</span>", "#/run"));

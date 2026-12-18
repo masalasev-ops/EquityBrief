@@ -389,10 +389,12 @@ public static partial class SiteSweep
                 Found(IndexTold(page, stocksIndex) is { } told ? [Finding(page, SiteSweepResult.Bar, told)] : []);
                 assertions++;
 
+                // A strategy's one name, the one form of a date and a time, and the one form of a price, each read off the page.
                 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
-                Found(OldNames(page.Html).Select(words => Finding(page, SiteSweepResult.Names, words)));
+                // see: Every date and price on a page reads in one form, put there as the page is sent
+                Found(WordsApart(page.Html).Select(one => Finding(page, one.Kind, one.Words)));
                 Found(HeadingApart(page, menu) is { } apart ? [Finding(page, SiteSweepResult.Names, apart)] : []);
-                assertions += 2;
+                assertions += 4;
             }
 
             // The light asked for as the list it opens is drawn, so the two are read over one state.
@@ -623,7 +625,7 @@ public static partial class SiteSweep
         }
 
         return usual is { } start && Due(clock.UtcNow, start, clock.SessionZone)
-            ? string.Create(CultureInfo.InvariantCulture, $"the night is due to start at {start:HH:mm} UTC")
+            ? "the night is due to start at " + DateWords.Clock(EquityBrief.Core.Time.NightTime.On(clock.SessionDateAt(clock.UtcNow), start, clock.SessionZone))
             : null;
     };
 
@@ -1192,7 +1194,7 @@ public static partial class SiteSweep
         (new Regex(@"\$(?![\d(]|\s*\d)", RegexOptions.CultureInvariant), "a dollar sign with no figure"),
         (new Regex(@"\$\d{4,}(?![\d,])", RegexOptions.CultureInvariant), "a dollar figure without its thousands comma"),
         // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
-        (new Regex(@"[-−]\$0(?:\.0+)?(?![\d.,]*\d)", RegexOptions.CultureInvariant), SignedNought),
+        (new Regex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?<=\$0(?:\.0+)?)(?![\d.,]*\d))", RegexOptions.CultureInvariant), SignedNought),
         // A name the code keeps a setting or a reading under, its words joined by underscores, and not a piece of an address.
         // see: A page names every setting and reading in plain words, and the sweep fails a page drawing a name joined by underscores
         (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w/@\-=]|\.[a-z])", RegexOptions.CultureInvariant), "a name the code keeps, not a word"),
@@ -1335,7 +1337,8 @@ public static partial class SiteSweep
     [GeneratedRegex("\\$\\d", RegexOptions.CultureInvariant)]
     private static partial Regex MoneyFigure();
 
-    [GeneratedRegex("(?<![\\d.,$%-])(?<!\\bof )\\b\\d[\\d,]* (?:open|waiting|closed)\\b(?: (?:trades?|orders?)\\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // A day's year beside the word in the next cell, as "17 Nov 2026" over "open", is a date and no count.
+    [GeneratedRegex("(?<![\\d.,$%-])(?<!\\bof )(?<!\\b(?-i:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) )\\b\\d[\\d,]* (?:open|waiting|closed)\\b(?: (?:trades?|orders?)\\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex TradesCounted();
 
     [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b[^>]*\\bdata-record-count\\b[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

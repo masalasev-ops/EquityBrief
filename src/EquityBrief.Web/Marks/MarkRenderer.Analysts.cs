@@ -45,17 +45,17 @@ public sealed partial class MarkRenderer
         svg.Append(Formatted($"<svg class=\"target-range\" viewBox=\"0 0 {Number(ChartWide)} {Number(High)}\" role=\"img\" data-mark=\"target-range\" data-low=\"{low.ToString(Invariant)}\" data-mean=\"{mean.ToString(Invariant)}\" data-high=\"{high.ToString(Invariant)}\"{(answer.TargetMedian is { } median ? Formatted($" data-median=\"{median.ToString(Invariant)}\"") : string.Empty)} data-price=\"{drawn.ToString(Invariant)}\" aria-label=\"The analysts' targets from low to high against the price drawn\">"));
         svg.Append(Formatted($"<line class=\"m-axisline\" x1=\"{Number(ChartLeft)}\" x2=\"{Number(ChartWide - ChartRight - 60)}\" y1=\"48\" y2=\"48\"/>"));
         svg.Append(Formatted($"<rect class=\"tr-range\" x=\"{Number(lowX)}\" y=\"42\" width=\"{Number(Math.Max(highX - lowX, 2))}\" height=\"12\" rx=\"3\"><title>Yahoo's targets as asked on {asked}: low {Figures.Price(low)}, high {Figures.Price(high)}</title></rect>"));
-        svg.Append(Formatted($"<rect class=\"tr-mean\" x=\"{Number(meanX - 2)}\" y=\"36\" width=\"4\" height=\"24\"><title>The mean target as asked on {asked}: {Figures.Price(mean)}</title></rect>"));
+        svg.Append(Formatted($"<rect class=\"tr-mean\" x=\"{Number(meanX - 2)}\" y=\"36\" width=\"4\" height=\"24\"><title>The mean target as asked on {asked}: {Figures.Dollars(mean)}</title></rect>"));
 
         if (answer.TargetMedian is { } middle)
         {
             var middleX = X(Statistic.FromPrice(middle));
 
-            svg.Append(Formatted($"<rect class=\"tr-median\" x=\"{Number(middleX - 4)}\" y=\"44\" width=\"8\" height=\"8\" transform=\"rotate(45 {Number(middleX)} 48)\"><title>The median target as asked on {asked}: {Figures.Price(middle)}</title></rect>"));
+            svg.Append(Formatted($"<rect class=\"tr-median\" x=\"{Number(middleX - 4)}\" y=\"44\" width=\"8\" height=\"8\" transform=\"rotate(45 {Number(middleX)} 48)\"><title>The median target as asked on {asked}: {Figures.Dollars(middle)}</title></rect>"));
         }
 
         svg.Append(Formatted($"<circle class=\"tm-price\" cx=\"{Number(priceX)}\" cy=\"48\" r=\"6\"><title>The price drawn: {Figures.Price(drawn)}</title></circle>"));
-        svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(meanX)}\" y=\"26\" text-anchor=\"middle\">Mean {Figures.Price(mean)}</text>"));
+        svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(meanX)}\" y=\"26\" text-anchor=\"middle\">Mean {Figures.Dollars(mean)}</text>"));
         svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(lowX)}\" y=\"74\" text-anchor=\"middle\">Low {Figures.Price(low)}</text>"));
         svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(highX)}\" y=\"74\" text-anchor=\"middle\">High {Figures.Price(high)}</text>"));
         svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(priceX)}\" y=\"90\" text-anchor=\"middle\">Price {Figures.Price(drawn)}</text>"));

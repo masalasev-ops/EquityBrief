@@ -106,14 +106,14 @@ public partial class ReadSurface
         foreach (var accepted in Rows(store, "SELECT section, as_of FROM research_section WHERE ticker = 'KEYS' AND status = 'accepted' AND section NOT IN ('The cause of each large move', 'The headline');"))
         {
             Assert.Contains($"data-section=\"{WebUtility.HtmlEncode(accepted[0])}\"", file, StringComparison.Ordinal);
-            Assert.Contains(accepted[1], file, StringComparison.Ordinal);
+            Assert.Contains(DayDrawn(accepted[1]), file, StringComparison.Ordinal);
         }
 
         // The headline is the page's lead, its marks taken off, with the day it was written.
         var headline = Rows(store, "SELECT prose, as_of FROM research_section WHERE ticker = 'KEYS' AND section = 'The headline' AND status = 'accepted' ORDER BY version DESC LIMIT 1;").Single();
 
         Assert.Contains(
-            "<h1 class=\"lead-line\" data-written=\"model\">" + EquityBrief.Web.App.Cards.Escaped(EquityBrief.Core.Research.ClaimRules.Unmarked(headline[0])) + "</h1><p class=\"written-by\">written on " + headline[1] + "</p>",
+            "<h1 class=\"lead-line\" data-written=\"model\">" + EquityBrief.Web.App.Cards.Escaped(EquityBrief.Core.Research.ClaimRules.Unmarked(headline[0])) + "</h1><p class=\"written-by\">written on " + DayDrawn(headline[1]) + "</p>",
             file,
             StringComparison.Ordinal);
     }
@@ -145,7 +145,7 @@ public partial class ReadSurface
         var stamped = new ReportExporter().Document("KEYS", new DateOnly(2026, 10, 9), "<span class=\"pill live\">LIVE</span>", new DateTimeOffset(2026, 10, 9, 18, 5, 0, TimeSpan.Zero));
 
         Assert.Contains("data-exported-at=\"2026-10-09T18:05:00Z\"", stamped, StringComparison.Ordinal);
-        Assert.Contains("on the session of 2026-10-09, exported at 14:05 ET on 2026-10-09, the masthead's price as it stood then.", stamped, StringComparison.Ordinal);
+        Assert.Contains("on the session of 2026-10-09, exported at 2:05 pm ET on 9 Oct 2026, the masthead's price as it stood then.", stamped, StringComparison.Ordinal);
         Assert.Contains("<span class=\"pill live\">AT EXPORT</span>", stamped, StringComparison.Ordinal);
         Assert.DoesNotContain(">LIVE<", stamped, StringComparison.Ordinal);
 

@@ -90,7 +90,7 @@ public partial class ReadSurface
 
             Assert.True(lead.Success, "the written headline is not drawn as the lead");
             Assert.Equal(ClaimRules.Unmarked(headline[3]), WebUtility.HtmlDecode(lead.Groups[1].Value));
-            Assert.Equal(headline[1], lead.Groups[2].Value);
+            Assert.Equal(DayDrawn(headline[1]), lead.Groups[2].Value);
         }
 
         var accepted = Accepted(store, "KEYS").Where(row => row[0] != ClaimRules.CauseSection && row[0] != ClaimRules.HeadlineSection).ToArray();
@@ -111,7 +111,7 @@ public partial class ReadSurface
             var paragraphs = Regex.Matches(drawn.Groups[3].Value, "<p class=\"prose[^\"]*\">([^<]*)</p>").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value));
 
             Assert.Equal(Regex.Replace(MarkRenderer.Readable(row[3], null), @"\s+", " ").Trim(), Regex.Replace(string.Join(" ", paragraphs), @"\s+", " ").Trim());
-            Assert.Contains($"<p class=\"written-by\">written on {row[1]}</p>", drawn.Groups[3].Value, StringComparison.Ordinal);
+            Assert.Contains($"<p class=\"written-by\">written on {DayDrawn(row[1])}</p>", drawn.Groups[3].Value, StringComparison.Ordinal);
             Assert.Single(Regex.Matches(page, $"<section class=\"written-section\" data-ticker=\"KEYS\" data-section=\"{Regex.Escape(WebUtility.HtmlEncode(row[0]))}\""));
         }
     }
@@ -665,7 +665,7 @@ public partial class ReadSurface
         {
             var row = Rows(store, $"SELECT published_on, url, title FROM source_document WHERE id = '{document.Groups[1].Value}';").Single();
 
-            var link = Regex.Match(document.Groups[4].Value, "^<a href=\"([^\"]*)\" data-as-filed>([^<]*)</a>, published on ([0-9-]+)$");
+            var link = Regex.Match(document.Groups[4].Value, "^<a href=\"([^\"]*)\" data-as-filed>([^<]*)</a>, published on ([0-9]{1,2} [A-Z][a-z]{2} [0-9]{4})$");
 
             // The link and the title as the provider meant them, a character it sent written as an entity read once.
             Assert.Equal(row[0], document.Groups[2].Value);
@@ -673,7 +673,7 @@ public partial class ReadSurface
             Assert.True(link.Success, document.Groups[4].Value);
             Assert.Equal(WebUtility.HtmlDecode(row[1]), WebUtility.HtmlDecode(link.Groups[1].Value));
             Assert.Equal(WebUtility.HtmlDecode(row[2]), WebUtility.HtmlDecode(link.Groups[2].Value));
-            Assert.Equal(row[0], link.Groups[3].Value);
+            Assert.Equal(DayDrawn(row[0]), link.Groups[3].Value);
         }
 
         // And each section's markers resolve in the order its source list holds them, so

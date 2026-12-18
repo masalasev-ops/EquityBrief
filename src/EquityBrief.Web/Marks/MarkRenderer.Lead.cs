@@ -19,7 +19,7 @@ public sealed partial class MarkRenderer
         lead.Append(Formatted($"<section class=\"lead\" data-ticker=\"{Escaped(ticker)}\">"));
         lead.Append(headline is { } said
             ? Formatted($"<h1 class=\"lead-line\" data-written=\"{(said.Written ? "model" : "code")}\">{Escaped(said.Sentence)}</h1>")
-                + (said.WrittenOn is { } on ? "<p class=\"written-by\">written on " + DayOf(on) + "</p>" : string.Empty)
+                + (said.WrittenOn is { } on ? "<p class=\"written-by\">written on " + DateWords.Of(on) + "</p>" : string.Empty)
             : string.Empty);
 
         lead.Append(tiles is { } shown ? LeadTiles(shown) : string.Empty);
@@ -77,7 +77,7 @@ public sealed partial class MarkRenderer
                 "yield",
                 "Dividend yield",
                 Formatted($"<span class=\"v\" data-value=\"{tile.Percent.ToString(Invariant)}\">{tile.Percent.ToString("0.00", Invariant)}%</span>"),
-                Formatted($"<span data-rate=\"{tile.Rate.ToString(Invariant)}\">{Figures.PerShare(tile.Rate)}</span> {(tile.OnTheYear ? "paid in the last year" : "a year")} at {(price is { } at ? Formatted($"<span data-price=\"{at.ToString(Invariant)}\">{Figures.Price(at)}</span>") : "the price")}, {(live ? "the quote" : "the last close")}")
+                Formatted($"<span data-rate=\"{tile.Rate.ToString(Invariant)}\">{Figures.PerShare(tile.Rate)}</span> {(tile.OnTheYear ? "paid in the last year" : "a year")} at {(price is { } at ? Formatted($"<span data-price=\"{at.ToString(Invariant)}\">{Figures.Dollars(at)}</span>") : "the price")}, {(live ? "the quote" : "the last close")}")
                     + (tile.TenYear is { } ten && tile.TenYearOn is { } on
                         ? Formatted($"; the 10-year <span data-ten-year=\"{ten.ToString(Invariant)}\">{ten.ToString("0.00", Invariant)}%</span> on ") + DayOf(on)
                         : "; the 10-year not read yet"));

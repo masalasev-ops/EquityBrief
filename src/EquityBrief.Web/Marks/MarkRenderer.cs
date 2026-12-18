@@ -824,7 +824,7 @@ public sealed record ListingCell(
     // What the queue holds for the name, where it holds a request nobody has settled: queued
     // with the instant it will start, or being written since the instant its pass started.
     // Null for a name the queue holds nothing waiting for.
-    // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+    // see: The queue page states when each request will be written in New York's time alone
     QueueState? Queue = null,
     // Where the swing filter drew the row: its rank and the gates that decided it.
     FilterRow? Filter = null,
@@ -2542,11 +2542,11 @@ public sealed partial class MarkRenderer : IComponent
                 // draws the nearest band's in that band's hue, the legend says which
                 // hue is which, and the table beneath names every band with its role,
                 // its strength and the sessions that reached it.
-                named.Add((top, Price(band.HighEdge), band.Immediate ? side : null));
+                named.Add((top, Figures.Dollars(band.HighEdge), band.Immediate ? side : null));
 
                 if (band.LowEdge != band.HighEdge)
                 {
-                    named.Add((bottom, Price(band.LowEdge), band.Immediate ? side : null));
+                    named.Add((bottom, Figures.Dollars(band.LowEdge), band.Immediate ? side : null));
                 }
             }
 
@@ -2761,7 +2761,7 @@ public sealed partial class MarkRenderer : IComponent
         var placed = new List<double> { now };
 
         svg.Append(Invariant, $"<rect class=\"m-nowtag\" x=\"{Width + 4}\" y=\"{Number(now - 11)}\" width=\"{AxisWidth - 6}\" height=\"22\" rx=\"2\"/>");
-        svg.Append(Invariant, $"<text class=\"m-nowtag-t\" x=\"{Width + 9}\" y=\"{Number(now + 5)}\">{Price(bars[^1].Close)}</text>");
+        svg.Append(Invariant, $"<text class=\"m-nowtag-t\" x=\"{Width + 9}\" y=\"{Number(now + 5)}\">{Figures.Dollars(bars[^1].Close)}</text>");
 
         // The pick's stop and target named first, before any band's edge takes their place in the column.
         foreach (var (y, text, kind) in pickNames.Where(name => placed.All(other => Math.Abs(other - name.Y) >= 18)))
@@ -3509,7 +3509,7 @@ public sealed partial class MarkRenderer : IComponent
 
             // What the queue holds for the name, beside the report it holds or in place of the
             // control asking for one, so a name already queued or being written says when.
-            // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+            // see: The queue page states when each request will be written in New York's time alone
             if (row.Queue is { } queued)
             {
                 list.Append(Invariant, $"<span class=\"report-state\" data-report-state=\"{Escaped(queued.State)}\" data-at=\"{Escaped(queued.At ?? string.Empty)}\">{Escaped(queued.Words)}</span>");
@@ -4002,24 +4002,20 @@ public sealed partial class MarkRenderer : IComponent
 
         header.Append("<div class=\"tbl-wrap\">");
         header.Append("<table class=\"stage-table\">");
-        header.Append("<tr><th>Stage</th><th>Started (UTC)</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Outcome</th><th>Detail</th></tr>");
+        header.Append("<tr><th>Stage</th><th>Started</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Outcome</th><th>Detail</th></tr>");
 
         foreach (var stage in stages)
         {
-            // The instant in UTC and stated as UTC in the column heading, for
-            // the reason every schedule in this repository is written that way:
-            // a local rendering walks an hour against the provider twice a year,
-            // and the figure this column exists to bound is the provider's.
-            // The cell carries the clock time and the attribute the whole
-            // instant, because a night that starts after the close in New York
-            // carries tomorrow's UTC date and a bare time would hide it.
+            // The cell carries the time of day in New York and the attribute the whole instant in UTC, which the night's
+            // schedule and the provider's windows are fixed in.
+            // see: Every date and price on a page reads in one form, put there as the page is sent
             header.Append(Invariant, $"<tr data-stage=\"{Escaped(stage.Stage)}\" {(stage.ByHand ? "data-by-hand=\"1\" " : string.Empty)}");
             header.Append(Invariant, $"data-started=\"{stage.StartedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\" data-seconds=\"{Number(stage.Seconds)}\" ");
             header.Append(Invariant, $"data-rows=\"{stage.RowsWritten}\" data-model-calls=\"{stage.ModelCalls}\" ");
             header.Append(Invariant, $"data-requests=\"{stage.NetworkRequests}\" data-spend=\"{Escaped(stage.Spend)}\" ");
             header.Append(Invariant, $"data-outcome=\"{Escaped(stage.Outcome)}\">");
             header.Append(Invariant, $"<td>{Escaped(stage.Stage)}{(stage.ByHand ? " (run by hand)" : string.Empty)}</td>");
-            header.Append(Invariant, $"<td>{stage.StartedAt.UtcDateTime:HH:mm:ss}</td>");
+            header.Append(Invariant, $"<td class=\"nw\">{DateWords.Clock(stage.StartedAt)}</td>");
             header.Append(Invariant, $"<td>{Figures.Duration(stage.Seconds)}</td><td>{stage.RowsWritten}</td>");
             header.Append(Invariant, $"<td>{stage.ModelCalls}</td><td>{stage.NetworkRequests}</td>");
             header.Append(Invariant, $"<td>{Escaped(stage.Spend)}</td><td>{Escaped(stage.Outcome)}</td>");
@@ -4030,7 +4026,7 @@ public sealed partial class MarkRenderer : IComponent
             // names a night could not compare, the rows the fetch passed over and
             // the members a file carried nothing for were on the page and not
             // readable on it.
-            header.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(PlainDetail(stage.Detail)))}</td></tr>");
+            header.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(DateWords.Clocks(PlainDetail(stage.Detail), stage.StartedAt)))}</td></tr>");
         }
 
         header.Append("</table></div>");
@@ -4538,12 +4534,12 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(RiskColumns(whole, riskLines));
         }
 
-        drawn.Append(Invariant, $"<p class=\"written-by\">{Escaped(dated)} {section.AsOf:yyyy-MM-dd}</p>");
+        drawn.Append(Invariant, $"<p class=\"written-by\">{Escaped(dated)} {DateWords.Of(section.AsOf)}</p>");
 
         // A section written before the checker held a figure to the documents its sentence cites says so.
         if (section.AsOf < Core.Research.ClaimRules.CitationCheckFrom)
         {
-            drawn.Append(Invariant, $"<p class=\"written-before\" data-check=\"{Core.Research.ClaimRules.CitationCheckFrom:yyyy-MM-dd}\">Written before the citation check, which holds for sections written from {Core.Research.ClaimRules.CitationCheckFrom:yyyy-MM-dd}: a figure in it was held to the night's figures and not to the text of the document it cites.</p>");
+            drawn.Append(Invariant, $"<p class=\"written-before\" data-check=\"{Core.Research.ClaimRules.CitationCheckFrom:yyyy-MM-dd}\">Written before the citation check, which holds for sections written from {DateWords.Of(Core.Research.ClaimRules.CitationCheckFrom)}: a figure in it was held to the night's figures and not to the text of the document it cites.</p>");
         }
 
         // A sentence resting on the night's own figures cites them as [N], which is listed beside the documents and
@@ -4960,7 +4956,7 @@ public sealed partial class MarkRenderer : IComponent
     // carries a date unless its row is older than the rule.
     static string Link(SourceCell document) =>
         "<a href=\"" + Sent(document.Url) + "\"" + ReaderText.AsFiledMark + ">" + Sent(document.Title) + "</a>"
-        + (document.PublishedOn is not null ? ", published on " + Published(document) : ", with no publish date on file");
+        + (document.PublishedOn is { } on ? ", published on " + DateWords.Of(on) : ", with no publish date on file");
 
     static string Published(SourceCell document) =>
         document.PublishedOn is { } on ? on.ToString("yyyy-MM-dd", Invariant) : "none";
@@ -7732,10 +7728,10 @@ public sealed partial class MarkRenderer : IComponent
     public static string NightSaid(NightView night)
     {
         var day = night.Session.ToString("ddd yyyy-MM-dd", Invariant);
-        var started = night.Started is { } at ? at.UtcDateTime.ToString("HH:mm", Invariant) + " UTC" : string.Empty;
-        var written = night.LastWritten is { } last ? last.UtcDateTime.ToString("HH:mm", Invariant) + " UTC" : string.Empty;
+        var started = night.Started is { } at ? "at " + DateWords.Clock(at) : string.Empty;
+        var written = night.LastWritten is { } last ? DateWords.Clock(last) : string.Empty;
 
-        var next = night.NextTry is { } due ? due.UtcDateTime.ToString("HH:mm", Invariant) + " UTC" : string.Empty;
+        var next = night.NextTry is { } due ? DateWords.Clock(due) : string.Empty;
 
         var said = night.State switch
         {
@@ -7814,7 +7810,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (night.State == NightStates.Finished)
         {
-            var closed = night.LastWritten is { } at ? at.UtcDateTime.ToString("HH:mm", Invariant) + " UTC" : "its close";
+            var closed = night.LastWritten is { } at ? DateWords.Clock(at) : "its close";
 
             return $"<p class=\"night-notice\" data-state=\"{Escaped(night.State)}\" data-tone=\"{tone}\" data-session=\"{night.Session.ToString("yyyy-MM-dd", Invariant)}\">The night of {night.Session.ToString("ddd yyyy-MM-dd", Invariant)} finished; its last step was written at {closed}.</p>";
         }
@@ -8241,7 +8237,7 @@ public sealed partial class MarkRenderer : IComponent
             + (unanswered.Count == 0
                 ? string.Empty
                 : "; " + Counted(unanswered.Count, "ask", "asks") + " no run of the quote job answered, the job ending before it wrote its row or never starting: "
-                    + string.Join(", ", unanswered.Select(ask => Formatted($"<span class=\"rp-unanswered\" data-ticker=\"{Escaped(ask.Ticker)}\" data-asked-at=\"{ask.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", Invariant)}\">{Escaped(ask.Ticker)} at {ask.AskedAt.UtcDateTime.ToString("HH:mm:ss", Invariant)} UTC</span>"))))
+                    + string.Join(", ", unanswered.Select(ask => Formatted($"<span class=\"rp-unanswered\" data-ticker=\"{Escaped(ask.Ticker)}\" data-asked-at=\"{ask.AskedAt.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", Invariant)}\">{Escaped(ask.Ticker)} at {DateWords.Clock(ask.AskedAt)}</span>"))))
             + ".</p>";
     }
 

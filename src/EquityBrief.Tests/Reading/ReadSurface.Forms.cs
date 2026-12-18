@@ -1,0 +1,174 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// From 26.3 each date, time, price and amount reads in one form on every page: each form worked by hand from what the store and its
+// sentences hold, the places that say a figure is a price worked by hand over one page, and the sweep's two checks shown to find a
+// stored date, a time in UTC, a price with no sign and a unit written out. The pages of a constructed night hold none of them, which
+// the test of the names asserts over the same pages.
+// see: Every date and price on a page reads in one form, put there as the page is sent
+public partial class ReadSurface
+{
+    // A date the store holds in the form a page draws it in, for a test reading one off the store.
+    static string DayDrawn(string stored) =>
+        DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    // New York leaves daylight time on 1 Nov 2026 and returns to it on 14 Mar 2027, so the same UTC time is an hour apart there
+    // either side of each, and an evening's instant falls on the day before its own in UTC.
+    [Theory]
+    [InlineData("Settled on 2026-12-11.", "Settled on 11 Dec 2026.")]
+    [InlineData("From 2026-12-01 to 2026-12-11", "From 1 Dec 2026 to 11 Dec 2026")]
+    [InlineData("The run for 2026-12", "The run for Dec 2026")]
+    [InlineData("asked at 2026-10-30T21:05:00Z", "asked at 30 Oct 2026, 5:05 pm ET")]
+    [InlineData("asked at 2026-11-02T21:05:00Z", "asked at 2 Nov 2026, 4:05 pm ET")]
+    [InlineData("asked at 2027-03-12 14:30 UTC", "asked at 12 Mar 2027, 9:30 am ET")]
+    [InlineData("asked at 2027-03-15 14:30 UTC", "asked at 15 Mar 2027, 10:30 am ET")]
+    [InlineData("at 00:05 UTC on 2026-10-31", "at 8:05 pm ET on 30 Oct 2026")]
+    [InlineData("at 00:05 UTC on 2026-11-03", "at 7:05 pm ET on 2 Nov 2026")]
+    [InlineData("the check at 2026-12-11 15:00 ET", "the check at 11 Dec 2026, 3:00 pm ET")]
+    [InlineData("the 16:30 ET check and the 10:00 ET one", "the 4:30 pm ET check and the 10:00 am ET one")]
+    [InlineData("EFFECT S-4,2010-02-19 11:00:00 2010-02-19", "EFFECT S-4,19 Feb 2010, 11:00 am 19 Feb 2010")]
+    [InlineData("filed as 0001104659-21-016533", "filed as 0001104659-21-016533")]
+    [InlineData("kept as paper-2026-12-11.json and run/2026-12", "kept as paper-2026-12-11.json and run/2026-12")]
+    [InlineData("The market to 2026-2033 and 2026-13-40", "The market to 2026-2033 and 2026-13-40")]
+    public void ADateAndATimeReadInOneFormInNewYorksTimeOnBothSidesOfEachChange(string stored, string reads)
+    {
+        Assert.Equal(reads, PageWords.Said(stored));
+        Assert.Equal(reads, PageWords.Said(reads));
+    }
+
+    // What a run wrote of itself with no day beside its times, read on the day it wrote them.
+    [Fact]
+    public void ARunsOwnTimeWithNoDayIsReadOnTheDayItWasWritten()
+    {
+        Assert.Equal("the run was due at 6:00 am ET, and 5:05 pm ET on 30 Oct 2026", DateWords.Read(DateWords.Clocks("the run was due at 10:00 UTC, and 21:05 UTC on 2026-10-30", UtcAt("2026-10-30T12:00:00Z"))));
+        Assert.Equal("stopped at 8:05 pm ET on 28 Oct 2026", DateWords.Read(DateWords.Clocks("stopped at 00:05 UTC on 2026-10-29", UtcAt("2026-10-30T12:00:00Z"))));
+        Assert.Equal("the run was due at 5:00 am ET", DateWords.Clocks("the run was due at 10:00 UTC", UtcAt("2026-11-02T12:00:00Z")));
+        Assert.Equal("12:00 am ET", DateWords.Clock(UtcAt("2026-10-26T04:00:00Z")));
+        Assert.Equal("12:00 pm ET", DateWords.Clock(UtcAt("2026-10-26T16:00:00Z")));
+        Assert.Equal(new DateOnly(2026, 11, 1), DateWords.Day(UtcAt("2026-11-02T04:00:00Z")));
+    }
+
+    // A price, a loss, a gain and a percentage, each from the words a stored sentence says it in, and the readings that are no price.
+    [Theory]
+    [InlineData("It closed at 629.38 with its stop at 601.10.", "It closed at $629.38 with its stop at $601.10.")]
+    [InlineData("Sells at 1,001.74 to 1,099.49 by 18 Dec", "Sells at $1,001.74 to $1,099.49 by 18 Dec")]
+    [InlineData("a loss of -0.25 per $1 risked against +0.10 per $1 risked", "a loss of -$0.25 per $1 risked against +$0.10 per $1 risked")]
+    [InlineData("volume 9,460,162, -5.19 (-3.25%)", "volume 9,460,162, -$5.19 (-3.25%)")]
+    [InlineData("100,000 dollars, 1 per cent and 12.5 percent", "$100,000, 1% and 12.5%")]
+    [InlineData("about 20 million dollars a day", "about $20 million a day")]
+    [InlineData("the stop at the report day's low, 96, and the target at 108.67", "the stop at the report day's low, $96.00, and the target at $108.67")]
+    [InlineData("detail 5 analysts, a mean target of 118.33333, 4 months", "detail 5 analysts, a mean target of $118.33, 4 months")]
+    [InlineData("closed 53.5 against its 200-day average of 59.65", "closed $53.50 against its 200-day average of $59.65")]
+    [InlineData("13.61% below 178.76, the high of 252 bars", "13.61% below $178.76, the high of 252 bars")]
+    [InlineData("strength 0.73 at or above its floor of 0.70", "strength 0.73 at or above its floor of 0.70")]
+    [InlineData("the stop 1.13 typical days' moves below the close", "the stop 1.13 typical days' moves below the close")]
+    [InlineData("a target 2.50 times the risk", "a target 2.50 times the risk")]
+    [InlineData("a beta of 1.17 and a reward of 2.00", "a beta of 1.17 and a reward of 2.00")]
+    public void APriceALossAndAGainReadInOneFormAndAReadingThatIsNoPriceStands(string stored, string reads)
+    {
+        Assert.Equal(reads, PageWords.Said(stored));
+        Assert.Equal(reads, PageWords.Said(reads));
+    }
+
+    [Fact]
+    public void AFigureDrawnOnItsOwnTakesItsSign()
+    {
+        Assert.Equal("$629.38", Figures.Dollars(629.38m));
+        Assert.Equal("$1,001.74", Figures.Dollars(1001.7351m));
+        Assert.Equal("-$0.25", Figures.Dollars(-0.25m));
+        Assert.Equal("$0.00", Figures.Dollars(-0.004m));
+        Assert.Equal("-$0.01", Figures.Dollars(-0.005m));
+        Assert.Equal("+$0.38", Figures.Signed(0.38m, Figures.PerShare(0.38m)));
+        Assert.Equal(("+$10.00", "-$5.19", "$0.00", "$0.00"), (Figures.SignedDollars(10m), Figures.SignedDollars(-5.19m), Figures.SignedDollars(0.004m), Figures.SignedDollars(0m)));
+    }
+
+    // A figure is a price by its column, by the same column on one table alone, by its row, by the fact it stands under or by the
+    // words before and after it across the marks of its own sentence; and a script, a copied field and what another wrote stand.
+    [Fact]
+    public void AFigureTakesItsSignFromItsColumnItsRowItsFactAndTheWordsAboutItAcrossTheirMarks()
+    {
+        const string Composed =
+            "<table class=\"list\"><thead><tr><th>Stock</th><th>Close</th><th colspan=\"2\">Strength</th><th>Risk</th></tr></thead>"
+            + "<tbody><tr><td>AAPL</td><td class=\"num\">231.40</td><td>0.73</td><td>0.80</td><td>2.48</td></tr></tbody></table>"
+            + "<table class=\"arithmetic-table\"><tr><th>Tranche</th><th>Risk</th></tr><tr><td>1</td><td>2.48</td></tr></table>"
+            + "<table><tr><th>Reading</th><th>Now</th></tr><tr><td>Highest high of 252 bars</td><td>178.76</td></tr><tr><td>Tightness</td><td>0.75</td></tr></table>"
+            + "<dl><dt>Typical daily move</dt><dd>4.37</dd><dt>Trend momentum</dt><dd>-2.37</dd></dl>"
+            + "<p>The stop is at <b>48.00</b> <i>2026-12-11</i>; beta <b>1.17</b>.</p><p><b>0.10</b> per $1 risked</p>"
+            + "<script>var at='stop at 48.00 on 2026-12-11';</script><textarea>stop at 48.00 on 2026-12-11</textarea>"
+            + "<button data-copy=\"stop at 48.00 on 2026-12-11\" title=\"stop at 48.00 on 2026-12-11\">Copy</button><p data-as-filed>closed at 48.00 on 2026-12-11</p>";
+        const string Sent =
+            "<table class=\"list\"><thead><tr><th>Stock</th><th>Close</th><th colspan=\"2\">Strength</th><th>Risk</th></tr></thead>"
+            + "<tbody><tr><td>AAPL</td><td class=\"num\">$231.40</td><td>0.73</td><td>0.80</td><td>2.48</td></tr></tbody></table>"
+            + "<table class=\"arithmetic-table\"><tr><th>Tranche</th><th>Risk</th></tr><tr><td>1</td><td>$2.48</td></tr></table>"
+            + "<table><tr><th>Reading</th><th>Now</th></tr><tr><td>Highest high of 252 bars</td><td>$178.76</td></tr><tr><td>Tightness</td><td>0.75</td></tr></table>"
+            + "<dl><dt>Typical daily move</dt><dd>$4.37</dd><dt>Trend momentum</dt><dd>-2.37</dd></dl>"
+            + "<p>The stop is at <b>$48.00</b> <i>11 Dec 2026</i>; beta <b>1.17</b>.</p><p><b>$0.10</b> per $1 risked</p>"
+            + "<script>var at='stop at 48.00 on 2026-12-11';</script><textarea>stop at 48.00 on 2026-12-11</textarea>"
+            + "<button data-copy=\"stop at 48.00 on 2026-12-11\" title=\"stop at $48.00 on 11 Dec 2026\">Copy</button><p data-as-filed>closed at 48.00 on 2026-12-11</p>";
+
+        Assert.Equal(Sent, PageWords.Sent(Composed));
+        Assert.Equal(Sent, PageWords.Sent(Sent));
+        Assert.Empty(PageWords.ReadOf(Sent).Apart);
+        Assert.Equal(2, PageWords.ReadOf(Composed).Apart.Count(one => one.Of == PageWords.Of.Date));
+        Assert.Equal(7, PageWords.ReadOf(Composed).Apart.Count(one => one.Of == PageWords.Of.Price));
+    }
+
+    // Each form planted in what the surface answers, and each found where it was planted under its own kind and nowhere else.
+    [Fact]
+    public async Task TheSweepFindsAStoredDateATimeInUtcAPriceWithNoSignAndAUnitWrittenOut()
+    {
+        using var store = SweptNight();
+
+        var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
+        {
+            "/screens/paper/orders?universe=400" => body + "<p>Placed on 2026-12-04</p>",
+            "/screens/paper/accounts?universe=400" => body + "<p>The check at 21:30 UTC</p><p>The check at 16:30</p><p>The check at 4:30 PM ET</p>",
+            "/screens/paper/orders?universe=600" => body + "<p>It closed at 48.25</p><p>100,000 dollars</p>",
+            "/screens/paper/accounts?universe=600" => body + "<p>So far <span data-price=\"48.25\">48.25</span></p>",
+            _ => body,
+        })));
+
+        var found = sweep.Findings
+            .Where(finding => finding.Kind is SiteSweepResult.Dates or SiteSweepResult.Prices or SiteSweepResult.Names)
+            .Select(finding => (finding.Kind, finding.Page, finding.Words))
+            .ToArray();
+
+        Assert.Equal(
+            [
+                (SiteSweepResult.Dates, "Paper trading's accounts (#/paper/accounts?universe=400)", "it draws \"The check at 16:30\", a date as the store holds it or a time that is not New York's"),
+                (SiteSweepResult.Dates, "Paper trading's accounts (#/paper/accounts?universe=400)", "it draws \"The check at 21:30 UTC\", a date as the store holds it or a time that is not New York's"),
+                (SiteSweepResult.Dates, "Paper trading's accounts (#/paper/accounts?universe=400)", "it draws \"The check at 4:30 PM ET\", a date as the store holds it or a time that is not New York's"),
+                (SiteSweepResult.Dates, "Paper trading's orders (#/paper/orders?universe=400)", "it draws \"Placed on 2026-12-04\", which every other page says as \"Placed on 4 Dec 2026\""),
+                (SiteSweepResult.Prices, "Paper trading's accounts (#/paper/accounts?universe=600)", "it draws the price of 48.25 with no dollar sign"),
+                (SiteSweepResult.Prices, "Paper trading's orders (#/paper/orders?universe=600)", "it draws \"100,000 dollars\", which every other page says as \"$100,000\""),
+                (SiteSweepResult.Prices, "Paper trading's orders (#/paper/orders?universe=600)", "it draws \"It closed at 48.25\", which every other page says as \"It closed at $48.25\""),
+            ],
+            found.OrderBy(one => one.Kind, StringComparer.Ordinal).ThenBy(one => one.Page, StringComparer.Ordinal).ThenBy(one => one.Words, StringComparer.Ordinal).ToArray());
+    }
+
+    // Run groups what a sweep found by its kind, so a kind with no heading would be found and drawn nowhere: each has its words but
+    // what was not checked, which is one line of its own.
+    [Fact]
+    public void EveryKindASweepFindsIsDrawnUnderAHeadingOnRun()
+    {
+        string[] drawn = [.. SiteSweepResult.GroupWords.Select(group => group.Kind).Where(kind => kind != SiteSweepResult.Stopped)];
+
+        Assert.Equal(SiteSweepResult.Kinds.Where(kind => kind != SiteSweepResult.NotChecked).Order(StringComparer.Ordinal), drawn.Order(StringComparer.Ordinal));
+        Assert.All(SiteSweepResult.GroupWords, group => Assert.Equal((group.Heading, group.Means), (PageWords.Said(group.Heading), PageWords.Said(group.Means))));
+
+        // A date and a price a finding quotes stand as the page drew them.
+        SiteSweepFinding Of(string kind) => new("Paper trading's orders (#/paper/orders)", "S&P 400", string.Empty, kind, "it draws \"It closed at 48.25 on 2026-12-04\"");
+
+        var card = WebUtility.HtmlDecode(PageWords.Sent(MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 12, 4), new DateTimeOffset(2026, 12, 5, 5, 0, 0, TimeSpan.Zero), SiteSweepResult.Found, 1204, 31877, [Of(SiteSweepResult.Dates), Of(SiteSweepResult.Prices), Of(SiteSweepResult.States)])])));
+
+        Assert.Equal(2, Regex.Count(card, "it draws \"It closed at 48\\.25 on 2026-12-04\""));
+        Assert.Equal(1, Regex.Count(card, "it draws \"It closed at \\$48\\.25 on 4 Dec 2026\""));
+    }
+}

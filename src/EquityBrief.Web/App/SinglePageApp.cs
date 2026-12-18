@@ -284,13 +284,13 @@ public sealed partial class SinglePageApp : IComponent
             var sign = quoted.Change is { } moved ? Math.Sign(moved) : 0;
             var hue = sign > 0 ? " gain" : sign < 0 ? " loss" : string.Empty;
             var change = quoted.Change is { } amount
-                ? Invariant($"<span class=\"m-chg{hue}\" data-change=\"{amount.ToString(CultureInfo.InvariantCulture)}\">{amount.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)}{(quoted.ChangePercent is { } percent ? Invariant($" ({percent.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)}%)") : string.Empty)}</span>")
+                ? Invariant($"<span class=\"m-chg{hue}\" data-change=\"{amount.ToString(CultureInfo.InvariantCulture)}\">{Figures.SignedDollars(amount)}{(quoted.ChangePercent is { } percent ? Invariant($" ({percent.ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)}%)") : string.Empty)}</span>")
                 : string.Empty;
 
-            return Invariant($"{(closed ? ClosedPill : LivePill)}<span class=\"m-px\" data-price=\"{quoted.Price.ToString(CultureInfo.InvariantCulture)}\">{Figures.Price(quoted.Price)}</span>{change}");
+            return Invariant($"{(closed ? ClosedPill : LivePill)}<span class=\"m-px\" data-price=\"{quoted.Price.ToString(CultureInfo.InvariantCulture)}\">{Figures.Dollars(quoted.Price)}</span>{change}");
         }
 
-        return (bars.Count > 0 ? (closed ? ClosedPill : LastClosePill) + Invariant($"<span class=\"m-px\">{bars[^1].Close.ToString(CultureInfo.InvariantCulture)}</span>") : string.Empty)
+        return (bars.Count > 0 ? (closed ? ClosedPill : LastClosePill) + Invariant($"<span class=\"m-px\">{Figures.Dollars(bars[^1].Close)}</span>") : string.Empty)
             + (mast?.DayChangePct is { } day
                 ? Invariant($"<span class=\"m-chg {MarkRenderer.Hue(day)}\">{(Math.Round(day, 2) == 0 ? 0 : day).ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture)}% on the day</span>")
                 : string.Empty);
@@ -307,8 +307,8 @@ public sealed partial class SinglePageApp : IComponent
     // last stored, with its day.
     public static string QuoteAsOf(LiveQuoteView quote, DateOnly? levelsThrough, bool closed = false) =>
         (closed
-            ? Invariant($"Closed. The session's last quote, of {TimeZoneInfo.ConvertTime(quote.QuotedAt, NewYork).ToString("HH:mm", CultureInfo.InvariantCulture)} ET on {DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(quote.QuotedAt, NewYork).DateTime):yyyy-MM-dd}, delayed about 15 minutes; the night stores the day's close")
-            : Invariant($"Quote of {TimeZoneInfo.ConvertTime(quote.QuotedAt, NewYork).ToString("HH:mm", CultureInfo.InvariantCulture)} ET, delayed about 15 minutes"))
+            ? Invariant($"Closed. The session's last quote, of {DateWords.At(quote.QuotedAt)}, delayed about 15 minutes; the night stores the day's close")
+            : Invariant($"Quote of {DateWords.Clock(quote.QuotedAt)}, delayed about 15 minutes"))
         + (quote.PreviousClose is { } previous ? Invariant($". Previous close <span data-previous-close=\"{previous.ToString(CultureInfo.InvariantCulture)}\">{Figures.Price(previous)}</span>") : string.Empty)
         + (levelsThrough is { } through ? Invariant($". Levels and the plan come from completed sessions to {through:yyyy-MM-dd}") : string.Empty);
 
@@ -402,8 +402,8 @@ public sealed partial class SinglePageApp : IComponent
         Invariant($"<section class=\"card setup-card\" id=\"setup-{EquityBrief.Core.Families.HeavyweightRule.Name}\" data-card=\"heavyweights\" data-night=\"{night:yyyy-MM-dd}\"><div class=\"card-h\"><div>{marks.HeavyweightCardHead(card)}</div></div><div class=\"card-b\">{marks.HeavyweightCard(card)}</div></section>");
 
     // The date line's words for a night not yet run, in place of the notice it drew: when tonight's night starts, in New
-    // York's time with UTC beneath the pointer, read off the start the newest nights share; none for a night in any other
-    // state, or where the run log holds no night to read the start off.
+    // York's time, read off the start the newest nights share; none for a night in any other state, or where the run log
+    // holds no night to read the start off.
     // see: The date line names tonight's night by the start the most of the newest seven nights share
     public static string NightDue(NightView night, TimeOnly? usual, TimeZoneInfo zone)
     {
@@ -413,9 +413,8 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         var starts = NightTime.On(night.Session, minute, zone);
-        var local = TimeZoneInfo.ConvertTime(starts, zone);
 
-        return Invariant($" · tonight's night runs at <time class=\"night-due\" datetime=\"{starts.UtcDateTime:yyyy-MM-dd'T'HH:mm'Z'}\" title=\"{starts.UtcDateTime:HH:mm} UTC\">{local:HH:mm} ET</time>");
+        return Invariant($" · tonight's night runs at <time class=\"night-due\" datetime=\"{starts.UtcDateTime:yyyy-MM-dd'T'HH:mm'Z'}\">{DateWords.Clock(starts)}</time>");
     }
 
     public const string PassHeader = "X-EquityBrief-Pass";
@@ -3156,7 +3155,7 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         // What every time on the page rests on, stated once above them.
-        // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+        // see: The queue page states when each request will be written in New York's time alone
         if (estimate is not null)
         {
             body.Append(estimate.Minutes is { } minutes
@@ -3252,14 +3251,14 @@ public sealed partial class SinglePageApp : IComponent
     }
 
     // What every time on the queue page is drawn in, stated once above them.
-    // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
-    public const string QueueTimesLine = "Times are New York's, marked ET, with UTC beneath the pointer.";
+    // see: The queue page states when each request will be written in New York's time alone
+    public const string QueueTimesLine = "Times are New York's, marked ET.";
 
     // When a request's pass will start or started and will end or ended, with what that rests
     // on and both instants on the cell, so a reader of the markup reads the instants the words
     // state. The words arrive as markup, each instant marked by the read surface, and a
     // request drawn with no time says so rather than leaving the cell empty.
-    // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+    // see: The queue page states when each request will be written in New York's time alone
     static string When(QueuedCell row) =>
         row.Time is { } time
             ? Invariant($"<td class=\"q-when\" data-basis=\"{Escaped(time.Basis)}\" data-starts=\"{Escaped(time.Starts ?? string.Empty)}\" data-ends=\"{Escaped(time.Ends ?? string.Empty)}\">{time.Words}</td>")
@@ -3285,7 +3284,7 @@ public sealed partial class SinglePageApp : IComponent
         // What the queue holds for the name, where it holds a request nobody has settled: said
         // in place of the line saying none is written and the control asking for one, since
         // what the reader would ask for is already asked.
-        // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+        // see: The queue page states when each request will be written in New York's time alone
         if (picked?.Queue is { } queued)
         {
             var opens = picked.ResearchedOn is { } written
@@ -3813,7 +3812,7 @@ public sealed partial class SinglePageApp : IComponent
             Invariant($"Run of {night:yyyy-MM-dd}"),
             "<div class=\"tbl-wrap\">" + marks.OperationalHeader(night, stages, priced) + "</div>",
             title: "What ran, and what it cost",
-            lede: "Each stage with the instant it started in UTC, how long it took, what it wrote and what it said about itself.",
+            lede: "Each stage with the time it started in New York, how long it took, what it wrote and what it said about itself.",
             stamp: Cards.Night(night),
             region: "operational"));
         region.Append(Folded);

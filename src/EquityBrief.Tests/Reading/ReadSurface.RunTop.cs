@@ -107,7 +107,7 @@ public partial class ReadSurface
         Assert.DoesNotContain(finished.Groups, group => group.Stopped);
         Assert.Equal("Finished", MarkRenderer.NightHeadline(finished));
         Assert.Equal(
-            "Started 23:30 UTC and closed its arithmetic in 10 min 30 s, inside its 15-minute deadline. It took 1 more try after a step stopped. After the close, overnight queue failed: database is locked",
+            "Started at 7:30 pm ET and closed its arithmetic in 10 min 30 s, inside its 15-minute deadline. It took 1 more try after a step stopped. After the close, overnight queue failed: database is locked",
             MarkRenderer.NightSaid(finished));
 
         // A stop at the levels before any close, with no try said to follow: left unfinished at the levels, with
@@ -135,7 +135,7 @@ public partial class ReadSurface
 
         Assert.Equal((NightStates.Waiting, "levels", At("2026-09-11T00:00:00Z")), (wait.State, wait.StoppedAt, wait.NextTry!.Value));
         Assert.Equal("Waiting to try again", MarkRenderer.NightHeadline(wait));
-        Assert.Equal("Try 1 stopped at levels, and try 2 starts from that step at 00:00 UTC. Until it finishes, tonight's list is the one before it.", MarkRenderer.NightSaid(wait));
+        Assert.Equal("Try 1 stopped at levels, and try 2 starts from that step at 8:00 pm ET. Until it finishes, tonight's list is the one before it.", MarkRenderer.NightSaid(wait));
         Assert.Equal("wait", MarkRenderer.NightTone(wait.State));
         Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline", MarkRenderer.NightTries(wait), StringComparison.Ordinal);
         Assert.Equal(NightStates.Waiting, RunScreen.Night(waiting, TenthOfSeptember, At("2026-09-11T00:15:00Z"), FifteenMinutes).State);

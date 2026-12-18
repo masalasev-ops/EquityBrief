@@ -35,10 +35,10 @@ public partial class ReadSurface
         // The one literal is the stored sentence's nought the signed-figure function reads back.
         Assert.Equal(["SignedFigure.cs"], sources.Where(source => SignsBeforeDollars(source.Text) > 0).Select(source => source.Name));
 
-        // Every sign chosen by hand, each read: the page's figures' own, a price's change and a correlation beside it, a share in
-        // per cent, and a change the model's facts state in per cent. None stands before dollars.
+        // Every sign chosen by hand, each read: the page's figures' own, a correlation, a share in per cent, and a change the
+        // model's facts state in per cent. None stands before dollars.
         Assert.Equal(
-            [("Directions.cs", 2), ("Figures.cs", 5), ("HomeSince.cs", 1), ("JudgeFacts.cs", 1), ("MarkRenderer.Chart.cs", 2), ("MarkRenderer.Ledger.cs", 1), ("NameScreen.cs", 1)],
+            [("Directions.cs", 2), ("Figures.cs", 5), ("HomeSince.cs", 1), ("JudgeFacts.cs", 1), ("MarkRenderer.Ledger.cs", 1), ("NameScreen.cs", 1)],
             sources.Select(source => (source.Name, Signs: SignsChosen(source.Text))).Where(source => source.Signs > 0).OrderBy(source => source.Name, StringComparer.Ordinal));
     }
 

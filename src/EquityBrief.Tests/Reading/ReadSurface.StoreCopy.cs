@@ -50,9 +50,9 @@ public partial class ReadSurface
 
         var marks = new MarkRenderer();
 
-        Assert.Contains("A copy started at 01:00 UTC on 2026-09-19 is waiting or copying, and has not written its end.", marks.StoreCopyLine(waiting), StringComparison.Ordinal);
+        Assert.Contains("A copy started at 9:00 pm ET on 18 Sep 2026 is waiting or copying, and has not written its end.", marks.StoreCopyLine(waiting), StringComparison.Ordinal);
         Assert.Contains("data-unfinished=\"open\"", marks.StoreCopyLine(waiting), StringComparison.Ordinal);
-        Assert.Contains("The copy started at 01:00 UTC on 2026-09-19 wrote no end: it was ended before it finished, and made none.", marks.StoreCopyLine(ended), StringComparison.Ordinal);
+        Assert.Contains("The copy started at 9:00 pm ET on 18 Sep 2026 wrote no end: it was ended before it finished, and made none.", marks.StoreCopyLine(ended), StringComparison.Ordinal);
         Assert.Contains("data-unfinished=\"gone\" data-missing=\"2\"", marks.StoreCopyLine(ended), StringComparison.Ordinal);
         Assert.Contains("2 copies the copy before kept are gone from the folder, removed by no copy: equitybrief-20260916T004000Z.db, equitybrief-20260915T003900Z.db.", marks.StoreCopyLine(ended), StringComparison.Ordinal);
 
@@ -75,8 +75,8 @@ public partial class ReadSurface
         var none = Items(new StoreCopyRead(null));
 
         Assert.Equal(10, open.Count);
-        Assert.Equal(("The store was copied after the last night", WorryItem.Held, "a copy started at 01:00 UTC on 2026-09-19 is waiting or copying"), (open[8].Item, open[8].State, open[8].Why));
-        Assert.Equal((WorryItem.Failed, "the copy started at 01:00 UTC on 2026-09-19 was ended before it finished, and made none"), (past[8].State, past[8].Why));
+        Assert.Equal(("The store was copied after the last night", WorryItem.Held, "a copy started at 9:00 pm ET on 18 Sep 2026 is waiting or copying"), (open[8].Item, open[8].State, open[8].Why));
+        Assert.Equal((WorryItem.Failed, "the copy started at 9:00 pm ET on 18 Sep 2026 was ended before it finished, and made none"), (past[8].State, past[8].Why));
         // From the 13.10 correction of 2026-10-26 a copy gone is a worry only where no copy newer than it stands: the
         // two the 18th's copy found gone are older than it, so the second item holds; an attempt on the 20th that made
         // none and found the 18th's copy gone too leaves the 17th's the newest standing, and fails the item naming the
@@ -115,10 +115,10 @@ public partial class ReadSurface
         var beforeTheRun = RunScreen.StoreCopy(rows[3..], Path.GetTempPath(), new DateTimeOffset(2026, 9, 19, 6, 59, 59, TimeSpan.Zero));
         var atTheRun = RunScreen.StoreCopy(rows[3..], Path.GetTempPath(), new DateTimeOffset(2026, 9, 19, 7, 0, 0, TimeSpan.Zero));
 
-        Assert.Equal((WorryItem.Held, "the copy's own run after the night starts at 07:00 UTC on 2026-09-19"), (Items(nothingSince)[8].State, Items(nothingSince)[8].Why));
-        Assert.Equal((WorryItem.Held, "the copy's own run after the night starts at 07:00 UTC on 2026-09-19"), (Items(beforeTheRun)[8].State, Items(beforeTheRun)[8].Why));
+        Assert.Equal((WorryItem.Held, "the copy's own run after the night starts at 3:00 am ET on 19 Sep 2026"), (Items(nothingSince)[8].State, Items(nothingSince)[8].Why));
+        Assert.Equal((WorryItem.Held, "the copy's own run after the night starts at 3:00 am ET on 19 Sep 2026"), (Items(beforeTheRun)[8].State, Items(beforeTheRun)[8].Why));
         Assert.Equal(
-            (WorryItem.Failed, "no copy has started since its run due at 07:00 UTC on 2026-09-19, after the night began at 23:30 UTC on 2026-09-18"),
+            (WorryItem.Failed, "no copy has started since its run due at 3:00 am ET on 19 Sep 2026, after the night began at 7:30 pm ET on 18 Sep 2026"),
             (Items(atTheRun)[8].State, Items(atTheRun)[8].Why));
     }
 
@@ -157,7 +157,7 @@ public partial class ReadSurface
         var none = await Line();
 
         Assert.Contains("data-copies=\"none\"", none, StringComparison.Ordinal);
-        Assert.Contains("No copy of the store is recorded yet. Its own run copies the store at 07:00 UTC the morning after a weekday night.", none, StringComparison.Ordinal);
+        Assert.Contains("No copy of the store is recorded yet. Its own run copies the store the morning after a weekday night.", none, StringComparison.Ordinal);
 
         // A copy made at 00:41:12 on the 17th into a folder beside the data root, three kept, read back against
         // this surface's own data root.
@@ -168,7 +168,7 @@ public partial class ReadSurface
         var made = await Line();
 
         Assert.Contains("data-made=\"2026-09-17T00:41:12Z\" data-kept=\"3\" data-failed=\"false\"", made, StringComparison.Ordinal);
-        Assert.Contains($"The newest copy of the store was made at 00:41 UTC on 2026-09-17, in {folder} as equitybrief-20260917T004112Z.db, and opened and read; 3 copies are kept.", made, StringComparison.Ordinal);
+        Assert.Contains($"The newest copy of the store was made at 8:41 pm ET on 16 Sep 2026, in {folder} as equitybrief-20260917T004112Z.db, and opened and read; 3 copies are kept.", made, StringComparison.Ordinal);
 
         // A newer attempt that made none is drawn beside it with why, and an older one is not.
         CopyRowOf(store, "backup-20260916T003000Z", "failed", "2026-09-16T20:30:00Z", "{\"reason\":\"an older attempt\",\"waited\":[]}");
@@ -178,7 +178,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-failed=\"true\"", failed, StringComparison.Ordinal);
         Assert.Contains($"in {folder} as equitybrief-20260917T004112Z.db", failed, StringComparison.Ordinal);
-        Assert.Contains("The copy tried at 20:30 UTC on 2026-09-18 was not made: no copy was made, since the drain still held the queue after 20 hours.", failed, StringComparison.Ordinal);
+        Assert.Contains("The copy tried at 4:30 pm ET on 18 Sep 2026 was not made: no copy was made, since the drain still held the queue after 20 hours.", failed, StringComparison.Ordinal);
         Assert.DoesNotContain("an older attempt", failed, StringComparison.Ordinal);
 
         // A copy started on the 19th that wrote no end, read on a day long after, is drawn as ended before it
@@ -188,7 +188,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-16"));
 
-        Assert.Contains("The copy started at 01:00 UTC on 2026-09-19 wrote no end: it was ended before it finished, and made none.", page, StringComparison.Ordinal);
+        Assert.Contains("The copy started at 9:00 pm ET on 18 Sep 2026 wrote no end: it was ended before it finished, and made none.", page, StringComparison.Ordinal);
         Assert.Contains("data-unfinished=\"gone\"", page, StringComparison.Ordinal);
         Assert.Contains("<li data-item=\"The store was copied after the last night\" data-state=\"held\">", page, StringComparison.Ordinal);
         Assert.Contains($"<li data-item=\"{RunScreen.CopiesStandWorry}\" data-state=\"held\">", page, StringComparison.Ordinal);

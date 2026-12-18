@@ -556,7 +556,7 @@ public partial class ReadSurface
             var newest = bars[^1];
             var reading = Regex.Match(raw, "<p class=\"chart-reading\" aria-live=\"polite\">(.*?)</p>").Groups[1].Value;
 
-            Assert.StartsWith(FormattableString.Invariant($"{newest.Session:yyyy-MM-dd}: open {newest.Open:#,##0.00}, high {newest.High:#,##0.00}, low {newest.Low:#,##0.00}, close {newest.Close:#,##0.00}, volume {newest.Volume:N0}"), reading, StringComparison.Ordinal);
+            Assert.StartsWith(FormattableString.Invariant($"{newest.Session:d MMM yyyy}: open ${newest.Open:#,##0.00}, high ${newest.High:#,##0.00}, low ${newest.Low:#,##0.00}, close ${newest.Close:#,##0.00}, volume {newest.Volume:N0}"), reading, StringComparison.Ordinal);
             Assert.Equal(reading, WebUtility.HtmlDecode(Regex.Matches(raw, "<g class=\"candle\"[^>]* data-reading=\"([^\"]*)\"")[^1].Groups[1].Value));
 
             var shell = await client.GetStringAsync("/");

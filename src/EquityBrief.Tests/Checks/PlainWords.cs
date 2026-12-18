@@ -25,6 +25,8 @@ public partial class PlainWords
 
     internal const string NamesTable = "Each strategy's one name";
 
+    internal const string FormsTable = "The one form of each date, time and amount";
+
     internal const string StepsTable = "Each step a setup stores, in the reader's words";
 
     internal const string HeadingsTable = "What higher means under each heading";
@@ -34,7 +36,7 @@ public partial class PlainWords
     internal static CheckReach Reach => new(
         "plain-words",
         ["docs/ARCHITECTURE.html", "fixtures/membership-2026-09-05"],
-        [TermsTable, NamesTable, StepsTable, HeadingsTable, PagesTable]);
+        [TermsTable, NamesTable, FormsTable, StepsTable, HeadingsTable, PagesTable]);
 
     // The pages the check covers, by the name section 15.23's last table gives each, the checkpoint it is covered from,
     // the card regions each is read from, and whether the page is covered whole, every card it draws being of one of them,
@@ -333,6 +335,19 @@ public partial class PlainWords
         Assert.All(stored, step => Assert.NotNull(ReaderWords.Missed(step.Setup, step.step)));
         Assert.Null(ReaderWords.Missed(DipRule.Name, "a step no rule stores"));
         Assert.Null(ReaderWords.Missed(DipRule.Name, null));
+    }
+
+    // Each stored form of section 15.23's table drawn in the form beside it, and each drawn form left as it stands, so a page
+    // put into its words twice reads the same.
+    // see: Every date and price on a page reads in one form, put there as the page is sent
+    [Fact]
+    public void EachStoredFormIsDrawnInTheFormBesideItAndADrawnFormIsLeftAsItStands()
+    {
+        var forms = Rows(FormsTable);
+
+        Assert.NotEmpty(forms);
+        Assert.Equal(forms.Select(row => row[1]), forms.Select(row => PageWords.Said(row[0])));
+        Assert.Equal(forms.Select(row => row[1]), forms.Select(row => PageWords.Said(row[1])));
     }
 
     // Over the fixture's whole night, each name's chart page draws its brief in the reader's words, opening on its summary.

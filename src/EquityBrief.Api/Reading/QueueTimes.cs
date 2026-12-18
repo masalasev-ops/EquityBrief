@@ -48,7 +48,7 @@ public sealed record PassEstimate(TimeSpan? Median, int Count, TimeSpan? Longest
 // The night starts no drain, so a queue holding the night's requests alone, with nothing being
 // written, starts at the next off-peak run and not now; a press for any name starts the drain,
 // which takes the night's requests ahead of it in their order.
-// see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
+// see: The queue page states when each request will be written in New York's time alone
 // see: The night queues its report requests and starts neither the drain nor the labeller, and the off-peak run starts both five minutes after each peak window ends
 public static class QueueTimes
 {
@@ -183,35 +183,16 @@ public static class QueueTimes
     static DateTimeOffset Latest(DateTimeOffset start, TimeSpan median, DateTimeOffset now) =>
         start + median > now ? start + median : now;
 
-    // An instant as tonight's rows and the selected name's region state it: the date and time in
-    // New York with the offset that applies on that date, and the time in UTC beside it.
-    public static string Stated(DateTimeOffset instant, TimeZoneInfo zone)
-    {
-        var local = TimeZoneInfo.ConvertTime(instant, zone);
-
-        return local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
-            + " New York (UTC" + local.ToString("zzz", CultureInfo.InvariantCulture) + "), "
-            + instant.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture) + " UTC";
-    }
-
-    // An instant as the queue page draws it: the date and time in New York marked ET, with the
-    // date and time in UTC beneath the pointer and the instant whole on the element.
-    // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
-    public static string Marked(DateTimeOffset instant, TimeZoneInfo zone)
-    {
-        var local = TimeZoneInfo.ConvertTime(instant, zone);
-        var utc = instant.UtcDateTime;
-
-        return "<time datetime=\"" + utc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
-            + "\" title=\"" + utc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC\">"
-            + local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " ET</time>";
-    }
+    // An instant as the queue page draws it: its time and day in New York, the instant whole on the element.
+    // see: The queue page states when each request will be written in New York's time alone
+    public static string Marked(DateTimeOffset instant) =>
+        "<time datetime=\"" + instant.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) + "\">" + DateWords.At(instant) + "</time>";
 
     // What the queue page says of a request's time, as markup, each instant marked as above. The
     // words around the instants are the code's own and carry nothing markup reads.
-    public static string Words(RequestTime time, RequestRow row, TimeZoneInfo zone)
+    public static string Words(RequestTime time, RequestRow row)
     {
-        string At(DateTimeOffset instant) => Marked(instant, zone);
+        static string At(DateTimeOffset instant) => Marked(instant);
 
         var ends = time.Ends is { } end ? ", and is expected to end about " + At(end) : string.Empty;
 
@@ -222,14 +203,14 @@ public static class QueueTimes
         return alone + time.Basis switch
         {
             TimeBasis.Now => "starts now" + ends,
-            TimeBasis.PeakEnds => "starts " + At(time.Starts!.Value) + ", when the peak window ends" + ends,
-            TimeBasis.OffPeakRun => "starts " + At(time.Starts!.Value) + ", at the off-peak run the night's requests wait for" + ends,
+            TimeBasis.PeakEnds => "starts at " + At(time.Starts!.Value) + ", when the peak window ends" + ends,
+            TimeBasis.OffPeakRun => "starts at " + At(time.Starts!.Value) + ", at the off-peak run the night's requests wait for" + ends,
             TimeBasis.OffPeakGoing => "written in the off-peak run going now, once it reaches the reports" + (time.Ahead > 0 ? ", after " + Ahead(time.Ahead) : string.Empty),
             TimeBasis.Estimated => "starts about " + At(time.Starts!.Value) + ", after " + Ahead(time.Ahead) + ends,
             TimeBasis.NotEstimated => "starts after " + Ahead(time.Ahead) + ", and no time is stated because the store holds no pass that ran to its end",
-            TimeBasis.Started => (time.Starts is { } started ? "started " + At(started) : "started, and its pass has written no row yet")
+            TimeBasis.Started => (time.Starts is { } started ? "started at " + At(started) : "started, and its pass has written no row yet")
                 + (time.Ends is { } expected ? ", and is expected to end about " + At(expected) : ", and no end is stated because the store holds no pass that ran to its end"),
-            _ => row.State + (time.Ends is { } settled ? " " + At(settled) : string.Empty),
+            _ => row.State + (time.Ends is { } settled ? " at " + At(settled) : string.Empty),
         };
     }
 
@@ -237,8 +218,7 @@ public static class QueueTimes
     // and the selected name's region state it, from the same times the queue page states.
     public static IReadOnlyDictionary<string, QueueState> States(
         IReadOnlyList<RequestRow> rows,
-        IReadOnlyList<RequestTime> times,
-        TimeZoneInfo zone)
+        IReadOnlyList<RequestTime> times)
     {
         var states = new Dictionary<string, QueueState>(StringComparer.Ordinal);
 
@@ -252,7 +232,7 @@ public static class QueueTimes
                 states[row.Ticker] = new QueueState(
                     QueueState.Writing,
                     instant,
-                    time.Starts is { } started ? "being written since " + Stated(started, zone) : "being written, and its pass has written no row yet");
+                    time.Starts is { } started ? "being written since " + DateWords.At(started) : "being written, and its pass has written no row yet");
             }
             else if (row.State == ResearchRequests.Outstanding)
             {
@@ -262,10 +242,10 @@ public static class QueueTimes
                     time.Basis switch
                     {
                         TimeBasis.Now => "queued, and starts now",
-                        TimeBasis.PeakEnds => "queued, and starts " + Stated(time.Starts!.Value, zone) + ", when the peak window ends",
-                        TimeBasis.OffPeakRun => "queued, and starts " + Stated(time.Starts!.Value, zone) + ", at the off-peak run",
+                        TimeBasis.PeakEnds => "queued, and starts at " + DateWords.At(time.Starts!.Value) + ", when the peak window ends",
+                        TimeBasis.OffPeakRun => "queued, and starts at " + DateWords.At(time.Starts!.Value) + ", at the off-peak run",
                         TimeBasis.OffPeakGoing => "queued, and written in the off-peak run going now",
-                        TimeBasis.Estimated => "queued, and starts about " + Stated(time.Starts!.Value, zone),
+                        TimeBasis.Estimated => "queued, and starts about " + DateWords.At(time.Starts!.Value),
                         _ => "queued behind " + Ahead(time.Ahead),
                     });
             }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
@@ -17,7 +18,7 @@ public static class MarketStripScreen
     // The page's own breadth with the floor its market check reads, or none where it reads several.
     public sealed record Breadth(string Index, double? Share, double? Floor);
 
-    public static MarketStripView View(StripStored stored, Breadth breadth, DateOnly night, IReadOnlyDictionary<string, SparkQuote>? quotes, DateTimeOffset? asked, TimeZoneInfo zone)
+    public static MarketStripView View(StripStored stored, Breadth breadth, DateOnly night, IReadOnlyDictionary<string, SparkQuote>? quotes, DateTimeOffset? asked)
     {
         var inSession = asked is not null;
         var tiles = new List<StripTileView>();
@@ -73,7 +74,7 @@ public static class MarketStripScreen
             tiles.Add(new StripTileView(
                 key,
                 label,
-                level is { } shown ? Level(shown) : null,
+                level is { } shown ? Level(series, shown) : null,
                 change,
                 vixWords,
                 null,
@@ -82,7 +83,7 @@ public static class MarketStripScreen
         }
 
         var line = inSession && quotes is { Count: > 0 }
-            ? "Delayed prices, " + TimeZoneInfo.ConvertTime(asked!.Value, zone).ToString("h:mm tt", CultureInfo.InvariantCulture) + " ET"
+            ? "Delayed prices, " + DateWords.Clock(asked!.Value)
             : "Prices as of the close of " + night.ToString("d MMM", CultureInfo.InvariantCulture);
 
         return new MarketStripView(Summary(tiles), line, inSession && quotes is { Count: > 0 }, tiles);
@@ -123,11 +124,13 @@ public static class MarketStripScreen
         return sorted.Length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
-    static string Level(decimal level) => level.ToString("#,##0.00", CultureInfo.InvariantCulture);
+    // The index, the VIX and the dollar are measured in points; the funds and crude are prices.
+    static string Level(string? series, decimal level) =>
+        series is MarketCloses.Index or MarketCloses.Vix or MarketStrip.Dollar ? level.ToString("#,##0.00", CultureInfo.InvariantCulture) : Figures.Dollars(level);
 
     // The strip's card for a page on an index's night: the S&P 500's breadth with the floor the night's swing filter read,
     // and an S&P 400's or 600's with none, since each of its setups reads its own.
-    public static async Task<string> DrawAsync(ReadApi read, MarkRenderer marks, EquityBrief.Web.App.UniverseChoice reading, DateOnly night, IReadOnlyDictionary<string, SparkQuote>? quotes, DateTimeOffset? asked, TimeZoneInfo zone)
+    public static async Task<string> DrawAsync(ReadApi read, MarkRenderer marks, EquityBrief.Web.App.UniverseChoice reading, DateOnly night, IReadOnlyDictionary<string, SparkQuote>? quotes, DateTimeOffset? asked)
     {
         var stored = await read.StripAsync(night, Series, VixSessions);
         Breadth breadth;
@@ -146,7 +149,7 @@ public static class MarketStripScreen
 
         return EquityBrief.Web.App.Cards.Computed(
             "Markets",
-            marks.MarketStrip(View(stored, breadth, night, quotes, asked, zone)),
+            marks.MarketStrip(View(stored, breadth, night, quotes, asked)),
             title: "The markets",
             region: MarkRenderer.StripRegion);
     }
