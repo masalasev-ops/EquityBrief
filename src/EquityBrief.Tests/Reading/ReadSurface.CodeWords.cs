@@ -44,7 +44,7 @@ public partial class ReadSurface
     [InlineData("AAN_old left the index", "AAN, an earlier listing left the index")]
     [InlineData("read from R45.htm", "read from the filing's tables")]
     // A web address is a document's own, read whole.
-    [InlineData("from https://www.sec.gov/Archives/edgar/data/78003/pfe-6282026xex99.htm and R45.htm", "from https://www.sec.gov/Archives/edgar/data/78003/pfe-6282026xex99.htm and the filing's tables")]
+    [InlineData("from https://www.sec.gov/Archives/edgar/data/78003/R45.htm and R45.htm", "from https://www.sec.gov/Archives/edgar/data/78003/R45.htm and the filing's tables")]
     [InlineData("the pull history-pull-20261025T101500Z", "collected on 25 Oct 2026")]
     [InlineData("Not bought by 11 Dec: limit", "Not bought by 11 Dec: the price never came down to the order's")]
     // How much of a stock trades, which a reader is told on no scale of logarithms.
