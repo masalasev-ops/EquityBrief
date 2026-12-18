@@ -214,7 +214,7 @@ public sealed partial class MarkRenderer
 
             foreach (var year in years)
             {
-                html.Append(FormattableString.Invariant($"<tr data-year=\"{year.Year}\"><td>{year.Year}{(year.Complete ? string.Empty : ", so far")}</td><td class=\"r num\">{year.Picks}</td><td>{(year.Edge is { } edge ? Escaped(Compared(edge, string.Empty, book)) : "none")}</td><td>{Escaped(year.Call is { } call ? Capitalised(call) : "-")}</td></tr>"));
+                html.Append(FormattableString.Invariant($"<tr data-year=\"{year.Year}\"><td>{year.Year}{(year.Complete ? string.Empty : ", so far")}</td><td class=\"r num\">{year.Picks}</td><td>{(year.Edge is { } edge ? Escaped(Compared(edge, string.Empty, book)) : "none")}</td><td>{Escaped(year.Call is { } call ? Capitalised(YearWord(call, year.Edge)) : "-")}</td></tr>"));
             }
 
             var complete = years.Where(year => year.Complete).ToArray();
@@ -362,14 +362,28 @@ public sealed partial class MarkRenderer
     static string WeeksSaid(int weeks) => FormattableString.Invariant($"{weeks} {(weeks == 1 ? "week" : "weeks")}");
 
     // A book's figure over its holdings, stored as a share of each one's buy, in percentage points a holding.
-    static string PerHolding(double share) =>
-        FormattableString.Invariant($"{Math.Abs(share) * 100:0.00} percentage points a holding {(share >= 0 ? "more" : "less")}");
+    // A figure that rounds to nought at the places drawn is no more and no less, and never "less" by a sign it does not show.
+    // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
+    static string PerHolding(double share) => Unsigned(share * 100, 2) == 0
+        ? Level
+        : FormattableString.Invariant($"{Math.Abs(share) * 100:0.00} percentage points a holding {(share > 0 ? "more" : "less")}");
 
     // A figure against another in words: how far above or below it, and per what; a book's over its months, stored in
     // percentage points a month.
-    public static string Compared(double figure, string per, bool book = false) => book
-        ? FormattableString.Invariant($"{Math.Abs(figure):0.00} percentage points a month {(figure >= 0 ? "more" : "less")}")
-        : FormattableString.Invariant($"${Math.Abs(figure):0.00} {(figure >= 0 ? "more" : "less")} {per}").TrimEnd();
+    public static string Compared(double figure, string per, bool book = false) => Unsigned(figure, 2) == 0
+        ? $"{Level} {per}".TrimEnd()
+        : book
+            ? FormattableString.Invariant($"{Math.Abs(figure):0.00} percentage points a month {(figure > 0 ? "more" : "less")}")
+            : FormattableString.Invariant($"${Math.Abs(figure):0.00} {(figure > 0 ? "more" : "less")} {per}").TrimEnd();
+
+    const string Level = "no more and no less";
+
+    // A year's word as drawn: a worse year whose edge rounds to nought at the places it is drawn to reads even, since the
+    // difference shown beside it is none.
+    public static string YearWord(string word, double? edge) =>
+        string.Equals(word, PaperAccount.Worse, StringComparison.OrdinalIgnoreCase) && edge is { } held && Unsigned(held, 2) == 0
+            ? (char.IsUpper(word[0]) ? PaperAccount.Even : PaperAccount.Even.ToLowerInvariant())
+            : word;
 
     public static string Ratio(double? ratio) => ratio is { } value ? value.ToString("0.00", Invariant) : "none";
 
