@@ -33,6 +33,10 @@ public partial class ReadSurface
         }
 
         Assert.Empty(SiteSweep.Leftovers("<td>0%, -0.5%, -$0.001 and a fall of -0 points</td>"));
+
+        // A unit the page's step cannot put, the figure carrying its sign already, is found as a unit written out.
+        Assert.Contains(SiteSweep.WordsApart("<p>It cost $5 dollars a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
+        Assert.DoesNotContain(SiteSweep.WordsApart("<p>It cost $5 a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
     }
 
     [Fact]
