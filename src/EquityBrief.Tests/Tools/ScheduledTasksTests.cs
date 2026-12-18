@@ -495,8 +495,19 @@ public class ScheduledTasksTests
         Assert.Equal("Ran Sun 6 Dec at 6:00 pm ET over the nights to Fri 4 Dec: no findings over 3,771 pages and 21,838 checks.", clean.Found);
         Assert.False(clean.Warns);
 
-        // A sweep stored before the run began, or none, is no sweep of this run's.
-        foreach (var stopped in new[] { Row(1), Row(1, found with { WorkedAt = At("2026-12-06T22:00:00Z") }) })
+        // A sweep of every page begun by hand at 12:26 am on 7 Dec, inside the run's span, with 75 findings: the row still reads the
+        // run's own 15, whichever order the store reads them in.
+        Core.Paper.SiteSweepFinding[] seventyFive = [.. Enumerable.Range(1, 75).Select(at => new Core.Paper.SiteSweepFinding("#/name/T" + at, "S&P 500", string.Empty, Core.Paper.SiteSweepResult.Slow, "slow"))];
+        var byHand = new Core.Paper.SiteSweepResult(new DateOnly(2026, 12, 4), At("2026-12-07T05:26:12Z"), Core.Paper.SiteSweepResult.Found, 3771, 21838, seventyFive);
+
+        foreach (var both in new[] { Row(1, found, byHand), Row(1, byHand, found) })
+        {
+            Assert.Equal("Ran Sun 6 Dec at 6:00 pm ET over the nights to Fri 4 Dec: 15 findings over 3,771 pages and 21,838 checks.", both.Found);
+        }
+
+        // A sweep stored before the run began, or none, is no sweep of this run's; and where the run's own sweep did not run, one
+        // begun by hand after it is not taken in its place.
+        foreach (var stopped in new[] { Row(1), Row(1, found with { WorkedAt = At("2026-12-06T22:00:00Z") }), Row(1, found with { Outcome = Core.Paper.SiteSweepResult.NotRun, Screens = 0, Assertions = 0, Findings = [] }, byHand) })
         {
             Assert.Equal("Ended in an error, code 1, and no log of the run was found", stopped.Found);
             Assert.True(stopped.Warns);

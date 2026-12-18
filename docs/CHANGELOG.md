@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html - the Sunday sweep's row reads its own run's sweep, at the 24.59 correction
+Authorised by: The Sunday sweep's row reads the sweep its own run began, never one begun by hand after it
+
+Was, the Run page's row of the Sunday sweep: "its row saying when it ran and over which nights; what it found over how many pages and checks; needing a look where it found any"
+Added: which sweep it reads, the first of every page begun at or after its start and never a later one begun by hand
+Why: the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.3-corrections-to-merged-stages-order.md` item 2 and `prompts/2026-12-18-26.1-build-version-line-and-24.59-sweep-row-go.md`, after the row for the run of 6 Dec read 75 findings from a sweep begun by hand where the run's own found 15.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - 15.30's row of a newer version running, at the 26.1 correction
 Authorised by: A tab drawn from an older build than the surface runs says a newer version is running, with its reload on a press
 
