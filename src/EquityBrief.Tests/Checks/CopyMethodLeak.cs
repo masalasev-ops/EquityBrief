@@ -198,8 +198,8 @@ public class CopyMethodLeak
         var page = MarkRenderer.NameTradesCard("COLM", [new NameTradeView(EquityBrief.Core.Families.SetupFamilies.Pullback, "Revision 7", false, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 3), 70.61m, 66.10m, 79.63m, 12, 69.79m, "The last close stands 1.2% under its buy price.")]);
         var worded = SiteCopy.Worded(page);
 
-        Assert.Contains("<th class=\"r\">" + MarkRenderer.TakesProfitAt + "</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<th class=\"r\">" + SiteCopy.TakesProfitWorded + "</th>", worded, StringComparison.Ordinal);
+        Assert.Contains(Meanings.Short("Take-profit", MarkRenderer.TakesProfitAt, "r"), page, StringComparison.Ordinal);
+        Assert.Contains(Meanings.Short("Take-profit", SiteCopy.TakesProfitWorded, "r"), worded, StringComparison.Ordinal);
         Assert.Equal([$"{Page} carries a threshold's words: \"at or above\""], SiteCopy.Leaks(Page, page, Needles));
         Assert.Empty(SiteCopy.Leaks(Page, worded, Needles));
     }

@@ -60,7 +60,7 @@ public partial class ReadSurface
 
             Assert.True(yieldCell.Success, $"{ticker}'s yield is not worked at the close");
             Assert.Equal(yieldCell.Groups[1].Value, yieldCell.Groups[2].Value);
-            Assert.Contains("<th>Yield at the close of ", drawn.Groups[2].Value, StringComparison.Ordinal);
+            Assert.Contains("data-heading=\"Yield at the close of ", drawn.Groups[2].Value, StringComparison.Ordinal);
             Assert.Contains($">{Figures.PerShare(Stored("forwardAnnualRate"))}</td>", drawn.Groups[2].Value, StringComparison.Ordinal);
             Assert.Contains($">{Figures.Percent(Stored("payoutRatio"))}</td>", drawn.Groups[2].Value, StringComparison.Ordinal);
             Assert.Contains($">{dividend.GetProperty("exDividendDate").GetString()}</td>", drawn.Groups[2].Value, StringComparison.Ordinal);

@@ -256,7 +256,7 @@ public partial class ReadSurface
 
         // The reward to risk to 217.78, the trail's start: 12.90 over 9.0391 and 20.94955 over 12.56855, 1.4271 and
         // 1.6668 to four places, the third none.
-        Assert.Contains("<th class=\"num\">Reward to risk to 217.78, where the trail begins</th>", table, StringComparison.Ordinal);
+        Assert.Contains(Meanings.Short("Reward to risk to 217.78", "Reward to risk to 217.78, where the trail begins", "num"), table, StringComparison.Ordinal);
 
         var ratios = Regex.Matches(table, "data-target=\"217.78\" data-reward-to-risk=\"([^\"]*)\"").Select(match => match.Groups[1].Value).ToArray();
 

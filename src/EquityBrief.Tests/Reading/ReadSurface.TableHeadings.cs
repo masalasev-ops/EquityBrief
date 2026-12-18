@@ -184,7 +184,7 @@ public partial class ReadSurface
             ("Setup", "tipped", "Setup", "The setup the page listed the trade under. A trade listed before the page drew setups was the pullback's."),
             ("Buy", "r tipped", "Buy", "The price it was bought at after its night: its order's price, its range's, or the open where it opened under them. A trade whose next session is not stored yet says it buys at the next open."),
             ("Stop", "r tipped", "Stop", "The price whose close below it sells the trade to cut the loss, or the first level of a stop that trails the price."),
-            (MarkRenderer.TakesProfitAt, "r tipped", MarkRenderer.TakesProfitAt, "The one price whose close at or above it sells the trade, worked from the price it paid. A setup that trails its stop names none."),
+            (MarkRenderer.TakesProfitAt, "r tipped", "Take-profit", MarkRenderer.TakesProfitAt + ". The one price whose close at or above it sells the trade, worked from the price it paid. A setup that trails its stop names none."),
             ("Trade", "tipped", "Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
             ("Status", "tipped", "Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
             ("Sessions held", "r tipped", "Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),

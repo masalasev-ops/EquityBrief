@@ -252,6 +252,9 @@ public partial class ReadSurface
             // The bar on every page, with the machine's warnings on the Run page's list alone.
             .. BarRows,
 
+            // How long a heading runs, and its meaning where it stands.
+            CheckReach.Key(Scope.LimitsTable, "A page's headings"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 

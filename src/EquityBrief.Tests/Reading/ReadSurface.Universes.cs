@@ -153,7 +153,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
         Assert.Contains("<tr data-ticker=\"M2\" data-sector=\"Energy\" data-held-since=\"2026-10-02\"", page, StringComparison.Ordinal);
         Assert.Contains("The last reshuffle, on 2 Oct 2026, bought M2.", page, StringComparison.Ordinal);
-        Assert.Contains("<dl class=\"gloss tonight-words\">", page, StringComparison.Ordinal);
+        Assert.Contains("<dl class=\"gloss tonight-words\" data-glossary>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("month's first close", page, StringComparison.Ordinal);
 
         // The S&P 600's families read no night, and its page says so under its own heading.

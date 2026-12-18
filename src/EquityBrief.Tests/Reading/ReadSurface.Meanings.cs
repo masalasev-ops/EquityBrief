@@ -55,7 +55,16 @@ public partial class ReadSurface
 
         var shortened = drawn.Where(heading => heading.Says.StartsWith(heading.Whole, StringComparison.Ordinal)).Distinct().ToArray();
 
-        Assert.True(shortened.Select(heading => heading.Whole).Distinct(StringComparer.Ordinal).Count() >= 20, $"{shortened.Length} shortened headings");
+        // The twelve the two constructed stores draw, each by its whole wording.
+        Assert.Equal(
+            [
+                "Against the same plan on every stock", "From 2019, against the index's stocks", "Long test, selling after a close",
+                "Long test, selling during the day", "Median over the ordinary nights", "Paper record, selling after a close",
+                "Paper record, selling during the day", "Sells at the close of a day that closes below",
+                "Sells at the next open after a close below", "Stop: sells on a close below", "Take-profit: sells on a close at or above",
+                "Takes profit after a close at or above",
+            ],
+            [.. shortened.Select(heading => heading.Whole).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
         Assert.All(shortened, heading => Assert.True(heading.Shown.Length <= Headings.Column, heading.Shown));
         // A heading past its limit is drawn short by this piece and by nothing else.
         Assert.All(drawn.Where(heading => heading.Whole.Length > Headings.Column), heading => Assert.StartsWith(heading.Whole, heading.Says, StringComparison.Ordinal));

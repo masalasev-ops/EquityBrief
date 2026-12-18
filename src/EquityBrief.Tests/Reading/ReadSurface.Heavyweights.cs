@@ -129,7 +129,7 @@ public partial class ReadSurface
 
         Assert.Contains("<summary>The full rule, how its settings were chosen, and its record</summary>", rule, StringComparison.Ordinal);
         Assert.Contains("<p class=\"rule-words\">On each month's first trading day, or the first after it whose stored year holds the closes its readings need, among each sector's 10 largest companies of the index by value, the 2 whose 251-day returns beat the sector fund's by the most, where they beat it at all, their close above their 50-day average and that above their 200-day, their beta against the index at least one, bought at the next trading day's open. Kept while it leads: sold at the close of a later month's reshuffle where the rule would no longer buy it.</p>", rule, StringComparison.Ordinal);
-        Assert.Contains("<dl class=\"gloss tonight-words\">", page, StringComparison.Ordinal);
+        Assert.Contains("<dl class=\"gloss tonight-words\" data-glossary>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("month's first close", page, StringComparison.Ordinal);
 
         // From 19.3 its tiles, three from 22.6: three holdings, in three of the eleven sectors, the return since the

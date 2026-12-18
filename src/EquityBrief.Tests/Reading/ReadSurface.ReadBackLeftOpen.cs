@@ -221,7 +221,7 @@ public partial class ReadSurface
         const string Filed = "{\"periodEnd\":\"2026-06-30\",\"currency\":\"USD\",\"segments\":{\"report\":\"R1.htm\",\"periods\":[{\"months\":3,\"ended\":\"2026-06-30\"}],\"consolidated\":[{\"lineItem\":\"Revenues\",\"months\":3,\"ended\":\"2026-06-30\",\"value\":\"5\",\"unit\":null}],\"groups\":[{\"label\":\"HomeBuildingOps\",\"figures\":[{\"lineItem\":\"Revenues\",\"months\":3,\"ended\":\"2026-06-30\",\"value\":\"5\",\"unit\":null}]}]}}";
         var raw = NameScreen.RawSegments([new FilingRow("DHI", new DateOnly(2026, 7, 30), Filed, "{}")]);
 
-        Assert.Contains("<tr class=\"segment-group\" data-segment=\"HomeBuildingOps\"><th colspan=\"2\">Home Building Ops</th></tr>", raw, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"segment-group\" data-segment=\"HomeBuildingOps\"><th colspan=\"2\" data-as-filed>Home Building Ops</th></tr>", raw, StringComparison.Ordinal);
 
         // The bars beside the table, a one-segment line naming a business and an insider's title read the same way.
         Assert.Contains(">Home Building Ops</text>", marks.ShareBars(new SegmentReading("R1.htm", new DateOnly(2026, 6, 30), 2, 100m, 100m, [new SegmentRow("HomeBuildingOps", 60m, null, null, null, null, null, 60), new SegmentRow("YouTube", 40m, null, null, null, null, null, 40)], null)), StringComparison.Ordinal);

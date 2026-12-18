@@ -190,7 +190,7 @@ public partial class ReadSurface
 
         // The breakout's heading carries its one level; the heavyweights' two levels stand on their rows.
         Assert.Contains("<tr class=\"family-head\" data-family=\"breakout\" data-level=\"0.0167\">", table, StringComparison.Ordinal);
-        Assert.Contains("· its looks read at a level of about 1 in 60</th>", table, StringComparison.Ordinal);
+        Assert.Contains("<td colspan=\"4\">its looks read at a level of about 1 in 60</td>", table, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"differs\">", table, StringComparison.Ordinal);
         Assert.Contains("0 of 8, level about 1 in 40</td>", table, StringComparison.Ordinal);
         Assert.Contains("0 of 8, level about 1 in 80</td>", table, StringComparison.Ordinal);
