@@ -97,4 +97,29 @@ public partial class ReadSurface
 
         Assert.Contains("No idea has been typed yet.", Box(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=ideas")), StringComparison.Ordinal);
     }
+
+    // An idea typed and confirmed after the night started at 7 pm in New York on Tuesday 8 December 2026, at 8:30 and 9 pm
+    // there, is stored on the ninth in UTC and was confirmed on the eighth; a day stored alone stays that day, and an instant
+    // after midnight in New York is the next day there too.
+    [Fact]
+    public async Task AnIdeaConfirmedAfterSevenInTheEveningInNewYorkReadsTheDayItWasConfirmedThere()
+    {
+        Assert.Equal("2026-12-08", EquityBrief.Api.Reading.ReadApi.DayThere("2026-12-09T01:30:00Z"));
+        Assert.Equal("2026-12-08", EquityBrief.Api.Reading.ReadApi.DayThere("2026-12-08"));
+        Assert.Equal("2026-12-09", EquityBrief.Api.Reading.ReadApi.DayThere("2026-12-09T05:30:00Z"));
+
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute("INSERT INTO idea_box (id, words, pressed_at) VALUES (1, 'confirmed idea', '2026-12-09T01:30:00Z');");
+        store.Execute($"INSERT INTO idea_box_answer (press_id, attempt, outcome, cause, line, reason, prompt_key, pin, version, answer, seconds, asked_at) VALUES (1, 1, 'understood', NULL, '{BoxLine}', 'A confirmed reading.', 'k', 1, 'v', '{{}}', 3.1, '2026-12-09T01:31:00Z');");
+        store.Execute($"INSERT INTO idea_box_confirm (press_id, line, confirmed_at) VALUES (1, '{BoxLine}', '2026-12-09T02:00:00Z');");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=ideas"));
+
+        Assert.Contains("Confirmed 8 Dec 2026: tested first in the next Sunday run.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("9 Dec 2026", page, StringComparison.Ordinal);
+    }
 }

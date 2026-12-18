@@ -172,8 +172,8 @@ public static partial class PaperAccount
     // The one in so many a rule's result must be rarer than to count as real: the bar's reciprocal.
     public static int RealOneIn => (int)Math.Round(1 / LoopGate.Bar);
 
-    // A trailing trade's stop as a night raised it: its first stop raised under each close after its listing night to the night
-    // by its trail, at the trade's own scale, and never lowered; its own stop for any other, and its first where the close it was
+    // A trailing trade's stop as a night raised it: its first stop raised under its fill and each close from its fill's session
+    // to the night by its trail, at the trade's own scale, and never lowered, as the walk trails it from the fill; its own stop for any other, and its first where the close it was
     // marked from is not read. Where the closes as traded are given, each close is read as it traded on the shares the trade is
     // marked on, so a later dividend lowers no close it was raised under, as the night's walk reads it.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
@@ -193,8 +193,8 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
 
         return ClosesSinceListing(trade, sessions, close, traded)
-            .Where(one => one.Session > trade.ListedOn && one.Session <= night)
-            .Aggregate(first, (floor, at) => Math.Max(floor, (at.Close * scale) - trail));
+            .Where(one => one.Session >= trade.Bought && one.Session <= night)
+            .Aggregate(night >= trade.Bought ? Math.Max(first, trade.Buy - trail) : first, (floor, at) => Math.Max(floor, (at.Close * scale) - trail));
     }
 
     // A trade's stock's closes from its listing night on, as stored; or, where the closes as traded are given, as they traded on
@@ -227,7 +227,7 @@ public static partial class PaperAccount
     // target or near its stop within one typical move of either at the trade's own scale, the nearer where both are and the
     // stop on a tie, and on track where neither is; and not read tonight where its close or its typical move is not.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null, Func<string, DateOnly, decimal?>? traded = null)
+    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null, Func<string, DateOnly, decimal?>? traded = null, long? shares = null)
     {
         var held = HeldDays(trade.Bought, night);
         var book = trade.Stop is null;
@@ -242,9 +242,10 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
         var price = now * scale;
         var stop = RaisedStop(trade, night, sessions, close, traded);
-        // A trade that sold part of itself counts that part at the price it sold at.
+        // A trade that sold part of itself counts that part at the price it sold at, by the whole shares it sold where the
+        // account's shares are known.
         // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
-        var blended = PartSales.Blended(trade, night, price);
+        var blended = shares is { } whole ? PartSales.Blended(trade, night, price, whole) : PartSales.Blended(trade, night, price);
         var risks = PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, blended);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead

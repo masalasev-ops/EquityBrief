@@ -43,7 +43,7 @@ public sealed partial class ReadApi
             }
 
             runId = reader.GetString(0);
-            week = new ResearchWeekView(reader.GetString(1)[..10], reader.GetString(2), reader.IsDBNull(3) ? string.Empty : reader.GetString(3), [], []);
+            week = new ResearchWeekView(DayThere(reader.GetString(1)), reader.GetString(2), reader.IsDBNull(3) ? string.Empty : reader.GetString(3), [], []);
         }
 
         var failures = new List<ResearchFailureView>();

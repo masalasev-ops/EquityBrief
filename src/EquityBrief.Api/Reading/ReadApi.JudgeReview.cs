@@ -49,7 +49,7 @@ public sealed partial class ReadApi
                     reader.GetString(5),
                     reader.IsDBNull(6) ? null : reader.GetString(6),
                     reader.IsDBNull(7) ? null : reader.GetString(7),
-                    reader.IsDBNull(8) ? null : DateOnly.ParseExact(reader.GetString(8)[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture)));
+                    reader.IsDBNull(8) ? null : DateThere(reader.GetString(8))));
             }
         }
 

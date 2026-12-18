@@ -8,11 +8,11 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string RecipeRows = @"
-        SELECT r.id, r.line, r.words, r.source, substr(r.entered_at, 1, 10), u.figures, u.members, u.first_session, u.last_session, u.checked
+        SELECT r.id, r.line, r.words, r.source, r.entered_at, u.figures, u.members, u.first_session, u.last_session, u.checked
         FROM recipe r LEFT JOIN recipe_run u ON u.recipe_id = r.id AND u.index_code = $index
         ORDER BY r.id DESC;";
 
-    const string DataRequests = "SELECT need, line, source, substr(entered_at, 1, 10) FROM data_request ORDER BY id DESC;";
+    const string DataRequests = "SELECT need, line, source, entered_at FROM data_request ORDER BY id DESC;";
 
     public async Task<RecipesView> RecipesAsync(string index)
     {
@@ -35,7 +35,7 @@ public sealed partial class ReadApi
                     reader.GetString(1),
                     reader.GetString(2),
                     reader.GetString(3),
-                    reader.GetString(4),
+                    DayThere(reader.GetString(4)),
                     reader.IsDBNull(5) ? null : reader.GetInt64(5),
                     reader.IsDBNull(6) ? null : reader.GetInt32(6),
                     reader.IsDBNull(7) ? null : reader.GetString(7),
@@ -52,7 +52,7 @@ public sealed partial class ReadApi
 
             while (await reader.ReadAsync())
             {
-                requests.Add(new DataRequestRow(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+                requests.Add(new DataRequestRow(reader.GetString(0), reader.GetString(1), reader.GetString(2), DayThere(reader.GetString(3))));
             }
         }
 

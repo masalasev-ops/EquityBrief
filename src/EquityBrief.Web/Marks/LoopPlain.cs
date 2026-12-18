@@ -217,7 +217,13 @@ public static class LoopPlain
         var value = double.Parse(read.Groups["value"].Value, CultureInfo.InvariantCulture);
         var limit = above ? "at least" : "at most";
 
-        string Shown(double figure, string format) => figure.ToString(format, CultureInfo.InvariantCulture);
+        // A figure that rounds to nought at its places is written with no sign.
+        string Shown(double figure, string format)
+        {
+            var shown = figure.ToString(format, CultureInfo.InvariantCulture);
+
+            return shown.StartsWith('-') && double.Parse(shown[1..], CultureInfo.InvariantCulture) == 0 ? shown[1..] : shown;
+        }
 
         string Return(string span) => value < 0 && above
             ? $"the stock not to be down more than {Shown(-value, "0.#")}% {span}"
