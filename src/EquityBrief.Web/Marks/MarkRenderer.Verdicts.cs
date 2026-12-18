@@ -363,7 +363,7 @@ public sealed partial class MarkRenderer
 
     // A book's figure over its holdings, stored as a share of each one's buy, in percentage points a holding.
     // A figure that rounds to nought at the places drawn is no more and no less, and never "less" by a sign it does not show.
-    // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
+    // see: A difference that rounds to nought is drawn with no sign and called neither less nor worse
     static string PerHolding(double share) => Unsigned(share * 100, 2) == 0
         ? Level
         : FormattableString.Invariant($"{Math.Abs(share) * 100:0.00} percentage points a holding {(share > 0 ? "more" : "less")}");
