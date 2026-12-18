@@ -175,8 +175,8 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         var drawnAt = answered.Answer.DrawnAt;
         var there = TimeZoneInfo.ConvertTime(drawnAt, zone);
         var now = TimeZoneInfo.ConvertTime(clock.UtcNow, zone);
-        var day = there.Date == now.Date ? string.Empty : " on " + there.ToString("d MMM", CultureInfo.InvariantCulture);
-        var time = there.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant().Replace(" ", " ", StringComparison.Ordinal);
+        var day = there.Date == now.Date ? string.Empty : " on " + there.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+        var time = EquityBrief.Web.Marks.DateWords.Clock(drawnAt);
 
         var named = answered.Answer.Night is { } of ? " data-night=\"" + of.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\"" : string.Empty;
 
