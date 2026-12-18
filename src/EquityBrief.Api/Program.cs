@@ -3549,7 +3549,10 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
                 years.Where(year => year.Year < standingFrom).Sum(year => year.Total),
                 years.Where(year => year.Year >= standingFrom).Sum(year => year.Units),
                 years.Where(year => year.Year >= standingFrom).Sum(year => year.Total),
-                rule.Unit == "points");
+                rule.Unit == "points")
+            {
+                Missed = EquityBrief.Core.Loop.RuleVerdict.Missed(rule.Gate, rule.Stable, rule.Trimmed, rule.Counts),
+            };
         })],
         LongPooled = await read.PooledAsync(history: EquityBrief.Core.Loop.LongTest.Long),
     };

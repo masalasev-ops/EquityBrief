@@ -56,9 +56,8 @@ public sealed record PaperOverlap(int Trades, int Shared, int Only);
 // made over that in the rule's unit, none where it holds no unit.
 public sealed record PaperYear(int Year, bool Complete, string Word, double? Edge, int Units);
 
-// Where a rule's adjusted p stands: its zone, how often a rule picking at random would do as well, and its place on the
-// scale from nought at the left to one at the right.
-public sealed record PaperLuck(string Zone, string Words, double Place);
+// Where a rule's adjusted p stands: its zone, and the chance that a rule picking at random would do as well.
+public sealed record PaperLuck(string Zone, double Chance);
 
 // A record's progress toward the count a verdict reads: its decided trades or a book's months, the count needed, the share
 // of it held, and the mean edge of its decided trades with how many held one.
@@ -160,17 +159,6 @@ public static partial class PaperAccount
     public const string MaybeLuck = "Maybe luck";
 
     public const string Real = "Real";
-
-    // The scale an adjusted p is placed on: from one down to the level a run is held to, from there to the bar, and from
-    // the bar to a ten-thousandth, each zone read on a log scale and drawn at these shares of the whole.
-    public const double EasilyShare = 0.6;
-
-    public const double MaybeShare = 0.3;
-
-    const double Floor = 0.0001;
-
-    // The one in so many a rule's result must be rarer than to count as real: the bar's reciprocal.
-    public static int RealOneIn => (int)Math.Round(1 / LoopGate.Bar);
 
     // A trailing trade's stop as a night raised it: its first stop raised under its fill and each close from its fill's session
     // to the night by its trail, at the trade's own scale, and never lowered, as the walk trails it from the fill; its own stop for any other, and its first where the close it was
@@ -515,26 +503,9 @@ public static partial class PaperAccount
             units);
 
     // An adjusted p as the scorecard reads it: easily luck at the level a run is held to or over, maybe luck between the bar
-    // and that level, real at or under the bar; in words about so many times in a hundred, and under one in a hundred about
-    // one in so many; and its place on the scale, each zone read on a log scale over its own span.
-    public static PaperLuck Luck(double adjusted)
-    {
-        var p = Math.Max(adjusted, double.Epsilon);
-        var zone = p >= LoopGate.Level ? EasilyLuck : p > LoopGate.Bar ? MaybeLuck : Real;
-        var hundred = (int)Math.Round(p * 100, MidpointRounding.AwayFromZero);
-        var words = p >= 0.01
-            ? FormattableString.Invariant($"about {hundred} {(hundred == 1 ? "time" : "times")} in 100")
-            : FormattableString.Invariant($"about 1 in {Math.Round(1 / p, MidpointRounding.AwayFromZero):#,0}");
-
-        static double Along(double p, double from, double to) =>
-            Math.Clamp((Math.Log10(from) - Math.Log10(p)) / (Math.Log10(from) - Math.Log10(to)), 0, 1);
-
-        var place = zone == EasilyLuck ? EasilyShare * Along(p, 1, LoopGate.Level)
-            : zone == MaybeLuck ? EasilyShare + (MaybeShare * Along(p, LoopGate.Level, LoopGate.Bar))
-            : EasilyShare + MaybeShare + ((1 - EasilyShare - MaybeShare) * Along(Math.Max(p, Floor), LoopGate.Bar, Floor));
-
-        return new PaperLuck(zone, words, place);
-    }
+    // and that level, real at or under the bar.
+    public static PaperLuck Luck(double adjusted) =>
+        new(adjusted >= LoopGate.Level ? EasilyLuck : adjusted > LoopGate.Bar ? MaybeLuck : Real, adjusted);
 
     // A record's progress: a swing rule's decided trades against the count the test judges a family on, a book's months
     // since its start against its count of months; the share of the count held, never past the whole; and the mean edge of

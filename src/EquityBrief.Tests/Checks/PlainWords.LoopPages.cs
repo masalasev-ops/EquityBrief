@@ -76,7 +76,7 @@ public partial class PlainWords
         Assert.Equal("Above the top of its tenth 3.", ReaderText.Words("Above the upper edge of its tenth 3."));
         Assert.Equal("The rule today -$3.59 in all, risking $1 on each of 106 trades; the change tried +$1,028.00 in all, risking $1 on each of 217 trades", ReaderText.Words("The rule today -$3.59 in all, risking $1 on each of 106 trades; the proposal +$1,028.00 in all, risking $1 on each of 217 trades"));
         Assert.Equal("A trade made -$0.21 per $1 risked.", ReaderText.Words("A trade made -0.21 risks."));
-        Assert.Equal("Could this be luck: a chance of 0.1752 over 19 runs of 63 trading days, against the bar of 0.0042.", ReaderText.Words("The gate: an adjusted p-value of 0.1752 over 19 blocks of 63 sessions, against the bar of 0.0042."));
+        Assert.Equal("Read over 19 runs of 63 trading days.", ReaderText.Words("Read over 19 blocks of 63 sessions."));
         Assert.Equal("The median trade's best close was 1.27 times its risk above its buy.", ReaderText.Words("The median trade's best close was 1.27 risks above its buy."));
 
         // Only the text between tags is read: an attribute keeps its stored words.

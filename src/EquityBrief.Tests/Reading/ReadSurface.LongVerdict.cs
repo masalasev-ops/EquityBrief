@@ -25,7 +25,8 @@ public partial class ReadSurface
 
         Assert.Contains($"<h4>{MarkRenderer.LongHeading}</h4>", drawn, StringComparison.Ordinal);
         Assert.Contains("data-long=\"did not pass\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("did not pass</span> from 2008: p 0.0123, better in 9 of 18 years, 550 trades.", drawn, StringComparison.Ordinal);
+        Assert.Contains($"did not pass</span> from 2008: {ChanceMark.Draw(0.0123, LoopGate.Bar)} better in 9 of 18 years, 550 trades.", drawn, StringComparison.Ordinal);
+        Assert.Contains("about 1 in 81, needs about 1 in 240</span>", drawn, StringComparison.Ordinal);
         Assert.Contains("<p data-long-years=\"never seen\">The years its setting never saw, 2008 to 2018: 400 trades, +0.100 risks each after costs.</p>", drawn, StringComparison.Ordinal);
         Assert.Contains("<p data-long-years=\"chosen on\">The years it was chosen on, 2019 on: 150 trades, -0.100 risks each after costs.</p>", drawn, StringComparison.Ordinal);
         Assert.Contains($"<p data-long-pooled=\"did not pass\">{MarkRenderer.PooledHeading}:", drawn, StringComparison.Ordinal);
@@ -37,5 +38,25 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-long-years", why, StringComparison.Ordinal);
 
         Assert.Contains("No monthly run has tested this rule over the long history yet.", MarkRenderer.LongPart(null, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARuleThatFailedTheLongHistoryNamesTheChecksItsStoredRowMissedAndOneThatPassedNamesNone()
+    {
+        static string Drawn(bool passed, bool? gate, bool? stable, double? trimmed, bool? counts) =>
+            WebUtility.HtmlDecode(MarkRenderer.LongPart(
+                new PaperLongVerdict("pullback", "live", passed, 0.0123, 9, 18, 550, null, 2008, 400, 40.0, 150, -15.0, false) { Missed = RuleVerdict.Missed(gate, stable, trimmed, counts) },
+                null));
+
+        // Luck alone missed, then each of the others beside it: ahead by nothing once its best trades are left out is missed, and a
+        // check the row never read is one the rule did not meet.
+        Assert.Contains("<p data-long-missed=\"1\">The check it failed: Unlikely to be luck.</p>", Drawn(false, false, true, 2.5, true), StringComparison.Ordinal);
+        Assert.Contains("<p data-long-missed=\"2\">The checks it failed: Unlikely to be luck, better in most years.</p>", Drawn(false, false, false, 2.5, true), StringComparison.Ordinal);
+        Assert.Contains("<p data-long-missed=\"2\">The checks it failed: Not down to a few lucky trades, enough history.</p>", Drawn(false, true, true, 0, false), StringComparison.Ordinal);
+        Assert.Contains("<p data-long-missed=\"4\">The checks it failed: Unlikely to be luck, better in most years, not down to a few lucky trades, enough history.</p>", Drawn(false, null, null, null, null), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-long-missed", Drawn(true, true, true, 2.5, true), StringComparison.Ordinal);
+
+        // A rule that passed names no check failed, whatever its stored row holds.
+        Assert.DoesNotContain("data-long-missed", Drawn(true, false, true, 2.5, true), StringComparison.Ordinal);
     }
 }

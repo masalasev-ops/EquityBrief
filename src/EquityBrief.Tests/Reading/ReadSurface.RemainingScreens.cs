@@ -13,7 +13,7 @@ namespace EquityBrief.Tests.Reading;
 
 // read-surface, 19.7: the remaining screens. The Run page's monthly run in the retired loop's place, its setup families
 // a row a rule with its verdict, its durations in one form and its trades in one line; the Loop page's summary with each
-// strongest proposal's p as a meter against the bar; the Ledger's edge bars and decile strip; the Watch list's nearest
+// strongest proposal's chance of luck beside the odds it needs; the Ledger's edge bars and decile strip; the Watch list's nearest
 // setup; and the researched list's staleness, move, sections and why, each worked by hand over constructed rows and
 // read back off the rendered page.
 // see: A registered rule's looks and its futility are monitoring, and a change is adopted only by the operator's approval of a tested proposal
@@ -30,7 +30,7 @@ public partial class ReadSurface
         CheckReach.Key("15.10 Run", "The setup families, each rule named by its short words with its full name and where its record counts from and why it restarted under the pointer"),
         CheckReach.Key("15.10 Run", "The setup families, its verdict in the newest per-rule test"),
         CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval"),
-        CheckReach.Key("15.5 The mark vocabulary", "P meter"),
+        CheckReach.Key("15.5 The mark vocabulary", "Chance of luck"),
         CheckReach.Key("15.5 The mark vocabulary", "Edge bars"),
         CheckReach.Key("15.5 The mark vocabulary", "Decile strip"),
         CheckReach.Key("15.16 Watch list", "A name's nearest setup"),
@@ -190,34 +190,16 @@ public partial class ReadSurface
 
         // The breakout's heading carries its one level; the heavyweights' two levels stand on their rows.
         Assert.Contains("<tr class=\"family-head\" data-family=\"breakout\" data-level=\"0.0167\">", table, StringComparison.Ordinal);
-        Assert.Contains("· its looks read at a level of 0.0167</th>", table, StringComparison.Ordinal);
+        Assert.Contains("· its looks read at a level of about 1 in 60</th>", table, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"family-head\" data-family=\"heavyweight\" data-level=\"differs\">", table, StringComparison.Ordinal);
-        Assert.Contains("0 of 8, level 0.025</td>", table, StringComparison.Ordinal);
-        Assert.Contains("0 of 8, level 0.0125</td>", table, StringComparison.Ordinal);
+        Assert.Contains("0 of 8, level about 1 in 40</td>", table, StringComparison.Ordinal);
+        Assert.Contains("0 of 8, level about 1 in 80</td>", table, StringComparison.Ordinal);
 
         // A rule by its short words in its tint, its full name, its start and its restart under the pointer, its verdict.
         Assert.Contains("title=\"the breakout rule at a 251-session high. Its record counts from 2026-10-05. It restarted at its registration, since a trade differed.\"><span class=\"fam-tag\" data-family=\"breakout\">V1 · 251-session high</span></td>", table, StringComparison.Ordinal);
         Assert.Contains($"data-verdict=\"{RuleVerdict.Passed}\"", table, StringComparison.Ordinal);
         Assert.Contains("<td class=\"degraded\">not read</td>", table, StringComparison.Ordinal);
         Assert.DoesNotContain("record-from", table, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ThePMeterDrawsAnAdjustedPAgainstTheBarOnALogScale()
-    {
-        // On a scale 160 wide from a ten-thousandth to one, a p of a hundredth sits at 160 times two quarters, 80; the bar
-        // of 0.05 over 12 at 160 times log10(0.0041667) plus 4 over 4, 64.79; a ten-thousandth and anything under it at 0.
-        var hundredth = MarkRenderer.PMeter(0.01);
-        var bar = (160 * (Math.Log10(0.05 / 12) + 4) / 4).ToString("0.##", CultureInfo.InvariantCulture);
-
-        Assert.Equal("64.79", bar);
-        Assert.Contains("data-adjusted=\"0.01\" data-held=\"false\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill loss\" x=\"80\" y=\"3\" width=\"80\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains($"<line class=\"pm-bar\" x1=\"{bar}\"", hundredth, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill gain\" x=\"0\" y=\"3\" width=\"160\"", MarkRenderer.PMeter(0.00001), StringComparison.Ordinal);
-        Assert.Contains("data-held=\"true\"", MarkRenderer.PMeter(LoopGate.Bar), StringComparison.Ordinal);
-        Assert.Contains("data-adjusted=\"none\"", MarkRenderer.PMeter(null), StringComparison.Ordinal);
-        Assert.DoesNotContain("pm-fill", MarkRenderer.PMeter(null), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -254,13 +236,14 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">No change</td>", Regex.Match(summary, "<tr data-family=\"breakout\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
         Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">Nothing tried</td>", Regex.Match(summary, "<tr data-family=\"drift\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
-        // A strategy's full workings draw the strongest change's meter against the bar.
-        Assert.Contains("data-adjusted=\"0.0001\" data-held=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("p 0.0001, better in 3 of 4 years", page, StringComparison.Ordinal);
+        // A strategy's full workings draw the strongest change's chance beside the odds it needs.
+        var strongest = ChanceMark.Draw(0.0001, LoopGate.Bar);
 
-        // The breakout at 0.05: 160 times log10(0.05) plus 4 over 4 is 107.96, over the bar and drawn in red.
-        Assert.Contains("data-adjusted=\"0.05\" data-held=\"false\"", page, StringComparison.Ordinal);
-        Assert.Contains("<rect class=\"pm-fill loss\" x=\"107.96\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"chance-said\">about 1 in 10,000, needs about 1 in 240</span>", strongest, StringComparison.Ordinal);
+        Assert.Contains($"<p><b>The strongest change tried.</b> {strongest} <span class=\"loop-better\" data-better=\"3\" data-counted=\"4\">better in 3 of 4 years</span></p>", page, StringComparison.Ordinal);
+
+        // The breakout at 0.05 or one in twenty: 4 + 22 x log10(20) is 32.62, short of the odds it needs and drawn in red.
+        Assert.Contains("<circle class=\"ch-dot unmet\" cx=\"32.62\" cy=\"6\" r=\"4\"></circle></svg><span class=\"chance-said\">about 1 in 20, needs about 1 in 240</span>", page, StringComparison.Ordinal);
         Assert.Contains("Its one change did not pass, so it stays as it is. The next check-up is on 7 Nov 2026.", page, StringComparison.Ordinal);
 
         // 2026-11-01 is a Sunday, so the first Saturday after the run's month is the seventh.
@@ -276,9 +259,8 @@ public partial class ReadSurface
         Assert.DoesNotContain("21.5", page, StringComparison.Ordinal);
 
         // The line on what a change must pass, each figure its constant, the bar of 0.05 over twelve a year read as one in 240.
-        Assert.Equal("About 1 in 240", LoopPlain.Luck(LoopGate.Bar));
         Assert.Contains(
-            "A change reaches you only if it passes all four checks: about 1 in 240 or less that it is luck; better in at least 3 of every 5 full test years, including the latest; still ahead of today's rule with the 5 biggest results on each side taken out; and at least 300 trades, or 36 months for a strategy that holds companies.",
+            "A change reaches you only if it passes all four checks: a chance of about 1 in 240 or rarer that it is luck; better in at least 3 of every 5 full test years, including the latest; still ahead of today's rule with the 5 biggest results on each side taken out; and at least 300 trades, or 36 months for a strategy that holds companies.",
             summary,
             StringComparison.Ordinal);
 

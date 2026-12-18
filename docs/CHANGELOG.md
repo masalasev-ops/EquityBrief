@@ -14,6 +14,20 @@ Was, 15.7's table of every task the system needs: "a last run that ended in an e
 Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
+Authorised by: Every chance is drawn as about 1 in N beside the odds it needs
+
+Was, 15.5's row P meter: "From 19.7 a proposal's adjusted p on a log scale from a ten-thousandth to one with the bar the tester reads it at marked across it. The track is filled from the p to one in the gain's green at or under the bar and in the loss's red over it, so a meter reads passed or not before its figure is read; a p not read draws the empty track.", used by "Loop"
+Was, 15.2's sentence on what a page works out as it is read, and 15.21's on the same figures: "where an adjusted p stands on the scale of luck", the second with "each zone read on a log scale over its own span"
+Was, 15.7's paragraph on a frozen card: "what luck alone passes and the tester's adjusted p against its bar"; and The sector heavyweights' card's rule: "at the adjusted p the index's newest tester run stored"
+Was, 15.20's The summary: "with the strongest one's adjusted p as a meter against the bar"; its paragraph on a family's card: "the gate's adjusted p-value over its blocks against the bar"; and its drawing's part 5: "the strongest change's adjusted p as a meter against the bar"
+Was, 15.21's An account's test years verdict: "easily luck at an adjusted p at or over the level a run is held to", "about so many times in a hundred or under one in a hundred about one in so many; and that to count as real it needs to be rarer than one in the bar's reciprocal; the adjusted p against the bar under the pointer"
+Was, 15.21's An account's verdict over the long history: "whether the rule passed from its family's first test year and its adjusted p", with no check it missed named
+Was, 15.21's last sentence on its figures: "Adjusted p values, version codes and registration days stand under the pointer and not in the text.", and its drawing's key: "Adjusted p values and registration days stand under the pointer."
+Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: no word of a chance drawn as a decimal
+Added: 15.23's paragraph on a chance of luck, what it needs, a candidate's look said with no scale, and what is no chance of luck
+Why: the audit of 14 Dec 2026 found one page drawing a chance as "p 0.0561", another as a share and a third as a word, and only a reader who knew the bar could say whether it was met.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html - the AI stock picker's early account drawn by one name and no number, at 26.2
 Authorised by: Each index's card names its running version and the night it began, and the picker's early account is The first picker
 

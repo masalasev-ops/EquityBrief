@@ -220,7 +220,7 @@ public partial class ReadSurface
         ]),
         ("&strategy=breakout", [
             "data-tried=\"1\"", "data-passed=\"0\"", "data-card=\"loop-rule\"", "data-rule-results", "data-result=\"early\"", "data-result=\"late\"", "data-result=\"units\"", "class=\"rule-chips\"", "data-waiting=", "data-pooled-line",
-            "data-group=\"Different settings or market checks\"", "data-group=\"What the winning picks had in common\"", "data-quiet=\"1\"", "class=\"p-meter\"", "data-card=\"loop-years\"", "data-year=\"2025\"", "data-year=\"2026\"", "data-card=\"loop-runs\"",
+            "data-group=\"Different settings or market checks\"", "data-group=\"What the winning picks had in common\"", "data-quiet=\"1\"", "class=\"chance\"", "data-card=\"loop-years\"", "data-year=\"2025\"", "data-year=\"2026\"", "data-card=\"loop-runs\"",
             "data-card=\"loop-workings\"", "data-detectable=", "data-stable-folds=", "data-figure=\"best\"", "data-reading=\"rsi\"", "data-deciles=", "data-choice=", "data-card=\"loop-survivors\"",
         ]),
         ("&part=research", [
@@ -326,8 +326,9 @@ public partial class ReadSurface
 
         var breakout = Regex.Match(page, "<tr data-family=\"breakout\" data-tested.*?</tr>", RegexOptions.Singleline).Value;
 
-        // One in a hundred stands two of the three steps from even to 1 in 1,000, and the bar of 1 in 240 at 2.3802 of them.
-        Assert.Contains("<div class=\"lp-fill\" style=\"width:66.67%\"></div><div class=\"lp-bar\" style=\"left:79.34%\"></div><div class=\"lp-dot\" style=\"left:66.67%\"></div>", breakout, StringComparison.Ordinal);
+        // One in a hundred stands two of the four steps from a certainty to 1 in 10,000, and the bar of 1 in 240 at 2.3802 of
+        // them, over the 88 the scale runs from 4.
+        Assert.Contains("<line class=\"ch-needs\" x1=\"56.36\" y1=\"0\" x2=\"56.36\" y2=\"12\"></line><circle class=\"ch-dot unmet\" cx=\"48\" cy=\"6\" r=\"4\"></circle></svg><span class=\"chance-said\">about 1 in 100, needs about 1 in 240</span>", breakout, StringComparison.Ordinal);
         Assert.Equal(["L false", "Y true", "T true", "C true"], Regex.Matches(breakout, "data-check=\"([A-Z])\" data-met=\"([a-z]+)\"").Select(check => check.Groups[1].Value + " " + check.Groups[2].Value));
         Assert.Contains("<td class=\"r num\" data-h=\"Tried\">2</td><td class=\"r num\" data-h=\"Found nothing\">1</td>", breakout, StringComparison.Ordinal);
         Assert.Contains("<span class=\"gain\">+$1.25</span>", breakout, StringComparison.Ordinal);

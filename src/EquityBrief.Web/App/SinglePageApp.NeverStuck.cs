@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
 using EquityBrief.Web.Marks;
 
@@ -46,7 +47,7 @@ public sealed partial class SinglePageApp
 
         if (view.Bar is { } bar && bar > 0)
         {
-            Tile("bar", "1 in " + Math.Round(1 / bar).ToString("#,0", CultureInfo.InvariantCulture), "the bar at the last test, raised by the number tried");
+            Tile("bar", ChanceWords.Level(bar), "the bar at the last test, raised by the number tried");
         }
 
         Tile("failed", Number(view.FailedWeeks), "weeks the model answered nothing");
@@ -73,7 +74,7 @@ public sealed partial class SinglePageApp
 
         foreach (var (miss, tried) in view.Nearest)
         {
-            html.Append(Invariant($"<li class=\"lp-chain\" data-miss=\"{miss.Id}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.Notebook, miss.Id.ToString(CultureInfo.InvariantCulture)), ("adjusted", miss.Adjusted))}><div class=\"lp-link\" data-chain=\"tried\"><span class=\"cu-label\">One check short: tried</span><p>{FamilyTag(miss.Family)} on the {Escaped(IdeaGrammar.IndexWords(miss.Index))}</p>{MarkRenderer.LoopChips(IdeaWords.Chips(IdeaWords.Plain(miss.Words)))}{(miss.Line is { } missed ? IdeaWords.AsTested(LineCode(missed)) : string.Empty)}<p class=\"lm-small\" data-luck>{Escaped(IdeaWords.Luck(miss.Adjusted!.Value, miss.Bar))}</p></div><span class=\"lp-arrow\" aria-hidden=\"true\">&rarr;</span>"));
+            html.Append(Invariant($"<li class=\"lp-chain\" data-miss=\"{miss.Id}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.Notebook, miss.Id.ToString(CultureInfo.InvariantCulture)), ("adjusted", miss.Adjusted))}><div class=\"lp-link\" data-chain=\"tried\"><span class=\"cu-label\">One check short: tried</span><p>{FamilyTag(miss.Family)} on the {Escaped(IdeaGrammar.IndexWords(miss.Index))}</p>{MarkRenderer.LoopChips(IdeaWords.Chips(IdeaWords.Plain(miss.Words)))}{(miss.Line is { } missed ? IdeaWords.AsTested(LineCode(missed)) : string.Empty)}<p class=\"lm-small\" data-luck>The chance its result is luck: {ChanceMark.Draw(miss.Adjusted, miss.Bar)}</p></div><span class=\"lp-arrow\" aria-hidden=\"true\">&rarr;</span>"));
             html.Append(tried is { } idea
                 ? Invariant($"<div class=\"lp-link\" data-chain=\"next\" data-next=\"tried\"><span class=\"cu-label\">What the researcher tried next</span>{MarkRenderer.LoopChips(IdeaWords.Chips(PlacedWords(idea.Line)))}<p class=\"lm-small\" data-why-tried>Why the researcher tried it: {ReaderText.AsWritten(Escaped(idea.Reason))}</p>{IdeaWords.AsTested(LineCode(idea.Line))}</div>")
                 : Invariant($"<div class=\"lp-link\" data-chain=\"next\" data-next=\"waiting\"><span class=\"cu-label\">What the researcher tried next</span><p class=\"lm-small\">Nothing yet.</p></div>"));

@@ -177,14 +177,14 @@ public partial class ReadSurface
 
         Assert.Contains($"<div class=\"score\" data-family=\"breakout\" data-standing=\"live\" data-verdict=\"{RuleVerdict.Passed}\">", score, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"pill verdict\" data-verdict=\"{RuleVerdict.Passed}\">{RuleVerdict.Passed}</span>", score, StringComparison.Ordinal);
-        Assert.Contains($"title=\"adjusted p 0.3000 against the bar {LoopGate.Bar.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)}\">{RuleVerdict.WithinLuck}</span>", variant, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"pill\">{RuleVerdict.WithinLuck}</span>{ChanceMark.Draw(0.3, LoopGate.Bar)}", variant, StringComparison.Ordinal);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);
         Assert.DoesNotContain("too few", Regex.Match(variant, "<span class=\"pill\".*?</span>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
-        // The running revision's test: its adjusted p against the bar under the pointer, its one test year as a box, the
+        // The running revision's test: its chance of luck beside the odds it needs, its one test year as a box, the
         // rule's 12.5 risks over 140 trades against its benchmark's nothing, and the warning that its settings were tuned on
         // these years.
-        Assert.Contains($"title=\"adjusted p 0.0010 against the bar {LoopGate.Bar.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)}\"", score, StringComparison.Ordinal);
+        Assert.Contains("is about 1 in 1,000, and it needs about 1 in 240 to count as real.</p>", score, StringComparison.Ordinal);
         Assert.Contains($"<div class=\"sy better\" data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +$12.50 against $0.00, risking $1 on each trade\">", score, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.TunedLine, score, StringComparison.Ordinal);
 

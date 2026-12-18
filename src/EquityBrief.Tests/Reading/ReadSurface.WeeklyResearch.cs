@@ -53,7 +53,7 @@ public partial class ReadSurface
         // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
         Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: <span data-as-filed>Its losers gather where momentum is weakest.</span></p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 3", research, StringComparison.Ordinal);
         Assert.DoesNotContain("<td data-h=\"The idea\">event ", research, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"What became of it\"><b>Failed</b> Its result could well be luck (about 1 in 7); it needed odds under 1 in 1,040.</td>", research, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"What became of it\"><b>Failed</b> The chance its result is luck is about 1 in 7, and it needs about 1 in 1,040.</td>", research, StringComparison.Ordinal);
         Assert.Contains("Already in the notebook, so not tested again.", research, StringComparison.Ordinal);
         Assert.Contains("Waits for next week's tests.", research, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 idea", research, StringComparison.Ordinal);

@@ -1374,15 +1374,6 @@ public sealed partial class MarkRenderer : IComponent
     // takes it from.
     static string Price(decimal value) => Figures.Price(value);
 
-    // Five places, and below them the bound a tail lies under, since no tail over setups that can
-    // lose is zero.
-    const double SmallestDrawnProbability = 0.00001;
-
-    static string Probability(double value) =>
-        value < SmallestDrawnProbability
-            ? Formatted($"below {SmallestDrawnProbability.ToString("0.#####", Invariant)}")
-            : Formatted($"of {value.ToString("0.#####", Invariant)}");
-
     static string VerdictWord(ReasonRecord record) => record.Cleared is true ? "cleared" : "not cleared";
 
     // 15.11's three figures together, over the one set each of them was computed over.
@@ -3964,12 +3955,9 @@ public sealed partial class MarkRenderer : IComponent
                 table.Append(ShareOfTheScored(record));
                 table.Append(Formatted($", over {record.Sessions} listing session(s). "));
                 table.Append(Formatted(
-                    $"{(record.Cleared is true ? "Clears" : "Does not clear")} at {record.Threshold.ToString("0.#####", Invariant)}, "));
+                    $"{(record.Cleared is true ? "Clears" : "Does not clear")}: {ChanceMark.Draw(record.PValue, record.Threshold)}, "));
                 table.Append(Formatted(
-                    $"which is {record.Significance.ToString("0.#####", Invariant)} divided by a family of {record.Divisor}"));
-                table.Append(record.PValue is { } shownP
-                    ? Formatted($", on an exact one-sided p {Probability(shownP)}</td>")
-                    : "</td>");
+                    $"which is {EquityBrief.Core.Cards.ChanceWords.Level(record.Significance)} divided by a family of {record.Divisor}</td>"));
             }
 
             table.Append("</tr>");
@@ -5323,8 +5311,8 @@ public sealed partial class MarkRenderer : IComponent
         if (shadow.Level is { } level && shadow.Releases.Count >= 2)
         {
             region.Append(Invariant, $"<p data-trials=\"{shadow.Trials}\" data-level=\"{level:0.#####}\" data-releases=\"{string.Join(", ", shadow.Releases.Select(release => release.ToString("0.#####", Invariant)))}\">");
-            region.Append(Invariant, $"{shadow.Trials} distinct trial(s) counted, the rules still running and the rules a look has read, so the level at Holm's first step is 0.05 over {shadow.Trials}, {level:0.#####}, ");
-            region.Append(Invariant, $"which a candidate's looks release as {shadow.Releases[0]:0.#####} by the first, {shadow.Releases[1]:0.#####} by the second and {shadow.Releases[^1]:0.#####} by the last");
+            region.Append(Invariant, $"{shadow.Trials} distinct trial(s) counted, the rules still running and the rules a look has read, so the level at Holm's first step is {EquityBrief.Core.Cards.ChanceWords.Level(level * shadow.Trials)} divided by {shadow.Trials}, {EquityBrief.Core.Cards.ChanceWords.Odds(level)}, ");
+            region.Append(Invariant, $"which a candidate's looks release as {EquityBrief.Core.Cards.ChanceWords.Odds(shadow.Releases[0])} by the first, {EquityBrief.Core.Cards.ChanceWords.Odds(shadow.Releases[1])} by the second and {EquityBrief.Core.Cards.ChanceWords.Odds(shadow.Releases[^1])} by the last");
             region.Append(shadow.FirstLookPromotes
                 ? "</p>"
                 : ", the first below the 1 in 256 that eight blocks can reach, so it can retire a candidate and never promote one</p>");
@@ -5460,7 +5448,7 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(Invariant, $"<p data-reality-check=\"true\" data-best=\"{Escaped(best.Best)}\" data-best-opened=\"{Opened(best.BestOpenedAt)}\" ");
             drawn.Append(Invariant, $"data-p=\"{best.PValue:0.#####}\" data-challengers=\"{best.Challengers}\">");
             drawn.Append(Invariant, $"Of {best.Challengers} version(s) read against the live rule as the benchmark, the largest difference is '{Escaped(best.Best)}' opened {Opened(best.BestOpenedAt)}, ");
-            drawn.Append(Invariant, $"at {best.PValue:0.#####} over every sign vector its blocks allow, which is the figure the best of several is read at ");
+            drawn.Append(Invariant, $"its chance of being luck {EquityBrief.Core.Cards.ChanceWords.Odds(best.PValue)} over every sign vector its blocks allow, which is the figure the best of several is read at ");
             drawn.Append(Invariant, $"and never its own. Two that both cross keep the narrower, unless the wider is ahead by {region.Margin:0.#} point(s).</p>");
         }
         else
@@ -5503,7 +5491,7 @@ public sealed partial class MarkRenderer : IComponent
         // registered, retirements taken unread among them, are not what a verdict is judged against.
         // see: Holm's level passes between the candidates by a graph fixed when they are registered, and its first step is 0.05 over the distinct trials read at a look or still running
         drawn.Append(Invariant, $"<p data-trials=\"{region.Trials}\">{region.Registered} candidate condition(s) have ever been registered, which are {region.Trials} distinct trial(s) counted, ");
-        drawn.Append(Invariant, $"the rules still running and the rules a look has read, and the level at the graph's first step is {region.Significance:0.##} over them. ");
+        drawn.Append(Invariant, $"the rules still running and the rules a look has read, and the level at the graph's first step is {EquityBrief.Core.Cards.ChanceWords.Level(region.Significance)} divided by them. ");
         drawn.Append(Invariant, $"A verdict is read at {looks} non-empty blocks of {region.BlockSessions} sessions and at no other time, ");
         drawn.Append(Invariant, $"over the setups whose whole outcome window has closed, against a bar simulated from each setup's own plan at a round trip of {region.Cost:0.#} basis points, with {region.Sensitivity:0.#} shown beside it.</p>");
 
@@ -5519,7 +5507,7 @@ public sealed partial class MarkRenderer : IComponent
             // The verdict field: what the last look read, how many looks are left, and what the
             // next one waits for. It is the field a nightly reading never moves.
             drawn.Append(Invariant, $"<p data-field=\"verdict\">{Escaped(record.Verdict)}. ");
-            drawn.Append(Invariant, $"Step {candidate.Step} of the graph, at a level of {candidate.Level:0.#####} of the {region.Significance:0.##} the family is tested at. ");
+            drawn.Append(Invariant, $"Step {candidate.Step} of the graph, at a level of {EquityBrief.Core.Cards.ChanceWords.Odds(candidate.Level)} of the {EquityBrief.Core.Cards.ChanceWords.Level(region.Significance)} the family is tested at. ");
             drawn.Append(record.NextLookAt is { } next
                 ? Formatted($"{record.LooksRemaining} look(s) remain, the next at {next} non-empty blocks, and {record.Blocks} of {record.Floor} stand.</p>")
                 : Formatted($"No look remains, and {record.Blocks} block(s) stand.</p>"));
@@ -5534,14 +5522,14 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(record.Share is { } share && record.NullShare is { } bar
                 ? Formatted($"Monitoring, not the verdict: {record.Setups} setup(s) over {record.Blocks} whole block(s), winning {share:0.0}% against the {bar:0.0}% a setup with no edge wins")
                 : Formatted($"Monitoring, not the verdict: no setup has had its whole outcome window inside a whole block yet"));
-            drawn.Append(record.PValue is { } running ? Formatted($", sign-flip {running:0.0000}") : string.Empty);
-            drawn.Append(record.PoissonBinomial is { } beside ? Formatted($", and {beside:0.0000} on the Poisson binomial, which assumes the setups are independent and decides nothing") : string.Empty);
+            drawn.Append(record.PValue is { } running ? $", the chance that it is luck {EquityBrief.Core.Cards.ChanceWords.Odds(running)} by the sign-flip test" : string.Empty);
+            drawn.Append(record.PoissonBinomial is { } beside ? Formatted($", and {EquityBrief.Core.Cards.ChanceWords.Odds(beside)} on the Poisson binomial, which assumes the setups are independent and decides nothing") : string.Empty);
             drawn.Append(Invariant, $". {record.NotYetInABlock} closed setup(s) sit in a block that is not whole yet.</p>");
 
             if (record.Looks.Count > 0)
             {
                 drawn.Append("<div class=\"tbl-wrap\"><table class=\"looks\"><thead><tr><th>Look</th><th class=\"r\">Setups</th><th class=\"r\">Won</th>");
-                drawn.Append("<th class=\"r\">The bar</th><th class=\"r\">Sign-flip</th><th class=\"r\">Level spent</th><th class=\"r\">Smallest excess it could detect</th><th>Read</th></tr></thead><tbody>");
+                drawn.Append("<th class=\"r\">The bar</th><th class=\"r\">Chance it is luck</th><th class=\"r\">Level spent</th><th class=\"r\">Smallest excess it could detect</th><th>Read</th></tr></thead><tbody>");
 
                 foreach (var look in record.Looks)
                 {
@@ -5549,7 +5537,7 @@ public sealed partial class MarkRenderer : IComponent
                     drawn.Append(Invariant, $"data-p=\"{look.PValue:0.0000}\" data-spends=\"{look.Spends:0.######}\" data-crossed=\"{(look.Crossed ? "true" : "false")}\" ");
                     drawn.Append(Invariant, $"data-futile=\"{(look.Futile ? "true" : "false")}\" data-smallest-excess=\"{Figure(look.SmallestExcess)}\">");
                     drawn.Append(Invariant, $"<td>{look.Blocks} blocks</td><td class=\"r num\">{look.Setups}</td><td class=\"r num\">{look.Share:0.0}%</td>");
-                    drawn.Append(Invariant, $"<td class=\"r num\">{look.NullShare:0.0}%</td><td class=\"r num\">{look.PValue:0.0000}</td><td class=\"r num\">{look.Spends:0.#####}</td>");
+                    drawn.Append(Invariant, $"<td class=\"r num\">{look.NullShare:0.0}%</td><td class=\"r num\">{EquityBrief.Core.Cards.ChanceWords.Odds(look.PValue)}</td><td class=\"r num\">{(look.Spends > 0 ? EquityBrief.Core.Cards.ChanceWords.Odds(look.Spends) : "none")}</td>");
                     drawn.Append(look.SmallestExcess is { } smallest
                         ? Formatted($"<td class=\"r num\">{smallest:0.0} points</td>")
                         : "<td class=\"r\"><span class=\"degraded\">none stated</span></td>");

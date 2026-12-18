@@ -1,11 +1,12 @@
 using System.Net;
+using EquityBrief.Core.Loop;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
 
 // read-surface, 21.10: a family's versions chosen by their recent record on the Loop page, a row a procedure with what it
-// does in the reader's words, the version it would run now, its trades, its adjusted p and whether it beat staying put,
+// does in the reader's words, the version it would run now, its trades, its chance of luck and whether it beat staying put,
 // and that an approval waits on the operator's word; nothing for a family the per-rule test walked none for.
 // see: A family's version is chosen each month by its recent record as a procedure judged against staying with the live rule, and an approval of it waits on the operator's word
 public partial class ReadSurface
@@ -30,8 +31,8 @@ public partial class ReadSurface
         Assert.Contains("data-choices=\"2\"", drawn, StringComparison.Ordinal);
         Assert.Contains("it would run 'the S&P 400 drift rule, graded' now, and switched 3 times over the 58 months of the test years", drawn, StringComparison.Ordinal);
         Assert.Contains("over the 126 trading days before", drawn, StringComparison.Ordinal);
-        Assert.Contains(">1204</td><td class=\"r num\">0.412</td><td>no</td>", drawn, StringComparison.Ordinal);
-        Assert.Contains(">1188</td><td class=\"r num\">0.031</td><td>yes</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains($">1204</td><td>{ChanceMark.Draw(0.412, LoopGate.Bar)}</td><td>no</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains($">1188</td><td>{ChanceMark.Draw(0.031, LoopGate.Bar)}</td><td>yes</td>", drawn, StringComparison.Ordinal);
         Assert.Contains("waits on your word; there is no press for it here", drawn, StringComparison.Ordinal);
         Assert.DoesNotContain("<button", drawn, StringComparison.Ordinal);
         Assert.Equal(string.Empty, new MarkRenderer().LoopChoices("breakout", choices));

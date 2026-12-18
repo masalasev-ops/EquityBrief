@@ -680,7 +680,7 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
  .paper-tiles{grid-template-columns:1fr}
 }
 /* from 19.7 the remaining screens: the Run page's two headings, its trades line and the monthly run; the Loop page's
-   summary, its p meter and its proposal rows with their paired year bars; the Ledger's edge bars, decile strip and tabs;
+   summary, its chances of luck and its proposal rows with their paired year bars; the Ledger's edge bars, decile strip and tabs;
    the Researched page's two orders */
 .run-heading{font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:18px 0 6px}
 .run-trades{font-size:14px;color:var(--ink-2);margin:10px 0}
@@ -688,9 +688,13 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .monthly-run .mr-links a{margin-right:14px}
 .monthly-table td{vertical-align:top}
 .family-records .family-head th{text-align:left;font-weight:600;padding-top:10px}
-.p-meter{display:inline-block;vertical-align:middle}
-.p-meter .pm-track{fill:var(--s1)}
-.p-meter .pm-bar{stroke:var(--ink);stroke-width:1.5}
+/* the one piece every chance of luck is drawn through: its small scale, the odds it needs marked across it and its dot, the
+   words beside it or, where a cell is narrow, beneath it */
+.chance{display:inline-flex;flex-wrap:wrap;align-items:center;gap:1px 8px;font-size:13px;font-variant-numeric:tabular-nums;vertical-align:middle}
+.chance-scale{flex:none;display:block}
+.chance-scale .ch-track{fill:var(--hair-2)}
+.chance-scale .ch-needs{stroke:var(--ink);stroke-width:2}
+.chance-scale .ch-dot.met{fill:var(--up)} .chance-scale .ch-dot.unmet{fill:var(--down)}
 .loop-summary td{vertical-align:middle}
 .loop-better{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .cu-back{margin:0 0 10px;font-size:14px}
@@ -772,12 +776,6 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .lp-step b{display:block;font:600 26px/1.1 var(--serif)} .lp-step span{font-size:12.5px;color:var(--ink-2)}
 .lp-step[data-step='passed']{background:var(--up-fill)} .lp-step[data-step='passed'] b{color:var(--up)}
 .lp-strategies td{vertical-align:top;font-size:13.5px} .lp-strategies th{white-space:normal}
-.lp-odds{position:relative;height:16px;min-width:150px;max-width:260px;background:var(--plot);border-radius:3px;margin-top:2px}
-.lp-fill{position:absolute;top:6px;left:0;height:4px;background:var(--stat-fill)}
-.lp-bar{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.lp-dot{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--stat)}
-.lp-axis{display:flex;justify-content:space-between;max-width:260px;font-size:10.5px;color:var(--soft)}
-.lp-odds-said{font-size:12.5px;color:var(--ink-2)}
 .lp-weeks{display:inline-flex;gap:3px;margin-right:4px} .lp-weeks i{width:18px;height:8px;border-radius:2px;background:var(--hair-2)} .lp-weeks i[data-held]{background:var(--stat)}
 .lp-checks{display:inline-flex;gap:3px} .lp-checks i{width:18px;height:18px;border-radius:3px;font:700 11px/18px var(--sans);text-align:center;font-style:normal}
 .lp-checks i[data-met='true']{background:var(--up-fill);color:var(--up)} .lp-checks i[data-met='false']{background:var(--down-fill);color:var(--down)}

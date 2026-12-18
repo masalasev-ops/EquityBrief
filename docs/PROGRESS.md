@@ -16766,3 +16766,48 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.4 - every chance of luck drawn one way, as about 1 in so many beside the odds it needs   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - One piece every page draws a chance of luck through, `ChanceMark` over `ChanceWords`: "about 1 in 12, needs about 1 in
+              240" with a small scale running from a certainty to one in ten thousand, the odds needed marked across it and the
+              chance a dot on it, green where it is as rare as it needs to be and red where it is not (see: Every chance is drawn
+              as about 1 in N beside the odds it needs). A chance short of the odds is never rounded up to them, a chance rarer than
+              one in 100,000 reads as under it, and a chance no test read draws the empty scale.
+            - A rule's scorecard draws its three zones, easily luck, maybe luck and real, on the same scale.
+            - The long history's verdict names the checks a rule failed, read from its stored row's own four checks, and a rule
+              that passed names none.
+            - Every page that drew a p-value, a share of one or a level as a decimal now draws it through the piece: the loop's
+              pages, the frozen cards, the check-up, the sums, Paper trading's accounts and the Run page's families.
+            - One check of the sweep: a chance drawn as a figure, a p-value by its name or letter, or a level said as a share of
+              one. A result in points or a count of passes beside the word luck is none of these.
+            - 26.3 as it stands, with `main`'s work to 18 Dec, the seventh review's remaining items among it, is in this branch.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5 new: 5048 to 5053, read off the suite's own list. The words and the scale are worked by hand for a chance
+            that meets the odds it needs, one that falls short of them and one too small to state, and the scorecard's three zones
+            on the same scale. No file that draws a page words a chance itself. A chance drawn as a decimal is planted and found, and
+            a result beside the word luck is not. Twenty-odd older test files follow the one form.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the sweep gains, the one change
+            that takes away what holds it. Ten, each restored, all red: a chance meeting its odds read as short of them; a chance
+            short of its odds rounded up to them; a chance too small to state said as a figure; the scale's right end moved; the
+            sweep passing a raw chance; the sweep reading a result in points as a chance; a rule's row read as ahead once its best
+            trades are left out when it is not; a rule that passed naming a check failed; the scorecard's mark read against the
+            level one test is read at; and every dot drawn green. Nine were red at their first run. A rule that passed naming a
+            check failed survived it, since no case held a passed rule whose row missed a check; that case was added and it is red.
+            Two tests 26.3 brought in held the Run page's level and the gate's line in their old forms and were brought to the page.
+Measured:   over the phase's copy of the store on C:. The sweep of every page with nothing else running drew 4,362 pages, held
+            81,245 checks and found 8, all CNH's stored state as 26.3 found it: the pages draw the price the rest sells at, $13.28,
+            while the copy's newest stored state, written before PR 975, holds $12.41. No chance is drawn as a figure on any page.
+            The times the sweep prints are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Eight screenshots at
+            1440 and a true 390 in both palettes, of Bounce in an uptrend's page on By strategy and Strong earnings' rule page,
+            were taken and looked at; each fits its width and draws its chances on the one scale.
+Claims:     1907, none new: the chance of luck replaces the meter in its row and raises no claim of its own.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5053 of 5053 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 72 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1924 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.

@@ -117,17 +117,9 @@ public static partial class IdeaWords
             ]);
     });
 
-    // The chance the tester read that a result is luck, against the bar it had to clear, in words.
-    public static string Luck(double adjusted, double bar)
-    {
-        var odds = adjusted > 0 ? Math.Round(1 / adjusted) : double.PositiveInfinity;
-        var needed = Math.Round(1 / bar).ToString("#,0", CultureInfo.InvariantCulture);
-        var said = odds <= 2 ? "Its result could easily be luck (about even odds)"
-            : odds <= 20 ? string.Create(CultureInfo.InvariantCulture, $"Its result could well be luck (about 1 in {odds:#,0})")
-            : string.Create(CultureInfo.InvariantCulture, $"Its result is unlikely to be luck (about 1 in {odds:#,0})");
-
-        return $"{said}; it needed odds under 1 in {needed}.";
-    }
+    // The chance the tester read that a result is luck, beside the odds it needs, in a sentence.
+    public static string Luck(double adjusted, double bar) =>
+        "The chance its result is luck is " + Core.Cards.ChanceWords.Told(adjusted, bar) + ".";
 
     // A verdict's why with its "reached 1 in a, the bar 1 in b" said as the chance of luck in words.
     public static string Why(string why) =>

@@ -71,7 +71,7 @@ public partial class ReadSurface
         // The first chain by hand: the pullback tried, its luck against the bar, the idea placed on its setup a week later as
         // chips with why, and the next Sunday reading both. The second's setup holds no later idea, so nothing has been tried yet.
         Assert.Contains("Small cap pullbacks with momentum", Link("1", "tried"), StringComparison.Ordinal);
-        Assert.Contains("<code class=\"idea-line\">line 1</code></details><p class=\"lm-small\" data-luck>Its result is unlikely to be luck (about 1 in 500); it needed odds under 1 in 1,040.</p>", Link("1", "tried"), StringComparison.Ordinal);
+        Assert.Contains("<code class=\"idea-line\">line 1</code></details><p class=\"lm-small\" data-luck>The chance its result is luck: " + EquityBrief.Web.Marks.ChanceMark.Draw(0.002, 1.0 / 1040), Link("1", "tried"), StringComparison.Ordinal);
         Assert.Contains("data-chain=\"next\" data-next=\"tried\"", Link("1", "next"), StringComparison.Ordinal);
 
         // A fitted score is named without the fingerprint the tester stores after its name, and the tile beside counts the kind

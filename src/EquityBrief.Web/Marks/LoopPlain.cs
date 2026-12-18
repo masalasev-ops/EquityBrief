@@ -5,9 +5,8 @@ using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Web.Marks;
 
-// The Monthly check-up's own words: what each strategy does in a sentence, a stored chance read as one in so many, and
-// each change tried named for a reader new to investing. Every number is the tester's, restated and never worked out here
-// but for the one in so many.
+// The Monthly check-up's own words: what each strategy does in a sentence, and each change tried named for a reader new to
+// investing. Every number is the tester's, restated and never worked out here.
 // see: The Monthly check-up opens on what needs the reader and draws each setup's changes on a page of its own
 public static class LoopPlain
 {
@@ -75,26 +74,6 @@ public static class LoopPlain
         return said.Length < 3 ? string.Join(" and ", said)
             : ranks.Max() - ranks.Min() == said.Length - 1 ? said[0] + " to " + said[^1]
             : string.Join(", ", said[..^1]) + " and " + said[^1];
-    }
-
-    // A stored chance as one in so many: "Likely luck" at one in two or worse, "Not measured" where the run read none.
-    public static string Luck(double? adjusted)
-    {
-        if (adjusted is not { } chance)
-        {
-            return "Not measured";
-        }
-
-        if (chance >= 0.5)
-        {
-            return "Likely luck";
-        }
-
-        var odds = 1 / Math.Max(chance, 0.00001);
-        var step = odds < 100 ? 1 : Math.Pow(10, Math.Floor(Math.Log10(odds)) - 1);
-        var shown = Math.Round(odds / step) * step;
-
-        return "About 1 in " + shown.ToString("#,0", CultureInfo.InvariantCulture);
     }
 
     public static string Does(string family) => family switch

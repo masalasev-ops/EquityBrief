@@ -140,7 +140,7 @@ public sealed partial class MarkRenderer
     // see: A pick's card draws the setups like it under its rule beneath the rule's record, and the score's rank only once the score passed on its index
     // From 21.10 a family's versions chosen by their recent record, as the newest per-rule test on the index walked them:
     // a row a window with what it does in words, the version it would run now and the months it switched among them, its
-    // trades over the test years, its adjusted p and whether it passed against staying with the live rule; and that an
+    // trades over the test years, its chance of luck and whether it passed against staying with the live rule; and that an
     // approval of one waits on the operator's word. Nothing where the test walked none for the family.
     // see: A family's version is chosen each month by its recent record as a procedure judged against staying with the live rule, and an approval of it waits on the operator's word
     public string LoopChoices(string family, IReadOnlyList<LoopChoiceView> choices)
@@ -155,12 +155,12 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<div class=\"loop-choices\" data-family=\"{Escaped(family)}\" data-choices=\"{own.Length}\"><h5>Choosing a variant by its recent record</h5>");
-        html.Append("<div class=\"tbl-wrap\"><table class=\"loop-choices-table\"><thead><tr><th>Procedure</th><th>What it does</th><th class=\"r\">Trades</th><th class=\"r\">Could this be luck</th><th>Beat staying put</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"loop-choices-table\"><thead><tr><th>Procedure</th><th>What it does</th><th class=\"r\">Trades</th><th>Could this be luck</th><th>Beat staying put</th></tr></thead><tbody>");
 
         foreach (var choice in own)
         {
             html.Append(Invariant, $"<tr data-choice=\"{Escaped(choice.Rule)}\" data-passed=\"{Flag(choice.Passed)}\"><td>{Escaped(ProcedureWords(choice.Rule))}</td><td>{Escaped(EquityBrief.Web.Marks.ReaderWords.Plain(CountsInWords(choice.Words)))}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td class=\"r num\">{(choice.Adjusted is { } adjusted ? adjusted.ToString("0.000", Invariant) : "not read")}</td><td>{(choice.Why is { } why ? Escaped(CountsInWords(why)) : choice.Passed ? "yes" : "no")}</td></tr>");
+            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td>{ChanceMark.Draw(choice.Adjusted, LoopGate.Bar)}</td><td>{(choice.Why is { } why ? Escaped(CountsInWords(why)) : choice.Passed ? "yes" : "no")}</td></tr>");
         }
 
         html.Append("</tbody></table></div><p class=\"loop-choices-note\">Each walks the setup's own variants and switches to the one with the best recent record each month. Making one the way the setup runs waits on your word; there is no press for it here.</p></div>");
@@ -583,8 +583,8 @@ public sealed partial class MarkRenderer
         }
 
         var gate = proposal.Adjusted is { } p
-            ? Formatted($"<li data-part=\"gate\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{(proposal.Gate ? 1 : 0)}\">The gate: an adjusted p-value of {p.ToString("0.0000", Invariant)} over {proposal.Blocks} blocks of 63 sessions, against the bar of {LoopGate.Bar.ToString("0.0000", Invariant)}; {(proposal.Gate ? "at or under it" : "over it")}.</li>")
-            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The gate is not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the floor of {Blocks.Floor}.</li>");
+            ? Formatted($"<li data-part=\"gate\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{(proposal.Gate ? 1 : 0)}\">The chance it is luck: {ChanceMark.Draw(p, LoopGate.Bar)} over {proposal.Blocks} blocks of 63 sessions; {(proposal.Gate ? "held" : "not held")}.</li>")
+            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The chance it is luck is not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the floor of {Blocks.Floor}.</li>");
         var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {Counted(proposal.Counted, "complete year", "complete years")} holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
         var trimmed = Formatted($"<li data-part=\"trimmed\" data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\" data-held=\"{(proposal.Trimmed > 0 ? 1 : 0)}\">With the {LoopScreens.LeftOut} largest results by size left out of each side, the proposal's total less the rule's: {LoopTotal(proposal.Unit, proposal.Trimmed)}; {(proposal.Trimmed > 0 ? "above nothing" : "not above nothing")}.</li>");
         var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopCount(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");

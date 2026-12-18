@@ -95,6 +95,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Prices = "price";
 
+    // A chance of luck drawn as a figure of probability.
+    // see: Every chance is drawn as about 1 in N beside the odds it needs
+    public const string Chances = "chance";
+
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
@@ -113,7 +117,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Dates, Prices, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Dates, Prices, Chances, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -271,6 +275,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Names, "A name another page does not use", "A page calls a strategy or a page by another name than every other page does, or is headed otherwise than the menu entry that opens it."),
         (Dates, "A date or time in the store's form", "A page draws a date with its month as a number, or a time that is not New York's, where every page draws 11 Dec 2026 and 4:30 pm ET."),
         (Prices, "A price with no dollar sign", "A page draws a price with no dollar sign, or a figure with its unit written out, where every page draws $48.25 and 1%."),
+        (Chances, "A chance drawn as a decimal", "A page draws a chance of luck as a decimal, where every page says it as about 1 in so many beside the odds it needs."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
@@ -296,7 +301,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         + ": " + OrderChanges.AsDrawn(finding.Words);
 
     // Whether a finding quotes words no page should draw, which the page drawing the finding puts into no words of its own.
-    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices or Signs or Tokens;
+    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices or Chances or Signs or Tokens;
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;

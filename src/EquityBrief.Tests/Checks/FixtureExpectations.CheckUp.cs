@@ -3,35 +3,14 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, 22.61: the Monthly check-up's own words, worked by hand. A stored chance read as one in so many at
-// the tester's bar and at the operator's November figures, the words a change is stored in read for a new reader with each
-// figure restated, each kind of change under its own heading, and the sentence the page opens on in each of its states.
+// fixture-expectations, 22.61: the Monthly check-up's own words, worked by hand. The words a change is stored in read for a new
+// reader with each figure restated, each kind of change under its own heading, and the sentence the page opens on in each of its
+// states. A stored chance read as one in so many is FixtureExpectations.Chances.cs's.
 // see: The Monthly check-up opens on what needs the reader and draws each setup's changes on a page of its own
 public partial class FixtureExpectations
 {
     static LoopProposalRow CheckUpRow(string proposal, string? words) =>
         new("drift", proposal, words, "today", "risks", 400, 19, 0.001, true, true, 4, 3, 1.5, true, 0.1, 3, true);
-
-    [Fact]
-    public void AStoredChanceReadsAsOneInSoManyWorkedByHand()
-    {
-        // The bar, 0.05 over 12 runs a year: 1 over 0.0041666 is 240, already two figures.
-        Assert.Equal("About 1 in 240", LoopPlain.Luck(0.05 / 12));
-
-        // Quality's November change: 1 over 0.00245 is 408.2, which reads 410 at two figures.
-        Assert.Equal("About 1 in 410", LoopPlain.Luck(0.00245));
-        Assert.Equal("About 1 in 340", LoopPlain.Luck(0.00291));
-
-        // Under a hundred the whole number: 1 over 0.05844 is 17.1, and 1 over 0.26339 is 3.8.
-        Assert.Equal("About 1 in 17", LoopPlain.Luck(0.05844));
-        Assert.Equal("About 1 in 4", LoopPlain.Luck(0.26339));
-
-        // A chance of one in two or worse is not dressed as odds, and a chance the run read none of says so.
-        Assert.Equal("About 1 in 2", LoopPlain.Luck(0.49));
-        Assert.Equal("Likely luck", LoopPlain.Luck(0.5));
-        Assert.Equal("Likely luck", LoopPlain.Luck(1));
-        Assert.Equal("Not measured", LoopPlain.Luck(null));
-    }
 
     [Fact]
     public void EachShapeOfStoredChangeReadsInPlainWordsWorkedByHand()

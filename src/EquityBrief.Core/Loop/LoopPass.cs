@@ -62,12 +62,12 @@ public sealed record LoopPass(
             root.TryGetProperty(hook.Key, out var held) && held.ValueKind == JsonValueKind.Number && held.GetDouble().Equals(hook.Value)));
     }
 
-    // The run's result in a sentence: the run it passed, the years better and the odds luck alone would do as well.
+    // The run's result in a sentence: the run it passed, the years better and the chance that luck alone would do as well.
     public string Said()
     {
         var on = Tested is { } day ? " of " + day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
-        var odds = Adjusted is { } p && p > 0 ? string.Create(CultureInfo.InvariantCulture, $", with odds of about 1 in {Math.Round(1 / p):#,0} that luck alone would do as well") : string.Empty;
+        var luck = Adjusted is { } p ? $" The chance that luck alone would do as well is {Cards.ChanceWords.Told(p, LoopGate.Bar)}." : string.Empty;
 
-        return string.Create(CultureInfo.InvariantCulture, $"Passed the monthly run{on}: better than the rule it was tested against in {Better} of {Counted} complete years{odds}.");
+        return string.Create(CultureInfo.InvariantCulture, $"Passed the monthly run{on}: better than the rule it was tested against in {Better} of {Counted} complete years.{luck}");
     }
 }

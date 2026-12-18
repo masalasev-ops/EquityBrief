@@ -609,9 +609,9 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void APValueIsDrawnToThePagesFivePlacesAndOneBelowThemAsTheBoundItLiesUnder()
+    public void AReasonsTailIsDrawnAsOneInSoManyAndOneTooSmallToStateAsTheBoundItLiesUnder()
     {
-        // A tail too small for five places is drawn as the bound it lies under,
+        // A tail rarer than any page states is drawn as the bound it lies under,
         // and the attribute carries the tail as computed, to the last bit.
         var expectation = Expected("reason-verdicts").GetProperty("drawnProbability");
         var cases = expectation.GetProperty("cases").EnumerateArray().ToArray();
@@ -644,8 +644,7 @@ public partial class ReadSurface
 
             var drawn = new MarkRenderer().ReasonRecords([record], RunScreen.Tracks([record]), Rates(1.2, 3.4), 60);
 
-            Assert.Contains($"on an exact one-sided p {one.GetProperty("drawn").GetString()}</td>", drawn, StringComparison.Ordinal);
-            Assert.DoesNotContain("p of 0<", drawn, StringComparison.Ordinal);
+            Assert.Contains($"<span class=\"chance-said\">{one.GetProperty("drawn").GetString()}</span></span>, which is 1 in 20 divided by a family of 6</td>", drawn, StringComparison.Ordinal);
 
             var attribute = Regex.Match(drawn, "data-p-value=\"([^\"]+)\"").Groups[1].Value;
 
@@ -666,8 +665,9 @@ public partial class ReadSurface
 
         var drawn = new MarkRenderer().ReasonRecords([record], RunScreen.Tracks([record]), Rates(1.2, 3.4), 60);
 
-        // 0.01 over 6 is 0.001666..., which is 0.00167 to five places.
-        Assert.Contains("Does not clear at 0.00167, which is 0.01 divided by a family of 6, on an exact one-sided p of 0.002", drawn, StringComparison.Ordinal);
+        // 0.01 over 6 is one in 600, and a tail of 0.002 is one in 500, short of it.
+        Assert.Contains($"Does not clear: {ChanceMark.Draw(0.002, 0.01 / 6)}, which is 1 in 100 divided by a family of 6</td>", drawn, StringComparison.Ordinal);
+        Assert.Contains(">about 1 in 500, needs about 1 in 600<", drawn, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -281,31 +281,14 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void AnAdjustedPIsPlacedOnTheScaleOfLuckInItsThreeZonesAndSaidInWords()
+    public void AnAdjustedPStandsInOneOfTheThreeZonesOfLuckByTheLevelAndTheBar()
     {
-        // The bar is the level a run is held to over twelve runs a year, one in 240.
-        Assert.Equal(240, PaperAccount.RealOneIn);
-
-        // Easily luck from one down to the level, at the level itself; maybe luck under it; real at the bar.
-        Assert.Equal(new PaperLuck(PaperAccount.EasilyLuck, "about 100 times in 100", 0), PaperAccount.Luck(1));
-        Assert.Equal((PaperAccount.EasilyLuck, "about 5 times in 100", PaperAccount.EasilyShare), Of(PaperAccount.Luck(LoopGate.Level)));
+        // Easily luck from one down to the level, at the level itself; maybe luck under it; real at the bar, one in 240.
+        Assert.Equal(new PaperLuck(PaperAccount.EasilyLuck, 1), PaperAccount.Luck(1));
+        Assert.Equal(new PaperLuck(PaperAccount.EasilyLuck, LoopGate.Level), PaperAccount.Luck(LoopGate.Level));
         Assert.Equal(PaperAccount.MaybeLuck, PaperAccount.Luck(LoopGate.Level - 0.0001).Zone);
-        Assert.Equal((PaperAccount.Real, "about 1 in 240", PaperAccount.EasilyShare + PaperAccount.MaybeShare), Of(PaperAccount.Luck(LoopGate.Bar)));
+        Assert.Equal(new PaperLuck(PaperAccount.Real, LoopGate.Bar), PaperAccount.Luck(LoopGate.Bar));
         Assert.Equal(PaperAccount.MaybeLuck, PaperAccount.Luck(LoopGate.Bar + 0.0001).Zone);
-
-        // Each zone read on a log scale over its own span: 0.37 a third of the way from one to the level, at a fifth of the
-        // whole; a thousandth in the real zone; a ten-thousandth and under at the scale's end.
-        Assert.Equal(0.6 * Math.Log10(0.37) / Math.Log10(LoopGate.Level), PaperAccount.Luck(0.37).Place, 12);
-        Assert.Equal(0.9 + (0.1 * (Math.Log10(LoopGate.Bar) - Math.Log10(0.001)) / (Math.Log10(LoopGate.Bar) - Math.Log10(0.0001))), PaperAccount.Luck(0.001).Place, 12);
-        Assert.Equal(1, PaperAccount.Luck(0.00001).Place, 12);
-
-        // In words: so many times in a hundred, one time singular, and under one in a hundred one in so many.
-        Assert.Equal("about 37 times in 100", PaperAccount.Luck(0.37).Words);
-        Assert.Equal("about 1 time in 100", PaperAccount.Luck(0.012).Words);
-        Assert.Equal("about 1 in 250", PaperAccount.Luck(0.004).Words);
-        Assert.Equal("about 1 in 1,000", PaperAccount.Luck(0.001).Words);
-
-        static (string, string, double) Of(PaperLuck luck) => (luck.Zone, luck.Words, luck.Place);
     }
 
     [Fact]
@@ -724,8 +707,7 @@ public partial class ReadSurface
         var shown = Regex.Replace(page, "<span class=\"head-tip\"[^>]*>.*?</span></th>", "</th>", RegexOptions.Singleline);
         var text = Regex.Replace(Regex.Replace(shown, "<(script|style)\\b.*?</\\1>", " ", RegexOptions.Singleline), "<[^>]+>", " ");
 
-        Assert.Contains("adjusted p 0.0010 against the bar", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("adjusted p", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("adjusted p", page, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotMatch(", code \\w", text);
         Assert.DoesNotMatch("registered \\d{4}-\\d{2}-\\d{2}", text);
         Assert.Equal("breakout", RuleDrawnOf(page));
@@ -741,10 +723,11 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"sy-y\">2025</span><b>Better</b><span class=\"sy-e\"><span class=\"gain\">+0.09</span></span>", history, StringComparison.Ordinal);
         Assert.Contains("<span class=\"sy-y\">2026 so far</span><b>Better</b><span class=\"sy-e\"><span class=\"gain\">+0.10</span></span>", history, StringComparison.Ordinal);
 
-        // Its adjusted p of a thousandth real on the scale, its mark at its place, in words, the p itself under the pointer;
-        // and the warning that its settings were tuned on these years.
-        Assert.Contains($"<figure class=\"luck\" data-place=\"{PaperAccount.Luck(0.001).Place.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"adjusted p 0.0010 against the bar 0.0042\">", history, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"sh-line\" data-zone=\"Real\">Real: a rule picking at random would do this well about 1 in 1,000. To count as real it needs fewer than 1 in 240.</p>", history, StringComparison.Ordinal);
+        // Its chance of a thousandth real on the scale, its mark three quarters along the 300 it is drawn across, and in words
+        // beside the odds it needs; and the warning that its settings were tuned on these years.
+        Assert.Contains("<figure class=\"luck\" data-chance=\"0.001\"", history, StringComparison.Ordinal);
+        Assert.Contains("<circle class=\"ls-mark\" cx=\"225\" cy=\"12\" r=\"7\"></circle>", history, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sh-line\" data-zone=\"Real\">Real: the chance that a rule picking at random would do this well is about 1 in 1,000, and it needs about 1 in 240 to count as real.</p>", history, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"sh-warn\">{MarkRenderer.TunedLine}</p>", history, StringComparison.Ordinal);
 
         // Since it started running, apart: B0 decided of 300, too early to judge in a sentence, its edge read off its rule's
@@ -758,7 +741,7 @@ public partial class ReadSurface
         // Its variant's row beneath carries its verdict, its years better than its rule and its progress.
         var variant = PaperRowOf(page, $"<tr class=\"vrow\" data-account=\"{RunScreen.Slug(ProvisionalBreakout)}\"");
 
-        Assert.Matches($"<span class=\"pill\" title=\"adjusted p [0-9.]+ against the bar [0-9.]+\">{RuleVerdict.WithinLuck}</span><span class=\"row-note\">better in 2 of 3 years</span>", variant);
+        Assert.Matches($"<span class=\"pill\">{RuleVerdict.WithinLuck}</span><span class=\"chance\" .*?<span class=\"chance-said\">[a-z]+ [a-z0-9 ]*1 in [0-9,]+, needs about 1 in 240</span></span><span class=\"row-note\">better in 2 of 3 years</span>", variant);
         Assert.Contains("too few trades (2 of 300)", variant, StringComparison.Ordinal);
 
         // A rule not yet tested keeps no record since it started, and a rule no test has read says so.

@@ -50,6 +50,19 @@ public static class RuleVerdict
         : counts != true ? Failed(Count)
         : Passed;
 
+    // The test's four checks as the pages name each, in the tester's own order.
+    public const string UnlikelyLuck = "Unlikely to be luck";
+
+    public const string MostYears = "Better in most years";
+
+    public const string NotAFew = "Not down to a few lucky trades";
+
+    public const string EnoughHistory = "Enough history";
+
+    // The checks a stored test row missed, by those names, none where it met all four.
+    public static IReadOnlyList<string> Missed(bool? gate, bool? stable, double? trimmed, bool? counts) =>
+        [.. new[] { (UnlikelyLuck, gate == true), (MostYears, stable == true), (NotAFew, trimmed > 0), (EnoughHistory, counts == true) }.Where(check => !check.Item2).Select(check => check.Item1)];
+
     // Where a verdict stands in the paper accounts' table: passed first, within luck next, a failed screen, not
     // testable, not tested yet, and the operator's own account last.
     public static int Rank(string verdict) =>

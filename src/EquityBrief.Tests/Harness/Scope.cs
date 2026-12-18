@@ -1683,7 +1683,7 @@ internal static class Scope
         [CheckReach.Key("15.16 Watch list", "Its distance and its report")] = new Scoped(
             Verdict.Pass, "the distance picture the universe table draws and the sessions to the next report read off the rendered row against the universe's own cell, and a name with no date saying so", ByReadSurface),
         [CheckReach.Key(LoopPage, "The summary")] = new Scoped(
-            Verdict.Pass, "from 22.61 over a constructed run the opening sentence in each state worked by hand, the card of the change put with its four checks and its presses and none on a strategy's page, a line a family in the one order opening its own page, which draws every change tried once under its kind with the workings folded beneath; before it each family's row in the one order read off the rendered summary: its chips, its tested count, the strongest proposal by its adjusted p as a meter with its years better, a family tested for nothing naming the next monthly run worked by hand, a declined proposal saying it is put again on a new block, from 19.9 the business-first family's row and card drawn from its proposals as every family's were with no line naming 19.9, and from 21.5 over a constructed run proposing for the seven families a row and a card for each under its own label in Tonight's order of their cards, the fundamentals-first family's proposal drawn nowhere and every table in a box of its own", ByReadSurface),
+            Verdict.Pass, "from 22.61 over a constructed run the opening sentence in each state worked by hand, the card of the change put with its four checks and its presses and none on a strategy's page, a line a family in the one order opening its own page, which draws every change tried once under its kind with the workings folded beneath; before it each family's row in the one order read off the rendered summary: its chips, its tested count, the strongest proposal's chance of luck beside the odds it needs with its years better, a family tested for nothing naming the next monthly run worked by hand, a declined proposal saying it is put again on a new block, from 19.9 the business-first family's row and card drawn from its proposals as every family's were with no line naming 19.9, and from 21.5 over a constructed run proposing for the seven families a row and a card for each under its own label in Tonight's order of their cards, the fundamentals-first family's proposal drawn nowhere and every table in a box of its own", ByReadSurface),
         [CheckReach.Key(LoopPage, "What a change must pass")] = new Scoped(
             Verdict.Pass, "the line read word for word with each figure the constant the tester reads", ByReadSurface),
         [CheckReach.Key(LoopPage, "A proposal's row")] = new Scoped(
@@ -1747,8 +1747,8 @@ internal static class Scope
         // The 9.2 correction of 2026-10-03, a drain that stops on an error, an item of the checklist.
         [CheckReach.Key("15.10 Run", "Anything to worry about, no drain stopped on an error, and where one did the time it started named with its error")] = new Scoped(
             Verdict.Pass, "a drain's stop on the night's run log failing the item with the time it started and its error, a failed row of another stage and a night holding no stop holding it, worked by hand over constructed rows", ByReadSurface),
-        [CheckReach.Key("15.5 The mark vocabulary", "P meter")] = new Scoped(
-            Verdict.Pass, "a p at the bar filled in green, one over it in red, one past the scale's ends held at them and one not read drawing the empty track, each fill's start worked by hand on the log scale and read off the rendered mark", ByReadSurface),
+        [CheckReach.Key("15.5 The mark vocabulary", "Chance of luck")] = new Scoped(
+            Verdict.Pass, "a chance at the odds it needs and one past them drawn met in green, one short of them in red and never rounded up to them, one rarer than the scale's end held at it, one too small to state said as under the rarest stated and one not read drawing the empty scale, each dot's place and the line of the odds needed worked by hand on the log scale and read off the rendered mark", ByReadSurface),
         [CheckReach.Key("15.5 The mark vocabulary", "Edge bars")] = new Scoped(
             Verdict.Pass, "a year's bar above the line in green and one beneath in red, each height worked by hand against the largest and a year holding none drawn as a gap, read off the rendered mark", ByReadSurface),
         [CheckReach.Key("15.5 The mark vocabulary", "Decile strip")] = new Scoped(
@@ -4449,7 +4449,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, LoopChoices)] = new Scoped(
             Verdict.Pass,
-            "a family's procedures read back off the rendered card, each with what it does in the reader's words and the version it would run now, its trades, its adjusted p and whether it beat staying put, with the line that an approval waits on the operator's word and no press, and nothing for a family with none",
+            "a family's procedures read back off the rendered card, each with what it does in the reader's words and the version it would run now, its trades, its chance of luck beside the odds it needs and whether it beat staying put, with the line that an approval waits on the operator's word and no press, and nothing for a family with none",
             ByReadSurface),
         [CheckReach.Key(LoopPage, LoopScore)] = new Scoped(
             Verdict.Pass,
@@ -4843,7 +4843,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "Rule scorecard")] = new Scoped(
             Verdict.Pass, "the rule chosen in the link read back off the rendered page with its select, its two halves apart and its variants folding out beneath with their verdicts, their years better and their progress", ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "An account's test years verdict")] = new Scoped(
-            Verdict.Pass, "each verdict worked by hand from constructed test rows on both sides of each screen, each test year's word and edge worked by hand, an adjusted p placed on the scale of luck at each zone's edge with its words, and the half read back off the rendered scorecard with the warning on a rule chosen on its years", ByReadSurface),
+            Verdict.Pass, "each verdict worked by hand from constructed test rows on both sides of each screen, each test year's word and edge worked by hand, a chance placed on the scale of luck at each zone's edge with its words, and the half read back off the rendered scorecard with the warning on a rule chosen on its years", ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "An account's record since registration")] = new Scoped(
             Verdict.Pass, "each account walked by hand with a skip and an uncosted trade, its progress worked by hand toward the count with its mean edge, its label at 299 and 300 trades and at 35 and 36 months, and the half read back off the rendered scorecard apart from its verdict, a provisional rule's saying it keeps no record", ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "Your own trades")] = new Scoped(
@@ -6014,7 +6014,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key("15.21 Paper trading", "An account's verdict over the long history")] = new Scoped(
             Verdict.Pass,
-            "the rule's verdict from its first test year read back with the years its setting never saw apart from those it was chosen on, the rules summed across the three over the same history, a rule the long walk does not reach saying why and one no long test read saying so",
+            "the rule's verdict from its first test year read back with each check its stored row says it missed named, one that passed naming none, and with the years its setting never saw apart from those it was chosen on, the rules summed across the three over the same history, a rule the long walk does not reach saying why and one no long test read saying so",
             ByReadSurface),
         // 23.8's long search and plan points: their components, their stores, section 17's two rows and the Loop page's row.
         [CheckReach.Key(CatalogueTable, "Long search")] = new Scoped(
@@ -6168,7 +6168,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(FailureTable, "A month in which no idea passes")] = new Scoped(
             Verdict.Pass,
-            "the nearest misses worked by hand over constructed misses, the lowest adjusted p first and one with none left out; what the researcher tried next worked by hand, never an idea placed before the miss or on another setup or index; and the next week worked by hand on both sides of its hour, a failed week moving nothing",
+            "the nearest misses worked by hand over constructed misses, the rarest chance of luck first and one with none left out; what the researcher tried next worked by hand, never an idea placed before the miss or on another setup or index; and the next week worked by hand on both sides of its hour, a failed week moving nothing",
             ByExpectations),
         [CheckReach.Key(LoopPage, "Never stuck")] = new Scoped(
             Verdict.Pass,
@@ -8464,7 +8464,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "The setup families, from 19.7 the registered rules grouped under a heading row a setup in its tint with the level every rule of it shares")] = "19.7",
         [CheckReach.Key("15.10 Run", "The setup families, each rule named by its short words with its full name and where its record counts from and why it restarted under the pointer")] = "19.7",
         [CheckReach.Key("15.10 Run", "The setup families, its verdict in the newest per-rule test")] = "19.7",
-        [CheckReach.Key("15.5 The mark vocabulary", "P meter")] = "19.7",
+        [CheckReach.Key("15.5 The mark vocabulary", "Chance of luck")] = "19.7",
         [CheckReach.Key("15.5 The mark vocabulary", "Edge bars")] = "19.7",
         [CheckReach.Key("15.5 The mark vocabulary", "Decile strip")] = "19.7",
         [CheckReach.Key("15.16 Watch list", "A name's nearest setup")] = "19.7",

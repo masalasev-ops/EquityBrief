@@ -6,9 +6,11 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // Every page saying one thing one way: a strategy by its one name, a date as 11 Dec 2026, a time of day in New York and marked so, a
-// price with its dollar sign and a figure's unit as its sign. Read over what a page sends and never over what someone else wrote.
+// price with its dollar sign, a figure's unit as its sign and a chance of luck as one in so many. Read over what a page sends and
+// never over what someone else wrote.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
 // see: Every date and price on a page reads in one form, put there as the page is sent
+// see: Every chance is drawn as about 1 in N beside the odds it needs
 public static partial class SiteSweep
 {
     // What a page draws otherwise than every other page says it, each under the kind it is found as.
@@ -37,6 +39,11 @@ public static partial class SiteSweep
             {
                 yield return (SiteSweepResult.Prices, $"it draws \"{Around(text, unit)}\", a figure with its unit written out");
             }
+
+            if (RawChance().Match(text) is { Success: true } chance)
+            {
+                yield return (SiteSweepResult.Chances, $"it draws \"{Around(text, chance)}\", a chance as a figure, which every page says as about 1 in so many beside the odds it needs");
+            }
         }
 
         // An element holding a price in its own attribute and drawing that price with no sign, whatever the words about it.
@@ -58,6 +65,11 @@ public static partial class SiteSweep
 
     [GeneratedRegex(@"\d(?: (?:million|billion|thousand))? (?:dollars|per cent|percent)\b", RegexOptions.CultureInvariant)]
     private static partial Regex UnitWritten();
+
+    // A p-value by its name or its letter, a chance or a level said as a share of one, and what either is read against. A result in
+    // points or a count of passes beside the word luck is none of these.
+    [GeneratedRegex(@"\badjusted p\b|\bp-values?\b|(?<![\w'’-])(?-i:p)(?: of| =|:)? 0?\.\d|\b(?:chance|luck|sign-flip|probability)\b[^.;$%]{0,40}?(?<![\d$+−-])0?\.\d{2,}(?![\d%]| (?:points|passes)\b)|\b(?:level|bar)(?: of)? 0?\.0\d+|\bagainst (?:the )?0?\.0\d+(?! points\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RawChance();
 
     [GeneratedRegex("<(?:td|dd|span|b|text)\\b[^>]*\\sdata-(?<of>price|close|buy|stop|target|exit|filled|estimate|actual|eps)=\"[+-]?\\d[^\"]*\"[^>]*>\\s*(?<n>[+-]?\\d[\\d,]*\\.\\d\\d)\\s*<", RegexOptions.CultureInvariant)]
     private static partial Regex BarePrice();

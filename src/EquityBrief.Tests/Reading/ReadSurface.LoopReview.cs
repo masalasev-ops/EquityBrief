@@ -45,8 +45,8 @@ public partial class ReadSurface
         Assert.DoesNotMatch(@"\b[a-z]+_[a-z_]+\b", said);
         Assert.Contains("in the top 4 tenths of the index", said, StringComparison.Ordinal);
         Assert.Contains("in the bottom 3 tenths of the index", said, StringComparison.Ordinal);
-        Assert.Equal("Its result could easily be luck (about even odds); it needed odds under 1 in 1,040.", IdeaWords.Luck(1.0, 1.0 / 1040));
-        Assert.Equal("Its result could easily be luck (about even odds); it needed odds under 1 in 1,040.", IdeaWords.Why("Reached 1 in 1, the bar 1 in 1040."));
+        Assert.Equal("The chance its result is luck is more than 1 in 2, and it needs about 1 in 1,040.", IdeaWords.Luck(1.0, 1.0 / 1040));
+        Assert.Equal("The chance its result is luck is more than 1 in 2, and it needs about 1 in 1,040.", IdeaWords.Why("Reached 1 in 1, the bar 1 in 1040."));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public partial class ReadSurface
         Assert.Equal("the learned score, its lowest fifth left off", LoopPass.Of("quality", "{\"book\":10,\"score_rsi\":0.5,\"score_floor\":0.2}", passes)?.Proposal);
         Assert.Null(LoopPass.Of("quality", "{\"book\":10,\"score_rsi\":0.4}", passes));
         Assert.Null(LoopPass.Of("pullback", "{\"score_rsi\":0.5}", passes));
-        Assert.Equal("Passed the monthly run of 7 Nov 2026: better than the rule it was tested against in 4 of 4 complete years, with odds of about 1 in 408 that luck alone would do as well.", passes[1].Said());
+        Assert.Equal("Passed the monthly run of 7 Nov 2026: better than the rule it was tested against in 4 of 4 complete years. The chance that luck alone would do as well is about 1 in 408, and it needs about 1 in 240.", passes[1].Said());
 
         // The order by a learned score said plainly, its readings named apart behind a closed line.
         Assert.Equal("buys in the order set by a score learned from past results", RuleSentences.OrderWords("ordered by a score over rsi, volume_ratio"));
