@@ -98,6 +98,16 @@ public static class PartSales
     // A trade's price a share with its sold parts counted at theirs and what is left at the price given, each by its share.
     public static decimal Blended(PaperTrade trade, DateOnly by, decimal price) => Blended(Of(trade).Where(part => part.On <= by), price);
 
+    // The same over the whole shares an account holds, as its statement counts them: each part's shares at its price and the
+    // shares left at the price given.
+    public static decimal Blended(PaperTrade trade, DateOnly by, decimal price, long shares)
+    {
+        var parts = Each(trade, shares).Where(part => part.On <= by).ToArray();
+        var sold = parts.Sum(part => part.Shares);
+
+        return shares <= 0 || sold == 0 ? Blended(trade, by, price) : (parts.Sum(part => part.Shares * part.Price) + ((shares - sold) * price)) / shares;
+    }
+
     public static decimal Blended(IEnumerable<PartSale> parts, decimal price)
     {
         var (before, counted) = (0m, 0m);

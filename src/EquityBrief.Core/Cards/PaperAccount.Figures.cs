@@ -227,7 +227,7 @@ public static partial class PaperAccount
     // target or near its stop within one typical move of either at the trade's own scale, the nearer where both are and the
     // stop on a tie, and on track where neither is; and not read tonight where its close or its typical move is not.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null, Func<string, DateOnly, decimal?>? traded = null)
+    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null, Func<string, DateOnly, decimal?>? traded = null, long? shares = null)
     {
         var held = HeldDays(trade.Bought, night);
         var book = trade.Stop is null;
@@ -242,9 +242,10 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
         var price = now * scale;
         var stop = RaisedStop(trade, night, sessions, close, traded);
-        // A trade that sold part of itself counts that part at the price it sold at.
+        // A trade that sold part of itself counts that part at the price it sold at, by the whole shares it sold where the
+        // account's shares are known.
         // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
-        var blended = PartSales.Blended(trade, night, price);
+        var blended = shares is { } whole ? PartSales.Blended(trade, night, price, whole) : PartSales.Blended(trade, night, price);
         var risks = PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, blended);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead
