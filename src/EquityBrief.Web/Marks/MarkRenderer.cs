@@ -3990,23 +3990,27 @@ public sealed partial class MarkRenderer : IComponent
 
         header.Append("<div class=\"tbl-wrap\">");
         header.Append("<table class=\"stage-table\">");
-        header.Append("<tr><th>Stage</th><th>Started</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Outcome</th><th>Detail</th></tr>");
+        header.Append("<thead><tr><th>Stage</th><th>Started</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Outcome</th><th>Detail</th></tr></thead>");
+
+        var rows = new List<(string Key, string Row)>();
 
         foreach (var stage in stages)
         {
+            var row = new StringBuilder();
+
             // The cell carries the time of day in New York and the attribute the whole instant in UTC, which the night's
             // schedule and the provider's windows are fixed in.
             // see: Every date and price on a page reads in one form, put there as the page is sent
-            header.Append(Invariant, $"<tr data-stage=\"{Escaped(stage.Stage)}\" {(stage.ByHand ? "data-by-hand=\"1\" " : string.Empty)}");
-            header.Append(Invariant, $"data-started=\"{stage.StartedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\" data-seconds=\"{Number(stage.Seconds)}\" ");
-            header.Append(Invariant, $"data-rows=\"{stage.RowsWritten}\" data-model-calls=\"{stage.ModelCalls}\" ");
-            header.Append(Invariant, $"data-requests=\"{stage.NetworkRequests}\" data-spend=\"{Escaped(stage.Spend)}\" ");
-            header.Append(Invariant, $"data-outcome=\"{Escaped(stage.Outcome)}\">");
-            header.Append(Invariant, $"<td>{Escaped(stage.Stage)}{(stage.ByHand ? " (run by hand)" : string.Empty)}</td>");
-            header.Append(Invariant, $"<td class=\"nw\">{DateWords.Clock(stage.StartedAt)}</td>");
-            header.Append(Invariant, $"<td>{Figures.Duration(stage.Seconds)}</td><td>{stage.RowsWritten}</td>");
-            header.Append(Invariant, $"<td>{stage.ModelCalls}</td><td>{stage.NetworkRequests}</td>");
-            header.Append(Invariant, $"<td>{Escaped(stage.Spend)}</td><td>{Escaped(stage.Outcome)}</td>");
+            row.Append(Invariant, $"<tr data-stage=\"{Escaped(stage.Stage)}\" {(stage.ByHand ? "data-by-hand=\"1\" " : string.Empty)}");
+            row.Append(Invariant, $"data-started=\"{stage.StartedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}\" data-seconds=\"{Number(stage.Seconds)}\" ");
+            row.Append(Invariant, $"data-rows=\"{stage.RowsWritten}\" data-model-calls=\"{stage.ModelCalls}\" ");
+            row.Append(Invariant, $"data-requests=\"{stage.NetworkRequests}\" data-spend=\"{Escaped(stage.Spend)}\" ");
+            row.Append(Invariant, $"data-outcome=\"{Escaped(stage.Outcome)}\">");
+            row.Append(Invariant, $"<td>{Escaped(stage.Stage)}{(stage.ByHand ? " (run by hand)" : string.Empty)}</td>");
+            row.Append(Invariant, $"<td class=\"nw\">{DateWords.Clock(stage.StartedAt)}</td>");
+            row.Append(Invariant, $"<td>{Figures.Duration(stage.Seconds)}</td><td>{stage.RowsWritten}</td>");
+            row.Append(Invariant, $"<td>{stage.ModelCalls}</td><td>{stage.NetworkRequests}</td>");
+            row.Append(Invariant, $"<td>{Escaped(stage.Spend)}</td><td>{Escaped(stage.Outcome)}</td>");
 
             // What the stage said about itself, in a cell rather than a hover.
             // Until the phase 5 sign-off it was the stage cell's title, which a
@@ -4014,9 +4018,14 @@ public sealed partial class MarkRenderer : IComponent
             // names a night could not compare, the rows the fetch passed over and
             // the members a file carried nothing for were on the page and not
             // readable on it.
-            header.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(DateWords.Clocks(PlainDetail(stage.Detail), stage.StartedAt)))}</td></tr>");
+            row.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(DateWords.Clocks(PlainDetail(stage.Detail), stage.StartedAt)))}</td></tr>");
+            rows.Add((StageKind(stage.Stage) + (stage.ByHand ? " (run by hand)" : string.Empty), row.ToString()));
         }
 
+        // A stage that ran more than once stands as one group with how many times it ran, each run inside it, a stage named for
+        // what it ran, as "family-replay: the breakout rule", standing by the kind its name opens with.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        header.Append(RepeatedRows.Grouped(rows, 9, (stage, count) => Escaped(stage) + Formatted($" <span class=\"group-count\">ran {count} times</span>")));
         header.Append("</table></div>");
 
         // The night's own total beneath the steps rather than above them, so the
@@ -4045,6 +4054,9 @@ public sealed partial class MarkRenderer : IComponent
 
         return header.ToString();
     }
+
+    // The kind of stage a stage's name opens with, before the colon that names what it ran.
+    static string StageKind(string stage) => stage.IndexOf(": ", StringComparison.Ordinal) is var at and > 0 ? stage[..at] : stage;
 
     // Stale and failed, section 15.10's fourth region: names carrying
     // yesterday's bars, and what failed in which component.
@@ -5841,23 +5853,28 @@ public sealed partial class MarkRenderer : IComponent
         if (cause is null)
         {
             table.Append(Invariant, $"<table class=\"moves-table\" data-rows=\"{moves.Count}\" data-cause-column=\"absent\">");
-            table.Append("<tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th></tr>");
+            table.Append("<thead><tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th></tr></thead>");
         }
         else
         {
             table.Append(Invariant, $"<table class=\"moves-table\" data-rows=\"{moves.Count}\" data-cause-column=\"written\" ");
             table.Append(Invariant, $"data-cause-as-of=\"{cause.AsOf:yyyy-MM-dd}\" data-cause-model=\"{Escaped(cause.Model)}\">");
-            table.Append("<tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th><th>Cause</th></tr>");
+            table.Append("<thead><tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th><th>Cause</th></tr></thead>");
         }
+
+        var rows = new List<(string Key, string Row)>();
 
         foreach (var move in moves)
         {
-            table.Append(Invariant, $"<tr id=\"{RowId(ticker, move)}\" data-session-date=\"{move.SessionDate:yyyy-MM-dd}\" data-sessions=\"{move.Sessions}\" ");
-            table.Append(Invariant, $"data-change-pct=\"{Number(move.ChangePct)}\" data-rank=\"{move.Rank}\">");
-            table.Append(Invariant, $"<td class=\"nw\">{move.SessionDate:yyyy-MM-dd}</td>");
-            table.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
-            table.Append(ChangeCell(move.ChangePct));
-            table.Append(GroupCell(move.Group));
+            var row = new StringBuilder();
+            var key = cause is null ? AbsentKey : UnwrittenKey;
+
+            row.Append(Invariant, $"<tr id=\"{RowId(ticker, move)}\" data-session-date=\"{move.SessionDate:yyyy-MM-dd}\" data-sessions=\"{move.Sessions}\" ");
+            row.Append(Invariant, $"data-change-pct=\"{Number(move.ChangePct)}\" data-rank=\"{move.Rank}\">");
+            row.Append(Invariant, $"<td class=\"nw\">{move.SessionDate:yyyy-MM-dd}</td>");
+            row.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
+            row.Append(ChangeCell(move.ChangePct));
+            row.Append(GroupCell(move.Group));
 
             if (cause is not null)
             {
@@ -5865,18 +5882,19 @@ public sealed partial class MarkRenderer : IComponent
                 {
                     var facts = heldOn?.Invoke(move.SessionDate);
 
-                    table.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}{ReaderText.AsFiledMark}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
+                    key = RowId(ticker, move);
+                    row.Append(Invariant, $"<td class=\"cause\" data-cause=\"written\"{HeldTo(facts)}{ReaderText.AsFiledMark}>").Append(Escaped(Readable(written, facts, documents))).Append("</td>");
                 }
                 else
                 {
-                    table.Append("<td class=\"cause\" data-cause=\"none\">no cause was written for this move</td>");
+                    row.Append("<td class=\"cause\" data-cause=\"none\">no cause was written for this move</td>");
                 }
             }
 
-            table.Append("</tr>");
+            rows.Add((key, row.Append("</tr>").ToString()));
         }
 
-        table.Append("</table></div>");
+        table.Append(RepeatedRows.Grouped(rows, cause is null ? 4 : 5, MoveHead)).Append("</table></div>");
 
         if (cause is null)
         {
@@ -5887,6 +5905,33 @@ public sealed partial class MarkRenderer : IComponent
 
         return table.ToString();
     }
+
+    // A stock's big moves stand by their cause: those no stored news or filing explains together, those whose results or filings
+    // fell inside them by where those came from, and each move research or the news explains as its own row.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    const string NoCauseKey = "no cause found";
+
+    const string FiledKey = "filed, ";
+
+    const string UnwrittenKey = "not written";
+
+    const string AbsentKey = "absent";
+
+    static string MoveKey(EquityBrief.Core.Moves.MoveCause taken, string source, string id) =>
+        taken.Kind == EquityBrief.Core.Moves.MoveCauses.Neither ? NoCauseKey
+        : taken.Kind == EquityBrief.Core.Moves.MoveCauses.Filed ? FiledKey + source
+        : id;
+
+    static string MoveHead(string key, int count) =>
+        Escaped(key switch
+        {
+            NoCauseKey => "No cause found in the stored news or filings",
+            UnwrittenKey => "No cause was written for these moves",
+            AbsentKey => "No cause has been written for this name's moves",
+            _ when key.StartsWith(FiledKey, StringComparison.Ordinal) => "Results or filings inside the move, from " + key[FiledKey.Length..],
+            _ => key,
+        })
+        + Formatted($" <span class=\"group-count\">{count} moves</span>");
 
     // Where a move's row sits, which its circle on the picture links to. The ticker is in it
     // because an exported report holds one name and the app draws one at a time, and a
@@ -5906,26 +5951,31 @@ public sealed partial class MarkRenderer : IComponent
         var table = new StringBuilder();
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"moves-table\" data-rows=\"{moves.Count}\" data-cause-column=\"taken\">");
-        table.Append("<tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th><th>Cause</th><th>Where it came from</th></tr>");
+        table.Append("<thead><tr><th>Session</th><th>Over</th><th class=\"num\">Change</th><th>Its group</th><th>Cause</th><th>Where it came from</th></tr></thead>");
+
+        var rows = new List<(string Key, string Row)>();
 
         foreach (var move in moves)
         {
             var taken = move.Taken ?? new EquityBrief.Core.Moves.MoveCause(EquityBrief.Core.Moves.MoveCauses.Neither, null, [], [], []);
+            var row = new StringBuilder();
 
-            table.Append(Invariant, $"<tr id=\"{RowId(ticker, move)}\" data-session-date=\"{move.SessionDate:yyyy-MM-dd}\" data-sessions=\"{move.Sessions}\" ");
-            table.Append(Invariant, $"data-change-pct=\"{Number(move.ChangePct)}\" data-rank=\"{move.Rank}\" data-cause=\"{Escaped(taken.Kind)}\">");
-            table.Append(Invariant, $"<td class=\"nw\">{move.SessionDate:yyyy-MM-dd}</td>");
-            table.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
-            table.Append(ChangeCell(move.ChangePct));
-            table.Append(GroupCell(move.Group));
+            row.Append(Invariant, $"<tr id=\"{RowId(ticker, move)}\" data-session-date=\"{move.SessionDate:yyyy-MM-dd}\" data-sessions=\"{move.Sessions}\" ");
+            row.Append(Invariant, $"data-change-pct=\"{Number(move.ChangePct)}\" data-rank=\"{move.Rank}\" data-cause=\"{Escaped(taken.Kind)}\">");
+            row.Append(Invariant, $"<td class=\"nw\">{move.SessionDate:yyyy-MM-dd}</td>");
+            row.Append(Invariant, $"<td>{(move.Sessions == 1 ? "one session" : $"{move.Sessions} sessions")}</td>");
+            row.Append(ChangeCell(move.ChangePct));
+            row.Append(GroupCell(move.Group));
             var written = taken.Kind == EquityBrief.Core.Moves.MoveCauses.Research;
             var facts = written ? heldOn?.Invoke(move.SessionDate) : null;
 
-            table.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}{(written ? ReaderText.AsFiledMark : string.Empty)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
-            table.Append("<td class=\"cause-source\">").Append(Escaped(CauseSourceWords(taken, cause))).Append("</td></tr>");
+            row.Append(Invariant, $"<td class=\"cause\"{HeldTo(facts)}{(written ? ReaderText.AsFiledMark : string.Empty)}>").Append(CauseWords(taken, facts, documents)).Append("</td>");
+            row.Append("<td class=\"cause-source\">").Append(Escaped(CauseSourceWords(taken, cause))).Append("</td></tr>");
+
+            rows.Add((MoveKey(taken, CauseSourceWords(taken, cause), RowId(ticker, move)), row.ToString()));
         }
 
-        table.Append("</table></div>");
+        table.Append(RepeatedRows.Grouped(rows, 6, MoveHead)).Append("</table></div>");
 
         table.Append(labelsCover is { } cover
             ? FormattableString.Invariant($"<p class=\"labels-cover\" data-first=\"{cover.First.UtcDateTime:yyyy-MM-dd}\" data-last=\"{cover.Last.UtcDateTime:yyyy-MM-dd}\">The news labeller labels the stories of the names on a night's list over the thirty days before it, and {Escaped(ticker)}'s first labelled story was published on {cover.First.UtcDateTime:yyyy-MM-dd} and its newest on {cover.Last.UtcDateTime:yyyy-MM-dd}: a move outside those days takes its cause from research, its results or its filings alone, and one inside them may hold a story the labeller did not read.</p>")
@@ -6238,7 +6288,7 @@ public sealed partial class MarkRenderer : IComponent
             return table.ToString();
         }
 
-        table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"reactions-table\" data-rows=\"{prints.Count}\">");
+        table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"reactions-table\" data-rows=\"{prints.Count}\"{RepeatedRows.Records(RepeatedRows.Reactions)}>");
         table.Append("<tr><th>Reported</th><th>When</th><th>Moved on</th><th class=\"num\">Estimate</th><th class=\"num\">Actual</th><th class=\"num\">Surprise</th><th class=\"num\">That session</th></tr>");
 
         foreach (var print in prints)
@@ -7368,7 +7418,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (view.Quarters.Count > 0)
         {
-            block.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"quarters-read\" data-quarters=\"{view.Quarters.Count}\"><thead><tr><th>Quarter to</th><th>Filed</th><th>Reported</th></tr></thead><tbody>");
+            block.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"quarters-read\"{RepeatedRows.Records(RepeatedRows.QuartersRead)} data-quarters=\"{view.Quarters.Count}\"><thead><tr><th>Quarter to</th><th>Filed</th><th>Reported</th></tr></thead><tbody>");
 
             foreach (var quarter in view.Quarters)
             {
@@ -8292,7 +8342,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (view.Reports.Count > 0)
         {
-            region.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table report-table\" data-rows=\"{view.Reports.Count}\"><thead><tr><th class=\"place\">#</th><th>Stock</th><th>Day</th><th class=\"r\">Cost</th>");
+            region.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table report-table\"{RepeatedRows.Records(RepeatedRows.Reports)} data-rows=\"{view.Reports.Count}\"><thead><tr><th class=\"place\">#</th><th>Stock</th><th>Day</th><th class=\"r\">Cost</th>");
 
             foreach (var section in view.Reports[0].Cells.Select(cell => cell.Section))
             {

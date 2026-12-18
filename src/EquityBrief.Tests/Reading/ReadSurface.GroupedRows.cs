@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using EquityBrief.Core.Analysts;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Judge;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Api.Passes;
 using EquityBrief.Tests.Harness;
@@ -123,5 +124,95 @@ public partial class ReadSurface
 
         Assert.Equal((2, 3, 2), (ideas, searches, tab));
         Assert.Equal(stored, ideas + searches);
+    }
+
+    // see: A table of records is named in section 17 and passes over the repeated-rows check alone
+    [Fact]
+    public void ATableOfRecordsTheRowNamesPassesTheRepeatedRowsCheckAndNoOtherTableDoes()
+    {
+        var rows = string.Concat(Enumerable.Range(1, RepeatedRows.Rows).Select(day => $"<tr><td>{day} Dec</td><td>cost of sales by its segment</td></tr>"));
+        string Table(string mark) => $"<table class=\"numbers-segments\"{mark}><tbody>{rows}</tbody></table>";
+
+        Assert.Single(RepeatedRows.Past(Table(string.Empty)));
+        Assert.Single(RepeatedRows.Past(Table(" data-records=\"a table the row does not name\"")));
+        Assert.Single(RepeatedRows.Past("<div data-records=\"" + RepeatedRows.FilingSegments + "\">" + Table(string.Empty) + "</div>"));
+        Assert.Empty(RepeatedRows.Past(Table(RepeatedRows.Records(RepeatedRows.FilingSegments))));
+
+        // The row lists every table of records the code marks, each once and in the code's order.
+        var limit = Regex.Match(EquityBrief.Tests.Checks.Corpus.Read("docs/ARCHITECTURE.html"), "<tr><td>A table's repeated rows</td><td>(.*?)</td>", RegexOptions.Singleline).Groups[1].Value;
+        var listed = Regex.Match(limit, "which every other check still holds: (.*?) \\(see:").Groups[1].Value.Split("; ");
+
+        Assert.Equal(RepeatedRows.RecordTables, listed);
+    }
+
+    [Fact]
+    public void AStocksBigMovesStandByTheirCauseEveryMoveOnceAndLargestFirst()
+    {
+        static MoveCell Move(int rank, EquityBrief.Core.Moves.MoveCause cause) =>
+            new(new DateOnly(2026, 6, rank), 5, 20 - rank, rank, Taken: cause);
+
+        var none = new EquityBrief.Core.Moves.MoveCause(EquityBrief.Core.Moves.MoveCauses.Neither, null, [], [], []);
+        var printed = new EquityBrief.Core.Moves.MoveCause(EquityBrief.Core.Moves.MoveCauses.Filed, null, [], [new EquityBrief.Core.Moves.CausePrint(new DateOnly(2026, 5, 27), "after", new DateOnly(2026, 5, 28))], []);
+        var written = new EquityBrief.Core.Moves.MoveCause(EquityBrief.Core.Moves.MoveCauses.Research, "The company raised its outlook.", [], [], []);
+        MoveCell[] moves = [Move(1, printed), Move(2, none), Move(3, written), Move(4, none), Move(5, printed), Move(6, none), Move(7, none), Move(8, none)];
+
+        var drawn = new MarkRenderer().MovesTable("AAA", moves);
+        var ranks = Regex.Matches(drawn, "<tr id=\"move-AAA-(\\d+)\"").Select(row => int.Parse(row.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+        // Every move drawn once; the results reported inside the move first, as its largest is; then those with no cause
+        // found; then the one research explains, each group's largest first.
+        Assert.Equal([1, 5, 2, 4, 6, 7, 8, 3], ranks);
+        Assert.Equal([("filed, the earnings calendar", 2, 2), ("no cause found", 5, 5)], GroupsDrawn(drawn));
+        Assert.Contains("No cause found in the stored news or filings <span class=\"group-count\">5 moves</span>", drawn, StringComparison.Ordinal);
+        Assert.Empty(RepeatedRows.Past(drawn));
+    }
+
+    [Fact]
+    public void AStocksInsiderTradesStandByInsiderEveryTradeOnceAndNewestFirst()
+    {
+        static EquityBrief.Core.Insiders.InsiderTradeLine Line(string who, int day) =>
+            new(who, "director", new DateOnly(2026, 10, day), new DateOnly(2026, 10, day), false, 100m, 10m, 1_000m, true);
+
+        // As the view gives them, newest first.
+        EquityBrief.Core.Insiders.InsiderTradeLine[] lines = [Line("Smith Ann", 12), Line("Jones Bo", 11), Line("Smith Ann", 10), Line("Lee Cy", 9), Line("Smith Ann", 8), Line("Lee Cy", 7)];
+        var totals = new EquityBrief.Core.Insiders.InsiderTotals(0m, 6_000m, 0, 3);
+        var drawn = new MarkRenderer().InsiderTrades(new EquityBrief.Core.Insiders.InsiderView(lines, totals, totals, 0, 0, 0, 0, null));
+        var rows = Regex.Matches(drawn, "data-traded=\"([^\"]+)\" data-filed=\"[^\"]+\"><td>([^<]+)</td>").Select(row => (Who: row.Groups[2].Value, Day: row.Groups[1].Value)).ToArray();
+
+        Assert.Equal(["Smith Ann", "Smith Ann", "Smith Ann", "Jones Bo", "Lee Cy", "Lee Cy"], rows.Select(row => row.Who));
+        Assert.Equal(["2026-10-12", "2026-10-10", "2026-10-08", "2026-10-11", "2026-10-09", "2026-10-07"], rows.Select(row => row.Day));
+        Assert.Equal([("Smith Ann", 3, 3), ("Lee Cy", 2, 2)], GroupsDrawn(drawn));
+        Assert.Empty(RepeatedRows.Past(drawn));
+    }
+
+    [Fact]
+    public void TheRunPagesStepsStandByStepAndItsChecksOfThePicksByWhatEachCameTo()
+    {
+        static StageRow Stage(string stage, int minute) =>
+            new(stage, new DateTimeOffset(2026, 12, 15, 5, minute, 0, TimeSpan.Zero), 1, 0, 0, 1, "0", "answered", "answered the ticker asked at the detail");
+
+        // The replays each name the rule they ran, which differ by their figures alone, and stand by the kind of step.
+        StageRow[] stages =
+        [
+            Stage("analysts", 1), Stage("read-api", 2), Stage("analysts", 3), Stage("analysts", 4), Stage("analysts", 5), Stage("analysts", 6), Stage("analysts", 7),
+            .. Enumerable.Range(1, 5).Select(rank => Stage($"family-replay: the rule at buy at {rank} in 9", 10 + rank)),
+        ];
+        var header = new MarkRenderer().OperationalHeader(new DateOnly(2026, 12, 15), stages);
+
+        Assert.Equal(stages.Length, Regex.Count(header, "<tr data-stage="));
+        Assert.Equal([("analysts", 6, 6), ("family-replay", 5, 5)], GroupsDrawn(header));
+        Assert.Contains("analysts <span class=\"group-count\">ran 6 times</span>", header, StringComparison.Ordinal);
+        Assert.Empty(RepeatedRows.Past(header));
+
+        static PicksProofResult Proof(int day, string outcome) =>
+            new(new DateOnly(2026, 12, day), new DateTimeOffset(2026, 12, day + 1, 6, 0, 0, TimeSpan.Zero), outcome, outcome == PicksProofResult.Passed ? 0 : 1, []);
+
+        PicksProofResult[] proofs = [Proof(16, PicksProofResult.Failed), .. Enumerable.Range(10, 6).Reverse().Select(day => Proof(day, PicksProofResult.Passed))];
+        var card = MarkRenderer.ProofCard(proofs);
+        var nights = Regex.Matches(card, "data-proof-night=\"([^\"]+)\"").Select(night => night.Groups[1].Value).ToArray();
+
+        Assert.Equal(["2026-12-16", "2026-12-15", "2026-12-14", "2026-12-13", "2026-12-12", "2026-12-11", "2026-12-10"], nights);
+        Assert.Equal([("Every page matched", 6, 6)], GroupsDrawn(card));
+        Assert.Empty(RepeatedRows.Past(card));
     }
 }

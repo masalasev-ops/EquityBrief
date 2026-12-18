@@ -480,9 +480,10 @@ public partial class ArchitectureConformance
         // change's test left out and the change whose test left out nothing, and 1891 with the Loop page's tabs, its month in
         // one line, its changes placed and its strategies a pill each, and 1898 with selling at the take-profit during the day,
         // and 1902 with selling at a stop during the day, and 1907 with the bar's eleven, six of the warnings the pages drew
-        // taken out, and 1908 with how long a page's headings run, and 1909 with how many rows of a table may read alike.
+        // taken out, and 1908 with how long a page's headings run, and 1909 with how many rows of a table may read alike, and 1910 with a
+        // chart's mark drawn in black.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1909),
+            (789, 853, 6, 4, 855, 876, 1910),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

@@ -120,7 +120,7 @@ public sealed partial class MarkRenderer
         }
 
         var fundName = page.Fund?.Fund ?? "The index's fund";
-        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table statement\" data-statement-summary><thead><tr><th>Rule, revision</th><th class=\"r\">Started with</th><th class=\"r\">Closed result</th><th class=\"r\">Open result</th><th class=\"r\">Account now</th><th class=\"r\">Cash</th><th class=\"r\">In open trades</th><th class=\"r\">Return</th><th class=\"r\">{Escaped(fundName)}, same days</th><th>Its monthly test</th></tr></thead><tbody>"));
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table statement\"{RepeatedRows.Records(RepeatedRows.Statement)} data-statement-summary><thead><tr><th>Rule, revision</th><th class=\"r\">Started with</th><th class=\"r\">Closed result</th><th class=\"r\">Open result</th><th class=\"r\">Account now</th><th class=\"r\">Cash</th><th class=\"r\">In open trades</th><th class=\"r\">Return</th><th class=\"r\">{Escaped(fundName)}, same days</th><th>Its monthly test</th></tr></thead><tbody>"));
 
         foreach (var row in page.Statement)
         {
@@ -192,7 +192,7 @@ public sealed partial class MarkRenderer
         html.Append(FormattableString.Invariant($"<div data-open-now><div class=\"rule-links on-chips\" role=\"group\" aria-label=\"The rules shown\" data-as-worded><button type=\"button\" class=\"rule-link\" data-on-rule=\"\" aria-pressed=\"true\">Every rule {all}</button>"));
         html.Append(string.Concat(families.Select(one => FormattableString.Invariant($"<button type=\"button\" class=\"rule-link\" data-on-rule=\"{Escaped(one.Family)}\" aria-pressed=\"false\"><span class=\"fam-swatch\" data-family=\"{Escaped(one.Family)}\"></span>{Escaped(FamilyName(one.Family))} {one.Open}</button>"))));
         html.Append(FormattableString.Invariant($"</div><p class=\"list-count\" data-on-line aria-live=\"polite\" data-count-of=\"{StatementOpenCounted}\" data-count=\"{all}\" data-count-shown=\"{all}\">Showing {all} of {all:#,0} open {(all == 1 ? "trade" : "trades")}</p>"));
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Price now</th><th class=\"r\">Value now</th><th class=\"r\">Profit or loss</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">Day</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-open\"" + RepeatedRows.Records(RepeatedRows.OpenTrades) + "><thead><tr><th>Stock</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Price now</th><th class=\"r\">Value now</th><th class=\"r\">Profit or loss</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">Day</th></tr></thead><tbody>");
 
         foreach (var row in groups)
         {
@@ -266,7 +266,7 @@ public sealed partial class MarkRenderer
             return html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-none-of=\"{StatementClosedCounted}\">No rule has closed a trade yet.</p>")).ToString();
         }
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-closed\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Sold</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Proceeds</th><th class=\"r\">Profit or loss</th><th>Why it sold</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-closed\"" + RepeatedRows.Records(RepeatedRows.ClosedTrades) + "><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Sold</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Proceeds</th><th class=\"r\">Profit or loss</th><th>Why it sold</th></tr></thead><tbody>");
 
         foreach (var (row, trade) in closed)
         {

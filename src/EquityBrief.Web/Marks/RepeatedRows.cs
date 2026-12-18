@@ -20,11 +20,73 @@ public static partial class RepeatedRows
     // The mark a group of rows carries; the rows inside it share their words by design.
     public const string GroupMark = "data-grouped";
 
+    // The mark a table of records carries with its name: each of its rows a different stored record, one line of a filing or one
+    // trade, which this check passes over and every other check holds. A table carrying a name not named here passes nothing.
+    // see: A table of records is named in section 17 and passes over the repeated-rows check alone
+    public const string RecordsMark = "data-records";
+
+    public const string FilingSegments = "a filing's lines by segment";
+
+    public const string FiledQuarters = "the filed quarters";
+
+    public const string QuarterLines = "a quarter's lines";
+
+    public const string QuartersRead = "the quarters read";
+
+    public const string PeerValues = "the peers' values";
+
+    public const string LedgerSettled = "the Ledger's settled setups";
+
+    public const string Statement = "an account's statement";
+
+    public const string OpenTrades = "an account's open trades";
+
+    public const string ClosedTrades = "an account's closed trades";
+
+    public const string RevisionTrades = "every running revision's trades together";
+
+    public const string Forming = "the stocks forming on Plans";
+
+    public const string Readings = "By strategy's readings";
+
+    public const string Survivors = "the researcher's week's survivors";
+
+    public const string BeforeTheCap = "the picker's trades before the cap correction";
+
+    public const string Reports = "the reports written over the last seven nights";
+
+    public const string Margins = "a stock's margins by quarter";
+
+    public const string Estimates = "the analysts' estimates by period";
+
+    public const string OlderBands = "the older bands";
+
+    public const string Years = "a rule's years";
+
+    public const string PickerTrades = "an AI stock picker account's trades and orders";
+
+    public const string Reactions = "the reactions to a stock's reports";
+
+    // Every table of records, as section 17's row A table's repeated rows names them.
+    public static readonly IReadOnlyList<string> RecordTables =
+    [
+        FilingSegments, FiledQuarters, QuarterLines, QuartersRead, PeerValues, LedgerSettled, Statement, OpenTrades, ClosedTrades, RevisionTrades,
+        Forming, Readings, Survivors, BeforeTheCap, Reports, Margins, Estimates, OlderBands, Years, PickerTrades, Reactions,
+    ];
+
+    // The mark a table of records opens with, a space before it; no name holds a quote, an ampersand or a bracket.
+    public static string Records(string name) => $" {RecordsMark}=\"{name}\"";
+
     // Each table's words drawn by more rows than the limit, with how many rows draw them.
     public static IEnumerable<(string Words, int Rows)> Past(string markup)
     {
         foreach (var table in Table().Matches(Group().Replace(markup, string.Empty)).Select(found => found.Value))
         {
+            if (RecordsName().Match(table) is { Success: true } records && RecordTables.Contains(WebUtility.HtmlDecode(records.Groups["name"].Value), StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             var said = Row().Matches(table)
                 .Select(row => Said(row.Value))
                 .Where(words => words.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= Words)
@@ -104,6 +166,10 @@ public static partial class RepeatedRows
 
     [GeneratedRegex("<tr\\b[^>]*>.*?</tr>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Row();
+
+    // The name a table's own opening tag gives it as a table of records.
+    [GeneratedRegex("^<table\\b[^>]*\\s" + RecordsMark + "=\"(?<name>[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex RecordsName();
 
     // A stock a row names: a link to its page, or an element marked with its ticker or its company.
     [GeneratedRegex("<a\\b[^>]*href=\"#/(?:name|chart)/[^\"]*\"[^>]*>.*?</a>|<(?<tag>[a-z]+)\\b[^>]*\\bdata-(?:ticker|company)=\"[^\"]*\"[^>]*>[^<]*</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

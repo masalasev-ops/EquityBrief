@@ -1441,7 +1441,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"paper-combined\" data-trades=\"{bought.Length}\" data-skipped=\"{all.Skipped}\" data-accounts=\"{all.Accounts}\" data-since=\"{DayOf(all.Since)}\">");
         html.Append(Invariant, $"<p class=\"paper-combined-skips\">{Escaped(AveragedLine(all))}</p>");
         html.Append(BooksLine(all) is { } books ? Formatted($"<p class=\"paper-combined-books\" data-books>{Escaped(books)}</p>") : string.Empty);
-        html.Append("<div class=\"tbl-wrap\"><table class=\"paper-combined-table\"><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Return</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"paper-combined-table\"" + RepeatedRows.Records(RepeatedRows.RevisionTrades) + "><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Return</th></tr></thead><tbody>");
 
         // Each session's trades in Tonight's order of the setups, each setup's in its own account's order; a pick an account
         // skipped is on the line beneath and never a row.

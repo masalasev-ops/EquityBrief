@@ -1317,7 +1317,7 @@ public sealed partial class MarkRenderer
         }
         else
         {
-            body.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table forming-table\" data-rows=\"{forming.Rows.Count}\"><thead><tr>");
+            body.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table forming-table\"{RepeatedRows.Records(RepeatedRows.Forming)} data-rows=\"{forming.Rows.Count}\"><thead><tr>");
             body.Append("<th scope=\"col\">#</th><th scope=\"col\">Stock</th><th scope=\"col\" class=\"r\">Closed at</th><th scope=\"col\" class=\"r\">Needs to close above</th><th scope=\"col\" class=\"r\">How far</th><th scope=\"col\" class=\"r\">Volume it needs</th><th scope=\"col\" class=\"r\">Volume tonight</th><th scope=\"col\" class=\"r\">Ranges</th><th scope=\"col\">Still missing</th><th scope=\"col\">Next report</th>");
             body.Append("</tr></thead><tbody>");
 

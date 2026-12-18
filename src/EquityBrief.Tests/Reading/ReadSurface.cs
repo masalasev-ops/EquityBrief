@@ -258,6 +258,9 @@ public partial class ReadSurface
             // How many rows of one table may read alike, a group with its count holding them once.
             CheckReach.Key(Scope.LimitsTable, "A table's repeated rows"),
 
+            // A chart's marks each filled in both palettes, none left to the browser's black.
+            CheckReach.Key(Scope.LimitsTable, "A chart's mark in black"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 

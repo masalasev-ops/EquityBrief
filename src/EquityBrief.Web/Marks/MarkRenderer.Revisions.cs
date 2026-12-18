@@ -365,9 +365,12 @@ public sealed partial class MarkRenderer
             ];
 
             Fold(NotPlacedTab, "Picks not placed, and why", "Every pick of this revision its account did not buy or place an order for, with the account's own reason. Newest first.", picks, "newest first", rows =>
-                "<div class=\"tbl-wrap\"><table class=\"list-table not-placed\"><thead><tr><th>Stock</th><th>Picked</th><th>Why it was not placed</th></tr></thead><tbody>"
-                + string.Concat(rows.Select(pick => FormattableString.Invariant($"<tr data-ticker=\"{Escaped(pick.Ticker)}\" data-listed=\"{pick.Listed:yyyy-MM-dd}\" data-row-of=\"{TabCount(NotPlacedTab)}\">{StockTd(pick.Ticker, null)}<td>{pick.Listed:d MMM}</td><td>{Escaped(Capitalised(pick.Why))}</td></tr>")))
-                + "</tbody></table></div>");
+                "<div class=\"tbl-wrap\"><table class=\"list-table not-placed\"><thead><tr><th>Stock</th><th>Picked</th><th>Why it was not placed</th></tr></thead>"
+                + RepeatedRows.Grouped(
+                    rows.Select(pick => (Capitalised(pick.Why), FormattableString.Invariant($"<tr data-ticker=\"{Escaped(pick.Ticker)}\" data-listed=\"{pick.Listed:yyyy-MM-dd}\" data-row-of=\"{TabCount(NotPlacedTab)}\">{StockTd(pick.Ticker, null)}<td>{pick.Listed:d MMM}</td><td>{Escaped(Capitalised(pick.Why))}</td></tr>"))),
+                    3,
+                    (why, count) => Escaped(why) + FormattableString.Invariant($" <span class=\"group-count\">{count} picks</span>"))
+                + "</table></div>");
         }
 
         return html.ToString();

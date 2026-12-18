@@ -115,6 +115,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A repeated explanation is said once and a grouped row opens to every row it holds
     public const string Repeats = "repeat";
 
+    // A mark of a chart no rule fills in a palette, which the browser fills in its own black.
+    // see: Every mark of a chart is filled by a rule its palette reaches, and the sweep fails a mark the browser fills black
+    public const string Colours = "colour";
+
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
@@ -133,7 +137,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Status, Repeats, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Status, Repeats, Colours, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -296,6 +300,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Headings, "A heading that runs long", "A table's column heading or a page's heading says more than a heading should, whose detail belongs in its meaning or on the line beneath it."),
         (Status, "A page with more than one status line, or a strategy left out", "A page of the Improvement loop says what it reads in more than one line above its cards, or a list of the strategies leaves one out without saying why it holds nothing."),
         (Repeats, "A table repeating one row", "A table draws five rows or more that read the same once their figures, dates and stocks are set aside, where a group with its count would hold them once and open to every row."),
+        (Colours, "A chart mark drawn in black", "A chart draws a bar, a dot or a line that no colour of the page reaches in the light or the dark palette, so the browser draws it in its own black."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),

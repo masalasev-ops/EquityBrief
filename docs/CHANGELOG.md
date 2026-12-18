@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html - section 17's row of a chart's mark in black, at 26.8
+Authorised by: Every mark of a chart is filled by a rule its palette reaches, and the sweep fails a mark the browser fills black
+
+Was, section 17: no row on a chart's marks, the table ending on the row A table's repeated rows
+Added: the row A chart's mark in black, its limit, its why and what holds it
+Why: the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.8-growth-chart-colours-order.md`, after the stock page's growth chart drew every bar black in both palettes.
+
+### 2026-12-18 - docs/ARCHITECTURE.html - history grouped and every table of records named, at 26.8
+Authorised by: A table of records is named in section 17 and passes over the repeated-rows check alone
+
+Was, 15.23's paragraph on grouped rows: "a stock's firm actions by firm, the queue's settled stocks and days by what they came to and why, and the AI stock picker's picks not bought by why."
+Was, section 17's row A table's repeated rows, its limit: "...are a finding; rows a group holds with its count are none (see: A repeated explanation is said once and a grouped row opens to every row it holds)"
+Was, the same row's why: "the site audit of 14 Dec 2026 found tables of 23 page loads repeating one row's words down the page; a row of figures alone keeps fewer than 3 words and repeats nothing a reader reads twice"
+Added: the further groupings of 15.23 and its sentence on a table of records; the row's list of the tables of records; and the why's clause on the sweep of 18 Dec 2026 and the operator's ruling
+Why: the operator's ruling of 2026-12-18, word for word in `prompts/2026-12-18-26.8-repeated-rows-records-ruling.md`, after the sweep of every page found about 5,000 tables of rows reading alike where the plan had counted 23 page loads.
+
 ### 2026-12-18 - docs/BUILD_PLAN.md - 26.14 gains the Closed trades page on the operator's order, at 26.7
 Authorised by: A new screen is built only from the operator's mockup
 

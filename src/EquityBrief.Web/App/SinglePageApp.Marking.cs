@@ -79,14 +79,15 @@ public sealed partial class SinglePageApp
 
         if (view.Outlying.Count > 0)
         {
-            body.Append("<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"outlying\"><thead><tr><th>Index</th><th>Setup</th><th>Stock</th><th>Day</th><th class=\"r\">Edge</th></tr></thead><tbody>");
+            body.Append("<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"outlying\"><thead><tr><th>Index</th><th>Setup</th><th>Stock</th><th>Day</th><th class=\"r\">Edge</th></tr></thead>");
 
-            foreach (var row in view.Outlying)
-            {
-                body.Append(FormattableString.Invariant($"<tr><td>{Escaped(row.Index)}</td><td>{Escaped(row.Family)}</td><td>{Escaped(row.Ticker)}</td><td class=\"n\">{row.Session:yyyy-MM-dd}</td><td class=\"n\">{row.Edge:+0.0;-0.0;0.0}</td></tr>"));
-            }
-
-            body.Append("</tbody></table></div>");
+            // The long setups stand by their index and strategy, each group with how many it holds.
+            // see: A repeated explanation is said once and a grouped row opens to every row it holds
+            body.Append(Marks.RepeatedRows.Grouped(
+                view.Outlying.Select(row => (row.Index + ", " + row.Family, FormattableString.Invariant($"<tr><td>{Escaped(row.Index)}</td><td>{Escaped(row.Family)}</td><td>{Escaped(row.Ticker)}</td><td class=\"n\">{row.Session:yyyy-MM-dd}</td><td class=\"n\">{row.Edge:+0.0;-0.0;0.0}</td></tr>"))),
+                5,
+                (both, count) => Escaped(both) + Invariant($" <span class=\"group-count\">{count:N0} setups</span>")));
+            body.Append("</table></div>");
         }
 
         region.Append(Cards.Computed("Marking", body.ToString(), title: "Marks owed", lede: MarkingLede, region: "marking"));
@@ -100,13 +101,16 @@ public sealed partial class SinglePageApp
     static void Table(StringBuilder body, string title, string list, IReadOnlyList<MarkingRow> rows, IReadOnlyDictionary<string, MarkingRow> partners, bool holdsTheChoice)
     {
         body.Append(Invariant($"<h3>{Escaped(title)}: {rows.Count:N0}</h3>"));
-        body.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"{list}\"><thead><tr><th>#</th><th>Stock</th><th>Day</th><th>The days around it</th><th>Filings beside it</th><th>Mark</th></tr></thead><tbody>"));
+        body.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"{list}\"><thead><tr><th>#</th><th>Stock</th><th>Day</th><th>The days around it</th><th>Filings beside it</th><th>Mark</th></tr></thead>"));
 
         var number = 0;
+        var grouped = new List<(string Key, string Row)>();
+        var all = body;
 
         foreach (var row in rows)
         {
             number++;
+            body = new StringBuilder();
 
             var around = string.Join(" ", row.Evidence.Around.Select(one => one.Session == row.Session
                 ? Invariant($"<b>{one.Close:0.00} ({Volume(one.Volume)})</b>")
@@ -156,9 +160,14 @@ public sealed partial class SinglePageApp
             }
 
             body.Append("</td></tr>");
+            grouped.Add((row.Marked is { } done ? "Marked: " + done : "Proposed: " + row.Proposed, body.ToString()));
         }
 
-        body.Append("</tbody></table></div>");
+        // The sessions stand by their mark, or by the mark proposed for them, each group with how many it holds and every
+        // session inside it under its number.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        all.Append(Marks.RepeatedRows.Grouped(grouped, 6, (mark, count) => Escaped(mark) + Invariant($" <span class=\"group-count\">{count:N0} sessions</span>")));
+        all.Append("</table></div>");
     }
 
     // From the 24.19 correction the history-ends marks the evidence leaves to the operator: a code still trading after its mark,

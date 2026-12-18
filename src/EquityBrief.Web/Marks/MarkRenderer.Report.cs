@@ -95,7 +95,7 @@ public sealed partial class MarkRenderer
 
         var table = new StringBuilder();
 
-        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"quarter-table\" data-quarter=\"{DayOf(quarter.Quarter)}\" data-year-earlier=\"{(quarter.YearEarlier is { } earlier ? DayOf(earlier) : "none")}\">"));
+        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"quarter-table\" data-quarter=\"{DayOf(quarter.Quarter)}\" data-year-earlier=\"{(quarter.YearEarlier is { } earlier ? DayOf(earlier) : "none")}\"{RepeatedRows.Records(RepeatedRows.QuarterLines)}>"));
         table.Append("<tr><th>Line</th><th class=\"num\">Reported</th><th class=\"num\">Estimate before the report</th><th class=\"num\">Difference</th>");
         table.Append(Formatted($"<th class=\"num\">{(quarter.DrawnYearEarlier is { } before ? "Quarter to " + DayOf(before) : "A year earlier")}</th><th class=\"num\">Change on a year</th><th class=\"num\">Margin, then a year earlier</th></tr>"));
 
@@ -277,7 +277,7 @@ public sealed partial class MarkRenderer
     // The margins as a table beneath the lines, a quarter a row.
     public string MarginTable(IReadOnlyList<QuarterMargins> margins)
     {
-        var table = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"margin-table\"><tr><th>Quarter</th><th class=\"num\">Gross</th><th class=\"num\">Operating</th><th class=\"num\">Net</th></tr>");
+        var table = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"margin-table\"" + RepeatedRows.Records(RepeatedRows.Margins) + "><tr><th>Quarter</th><th class=\"num\">Gross</th><th class=\"num\">Operating</th><th class=\"num\">Net</th></tr>");
 
         foreach (var quarter in margins.Reverse())
         {
@@ -401,7 +401,7 @@ public sealed partial class MarkRenderer
     {
         var table = new StringBuilder();
 
-        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"consensus-table\" data-fetched=\"{DayOf(analysts.FetchedOn)}\"><tr><th>The analysts' estimate for</th><th class=\"num\">Earnings a share</th><th class=\"num\">Range</th><th class=\"num\">Analysts</th><th class=\"num\">On the year before</th><th class=\"num\">Revenue</th><th class=\"num\">Range</th><th class=\"num\">On the year before</th></tr>"));
+        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"consensus-table\" data-fetched=\"{DayOf(analysts.FetchedOn)}\"{RepeatedRows.Records(RepeatedRows.Estimates)}><tr><th>The analysts' estimate for</th><th class=\"num\">Earnings a share</th><th class=\"num\">Range</th><th class=\"num\">Analysts</th><th class=\"num\">On the year before</th><th class=\"num\">Revenue</th><th class=\"num\">Range</th><th class=\"num\">On the year before</th></tr>"));
 
         foreach (var row in analysts.Consensus)
         {
@@ -817,7 +817,7 @@ public sealed partial class MarkRenderer
     {
         var table = new StringBuilder();
 
-        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"peer-value-table\" data-industry=\"{Escaped(peers.Industry)}\" data-members=\"{peers.Rows.Count}\"><tr><th>Member</th>{Meanings.Short("Times earnings", "Multiple of four quarters' earnings", "num")}<th class=\"num\">Dividend yield</th><th class=\"num\">Sales on a year</th></tr>"));
+        table.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"peer-value-table\"{RepeatedRows.Records(RepeatedRows.PeerValues)} data-industry=\"{Escaped(peers.Industry)}\" data-members=\"{peers.Rows.Count}\"><tr><th>Member</th>{Meanings.Short("Times earnings", "Multiple of four quarters' earnings", "num")}<th class=\"num\">Dividend yield</th><th class=\"num\">Sales on a year</th></tr>"));
 
         foreach (var row in peers.Rows)
         {

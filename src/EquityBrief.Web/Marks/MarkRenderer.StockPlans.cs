@@ -182,16 +182,21 @@ public sealed partial class MarkRenderer
             return "<p class=\"card-summary\" data-summary data-qualified=\"0\">No rule and no account has picked it since the accounts began.</p>";
         }
 
+        // A rule's or an account's picks of the stock stand together under its name with their count, the newest first.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
         static string Rows(IEnumerable<StockPlanView> plans) =>
-            string.Concat(plans.Select(plan => Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{plan.Listed.ToString("d MMM", Invariant)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>")));
+            RepeatedRows.Grouped(
+                plans.Select(plan => (plan.Rule, Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{plan.Listed.ToString("d MMM", Invariant)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>"))),
+                4,
+                (rule, count) => Escaped(rule) + Formatted($" <span class=\"group-count\">{count} picks</span>"));
 
-        const string Head = "<div class=\"tbl-wrap\"><table class=\"list-table qualified\"><thead><tr><th>Picked</th><th>By</th><th>What happened</th><th class=\"r\">Result</th></tr></thead><tbody>";
+        const string Head = "<div class=\"tbl-wrap\"><table class=\"list-table qualified\"><thead><tr><th>Picked</th><th>By</th><th>What happened</th><th class=\"r\">Result</th></tr></thead>";
         var said = view.Every.Count == 1 ? "Once" : Formatted($"{view.Every.Count} times");
         var earlier = view.Every.Skip(QualifiedShown).ToArray();
 
         return Formatted($"<p class=\"card-summary\" data-summary data-qualified=\"{view.Every.Count}\">{said} since {view.Every[^1].Listed.ToString("d MMM", Invariant)}.</p>")
-            + Head + Rows(view.Every.Take(QualifiedShown)) + "</tbody></table></div>"
-            + (earlier.Length == 0 ? string.Empty : Formatted($"<details class=\"qualified-more\"><summary>{earlier.Length} earlier</summary>{Head}{Rows(earlier)}</tbody></table></div></details>"));
+            + Head + Rows(view.Every.Take(QualifiedShown)) + "</table></div>"
+            + (earlier.Length == 0 ? string.Empty : Formatted($"<details class=\"qualified-more\"><summary>{earlier.Length} earlier</summary>{Head}{Rows(earlier)}</table></div></details>"));
     }
 
     // Where the page was opened from, each step a link, the stock itself the last; and beside it the stocks before and after it in

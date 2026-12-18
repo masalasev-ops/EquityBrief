@@ -159,17 +159,21 @@ public sealed partial class SinglePageApp
             ? $"<th{align} aria-sort=\"{(sort == NotebookAsk.ByOdds ? "ascending" : "descending")}\">{words}</th>"
             : $"<th{align}><a href=\"{NotebookAddress(chosen, view.Ask with { Sort = sort })}\" data-sort=\"{sort}\">{words}</a></th>";
 
-        html.Append($"<div class=\"tbl-wrap\"><table class=\"lm-table notebook-table\"><thead><tr>{Head("Tested", NotebookAsk.ByDay)}<th>From</th><th>Strategy</th><th>The idea</th>{Head("2005 to 2018", NotebookAsk.ByEarly, " class=\"r\"")}{Head("From 2019", NotebookAsk.ByLate, " class=\"r\"")}{Head("Chance it is luck", NotebookAsk.ByOdds)}<th>Verdict and why</th></tr></thead><tbody>");
+        html.Append($"<div class=\"tbl-wrap\"><table class=\"lm-table notebook-table\"><thead><tr>{Head("Tested", NotebookAsk.ByDay)}<th>From</th><th>Strategy</th><th>The idea</th>{Head("2005 to 2018", NotebookAsk.ByEarly, " class=\"r\"")}{Head("From 2019", NotebookAsk.ByLate, " class=\"r\"")}{Head("Chance it is luck", NotebookAsk.ByOdds)}<th>Verdict and why</th></tr></thead>");
 
         if (view.Rows.Count == 0)
         {
-            html.Append("<tr><td colspan=\"8\" class=\"empty\" data-notebook=\"none-matched\">No idea matches what you asked for.</td></tr>");
+            html.Append("<tbody><tr><td colspan=\"8\" class=\"empty\" data-notebook=\"none-matched\">No idea matches what you asked for.</td></tr></tbody>");
         }
+
+        var rows = new List<(string Key, string Row)>();
+        var all = html;
 
         foreach (var row in view.Rows)
         {
             var waiting = row.Verdict == "waiting";
 
+            html = new StringBuilder();
             html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"{EquityBrief.Web.Marks.StoredFigures.Mark(EquityBrief.Web.Marks.StoredFigures.Row(EquityBrief.Web.Marks.StoredFigures.Notebook, row.Id.ToString(CultureInfo.InvariantCulture)), ("early_edge", row.Early), ("late_edge", row.Late), ("adjusted", row.Adjusted))}><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
             html.Append(CultureInfo.InvariantCulture, $"<td data-h=\"Strategy\">{StrategyCell(row)}</td>");
             var idea = Escaped(IdeaWords.Plain(IdeaWords.DipKeys(row.Words, row.Index ?? chosen.Code)));
@@ -181,13 +185,30 @@ public sealed partial class SinglePageApp
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");
             html.Append($"<td data-h=\"Chance it is luck\">{(waiting ? "not yet" : row.Bar is { } bar ? EquityBrief.Web.Marks.ChanceMark.Draw(row.Adjusted, bar) : row.Adjusted is { } alone ? EquityBrief.Core.Cards.ChanceWords.Odds(alone) : "-")}</td>");
             html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.Why(row.Why)))}</td></tr>");
+            rows.Add((GroupWords(row), html.ToString()));
         }
 
-        html.Append("</tbody></table></div>");
+        // The ideas of one page that came from one place for one strategy and reached one verdict stand together with their count,
+        // in the order the page is sorted by.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        html = all;
+        html.Append(EquityBrief.Web.Marks.RepeatedRows.Grouped(rows, 8, (words, count) => Escaped(words) + string.Create(CultureInfo.InvariantCulture, $" <span class=\"group-count\">{count:N0} ideas</span>")));
+        html.Append("</table></div>");
         html.Append(NotebookPager(chosen, view.Ask, view.Page, pages));
         html.Append($"<p class=\"lm-small\">{Escaped(NotebookFigures)}</p>{NotebookColumns}");
 
         return Cards.Computed("The notebook", html.ToString(), title: title, lede: Escaped(NotebookLede), region: "loop-notebook");
+    }
+
+    // Where an idea came from, the strategy it is for and its verdict, as the head of the group it stands in.
+    static string GroupWords(NotebookRow row)
+    {
+        var from = SourceWords(row.Source);
+        var strategy = row.Family is not { } family ? "no strategy named"
+            : family == BookFamily ? "a ranked group of stocks"
+            : EquityBrief.Web.Marks.MarkRenderer.FamilyName(family);
+
+        return char.ToUpperInvariant(from[0]) + from[1..] + ", " + strategy + ": " + VerdictWords(row.Verdict);
     }
 
     static string NotebookAddress(UniverseChoice chosen, NotebookAsk ask, int page = 1) =>
