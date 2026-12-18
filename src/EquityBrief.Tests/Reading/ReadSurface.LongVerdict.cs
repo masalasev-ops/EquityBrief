@@ -55,5 +55,8 @@ public partial class ReadSurface
         Assert.Contains("<p data-long-missed=\"2\">The checks it failed: Not down to a few lucky trades, enough history.</p>", Drawn(false, true, true, 0, false), StringComparison.Ordinal);
         Assert.Contains("<p data-long-missed=\"4\">The checks it failed: Unlikely to be luck, better in most years, not down to a few lucky trades, enough history.</p>", Drawn(false, null, null, null, null), StringComparison.Ordinal);
         Assert.DoesNotContain("data-long-missed", Drawn(true, true, true, 2.5, true), StringComparison.Ordinal);
+
+        // A rule that passed names no check failed, whatever its stored row holds.
+        Assert.DoesNotContain("data-long-missed", Drawn(true, false, true, 2.5, true), StringComparison.Ordinal);
     }
 }
