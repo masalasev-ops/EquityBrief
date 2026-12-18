@@ -77,6 +77,28 @@ public sealed partial class SinglePageApp
 
         PlanEntryView[] addressed = [.. booked.Where(holding => !entries.Any(entry => entry.Ticker == holding.Ticker)).Select(holding => new PlanEntryView(PlanEntryView.Held, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker) { Company = holding.Company, Card = holding.Card, Since = holding.HeldSince, Close = holding.Close, Holding = true })];
 
+        // A held trade's card reads the trade its account holds, held since the day it was bought.
+        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+        PlanEntryView Traded(PlanEntryView entry) =>
+            entry.Group == PlanEntryView.Held && extras?.HeldOf?.Invoke(entry.Family, entry.Ticker) is { } held
+                ? entry with
+                {
+                    Trade = held,
+                    Since = held.BoughtOn ?? entry.Since,
+                    Card = entry.Card is { } card
+                        ? card with
+                        {
+                            Stop = held.Stop,
+                            Target = held.TakeProfit,
+                            TakeProfit = held.TakeProfit is { } price && card.TakeProfit is { } taking ? taking with { Price = price } : null,
+                        }
+                        : null,
+                }
+                : entry;
+
+        entries = [.. entries.Select(Traded)];
+        addressed = [.. addressed.Select(Traded)];
+
         region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Account, extras?.Asked));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
@@ -183,6 +205,10 @@ public sealed partial class SinglePageApp
 
         // The setups on test on the index, each with what it picked on the night and its record.
         public IReadOnlyList<OnTestView> OnTest { get; init; } = [];
+
+        // The trade an account holds in a stock under a family on the night, from the one read of each order's state.
+        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+        public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? HeldOf { get; init; }
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

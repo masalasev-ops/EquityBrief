@@ -2541,6 +2541,7 @@ async Task<IResult> TonightScreenAsync(
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
+            HeldOf = await HeldOfAsync(read, reading.Code, dated),
         };
 
         return Results.Content(
@@ -2978,6 +2979,7 @@ async Task<IResult> TonightScreenAsync(
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
+            HeldOf = await HeldOfAsync(read, reading.Code, dated),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
         };
 
@@ -4110,6 +4112,18 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 EquityBrief.Core.Cards.AccountSettings StatusSettings() =>
     (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(app.Services.GetRequiredService<StoreLocation>().DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+
+// The trade an account holds in a stock under a family on a night, the newest it listed, from the one read of each order's state.
+// see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+async Task<Func<string, string, EquityBrief.Core.Paper.OrderStatus?>> HeldOfAsync(ReadApi read, string index, DateOnly night)
+{
+    var book = await read.OrderStatusesAsync(index, night, StatusSettings());
+
+    return (family, ticker) => book.States
+        .Where(state => state.Family == family && state.Ticker == ticker && state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded)
+        .OrderByDescending(state => state.Listed)
+        .FirstOrDefault();
+}
 
 Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings) =>
     read.AccountsAsync(reading.Code, night, settings, StatusSettings(), copying, () => WorkPaperAccountsAsync(read, reading, night, settings));
