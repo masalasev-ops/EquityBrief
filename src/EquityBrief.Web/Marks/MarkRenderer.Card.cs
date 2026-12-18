@@ -318,8 +318,10 @@ public sealed record TakeProfitView(decimal Price, EquityBrief.Core.Loop.TakePro
 
     // On the operator's review of PR 699 the other half of a plan that trails, in their words: on a close under its give-up price
     // as it stands once the first half sells at the take-profit, the take-profit less the trail's distance and never under the
-    // buy, with the line saying the price rises and the stop sits at the buy until then.
-    public const string TrailingHalfLine = "A give-up price that rises behind its highest close. Its stop sits at the buy until then.";
+    // buy, with the line saying the price rises; and, as the walk sells it, the give-up price trails the whole from the fill
+    // above the plan's own stop, never under the buy once the first half sells.
+    // see: A trailing other half says its give-up price never stands under the buy once the first half sells
+    public const string TrailingHalfLine = "A give-up price that rises behind its highest close. Once the first half sells it never stands under the buy.";
 
     public static string TrailingHalf(decimal takeProfit, decimal buy, decimal distance) => "on a close under " + Usd(Math.Max(buy, takeProfit - distance));
 

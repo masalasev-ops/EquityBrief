@@ -13,7 +13,7 @@ public sealed partial class ReadApi
 {
     const string NotebookRead = $@"
         WITH read AS MATERIALIZED (
-            SELECT n.id, COALESCE(n.tested_on, substr(n.entered_at, 1, 10)) AS day, n.source, n.index_code, n.words, n.line,
+            SELECT n.id, COALESCE(n.tested_on, substr(n.entered_at, 1, 10)) AS day, COALESCE(n.tested_on, n.entered_at) AS shown, n.source, n.index_code, n.words, n.line,
                    n.early_edge, n.late_edge, n.why, n.family, n.adjusted, n.bar, {OneCheckShort.Verdict} AS verdict
             FROM {OneCheckShort.Rows}
             WHERE n.index_code IS NULL OR n.index_code = $index)";
@@ -28,7 +28,7 @@ public sealed partial class ReadApi
 
     const string NotebookMatched = NotebookRead + " SELECT COUNT(*) FROM read" + NotebookAsked + ";";
 
-    static string NotebookRows(string sort) => NotebookRead + " SELECT day, source, index_code, words, line, early_edge, late_edge, verdict, why, family, adjusted, bar, id FROM read" + NotebookAsked + " ORDER BY " + sort switch
+    static string NotebookRows(string sort) => NotebookRead + " SELECT shown, source, index_code, words, line, early_edge, late_edge, verdict, why, family, adjusted, bar, id FROM read" + NotebookAsked + " ORDER BY " + sort switch
     {
         NotebookAsk.ByEarly => "early_edge IS NULL, early_edge DESC, id DESC",
         NotebookAsk.ByLate => "late_edge IS NULL, late_edge DESC, id DESC",
@@ -102,7 +102,7 @@ public sealed partial class ReadApi
             while (await reader.ReadAsync())
             {
                 rows.Add(new NotebookRow(
-                    reader.GetString(0),
+                    DayThere(reader.GetString(0)),
                     reader.GetString(1),
                     reader.IsDBNull(2) ? null : reader.GetString(2),
                     reader.GetString(3),

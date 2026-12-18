@@ -51,6 +51,7 @@ public static class ScheduleScreen
             row.Next is { } next ? OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off")
         {
             Paused = row.PausedSince is { } since ? "paused by you since " + TimeZoneInfo.ConvertTime(since, zone).ToString("d MMM", CultureInfo.InvariantCulture) : null,
+            LastRunAt = row.LastRun,
         };
     }
 }

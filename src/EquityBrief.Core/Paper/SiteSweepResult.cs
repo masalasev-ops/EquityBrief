@@ -301,7 +301,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         + ": " + OrderChanges.AsDrawn(finding.Words);
 
     // Whether a finding quotes words no page should draw, which the page drawing the finding puts into no words of its own.
-    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices or Chances;
+    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names or Dates or Prices or Chances or Signs or Tokens;
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;

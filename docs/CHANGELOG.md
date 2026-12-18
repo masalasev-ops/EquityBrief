@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html - the Sunday sweep that finished ran, as a correction of 24.59
+Authorised by: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
+
+Was, 15.7's table of every task the system needs: "a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds", with nothing on a sweep that finished with findings
+Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
+Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
+
 ### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
 Authorised by: Every chance is drawn as about 1 in N beside the odds it needs
 

@@ -131,8 +131,8 @@ public static class PaperScreen
         string? Tonight(string family, string ticker) =>
             books?.GetValueOrDefault(family)?.Tonight.GetValueOrDefault(ticker) ?? (family == HeavyweightRule.Name ? standing(ticker) : null);
 
-        PaperPosition? Opened(PaperTrade trade, string family = HeavyweightRule.Name) =>
-            trade.Ended is null || trade.Ended > night ? PaperAccount.Position(trade, night, sessions, close, Move(trade.Ticker), trade.Stop is null ? Tonight(family, trade.Ticker) : null, tradedClose) : null;
+        PaperPosition? Opened(PaperTrade trade, string family = HeavyweightRule.Name, long? shares = null) =>
+            trade.Ended is null || trade.Ended > night ? PaperAccount.Position(trade, night, sessions, close, Move(trade.Ticker), trade.Stop is null ? Tonight(family, trade.Ticker) : null, tradedClose, shares) : null;
 
         // From the operator's answers of 2026-11-28, item 4, a trailing trade's sale read against the stop the night before it
         // fired stored for it.
@@ -176,7 +176,7 @@ public static class PaperScreen
                 trade.Trail is not null,
                 trade.Cap,
                 trade.Ended,
-                Standing(Opened(trade, head.Family), book, head.Family, trade.Ticker),
+                Standing(Opened(trade, head.Family, shares), book, head.Family, trade.Ticker),
                 Shut(trade, result, head.Family),
                 version is null && Held(trade) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
                 trade.Past,

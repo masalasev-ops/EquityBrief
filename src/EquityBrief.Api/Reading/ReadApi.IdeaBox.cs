@@ -113,7 +113,7 @@ public sealed partial class ReadApi
         {
             string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
 
-            ideas.Add(new IdeaBoxView(reader.GetInt64(0), reader.GetString(1), reader.GetString(2)[..10], Text(3), Text(4), Text(5), Text(6), Text(7) is { } at ? at[..10] : null, Text(8), Text(9)));
+            ideas.Add(new IdeaBoxView(reader.GetInt64(0), reader.GetString(1), DayThere(reader.GetString(2)), Text(3), Text(4), Text(5), Text(6), Text(7) is { } at ? DayThere(at) : null, Text(8), Text(9)));
         }
 
         return ideas;

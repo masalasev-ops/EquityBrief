@@ -151,6 +151,11 @@ public partial class FixtureExpectations
         // Its return so far counts the half at 120 and the rest at 130, a middle of 125 over its buy of 98.
         Assert.Equal(27.0 / 98, PaperAccount.Position(trade, night, sessions, Close, 2).Fraction!.Value, 9);
 
+        // Over the account's 51 shares as its statement counts them, the 25 sold at 120 and the 26 left at 130: 6,380 over 51
+        // shares bought at 98, so 1,382 over 4,998.
+        Assert.Equal(1382.0 / 4998, PaperAccount.Position(trade, night, sessions, Close, 2, shares: 51).Fraction!.Value, 9);
+        Assert.Equal(6380m / 51, PartSales.Blended(trade, night, 130m, 51));
+
         var sold = trade with { Ended = night, Sale = 122.50m, RestSale = 125m };
         var after = PaperAccount.Walk(account, [sold], sessions, Close);
 
