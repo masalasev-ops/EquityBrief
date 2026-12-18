@@ -16859,3 +16859,74 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1908 claims, 1908 passing, none out of scope and none unexamined, 1925 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.6 - the build's own words put into the reader's words on every page, and a report not rewritten said so on the queue   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off); and their two orders of 2026-12-18, word for word in
+            `prompts/2026-12-18-26.6-report-queue-not-rewritten-order.md`: the queue's wording "in 26.6", and the research pass's
+            look "merged as one pull request with it", a correction labelled for 6.8 and not a stage of phase 26.
+Built:      - One list of the build's own words and what every page draws in their place, put in as a page is sent, after the
+              strategies' names: setup as strategy for the rule and past case for an example of it, family, walked and not
+              walked, the swing filter, the tester, book, the grammar, a hundredth, member-sessions, the within-night null's
+              percentile, the paid and local lanes, a word counted as finding(s), the indices' codes, an earlier listing's code,
+              a filing's file name, a run by its id, an order's ending kept as limit, and the logarithm a liquidity reads on (see:
+              The build's own words are put into the reader's words from one list as a page is sent). The price checks' step
+              stored as setup reads dip check, which the strategies' names leave as it stands; a strategy's book reads its
+              account wherever a stored line says it, a company's book value kept; and a web address is a document's own,
+              passed over whole. Section 15.23's table The build's
+              own words as every page draws them is held to the list word for word in both directions, and placed for the phase
+              report under `plain-words`.
+            - One check of the sweep: a word of the list that a page still draws, what someone else wrote counted for nothing.
+            - The report queue's row for a request whose pass wrote nothing because nothing was due reads not rewritten with its
+              reason on the row: "nothing new since its report of 11 Dec (no filing, earnings or news jump)", "a pass for it
+              already ran today", or the line the pass's look wrote; refused is kept for a pass that was stopped, and "the pass
+              came to not warranted" is drawn nowhere. The stored state and reason stay as the drain wrote them, and the page
+              reads the pass's own run beside each request (see: A request whose pass found nothing due reads as not rewritten
+              with its reason, and refused is kept for a pass that was stopped). The morning's notice of reports not written
+              gives the same reason.
+            - 26.5 as merged, with `main`'s work to 18 Dec, is in this branch.
+            This stage amends its own done condition, in those words: 26.6's Done when gains the queue's clause the order of
+            2026-12-18 brings. No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's
+            version pins is edited.
+Corrected:  as 6.8's, in its own commit: before a research pass decides a stock's report is not due, a plain open looks at the
+            stock's own filings and news since its report, from the SEC's archive and the news provider a pass already reads, and
+            judges them by the same triggers. A filing or a run of news that fires makes its sections due and the pass writes
+            them; a fetch that fails, or answers with no filing or no article, writes nothing, asks no model and reads "could not
+            tell: the news fetch for SPGI failed at 12:15 am ET", and is judged again on the next run; a look finding nothing
+            reads "nothing new since its report of 11 Dec (no filing, earnings or news jump, checked 12:15 am ET)". The news is
+            the provider's plan already paid and the filings the SEC's free archive, so the look costs nothing beyond them (see: A
+            research pass looks at a stock's own news and filings since its report before it decides the report is not due). It
+            falls outside the commit phase 24's review covers.
+Tests:      37 new: 5064 to 5101, read off the suite's own list. Each word of the list drawn in the reader's words and read the
+            same when a page's words are put again, a web address read whole and a book value kept, a word someone else wrote standing, and the sweep finding a word on a page;
+            from constructed fetches, a look finding a filing since the report (the pass writes), a news fetch failing and an
+            archive answering with nothing (could not tell, nothing written, no model asked, the stock's newest pass still the one
+            that wrote) and a look finding nothing new (not rewritten, with the time it checked); the look's articles counted on
+            the weekdays up to the night the night had not counted; and the queue's words, over the runner's own reasons and
+            over a store, a stopped pass still refused.
+Mutated:    the rule, stated before the run: for each clause of the two orders and each new branch, the one change that takes away
+            what holds it. Fifteen, each run against its own tests and restored, all red: the look's filing not counted; a day
+            the night counted taking the look's count; a weekend counted as a session; a news fetch that failed read as nothing
+            new; an archive answering with nothing read as read; no look taken; the second judgement made without what the look
+            found; the time checked drawn in UTC; a could not tell drawn as refused; the queue reading the judge's row in place of
+            the pass's; a could not tell taken as the stock's newest pass; a report's date drawn as the store keeps it; and the
+            price checks' dip step drawn as dip, which the strategies' names then read as the dip strategy; a web address put
+            through the list, which survived until the address the test reads was given a filing's file name; and a book left a
+            book where no phrase about it stands.
+Measured:   over the phase's copy of the store on C:. The first sweep of every page with nothing else running found the Run
+            page's document addresses ending in .htm and .html, and stored rule texts saying "book", read as code words; an
+            address is now passed over whole and a book read as its account wherever a stored line says it, book value kept,
+            and that sweep was stopped. The second drew 4,362 pages, held 81,245 checks and found 8, all CNH's stored state as
+            26.3 found it: the pages draw $13.28 while the copy's newest stored state, written before PR 975, holds $12.41. The
+            times the sweeps print are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Twelve
+            screenshots of Queue, Run and Plans at 1440 and a true 390 in both palettes were taken and looked at: each fits
+            its width, and Queue's settled list holds no pass that found nothing due over the copy's last 14 days.
+Claims:     1908, none new; section 15.23's table The build's own words as every page draws them placed under `plain-words`.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5101 of 5101 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1908 claims, 1908 passing, none out of scope and none unexamined, 1926 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.
