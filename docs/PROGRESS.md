@@ -16930,3 +16930,56 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1908 claims, 1908 passing, none out of scope and none unexamined, 1926 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.3 carried.
+
+### 26.7 - one status line above every page of the loop, every strategy named with why one holds nothing, and what still buys on a closed night   2026-12-18
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off); and their answer of 2026-12-16 on what still buys
+            on a night the market check closes.
+Built:      - Every page of the Improvement loop stands under one status line, section 15.20's strip, and draws no other line
+              above its cards: on This month and By strategy the run read in a few words, its month and when it finished, or
+              that it has not, beside one menu of each month's run and each earlier test of the month; on every page when it was
+              drawn and the take-profit stage's due as a badge opening its case. The pages reading no run draw neither (see: A
+              loop page stands under one status line, and a list of strategies says why one holds nothing).
+            - A list naming the strategies names all seven and says why one holds nothing: the key under Accounts' chart, that
+              it trades no account on the index or has bought nothing since its revision began; the researcher's week's card of
+              where the losers gather, the sector heavyweights among them, that the week's run stored no reading for it.
+            - On a night the market check closed, Home and Plans say what still buys, the new ideas of a strategy whose own
+              check let it buy and the orders placed on earlier nights that still fill at their price, and that no new pick of
+              a strategy the check closed buys; a night it left open draws no such line.
+            - Two checks of the sweep: a page of the loop drawing more than one status line, or a part of it outside the line;
+              and a list of the strategies leaving one out, or drawing one with nothing and no word on why.
+            - 26.6 as merged, with `main`'s work to 18 Dec, is in this branch.
+            - The operator's order of 2026-12-18 of a Closed trades page lands in 26.14's text, word for word in
+              `prompts/2026-12-18-26.14-closed-trades-order.md`, with their word that the mockup shows how the page looks and its
+              stocks and figures are placeholders. Nothing of it is built here.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      9 new: 5101 to 5110, read off the suite's own list. One status line on every page of the loop, the run and its menu
+            only where a page reads one, a month tested again said in the line with its earlier test a choice of the menu;
+            Accounts naming all seven over two strategies empty; Home and Plans over a constructed closed night and an open one;
+            the line's words over each count of ideas and orders; the sweep finding a second line, each part outside it by its
+            own name, and a list leaving a strategy out or drawing one empty with no why. The researcher's week's test holds
+            the heavyweights' card with its why, where its earlier match had stopped reading anything.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the stage adds, the one change
+            that takes away what holds it. Thirteen, each run against its own tests and restored, all red: a second status line
+            let through; a part outside the line not looked for; a strategy left out of a list let through; an empty one with no
+            why let through; Accounts' key leaving out a strategy that trades no account; its why dropped; Home's line drawn on
+            an open night; Plans' line drawn on an open night; the waiting orders not counted; the run and its menu drawn on
+            every page of the loop; the researcher's week leaving out a strategy it stored no reading for; that card's why
+            dropped; and the run read named as when the page was drawn, the defect the sweep's check held until this stage
+            named each part by what it captures.
+Measured:   over the phase's copy of the store on C:. The sweep of every page with nothing else running drew 4,359 pages, held
+            85,511 checks and found 8, all CNH's stored state as 26.3 found it: the pages draw $13.28 while the copy's newest
+            stored state, written before PR 975, holds $12.41. No page of the loop draws a second status line or a part of it
+            outside, and no list of the strategies leaves one out. The times the sweep prints are not counted.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Twenty
+            screenshots of This month, the researcher's week, Accounts, Home and Plans at 1440 and a true 390 in both palettes
+            were taken and looked at. This month at 390 was 815 pixels wide, its menu of runs as wide as its longest choice;
+            the menu is now held to its line, at most 460 pixels, and each page fits its width.
+Claims:     1908, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5110 of 5110 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1908 claims, 1908 passing, none out of scope and none unexamined, 1926 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.3 carried.
