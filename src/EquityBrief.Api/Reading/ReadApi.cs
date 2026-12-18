@@ -850,6 +850,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.IndexHeavyweightRuleHolding, Touch.Read),
             new StoreTouch(Store.TradeFill, Touch.Read),
             new StoreTouch(Store.DecisionCard, Touch.Read),
+            new StoreTouch(Store.QualityNight, Touch.Read),
             new StoreTouch(Store.RuleNight, Touch.Read),
             new StoreTouch(Store.RulePick, Touch.Read),
             new StoreTouch(Store.FormingRow, Touch.Read),
@@ -2540,6 +2541,23 @@ public sealed partial class ReadApi : IComponent
             : null;
     }
 
+    // Whether an index's sector heavyweights carry a holding bought by a night to a later night, whose return since bought is
+    // stored for that later night alone.
+    // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
+    public async Task<bool> HeavyweightsCarriedPastAsync(string index, DateOnly night)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = index == Universes.Large.Code
+            ? "SELECT EXISTS (SELECT 1 FROM heavyweight_holding WHERE entered_on <= $on AND through > $on);"
+            : "SELECT EXISTS (SELECT 1 FROM index_heavyweight_holding WHERE index_code = $index AND entered_on <= $on AND through > $on);";
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$on", On(night));
+
+        return await command.ExecuteScalarAsync() is long found && found == 1;
+    }
+
     // Every night the listings hold, oldest first, which is what a dated screen's calendar offers.
     public async Task<IReadOnlyList<DateOnly>> NightsAsync()
     {
@@ -3942,7 +3960,12 @@ public sealed partial class ReadApi : IComponent
     // ---- the decision cards ----
     // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
 
-    const string CardColumns = "index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, sector, trail, cap, round_trip, book_holdings, hits, score_rank, similar, approved, plan, take_profit_from, held_again";
+    // A Quality at a fair price card stores no holdings count of its own, so it reads its night's, the live rule's where the night
+    // kept one, which its account's walk sizes its holdings across.
+    // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
+    const string CardColumns = "index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, sector, trail, cap, round_trip, "
+        + "COALESCE(book_holdings, CASE WHEN family = '" + EquityBrief.Core.Families.QualityRule.Name + "' THEN (SELECT json_extract(q.settings, '$.holdings') FROM quality_night q "
+        + "WHERE q.index_code = decision_card.index_code AND q.session_date = decision_card.session_date ORDER BY q.rule LIKE '" + EquityBrief.Core.Candidates.FamilyRecords.LivePrefix + "%' DESC, q.rule LIMIT 1) END), hits, score_rank, similar, approved, plan, take_profit_from, held_again";
 
     const string DecisionCardsOn = "SELECT " + CardColumns + @" FROM decision_card
         WHERE index_code = $index AND session_date = $on

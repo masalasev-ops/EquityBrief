@@ -711,7 +711,7 @@ public static class OrderChanges
     // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     public static string? OnYourAccount(AccountSettings settings, decimal? buy, decimal? stop, int? bookHoldings = null)
     {
-        if (buy is not { } price || PositionSize.Of(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
+        if (buy is not { } price || PositionSize.AsItsAccountBuys(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
         {
             return null;
         }

@@ -108,7 +108,7 @@ public static class CardScreen
         // see: A pick's plan is sized on the example account until the operator saves their own
         var sizedOn = given.Account ?? (given.Pressable ? EquityBrief.Core.Cards.AccountSettings.Example : null);
         var money = sizedOn is { } account
-            ? EquityBrief.Core.Cards.PositionSize.Of(account, sizedEntry, stopDrawn, heavyweights ? row.BookHoldings : null, row.RoundTrip)
+            ? EquityBrief.Core.Cards.PositionSize.AsItsAccountBuys(account, sizedEntry, stopDrawn, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(row.Family, row.BookHoldings), row.RoundTrip)
             : null;
 
         return new DecisionCardView(
