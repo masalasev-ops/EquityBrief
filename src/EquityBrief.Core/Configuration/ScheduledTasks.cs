@@ -23,6 +23,9 @@ public sealed record ScheduleRead(
     // Each job's newest run kept for ending otherwise than at nought, by the job's folder: when it started and the last line it
     // printed.
     public IReadOnlyDictionary<string, (DateTimeOffset Started, string Said)> Kept { get; init; } = new Dictionary<string, (DateTimeOffset, string)>(StringComparer.Ordinal);
+
+    // Each press of the operator's saying they paused a task themselves, oldest first.
+    public IReadOnlyList<(DateTimeOffset At, string Name)> Paused { get; init; } = [];
 }
 
 // One task's row: whether it is on, since when a reading found it otherwise, its last run and what that came to, its next, and the
@@ -36,6 +39,11 @@ public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? Foun
     // For a last run that ended otherwise than at nought, the last line its job printed, from the log tools/scheduled kept of
     // that run; none where no such log is kept.
     public string? Said { get; init; }
+
+    // For a task the operator said they paused themselves, since when: the reading that first found it off where that came before
+    // their press, and the press otherwise; none once it is switched on again.
+    // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+    public DateTimeOffset? PausedSince { get; init; }
 }
 
 // The scheduled tasks the system needs, read off the file tools/schedule writes under the data root as each job starts, so the read
@@ -50,6 +58,11 @@ public static class ScheduledTasks
     public const string ChangesFile = "changes";
 
     public const string StartsFile = "starts";
+
+    // The operator's presses saying they paused a task, a line each and added to alone.
+    public const string PausedFile = "paused";
+
+    const string InstantForm = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
     // The scheduler a reading names, on Windows.
     public const string Windows = "windows";
@@ -118,7 +131,41 @@ public static class ScheduledTasks
                 .Select(job => (Job: job, Run: NewestKept(Path.Combine(dataRoot, LogsFolder, job), job)))
                 .Where(one => one.Run is not null)
                 .ToDictionary(one => one.Job, one => one.Run!.Value, StringComparer.Ordinal),
+            Paused = [.. Lines(Path.Combine(folder, PausedFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))],
         };
+    }
+
+    // The operator's press saying they paused a task themselves, kept under the data root and in no row of the store; false where
+    // the system needs no task of the name. It switches nothing in the scheduler.
+    // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+    public static bool Pause(string dataRoot, string name, DateTimeOffset at)
+    {
+        if (!Needed.Any(one => one.Name == name))
+        {
+            return false;
+        }
+
+        var folder = Path.Combine(dataRoot, FolderName);
+
+        Directory.CreateDirectory(folder);
+        File.AppendAllText(Path.Combine(folder, PausedFile), at.UtcDateTime.ToString(InstantForm, CultureInfo.InvariantCulture) + "\t" + name + "\n");
+
+        return true;
+    }
+
+    // Since when a task has stood paused by the operator: their newest press on it, until a reading made after the press finds the
+    // task on, and from the reading that first found it off where that came before the press. A press made before the scheduler is
+    // next read stands, since the newest reading is then older than the switch.
+    static DateTimeOffset? PausedSince(ScheduleRead read, string name, string state, DateTimeOffset? foundAt)
+    {
+        if (read.Paused.Where(one => one.Name == name).Select(one => (DateTimeOffset?)one.At).LastOrDefault() is not { } pressed
+            || (state == On && read.ReadAt > pressed)
+            || read.Changes.Any(one => one.Name == name && one.State == On && one.At > pressed))
+        {
+            return null;
+        }
+
+        return foundAt is { } found && found < pressed ? found : pressed;
     }
 
     // The folder under the data root tools/scheduled keeps each job's runs in, one a job by its first word.
@@ -184,7 +231,9 @@ public static class ScheduledTasks
 
             if (task is null || !task.On)
             {
-                rows.Add(new TaskRow(needed, state, found is { } change && change.State == state ? change.At : null, task?.LastRun, task?.LastResult, null, null) { Said = SaidOf(needed, task?.LastRun, task?.LastResult) });
+                var foundAt = found is { } change && change.State == state ? change.At : (DateTimeOffset?)null;
+
+                rows.Add(new TaskRow(needed, state, foundAt, task?.LastRun, task?.LastResult, null, null) { Said = SaidOf(needed, task?.LastRun, task?.LastResult), PausedSince = PausedSince(read, needed.Name, state, foundAt) });
                 continue;
             }
 
@@ -246,16 +295,18 @@ public static class ScheduledTasks
             {
                 OffSpell = wentOff is { } off && backOn is { } on ? (off, on) : null,
                 Said = newest is null ? SaidOf(needed, task.LastRun, task.LastResult) : null,
+                PausedSince = PausedSince(read, needed.Name, state, null),
             });
         }
 
         return rows;
     }
 
-    // What a kept drawing stands on: which tasks are not on, which missed a run, and whether the reading is stale.
+    // What a kept drawing stands on: which tasks are not on, which missed a run, which the operator paused, and whether the reading
+    // is stale.
     public static string StandingOn(string dataRoot, DateTimeOffset now, TimeZoneInfo zone) =>
         Read(dataRoot) is not { } read ? "unread"
-            : string.Join(',', Rows(read, now, zone).Where(row => row.State != On || row.Missed is not null).Select(row => FormattableString.Invariant($"{row.Task.Name}:{row.State}:{row.Missed?.UtcTicks}")))
+            : string.Join(',', Rows(read, now, zone).Where(row => row.State != On || row.Missed is not null || row.PausedSince is not null).Select(row => FormattableString.Invariant($"{row.Task.Name}:{row.State}:{row.Missed?.UtcTicks}:{row.PausedSince?.UtcTicks}")))
                 + (now - read.ReadAt > Stale ? "|stale" : string.Empty);
 
     // Each time a task is due within a span, both ends in it, oldest first.
@@ -309,7 +360,7 @@ public static class ScheduledTasks
     ];
 
     static DateTimeOffset? Instant(string stated) =>
-        DateTimeOffset.TryParseExact(stated, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        DateTimeOffset.TryParseExact(stated, InstantForm, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
 
     // A file's lines by their tabs, none where it is not there or is being replaced as it is read.
     static IReadOnlyList<string[]> Lines(string file)

@@ -12,8 +12,8 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // read-surface, the night's state on tonight's page and the Run page: one view handed to both, for every state a
-// night can be in, each try that stopped listed with its reason, and the press running the rest of a night left
-// unfinished, refused without the page's header, while a night holds the lock, and where the night is not left
+// night can be in; on the Run page alone each try that stopped listed with its reason, and the press running the rest of a
+// night left unfinished, refused without the page's header, while a night holds the lock, and where the night is not left
 // unfinished.
 // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
 // see: A night left unfinished is run to its end from the step it stopped at by a press or a command, and one night runs at a time under a lock file
@@ -188,46 +188,51 @@ public partial class ReadSurface
         Assert.Contains("computed after the close", unknown, StringComparison.Ordinal);
     }
 
+    // A night that did not finish is one line on tonight's page, read whole: its state, that a plan there may be from the night
+    // before, and the link to the night's row of the Run page, which alone lists each try with its reason and offers the press that
+    // runs the rest of a night left unfinished. A finished night keeps its own one line.
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task TonightsNoticeListsEachTryThatStoppedOffersThePressOnANightLeftUnfinishedAndSaysInOneLineWhereItFinished()
+    public async Task TonightsNoticeIsOneLineLeadingToTheRunPagesRowWhichAloneListsTheTriesAndOffersThePress()
     {
-        // Waiting on try 2: the notice names the state and when the next try starts, lists try 1 with its reason,
-        // and offers no press, since the night will try again by itself.
+        var row = $"<a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, MarkRenderer.NightRow)}\">See the night on Run</a>";
+
+        string Line(string state, string tone, string headline) =>
+            $"<section class=\"night-notice-box\"><p class=\"night-notice\" data-state=\"{state}\" data-tone=\"{tone}\" data-session=\"2026-09-10\">The night of Thu 2026-09-10: {headline}. A plan here may be from the night before it. {row}</p></section>";
+
+        static string Notice(string tonight) => Assert.Single(Blocks(tonight, "<section class=\"night-notice-box\">.*?</section>"));
+
+        // Waiting on try 2: the Run page lists try 1 with its reason and when the next starts, and offers no press, since the
+        // night will try again by itself.
         using (var waiting = Logged(WaitingOnTryTwo))
         {
             var (run, tonight) = await BothPagesAsync(waiting, "2026-09-10T23:50:00Z");
 
-            foreach (var page in new[] { run, tonight })
-            {
-                Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline of 15 minute(s) and was stopped.</li>", page, StringComparison.Ordinal);
-                Assert.DoesNotContain("class=\"night-control\"", page, StringComparison.Ordinal);
-            }
-
-            Assert.Contains("The night of Thu 2026-09-10: Waiting to try again", tonight, StringComparison.Ordinal);
-            Assert.Contains("try 2 starts from that step at 00:00 UTC", tonight, StringComparison.Ordinal);
+            Assert.Equal(Line(NightStates.Waiting, MarkRenderer.NightTone(NightStates.Waiting), "Waiting to try again"), Notice(tonight));
+            Assert.DoesNotContain("data-try=", tonight, StringComparison.Ordinal);
+            Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline of 15 minute(s) and was stopped.</li>", run, StringComparison.Ordinal);
+            Assert.Contains("try 2 starts from that step at 00:00 UTC", run, StringComparison.Ordinal);
+            Assert.DoesNotContain("class=\"night-control\"", run + tonight, StringComparison.Ordinal);
         }
 
-        // Left unfinished: both pages offer the press, and the notice names the step and the reason.
+        // Left unfinished: the Run page alone offers the press, once, in the night's own row.
         using (var unfinished = Logged(StoppedAtTheLevels))
         {
             var (run, tonight) = await BothPagesAsync(unfinished, "2026-09-11T01:00:00Z");
 
-            foreach (var page in new[] { run, tonight })
-            {
-                Assert.Contains($"<form class=\"night-control\" method=\"post\" action=\"{SinglePageApp.NightResumeRoute}\"><button type=\"submit\" class=\"btn\">Run the rest of the night</button></form>", page, StringComparison.Ordinal);
-                Assert.Single(Regex.Matches(page, "class=\"night-control\""));
-            }
-
-            Assert.Contains("The night of Thu 2026-09-10: Left unfinished at levels", tonight, StringComparison.Ordinal);
+            Assert.Equal(Line(NightStates.Unfinished, MarkRenderer.NightTone(NightStates.Unfinished), "Left unfinished at levels"), Notice(tonight));
+            Assert.DoesNotContain("class=\"night-control\"", tonight, StringComparison.Ordinal);
+            Assert.Contains($"<form class=\"night-control\" method=\"post\" action=\"{SinglePageApp.NightResumeRoute}\"><button type=\"submit\" class=\"btn\">Run the rest of the night</button></form>", run, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(run, "class=\"night-control\""));
+            Assert.Contains($"id=\"status-{MarkRenderer.NightRow}\" data-status-row=\"{MarkRenderer.NightRow}\" data-warns=\"true\"", run, StringComparison.Ordinal);
         }
 
-        // Finished: one line, no tries listed and no press.
+        // Finished: one line of its own, and no press.
         using (var finished = Logged(FinishedNight))
         {
             var (_, tonight) = await BothPagesAsync(finished, "2026-09-11T01:00:00Z");
-            var notice = Assert.Single(Blocks(tonight, "<section class=\"night-notice-box\">.*?</section>"));
 
-            Assert.Matches("^<section class=\"night-notice-box\"><p class=\"night-notice\" data-state=\"finished\" data-tone=\"ok\" data-session=\"2026-09-10\">The night of Thu 2026-09-10 finished; its last step was written at 23:41 UTC.</p></section>$", notice);
+            Assert.Equal("<section class=\"night-notice-box\"><p class=\"night-notice\" data-state=\"finished\" data-tone=\"ok\" data-session=\"2026-09-10\">The night of Thu 2026-09-10 finished; its last step was written at 23:41 UTC.</p></section>", Notice(tonight));
         }
     }
 

@@ -569,15 +569,16 @@ public partial class ReadSurface
         return document[start..(end < 0 ? document.Length : end)];
     }
 
-    // The 19.2 correction of 2026-10-13: every screen opens on one bar, the brand, the four screens read most with the
-    // Loop's badge, the Research and Records menus each opening its links beneath its name with the lane's switch at the
-    // foot of Research, then the search, the index menu the page draws set in the bar by the shell, and the palette's
-    // toggle; on a narrower screen the links, the search and the toggle drop into a panel beneath a button reading Menu
-    // alone, the index menu staying in the bar. The three tabs and the lane's word on the button are gone. The account
-    // page's old address opens paper trading. The screen's title and date line stand beneath the bar.
-    // see: The bar's index menu chooses the index every page reads, each choice naming its cap and its members
+    // Every screen opens on one bar: the brand, the screens read most with the Loop's badge, the Research and Records menus each
+    // opening its links beneath its name with the lane's switch at the foot of Research, then the index menu, the search, the
+    // light standing for the machine's warnings and the palette's toggle; on a narrower screen the links and the toggle drop into
+    // a panel beneath a button reading Menu alone, the index menu, the search and the light staying in the bar. No tab and no
+    // lane's word on the button. The account page's old address opens paper trading. The screen's title and date line stand
+    // beneath the bar.
+    // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task TheBarHoldsTheFourScreensReadMostTwoMenusAndTheIndexMenuThePageDraws()
+    public async Task TheBarHoldsTheScreensTheIndexMenuTheSearchAndTheLight()
     {
         using var store = new TemporaryStore().Migrated();
         using var host = new Host(store.Root);
@@ -597,10 +598,12 @@ public partial class ReadSurface
             shell,
             StringComparison.Ordinal);
 
-        // Then the search and the toggle in the panel, the index menu's place in the bar, and a button reading Menu alone;
-        // the title beneath the bar. No tab, and no lane's word on the button.
-        Assert.Contains("</nav><form class=\"m-search\" id=\"search\" role=\"search\">", shell, StringComparison.Ordinal);
-        Assert.Contains("<button type=\"button\" class=\"theme\" id=\"theme\">Dark palette</button></div><div class=\"m-index\" id=\"index-slot\"></div><button type=\"button\" class=\"m-menu\" id=\"menu-button\" aria-expanded=\"false\" aria-controls=\"menu\">Menu</button></div></header>", shell, StringComparison.Ordinal);
+        // Then the toggle in the panel with the links, and in the bar the index menu, the search, the light saying it is checking
+        // until the surface has answered, and a button reading Menu alone; the title beneath the bar. No tab, and no lane's word
+        // on the button.
+        Assert.Contains("</nav><button type=\"button\" class=\"theme\" id=\"theme\">Dark palette</button></div><div class=\"m-index\" id=\"index-slot\"><span class=\"m-index-now\" id=\"index-now\" aria-hidden=\"true\">S&amp;P 500</span><select id=\"index-menu\" aria-label=\"Index\">", shell, StringComparison.Ordinal);
+        Assert.Contains("</select></div><div class=\"m-search\" id=\"search\" role=\"search\"><input id=\"find\" type=\"search\" role=\"combobox\"", shell, StringComparison.Ordinal);
+        Assert.Contains($"<p id=\"found-none\" role=\"status\" hidden></p></div></div><a class=\"m-light\" id=\"status-light\" href=\"{SinglePageApp.RunRoute}\" data-needs=\"\"><i class=\"m-dot\" aria-hidden=\"true\"></i><span id=\"light-words\">Checking</span></a><button type=\"button\" class=\"m-menu\" id=\"menu-button\" aria-expanded=\"false\" aria-controls=\"menu\">Menu</button></div></header>", shell, StringComparison.Ordinal);
         Assert.Contains("</header>\n<div class=\"wrap page-head\" id=\"identity\"></div>", shell.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.DoesNotContain("m-tabs", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("lane-word", shell, StringComparison.Ordinal);
@@ -608,49 +611,53 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-view=\"account\"", shell, StringComparison.Ordinal);
         Assert.Contains($"path === '{SinglePageApp.PaperRoute}' || path === '{SinglePageApp.AccountRoute}'", shell, StringComparison.Ordinal);
 
-        // The shell sets the index menu a screen draws in the bar and leaves the place empty for a screen drawing none,
-        // marks the menu holding the screen drawn, opens a menu on its name and closes it on a press elsewhere or a screen.
-        Assert.Contains("const pick = screen.querySelector('label.universe-pick');", shell, StringComparison.Ordinal);
-        Assert.Contains("document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));", shell, StringComparison.Ordinal);
+        // As each screen is drawn the shell sets the index menu to the index it reads and asks for the light again, marks the
+        // menu holding the screen drawn, opens a menu on its name and closes it on a press elsewhere or a screen.
+        var settled = shell[shell.IndexOf("function settle(", StringComparison.Ordinal)..];
+
+        Assert.Contains("placeIndex();", settled, StringComparison.Ordinal);
+        Assert.Contains("readLight();", settled, StringComparison.Ordinal);
         Assert.Contains("group.classList.toggle('current', group.querySelector('a[aria-current=\"page\"]') !== null);", shell, StringComparison.Ordinal);
         Assert.Contains("identity.innerHTML = head ? head.innerHTML : '';", shell, StringComparison.Ordinal);
         Assert.Contains("function closeMenu() { menuButton.setAttribute('aria-expanded', 'false'); menuPanel.classList.remove('open'); closeGroups(null); }", shell, StringComparison.Ordinal);
         Assert.Contains("const named = event.target.closest('.m-group-btn');", shell, StringComparison.Ordinal);
 
         // One bar at every width; the links inline on a wide screen and in the panel beneath the button below that, the
-        // index menu staying in the bar; the screen drawn a pill.
+        // index menu, the search and the light staying in the bar; the screen drawn a pill.
         Assert.Contains(".mast .wrap{position:relative;display:flex;flex-wrap:nowrap;", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".m-panel{display:contents}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains("@media (max-width:1279px){\n .m-menu{display:inline-flex}\n .m-index{margin-left:auto}\n .m-panel{display:none;position:absolute;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains("@media (max-width:1399px){\n .m-menu{display:inline-flex}\n .m-panel{display:none;position:absolute;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\.m-(index|search|light)\{[^}]*display:none", Stylesheet.Css);
         Assert.Contains(" .m-panel.open{display:flex}", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".m-nav>a[aria-current='page'],.m-group.current .m-group-btn{background:var(--hair);", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".m-group.open .m-drop{display:flex}", Stylesheet.Css, StringComparison.Ordinal);
         Assert.DoesNotContain(".mast .wrap{grid-template-columns", Stylesheet.Css, StringComparison.Ordinal);
 
-        // The brand stands in the bar at every width, no rule hiding it; on a phone the bar holds two rows, the brand with
-        // the Menu button and then the index menu, and a place holding no index menu takes no row.
+        // The brand stands in the bar at every width, no rule hiding it; on a phone the bar holds two rows, the brand with the
+        // light and the Menu button and then the index menu and the search, whose results stand across the whole width.
         Assert.Contains("<header class=\"mast\" id=\"mast\"><div class=\"wrap\"><a class=\"m-brand\" href=\"#/\">", shell, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\.m-brand\{[^}]*display:none", Stylesheet.Css);
         Assert.Contains(
-            "@media (max-width:480px){\n .mast .wrap{flex-wrap:wrap}\n .m-menu{margin-left:auto}\n .m-index{order:6;flex-basis:100%;margin-left:0}\n .m-index:empty{display:none}\n}",
+            "@media (max-width:560px){\n .mast .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto}\n .m-brand{grid-area:1 / 1}\n .m-light{grid-area:1 / 2;justify-self:end}\n .m-menu{grid-area:1 / 3}\n .m-index{grid-area:2 / 1;margin-left:0}\n .m-search{grid-area:2 / 2 / auto / span 2;position:static}\n .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}\n}",
             Stylesheet.Css,
             StringComparison.Ordinal);
     }
 
-    // The 19.2 correction of 2026-10-13: each index named with the size of company it holds, in each page's heading and in
-    // each choice of the index menu the page draws, which every page reading an index draws, Paper trading among them.
-    // see: The bar's index menu chooses the index every page reads, each choice naming its cap and its members
+    // Each index named with the size of company it holds, in each page's heading and in each choice of the bar's index menu, which
+    // draws nothing on the page itself and takes from it the index it reads, where another index opens and each index's members.
+    // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
     [Fact]
     public async Task EachHeadingAndEachChoiceOfTheIndexMenuNameTheIndexsSizeOfCompany()
     {
         Assert.Equal(["S&P 500 large cap", "S&P 400 mid cap", "S&P 600 small cap"], Universes.Offered.Select(choice => choice.Titled));
-
-        var menu = Cards.Universe(Universes.Mid, new Dictionary<string, int> { ["GSPC"] = 503, ["MID"] = 400, ["SML"] = 602 }, SinglePageApp.PaperRoute);
+        Assert.Equal(
+            [("500", "S&P 500", "S&P 500 · large cap"), ("400", "S&P 400", "S&P 400 · mid cap"), ("600", "S&P 600", "S&P 600 · small cap")],
+            Regex.Matches(WebUtility.HtmlDecode(SinglePageApp.IndexMenu), "<option value=\"([^\"]+)\" data-name=\"([^\"]+)\" data-titled=\"([^\"]+)\">\\3</option>")
+                .Select(match => (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value)));
 
         Assert.Equal(
-            ["S&P 500 · large cap · 503 members", "S&P 400 · mid cap · 400 members", "S&P 600 · small cap · 602 members"],
-            Regex.Matches(WebUtility.HtmlDecode(menu), "<option[^>]*>([^<]*)</option>").Select(match => match.Groups[1].Value));
-        Assert.Contains("<label class=\"universe-pick\" data-universe=\"400\"><span class=\"universe-lbl\">Index</span> <select data-universe-route=\"#/paper\" aria-label=\"Index\">", menu, StringComparison.Ordinal);
+            "<span class=\"page-index\" data-page-index=\"400\" data-index-route=\"#/paper\" data-members=\"500:503 400:400 600:602\" hidden></span>",
+            Cards.Universe(Universes.Mid, new Dictionary<string, int> { ["GSPC"] = 503, ["MID"] = 400, ["SML"] = 602 }, SinglePageApp.PaperRoute));
 
         using var store = await FixtureExpectations.WithListings();
         using var host = new Host(store.Root);
@@ -659,7 +666,7 @@ public partial class ReadSurface
         var paper = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=600"));
 
         Assert.Contains("data-title=\"Paper trading: S&P 600 small cap\"", paper, StringComparison.Ordinal);
-        Assert.Contains("<label class=\"universe-pick\" data-universe=\"600\">", paper, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"page-index\" data-page-index=\"600\"", paper, StringComparison.Ordinal);
     }
 
     // 19.2: the Loop's badge counts the proposals each index's newest run puts to the operator that hold no word yet, one a

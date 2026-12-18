@@ -398,8 +398,8 @@ public partial class ReadSurface
         Assert.True(redrawn.IndexOf("line.textContent", StringComparison.Ordinal) < redrawn.IndexOf("await show()", StringComparison.Ordinal));
 
         // The watch list's two, a card's and the account's, the marking page's, the loop's, a report asked for, taken out and
-        // written now, and the off-peak run's.
-        Assert.Equal(8,Regex.Matches(shell, @"await redrawn\(form, ").Count);
+        // written now, the off-peak run's, and a task the operator paused.
+        Assert.Equal(9,Regex.Matches(shell, @"await redrawn\(form, ").Count);
         Assert.Single(Regex.Matches(shell, @"await redrawn\(null, said\)"));
 
         // Drawn without it: by the function itself, as the queue is followed, as a pass's sections land and as the off-peak

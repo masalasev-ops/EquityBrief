@@ -1740,7 +1740,7 @@ New findings, each built by the stage named:
 
 **How it is built.** In the worktree `E:\Stock Analysis  Tool Ideas\EquityBrief-phase-26` beside the checkout, with two spaces between "Analysis" and "Tool" as on disk, cut from `main`. One branch, one commit and one pull request a stage, `main` merged in before each.
 - **The main checkout's track carries on beside it:** the two sign-offs, 24.66 and 24.45. Before a build or a test run the session checks that track is running none, and nothing is started by hand while one of the five runs goes (see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs).
-- **No stage merges before the two sign-offs.** From 26.1 on, none merges until the sign-offs of phases 24 and 25 are made or the operator lets them merge sooner, so the commit each reviews carries no phase 26 code. Until then a finished stage waits with both gates green, the next is cut from its branch, and the operator opens it over the copy. Once both are made they merge in order, each with `main` merged in and both gates run again over the new tree. 26.0 is documents alone and is not held (see: No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made).
+- **Each stage merges as it is done.** They merge in order, each with `main` merged in and both gates green over the new tree, and wait on no sign-off. What a review of phase 24 or 25 finds is corrected on this track, each correction named for the checkpoint that built what it corrects (see: Each stage of phase 26 merges as it is done and waits on no sign-off).
 - **The merge.** Each pull request, 26.0's included, merges only while the main checkout is on `main` with nothing uncommitted and no writer runs, by `tools/merge` run from the main checkout, the worktree letting go of the branch first. The session asks the main track for that moment, or the operator, and goes on with the next stage meanwhile. After each merge 5152 is restarted on a Release build whose stamped commit is the merged one (see: A phase 26 pull request merges only while the main checkout is on main with nothing uncommitted and no writer runs).
 - **One copy of the store.** It stands on C:, made once while nothing writes and deleted at 26.21, and serves every stage's read-back, sweep and screenshots, never while one of the five runs goes (see: One copy of the store serves every stage of phase 26 on the operator's one word). When `main` merged into a stage's branch carries a migration the copy does not hold, as 24.66's will, the copy is migrated before that stage's read-back, sweep and screenshots, `tools/migrate` running from the worktree with its data root named as the copy and never the live store.
 - **Names are drawn and never stored.** One of the files holding a strategy's label is covered by the dip's pin, so no label is edited there: the drawn names stand in a new file no pin covers, the writers keep the words they store and the pages translate them as they read.
@@ -1779,7 +1779,7 @@ Writes this section, section 20's row for the phase, the planning entry and the 
 Decisions written here, each name with at most one comma:
 - The pages are phase 26, and its old list with four backend ideas becomes phase 27
 - Phase 26 is planned and built ahead of three owed sign-offs, discharging none of them
-- No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made
+- Each stage of phase 26 merges as it is done and waits on no sign-off
 - One copy of the store serves every stage of phase 26 on the operator's one word
 - A page's drawing time is held to 3 seconds on the live surface alone and never over a copy
 - A phase 26 pull request merges only while the main checkout is on main with nothing uncommitted and no writer runs
@@ -1899,9 +1899,9 @@ After 24.66 has merged, whose two wordings they carry; until it has, the stages 
 **Done when** each bar's figure equals its stored year over a constructed rule; the form opens from the menu and saves as it did; and the phase's conditions hold.
 
 ### 26.15 A stock's page, the picker and Home
-**Builds.** Each qualifying night links to that night's Plans. "Entry check" is headed once. "I bought this" moves from the glossary's fold to beside the plan. The picker's comparison with the rules moves up beside its record. Home's qualifying checks in plain words, each threshold on hover.
+**Builds.** Each qualifying night links to that night's Plans. "Entry check" is headed once. "I bought this" moves from the glossary's fold to beside the plan. The picker's comparison with the rules moves up beside its record. Home's qualifying checks in plain words, each threshold on hover. A link to one of the picker's nights opens Night by night on the version whose list holds that night: 20 Nov's opened on Version 2's list, which does not hold it.
 
-**Done when** each link opens its own night; the press records a trade as it did; each threshold on hover equals the one its rule reads; and the phase's conditions hold.
+**Done when** each link opens its own night, the picker's nights among them; the press records a trade as it did; each threshold on hover equals the one its rule reads; and the phase's conditions hold.
 
 ### 26.16 Heavy pages
 **Builds.** Night by night shows 10 nights a page, its facts drawn when a night is opened. Plans sends a plan when it is opened. Analysts' history, a stock's news, the Ledger's folds and Run's steps are drawn when opened. Marking and History are paged. The sweep opens and checks every fold drawn this way, and the read-only copy keeps them whole (see: A fold past a page's limit is drawn when it is opened, and the sweep opens it). **The sweep's checks:** page size and word count.

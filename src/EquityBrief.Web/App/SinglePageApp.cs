@@ -68,9 +68,9 @@ public sealed record QuoteRunsView(
     public const string Quoted = "quoted";
 }
 
-// A current member as the masthead's search offers it: its ticker, its company's name, and the
-// day its newest researched section was written, null where it holds none.
-public sealed record Findable(string Ticker, string? Name, DateOnly? Researched);
+// A stock as the bar's search offers it: its ticker, its company's name, the day its newest researched section was written, and
+// the word of the index holding it, each null where it holds none.
+public sealed record Findable(string Ticker, string? Name, DateOnly? Researched, string? Index);
 
 
 // A name holding researched sections, as the researched list draws it.
@@ -295,7 +295,11 @@ public sealed partial class SinglePageApp : IComponent
         + (levelsThrough is { } through ? Invariant($". Levels and the plan come from completed sessions to {through:yyyy-MM-dd}") : string.Empty);
 
     internal static readonly TimeZoneInfo NewYork = EquityBrief.Core.Time.SessionZones.ResolveSessionZone(EquityBrief.Core.Time.SessionZones.UnitedStates);
-    // The press running the rest of a night left unfinished, from tonight's notice or the Run page.
+    // The press saying the operator paused a scheduled task, from the task's row on the Run page.
+    // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+    public const string TaskPausedRoute = "/schedule/paused";
+
+    // The press running the rest of a night left unfinished, from the Run page.
     // see: A night left unfinished is run to its end from the step it stopped at by a press or a command, and one night runs at a time under a lock file
     public const string NightResumeRoute = "/night/resume";
 
@@ -305,13 +309,12 @@ public sealed partial class SinglePageApp : IComponent
             ? $"<form class=\"night-control\" method=\"post\" action=\"{NightResumeRoute}\"><button type=\"submit\" class=\"btn\">Run the rest of the night</button></form>"
             : string.Empty;
 
-    // Tonight's notice: the night's state as the Run page's headline names it, its tries, and the press
-    // where it was left unfinished; nothing on a day the exchange did not trade.
+    // Tonight's notice: the night's state as the Run page's headline names it; nothing on a day the exchange did not trade.
     // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
     public string NightNotice(MarkRenderer marks, NightView night) =>
         night.State is NightStates.NoSession or NightStates.NotYet
             ? string.Empty
-            : "<section class=\"night-notice-box\">" + marks.NightNotice(night) + NightPress(night) + "</section>";
+            : "<section class=\"night-notice-box\">" + marks.NightNotice(night) + "</section>";
 
     // Tonight's top on a night the families drew the page's list: a tile a setup in the one family order with tonight's
     // count and its state, and one table of tonight's buy points across every setup, each family's picks in its own order.
@@ -481,7 +484,7 @@ public sealed partial class SinglePageApp : IComponent
         </script>
         </head>
         <body>
-        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<form class="m-search" id="search" role="search"><input id="find" type="search" list="findable" placeholder="Find a ticker or company" aria-label="Find a name by its ticker or its company's name" autocomplete="off" spellcheck="false"><datalist id="findable"></datalist></form><button type="button" class="theme" id="theme">Dark palette</button></div><div class="m-index" id="index-slot"></div><button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
+        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<button type="button" class="theme" id="theme">Dark palette</button></div>{{{IndexMenu}}}{{{SearchBox}}}{{{StatusLight}}}<button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
         <div class="wrap page-head" id="identity"></div>
         <main class="wrap" id="screen"></main>
         <script>
@@ -745,52 +748,6 @@ public sealed partial class SinglePageApp : IComponent
             } catch (error) { }
           }, {{{ReachedEvery}}});
         }
-        // A warning closed in this browser stays closed while it says the same words and opens again once they change, keyed on
-        // its words as first drawn; a line where the warnings stood counts those closed and opens them again.
-        function closeWarnings() {
-          const kept = 'eb-closed-warnings';
-          let closed = [];
-          try { closed = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
-          for (const old of screen.querySelectorAll('.warnings-closed')) { old.remove(); }
-          const banners = [...screen.querySelectorAll('.proof-banner')];
-          const shut = [];
-          for (const banner of banners) {
-            if (!banner.hasAttribute('data-warning')) {
-              const words = banner.textContent;
-              let key = 2166136261;
-              for (let at = 0; at < words.length; at++) { key = Math.imul(key ^ words.charCodeAt(at), 16777619) >>> 0; }
-              banner.setAttribute('data-warning', key.toString(36));
-              const close = document.createElement('button');
-              close.type = 'button';
-              close.className = 'warning-close';
-              close.setAttribute('aria-label', 'Close this warning');
-              close.textContent = '×';
-              close.addEventListener('click', () => {
-                let now = [];
-                try { now = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
-                try { localStorage.setItem(kept, JSON.stringify(now.concat([banner.getAttribute('data-warning')]).slice(-200))); } catch (error) { }
-                closeWarnings();
-              });
-              banner.append(close);
-            }
-            banner.hidden = closed.includes(banner.getAttribute('data-warning'));
-            if (banner.hidden) { shut.push(banner.getAttribute('data-warning')); }
-          }
-          if (shut.length === 0) { return; }
-          const line = document.createElement('p');
-          line.className = 'warnings-closed';
-          line.textContent = (shut.length === 1 ? '1 warning closed. ' : shut.length + ' warnings closed. ');
-          const again = document.createElement('button');
-          again.type = 'button';
-          again.className = 'warnings-again';
-          again.textContent = shut.length === 1 ? 'Show it again' : 'Show them again';
-          again.addEventListener('click', () => {
-            try { localStorage.setItem(kept, JSON.stringify(closed.filter(id => !shut.includes(id)))); } catch (error) { }
-            closeWarnings();
-          });
-          line.append(again);
-          banners[0].before(line);
-        }
         // The screen's title and date line beneath the bar, the screen's own markers and the scroll, once a screen is in.
         function settle(view, hash, query) {
           const head = screen.querySelector('.screen-mast');
@@ -802,13 +759,11 @@ public sealed partial class SinglePageApp : IComponent
           for (const group of document.querySelectorAll('.m-group')) {
             group.classList.toggle('current', group.querySelector('a[aria-current="page"]') !== null);
           }
-          // The index menu a screen reading an index draws stands in the bar, and a screen reading none leaves its place empty.
-          const pick = screen.querySelector('label.universe-pick');
-          document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
+          placeIndex();
           carryLinks();
           closeMenu();
           loopBadge();
-          closeWarnings();
+          readLight();
           // The line saying when a page was drawn stands in the page's own strip where it has one.
           const drawnSlot = screen.querySelector('[data-drawn-slot]');
           const drawnLine = screen.querySelector('.page-earlier');
@@ -1060,8 +1015,6 @@ public sealed partial class SinglePageApp : IComponent
         document.addEventListener('change', (event) => {
           const chosen = event.target.closest ? event.target.closest('select[data-compare]') : null;
           if (chosen) { location.hash = chosen.getAttribute('data-compare') + '?version=' + encodeURIComponent(chosen.value); }
-          const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-          if (universe) { chooseIndex(universe); }
           // A choice kept in the link under its own key with every other key kept, its first choice the key's absence, a
           // choice inside a card keeping that card where it stood.
           // A choice whose every option is an address opens the one chosen.
@@ -1198,6 +1151,30 @@ public sealed partial class SinglePageApp : IComponent
             for (const button of form.querySelectorAll('button')) { button.disabled = false; }
           }
         });
+        // A scheduled task the operator paused: the press names the task whose row it stands in, sent with the page's own
+        // header, and the Run page is drawn again with that row left open and what the surface said in it.
+        document.addEventListener('submit', async (event) => {
+          const form = event.target;
+          if (!(form instanceof HTMLFormElement) || !form.classList.contains('pause-press')) { return; }
+          event.preventDefault();
+          const row = form.closest('details.sb-row');
+          for (const button of form.querySelectorAll('button')) { button.disabled = true; }
+          const response = await fetch(form.getAttribute('action'), {
+            method: 'POST',
+            headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
+            body: new URLSearchParams(new FormData(form)),
+          });
+          const said = await response.text();
+          const kept = scrollY;
+          await redrawn(form, said);
+          const again = row ? document.getElementById(row.id) : null;
+          if (again) {
+            again.open = true;
+            const place = again.querySelector('.pause-said');
+            if (place) { place.innerHTML = said; }
+          }
+          scrollTo(0, kept);
+        });
         // From the 23.4 correction the marking page's confirm: every mark chosen, or the one row pressed, sent with the page's
         // own header, the page drawn again, and what the read surface said put in its line.
         document.addEventListener('submit', async (event) => {
@@ -1331,8 +1308,8 @@ public sealed partial class SinglePageApp : IComponent
         function paintTheme() {
           document.getElementById('theme').textContent = currentTheme() === 'dark' ? 'Light palette' : 'Dark palette';
         }
-        // The menu: on a narrow screen its button opens the panel holding the links, the search, the palette's toggle and
-        // the report generation lane, and a screen drawn closes it; on a wide one the panel stands in the line.
+        // The menu: on a narrow screen its button opens the panel holding the links, the palette's toggle and the report
+        // generation lane, and a screen drawn closes it; on a wide one the panel stands in the line.
         const menuButton = document.getElementById('menu-button');
         const menuPanel = document.getElementById('menu');
         function closeMenu() { menuButton.setAttribute('aria-expanded', 'false'); menuPanel.classList.remove('open'); closeGroups(null); }
@@ -1706,59 +1683,29 @@ public sealed partial class SinglePageApp : IComponent
           const research = screen.querySelector('section.research');
           if (research) { research.prepend(line); }
         }
-        // The masthead's search, over every current member of the three indices by its ticker or its company's name.
-        // Its list is read after the first screen, so the first screen never waits on it, and a
-        // name picked from the list goes straight to its page.
-        const find = document.getElementById('find');
-        const findable = document.getElementById('findable');
-        function found(text) {
-          const typed = text.trim();
-          if (typed === '') { return null; }
-          const options = [...findable.querySelectorAll('option')];
-          if (options.length === 0) { return typed.toUpperCase(); }
-          const byTicker = options.find((option) => option.value === typed.toUpperCase());
-          if (byTicker) { return byTicker.value; }
-          const lower = typed.toLowerCase();
-          const byName = options.find((option) => option.textContent.toLowerCase().includes(lower));
-          return byName ? byName.value : null;
-        }
-        async function go(text) {
-          for (const old of screen.querySelectorAll('.notice[data-not-found]')) { old.remove(); }
-          const ticker = found(text);
-          // On the watch list the name found is added to it under the page's own header, and elsewhere its page opens.
-          if (ticker && location.hash.startsWith('{{{WatchRoute}}}')) {
-            find.value = '';
-            find.blur();
-            const response = await fetch('{{{WatchPostRoute}}}' + encodeURIComponent(ticker), {
-              method: 'POST',
-              headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
-            });
-            const said = await response.text();
-            await redrawn(null, said);
-            const place = screen.querySelector('.watch-said');
-            if (place) { place.innerHTML = said; }
-            return;
-          }
-          if (ticker) {
-            find.value = '';
-            find.blur();
+        // A stock chosen in the bar's search: on the watch list it is added to it under the page's own header, and anywhere else
+        // its page opens.
+        function stockHref(ticker) { return '{{{ChartRoute}}}' + encodeURIComponent(ticker); }
+        function noStock(typed) { return 'No stock in the S&P 500, 400 or 600 matches ' + typed + '.'; }
+        async function openStock(ticker) {
+          if (!location.hash.startsWith('{{{WatchRoute}}}')) {
             fresh = true;
-            location.hash = '{{{ChartRoute}}}' + encodeURIComponent(ticker);
+            location.hash = stockHref(ticker);
             return;
           }
-          const line = document.createElement('p');
-          line.className = 'notice';
-          line.setAttribute('role', 'status');
-          line.setAttribute('data-not-found', text.trim());
-          line.textContent = 'No stock in the S&P 500, 400 or 600 matches ' + text.trim() + '.';
-          screen.prepend(line);
+          const response = await fetch('{{{WatchPostRoute}}}' + encodeURIComponent(ticker), {
+            method: 'POST',
+            headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
+          });
+          const said = await response.text();
+          await redrawn(null, said);
+          const place = screen.querySelector('.watch-said');
+          if (place) { place.innerHTML = said; }
         }
-        document.getElementById('search').addEventListener('submit', (event) => { event.preventDefault(); go(find.value); });
-        find.addEventListener('input', (event) => {
-          if (event.inputType === 'insertReplacementText' && [...findable.querySelectorAll('option')].some((option) => option.value === find.value)) { go(find.value); }
-        });
+        {{{BarScript}}}
+        {{{LightScript}}}
         paintTheme();
-        show().then(() => fetch('/screens/find')).then((response) => response.ok ? response.text() : '').then((options) => { findable.innerHTML = options; }).catch(() => { });
+        const stocksRead = show().then(() => fetch('{{{FindRoute}}}')).then((response) => response.ok ? response.json() : null).then(takeStocks).catch(() => { });
         </script>
         </body>
         </html>
@@ -3100,23 +3047,6 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section>");
 
         return region.ToString();
-    }
-
-    // The masthead search's list: every current member of the three indices by its ticker, labelled
-    // with its company's name and the day its research was written where it holds any.
-    public string FindOptions(IReadOnlyList<Findable> names)
-    {
-        var options = new StringBuilder();
-
-        foreach (var name in names)
-        {
-            var label = (name.Name is { Length: > 0 } company ? company : name.Ticker)
-                + (name.Researched is { } written ? ", researched " + Cards.Day(written) : string.Empty);
-
-            options.Append(Invariant($"<option value=\"{Escaped(name.Ticker)}\">{Escaped(label)}</option>"));
-        }
-
-        return options.ToString();
     }
 
     // The researched names, section 15.8's researched region on a route of its own: every name

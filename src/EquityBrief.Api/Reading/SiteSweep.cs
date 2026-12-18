@@ -219,7 +219,8 @@ public static partial class SiteSweep
         IReadOnlyList<(string Address, string Index)>? mainPages = null,
         TimeSpan? drawnAgainPast = null,
         Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null,
-        IReadOnlyList<(string Address, string Index)>? nightsPages = null)
+        IReadOnlyList<(string Address, string Index)>? nightsPages = null,
+        Func<string, DateOnly?, Task<string?>>? indexOf = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -291,6 +292,28 @@ public static partial class SiteSweep
             }
         }
 
+        async Task<(int Status, string Body)> AskedAsync(string route)
+        {
+            try
+            {
+                return await surface(route);
+            }
+            catch (Exception failed) when (failed is not OutOfMemoryException)
+            {
+                return (500, failed.GetType().Name + ": " + failed.Message);
+            }
+        }
+
+        void OfTheBar(IEnumerable<string> wrong) =>
+            Found(wrong.Select(words => new SiteSweepFinding(ShellPage, string.Empty, string.Empty, SiteSweepResult.Bar, words)));
+
+        // The bar every page is drawn beneath, read off the shell once.
+        // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+        var (shellStatus, shell) = await AskedAsync(ShellRoute);
+
+        OfTheBar(shellStatus == 200 ? BarMissing(shell) : [string.Create(CultureInfo.InvariantCulture, $"it answered {shellStatus}, not 200")]);
+        assertions++;
+
         string? stopped = null;
 
         while (queue.Count > 0)
@@ -310,17 +333,7 @@ public static partial class SiteSweep
             }
 
             var timer = Stopwatch.StartNew();
-            int status;
-            string body;
-
-            try
-            {
-                (status, body) = await surface(server);
-            }
-            catch (Exception failed) when (failed is not OutOfMemoryException)
-            {
-                (status, body) = (500, failed.GetType().Name + ": " + failed.Message);
-            }
+            var (status, body) = await AskedAsync(server);
 
             timer.Stop();
 
@@ -344,6 +357,25 @@ public static partial class SiteSweep
             if (newestNight is { } night)
             {
                 Found(NightBehind(page, night) is { } behind ? [behind] : []);
+                assertions++;
+            }
+
+            // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+            if (status == 200)
+            {
+                var stocksIndex = indexOf is not null && StockOf(address) is { } stock ? await indexOf(stock.Ticker, stock.On) : null;
+
+                Found(IndexTold(page, stocksIndex) is { } told ? [Finding(page, SiteSweepResult.Bar, told)] : []);
+                assertions++;
+            }
+
+            // The light asked for as the list it opens is drawn, so the two are read over one state.
+            // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+            if (status == 200 && address == RunPage)
+            {
+                var (lit, said) = await AskedAsync(SinglePageApp.LightRoute);
+
+                OfTheBar(LightFault(body, lit, said) is { } apart ? [apart] : []);
                 assertions++;
             }
 
@@ -419,6 +451,16 @@ public static partial class SiteSweep
 
             Found(Away(page, away, drawn).Select(words => new SiteSweepFinding(NameOf(page.Address), page.Index, page.Filter, SiteSweepResult.Counts, words)));
             assertions += away.Length;
+        }
+
+        // Every page but the Run page held to draw no warning of the machine's, boxed or in the words of the Run page's list.
+        // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+        var needing = drawn.TryGetValue(RunPage, out var run) ? NeedingALook(run.Html) : [];
+
+        foreach (var page in order.Where(page => page.Status == 200 && !page.Address.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal)))
+        {
+            Found(MachineWarnings(page.Html, needing).Select(words => Finding(page, SiteSweepResult.Warned, words)));
+            assertions++;
         }
 
         // Each page past the limit as first drawn after the night is timed again once nothing else runs, and held to the limit by
@@ -1195,10 +1237,10 @@ public static partial class SiteSweep
         && !address.Contains(SinglePageApp.ReachedDayKey + "=", StringComparison.Ordinal)
         && !address.Contains(JudgeTradesLink.NightKey + "=", StringComparison.Ordinal);
 
-    // A page's name as the findings say it: the screen's own name, with the address after it.
+    // A page's name as the findings say it: the screen's own name, an old address by the page it opens, with the address after it.
     public static string NameOf(string address)
     {
-        var path = SiteCopy.PathOf(address);
+        var path = SiteCopy.PathOf(SinglePageApp.Opened(address));
         var name = path switch
         {
             SinglePageApp.HomeRoute => "Home",
@@ -1242,6 +1284,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<[a-z0-9]+\\b(?<attrs>[^>]*\\bdata-none-of=\"(?<of>[^\"]*)\"[^>]*)>", RegexOptions.CultureInvariant)]
     private static partial Regex NoneMarks();
+
+    // Whether a page draws where any order or trade stands, as every page marks one it draws.
+    public static bool DrawsAState(string html) => StateMark().IsMatch(html);
 
     [GeneratedRegex("data-state=\"[^\"]+\" data-key=\"", RegexOptions.CultureInvariant)]
     private static partial Regex StateMark();

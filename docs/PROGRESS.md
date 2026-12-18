@@ -16499,3 +16499,59 @@ Carried:    the raised stops the nights of 15 and 16 Dec stored for CVLT and BAH
             for a broker names no price for one, so a plan that did would say none. The long-history accounts of the Saturday sums
             count a sale in parts at its end, by their own stated rule. Whether a pick that sells half and trails ought to trail only
             once the half has sold is put to the operator.
+
+### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them: "ok start
+            building. I think you should also start merging to main. Any findings off of the review you can fix it here." (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - The index menu, drawn by the bar itself on every page, a stock's page showing the index that holds it. A page that
+              reads no index keeps its place and the next page opened reads the choice (see: The index menu and the search stand
+              in the bar on every page, a stock's page showing its own index).
+            - The search, in place of the browser's own list: the exact ticker, a ticker's start, the start of a word of the
+              company's name, then any other match, at most eight (see: The search puts the exact ticker first and shows at
+              most eight).
+            - The status light, counting the rows of the Run page's list that need a look and opening it.
+            - "I paused this" on each scheduled task's row, kept in a file under the data root until the scheduler is read with
+              the task on again (see: A task the operator paused reads so on the Run page and leaves the light until it is
+              switched on).
+            - The machine's warnings taken off Home, Plans, the top of the Run page and every other page, each a row of the Run
+              page's list. A page a check found a figure wrong on keeps one line, on that page alone (see: A status light in the
+              bar stands for the machine's warnings, and no reading page draws one).
+            - The read-only copy's bar holds the menu and a search over the stocks it holds, and no light.
+            - The sweep holds the bar on every page, the light to the list it opens, the menu to the index each page reads, and
+              every page but the Run page to no warning of the machine's.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited,
+            which a test asserts over every file that draws a page.
+Tests:      thirty-seven new. 4925 to 4962, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
+            to 1920, each of its parts whole, inside the window and over no other, the search at least 100 pixels wide. The
+            search's order is worked by hand over constructed names holding a match of each kind, more than eight of them. Each
+            check the sweep gains has its planted fault in the suite: a bar without its menu, its search or its light; a light
+            naming another count than the list it opens; a page on another index than its address reads; and a machine's warning
+            on a reading page.
+Mutated:    the rule, stated before the run: for each clause of the done condition, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Fifteen, each restored, all red:
+            a name match ranked before a ticker's start; nine results; the arrows turned round; no line where nothing matches; a
+            paused task still counted; a pause that outlives the task switched on; the light on the copy; the own-figures line on
+            every page; the sweep passing a bar with no light; the sweep taking the light's word; the sweep passing a stock's page
+            on another index; the sweep passing a warning on a reading page; a pinned file among the pages' files; the bar folding
+            at 1280; and an old address read as it stands. Fourteen were red at the first run. The paused task still counted
+            survived it, since no test held a paused task whose last run ended in an error; that case was added and it is red.
+Measured:   over the phase's copy of the store, 29.3 GB, made while nothing wrote. The light answers in 0.29 seconds with 5 needing a
+            look. A sweep of every page with nothing else running drew 3,985 pages and held 58,970 checks with 0 findings in 35
+            minutes, over the stage's tree before the 24.66 corrections' merges were brought into it; with them in, this stage's
+            pages were swept again inside 26.2's, whose entry states what that found. The copy's 44 tables of rules,
+            orders, accounts and registrations count the same before and after. Eleven screenshots were taken and looked at: Home at
+            1440, 1280 and a true 390, the search open at 1440 and 390 and with no match, a stock's page and the Run page at 1440 and
+            390, and Plans on the S&P 400 at 1440, in both palettes between them, none wider than its screen.
+Claims:     1907, five more than before. Eleven are new, each at this checkpoint: the bar's five rows, the paused task, what a run
+            overnight did not do in its place on the Run page, the Home notice's one line, the search's limit, and the light and the
+            search each with no answer. Six went with the warnings and notices they were about.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4962 of 4962 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 23, 24 and
+            25, which stay owed to fresh sessions; the picker's link to a night its list does not hold, at 26.15; and after the merge
+            each main page timed against 3 seconds on 5152.

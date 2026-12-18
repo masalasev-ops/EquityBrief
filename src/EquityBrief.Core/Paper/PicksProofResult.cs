@@ -9,9 +9,10 @@ namespace EquityBrief.Core.Paper;
 public sealed record PicksProofLine(string Index, string Ticker, string Words);
 
 // A night's picks proof as the read surface worked it and the worker keeps it: the night it read, when it was worked, whether
-// it passed, found mismatches or did not run, the count of its mismatches and each stock's line. The banner Home and the Run
-// page draw while the newest night's proof has not passed, and the phone message, are worded here alone.
+// it passed, found mismatches or did not run, the count of its mismatches and each stock's line. What its row of the Run page's
+// list says while the newest night's has not passed, and the phone message, are worded here alone.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public sealed record PicksProofResult(DateOnly Night, DateTimeOffset WorkedAt, string Outcome, int Mismatches, IReadOnlyList<PicksProofLine> Lines)
 {
     public const string Passed = "passed";
@@ -28,12 +29,14 @@ public sealed record PicksProofResult(DateOnly Night, DateTimeOffset WorkedAt, s
     // The nights the Run page lists, newest first.
     public const int RunNights = 20;
 
-    // The stocks the banner names before it points to the Run page.
-    public const int BannerLines = 3;
+    // The stocks the phone message names before it points to the Run page.
+    public const int PhoneLines = 3;
 
     public const string Opening = "Some pages may not match last night's run.";
 
-    public const string Closing = "Until this is fixed, trust Paper trading's trade list. See the Run page for the full list.";
+    public const string Trust = "Until this is fixed, trust Paper trading's trade list.";
+
+    public const string Closing = Trust + " See the Run page for the full list.";
 
     public const string PhoneTitle = "Pages and the night's records";
 
@@ -49,11 +52,11 @@ public sealed record PicksProofResult(DateOnly Night, DateTimeOffset WorkedAt, s
             ? "After last night's run, the pages did not count the same:"
             : string.Create(CultureInfo.InvariantCulture, $"After last night's run, {Stocks} {(Stocks == 1 ? "stock" : "stocks")} did not show the same on every page:");
 
-    // The lines the banner draws: the stocks first, each once, then a count that disagrees.
+    // The lines the phone message names: the stocks first, each once, then a count that disagrees.
     public IReadOnlyList<string> Shown =>
-        [.. Lines.OrderBy(line => line.Ticker.Length == 0).Select(line => OrderChanges.AsDrawn(line.Words)).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+        [.. Lines.OrderBy(line => line.Ticker.Length == 0).Select(line => OrderChanges.AsDrawn(line.Words)).Distinct(StringComparer.Ordinal).Take(PhoneLines)];
 
-    // The phone message: the banner's words as plain lines.
+    // The phone message, as plain lines.
     public string Message() =>
         string.Join("\n", new[] { Opening, Lead }.Concat(Shown.Select(line => "- " + line)).Append(Closing));
 

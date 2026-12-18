@@ -48,6 +48,7 @@ public static class SitePresses
             new("watching a stock", SinglePageApp.WatchPostRoute + NoStock, Form()),
             new("taking a stock off the watch list", SinglePageApp.UnwatchPostRoute + NoStock, Form()),
             new("saving your account", SinglePageApp.AccountPostRoute, Form(("size", NoStock))),
+            new("saying you paused a task", SinglePageApp.TaskPausedRoute, Form(("task", NoStock))),
             new("taking a trade", SinglePageApp.TakenPostRoute + $"{index}/{day}/{NoRule}/{NoStock}", Form()),
             new("removing a taken trade", SinglePageApp.NotTakenPostRoute + $"{NoStock}/{instant}", Form()),
             new("recording a trade's exit", SinglePageApp.ExitPostRoute + $"{NoStock}/{instant}", Form(("price", "1"), ("date", day))),

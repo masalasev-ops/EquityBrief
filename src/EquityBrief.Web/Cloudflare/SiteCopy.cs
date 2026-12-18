@@ -484,14 +484,16 @@ public static partial class SiteCopy
         + "\n<main class=\"wrap\"><p class=\"notice copy-missing\">" + NotHeld + ". <a href=\"./\">Tonight</a></p></main>\n</body>\n</html>\n";
 
     // The copy's shell: the page's stylesheet, a bar naming the page a read-only copy and holding the screens the copy holds,
-    // "Reports" opening the reports index, the banner, and a script that reads the route from the address, finds the file
+    // "Reports" opening the reports index, with the index menu and the search over the stocks the copy holds and no light, the
+    // banner, and a script that reads the route from the address, finds the file
     // the copy holds for it in its own list and puts that file's markup on the screen. It fetches nothing but those files,
     // sends nothing and asks no other address, and what it does beyond that is drawn in the browser alone: the palette, the
-    // menu, a fold or a pick's card opened, a place on the page scrolled to, a tile bringing its card into view, the chart's
-    // levels and its candle under the pointer, and the app's own scripts for Home's and Tonight's waiting cards and Tonight's
-    // plans. It draws nothing above the screen but the bar and the banner, so each page stands as the app draws it.
+    // menu, the search, a fold or a pick's card opened, a place on the page scrolled to, a tile bringing its card into view, the
+    // chart's levels and its candle under the pointer, and the app's own scripts for Home's and Tonight's waiting cards and
+    // Tonight's plans. It draws nothing above the screen but the bar and the banner, so each page stands as the app draws it.
     // see: The read-only copy draws each page as the app draws it, and a link it does not hold keeps its element
-    public static string Shell(DateOnly night, IReadOnlyDictionary<string, string> files)
+    // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+    public static string Shell(DateOnly night, IReadOnlyDictionary<string, string> files, string? stocks = null)
     {
         var bar = new StringBuilder("<nav class=\"m-nav\" aria-label=\"Screens\">");
 
@@ -532,7 +534,7 @@ public static partial class SiteCopy
             </script>
             </head>
             <body>
-            <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Brand}}}</a><div class="m-panel" id="menu">{{{bar}}}<button type="button" class="theme" id="theme">Dark palette</button></div><div class="m-index" id="index-slot"></div><button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
+            <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Brand}}}</a><div class="m-panel" id="menu">{{{bar}}}<button type="button" class="theme" id="theme">Dark palette</button></div>{{{SinglePageApp.IndexMenu}}}{{{SinglePageApp.SearchBox}}}<button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
             {{{Banner(night)}}}
             <div class="wrap page-head" id="identity"></div>
             <main class="wrap" id="screen"></main>
@@ -563,6 +565,13 @@ public static partial class SiteCopy
             // The copy carries a choice only to a page it holds for that index.
             function carries(address) { return held[canonical(address)] !== undefined; }
             {{{SinglePageApp.IndexScript(route => files.Keys.Any(file => PathOf(file) == route || (SinglePageApp.IndexRoutesUnder.Contains(route) && file.StartsWith(route, StringComparison.Ordinal))))}}}
+            // A stock found opens its chart page, and its report's page where the copy holds no chart page of it.
+            function stockHref(ticker) { return held['#/chart/' + ticker] ? '#/chart/' + ticker : '#/name/' + ticker; }
+            function noStock(typed) { return 'This copy holds no stock matching ' + typed + '.'; }
+            function openStock(ticker) { location.hash = stockHref(ticker); }
+            const stocksRead = Promise.resolve();
+            {{{SinglePageApp.BarScript}}}
+            takeStocks({{{stocks ?? "null"}}});
             async function show() {
               keepIndex();
               const route = canonical(location.hash);
@@ -582,8 +591,7 @@ public static partial class SiteCopy
               for (const group of document.querySelectorAll('.m-group')) {
                 group.classList.toggle('current', group.querySelector('a[aria-current="page"]') !== null);
               }
-              const pick = screen.querySelector('label.universe-pick');
-              document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
+              placeIndex();
               carryLinks();
               closeMenu();
               const named = head ? head.getAttribute('data-title') : null;
@@ -613,11 +621,6 @@ public static partial class SiteCopy
             {{{SinglePageApp.PlansScript}}}
             {{{SinglePageApp.OpenNowScript}}}
             addEventListener('hashchange', () => { keepIndex(); if (!ldTo(location.hash)) { show(); } });
-            // The index a screen reads, chosen in its own menu, opens that index's file of the same screen.
-            document.addEventListener('change', (event) => {
-              const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-              if (universe) { chooseIndex(universe); }
-            });
             document.addEventListener('mouseover', placePop);
             document.addEventListener('focusin', placePop);
             function placePop(event) {

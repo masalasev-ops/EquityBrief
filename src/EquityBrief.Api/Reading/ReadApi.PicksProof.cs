@@ -3,8 +3,8 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Api.Reading;
 
-// What Home's and the Run page's banner and the Run page's list of proofs read: each night's newest picks proof, newest night
-// first.
+// What the proof's row of the Run page's list, the bar's light and a page's line on its own figures read: each night's newest
+// picks proof, newest night first.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
 public sealed partial class ReadApi
 {

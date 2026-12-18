@@ -144,10 +144,10 @@ public partial class ReadSurface
     static string SweepRowDrawn(string run, string key) => Blocks(run, $"<details class=\"sb-row(?: sb-warns)?\" id=\"status-{key}\".*?</summary>").Single();
 
     // The sweep of every page of Sunday 13 Dec found one fault over the night of 11 Dec, whose own sweep of the main pages was
-    // clean: both are listed, and the night of 14 Dec's clean sweep of the main pages leaves Sunday's finding on Home and on
-    // Run's own row of it, until a sweep of every page run by hand on Tuesday finds nothing.
+    // clean: both are listed, and the night of 14 Dec's clean sweep of the main pages leaves Sunday's finding on Run's own row of
+    // it, until a sweep of every page run by hand on Tuesday finds nothing. Home says nothing of it.
     [Fact]
-    public async Task ACleanNightAfterASundaySweepWithFindingsLeavesThemOnHomeAndRunUntilANewerFullSweepIsClean()
+    public async Task ACleanNightAfterASundaySweepWithFindingsLeavesThemOnItsRowUntilANewerFullSweepIsClean()
     {
         using var store = SweptNight();
         var left = SiteSweepResult.Unchecked(38, 1204);
@@ -158,14 +158,8 @@ public partial class ReadSurface
 
         var (home, run) = await SweepsDrawnAsync(store);
 
-        foreach (var page in new[] { home, run })
-        {
-            var banner = Assert.Single(Blocks(page, "<section class=\"proof-banner\" role=\"alert\" data-sweep-banner.*?</section>"));
-
-            Assert.Contains("data-reach=\"every page\" data-night=\"2026-12-11\" data-outcome=\"found\" data-found=\"1\"", banner, StringComparison.Ordinal);
-            Assert.Contains("<b>Some pages drew something wrong when every page was checked on Sunday 13 Dec.</b> The sweep of every page found 1 thing wrong on 1 page of the 3,771 it drew:", banner, StringComparison.Ordinal);
-            Assert.Contains($"<a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKey)}\">", banner, StringComparison.Ordinal);
-        }
+        Assert.DoesNotContain("drew something wrong", home, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sweep-since\" data-lead>The sweep of every page found 1 thing wrong on 1 page of the 3,771 it drew.</p>", run, StringComparison.Ordinal);
 
         var main = SweepRowDrawn(run, StatusScreen.MainSweepKey);
         var every = SweepRowDrawn(run, StatusScreen.SweepKey);
@@ -177,6 +171,7 @@ public partial class ReadSurface
         Assert.Contains("data-warns=\"true\"", every, StringComparison.Ordinal);
         Assert.Contains("Every page, checked on Sunday</span>", every, StringComparison.Ordinal);
         Assert.Contains("Sunday 13 Dec, 3,771 pages", every, StringComparison.Ordinal);
+        Assert.Contains("<b>Some pages drew something wrong when every page was checked on Sunday 13 Dec.</b>", every, StringComparison.Ordinal);
 
         // Friday's and Sunday's, each over the night of 11 Dec, both stand, each in its own card.
         Assert.Matches("id=\"site-sweep-main\" data-card=\"site-sweep-main\" data-nights=\"2\"", run);
@@ -184,19 +179,19 @@ public partial class ReadSurface
         Assert.Contains("<h3 class=\"proof-list-h\">Everything the sweep of Sunday 13 Dec found</h3>", run, StringComparison.Ordinal);
 
         SweepStored(store, SundaysSweep(SiteSweepResult.Clean) with { Night = new DateOnly(2026, 12, 14), WorkedAt = new DateTimeOffset(2026, 12, 15, 17, 0, 0, TimeSpan.Zero) });
-        (home, run) = await SweepsDrawnAsync(store);
+        (_, run) = await SweepsDrawnAsync(store);
 
-        Assert.DoesNotContain("data-sweep-banner", home + run, StringComparison.Ordinal);
+        Assert.Contains("data-warns=\"false\"", SweepRowDrawn(run, StatusScreen.SweepKey), StringComparison.Ordinal);
         Assert.Contains("Every page, checked on Tuesday</span>", SweepRowDrawn(run, StatusScreen.SweepKey), StringComparison.Ordinal);
         Assert.Contains("Every page held.", SweepRowDrawn(run, StatusScreen.SweepKey), StringComparison.Ordinal);
     }
 
     // A sweep of every page that did not run, and one that stopped short, each after one that found a fault: the fault stands
-    // beside what the newer one says of itself, on Home and on its row.
+    // beside what the newer one says of itself on its row, which opens to both.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AFullSweepThatDidNotRunOrStoppedShortLeavesTheLastFullOnesFindingsOnHome(bool ran)
+    public async Task AFullSweepThatDidNotRunOrStoppedShortLeavesTheLastFullOnesFindingsOnItsRow(bool ran)
     {
         using var store = SweptNight();
         var newer = ran
@@ -210,7 +205,8 @@ public partial class ReadSurface
         var said = ran ? "The check of every page stopped before its end on Sunday 13 Dec." : "The check of every page did not run on Sunday 13 Dec.";
         const string Found = "Some pages drew something wrong when every page was checked on Sunday 6 Dec.";
 
-        Assert.Equal([said, Found], Regex.Matches(home, "data-sweep-banner.*?<b>(.*?)</b>", RegexOptions.Singleline).Select(banner => banner.Groups[1].Value));
+        Assert.DoesNotContain(Found, home, StringComparison.Ordinal);
+        Assert.Contains("data-warns=\"true\"", SweepRowDrawn(run, StatusScreen.SweepKey), StringComparison.Ordinal);
         Assert.Contains(said + " " + Found, SweepRowDrawn(run, StatusScreen.SweepKey), StringComparison.Ordinal);
         Assert.Contains("it draws \"-+0.000\": a sign doubled", run, StringComparison.Ordinal);
     }
@@ -227,7 +223,7 @@ public partial class ReadSurface
         var kept = Assert.Single(await new ReadApi(store.DatabaseFile, SystemClock.ForUnitedStatesSessions()).SiteSweepsAsync());
 
         Assert.Equal(SiteSweepResult.EveryPage, kept.Reach);
-        Assert.Contains("data-reach=\"every page\"", (await SweepsDrawnAsync(store)).Home, StringComparison.Ordinal);
+        Assert.Contains("data-warns=\"true\"", SweepRowDrawn((await SweepsDrawnAsync(store)).Run, StatusScreen.SweepKey), StringComparison.Ordinal);
 
         const string Unnamed = "{\"night\":\"2026-12-11\",\"workedAt\":\"2026-12-13T23:00:00+00:00\",\"outcome\":\"clean\",\"screens\":3771,\"assertions\":41200,\"findings\":[]}";
 

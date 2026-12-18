@@ -100,12 +100,5 @@ public sealed partial class SinglePageApp
             if (next !== link.getAttribute('href')) { link.setAttribute('data-drawn-href', drawn); link.setAttribute('href', next); }
           }
         }
-        // The index chosen in the bar's menu: the address left names the index it drew, so going back opens it as it stood.
-        function chooseIndex(select) {
-          const pick = select.closest('label.universe-pick');
-          if (pick && readsIndex(location.hash) && !indexNamed(location.hash)) { history.replaceState(null, '', withIndex(location.hash, pick.getAttribute('data-universe'))); }
-          const route = select.getAttribute('data-universe-route');
-          location.hash = route + (route.includes('?') ? '&' : '?') + '{{{Universes.Query}}}=' + encodeURIComponent(select.value);
-        }
         """;
 }

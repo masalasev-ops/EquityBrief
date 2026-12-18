@@ -7802,10 +7802,11 @@ public sealed partial class MarkRenderer : IComponent
         return list.ToString();
     }
 
-    // The notice at the top of tonight's page: the same state, headline and line the Run page's first
-    // region draws, with every try that stopped while the night waits or was left unfinished, and one line
-    // where it finished.
+    // The notice at the top of tonight's page, one line: where the night finished, when, and otherwise the state the Run page's
+    // headline names, since a plan on the page may then be the night before's, with the way to the night's row there, which
+    // holds its tries and the press that runs the rest of it.
     // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     public string NightNotice(NightView night)
     {
         var tone = NightTone(night.State);
@@ -7817,15 +7818,9 @@ public sealed partial class MarkRenderer : IComponent
             return $"<p class=\"night-notice\" data-state=\"{Escaped(night.State)}\" data-tone=\"{tone}\" data-session=\"{night.Session.ToString("yyyy-MM-dd", Invariant)}\">The night of {night.Session.ToString("ddd yyyy-MM-dd", Invariant)} finished; its last step was written at {closed}.</p>";
         }
 
-        var notice = new StringBuilder();
+        var row = Copying ? string.Empty : $" <a href=\"{Escaped(StatusRowAddress(App.SinglePageApp.RunRoute, NightRow))}\">See the night on Run</a>";
 
-        notice.Append(Invariant, $"<div class=\"night-notice\" data-state=\"{Escaped(night.State)}\" data-tone=\"{tone}\" data-session=\"{night.Session:yyyy-MM-dd}\">");
-        notice.Append(Invariant, $"<p class=\"nn-headline\"><b>The night of {night.Session:ddd yyyy-MM-dd}: {Escaped(NightHeadline(night))}</b></p>");
-        notice.Append(Invariant, $"<p class=\"nn-said\">{Escaped(NightSaid(night))}</p>");
-        notice.Append(NightTries(night));
-        notice.Append("</div>");
-
-        return notice.ToString();
+        return Formatted($"<p class=\"night-notice\" data-state=\"{Escaped(night.State)}\" data-tone=\"{tone}\" data-session=\"{night.Session.ToString("yyyy-MM-dd", Invariant)}\">The night of {night.Session.ToString("ddd yyyy-MM-dd", Invariant)}: {Escaped(NightHeadline(night))}. A plan here may be from the night before it.{row}</p>");
     }
 
     // How last night went, section 15.10's first region: the status mark and the headline for the state

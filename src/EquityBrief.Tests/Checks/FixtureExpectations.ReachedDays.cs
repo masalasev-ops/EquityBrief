@@ -219,11 +219,11 @@ public partial class FixtureExpectations
         var page = await client.GetStringAsync("/screens/reached?day=2026-12-02");
 
         Assert.Contains("data-day=\"2026-12-02\"", page, StringComparison.Ordinal);
-        Assert.Contains("<select data-universe-route=\"#/reached?day=2026-12-02\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"page-index\" data-page-index=\"500\" data-index-route=\"#/reached?day=2026-12-02\"", page, StringComparison.Ordinal);
 
         foreach (var shell in new[] { new SinglePageApp().Shell("T"), SiteCopy.Shell(current, new Dictionary<string, string>()) })
         {
-            Assert.Contains("location.hash = route + (route.includes('?') ? '&' : '?') + 'universe=' + encodeURIComponent(select.value);", shell, StringComparison.Ordinal);
+            Assert.Contains("location.hash = route + (route.includes('?') ? '&' : '?') + 'universe=' + encodeURIComponent(word);", shell, StringComparison.Ordinal);
         }
 
         // The copy: the current day and the 20 trading days before it, Thanksgiving left out, and its picker kept.

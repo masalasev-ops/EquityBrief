@@ -183,55 +183,131 @@ public class ScheduledTasksTests
         // Switched off after the time it was due, the run is still missed, and said with its day on the same day.
         Written(root.Path, Tasks, [.. Changes, "2026-12-03T19:30:00Z\tEquityBrief fill check afternoon\toff", "2026-12-03T20:00:00Z\tEquityBrief fill check afternoon\ton"], [.. Starts.Where(start => string.CompareOrdinal(start, "2026-12-03T21:00:00Z") < 0)]);
 
-        var read = ScheduledTasks.Read(root.Path)!;
+        var late = Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-03T21:00:00Z"), NewYork), "EquityBrief fill check afternoon");
 
-        Assert.Equal(At("2026-12-03T19:00:00Z"), Row(ScheduledTasks.Rows(read, At("2026-12-03T21:00:00Z"), NewYork), "EquityBrief fill check afternoon").Missed);
-        Assert.Contains(
-            MorningNotices.Scheduled(read, At("2026-12-03T21:00:00Z"), NewYork),
-            notice => notice.Says.StartsWith("It was due at 2:00 pm ET on Thu 3 Dec and did not start.", StringComparison.Ordinal));
+        Assert.Equal(At("2026-12-03T19:00:00Z"), late.Missed);
+        Assert.Equal("On, but did not start at 2:00 pm ET on Thu 3 Dec", ScheduleScreen.View(late, At("2026-12-03T21:00:00Z"), NewYork).Says);
     }
 
+    // The rows of the Run page's list that need a look over a reading: each by what it is, what it found and its next run.
+    static (string What, string Found, string Next)[] Needing(ScheduleRead? read, string now) =>
+        [.. StatusScreen.Rows(read, [], [], [], At(now), NewYork).Where(row => row.Warns).Select(row => (row.What, row.Found, row.Next))];
+
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public void HomeIsToldOfEachTaskOffGoneOrMissedAndOfNothingHavingStartedForADay()
+    public void TheRunPagesListHoldsEachTaskOffGoneMissedOrStoppedAndNothingHavingStartedForADay()
     {
         using var root = new TemporaryDirectory();
 
         Written(root.Path, Tasks, Changes, Starts);
 
         var read = ScheduledTasks.Read(root.Path)!;
-        var now = At("2026-12-04T13:00:00Z");
+        const string Morning = "2026-12-04T13:00:00Z";
 
         Assert.Equal(
             [
-                new MorningNotice(MorningNotices.TaskOff, "The store's copy is switched off.", "Its scheduled task, \"EquityBrief backup\", does not run until it is switched on in Windows' Task Scheduler. It was first found so at 3:11 pm ET on 2 Dec."),
-                new MorningNotice(MorningNotices.TaskMissed, "The afternoon's fill check missed its run.", "It was due at 2:00 pm ET on Thu 3 Dec and did not start. It runs next at 2:00 pm ET."),
-                new MorningNotice(MorningNotices.TaskOff, "The local model's morning run has no scheduled task.", "No task named \"EquityBrief localrun early\" is in the machine's scheduler, so it does not run. It was first found so at 4:30 pm ET on 3 Dec."),
+                ("The public copy's upload", "Ended in an error, code 1, and no log of the run was found", "1:50 am ET on 5 Dec"),
+                ("The store's copy", "Switched off, found so at 3:11 pm ET on 2 Dec", "None while it is off"),
+                ("The afternoon's fill check", "On, but did not start at 2:00 pm ET on Thu 3 Dec", "2:00 pm ET"),
+                ("The local model's morning run", "Not in the scheduler, found so at 4:30 pm ET on 3 Dec", "None while it is off"),
             ],
-            MorningNotices.Scheduled(read, now, NewYork));
+            Needing(read, Morning));
 
-        // Every task on and none missed says nothing, and neither does a machine whose scheduler has not been read or is not Windows'.
+        // Every task on, none missed and none ended in an error says nothing, and neither does a machine whose scheduler has not been
+        // read; a task off, gone or missed is said of Windows' scheduler alone, and a run that ended in an error of either.
         var well = read with
         {
-            Tasks = [.. read.Tasks.Select(task => task with { On = true, LastRun = task.Name.EndsWith("afternoon", StringComparison.Ordinal) ? At("2026-12-03T19:00:01Z") : task.LastRun }), read.Tasks[0] with { Name = "EquityBrief localrun early", On = true, LastRun = null, Times = [] }],
+            Tasks = [.. read.Tasks.Select(task => task with { On = true, LastResult = 0, LastRun = task.Name.EndsWith("afternoon", StringComparison.Ordinal) ? At("2026-12-03T19:00:01Z") : task.LastRun }), read.Tasks[0] with { Name = "EquityBrief localrun early", On = true, LastRun = null, Times = [] }],
             Starts = [.. read.Starts, (At("2026-12-04T07:00:01Z"), "backup")],
         };
 
-        Assert.Empty(MorningNotices.Scheduled(well, now, NewYork));
-        Assert.Empty(MorningNotices.Scheduled(null, now, NewYork));
-        Assert.Empty(MorningNotices.Scheduled(read with { System = "launchd" }, now, NewYork));
+        Assert.Empty(Needing(well, Morning));
+        Assert.Empty(Needing(null, Morning));
+        Assert.Equal("The public copy's upload", Assert.Single(Needing(read with { System = "launchd" }, Morning)).What);
 
         // The newest job started at 10:05 UTC on the 4th; from 26 hours after it nothing has started for more than a day.
-        Assert.DoesNotContain(MorningNotices.Scheduled(read, At("2026-12-05T12:05:02Z"), NewYork), notice => notice.Kind == MorningNotices.NothingScheduled);
+        Assert.DoesNotContain(Needing(read, "2026-12-05T12:05:02Z"), row => row.What == StatusScreen.SchedulerWhat);
         Assert.Equal(
-            new MorningNotice(MorningNotices.NothingScheduled, "No scheduled job has started for more than a day.", "The newest started at 5:05 am ET on 4 Dec, so the computer or its scheduler may have been off since."),
-            MorningNotices.Scheduled(read, At("2026-12-05T12:05:03Z"), NewYork)[0]);
+            (StatusScreen.SchedulerWhat, "No scheduled job has started for more than a day. The newest started at 5:05 am ET on 4 Dec, so the computer or its scheduler may have been off since.", "As the next job starts"),
+            Assert.Single(Needing(read, "2026-12-05T12:05:03Z"), row => row.What == StatusScreen.SchedulerWhat));
 
-        // A kept drawing of Home stands on all three, so each is drawn the moment it is so.
-        var off = ScheduledTasks.StandingOn(root.Path, now, NewYork);
+        // A kept drawing of the list stands on all three, so each is drawn the moment it is so.
+        var off = ScheduledTasks.StandingOn(root.Path, At(Morning), NewYork);
 
-        Assert.Equal(off, ScheduledTasks.StandingOn(root.Path, now.AddMinutes(5), NewYork));
+        Assert.Equal(off, ScheduledTasks.StandingOn(root.Path, At(Morning).AddMinutes(5), NewYork));
         Assert.NotEqual(off, ScheduledTasks.StandingOn(root.Path, At("2026-12-03T20:59:59Z"), NewYork));
         Assert.EndsWith("|stale", ScheduledTasks.StandingOn(root.Path, At("2026-12-05T12:05:03Z"), NewYork), StringComparison.Ordinal);
+    }
+
+    // The store's copy, first found switched off at 3:11 pm in New York on 2 Dec, marked by its row's press at 8 am on the 4th: its row
+    // says paused since the 2nd and needs no look while the other three still do, until a reading finds it switched on, after which
+    // it warns again the next time it is found off. A task marked while the newest reading still finds it on stands paused from the
+    // press, and one never switched off loses its mark at the next reading.
+    // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+    [Fact]
+    public void ATaskTheOperatorPausedReadsSoAndNeedsNoLookUntilItIsSwitchedOnAgain()
+    {
+        using var root = new TemporaryDirectory();
+        var paused = Path.Combine(root.Path, ScheduledTasks.FolderName, ScheduledTasks.PausedFile);
+
+        Written(root.Path, Tasks, Changes, Starts);
+
+        TaskRow Task(string name, string now) => Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At(now), NewYork), name);
+        string[] Looked(string now) => [.. Needing(ScheduledTasks.Read(root.Path), now).Select(row => row.What)];
+
+        Assert.Equal(["The public copy's upload", "The store's copy", "The afternoon's fill check", "The local model's morning run"], Looked("2026-12-04T13:00:00Z"));
+
+        // A name the system needs no task of marks nothing.
+        Assert.False(ScheduledTasks.Pause(root.Path, "EquityBrief none such", At("2026-12-04T13:00:00Z")));
+        Assert.False(File.Exists(paused));
+
+        var before = ScheduledTasks.StandingOn(root.Path, At("2026-12-04T13:00:00Z"), NewYork);
+
+        Assert.True(ScheduledTasks.Pause(root.Path, "EquityBrief backup", At("2026-12-04T13:00:00Z")));
+        Assert.Equal("2026-12-04T13:00:00Z\tEquityBrief backup\n", File.ReadAllText(paused));
+        Assert.NotEqual(before, ScheduledTasks.StandingOn(root.Path, At("2026-12-04T13:00:00Z"), NewYork));
+
+        var copy = Task("EquityBrief backup", "2026-12-04T13:00:00Z");
+
+        Assert.Equal(At("2026-12-02T20:11:00Z"), copy.PausedSince);
+
+        var view = ScheduleScreen.View(copy, At("2026-12-04T13:00:00Z"), NewYork);
+
+        Assert.Equal(("paused by you since 2 Dec", false, "Switched off, found so at 3:11 pm ET on 2 Dec"), (view.Paused, view.Warns, view.Says));
+
+        var row = StatusScreen.Rows(ScheduledTasks.Read(root.Path), [], [], [], At("2026-12-04T13:00:00Z"), NewYork).Single(one => one.What == "The store's copy");
+
+        Assert.Equal(("Paused by you since 2 Dec", false, true), (row.Found, row.Warns, row.Paused));
+        Assert.Equal(["The public copy's upload", "The afternoon's fill check", "The local model's morning run"], Looked("2026-12-04T13:00:00Z"));
+
+        // Its last run having ended in an error makes no difference while it is paused.
+        Written(root.Path, [.. Tasks.Select(line => line.Replace("2026-11-21T07:00:01Z\t0", "2026-11-21T07:00:01Z\t1", StringComparison.Ordinal))], Changes, Starts);
+        Assert.StartsWith("ended in an error", ScheduleScreen.View(Task("EquityBrief backup", "2026-12-04T13:00:00Z"), At("2026-12-04T13:00:00Z"), NewYork).CameTo, StringComparison.Ordinal);
+        Assert.Equal(["The public copy's upload", "The afternoon's fill check", "The local model's morning run"], Looked("2026-12-04T13:00:00Z"));
+
+        // A later reading finding it still off leaves the mark; one finding it on ends it for good, so found off again it warns.
+        Written(root.Path, [.. Tasks.Select(line => line.Replace("read\t2026-12-04T10:05:02Z", "read\t2026-12-05T10:05:02Z", StringComparison.Ordinal))], Changes, Starts);
+        Assert.Equal(At("2026-12-02T20:11:00Z"), Task("EquityBrief backup", "2026-12-05T11:00:00Z").PausedSince);
+
+        string[] on = [.. Changes, "2026-12-05T14:00:02Z\tEquityBrief backup\ton"];
+
+        Written(root.Path, [.. Tasks.Select(line => line.Replace("read\t2026-12-04T10:05:02Z", "read\t2026-12-05T14:00:02Z", StringComparison.Ordinal).Replace("EquityBrief backup\toff", "EquityBrief backup\ton", StringComparison.Ordinal))], on, Starts);
+        Assert.Null(Task("EquityBrief backup", "2026-12-05T14:30:00Z").PausedSince);
+
+        Written(root.Path, Tasks, [.. on, "2026-12-06T13:00:02Z\tEquityBrief backup\toff"], Starts);
+
+        var again = Task("EquityBrief backup", "2026-12-06T14:00:00Z");
+
+        Assert.Equal((null, At("2026-12-06T13:00:02Z")), (again.PausedSince, again.FoundAt));
+        Assert.True(ScheduleScreen.View(again, At("2026-12-06T14:00:00Z"), NewYork).Warns);
+
+        // The off-peak run switched off and marked at once, before any job has read the scheduler again.
+        Written(root.Path, Tasks, Changes, Starts);
+        Assert.True(ScheduledTasks.Pause(root.Path, "EquityBrief offpeak", At("2026-12-04T13:30:00Z")));
+        Assert.Equal((ScheduledTasks.On, At("2026-12-04T13:30:00Z")), (Task("EquityBrief offpeak", "2026-12-04T13:31:00Z").State, Task("EquityBrief offpeak", "2026-12-04T13:31:00Z").PausedSince));
+
+        Written(root.Path, [.. Tasks.Select(line => line.Replace("read\t2026-12-04T10:05:02Z", "read\t2026-12-04T14:00:02Z", StringComparison.Ordinal))], Changes, Starts);
+        Assert.Null(Task("EquityBrief offpeak", "2026-12-04T14:30:00Z").PausedSince);
     }
 
     // A run that ended in an error says the last line its job printed in the log kept of that run, not its bare code: the host's

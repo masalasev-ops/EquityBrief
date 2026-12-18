@@ -1777,21 +1777,16 @@ internal static class Scope
         // The 12.3 correction building the night's tries, tonight's notice and the press running the rest of a night.
         [CheckReach.Key("15.7 Tonight", "The night's state, a notice at the top naming the night's state as the Run page's headline names it")] = new Scoped(
             Verdict.Pass, "the notice's state read off tonight's page and the headline's off the Run page, equal for every state a night can be in over a run log worked by hand for each", ByReadSurface),
-        [CheckReach.Key("15.7 Tonight", "The night's state, each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished")] = new Scoped(
-            Verdict.Pass, "try 1 with the step it stopped at and its reason read off the notice while the night waits on try 2", ByReadSurface),
-        [CheckReach.Key("15.7 Tonight", "The night's state, a press running the rest of a night left unfinished")] = new Scoped(
-            Verdict.Pass, "the press drawn once on a night left unfinished and on no waiting night, and the route it posts to refused without the header, while a night holds the lock and on a finished night", ByReadSurface),
+        [CheckReach.Key("15.7 Tonight", "The night's state, on a night that did not finish that a plan on the page may be from the night before it with a link opening the night's row of the Run page")] = new Scoped(
+            Verdict.Pass, "the notice read whole as its one line over a waiting, an unfinished and a refused night, its link opening the night's row of Run, with no try, no reason and no press beside it", ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "The night's state, a one-line note where the night finished")] = new Scoped(
             Verdict.Pass, "the finished night's notice read whole as its one line", ByReadSurface),
         [CheckReach.Key("15.10 Run", "How last night went, each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished")] = new Scoped(
             Verdict.Pass, "the tries worked by hand over constructed run log rows, a try again read with what the earlier try stored, and read off the Run page", ByReadSurface),
         [CheckReach.Key("15.10 Run", "How last night went, a press running the rest of a night left unfinished")] = new Scoped(
-            Verdict.Pass, "the press read off the Run page on a night left unfinished and absent while it waits", ByReadSurface),
+            Verdict.Pass, "the press read off the Run page on a night left unfinished and absent while it waits, and the route it posts to refused without the header, while a night holds the lock and on a finished night", ByReadSurface),
 
-        // The 12.3 build of the night from a clean copy of the committed code: a refusal before any worker exists
-        // on tonight's notice and the Run page, and the commit the night recorded on the Run page.
-        [CheckReach.Key("15.7 Tonight", "The night's state, a refusal before its first step with its reason")] = new Scoped(
-            Verdict.Pass, "the notice read off tonight's page over a refusal file in the script's own shape, naming the refusal and its reason for the session it fell on and never ran for another", ByReadSurface),
+        // The 12.3 build of the night from a clean copy of the committed code: the commit the night recorded on the Run page.
         [CheckReach.Key("15.10 Run", "How last night went, the commit the night was built from")] = new Scoped(
             Verdict.Pass, "the line read off the Run page over a build row the night writes, and absent over a night that recorded none", ByReadSurface),
 
@@ -5639,15 +5634,11 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, and over a constructed store a night's draw stored once with its seed and how many members it was drawn from, and read back the same",
             ByMigration),
-        [CheckReach.Key("15.24 Home", "The picks proof's banner")] = new Scoped(
-            Verdict.Pass,
-            "over a constructed store the banner read back at the top of Home in the operator's words with each stock's line after a failing proof, gone after a passing one, and saying the check did not run after a night with no result",
-            ByReadSurface),
         [CheckReach.Key("15.10 Run", "Pages against the night's records")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its result and the failing night's every stock, and the banner gone after a passing night",
+            "over a constructed store the proof's row read back needing a look after a failing proof with the night's every stock beneath it and the list newest night first with each result, needing none after a passing one, and saying the check did not run after a night with no result",
             ByReadSurface),
-        // From 24.56 the site sweep keeper, its store, its banner and the Run page's list.
+        // From 24.56 the site sweep keeper, its store and the Run page's list.
         [CheckReach.Key(CatalogueTable, "Site sweep keeper")] = new Scoped(
             Verdict.Pass,
             "the class declares the listings and the site sweeps it reads, the site sweeps and the run log it writes and phone messages, each reconciled against the row; over a constructed night the worker's verb runs the read surface's sweep and keeps it clean, and a sweep that found something kept as its row with one message sent, a clean one after it with none, and a night with no result kept as not run",
@@ -5660,21 +5651,54 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a sweep that found something, a clean one and a night with no result each kept as its row",
             ByMigration),
-        [CheckReach.Key("15.24 Home", "The site sweep's banner")] = new Scoped(
-            Verdict.Pass,
-            "over a constructed store the banner read back at the top of Home beneath the proof's with each group's heading and its count on each index after a sweep that found something, opening the sweep's row of the Run page's board, gone after a clean one, and saying the sweep did not run after a night with no result",
-            ByReadSurface),
         [CheckReach.Key("15.15 Queue", "The off-peak run")] = new Scoped(
             Verdict.Pass,
             "over runs kept under a temporary data root by the run's own log, worked by hand: the panel's sentence, steps, lines and times read back with none kept, with one on its third step, with one waiting for the cheap price, with one ended and with one that died; the press drawn off-peak and refused without the page's header, beside a run going, beside a night and inside a peak window, starting the worker's verb once from the build beside the surface otherwise; the night's requests stated by the run going until it reaches its reports; and the verb's steps run in their stated order, one that stops leaving the rest to run and a second run starting nothing",
             ByReadSurface),
-        [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = new Scoped(
+        [CheckReach.Key("15.10 Run", "What a run overnight did not do")] = new Scoped(
             Verdict.Pass,
-            "over requests, runs and copies placed by hand about their stated times: a report no run wrote said two hours after the first run due since it was asked for, with each reason the run's own log gives, and gone while one is being written or once it is taken out; a report a run could not write said for a day with its reason and not after it was asked for again; a copy two hours past its own run said with each reason and gone once one is made; and each read back at the top of Home and of the Run page, a kept drawing of either standing no longer than the hour a notice begins",
+            "over requests, runs and copies placed by hand about their stated times: a report no run wrote said two hours after the first run due since it was asked for, with each reason the run's own log gives, and gone while one is being written or once it is taken out; a report a run could not write said for a day with its reason and not after it was asked for again; a copy two hours past its own run said with each reason and gone once one is made; each scheduled task off, gone or not started said in its own row; and each read back as a row of the Run page's list needing a look and on no other page, a kept drawing of it standing no longer than the hour a row begins",
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "Every page swept")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding a group a kind with its heading, its count on each index and what it means beneath the line saying whether a change has merged since, worked over the two builds by hand, and the banner gone after a clean night",
+            "over a constructed store each sweep's row read back needing a look while its findings stand and the list newest night first with its pages, checks and findings and the newest's every finding a group a kind with its heading, its count on each index and what it means beneath the line saying whether a change has merged since, worked over the two builds by hand, and the row needing none after a clean sweep",
+            ByReadSurface),
+        // The bar on every page, with the machine's warnings on the Run page's list alone.
+        [CheckReach.Key("15.10 Run", "A task the operator paused")] = new Scoped(
+            Verdict.Pass,
+            "over a machine's scheduler worked by hand a task pressed as paused read back in its row with the day it was found off, or the day of the press where no reading had found it, the row needing no look and the light counting one fewer, the copy of the store that task did not make needing none either, and both needing one again once a reading finds the task on and it misses its run; and the press refused without the page's header and for a name the system needs no task of, marking nothing",
+            ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "The index menu")] = new Scoped(
+            Verdict.Pass,
+            "in a browser over the shell as it is served: the menu on a page reading an index showing that index and each choice's size and members, a choice opening that page on it; on a page reading none the choice kept and the page left where it stood; and on a stock's page the stock's own index with a choice opening Home; the sweep finding a planted page that tells the menu another index than it reads",
+            ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "The search")] = new Scoped(
+            Verdict.Pass,
+            "in a browser over a constructed index worked by hand: nothing drawn before typing, the exact ticker first, then each kind of match in its order with A to Z within each, at most eight, the arrow keys and Enter opening the one marked, a ticker typed without its mark found, and the one line where nothing matches; and on the Watch list the one chosen added",
+            ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "The status light")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store and a machine's scheduler worked by hand the light's answer read back equal to the rows of the Run page's list needing a look with a task paused, one failed and one switched on again; its words in a browser for none, one and several; and the sweep finding a planted light that counts otherwise",
+            ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "A page whose own figures may be wrong")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the one line read back at the top of each page a failing proof, a standing sweep's finding and a night's unstored order changes name and on no other page, its link opening that check's row, gone once each passes, and never on Run or the read-only copy",
+            ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "On the read-only copy")] = new Scoped(
+            Verdict.Pass,
+            "the copy's shell read back holding the index menu and the search with its own list of the stocks whose pages it holds, and no light; the copy's own check passing it and refusing one planted with a light's address",
+            ByReadSurface),
+        [CheckReach.Key(LimitsTable, "The bar's search and light")] = new Scoped(
+            Verdict.Pass,
+            "the search typed into over a constructed index of more matches than it shows drawing eight, and each figure read off the document against its constant",
+            ByReadSurface),
+        [CheckReach.Key(FailureTable, "The bar's light gets no answer")] = new Scoped(
+            Verdict.Pass,
+            "in a browser over the shell with the light's route answering an error and then nothing that can be read, the light reading Not read with no count and still opening the Run page's list, the count it stood at before gone",
+            ByReadSurface),
+        [CheckReach.Key(FailureTable, "The search's list of stocks is not read")] = new Scoped(
+            Verdict.Pass,
+            "in a browser over the shell with the list's route answering an error, a ticker typed drawing no result and Enter opening that ticker's page",
             ByReadSurface),
         // From 24.57 Paper trading as four pages.
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = new Scoped(
@@ -5688,7 +5712,7 @@ internal static class Scope
         // The Run page's board.
         [CheckReach.Key("15.10 Run", "Is everything running")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, the night's row open where the address names the night, and Home's scheduled banners opening the first row needing a look and the proof's and sweep's banners their own rows",
+            "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, no row open and none opened by an address naming a night, and a page whose own figures may be wrong linking the check's row by its key",
             ByReadSurface),
         // A rule's page drawing the verdict sums' four cards off the newest finished run, each held by the sweep.
         [CheckReach.Key("15.21 Paper trading", "How a rule reached its revision")] = new Scoped(
@@ -8536,12 +8560,10 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "Compare tonight's picks, picks alone with no figure from how a pick turned out")] = "12.3",
         [CheckReach.Key("15.5 The mark vocabulary", "Overlap rings")] = "12.3",
         [CheckReach.Key("15.7 Tonight", "The night's state, a notice at the top naming the night's state as the Run page's headline names it")] = "12.3",
-        [CheckReach.Key("15.7 Tonight", "The night's state, each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished")] = "12.3",
-        [CheckReach.Key("15.7 Tonight", "The night's state, a press running the rest of a night left unfinished")] = "12.3",
+        [CheckReach.Key("15.7 Tonight", "The night's state, on a night that did not finish that a plan on the page may be from the night before it with a link opening the night's row of the Run page")] = "26.1",
         [CheckReach.Key("15.7 Tonight", "The night's state, a one-line note where the night finished")] = "12.3",
         [CheckReach.Key("15.10 Run", "How last night went, each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished")] = "12.3",
         [CheckReach.Key("15.10 Run", "How last night went, a press running the rest of a night left unfinished")] = "12.3",
-        [CheckReach.Key("15.7 Tonight", "The night's state, a refusal before its first step with its reason")] = "12.3",
         [CheckReach.Key("15.10 Run", "How last night went, the commit the night was built from")] = "12.3",
         [CheckReach.Key("15.10 Run", "How last night went, each index's members beside the time to the close on a night that read more than one index")] = "15.1",
         [CheckReach.Key("15.7 Tonight", "Close to a buy point, one row per member whose stored result missed exactly one of the five gates and carries no exclusion")] = "12.7",
@@ -8873,12 +8895,16 @@ internal static class Scope
         [CheckReach.Key("15.29 The AI judge's review", "No review yet")] = "24.34",
         [CheckReach.Key("15.28 Reached today", "The day shown")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Recorded")] = "24.53",
-        [CheckReach.Key("15.24 Home", "The picks proof's banner")] = "24.53",
         [CheckReach.Key("15.10 Run", "Pages against the night's records")] = "24.53",
-        [CheckReach.Key("15.24 Home", "The site sweep's banner")] = "24.56",
         [CheckReach.Key("15.10 Run", "Every page swept")] = "24.56",
         [CheckReach.Key("15.15 Queue", "The off-peak run")] = "24.56",
-        [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = "24.56",
+        [CheckReach.Key("15.10 Run", "What a run overnight did not do")] = "26.1",
+        [CheckReach.Key("15.10 Run", "A task the operator paused")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "The index menu")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "The search")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "The status light")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "A page whose own figures may be wrong")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "On the read-only copy")] = "26.1",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = "24.59",
         [CheckReach.Key("15.21 Paper trading", "How a rule reached its revision")] = "25.10",
@@ -9211,7 +9237,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "How last night went")] =
             ["a status mark and a headline naming the night's state as its own run log rows give it", "four headline figures being the stocks read and the provider requests with the research spend and the steps run again", "a time bar of the night's steps in six named groups showing where a stopped night stopped", "each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished", "a press running the rest of a night left unfinished", "the commit the night was built from", "each index's members beside the time to the close on a night that read more than one index", "how long the night took", "the harness verdict", "every length of time on the page in whole minutes and seconds from 19.7"],
         [CheckReach.Key("15.7 Tonight", "The night's state")] =
-            ["a notice at the top naming the night's state as the Run page's headline names it", "each try so far with the step it stopped at and its reason while the night waits to try again or is left unfinished", "a press running the rest of a night left unfinished", "a one-line note where the night finished", "a refusal before its first step with its reason", "a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer"],
+            ["a notice at the top naming the night's state as the Run page's headline names it", "on a night that did not finish that a plan on the page may be from the night before it with a link opening the night's row of the Run page", "a one-line note where the night finished", "a night not yet run drawing no notice but the date line saying when tonight's night runs in New York's time with UTC beneath the pointer"],
         // 12.7's correction: the nine parts close to a buy point enumerates, and the line a closed market draws
         // and the key, which its row states outside the enumerations.
         [CheckReach.Key("15.7 Tonight", "Close to a buy point")] =
@@ -9550,6 +9576,7 @@ internal static class Scope
         "15.27 The case for promotion",
         "15.28 Reached today",
         "15.29 The AI judge's review",
+        "15.30 The bar",
         "15.11 How a reason's record is displayed",
     ];
 
@@ -9814,6 +9841,9 @@ internal static class Scope
         ["A Fundamentals buy whose next session is not stored"] = "22.13",
         // 21.11's row, which the plan names as section 18's row for a trade two families took.
         [PaperTwoFamilies] = "21.11",
+        // 26.1's two, which the plan names as the light and the search and not by the rows' names.
+        ["The bar's light gets no answer"] = "26.1",
+        ["The search's list of stocks is not read"] = "26.1",
     };
 
     // The two rows of the read and write matrix whose component already exists.
@@ -10058,6 +10088,8 @@ internal static class Scope
         ["Choosing a version by its record"] = "21.10",
         // 21.12's row, which the plan names as section 17's cap.
         ["The monthly run's housekeeping asks"] = "21.12",
+        // 26.1's row, which the plan names as the search's limit and the light.
+        ["The bar's search and light"] = "26.1",
     };
 
     static readonly Dictionary<string, string> NightlySteps = new(StringComparer.Ordinal)

@@ -11,13 +11,14 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations: every night's picks proof kept in the store for good, one row a night; a proof that did not pass said
-// at the top of Home and the Run page in plain words until a later night's proof passes, and sent as one phone message where a
-// topic is saved; the Run page listing the last 20 nights' proofs.
+// fixture-expectations: every night's picks proof kept in the store for good, one row a night; a proof that did not pass said in
+// its row of the Run page's list in plain words until a later night's proof passes, and on each page it found an order or a count
+// wrong on in one line, and sent as one phone message where a topic is saved; the Run page listing the last 20 nights' proofs.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public partial class FixtureExpectations
 {
-    // The step that keeps each night's picks proof, its store, Home's banner and the Run page's list.
+    // The step that keeps each night's picks proof, its store and the Run page's list.
     internal static string[] PicksProofRows =>
     [
         .. ComponentAccess.PicksProofKeeperRows,
@@ -47,11 +48,12 @@ public partial class FixtureExpectations
     }
 
     // A failing proof of 27 Nov, EBAY drawn waiting on Plans while the night bought it at $111.33 and a count Home said
-    // otherwise, stored as its row with one phone message; Home and the Run page open on the banner naming EBAY in the
-    // operator's words, and the Run page lists the night. A passing proof of 30 Nov kept after it: the banner leaves both pages
-    // and nothing more is sent, and the Run page lists both nights. Worked by hand from the operator's answers.
+    // otherwise, stored as its row with one phone message. The proof's row of the Run page's list needs a look and opens to the
+    // night's list naming EBAY in the operator's words; Plans and Home each say in one line that a figure of their own may be
+    // wrong, the S&P 400's Home says nothing, and a page the proof did not name says nothing. A passing proof of 30 Nov kept after
+    // it: the row says every page matched, each line leaves and nothing more is sent. Worked by hand from the operator's answers.
     [Fact]
-    public async Task AFailedPicksProofIsKeptAndSaidAtTheTopOfHomeAndTheRunPageUntilALaterNightPasses()
+    public async Task AFailedPicksProofIsKeptAndSaidInItsRowAndOnThePagesItNamedUntilALaterNightPasses()
     {
         using var store = new TemporaryStore().Migrated();
         var ntfy = new RecordedNtfy(HttpStatusCode.OK);
@@ -72,22 +74,31 @@ public partial class FixtureExpectations
         using (var host = new Reading.ReadSurface.Host(store.Root))
         using (var client = host.CreateClient())
         {
-            foreach (var route in new[] { "/screens/home", "/screens/run" })
+            foreach (var route in new[] { "/screens/home", "/screens/tonight" })
             {
-                var page = WebUtility.HtmlDecode(await client.GetStringAsync(route));
+                Assert.StartsWith(
+                    $"<p class=\"own-figures\" role=\"note\" data-own-figures=\"proof\">An order or trade here may be shown wrong: the check after the night of 27 Nov found one drawn otherwise than the night's records hold it. <a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)}\">See which on Run</a>.</p>",
+                    WebUtility.HtmlDecode(await client.GetStringAsync(route)),
+                    StringComparison.Ordinal);
+            }
 
-                Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-proof-banner data-night=\"2026-11-27\" data-outcome=\"failed\" data-stocks=\"1\">", page, StringComparison.Ordinal);
-                Assert.Contains("<p><b>Some pages may not match last night's run.</b> After last night's run, 1 stock did not show the same on every page:</p><ul><li>EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33.</li><li>Home counts 2 bought in the last 5 trading days; Paper trading lists 1.</li></ul>", page, StringComparison.Ordinal);
-                Assert.Contains($"<p>Until this is fixed, trust Paper trading's trade list. <a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
+            foreach (var route in new[] { "/screens/home?universe=400", "/screens/tonight?universe=400", "/screens/universe" })
+            {
+                Assert.DoesNotContain("data-own-figures", await client.GetStringAsync(route), StringComparison.Ordinal);
             }
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
+            Assert.DoesNotContain("data-own-figures", run, StringComparison.Ordinal);
+            Assert.Contains($"<details class=\"sb-row sb-warns\" id=\"status-{StatusScreen.ProofKey}\" data-status-row=\"{StatusScreen.ProofKey}\" data-warns=\"true\" role=\"row\">", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\">Night of 27 Nov</span><span role=\"cell\"><b>After last night's run, 1 stock did not show the same on every page</b></span>", run, StringComparison.Ordinal);
+            Assert.Contains("<p data-trust>Until this is fixed, trust Paper trading's trade list.</p>", run, StringComparison.Ordinal);
+            Assert.Contains("<li data-index=\"GSPC\" data-ticker=\"\">Home counts 2 bought in the last 5 trading days; Paper trading lists 1.</li>", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-proof-night=\"2026-11-27\" data-outcome=\"failed\">", run, StringComparison.Ordinal);
             Assert.Contains("<li data-index=\"GSPC\" data-ticker=\"EBAY\">EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33.</li>", run, StringComparison.Ordinal);
         }
 
-        // 30 Nov's proof passes: the banner leaves, nothing is sent and the Run page lists both nights.
+        // 30 Nov's proof passes: the lines leave, nothing is sent and the Run page lists both nights.
         ProofListed(store, ProofNextNight);
         await KeptAsync(store, ProofNextNight, new PicksProofResult(ProofNextNight, new DateTimeOffset(2026, 12, 1, 1, 30, 0, TimeSpan.Zero), PicksProofResult.Passed, 0, []), ntfy);
 
@@ -96,18 +107,20 @@ public partial class FixtureExpectations
         using (var host = new Reading.ReadSurface.Host(store.Root))
         using (var client = host.CreateClient())
         {
-            Assert.DoesNotContain("data-proof-banner", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
-            Assert.DoesNotContain("data-proof-banner", run, StringComparison.Ordinal);
+            Assert.Contains($"<details class=\"sb-row\" id=\"status-{StatusScreen.ProofKey}\" data-status-row=\"{StatusScreen.ProofKey}\" data-warns=\"false\" role=\"row\">", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\">Night of 30 Nov</span><span role=\"cell\">Every page matched</span>", run, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-trust", run, StringComparison.Ordinal);
             Assert.Contains("data-nights=\"2\"", run, StringComparison.Ordinal);
             Assert.True(run.IndexOf("data-proof-night=\"2026-11-30\" data-outcome=\"passed\"", StringComparison.Ordinal) < run.IndexOf("data-proof-night=\"2026-11-27\"", StringComparison.Ordinal), "the newest night is listed first");
         }
     }
 
-    // A night whose proof left no result for it, the file holding the night before's: stored as not run, and the banner says the
-    // check did not run with no stock named.
+    // A night whose proof left no result for it, the file holding the night before's: stored as not run, and its row says the check
+    // did not run with no stock named.
     [Fact]
     public async Task ANightWhoseProofLeftNoResultIsKeptAsNotRunAndSaidSo()
     {
@@ -121,10 +134,11 @@ public partial class FixtureExpectations
         Assert.Equal((ProofNextNight, PicksProofResult.NotRun), (kept!.Night, kept.Outcome));
         Assert.Equal(1, ntfy.Sent);
 
-        var banner = MarkRenderer.ProofBanner(await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).PicksProofsAsync(), SinglePageApp.RunRoute);
+        var proofs = await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).PicksProofsAsync();
+        var row = StatusScreen.Rows(null, [], proofs, [], DateTimeOffset.UnixEpoch, SessionZones.ResolveSessionZone(SessionZones.UnitedStates)).Single(row => row.Key == StatusScreen.ProofKey);
 
-        Assert.Contains("Last night's check of the pages against the night's records did not run, so nothing says whether they match.", WebUtility.HtmlDecode(banner), StringComparison.Ordinal);
-        Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
+        Assert.Equal((true, "Last night's check of the pages against the night's records did not run, so nothing says whether they match."), (row.Warns, row.Found));
+        Assert.DoesNotContain("class=\"proof-list\"", row.Detail, StringComparison.Ordinal);
     }
 
     // A proof started at 1:30 am is kept only where the surface worked it since: one the same night's earlier proof left is never
@@ -159,9 +173,9 @@ public partial class FixtureExpectations
         Assert.Equal("passed", Joined(store, "SELECT outcome FROM picks_proof;"));
     }
 
-    // The phone message carries the banner's words: the opening, the count, each stock's line and the way to trust.
+    // The phone message: the opening, the count, each stock's line and which page to trust.
     [Fact]
-    public void AFailedProofsPhoneMessageSaysWhatTheBannerSays()
+    public void AFailedProofsPhoneMessageNamesEachStockAndThePageToTrust()
     {
         var failed = new PicksProofResult(ProofNight, DateTimeOffset.UnixEpoch, PicksProofResult.Failed, 1, [new PicksProofLine("GSPC", "EBAY", "EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33.")]);
 

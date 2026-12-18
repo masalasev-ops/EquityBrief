@@ -740,9 +740,9 @@ public sealed record UniverseRow(
     public string? HeldName { get; init; }
 }
 
-// A current member as the masthead's search offers it: its ticker, its company's name, and
-// the day its newest researched section was written, null where it holds none.
-public sealed record FindableRow(string Ticker, string? Name, DateOnly? Researched);
+// A current member as the bar's search offers it: its ticker, its company's name, the day its
+// newest researched section was written, null where it holds none, and the code of the index holding it.
+public sealed record FindableRow(string Ticker, string? Name, DateOnly? Researched, string Index);
 
 // A name holding researched sections: the day its newest one was written and how many
 // sections it holds.
@@ -5949,7 +5949,7 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    // Every current member of the indices named as the masthead's search offers it, once a ticker by its ticker, a ticker
+    // Every current member of the indices named as the bar's search offers it, once a ticker by its ticker, a ticker
     // two of them hold read under the first named.
     public async Task<IReadOnlyList<FindableRow>> FindableAsync(IReadOnlyList<string> indexCodes, DateOnly? night = null)
     {
@@ -5973,7 +5973,8 @@ public sealed partial class ReadApi : IComponent
                 rows.TryAdd(reader.GetString(0), new FindableRow(
                     reader.GetString(0),
                     reader.IsDBNull(1) ? null : reader.GetString(1),
-                    reader.IsDBNull(2) ? null : Day(reader.GetString(2))));
+                    reader.IsDBNull(2) ? null : Day(reader.GetString(2)),
+                    indexCode));
             }
         }
 

@@ -494,10 +494,11 @@ public partial class ReadSurface
             // The page asks for nothing but the delayed quote and from 20.13 the analysts: no picture or script it loads,
             // and no route on it but Yahoo's and TipRanks', each asked through a worker job, and the quote's, which the
             // page names only on a day the exchange trades and the shell's script asks inside the session alone, from the
-            // 20.13 correction of 2026-10-24 read under a clock fixed on either side by a test of its own.
+            // 20.13 correction of 2026-10-24 read under a clock fixed on either side by a test of its own. The page the bar's index
+            // menu opens from here is named beside them and asked for by no script.
             Assert.DoesNotContain(" src=\"", daily, StringComparison.Ordinal);
             Assert.DoesNotContain("<script", daily, StringComparison.Ordinal);
-            Assert.Equal(["analysts", "ratings"], Regex.Matches(daily, "data-([a-z-]+)-route=").Select(match => match.Groups[1].Value).Distinct().Where(route => route != "quote").Order(StringComparer.Ordinal));
+            Assert.Equal(["analysts", "ratings"], Regex.Matches(daily, "data-([a-z-]+)-route=").Select(match => match.Groups[1].Value).Distinct().Where(route => route is not ("quote" or "index")).Order(StringComparer.Ordinal));
 
             // Its figures are the name page's: the year's high and low, the market value and the relative strength.
             var name = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/AAPL"));
@@ -661,7 +662,9 @@ public partial class ReadSurface
 
         var shell = await client.GetStringAsync("/");
 
-        Assert.Contains("location.hash = '#/chart/' + encodeURIComponent(ticker);", shell, StringComparison.Ordinal);
+        // A result of the search links the stock's page and opens it, in the one address.
+        Assert.Contains("function stockHref(ticker) { return '#/chart/' + encodeURIComponent(ticker); }", shell, StringComparison.Ordinal);
+        Assert.Contains("location.hash = stockHref(ticker);", shell, StringComparison.Ordinal);
         Assert.Contains("const response = await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''));", shell, StringComparison.Ordinal);
 
         // The report links on a row of the list keep opening the report, under The business on the stock's one page, and none

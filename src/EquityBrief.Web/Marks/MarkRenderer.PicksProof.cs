@@ -3,44 +3,17 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Web.Marks;
 
-// A night's picks proof that did not pass is said at the top of Home and the
-// Run page until a later night's proof passes, its first three stocks in plain words and the way to the Run page's full list;
-// and the Run page lists the last 20 nights' proofs.
+// The Run page's list of the last 20 nights' picks proofs, whose row needs a look until a later night's proof passes.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public sealed partial class MarkRenderer
 {
     public const string ProofCardId = "picks-proof";
 
     public const string ProofHeading = "Pages against the night's records";
 
-    // The banner, drawn while the newest night's proof has not passed, and nothing once a later night's proof passes.
-    public static string ProofBanner(IReadOnlyList<PicksProofResult> proofs, string runRoute)
-    {
-        if (proofs.Count == 0 || proofs[0] is not { Warns: true } newest)
-        {
-            return string.Empty;
-        }
-
-        var html = new StringBuilder(Formatted($"<section class=\"proof-banner\" role=\"alert\" data-proof-banner data-night=\"{DayOf(newest.Night)}\" data-outcome=\"{Escaped(newest.Outcome)}\" data-stocks=\"{newest.Stocks}\">"));
-
-        html.Append(Formatted($"<p><b>{Escaped(PicksProofResult.Opening)}</b> {Escaped(newest.Lead)}</p>"));
-
-        if (newest.Shown.Count > 0)
-        {
-            html.Append("<ul>");
-
-            foreach (var line in newest.Shown)
-            {
-                html.Append(Formatted($"<li>{Escaped(line)}</li>"));
-            }
-
-            html.Append("</ul>");
-        }
-
-        return html.Append(Formatted($"<p>Until this is fixed, trust Paper trading's trade list. <a href=\"{Escaped(runRoute)}\">See the Run page for the full list.</a></p></section>")).ToString();
-    }
-
-    // The Run page's card: the last 20 nights' proofs, newest first, and the newest's full list where it did not pass.
+    // The Run page's card: the last 20 nights' proofs, newest first, and where the newest did not pass which page to trust until
+    // one does and its full list.
     public static string ProofCard(IReadOnlyList<PicksProofResult> proofs)
     {
         var html = new StringBuilder(Formatted($"<section class=\"card proof-card\" id=\"{ProofCardId}\" data-card=\"{ProofCardId}\" data-nights=\"{proofs.Count}\"><div class=\"card-h\"><div><h2>{ProofHeading}</h2></div></div><div class=\"card-b\">"));
@@ -67,6 +40,7 @@ public sealed partial class MarkRenderer
         }
 
         html.Append("</tbody></table></div>");
+        html.Append(proofs[0].Warns ? "<p data-trust>" + Escaped(PicksProofResult.Trust) + "</p>" : string.Empty);
 
         if (proofs[0] is { Warns: true, Lines.Count: > 0 } newest)
         {

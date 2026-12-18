@@ -427,10 +427,10 @@ public partial class ReadSurface
         Assert.Contains("Search a name in the bar above to add it here; 19 places left.", region, StringComparison.Ordinal);
         Assert.DoesNotContain("watch-add\"", region, StringComparison.Ordinal);
 
-        // The header's search adds the name it finds on the watch list's own route and opens the name elsewhere.
+        // The header's search adds the stock chosen on the watch list's own route and opens its page elsewhere.
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains($"if (ticker && location.hash.startsWith('{SinglePageApp.WatchRoute}'))", shell, StringComparison.Ordinal);
+        Assert.Contains($"if (!location.hash.startsWith('{SinglePageApp.WatchRoute}'))", shell, StringComparison.Ordinal);
         Assert.Contains($"const response = await fetch('{SinglePageApp.WatchPostRoute}' + encodeURIComponent(ticker), {{", shell, StringComparison.Ordinal);
     }
 
