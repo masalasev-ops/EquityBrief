@@ -16499,3 +16499,49 @@ Carried:    the raised stops the nights of 15 and 16 Dec stored for CVLT and BAH
             for a broker names no price for one, so a plan that did would say none. The long-history accounts of the Saturday sums
             count a sale in parts at its end, by their own stated rule. Whether a pick that sells half and trails ought to trail only
             once the half has sold is put to the operator.
+
+### 24.66 - correction: the seventh review's four blocking defects, and a test for each of its seven mutations no test held   2026-12-17
+
+Found:      by the phase 24 seventh sign-off review over 857c2c00, in
+            `prompts/2026-12-17-24.44-phase-24-signoff-seventh-review-report.md`: four blocking defects, and seven mutations of the
+            code 24.66 built that no test turned red.
+            1. An order that ran out was read off the UTC date the night wrote its reason, the next day from 7 pm or 8 pm New York
+               time, so AAON's, whose last day was 15 Dec, was listed to remove on 16 Dec and CART's not at all.
+            2. An earlier night's Home and Plans drew every sector heavyweights' holding as a buy of that night, since a holding's
+               return since bought is stored for the night its holdings are carried to alone.
+            3. A held trade's plan card read the night it was picked and that night's card, not the trade its account holds: "Bought
+               at: not stored", a book's stop sold "at the next day's open", and a ranged book's buy "at whatever price it opens".
+            4. A book's card sized its holding by one per cent risked at its exit's stop where its account buys an equal share of
+               its book: DCI's card of 3 Dec read 97 shares where its account bought 49.
+Ordered:    by the operator on 17 Dec: "Any findings off of the review you can fix it here."
+Built:      - The day an order ran out is read from the session its night was for (see: An order that runs out is listed to remove
+              on its own last day, read from the session its night was for).
+            - A night whose sector heavyweights' holdings are carried to a later night, read per index, draws as their buys the
+              holdings chosen that night and every other as held; Quality at a fair price works its return from each night's own
+              rows and is as it was (see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night,
+              and every other holding as held).
+            - A held trade's plan card reads its account's trade: its fill, its day, the revision it was bought under, the stop and
+              take-profit it stands at, a book's sale at that close and a ranged book's buy in its range (see: A held trade's plan
+              card reads the trade its account holds, and sells as its account sells).
+            - A book's card, on every page, states the shares its account buys, an equal share of its book whatever stop its exit
+              places, Quality's book read from its night's settings (see: A book's card states the shares its account buys, an
+              equal share of its book whatever stop its exit places).
+            - A test for each of the seven mutations, worked by hand: a part sold on the day of a buy paid in before it, and one
+              sold on its own buy day paid in that day; the audit paying a part in on its own day; a left-out second trade taken
+              out with the half it sold; a half counting no close before its take-profit was added; a close under the raised stop
+              selling the rest; a book bought under its stop walked; and a book's sale naming its exit's stop.
+            No trade, pick, rule, register row, pin or stored row is touched, and no migration is added.
+Tests:      21 new, and the ones whose words changed reworked: 4925 to 4946, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's seven surviving mutations word for word, and for each of the four defects
+            the one change that brings it back. Eleven, each run against the 41 tests of this entry, all red and restored: m1, m2,
+            m3, m5, m6, m7 and m9 each turn their own new test red; the session read off the hour (two cases of its theory), a
+            book's card sized by risk where its exit places a stop (two tests), the heavyweights' buys read off their return since
+            bought alone (one) and a held trade's card read off its night's card (one). m1 survived the first test written for it,
+            since a part not paid in on its buy day is paid in the next session; the day's value now holds it.
+Claims:     1902, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4946 of 4946 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing.
