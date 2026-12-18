@@ -343,14 +343,16 @@ public partial class ReadSurface
         Assert.Matches(@"(?m)^select\{max-width:100%\}$", css);
 
         var rules = Regex.Matches(css, @"(?m)^[^{}]*\bselect\b[^{}]*\{([^}]*)\}").Select(rule => rule.Value.Trim()).ToArray();
-        var widened = rules.Where(rule => Regex.IsMatch(rule, @"[{;]\s*(?:min-)?width:")).ToArray();
+        // As wide as what holds it is no width of its own.
+        var widened = rules.Where(rule => Regex.IsMatch(rule, @"[{;]\s*(?:min-)?width:(?!100%[;}])")).ToArray();
 
         // Stated in advance: the rule holding every select and the looks of the universe's picker, the run page's comparison
         // and from the 19.2 correction of 2026-10-13 the bar's index menu, four, and from the 19.4 correction of 2026-10-22
         // paper trading's two pickers of a family, which share one, five, and from 22.6 the setup cards' Showing list, six,
         // and the Rule and Show bar Paper trading and Past picks share, seven, and the Improvement loop's monthly run, its
-        // month's strategy and the notebook's choices, which share one, eight.
-        Assert.Equal(8, rules.Length);
+        // month's strategy and the notebook's choices, which share one, eight, and from 26.1 the universe's picker taken out
+        // of every page for the bar's menu, seven.
+        Assert.Equal(7, rules.Length);
         Assert.True(widened.Length == 0, $"A rule gives a select a width of its own: {string.Join("; ", widened)}.");
 
         // The 22.6 correction: a flex item is no narrower than its widest content unless a rule lets it be, so the Showing

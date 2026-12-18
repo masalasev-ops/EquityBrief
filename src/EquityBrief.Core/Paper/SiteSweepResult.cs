@@ -22,8 +22,8 @@ public sealed record SiteSweepGroup(string Kind, string Heading, string Means, I
 
 // A site sweep as the read surface worked it and the worker keeps it: the night it read, when it was worked, whether it was
 // clean, found something or did not run, the screens it drew and the assertions it made, each finding, and whether it reached
-// the main pages or every page. The banner Home and the Run page draw while a sweep's findings stand, and the phone message,
-// are worded here alone.
+// the main pages or every page. What its row of the Run page's list says while its findings stand, and the phone message, are
+// worded here alone.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, string Outcome, int Screens, int Assertions, IReadOnlyList<SiteSweepFinding> Findings)
@@ -75,6 +75,19 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Links = "link";
 
+    // The bar without its index menu, its search or its light, the light counting otherwise than the Run page's list, or a page
+    // telling the menu another index than it reads; and a warning of the machine's drawn on a page other than the Run page.
+    // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+    public const string Bar = "bar";
+
+    public const string Warned = "warning";
+
+    // A strategy or a page named otherwise than every other page names it, and a page headed otherwise than the menu entry that
+    // opens it.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public const string Names = "name";
+
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
@@ -93,7 +106,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -123,8 +136,8 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // The sweeps of each reach the Run page lists, newest first.
     public const int RunNights = 20;
 
-    // The findings the banner names before it points to the Run page.
-    public const int BannerLines = 3;
+    // The findings the phone message names before it points to the Run page.
+    public const int PhoneLines = 3;
 
     // The day the sweep ran in New York, as its words and the Run page name it.
     public DateOnly RanOn => Time.SessionZones.NewYorkDay(WorkedAt);
@@ -230,14 +243,14 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         _ => Faults.Count > 0 ? "Pages drew something wrong" : StoppedShort ? "Stopped short" : "Slow pages",
     };
 
-    // The lines the banner draws, each finding as one line naming the page, the index, the filter and what disagreed, the faults
-    // before the slow pages.
-    public IReadOnlyList<string> Shown => [.. Raised.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+    // The lines the phone message names, each finding as one line naming the page, the index, the filter and what disagreed, the
+    // faults before the slow pages.
+    public IReadOnlyList<string> Shown => [.. Raised.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(PhoneLines)];
 
     // The kind a finding of the sweep stopping short is grouped under.
     public const string Stopped = "stopped";
 
-    // Each kind's heading and the sentence saying what it means, as the Run page and the banner draw its group.
+    // Each kind's heading and the sentence saying what it means, as the Run page draws its group.
     public static IReadOnlyList<(string Kind, string Heading, string Means)> GroupWords { get; } =
     [
         (Counts, "A count that does not match its rows", "A page says a number, and the rows drawn beneath it come to a different number."),
@@ -246,6 +259,9 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Signs, "A figure with a wrong sign", "A page draws a nought with a minus or a plus before it, or any figure with two signs."),
         (Tokens, "A name from the code shown in place of words", "A page shows a name the code or the store uses where a reader should see plain words."),
         (Links, "A link that leads nowhere", "A link on a page opens no answer."),
+        (Bar, "A page whose bar is wrong", "The bar at the top of every page is missing its index menu, its search or its light, the light counts otherwise than the list below, or the menu shows another index than the page reads."),
+        (Warned, "A warning on a page for reading", "A page draws a warning of the machine's, which belongs on the list on this page, where the light at the top of every page leads."),
+        (Names, "A name another page does not use", "A page calls a strategy or a page by another name than every other page does, or is headed otherwise than the menu entry that opens it."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
@@ -269,6 +285,9 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         + (finding.Index.Length > 0 ? ", " + finding.Index : string.Empty)
         + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
         + ": " + OrderChanges.AsDrawn(finding.Words);
+
+    // Whether a finding quotes words no page should draw, which the page drawing the finding puts into no words of its own.
+    public static bool Quotes(SiteSweepFinding finding) => finding.Kind is Names;
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;
@@ -307,7 +326,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     static string Spoken(string word) => word.Replace('-', ' ').Replace('_', ' ');
 
-    // The phone message: the banner's words as plain lines.
+    // The phone message, as plain lines.
     public string Message() =>
         string.Join("\n", new[] { Opening, Lead }.Concat(Shown.Select(line => "- " + line)).Append("See the Run page for the full list."));
 

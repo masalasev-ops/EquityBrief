@@ -33,7 +33,8 @@ public static class Stylesheet
    --wait, --wait-fill   Waiting: a night not run yet and a provisional rule's pill, in the amber.
    --fail, --fail-fill   The RED: a night that stopped, was left unfinished or never ran, a loss and a stop. The night's
                  state is always in words beside it. The pill of a report gone stale or a monthly run that stopped is
-                 the accent's ink on solid red, its word inside it.
+                 the accent's ink on solid red, its word inside it. The bar's light is this red while anything on the
+                 Run page's list needs a look and --up while nothing does, its count or its words always beside it.
    --fam-<family>, --fam-<family>-tint   A setup family's own hue, drawn as a MARK alone, a card's or a tile's edge, a
                  tag's swatch or an account's line, at 3 to 1 or more on every ground and 15 or more in OKLab times a
                  hundred from the green, the orange, the red and each other; and its tint behind ink text on its tags,
@@ -95,6 +96,8 @@ public static class Stylesheet
 :root{ --muted:var(--soft); --rule:var(--hair); --panel:var(--plot); --support:var(--sup); --resistance:var(--res); }
 *{box-sizing:border-box}
 html,body{margin:0}
+/* The bar stays at the top of the window, so whatever a page opens at is brought in below it. */
+html{scroll-padding-top:calc(68px + env(safe-area-inset-top,0px))}
 body{background:var(--page);color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
@@ -108,15 +111,15 @@ code{font-size:.92em}
 
 /* masthead */
 .mast{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--page);border-bottom:1px solid var(--hair)}
-/* one bar at every width: the brand, the four screens read most and the two menus, the search, the index menu and the
-   palette's toggle, the screen drawn marked as a pill; on a narrower screen the links, the search and the toggle drop
-   into a panel beneath a Menu button while the index menu stays in the bar. The screen's title and date line stand
-   beneath the bar. */
+/* one bar at every width: the brand, the screens read most and the menus, the index menu, the search, the light standing
+   for the machine's warnings and the palette's toggle, the screen drawn marked as a pill; on a narrower screen the links
+   and the toggle drop into a panel beneath a Menu button while the index menu, the search and the light stay in the bar.
+   The screen's title and date line stand beneath the bar. */
 .mast .wrap{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;padding-block:8px}
 .m-brand{order:0;flex:none}
 .m-panel{display:contents}
 .m-nav{order:1;display:flex;align-items:center;gap:2px}
-.m-nav>a,.m-group-btn{display:inline-flex;align-items:center;min-height:34px;padding:0 11px;border:0;border-radius:8px;background:none;font:500 13.5px var(--sans);color:var(--ink-2);text-decoration:none;white-space:nowrap;cursor:pointer}
+.m-nav>a,.m-group-btn{display:inline-flex;align-items:center;min-height:34px;padding:0 9px;border:0;border-radius:8px;background:none;font:500 13.5px var(--sans);color:var(--ink-2);text-decoration:none;white-space:nowrap;cursor:pointer}
 .m-nav>a:hover,.m-group-btn:hover{background:var(--hair);color:var(--ink)}
 .m-nav>a[aria-current='page'],.m-group.current .m-group-btn{background:var(--hair);color:var(--ink);font-weight:600}
 .m-group{position:relative}
@@ -127,15 +130,33 @@ code{font-size:.92em}
 .m-drop a:hover{background:var(--hair);color:var(--ink)}
 .m-drop a[aria-current='page']{color:var(--ink);font-weight:600}
 .m-drop .lane{flex-wrap:wrap;margin-top:6px;padding:10px 6px 4px;border-top:1px solid var(--hair)}
-/* where the bar is too full the search gives way first, its weight far above the index menu's, and the index menu only
-   once the search has none left, so a wider font never pushes the palette's toggle past the window */
-.m-search{order:2;margin-left:auto;min-width:0;flex:0 1000 220px}
-.m-index{order:3;flex:0 1 auto;min-width:0}
-.mast .theme{order:4;flex:none}
-.m-menu{order:5;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
-.m-index .universe-pick{margin:0}
-.m-index .universe-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.m-index .universe-pick select{min-height:36px;max-width:100%;padding:0 8px;border-radius:6px;font:500 13px var(--sans)}
+/* closed the index menu names the index alone, its words drawn beneath the select that opens on each choice in full */
+.m-index{order:2;position:relative;flex:none;margin-left:auto}
+.m-index-now{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border:1px solid var(--hair-2);border-radius:6px;background:var(--surface);color:var(--ink);font:500 13px var(--sans);white-space:nowrap}
+.m-index-now::after{content:"";width:6px;height:6px;margin:-3px 2px 0 9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg)}
+.m-index select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font:14px var(--sans);cursor:pointer}
+.m-index:hover .m-index-now{border-color:var(--ink-2)}
+.m-index:focus-within .m-index-now{outline:2px solid var(--accent);outline-offset:2px}
+/* where the bar is too full the search alone gives way, so a wider font never pushes the palette's toggle past the window */
+.m-search{order:3;position:relative;min-width:0;flex:0 1 220px;margin:0}
+.m-found{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(420px,calc(100vw - 2*var(--gutter)));box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow)}
+.m-found[hidden]{display:none}
+.m-found a{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:0 10px;align-items:baseline;padding:8px 10px;border-radius:6px;font:14px/1.4 var(--sans);color:var(--ink);text-decoration:none}
+.m-found a[aria-selected='true']{background:var(--hair)}
+.m-found .f-tk{grid-column:1;font-weight:700}
+.m-found .f-nm{grid-column:2;overflow-wrap:anywhere}
+.m-found .f-ix{grid-column:3;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.m-found .f-rp{grid-column:2 / -1;font-size:12.5px;color:var(--ink-2)}
+.m-found p{margin:0;padding:8px 10px;font:14px/1.4 var(--sans);color:var(--ink-2)}
+/* the light: green where nothing needs a look, red where something does and grey until the surface has said, its words
+   always beside it */
+.m-light{order:4;flex:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border:1px solid var(--hair-2);border-radius:999px;background:var(--surface);font:600 12.5px var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap}
+.m-light:hover{border-color:var(--ink-2)}
+.m-light .m-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.m-light[data-needs='0'] .m-dot{background:var(--up)}
+.m-light:not([data-needs='0'],[data-needs='']) .m-dot{background:var(--fail)}
+.mast .theme{order:5;flex:none}
+.m-menu{order:6;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}
 .m-badge[hidden]{display:none}
 .page-head{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding-top:14px}
@@ -150,24 +171,26 @@ code{font-size:.92em}
  .night-picker .np-full{display:none}
  .night-picker .np-short{display:inline}
 }
-@media (max-width:1279px){
+@media (max-width:1399px){
  .m-menu{display:inline-flex}
- .m-index{margin-left:auto}
  .m-panel{display:none;position:absolute;top:100%;right:var(--gutter);z-index:30;flex-direction:column;align-items:stretch;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow);width:min(340px,calc(100vw - 2*var(--gutter)))}
  .m-panel.open{display:flex}
  .m-panel .m-nav{flex-direction:column;align-items:stretch;gap:0}
- .m-panel .m-group-btn{min-height:0;padding:12px 11px 4px;font:600 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);background:none;cursor:default}
+ .m-panel .m-group-btn{min-height:0;padding:12px 9px 4px;font:600 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);background:none;cursor:default}
  .m-panel .m-group-btn::after{display:none}
  .m-panel .m-drop{display:flex;position:static;min-width:0;padding:0 0 0 8px;border:0;box-shadow:none;background:none}
- .m-panel .m-search{margin-left:0}
- .m-panel .m-search input{width:100%}
 }
-/* on a phone the bar holds two rows, the brand with the Menu button and then the index menu */
-@media (max-width:480px){
- .mast .wrap{flex-wrap:wrap}
- .m-menu{margin-left:auto}
- .m-index{order:6;flex-basis:100%;margin-left:0}
- .m-index:empty{display:none}
+/* on a phone the bar holds two rows, the brand with the light and the Menu button, then the index menu and the search, whose
+   results stand across the whole width */
+@media (max-width:560px){
+ html{scroll-padding-top:calc(112px + env(safe-area-inset-top,0px))}
+ .mast .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ .m-brand{grid-area:1 / 1}
+ .m-light{grid-area:1 / 2;justify-self:end}
+ .m-menu{grid-area:1 / 3}
+ .m-index{grid-area:2 / 1;margin-left:0}
+ .m-search{grid-area:2 / 2 / auto / span 2;position:static}
+ .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}
 }
 .m-brand{font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--soft)}
 .m-tk{font:700 20px var(--sans);letter-spacing:.02em}
@@ -256,8 +279,7 @@ form.ask[method='post']{display:inline-block;margin:0 0 0 8px}
 /* The two small controls outrank the rule every posted form's button takes, and state every property that rule states, so neither is drawn at that button's size. */
 form.ask[method='post'] button,form.withdraw-control[method='post'] button{font:600 11.5px var(--sans);color:var(--soft);background:var(--surface);border:1px solid var(--hair-2);border-radius:5px;padding:2px 8px;min-height:0;cursor:pointer}
 .theme{font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
-.m-search{margin:0}
-.m-search input{font:14px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 10px;min-height:36px;width:220px;max-width:100%;box-sizing:border-box}
+.m-search input{font:14px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 10px;min-height:36px;width:100%;box-sizing:border-box}
 .m-search input::placeholder{color:var(--soft)}
 .c-nm .researched-on{display:block;font-size:12px;color:var(--soft)}
 .notice{margin:18px 0 0;padding:12px 14px;border:1px solid var(--hair-2);border-top:3px solid var(--accent);border-radius:8px;background:var(--surface);font-size:14px}
@@ -395,19 +417,9 @@ td ul{margin:0;padding-left:16px}
 /* the words a region states in place of a figure it does not have */
 .degraded{color:var(--soft);font-style:italic}
 p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;background:var(--surface);padding:14px 18px;font-size:15px;color:var(--ink)}
-/* a night's picks proof that did not pass, at the top of Home and the Run page until a later night's passes */
-.proof-banner{margin:16px 0 0;border:1px solid var(--warn);border-top:3px solid var(--warn);border-radius:8px;background:var(--warn-fill);padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--ink)}
-.proof-banner p{margin:0}
-.proof-banner p+ul,.proof-banner ul+p{margin-top:8px}
-.proof-banner ul{margin:6px 0 0;padding-left:20px}
-.proof-banner li{margin:2px 0;overflow-wrap:anywhere}
-.proof-banner a{color:var(--ink);font-weight:600}
-.proof-banner[hidden]{display:none}
-.proof-banner:has(> .warning-close){position:relative;padding-right:44px}
-.proof-banner .warning-close{position:absolute;top:6px;right:6px;margin:0;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:22px;line-height:1;padding:4px 9px;cursor:pointer;opacity:.7}
-.proof-banner .warning-close:hover,.proof-banner .warning-close:focus-visible{opacity:1;outline:1.5px solid var(--warn)}
-.warnings-closed{margin:12px 0 0;font-size:13.5px;color:var(--muted)}
-.warnings-closed .warnings-again{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
+/* the one line of a page whose own figures may be wrong, which leads to its row of the Run page's list */
+.own-figures{margin:14px 0 0;padding:12px 14px;border:1px solid var(--warn);border-top-width:3px;border-radius:8px;background:var(--warn-fill);font-size:13.5px;line-height:1.45;color:var(--ink)}
+.own-figures a{font-weight:600}
 .proof-card .proof-list{margin:10px 0 0;padding-left:22px;font-size:14px}
 .proof-card .proof-list li{margin:3px 0;overflow-wrap:anywhere}
 .proof-card .proof-list-h{margin:16px 0 0;font-size:14px}
@@ -428,6 +440,14 @@ p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;back
 .status-board .sb-detail>.card{margin:6px 0 0;box-shadow:none}
 .status-board .sb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--up)}
 .status-board .sb-dot.warn{background:var(--warn)}
+.status-board .sb-dot.paused{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}
+/* the press saying the operator paused a task outranks the rule every posted form's button takes */
+.pause-press{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;font-size:13.5px}
+form.pause-press[method='post'] button{font:600 13px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
+.pause-press .muted{flex:1 1 320px;max-width:78ch}
+.pause-said:empty{display:none}
+.pause-said{flex-basis:100%;font-size:13.5px}
+.pause-marked{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
 @media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr}.status-board .sb-row>summary>span{border-bottom:0;padding:4px 10px}.status-board .sb-row>summary>span:nth-child(1),.status-board .sb-row>summary>span:nth-child(3){grid-column:1/-1}.status-board .sb-row>summary{border-bottom:1px solid var(--hair);padding:5px 0}}
 .schedule-tasks .schedule-warns{color:var(--warn)}
 .schedule-tasks td{vertical-align:top}
@@ -519,11 +539,9 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .setup-tile .tile-state{font-size:12.5px;color:var(--ink-2)}
 .buy-points td.setup{white-space:nowrap}
 .buy-points tr.fold-row>td{white-space:normal;background:var(--plot);padding:12px}
-.buy-points tr[data-fold]{scroll-margin-top:84px}
 .selwrap{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:24px;align-items:start}
 .sel-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .sel-unwritten{margin:14px 0 0;font-size:13.5px;color:var(--ink-2)}
-#selected{scroll-margin-top:84px}
 
 /* paper trading: each account's line in its family's mark, a variant's dashed and the operator's in ink */
 .paper-families{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px;font-size:13px}
@@ -1816,8 +1834,6 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .night-notice[data-tone='ok']{border-color:var(--stat);background:var(--stat-fill)}
 .night-notice[data-tone='wait']{border-color:var(--wait);background:var(--wait-fill)}
 .night-notice[data-tone='fail']{border-color:var(--fail);background:var(--fail-fill)}
-.night-notice p{margin:0}
-.night-notice .nn-said{color:var(--ink-2);margin-top:4px}
 .night-control{margin:10px 0 0}
 .night-said{color:var(--ink-2);margin:6px 0 0}
 .ns-figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
@@ -1905,9 +1921,6 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .lp-open{text-align:right;font-weight:600;margin:10px 0 0}
 .compare-picture .cp-choose{display:flex;flex-direction:column;gap:4px;max-width:360px;margin-bottom:10px}
 .compare-picture select{font:inherit;min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--stat);background:var(--surface);color:var(--ink)}
-.universe-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
-.universe-pick .universe-lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.universe-pick select{font:inherit;min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink)}
 .compare-picture .cp-changes{background:var(--panel);border-radius:8px;padding:10px 14px}
 .compare-picture .cp-body{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:center}
 .overlap-rings{max-width:100%;height:auto}
@@ -2234,7 +2247,7 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .statement tr[data-total-replaced] td{color:var(--ink-2)}
 .statement tr[data-total-replaced] td.st-earlier{padding-left:12px}
 .statement tr.st-group th{text-align:left;font:600 14px var(--sans);color:var(--ink);padding-top:14px}
-.statement tr.st-group .fam-swatch{display:inline-block;margin-right:6px}
+.statement tr.st-group .fam-swatch,.ls-row .fam-swatch{display:inline-block;margin-right:6px}
 .statement tr.adds-no td{background:var(--down-fill);color:var(--down)}
 .statement .adds-miss{display:block;font-size:12.5px;font-weight:600;color:var(--down);margin-top:2px;white-space:normal}
 h3.st-h{margin:18px 0 6px;font:600 16px var(--sans);color:var(--ink)}

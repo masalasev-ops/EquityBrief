@@ -12,14 +12,15 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations: from 24.56 every night's site sweep kept in the store for good, one row a night; a sweep that was not
-// clean said at the top of Home and the Run page in plain words until a later night's is clean, and sent as one phone message
-// where a topic is saved; the Run page listing the last 20 nights' sweeps; and the worker's verb running the read surface's
-// sweep over a constructed night and keeping it clean, the step tools/ci.* runs.
+// fixture-expectations: every night's site sweep kept in the store for good, one row a night; a sweep that was not clean said in
+// its row of the Run page's list in plain words until a later night's is clean, and sent as one phone message where a topic is
+// saved; the Run page listing the last 20 nights' sweeps; and the worker's verb running the read surface's sweep over a
+// constructed night and keeping it clean, the step tools/ci.* runs.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public partial class FixtureExpectations
 {
-    // The step that keeps each night's site sweep, its store, Home's banner and the Run page's list.
+    // The step that keeps each night's site sweep, its store and the Run page's list.
     internal static string[] SiteSweepRows =>
     [
         .. ComponentAccess.SiteSweepKeeperRows,
@@ -34,7 +35,15 @@ public partial class FixtureExpectations
     static void SweepListed(TemporaryStore store, DateOnly night) =>
         store.Execute($"INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZA', '{night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}', '[]', 0, '{{}}', '[]');");
 
-    static string SweepRow(string reach) => MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKeyOf(reach));
+    // One reach's row of the Run page's list over the sweeps given.
+    static StatusRow SweepRow(string reach, params SiteSweepResult[] sweeps) =>
+        StatusScreen.Rows(null, [], [], sweeps, DateTimeOffset.UnixEpoch, SessionZones.ResolveSessionZone(SessionZones.UnitedStates)).Single(row => row.Key == StatusScreen.SweepKeyOf(reach));
+
+    // Each group's heading and its counts an index, as a row opens to them.
+    static string[] SweepGroups(StatusRow row) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(WebUtility.HtmlDecode(row.Detail), "<summary><b>(.*?)</b> <span class=\"muted\">(.*?)</span></summary>").Select(group => group.Groups[1].Value + ": " + group.Groups[2].Value)];
+
+    static string SweepLead(StatusRow row) => System.Text.RegularExpressions.Regex.Match(row.Detail, "<p class=\"sweep-since\" data-lead>(.*?)</p>").Groups[1].Value;
 
     static async Task<SiteSweepResult?> SweepKeptAsync(TemporaryStore store, DateOnly night, SiteSweepResult? sweep, RecordedNtfy ntfy, string? reach = null)
     {
@@ -53,11 +62,11 @@ public partial class FixtureExpectations
     static readonly SiteSweepFinding Unsized = new("Paper trading (#/paper)", "S&P 500", string.Empty, SiteSweepResult.Tokens, "it draws \"AMZN Sector heavyweights not sized\": an order left not sized");
 
     // A sweep of 27 Nov that found the S&P 400's filled count over no row and an order left unsized, stored as its row with one
-    // phone message; Home and the Run page open on the banner naming both beneath the proof's place, and the Run page lists the
-    // night with every finding. A clean sweep of 30 Nov kept after it: the banner leaves both pages and nothing more is sent,
-    // and the Run page lists both nights. Worked by hand from the operator's order.
+    // phone message; its row of the Run page's list needs a look and opens to the night with every finding, and Home says nothing
+    // of it, neither finding being on Home. A clean sweep of 30 Nov kept after it: the row says every page held and nothing more
+    // is sent, and it opens to both nights. Worked by hand from the operator's order.
     [Fact]
-    public async Task ASweepThatFoundSomethingIsKeptAndSaidAtTheTopOfHomeAndTheRunPageUntilALaterNightIsClean()
+    public async Task ASweepThatFoundSomethingIsKeptAndSaidInItsRowOfTheRunPagesListUntilALaterNightIsClean()
     {
         using var store = new TemporaryStore().Migrated();
         var ntfy = new RecordedNtfy(HttpStatusCode.OK);
@@ -74,17 +83,17 @@ public partial class FixtureExpectations
         using (var host = new Reading.ReadSurface.Host(store.Root))
         using (var client = host.CreateClient())
         {
-            foreach (var route in new[] { "/screens/home", "/screens/run" })
-            {
-                var page = WebUtility.HtmlDecode(await client.GetStringAsync(route));
+            var home = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home"));
 
-                Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-reach=\"every page\" data-night=\"2026-11-27\" data-outcome=\"found\" data-found=\"2\">", page, StringComparison.Ordinal);
-                Assert.Contains("<p><b>Some pages drew something wrong when every page was checked on Friday 27 Nov.</b> The sweep of every page found 2 things wrong on 2 pages of the 1,204 it drew:</p><ul><li data-kind=\"count\">A count that does not match its rows: 1 on S&P 400</li><li data-kind=\"token\">A name from the code shown in place of words: 1 on S&P 500</li></ul>", page, StringComparison.Ordinal);
-                Assert.Contains($"<p><a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKey)}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
-            }
+            Assert.DoesNotContain("drew something wrong", home, StringComparison.Ordinal);
+            Assert.DoesNotContain("role=\"alert\"", home, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", home, StringComparison.Ordinal);
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
+            Assert.Contains($"<details class=\"sb-row sb-warns\" id=\"status-{StatusScreen.SweepKey}\" data-status-row=\"{StatusScreen.SweepKey}\" data-warns=\"true\" role=\"row\">", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\">Friday 27 Nov, 1,204 pages</span><span role=\"cell\"><b>Some pages drew something wrong when every page was checked on Friday 27 Nov.</b></span>", run, StringComparison.Ordinal);
+            Assert.Contains("<p class=\"sweep-since\" data-lead>The sweep of every page found 2 things wrong on 2 pages of the 1,204 it drew.</p>", run, StringComparison.Ordinal);
             Assert.Contains($"id=\"{MarkRenderer.SweepCardId}\" data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"1\"", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-sweep-night=\"2026-11-27\" data-outcome=\"found\"><td class=\"num\">27 Nov 2026</td><td class=\"num\">27 Nov 2026</td><td>Pages drew something wrong</td><td class=\"r num\">1,204</td><td class=\"r num\">31,877</td><td class=\"r num\">2</td></tr>", run, StringComparison.Ordinal);
             Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\">Paper trading, S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized <a href=\"#/paper\">Open the page</a></li>", run, StringComparison.Ordinal);
@@ -95,7 +104,7 @@ public partial class FixtureExpectations
             Assert.Contains("</ol></details><details class=\"sweep-group\" data-kind=\"token\" data-found=\"1\"><summary><b>A name from the code shown in place of words</b> <span class=\"muted\">1 on S&P 500</span></summary>", run, StringComparison.Ordinal);
         }
 
-        // 30 Nov's sweep is clean: the banner leaves, nothing is sent and the Run page lists both nights.
+        // 30 Nov's sweep is clean: the row needs no look, nothing is sent and it opens to both nights.
         SweepListed(store, SweptNextOn);
         await SweepKeptAsync(store, SweptNextOn, new SiteSweepResult(SweptNextOn, new DateTimeOffset(2026, 12, 1, 3, 0, 0, TimeSpan.Zero), SiteSweepResult.Clean, 1210, 31990, []), ntfy);
 
@@ -104,18 +113,18 @@ public partial class FixtureExpectations
         using (var host = new Reading.ReadSurface.Host(store.Root))
         using (var client = host.CreateClient())
         {
-            Assert.DoesNotContain("data-sweep-banner", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
-
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
-            Assert.DoesNotContain("data-sweep-banner", run, StringComparison.Ordinal);
+            Assert.Contains($"<details class=\"sb-row\" id=\"status-{StatusScreen.SweepKey}\" data-status-row=\"{StatusScreen.SweepKey}\" data-warns=\"false\" role=\"row\">", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\">Monday 30 Nov, 1,210 pages</span><span role=\"cell\">Every page held.</span>", run, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-lead", run, StringComparison.Ordinal);
             Assert.Contains($"data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"2\"", run, StringComparison.Ordinal);
             Assert.True(run.IndexOf("data-sweep-night=\"2026-11-30\" data-outcome=\"clean\"", StringComparison.Ordinal) < run.IndexOf("data-sweep-night=\"2026-11-27\"", StringComparison.Ordinal), "the newest night is listed first");
         }
     }
 
-    // A night whose sweep left no result for it, the file holding the night before's: stored as not run, and the banner says the
-    // sweep did not run with no finding named.
+    // A night whose sweep left no result for it, the file holding the night before's: stored as not run, and its row says the sweep
+    // did not run with no finding named.
     [Fact]
     public async Task ANightWhoseSweepLeftNoResultIsKeptAsNotRunAndSaidSo()
     {
@@ -129,10 +138,12 @@ public partial class FixtureExpectations
         Assert.Equal((SweptNextOn, SiteSweepResult.NotRun), (kept!.Night, kept.Outcome));
         Assert.Equal(1, ntfy.Sent);
 
-        var banner = MarkRenderer.SweepBanner(await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).SiteSweepsAsync(), SweepRow);
+        var row = SweepRow(SiteSweepResult.EveryPage, [.. await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).SiteSweepsAsync()]);
 
-        Assert.Contains("The sweep of every page did not run, so nothing says whether each drew its counts, states and links right.", WebUtility.HtmlDecode(banner), StringComparison.Ordinal);
-        Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
+        Assert.True(row.Warns);
+        Assert.StartsWith("The check of every page did not run on ", row.Found, StringComparison.Ordinal);
+        Assert.Equal("The sweep of every page did not run, so nothing says whether each drew its counts, states and links right.", SweepLead(row));
+        Assert.Empty(SweepGroups(row));
     }
 
     // A page past its 3 seconds is slow, not wrong. A night's two slow pages are worded and counted as slow pages; with a fault beside them the fault is said first and each is counted apart; and a night not swept
@@ -143,33 +154,41 @@ public partial class FixtureExpectations
         var slow = new SiteSweepFinding("A stock's page (#/name/KO)", "S&P 500", string.Empty, SiteSweepResult.Slow, "it took 3.7 seconds to answer, past the 3 allowed");
         var ledger = new SiteSweepFinding("Ledger (#/ledger?family=improving)", "S&P 500", "family=improving", SiteSweepResult.Slow, "it took 3.0 seconds to answer, past the 3 allowed");
         SiteSweepResult Of(string outcome, int screens, params SiteSweepFinding[] findings) => new(new DateOnly(2026, 12, 3), new DateTimeOffset(2026, 12, 4, 7, 0, 0, TimeSpan.Zero), outcome, screens, 15175, findings);
-        string Banner(SiteSweepResult sweep) => WebUtility.HtmlDecode(MarkRenderer.SweepBanner([sweep], SweepRow));
+
+        // What the row says it found, the sentence its card opens on, and each group of its findings by heading and counts.
+        (string Found, string Lead, string Groups) Said(SiteSweepResult sweep)
+        {
+            var row = SweepRow(sweep.Reach, sweep);
+
+            Assert.True(row.Warns);
+
+            return (row.Found, SweepLead(row), string.Join("; ", SweepGroups(row)));
+        }
 
         var both = Of(SiteSweepResult.Found, 3675, slow, ledger);
 
-        Assert.Contains("<p><b>Some pages were slow when every page was checked on Friday 4 Dec.</b> The sweep of every page found 2 slow pages of the 3,675 it drew:</p><ul><li data-kind=\"time\">A page slower than 3 seconds: 2 on S&P 500</li></ul>", Banner(both), StringComparison.Ordinal);
-        Assert.DoesNotContain("wrong", Banner(both), StringComparison.Ordinal);
+        Assert.Equal(("Some pages were slow when every page was checked on Friday 4 Dec.", "The sweep of every page found 2 slow pages of the 3,675 it drew.", "A page slower than 3 seconds: 2 on S&P 500"), Said(both));
         Assert.StartsWith("Some pages were slow when every page was checked on Friday 4 Dec.\nThe sweep of every page found 2 slow pages of the 3,675 it drew:\n- A stock's page", both.Message(), StringComparison.Ordinal);
         Assert.Contains("<td>Slow pages</td>", MarkRenderer.SweepCard([both]), StringComparison.Ordinal);
 
         var mixed = Of(SiteSweepResult.Found, 1204, slow, Unheld);
 
-        Assert.Contains("<p><b>Some pages drew something wrong when every page was checked on Friday 4 Dec.</b> The sweep of every page found 1 thing wrong on 1 page and 1 slow page of the 1,204 it drew:</p><ul><li data-kind=\"count\">A count that does not match its rows: 1 on S&P 400</li><li data-kind=\"time\">", Banner(mixed), StringComparison.Ordinal);
+        Assert.Equal(("Some pages drew something wrong when every page was checked on Friday 4 Dec.", "The sweep of every page found 1 thing wrong on 1 page and 1 slow page of the 1,204 it drew.", "A count that does not match its rows: 1 on S&P 400; A page slower than 3 seconds: 1 on S&P 500"), Said(mixed));
         Assert.Contains("<td>Pages drew something wrong</td>", MarkRenderer.SweepCard([mixed]), StringComparison.Ordinal);
 
-        Assert.Contains("<p><b>The check of every page did not run on Friday 4 Dec.</b> The sweep of every page did not run", Banner(Of(SiteSweepResult.NotRun, 0)), StringComparison.Ordinal);
+        Assert.Equal(("The check of every page did not run on Friday 4 Dec.", "The sweep of every page did not run, so nothing says whether each drew its counts, states and links right.", string.Empty), Said(Of(SiteSweepResult.NotRun, 0)));
 
         // The same of the main pages, each sentence naming them and the night they were swept after.
         SiteSweepResult Main(string outcome, int screens, params SiteSweepFinding[] findings) => Of(outcome, screens, findings) with { Reach = SiteSweepResult.MainPages };
 
-        Assert.Contains("<p><b>Some main pages were slow after the night of 3 Dec.</b> The sweep of the main pages found 2 slow pages of the 66 it drew:</p>", Banner(Main(SiteSweepResult.Found, 66, slow, ledger)), StringComparison.Ordinal);
-        Assert.Contains("<p><b>Some main pages drew something wrong after the night of 3 Dec.</b> The sweep of the main pages found 1 thing wrong on 1 page and 1 slow page of the 66 it drew:</p>", Banner(Main(SiteSweepResult.Found, 66, slow, Unheld)), StringComparison.Ordinal);
-        Assert.Contains("<p><b>The main pages were not checked after the night of 3 Dec.</b> The sweep of the main pages did not run", Banner(Main(SiteSweepResult.NotRun, 0)), StringComparison.Ordinal);
+        Assert.Equal(("Some main pages were slow after the night of 3 Dec.", "The sweep of the main pages found 2 slow pages of the 66 it drew.", "A page slower than 3 seconds: 2 on S&P 500"), Said(Main(SiteSweepResult.Found, 66, slow, ledger)));
+        Assert.Equal(("Some main pages drew something wrong after the night of 3 Dec.", "The sweep of the main pages found 1 thing wrong on 1 page and 1 slow page of the 66 it drew.", "A count that does not match its rows: 1 on S&P 400; A page slower than 3 seconds: 1 on S&P 500"), Said(Main(SiteSweepResult.Found, 66, slow, Unheld)));
+        Assert.Equal(("The main pages were not checked after the night of 3 Dec.", "The sweep of the main pages did not run, so nothing says whether each drew its counts, states and links right.", string.Empty), Said(Main(SiteSweepResult.NotRun, 0)));
         Assert.Equal("Every main page held", Main(SiteSweepResult.Clean, 66).Result);
         Assert.Equal("Every page held", Of(SiteSweepResult.Clean, 3675).Result);
     }
 
-    // Run's drawing after the night took 31 seconds and Home's 7.9: a sweep finding nothing else is clean, draws no banner and
+    // Run's drawing after the night took 31 seconds and Home's 7.9: a sweep finding nothing else is clean, its row needs no look and
     // counts no finding, and the Run page's card still lists both as information; beside a slow page they are counted nowhere.
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
     [Fact]
@@ -183,7 +202,7 @@ public partial class FixtureExpectations
         Assert.Equal(SiteSweepResult.Clean, clean.Outcome);
         Assert.False(clean.Warns);
         Assert.Empty(clean.Raised);
-        Assert.Equal(string.Empty, MarkRenderer.SweepBanner([clean], SweepRow));
+        Assert.Equal((false, "Every page held."), (SweepRow(SiteSweepResult.EveryPage, clean).Warns, SweepRow(SiteSweepResult.EveryPage, clean).Found));
 
         var card = WebUtility.HtmlDecode(MarkRenderer.SweepCard([clean]));
 
@@ -193,12 +212,14 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("Everything the sweep of", card, StringComparison.Ordinal);
 
         var both = new SiteSweepResult(new DateOnly(2026, 12, 9), DateTimeOffset.UnixEpoch, SiteSweepResult.OutcomeOf([slow, run, home]), 3323, 28438, [slow, run, home]);
-        var banner = WebUtility.HtmlDecode(MarkRenderer.SweepBanner([both], SweepRow));
+        var row = SweepRow(SiteSweepResult.EveryPage, both);
 
         Assert.Equal(SiteSweepResult.Found, both.Outcome);
-        Assert.Contains("The sweep of every page found 1 slow page of the 3,323 it drew:</p><ul><li data-kind=\"time\">A page slower than 3 seconds: 1 on S&P 500</li></ul>", banner, StringComparison.Ordinal);
-        Assert.DoesNotContain("drawn in the background", banner + both.Message(), StringComparison.Ordinal);
-        Assert.Contains("data-found=\"1\"", banner, StringComparison.Ordinal);
+        Assert.True(row.Warns);
+        Assert.Equal("The sweep of every page found 1 slow page of the 3,323 it drew.", SweepLead(row));
+        Assert.Equal(["A page slower than 3 seconds: 1 on S&P 500", "How long pages took to draw after the night: 1 on no index, 1 on S&P 500"], SweepGroups(row));
+        Assert.DoesNotContain("drawn in the background", row.Found + both.Message(), StringComparison.Ordinal);
+        Assert.Contains("data-findings=\"1\"", row.Detail, StringComparison.Ordinal);
     }
 
     // Whether a change has merged since a sweep, by the commit it drew against the one the surface runs: the same saying none has,
@@ -255,7 +276,7 @@ public partial class FixtureExpectations
 
         Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
-        Assert.Contains($"{SiteSweep.Verb}: 18 presses made, the slowest ", said, StringComparison.Ordinal);
+        Assert.Contains($"{SiteSweep.Verb}: 19 presses made, the slowest ", said, StringComparison.Ordinal);
 
         // No surface of the operator's serves the suite's store, so the sweep found no redraw to wait for and kept that line.
         // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended

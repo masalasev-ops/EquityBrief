@@ -191,13 +191,13 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     // ordered by Strong earnings, not bought yet" where its order still waits, and nothing where that order bought nothing.
     // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
     public string? AlsoWords => !Ordered ? null
-        : Bought ? "Also held by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family)
-        : Waiting ? "Also ordered by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family) + ", not bought yet"
+        : Bought ? "Also held by " + MarkRenderer.FamilyName(Family)
+        : Waiting ? "Also ordered by " + MarkRenderer.FamilyName(Family) +", not bought yet"
         : null;
 
     public const string OrderedAloneLabel = "Ordered by its own rule";
 
-    static string Setup(string family) => (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant();
+    static string Setup(string family) => MarkRenderer.SetupOf(family);
 
     static string Capital(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
@@ -706,7 +706,7 @@ public sealed partial class MarkRenderer
         var pick = held.Pick;
         (string Key, string Value)[] rows =
         [
-            ("Setup", Capitalised(SetupOf(card.Family)) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
+            ("Setup", FamilyName(card.Family) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
             // see: One function states how an account sells and every page states an exit by it
             ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " below " + Price(stop) : "none"),
@@ -756,12 +756,12 @@ public sealed partial class MarkRenderer
     // holds a trade in, that trade's own exits in the same words.
     public string PicksOwnExit(DecisionCardView card, PickCell? held = null)
     {
-        var setup = SetupOf(card.Family);
+        var strategy = FamilyName(card.Family);
         var sold = SoldBy(card);
 
         return held is { } holding
-            ? FormattableString.Invariant($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\" data-held=\"{DayOf(holding.Night)}\">This stock is held on the trade the {Escaped(setup)} picked it for on {holding.Night:d MMM yyyy}, sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without that trade, and is not traded.</p>")
-            : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of the {Escaped(setup)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
+            ? FormattableString.Invariant($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\" data-held=\"{DayOf(holding.Night)}\">This stock is held on the trade {Escaped(strategy)} picked it for on {holding.Night:d MMM yyyy}, sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without that trade, and is not traded.</p>")
+            : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of {Escaped(strategy)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
     }
 
     // A trade's own exits in words: from 21.14 at the next open after a close at its target or below its stop, a book's at that
@@ -925,7 +925,7 @@ public sealed partial class MarkRenderer
     // them what its winning trades made for each dollar risked, said to be the rule's and not the stock's.
     public static string WinnersLine(string family, EquityBrief.Core.Cards.PaperWinners winners)
     {
-        var rule = "The " + (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant() + " rule";
+        var rule = "The " + FamilyName(family) + " rule";
 
         return winners.Finished < winners.Needed
             ? FormattableString.Invariant($"{rule} has {winners.Finished:#,0} of the {winners.Needed:#,0} finished trades its record needs.")

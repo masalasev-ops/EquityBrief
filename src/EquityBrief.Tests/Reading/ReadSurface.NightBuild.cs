@@ -10,8 +10,8 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // The pages' half of the night built from a clean copy: a refusal the script wrote before any worker
-// existed is tonight's notice and the Run page's headline for its own session, the Run page shows the
-// commit the night recorded, and a press starts the drain and the rest of the night from the newest
+// existed is tonight's notice and the Run page's headline for its own session, the Run page alone
+// saying why, the Run page shows the commit the night recorded, and a press starts the drain and the rest of the night from the newest
 // night's own build.
 // see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
 public partial class ReadSurface
@@ -25,7 +25,7 @@ public partial class ReadSurface
     ];
 
     [Fact]
-    public async Task ARefusalBeforeTheFirstStepIsShownOnTonightAndTheRunPageWithItsReasonForItsOwnSessionAlone()
+    public async Task ARefusalBeforeTheFirstStepIsShownOnTonightAndWithItsReasonOnTheRunPageForItsOwnSessionAlone()
     {
         RunStageRow[] none = [.. FinishedNight.Where(row => !row.RunId.StartsWith("night-", StringComparison.Ordinal))];
 
@@ -39,13 +39,13 @@ public partial class ReadSurface
         var (run, tonight) = await BothPagesAsync(store, "2026-09-11T01:00:00Z");
 
         Assert.Contains($"data-state=\"{NightStates.Refused}\" data-tone=\"fail\" data-session=\"2026-09-10\"", tonight, StringComparison.Ordinal);
-        Assert.Contains("The night of Thu 2026-09-10: Refused before its first step", tonight, StringComparison.Ordinal);
-        Assert.Contains("No night ran for Thu 2026-09-10: " + reason + ". Nothing was built and nothing was written", tonight, StringComparison.Ordinal);
+        Assert.Contains("The night of Thu 2026-09-10: Refused before its first step. A plan here may be from the night before it.", tonight, StringComparison.Ordinal);
+        Assert.DoesNotContain(reason, tonight, StringComparison.Ordinal);
         Assert.DoesNotContain("data-resume=", tonight, StringComparison.Ordinal);
 
         Assert.Contains($"data-state=\"{NightStates.Refused}\" data-tone=\"fail\" data-session=\"2026-09-10\"", run, StringComparison.Ordinal);
         Assert.Contains("Refused before its first step", run, StringComparison.Ordinal);
-        Assert.Contains(reason, run, StringComparison.Ordinal);
+        Assert.Contains("No night ran for Thu 2026-09-10: " + reason + ". Nothing was built and nothing was written", run, StringComparison.Ordinal);
 
         // The view the pages are handed, directly.
         var view = RunScreen.Night(none, new DateOnly(2026, 9, 10), DateTimeOffset.Parse("2026-09-11T01:00:00Z", System.Globalization.CultureInfo.InvariantCulture), TimeSpan.FromMinutes(60), null, reason);

@@ -44,7 +44,7 @@ public partial class ReadSurface
         Assert.Equal("|Breakout|2008|rule today|a wider stop|Left out, as your paper accounts would refuse them: 31 of the rule's trades and 6 of the change's.|1,619|About 1 in 81|9 of 14|+0.400|the rule +0.100|Passed|", Row("long-search", "breakout"));
         Assert.Equal(string.Empty, Row("long-search", "drift"));
         // The page reads every stored word through the reader's phrases, sessions among them.
-        Assert.Equal("|Pullback|the second zone within 20 trading days, the rule's stop, the time limit alone|2,048|64%|+0.292| · today -0.135|+0.050| · today -0.020|+0.150|from 2019 -0.030|", Row("plan-points", "pullback"));
+        Assert.Equal("|Bounce in an uptrend|the second zone within 20 trading days, the rule's stop, the time limit alone|2,048|64%|+0.292| · today -0.135|+0.050| · today -0.020|+0.150|from 2019 -0.030|", Row("plan-points", "pullback"));
 
         // From the second 23.10 correction of 2026-11-13, item (g) of the operator's order: the figures from 2019 were also read
         // in choosing the plans on 2026-11-10, the stop's width and the entry's distance, so the note says they read high and that a

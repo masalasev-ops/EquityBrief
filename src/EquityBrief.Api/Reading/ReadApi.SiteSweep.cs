@@ -3,8 +3,8 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Api.Reading;
 
-// What Home's and the Run page's banner and the Run page's lists of sweeps read: the newest site sweeps of the main pages and
-// of every page, newest first by when each ran.
+// What the sweeps' rows of the Run page's list, the bar's light and a page's line on its own figures read: the newest site
+// sweeps of the main pages and of every page, newest first by when each ran.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 public sealed partial class ReadApi

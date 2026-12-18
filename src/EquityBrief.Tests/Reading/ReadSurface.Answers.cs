@@ -21,7 +21,7 @@ public partial class ReadSurface
         var drawn = app.HomeRegion(marks, Day() with { Reshuffled = bought }, string.Empty);
 
         Assert.Contains(
-            "<p class=\"home-more home-reshuffle\" data-reshuffled=\"3\">The monthly books reshuffled tonight and also buy 3: XOM and CVX (Leader of its sector), AAPL (Strong business at a fair price). These come from the reshuffle, not from tonight's new picks.</p>",
+            "<p class=\"home-more home-reshuffle\" data-reshuffled=\"3\">The monthly books reshuffled tonight and also buy 3: XOM and CVX (Sector heavyweights), AAPL (Quality at a fair price). These come from the reshuffle, not from tonight's new picks.</p>",
             drawn,
             StringComparison.Ordinal);
 
@@ -29,7 +29,7 @@ public partial class ReadSurface
         Assert.Contains("data-ideas=\"none\">No new ideas from the latest night.", drawn, StringComparison.Ordinal);
 
         Assert.Equal(
-            "The monthly books reshuffled tonight and also buy 1: AAPL (Strong business at a fair price). It comes from the reshuffle, not from tonight's new picks.",
+            "The monthly books reshuffled tonight and also buy 1: AAPL (Quality at a fair price). It comes from the reshuffle, not from tonight's new picks.",
             SinglePageApp.ReshuffleLine([(QualityRule.Name, "AAPL")]));
 
         // A night no book buys draws no line.

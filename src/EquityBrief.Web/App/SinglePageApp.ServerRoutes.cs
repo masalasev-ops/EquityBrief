@@ -6,13 +6,16 @@ namespace EquityBrief.Web.App;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 public sealed partial class SinglePageApp
 {
-    public static string? ServerRouteOf(string address)
+    // An address as the app opens it: an old one as the page that holds it now, and any other as it stands.
+    public static string Opened(string address)
     {
-        if (!address.StartsWith('#'))
-        {
-            return null;
-        }
+        var (path, query) = OpenedAt(address);
 
+        return query.Length > 0 ? path + "?" + query : path;
+    }
+
+    static (string Path, string Query) OpenedAt(string address)
+    {
         var cut = address.IndexOf('?', StringComparison.Ordinal);
         var path = cut < 0 ? address : address[..cut];
         var query = cut < 0 ? string.Empty : address[(cut + 1)..];
@@ -39,8 +42,17 @@ public sealed partial class SinglePageApp
             path = Marks.MarkRenderer.PlanRoute + path[Marks.MarkRenderer.OldPlanRoute.Length..];
         }
 
-        (path, query) = PaperMoved(path, query);
+        return PaperMoved(path, query);
+    }
 
+    public static string? ServerRouteOf(string address)
+    {
+        if (!address.StartsWith('#'))
+        {
+            return null;
+        }
+
+        var (path, query) = OpenedAt(address);
         var asked = query.Length > 0 ? "?" + query : string.Empty;
 
         return PaperServerRoute(path, asked) ?? path switch

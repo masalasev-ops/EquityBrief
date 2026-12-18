@@ -453,11 +453,11 @@ public partial class ReadSurface
         var mixed = await Read();
 
         Assert.StartsWith("<p class=\"market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.42\" data-floor=\"none\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"0\" data-open-trades=\"0\" data-closed=\"drift\">", mixed.Line, StringComparison.Ordinal);
-        Assert.EndsWith("<b class=\"market-open\">Each setup checks the market its own way here; 2 of 3 left their lists open.</b> 42.0% of S&P 400 stocks are above their 200-day average. The earnings drift's check needs 45% and closed its list.</p>", mixed.Line, StringComparison.Ordinal);
+        Assert.EndsWith("<b class=\"market-open\">Each setup checks the market its own way here; 2 of 3 left their lists open.</b> 42.0% of S&P 400 stocks are above their 200-day average. Strong earnings' check needs 45% and closed its list.</p>", mixed.Line, StringComparison.Ordinal);
         Assert.Contains("<span class=\"family-empty-line\" data-picks=\"0\" data-flagged=\"false\">No picks tonight. Of the 3 S&P 400 members read, 2 no setup.</span>", mixed.Pullback, StringComparison.Ordinal);
         Assert.DoesNotContain("market check closed", mixed.Pullback, StringComparison.Ordinal);
         Assert.Contains(ClosedCard, mixed.Drift, StringComparison.Ordinal);
-        Assert.Contains("<li class=\"index-checks\" data-closed=\"drift\">the S&P 400's breadth: 42.0% of its members above their 200-day average; the market check closed the earnings drift list, the index's own breadth 42.0% below its floor of 45%, and left the others open</li>", mixed.Run, StringComparison.Ordinal);
+        Assert.Contains("<li class=\"index-checks\" data-closed=\"drift\">the S&P 400's breadth: 42.0% of its members above their 200-day average; the market check closed the Strong earnings list, the index's own breadth 42.0% below its floor of 45%, and left the others open</li>", mixed.Run, StringComparison.Ordinal);
 
         // Tonight's tiles by each family's own check: the drift's closed and the pullback's open with nothing listed; the
         // Fundamentals family's in the fundamentals-first family's slot from 22.13 and Quality at a fair price's reading no

@@ -201,7 +201,7 @@ public partial class ReadSurface
 
         // From 24.48 its row: the setup's word in its tint, its rule's name and since when it is live; its panel the Showing
         // list, the live setup and each version; the page's words at its foot in place of a guide.
-        Assert.Matches("<td><i class=\"fam-swatch\" data-family=\"pullback\"></i> <b>Bounce in an uptrend</b><small>Pullback</small></td><td>" + RowPill + "</td>", card);
+        Assert.Matches("<td><i class=\"fam-swatch\" data-family=\"pullback\"></i> <b>Bounce in an uptrend</b></td><td>" + RowPill + "</td>", card);
         Assert.Contains("<dl class=\"gloss tonight-words\">", page, StringComparison.Ordinal);
         Assert.Equal(3, Regex.Matches(Regex.Match(page, "<select id=\"rule-pullback\".*?</select>", RegexOptions.Singleline).Value, "<option ").Count);
         // Its rule in words, written from the settings of the version its night ran under, the version every row is

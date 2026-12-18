@@ -44,12 +44,12 @@ public sealed partial class SinglePageApp
 
     public static IReadOnlyList<string> PaperParts { get; } = [OrdersPart, AccountsPartName, RulePartName, MinePartName];
 
-    // The page's name at its top: its own, and a rule's page its rule's.
+    // The page's name at its top: its entry's words, and on a rule's page its rule's name after them.
     static string PaperHeading(string? part, PaperPageView page, string rule) => part switch
     {
         OrdersPart => PaperOrdersEntry,
         AccountsPartName => PaperAccountsEntry,
-        RulePartName => MarkRenderer.FamilyName(page.Accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(account => account.Family) is var families && families.Contains(rule) ? rule : families.FirstOrDefault() ?? rule),
+        RulePartName => PaperRuleEntry + " · " + MarkRenderer.FamilyName(page.Accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(account => account.Family) is var families && families.Contains(rule) ? rule : families.FirstOrDefault() ?? rule),
         MinePartName => PaperMineEntry,
         _ => PaperMenu,
     };

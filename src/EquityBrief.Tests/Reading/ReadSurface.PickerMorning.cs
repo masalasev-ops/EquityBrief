@@ -8,14 +8,15 @@ using Xunit;
 namespace EquityBrief.Tests.Reading;
 
 // The AI stock picker's morning as the pages say it: the open the newest night's picks are for on Plans and the picker's pages,
-// the failure on Plans and the Run page where it failed, when the last paper version ended on the Run page, and when it starts
-// and which open its picks are for stated on the Run page and in RUNBOOK.
+// the failure in its row of the Run page's list where it failed, with the night's having no picks said on Plans, when the last
+// paper version ended on the Run page, and when it starts and which open its picks are for stated on the Run page and in RUNBOOK.
 // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 public partial class ReadSurface
 {
     // The night of Monday 5 Oct 2026 and its morning, Tuesday 6 Oct, in New York at four hours behind UTC, worked by hand: picks
     // stored at 9:29 am, 13:29 UTC, are for Tuesday's open, and stored at 9:30 am, 13:30 UTC, for Wednesday's; a paper version
-    // ending at 11:42 UTC ended at 7:42 am; and a row saying the picker failed puts the failure on Plans and the Run page.
+    // ending at 11:42 UTC ended at 7:42 am; and a row saying the picker failed puts the failure in its row of the Run page's list
+    // and the way to it on Plans.
     [Fact]
     public async Task PlansAndThePickersPagesSayWhichOpenThePicksAreForAndTheRunPageSaysAFailureAndWhenThePaperVersionsEnded()
     {
@@ -56,19 +57,22 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"card-summary\" data-picker-paper-ended>The AI stock picker's last paper version of Mon 5 Oct ended at 7:42 am ET.</p>", run, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"card-summary\" data-picker-times>{PickerMorning.Times}</p>", run, StringComparison.Ordinal);
         Assert.Contains(PickerMorning.Times, File.ReadAllText(Path.Combine(Repository.Root, "docs/RUNBOOK.md")), StringComparison.Ordinal);
-        Assert.DoesNotContain("picker-not-run", run, StringComparison.Ordinal);
+        Assert.DoesNotContain("did not run this morning", run, StringComparison.Ordinal);
         Assert.Contains("data-picker-line=\"tonight\"", await Page("/screens/tonight"), StringComparison.Ordinal);
 
-        // A morning it failed: the failure in place of its count on Plans, and the Run page opens on it.
+        // A morning it failed: that the night has no picks in place of its count on Plans, and the failure in its row of the Run
+        // page's list.
+        // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
         store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('judge-pick-20261006T150000Z', 'judge-pick', '2026-10-06T14:00:00Z', '2026-10-06T14:01:00Z', 'failed', 0, 0, 0, '0', '{{\"night\":\"{StatesDay}\",\"why\":\"the local model did not answer\"}}');");
 
         var line = "The AI stock picker did not run this morning: the local model did not answer.";
 
         var plans = await Page("/screens/tonight");
 
-        Assert.Contains($"<p class=\"picker-line\" data-picker-line=\"not-run\">{line} <a href=\"#/picker", plans, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"not-run\">The AI stock picker has no picks for this night, since its run did not finish. <a href=\"#/run/?row=task-equitybrief-picker\">See why on Run</a> <a href=\"#/picker", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("data-picker-line=\"tonight\"", plans, StringComparison.Ordinal);
-        Assert.StartsWith($"<section class=\"proof-banner\" role=\"alert\" data-morning=\"picker-not-run\"><p><b>{line}</b></p></section>", await Page("/screens/run"), StringComparison.Ordinal);
+        Assert.DoesNotContain("the local model did not answer", plans, StringComparison.Ordinal);
+        Assert.Contains($"<b>{line}</b>", Blocks(await Page("/screens/run"), "<details class=\"sb-row sb-warns\" id=\"status-task-equitybrief-picker\".*?</details>").Single(), StringComparison.Ordinal);
     }
 
     // The evening of Monday 5 Oct 2026 after its night and before the picker has picked it, its newest run of Friday 2 Oct:

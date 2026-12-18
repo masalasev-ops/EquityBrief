@@ -165,7 +165,7 @@ public partial class ReadSurface
         // the count it needs.
         Assert.Contains("<b class=\"stop\">$46.00</b><small class=\"dist\" data-distance>8.0% down</small></div>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"home-odds home-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</div>", page, StringComparison.Ordinal);
-        Assert.Contains("The breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
+        Assert.Contains("The Breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
         Assert.Contains("<div><span>Sell when</span><b class=\"stop\">its filings weaken</b></div>", page, StringComparison.Ordinal);
         Assert.Contains("<a class=\"home-plan\" href=\"#/plans/AAA?universe=500\">See the plan</a>", page, StringComparison.Ordinal);
         Assert.Contains("<a href=\"#/plans?universe=500\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);

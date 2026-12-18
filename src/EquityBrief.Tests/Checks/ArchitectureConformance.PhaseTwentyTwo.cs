@@ -359,6 +359,9 @@ public partial class ArchitectureConformance
 
         // And selling at a stop during the day, its long test's store, its paper versions' two and the case page's row of it.
         .. Reading.ReadSurface.StopsDuringTheDayRows,
+
+        // And what phase 26 landed.
+        .. AfterPhaseTwentyFive,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

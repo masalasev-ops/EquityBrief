@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.History;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -43,7 +44,7 @@ public sealed partial class SinglePageApp
 
         body.Append(alone
             ? $"<p class=\"cu-back\"><a href=\"{HistoryAddress(HistoryFamiliesPart)}\" data-back>Every family</a></p>"
-            : "<p class=\"read\" data-families>Each on its own: " + string.Join(" · ", families.Select(family => $"<a href=\"{HistoryAddress(HistoryFamiliesPart, "&amp;family=" + Uri.EscapeDataString(family))}\" data-family-page=\"{Escaped(family)}\">{Escaped(Capital(family))}</a>")) + "</p>");
+            : "<p class=\"read\" data-families>Each on its own: " + string.Join(" · ", families.Select(family => $"<a href=\"{HistoryAddress(HistoryFamiliesPart, "&amp;family=" + Uri.EscapeDataString(family))}\" data-family-page=\"{Escaped(family)}\">{Escaped(MarkRenderer.FamilyName(family))}</a>")) + "</p>");
 
         foreach (var family in alone ? [named!] : families)
         {
@@ -53,7 +54,7 @@ public sealed partial class SinglePageApp
 
             var outlying = rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Outlying);
 
-            body.Append(Invariant($"<details data-family=\"{Escaped(family)}\"{(alone ? " open" : string.Empty)}><summary>{Escaped(Capital(family))}: {rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Settled):N0} trades, {years[0]} to {years[^1]}{(outlying > 0 ? Invariant($", {outlying:N0} past {LongLedger.OutlyingRisks} risks counted as no result") : string.Empty)}</summary>"));
+            body.Append(Invariant($"<details data-family=\"{Escaped(family)}\"{(alone ? " open" : string.Empty)}><summary>{Escaped(MarkRenderer.FamilyName(family))}: {rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Settled):N0} trades, {years[0]} to {years[^1]}{(outlying > 0 ? Invariant($", {outlying:N0} past {LongLedger.OutlyingRisks} risks counted as no result") : string.Empty)}</summary>"));
 
             if (family == DriftRule.Name)
             {

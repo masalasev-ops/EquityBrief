@@ -26,11 +26,11 @@ public partial class ReadSurface
 
     // The sweep over a store as the surface draws it in the suite, every page asked of the suite's own host, each answer passed
     // through the change a test plants in it; every page, or the main pages alone as the work after the night asks for them.
-    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null)
+    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null, IClock? clock = null)
     {
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, clock, asSent: true);
         using var client = host.CreateClient();
-        var read = new ReadApi(store.DatabaseFile, SystemClock.ForUnitedStatesSessions());
+        var read = new ReadApi(store.DatabaseFile, clock ?? SystemClock.ForUnitedStatesSessions());
         var newest = await read.NewestNightAsync();
         var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);
 
@@ -59,7 +59,8 @@ public partial class ReadSurface
             mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null,
             drawnAgainPast: drawnAgainPast,
             figures: read.StoredFiguresAsync,
-            nightsPages: nights is null ? null : SiteSweep.NightsPages(nights));
+            nightsPages: nights is null ? null : SiteSweep.NightsPages(nights),
+            indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : newest!.Value));
     }
 
     // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the

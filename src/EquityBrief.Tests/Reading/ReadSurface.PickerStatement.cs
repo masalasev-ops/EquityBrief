@@ -72,7 +72,7 @@ public partial class ReadSurface
         Assert.Equal(StatedFigure(record, "closed-result"), StatedFigure(closedTotal, "closed-result"));
 
         // Each pick's row carries what it named, here its reason, in full and not behind a press.
-        Assert.Equal(6, Regex.Count(open, "<td class=\"ap-named\">A reason\\.</td>"));
+        Assert.Equal(6, Regex.Count(open, "<td class=\"ap-named\"><span data-as-filed>A reason\\.</span></td>"));
         Assert.Contains("<th>The facts it named</th>", closed, StringComparison.Ordinal);
 
         // What each trade risks is said as what it loses sold at its stop, on both lists.

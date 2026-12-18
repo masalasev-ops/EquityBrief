@@ -68,22 +68,66 @@ public static class RuleFreeze
         EquityBrief.Core.Candidates.RuleFreezeDates.Holds(since) ? "; rules frozen until " + Until.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
 }
 
-// From the operator's order of 2026-11-14 a company's name as a sentence reads it, its trailing legal words left off.
+// From the operator's order of 2026-11-14 a company's name as a sentence and a search result read it: the legal words at its end,
+// its share class and the words naming a share left off, and a leading "The" with them. A legal word joined by an "and" is part of
+// the name, "Eli Lilly and Company", and stays.
+// see: The search puts the exact ticker first and shows at most eight
 public static class CompanyWords
 {
-    static readonly string[] Legal = ["Inc.", "Inc", "Incorporated", "Corp.", "Corp", "Corporation", "Co.", "Co", "Company", "Ltd.", "Ltd", "Limited", "plc", "PLC", "LLC", "L.P.", "LP", "N.V.", "NV", "S.A.", "SA", "AG", "SE", "Holdings", "Holding"];
+    static readonly HashSet<string> Legal = new(
+        ["inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "l.p", "lp", "n.v", "nv", "s.a", "sa", "ag", "se", "holdings", "holding", "hldg"],
+        StringComparer.OrdinalIgnoreCase);
+
+    static readonly (string First, string Second)[] Shares = [("common", "stock"), ("common", "shares"), ("ordinary", "shares"), ("capital", "stock")];
+
+    const string RegisteredShare = "ord";
 
     public static string Short(string company)
     {
-        var words = company.Trim().TrimEnd(',', '.').Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var words = company.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        var legal = false;
 
-        while (words.Count > 1 && Legal.Contains(words[^1].TrimEnd(','), StringComparer.Ordinal))
+        while (words.Count > 1 && EndsIn(words) is var (count, word) && count > 0)
         {
-            words.RemoveAt(words.Count - 1);
+            words.RemoveRange(words.Count - count, count);
+            legal |= word;
         }
 
-        return string.Join(' ', words).TrimEnd(',');
+        if (legal && words.Count > 1 && Is(words[0], "the"))
+        {
+            words.RemoveAt(0);
+        }
+
+        return string.Join(' ', words).TrimEnd(',', '.');
     }
+
+    // How many words at the end name the company's form or its share, none where the last is the company's own, and whether they
+    // name its form.
+    static (int Count, bool Legal) EndsIn(IReadOnlyList<string> words)
+    {
+        var (before, last) = (Bare(words[^2]), Bare(words[^1]));
+
+        if (words.Count > 2)
+        {
+            if (Shares.Any(share => Is(before, share.First) && Is(last, share.Second)) || (Is(before, "class") && IsLetter(last)))
+            {
+                return (2, false);
+            }
+
+            if (Is(last, RegisteredShare) || (IsLetter(last) && Legal.Contains(before)))
+            {
+                return (1, false);
+            }
+        }
+
+        return Legal.Contains(last) && before != "&" && !Is(before, "and") && !Is(before, "the") ? (1, true) : (0, false);
+    }
+
+    static string Bare(string word) => word.TrimEnd(',', '.');
+
+    static bool Is(string word, string other) => string.Equals(word, other, StringComparison.OrdinalIgnoreCase);
+
+    static bool IsLetter(string word) => word.Length == 1 && char.IsAsciiLetter(word[0]);
 }
 
 public sealed partial class MarkRenderer

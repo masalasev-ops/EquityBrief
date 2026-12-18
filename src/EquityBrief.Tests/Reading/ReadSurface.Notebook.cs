@@ -35,7 +35,7 @@ public partial class ReadSurface
         var small = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook"));
         var notebook = Blocks(small, "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        Assert.Contains("<h2>Every idea ever tested</h2>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<h2>Every idea tested</h2>", notebook, StringComparison.Ordinal);
         // Open under its counts and four questions, the passes said beneath and the rows paged twenty at a time.
         // see: Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it
         Assert.Contains("<p data-summary data-notebook=\"count\">2 ideas on the S&P 600 and 1 of your own that name no index yet: 1 came one check short, 1 failed, 1 waiting to be tested.</p>", notebook, StringComparison.Ordinal);
@@ -50,7 +50,7 @@ public partial class ReadSurface
         // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
         Assert.Contains("<td data-h=\"The idea\">Pullbacks to support, S&P 600, only where against its sector over 1 month in the top 5 tenths of the index.<details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if [against its sector over 1 month] above tenth 5 · buy next open", notebook, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">+$0.11</td><td data-h=\"From 2019\" class=\"r num\">+$0.05</td><td data-h=\"Chance it is luck\" class=\"num\">About 1 in 620</td><td data-h=\"Verdict and why\"><b>One check short</b> Its result is unlikely to be luck (about 1 in 610); it needed odds under 1 in 1,040.</td>", notebook, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"From\">You</td><td data-h=\"Strategy\"><span class=\"lm-small\">none named</span></td><td data-h=\"The idea\">Keep the last part instead of selling it all.</td><td data-h=\"2005 to 2018\" class=\"r num\">not yet</td>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"From\">You</td><td data-h=\"Strategy\"><span class=\"lm-small\">none named</span></td><td data-h=\"The idea\"><span data-as-filed>Keep the last part instead of selling it all.</span></td><td data-h=\"2005 to 2018\" class=\"r num\">not yet</td>", notebook, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">-</td><td data-h=\"From 2019\" class=\"r num\">-</td><td data-h=\"Chance it is luck\" class=\"num\">About 1 in 5</td><td data-h=\"Verdict and why\"><b>Failed</b> Fell short on its own test.</td>", notebook, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 idea", notebook, StringComparison.Ordinal);
 

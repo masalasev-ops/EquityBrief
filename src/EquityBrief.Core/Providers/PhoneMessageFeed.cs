@@ -32,7 +32,7 @@ public interface IPhoneMessageFeed
 }
 
 // What a run says of its messages: one sent, or one that failed and why. No phone messages set up is how the tool stands and no
-// news, so a run with no topic saved says nothing of messages; the site's banner is the notice.
+// news, so a run with no topic saved says nothing of messages; the light in the site's bar is the notice.
 // see: A command says nothing of phone messages while no topic is saved
 public static class PhoneMessages
 {

@@ -151,7 +151,7 @@ public partial class ReadSurface
                 new BriefStanding(DipRule.Name, BriefStates.NotRead),
                 new BriefStanding(SetupFamilies.SectorHeavyweights.Name, BriefStates.NotHeld),
             ]) with { Score = ScoreRowOf(EightOfNine()) });
-        var pullback = SetupFamilies.Named(SetupFamilies.Pullback)!.Label;
+        const string pullback = "Bounce in an uptrend";
 
         Assert.Equal($"XYZ is in an uptrend, 2.0 typical days' moves above its nearest support and 3.0 typical days' moves below its nearest resistance. Its business reads improving, from sales and operating margin. Tonight {pullback} picked it.", view.Summary);
         Assert.Equal(
@@ -338,7 +338,7 @@ public partial class ReadSurface
         async Task<(string Summary, IReadOnlyDictionary<string, string> Lines, IReadOnlyList<string> Chips)> Brief(string ticker) =>
             BriefOfPage(System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/chart/{ticker}")));
 
-        var pullback = SetupFamilies.Named(SetupFamilies.Pullback)!.Label;
+        const string pullback = "Bounce in an uptrend";
         var breakout = SetupFamilies.Named(BreakoutRule.Name)!.Label;
         var f1 = await Brief("F1");
 
@@ -371,11 +371,11 @@ public partial class ReadSurface
             [
                 $"pullback|not-close|{pullback}: not close",
                 $"breakout|short|{breakout}: one step short: volume too light",
-                $"drift|not-read|{SetupFamilies.Named(DriftRule.Name)!.Label}: not read tonight",
-                $"improving|not-read|{ImprovingRule.Label}: not read tonight",
-                $"dip|not-read|{SetupFamilies.Dips.Label}: not read tonight",
-                $"heavyweight|not-held|{SetupFamilies.SectorHeavyweights.Label}: not in its holdings",
-                $"quality|not-read|{QualityRule.Label}: not read tonight",
+                "drift|not-read|Strong earnings: not read tonight",
+                "improving|not-read|Fundamentals: not read tonight",
+                "dip|not-read|Short-term dip: not read tonight",
+                "heavyweight|not-held|Sector heavyweights: not in its holdings",
+                "quality|not-read|Quality at a fair price: not read tonight",
             ],
             k3.Chips);
         Assert.EndsWith($"Tonight the closest setup is {breakout}, one step short: volume too light.", k3.Summary, StringComparison.Ordinal);
@@ -401,7 +401,7 @@ public partial class ReadSurface
         var breakout = SetupFamilies.Named(BreakoutRule.Name)!.Label;
 
         Assert.Contains($"breakout|short|{breakout}: one step short: the market check closed", ia.Chips);
-        Assert.Contains($"heavyweight|not-held|{SetupFamilies.SectorHeavyweights.Label}: not in its holdings", ia.Chips);
+        Assert.Contains("heavyweight|not-held|Sector heavyweights: not in its holdings", ia.Chips);
         Assert.EndsWith($"Tonight the closest setup is {breakout}, one step short: the market check closed.", ia.Summary, StringComparison.Ordinal);
         Assert.Equal("Not among tonight's picks, and no plan is stored for the night, the plan being read for the S&P 500's members alone.", ia.Lines["buy"]);
         Assert.Equal("No stop is stored.", ia.Lines["stop"]);

@@ -120,6 +120,7 @@ internal static class PhaseReport
         "15.27 The case for promotion",
         "15.28 Reached today",
         "15.29 The AI judge's review",
+        "15.30 The bar",
         "15.11 How a reason's record is displayed",
         "16. Data stores and the read and write matrix",
         "Read and write matrix",
@@ -145,6 +146,9 @@ internal static class PhaseReport
         // and the terms are refused on each page its last table names, so each table is placed whole.
         ["The build's terms in the reader's words"] = new Placement(
             "the terms the build uses with the reader's words for each, held word for word to the pages' own list in both directions and refused in every card of each page the check covers",
+            Check: "plain-words"),
+        ["Each strategy's one name"] = new Placement(
+            "the one name every page draws for each strategy with the word the store keeps for it, held word for word to the list the pages are put into names by, in both directions",
             Check: "plain-words"),
         ["Each step a setup stores, in the reader's words"] = new Placement(
             "each step a setup's rule stores with what a stock one step short of it missed, held word for word to the pages' own list in both directions and to every step each rule stores",

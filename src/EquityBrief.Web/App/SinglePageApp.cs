@@ -68,9 +68,9 @@ public sealed record QuoteRunsView(
     public const string Quoted = "quoted";
 }
 
-// A current member as the masthead's search offers it: its ticker, its company's name, and the
-// day its newest researched section was written, null where it holds none.
-public sealed record Findable(string Ticker, string? Name, DateOnly? Researched);
+// A stock as the bar's search offers it: its ticker, its company's name, the day its newest researched section was written, and
+// the word of the index holding it, each null where it holds none.
+public sealed record Findable(string Ticker, string? Name, DateOnly? Researched, string? Index);
 
 
 // A name holding researched sections, as the researched list draws it.
@@ -150,6 +150,24 @@ public sealed partial class SinglePageApp : IComponent
     public const string PlansEntry = "Plans";
 
     public const string ReachedEntry = "Reached today";
+
+    // The words of the menu's other entries, which each page they open is headed with.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public const string UniverseEntry = "Universe";
+
+    public const string MonthEntry = "This month";
+
+    public const string StrategyEntry = "By strategy";
+
+    public const string DecisionsEntry = "Your decisions";
+
+    public const string AlarmEntry = "The safety alarm";
+
+    public const string QueueEntry = "Queue";
+
+    public const string RunEntry = "Run";
+
+    public const string LedgerEntry = "Ledger";
 
     // How often an open Reached today asks for new rows, in milliseconds: five minutes.
     public const int ReachedEvery = 5 * 60 * 1000;
@@ -295,7 +313,11 @@ public sealed partial class SinglePageApp : IComponent
         + (levelsThrough is { } through ? Invariant($". Levels and the plan come from completed sessions to {through:yyyy-MM-dd}") : string.Empty);
 
     internal static readonly TimeZoneInfo NewYork = EquityBrief.Core.Time.SessionZones.ResolveSessionZone(EquityBrief.Core.Time.SessionZones.UnitedStates);
-    // The press running the rest of a night left unfinished, from tonight's notice or the Run page.
+    // The press saying the operator paused a scheduled task, from the task's row on the Run page.
+    // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+    public const string TaskPausedRoute = "/schedule/paused";
+
+    // The press running the rest of a night left unfinished, from the Run page.
     // see: A night left unfinished is run to its end from the step it stopped at by a press or a command, and one night runs at a time under a lock file
     public const string NightResumeRoute = "/night/resume";
 
@@ -305,13 +327,12 @@ public sealed partial class SinglePageApp : IComponent
             ? $"<form class=\"night-control\" method=\"post\" action=\"{NightResumeRoute}\"><button type=\"submit\" class=\"btn\">Run the rest of the night</button></form>"
             : string.Empty;
 
-    // Tonight's notice: the night's state as the Run page's headline names it, its tries, and the press
-    // where it was left unfinished; nothing on a day the exchange did not trade.
+    // Tonight's notice: the night's state as the Run page's headline names it; nothing on a day the exchange did not trade.
     // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
     public string NightNotice(MarkRenderer marks, NightView night) =>
         night.State is NightStates.NoSession or NightStates.NotYet
             ? string.Empty
-            : "<section class=\"night-notice-box\">" + marks.NightNotice(night) + NightPress(night) + "</section>";
+            : "<section class=\"night-notice-box\">" + marks.NightNotice(night) + "</section>";
 
     // Tonight's top on a night the families drew the page's list: a tile a setup in the one family order with tonight's
     // count and its state, and one table of tonight's buy points across every setup, each family's picks in its own order.
@@ -457,12 +478,12 @@ public sealed partial class SinglePageApp : IComponent
         "<nav class=\"m-nav\" aria-label=\"Screens\">"
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
-        + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
+        + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">{UniverseEntry}</a>"
         + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This month<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">By strategy</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">Your decisions</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">The safety alarm</a>")
-        + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
-        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">{MonthEntry}<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">{StrategyEntry}</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">{DecisionsEntry}</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">{AlarmEntry}</a>")
+        + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">{QueueEntry}</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
+        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">{RunEntry}</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">{LedgerEntry}</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
 
     public string Shell(string title, string lane = PaidLane) =>
@@ -481,7 +502,7 @@ public sealed partial class SinglePageApp : IComponent
         </script>
         </head>
         <body>
-        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<form class="m-search" id="search" role="search"><input id="find" type="search" list="findable" placeholder="Find a ticker or company" aria-label="Find a name by its ticker or its company's name" autocomplete="off" spellcheck="false"><datalist id="findable"></datalist></form><button type="button" class="theme" id="theme">Dark palette</button></div><div class="m-index" id="index-slot"></div><button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
+        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<button type="button" class="theme" id="theme">Dark palette</button></div>{{{IndexMenu}}}{{{SearchBox}}}{{{StatusLight}}}<button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
         <div class="wrap page-head" id="identity"></div>
         <main class="wrap" id="screen"></main>
         <script>
@@ -745,52 +766,6 @@ public sealed partial class SinglePageApp : IComponent
             } catch (error) { }
           }, {{{ReachedEvery}}});
         }
-        // A warning closed in this browser stays closed while it says the same words and opens again once they change, keyed on
-        // its words as first drawn; a line where the warnings stood counts those closed and opens them again.
-        function closeWarnings() {
-          const kept = 'eb-closed-warnings';
-          let closed = [];
-          try { closed = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
-          for (const old of screen.querySelectorAll('.warnings-closed')) { old.remove(); }
-          const banners = [...screen.querySelectorAll('.proof-banner')];
-          const shut = [];
-          for (const banner of banners) {
-            if (!banner.hasAttribute('data-warning')) {
-              const words = banner.textContent;
-              let key = 2166136261;
-              for (let at = 0; at < words.length; at++) { key = Math.imul(key ^ words.charCodeAt(at), 16777619) >>> 0; }
-              banner.setAttribute('data-warning', key.toString(36));
-              const close = document.createElement('button');
-              close.type = 'button';
-              close.className = 'warning-close';
-              close.setAttribute('aria-label', 'Close this warning');
-              close.textContent = '×';
-              close.addEventListener('click', () => {
-                let now = [];
-                try { now = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
-                try { localStorage.setItem(kept, JSON.stringify(now.concat([banner.getAttribute('data-warning')]).slice(-200))); } catch (error) { }
-                closeWarnings();
-              });
-              banner.append(close);
-            }
-            banner.hidden = closed.includes(banner.getAttribute('data-warning'));
-            if (banner.hidden) { shut.push(banner.getAttribute('data-warning')); }
-          }
-          if (shut.length === 0) { return; }
-          const line = document.createElement('p');
-          line.className = 'warnings-closed';
-          line.textContent = (shut.length === 1 ? '1 warning closed. ' : shut.length + ' warnings closed. ');
-          const again = document.createElement('button');
-          again.type = 'button';
-          again.className = 'warnings-again';
-          again.textContent = shut.length === 1 ? 'Show it again' : 'Show them again';
-          again.addEventListener('click', () => {
-            try { localStorage.setItem(kept, JSON.stringify(closed.filter(id => !shut.includes(id)))); } catch (error) { }
-            closeWarnings();
-          });
-          line.append(again);
-          banners[0].before(line);
-        }
         // The screen's title and date line beneath the bar, the screen's own markers and the scroll, once a screen is in.
         function settle(view, hash, query) {
           const head = screen.querySelector('.screen-mast');
@@ -802,13 +777,11 @@ public sealed partial class SinglePageApp : IComponent
           for (const group of document.querySelectorAll('.m-group')) {
             group.classList.toggle('current', group.querySelector('a[aria-current="page"]') !== null);
           }
-          // The index menu a screen reading an index draws stands in the bar, and a screen reading none leaves its place empty.
-          const pick = screen.querySelector('label.universe-pick');
-          document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
+          placeIndex();
           carryLinks();
           closeMenu();
           loopBadge();
-          closeWarnings();
+          readLight();
           // The line saying when a page was drawn stands in the page's own strip where it has one.
           const drawnSlot = screen.querySelector('[data-drawn-slot]');
           const drawnLine = screen.querySelector('.page-earlier');
@@ -1060,8 +1033,6 @@ public sealed partial class SinglePageApp : IComponent
         document.addEventListener('change', (event) => {
           const chosen = event.target.closest ? event.target.closest('select[data-compare]') : null;
           if (chosen) { location.hash = chosen.getAttribute('data-compare') + '?version=' + encodeURIComponent(chosen.value); }
-          const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-          if (universe) { chooseIndex(universe); }
           // A choice kept in the link under its own key with every other key kept, its first choice the key's absence, a
           // choice inside a card keeping that card where it stood.
           // A choice whose every option is an address opens the one chosen.
@@ -1198,6 +1169,30 @@ public sealed partial class SinglePageApp : IComponent
             for (const button of form.querySelectorAll('button')) { button.disabled = false; }
           }
         });
+        // A scheduled task the operator paused: the press names the task whose row it stands in, sent with the page's own
+        // header, and the Run page is drawn again with that row left open and what the surface said in it.
+        document.addEventListener('submit', async (event) => {
+          const form = event.target;
+          if (!(form instanceof HTMLFormElement) || !form.classList.contains('pause-press')) { return; }
+          event.preventDefault();
+          const row = form.closest('details.sb-row');
+          for (const button of form.querySelectorAll('button')) { button.disabled = true; }
+          const response = await fetch(form.getAttribute('action'), {
+            method: 'POST',
+            headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
+            body: new URLSearchParams(new FormData(form)),
+          });
+          const said = await response.text();
+          const kept = scrollY;
+          await redrawn(form, said);
+          const again = row ? document.getElementById(row.id) : null;
+          if (again) {
+            again.open = true;
+            const place = again.querySelector('.pause-said');
+            if (place) { place.innerHTML = said; }
+          }
+          scrollTo(0, kept);
+        });
         // From the 23.4 correction the marking page's confirm: every mark chosen, or the one row pressed, sent with the page's
         // own header, the page drawn again, and what the read surface said put in its line.
         document.addEventListener('submit', async (event) => {
@@ -1331,8 +1326,8 @@ public sealed partial class SinglePageApp : IComponent
         function paintTheme() {
           document.getElementById('theme').textContent = currentTheme() === 'dark' ? 'Light palette' : 'Dark palette';
         }
-        // The menu: on a narrow screen its button opens the panel holding the links, the search, the palette's toggle and
-        // the report generation lane, and a screen drawn closes it; on a wide one the panel stands in the line.
+        // The menu: on a narrow screen its button opens the panel holding the links, the palette's toggle and the report
+        // generation lane, and a screen drawn closes it; on a wide one the panel stands in the line.
         const menuButton = document.getElementById('menu-button');
         const menuPanel = document.getElementById('menu');
         function closeMenu() { menuButton.setAttribute('aria-expanded', 'false'); menuPanel.classList.remove('open'); closeGroups(null); }
@@ -1706,59 +1701,29 @@ public sealed partial class SinglePageApp : IComponent
           const research = screen.querySelector('section.research');
           if (research) { research.prepend(line); }
         }
-        // The masthead's search, over every current member of the three indices by its ticker or its company's name.
-        // Its list is read after the first screen, so the first screen never waits on it, and a
-        // name picked from the list goes straight to its page.
-        const find = document.getElementById('find');
-        const findable = document.getElementById('findable');
-        function found(text) {
-          const typed = text.trim();
-          if (typed === '') { return null; }
-          const options = [...findable.querySelectorAll('option')];
-          if (options.length === 0) { return typed.toUpperCase(); }
-          const byTicker = options.find((option) => option.value === typed.toUpperCase());
-          if (byTicker) { return byTicker.value; }
-          const lower = typed.toLowerCase();
-          const byName = options.find((option) => option.textContent.toLowerCase().includes(lower));
-          return byName ? byName.value : null;
-        }
-        async function go(text) {
-          for (const old of screen.querySelectorAll('.notice[data-not-found]')) { old.remove(); }
-          const ticker = found(text);
-          // On the watch list the name found is added to it under the page's own header, and elsewhere its page opens.
-          if (ticker && location.hash.startsWith('{{{WatchRoute}}}')) {
-            find.value = '';
-            find.blur();
-            const response = await fetch('{{{WatchPostRoute}}}' + encodeURIComponent(ticker), {
-              method: 'POST',
-              headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
-            });
-            const said = await response.text();
-            await redrawn(null, said);
-            const place = screen.querySelector('.watch-said');
-            if (place) { place.innerHTML = said; }
-            return;
-          }
-          if (ticker) {
-            find.value = '';
-            find.blur();
+        // A stock chosen in the bar's search: on the watch list it is added to it under the page's own header, and anywhere else
+        // its page opens.
+        function stockHref(ticker) { return '{{{ChartRoute}}}' + encodeURIComponent(ticker); }
+        function noStock(typed) { return 'No stock in the S&P 500, 400 or 600 matches ' + typed + '.'; }
+        async function openStock(ticker) {
+          if (!location.hash.startsWith('{{{WatchRoute}}}')) {
             fresh = true;
-            location.hash = '{{{ChartRoute}}}' + encodeURIComponent(ticker);
+            location.hash = stockHref(ticker);
             return;
           }
-          const line = document.createElement('p');
-          line.className = 'notice';
-          line.setAttribute('role', 'status');
-          line.setAttribute('data-not-found', text.trim());
-          line.textContent = 'No stock in the S&P 500, 400 or 600 matches ' + text.trim() + '.';
-          screen.prepend(line);
+          const response = await fetch('{{{WatchPostRoute}}}' + encodeURIComponent(ticker), {
+            method: 'POST',
+            headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
+          });
+          const said = await response.text();
+          await redrawn(null, said);
+          const place = screen.querySelector('.watch-said');
+          if (place) { place.innerHTML = said; }
         }
-        document.getElementById('search').addEventListener('submit', (event) => { event.preventDefault(); go(find.value); });
-        find.addEventListener('input', (event) => {
-          if (event.inputType === 'insertReplacementText' && [...findable.querySelectorAll('option')].some((option) => option.value === find.value)) { go(find.value); }
-        });
+        {{{BarScript}}}
+        {{{LightScript}}}
         paintTheme();
-        show().then(() => fetch('/screens/find')).then((response) => response.ok ? response.text() : '').then((options) => { findable.innerHTML = options; }).catch(() => { });
+        const stocksRead = show().then(() => fetch('{{{FindRoute}}}')).then((response) => response.ok ? response.json() : null).then(takeStocks).catch(() => { });
         </script>
         </body>
         </html>
@@ -2001,7 +1966,7 @@ public sealed partial class SinglePageApp : IComponent
         // reader arriving on a link has nothing else to tell them which evening they are in.
         // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
         region.Append(night is { } evening
-            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. <a href=\"{NameRoute}{Escaped(ticker)}\">Tonight's page</a></p>")
+            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. <a href=\"{NameRoute}{Escaped(ticker)}\">Its page as of the newest night</a></p>")
             : string.Empty);
 
         // The masthead the chart page draws as well, with a link back to the stock's chart from 19.11.
@@ -3015,7 +2980,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlySet<string>? picked = null)
     {
         var reading = universe ?? Universes.Large;
-        var heading = "The universe: " + reading.Titled;
+        var heading = UniverseEntry + ": " + reading.Titled;
         var state = view?.State ?? new UniverseState();
         IReadOnlyList<UniverseCell> shown = view?.Kept ?? [.. rows
             .Where(row => trendFilter is null || (row.TrendState ?? "not classified") == trendFilter)
@@ -3100,23 +3065,6 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section>");
 
         return region.ToString();
-    }
-
-    // The masthead search's list: every current member of the three indices by its ticker, labelled
-    // with its company's name and the day its research was written where it holds any.
-    public string FindOptions(IReadOnlyList<Findable> names)
-    {
-        var options = new StringBuilder();
-
-        foreach (var name in names)
-        {
-            var label = (name.Name is { Length: > 0 } company ? company : name.Ticker)
-                + (name.Researched is { } written ? ", researched " + Cards.Day(written) : string.Empty);
-
-            options.Append(Invariant($"<option value=\"{Escaped(name.Ticker)}\">{Escaped(label)}</option>"));
-        }
-
-        return options.ToString();
     }
 
     // The researched names, section 15.8's researched region on a route of its own: every name
@@ -3288,8 +3236,8 @@ public sealed partial class SinglePageApp : IComponent
 
         return Invariant($"<section class=\"queue\" data-requests=\"{rows.Count}\" data-outstanding=\"{outstanding.Length}\" data-writing=\"{writing.Length}\" data-settled=\"{settled}\">")
             + Cards.Masthead(
-                "Queue",
-                "<span class=\"m-screen\">Report queue</span>",
+                QueueEntry,
+                $"<span class=\"m-screen\">{QueueEntry}</span>",
                 rows.Count == 0
                     ? "No report has been asked for yet"
                     : Invariant($"{outstanding.Length} outstanding, {writing.Length} being written, {settled} settled"))
@@ -3724,7 +3672,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<LocalRunView>? localRuns = null)
     {
         var region = new StringBuilder();
-        var heading = "Run evidence: " + Universes.Large.Titled;
+        var heading = RunEntry + ": " + Universes.Large.Titled;
 
         region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{Universes.Large.Word}\" data-stages=\"{stages.Count}\">"));
 
@@ -4147,7 +4095,7 @@ public sealed partial class SinglePageApp : IComponent
                 body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-listed=\"{(one.Listed ? "true" : "false")}\" data-nearest=\"{Escaped(one.Nearest?.Family ?? "none")}\" data-missed=\"{(one.Nearest is { } near ? near.Missed.ToString(CultureInfo.InvariantCulture) : "none")}\"><td class=\"num\">{at + 1}</td>"));
                 body.Append(Invariant($"<td><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{(one.Company is { Length: > 0 } company ? Invariant($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>"));
                 body.Append(one.Nearest is { } nearest
-                    ? Invariant($"<td><span class=\"fam-tag\" data-family=\"{Escaped(nearest.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(nearest.Family)}\"></span>{Escaped(FamilyLabel(nearest.Family))}</span> ")
+                    ? Invariant($"<td>{MarkRenderer.FamilyMark(nearest.Family)} ")
                         + (nearest.Missed == 0
                             ? "<span class=\"chip\" data-gate=\"passed\">passed tonight</span></td>"
                             : Invariant($"<span class=\"chip\" data-gate=\"{Escaped(nearest.Gate ?? string.Empty)}\" title=\"{Escaped(nearest.Words ?? string.Empty)}\">{nearest.Missed} short: {Escaped(nearest.Gate ?? string.Empty)}</span></td>"))
@@ -4206,21 +4154,8 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyDictionary<string, EquityBrief.Core.Ledger.AnswerTable?>? answers = null,
         ReadingSources? sources = null)
     {
-        static string Named(string word) => word switch
-        {
-            "pullback" => "Pullback",
-            "breakout" => "Breakout",
-            "drift" => "Earnings drift",
-            "heavyweight" => "Sector heavyweights",
-            EquityBrief.Core.Families.FundamentalsRule.Name => EquityBrief.Core.Families.SetupFamilies.FundamentalsFirst.Label,
-            EquityBrief.Core.Families.DipRule.Name => EquityBrief.Core.Families.SetupFamilies.Dips.Label,
-            EquityBrief.Core.Families.QualityRule.Name => EquityBrief.Core.Families.QualityRule.Label,
-            EquityBrief.Core.Families.ImprovingRule.Name => EquityBrief.Core.Families.ImprovingRule.Label,
-            _ => word,
-        };
-
         var region = new StringBuilder();
-        var heading = "Setup ledger: " + reading.Titled;
+        var heading = LedgerEntry + ": " + reading.Titled;
         var families = years.Select(year => year.Family).Distinct(StringComparer.Ordinal).OrderBy(EquityBrief.Core.Families.SetupFamilies.OrderOf).ToArray();
 
         region.Append(Invariant($"<section class=\"ledger\" data-universe=\"{reading.Word}\" data-families=\"{families.Length}\" data-family=\"{Escaped(family ?? "none")}\">"));
@@ -4233,7 +4168,7 @@ public sealed partial class SinglePageApp : IComponent
         if (years.Count == 0)
         {
             region.Append(Cards.Computed(
-                "Setup ledger",
+                LedgerEntry,
                 "<p class=\"degraded\" data-summary data-ledger=\"none\">The ledger holds no setup on this index yet. Each night appends the setups its families' loose gates pass, and the history build writes the years before the store's own.</p>",
                 title: "Every near-setup",
                 stamp: Cards.Night(night),
@@ -4263,15 +4198,15 @@ public sealed partial class SinglePageApp : IComponent
             var share = verdict.Share is { } taken ? Invariant($"{taken * 100:0}%") : "<span class=\"degraded\">none</span>";
 
             body.Append(Invariant($"<details class=\"ls-family\" data-family=\"{Escaped(word)}\" data-setups=\"{verdict.Setups}\" data-live-passes=\"{verdict.LivePasses}\" data-gain=\"{(verdict.Gain is { } g ? g.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-this-year-gain=\"{(verdict.ThisYearGain is { } t ? t.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-verdict=\"{Escaped(verdict.Verdict)}\"{(chosen ? " open" : string.Empty)}>"));
-            body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(Named(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
+            body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(MarkRenderer.FamilyName(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
             body.Append("<div class=\"ls-detail\">");
-            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(Named(word), rows))}</p>"));
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(MarkRenderer.FamilyName(word), rows))}</p>"));
             body.Append(marks.LedgerYears(word, rows));
             body.Append("<h4>How spread out the results are</h4>");
             body.Append(Invariant($"<p class=\"ledger-deciles-said\">{LedgerSpreadSaid(newest)}</p>"));
             body.Append(marks.LedgerDeciles(newest));
             body.Append("<h4>Newest settled setups</h4>");
-            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerPathSaid(Named(word), own, chosen ? path : null))}</p>"));
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerPathSaid(MarkRenderer.FamilyName(word), own, chosen ? path : null))}</p>"));
             body.Append(marks.LedgerSettled(own, reading.Word, LedgerRoute));
             body.Append(chosen && path is not null ? marks.LedgerPath(path) : string.Empty);
 
@@ -4294,7 +4229,7 @@ public sealed partial class SinglePageApp : IComponent
         body.Append("</details>");
 
         region.Append(Cards.Computed(
-            "Setup ledger",
+            LedgerEntry,
             body.ToString(),
             title: Invariant($"Every near-setup since {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear}"),
             stamp: Cards.Night(night),
@@ -4401,24 +4336,12 @@ public sealed partial class SinglePageApp : IComponent
         string? monthChanges = null,
         IReadOnlyList<MonthTest>? monthTests = null)
     {
-        static string Named(string word) => word switch
-        {
-            "pullback" => "Pullback",
-            "breakout" => "Breakout",
-            "drift" => "Earnings drift",
-            "heavyweight" => "Sector heavyweights",
-            EquityBrief.Core.Families.ImprovingRule.Name => EquityBrief.Core.Families.ImprovingRule.Label,
-            EquityBrief.Core.Families.DipRule.Name => EquityBrief.Core.Families.SetupFamilies.Dips.Label,
-            EquityBrief.Core.Families.QualityRule.Name => EquityBrief.Core.Families.QualityRule.Label,
-            _ => word,
-        };
-
         var region = new StringBuilder();
         var shown = strategy is not null && LoopFamilies.Contains(strategy, StringComparer.Ordinal) ? strategy : null;
         var onLong = shown is null && part == LoopLongPart;
         var opensAt = shown is not null || onLong ? null : part switch { LoopDecisionsPart => "loop-decisions", LoopAlarmPart => "loop-alarm", _ => null };
         var tab = shown is not null ? LoopStrategyTab : onLong ? LoopLongPart : LoopMonthTab;
-        var heading = (shown is not null ? Named(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName) + ": " + reading.Titled;
+        var heading = (shown is not null ? StrategyEntry + " · " + MarkRenderer.FamilyName(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName + " · " + MonthEntry) + ": " + reading.Titled;
 
         // The address of a place on this page, for the index and the month drawn.
         var earlierRun = run is not null && monthTests is { Count: > 1 } && monthTests[0].Run.RunId != run.RunId ? run.RunId : null;
@@ -4438,6 +4361,30 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
         region.Append(RunAgainLine(reading, run, monthTests ?? []));
 
+        // What the operator decided on this index and what the apply step did, and the live alarm's periods, which the menu opens
+        // by their own names and which stand whether or not a run is stored.
+        // see: An approved change is applied by the night's own build on the index it was approved on alone
+        // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
+        var namedParts = decided is null
+            ? string.Empty
+            : "<div class=\"lp-pair\">"
+                + Cards.Computed(
+                    MarkRenderer.CheckUpName,
+                    MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
+                    title: DecisionsEntry,
+                    stamp: Cards.Night(night),
+                    region: "loop-decisions")
+                + Cards.Computed(
+                    MarkRenderer.CheckUpName,
+                    MarkRenderer.CardSummary(MarkRenderer.LoopAlarmSaid(decided)) + marks.LoopAlarm(reading.Code, decided) + Cards.Key(
+                        "The safety alarm.",
+                        "Each month a running strategy's trades that ended in it are compared with how its trades did in the test years. If it does clearly worse two months running, the strategy is flagged. A sector heavyweights' holdings are read by quarter.",
+                        "Today's rule was chosen on those same test years, so the comparison is a demanding one and the alarm is for a strategy that has broken, not one drifting a little."),
+                    title: AlarmEntry,
+                    stamp: Cards.Night(night),
+                    region: "loop-alarm")
+                + "</div>";
+
         if (run is null)
         {
             region.Append(Cards.Computed(
@@ -4451,6 +4398,10 @@ public sealed partial class SinglePageApp : IComponent
             {
                 region.Append(LongOpening(reading, heldLong.Searches, heldLong.Points));
                 region.Append(LongSearchCard(reading, heldLong.Searches, heldLong.Points));
+            }
+            else if (shown is null && !onLong)
+            {
+                region.Append(namedParts);
             }
 
             return ReaderText.Page(region.ToString()) + (onLong ? longTests : survivors) + "</section>";
@@ -4541,7 +4492,7 @@ public sealed partial class SinglePageApp : IComponent
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 body.ToString(),
-                title: Escaped(Named(family)) + ": this month's changes, by where they came from",
+                title: Escaped(MarkRenderer.FamilyName(family)) +": this month's changes, by where they came from",
                 stamp: Cards.Night(night),
                 region: "loop-" + family));
 
@@ -4579,29 +4530,6 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-workings"));
         }
-
-        // What the operator decided on this index and what the apply step did, and the live alarm's periods.
-        // see: An approved change is applied by the night's own build on the index it was approved on alone
-        // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
-        var decisionsCard = decided is null
-            ? string.Empty
-            : Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
-                title: "Your decisions",
-                stamp: Cards.Night(night),
-                region: "loop-decisions");
-        var alarmCard = decided is null
-            ? string.Empty
-            : Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopAlarmSaid(decided)) + marks.LoopAlarm(reading.Code, decided) + Cards.Key(
-                    "The safety alarm.",
-                    "Each month a running strategy's trades that ended in it are compared with how its trades did in the test years. If it does clearly worse two months running, the strategy is flagged. A sector heavyweights' holdings are read by quarter.",
-                    "Today's rule was chosen on those same test years, so the comparison is a demanding one and the alarm is for a strategy that has broken, not one drifting a little."),
-                title: "The safety alarm",
-                stamp: Cards.Night(night),
-                region: "loop-alarm");
 
         // From 23.8 the long history's searches and buy and sell points, each a change tried.
         var longCard = longRead is { } read ? LongSearchCard(reading, read.Searches, read.Points) : string.Empty;
@@ -4677,10 +4605,7 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-month"));
 
-            if (decided is not null)
-            {
-                region.Append("<div class=\"lp-pair\">" + decisionsCard + alarmCard + "</div>");
-            }
+            region.Append(namedParts);
         }
 
         // The tests on the long history and the survivors say their own words and keep each idea's line as tested, so they are
@@ -4812,7 +4737,7 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<(string Family, string Rule, int Stretch, int Mark)>? pastTheirMark = null)
     {
         var region = new StringBuilder();
-        var heading = "Run evidence: " + universe.Titled;
+        var heading = RunEntry + ": " + universe.Titled;
         var query = "?" + Universes.Query + "=" + universe.Word;
 
         region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{universe.Word}\" data-stages=\"none\">"));

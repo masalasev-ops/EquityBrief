@@ -162,6 +162,45 @@ public static partial class TonightScreen
             fixedView);
     }
 
+    // An index's strategies on its Run page with the Fundamentals family's row beneath the earlier rule's, live since its
+    // registration with the versions standing beside it and its trades counted from there; the rows as they were on a
+    // night its step did not read and before it kept a trade.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public static IReadOnlyList<FamilyRunRow> WithImprovingRun(
+        IReadOnlyList<FamilyRunRow> rows,
+        string index,
+        DateOnly night,
+        string rule,
+        ImprovingNightRow? read,
+        (int Kept, int Open, int Ended) trades,
+        IReadOnlyList<CandidateRow> register)
+    {
+        if (read is null && trades.Kept == 0)
+        {
+            return rows;
+        }
+
+        var live = rule == ReadApi.ImprovingProvisional
+            ? null
+            : register
+                .Where(row => row.Candidate == rule && row.Event == Core.Candidates.CandidateFamily.Registered)
+                .OrderBy(row => row.RegisteredAt)
+                .LastOrDefault();
+        var improving = new FamilyRunRow(
+            ImprovingRule.Name,
+            StrategyNames.Of(ImprovingRule.Name),
+            live is null ? null : DateOnly.FromDateTime(live.RegisteredAt.UtcDateTime),
+            live is null ? 0 : StandingRows(Core.Candidates.OwnStepCandidate.FamilyOn(ImprovingRule.Name, index), register, night).Variants,
+            read?.Bought ?? 0,
+            trades.Kept,
+            trades.Open,
+            trades.Ended,
+            live is null ? SetupFamilies.Provisional : FormattableString.Invariant($"{trades.Ended} finished since its freeze"));
+        var at = rows.Select((row, place) => (row, place)).Where(one => one.row.Family == FundamentalsRule.Name).Select(one => one.place + 1).DefaultIfEmpty(rows.Count).First();
+
+        return [.. rows.Take(at), improving, .. rows.Skip(at)];
+    }
+
     // The setting a night's row states, read off the six dials its own JSON carries; the starting setting where it states
     // none, and the starting setting's checks where a row written before the grid's dials were stored states only the
     // three the family started with.

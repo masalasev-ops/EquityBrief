@@ -12,9 +12,11 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface: Home and the Run page say the morning after that an off-peak run wrote no
-// report it was due to, or could not write one, and that the store was not copied.
+// read-surface: the Run page's list says the morning after that an off-peak run wrote no
+// report it was due to, or could not write one, and that the store was not copied, and no
+// reading page says any of it.
 // see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public partial class ReadSurface
 {
     static readonly StoreCopyRead NeverCopied = new(null);
@@ -117,13 +119,15 @@ public partial class ReadSurface
         Assert.Empty(Of("2026-11-24T13:00:00Z", NeverCopied));
     }
 
-    // Both notices at the top of Home and of the Run page, and neither once AMZN is written and a copy made; and a page kept before a
-    // run's time is drawn again after it though nothing was written between.
+    // Both notices as rows of the Run page's list that need a look, counted by the bar's light and said on neither Home nor Plans, and
+    // neither once AMZN is written and a copy made; and a page kept before a run's time is drawn again after it though nothing was
+    // written between.
     [Fact]
-    public async Task HomeAndTheRunPageOpenOnWhatARunOvernightDidNotDo()
+    public async Task TheRunPagesListHoldsWhatARunOvernightDidNotDoAndNoReadingPageSaysIt()
     {
         using var store = SweptNight();
 
+        FinishTheNight(store);
         store.Execute("INSERT INTO research_request (ticker, asked_at, asked_from, lane, state) VALUES ('AMZN', '2026-12-02T01:03:12Z', 'night', 'paid', 'outstanding');");
         CopyRow(store, "2026-11-21T07:04:00Z");
 
@@ -138,18 +142,33 @@ public partial class ReadSurface
             return WebUtility.HtmlDecode(await client.GetStringAsync(route));
         }
 
-        foreach (var route in new[] { "/screens/home", "/screens/run" })
+        const string Late = "<p>A research report is late. AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. ";
+        var run = await Page("/screens/run");
+        var looked = LookedAt(run);
+
+        Assert.Equal([MorningNotices.ReportWaits, MorningNotices.StoreNotCopied], looked);
+
+        var late = Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{MorningNotices.ReportWaits}\".*?</details>").Single();
+
+        Assert.Contains(Late, late, StringComparison.Ordinal);
+        Assert.Contains("<p><a href=\"#/queue\">See the queue and the run's log.</a></p>", late, StringComparison.Ordinal);
+        Assert.Contains("<p>The store was not copied. Its copy was due at 2:00 am ET. ", Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{MorningNotices.StoreNotCopied}\".*?</details>").Single(), StringComparison.Ordinal);
+        Assert.Equal("{\"needs\":2,\"words\":\"2 need a look\"}", await Page(SinglePageApp.LightRoute));
+
+        foreach (var route in new[] { "/screens/home", "/screens/tonight" })
         {
             var page = await Page(route);
 
-            Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"report-waits\"><p><b>A research report is late.</b> AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. ", page, StringComparison.Ordinal);
-            Assert.Contains("<p><a href=\"#/queue\">See the queue and the run's log.</a></p></section><section class=\"proof-banner\" role=\"alert\" data-morning=\"store-not-copied\"><p><b>The store was not copied.</b> Its copy was due at 2:00 am ET. ", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("AMZN was due", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("The store was not copied", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("role=\"alert\"", page, StringComparison.Ordinal);
         }
 
         store.Execute("UPDATE research_request SET state = 'written', settled_at = '2026-12-02T12:00:00Z' WHERE ticker = 'AMZN';");
         CopyRow(store, "2026-12-02T07:04:00Z");
 
-        Assert.DoesNotContain("data-morning", await Page("/screens/home"), StringComparison.Ordinal);
+        Assert.Empty(LookedAt(await Page("/screens/run")));
+        Assert.Equal("{\"needs\":0,\"words\":\"All running\"}", await Page(SinglePageApp.LightRoute));
 
         string? At(string instant) => MainScreens.Standing(store.Root, Path.Combine(store.Root, "none.json"), FixedClock.At(UtcAt(instant), SessionZones.UnitedStates), [Peaked]);
 
@@ -158,41 +177,16 @@ public partial class ReadSurface
         Assert.NotEqual(At("2026-12-02T08:59:00Z"), At("2026-12-02T09:01:00Z"));
     }
 
-    // Every warning a screen draws is given a close button once the screen is in, last in the warning so its words still open
-    // it on the page's inset, a warning closed in this browser stays hidden
-    // while its words stay the same, keyed on those words, and a line counts those closed with a button opening them again.
-    [Fact]
-    public async Task EveryWarningAScreenDrawsCanBeClosedAndOpenedAgain()
-    {
-        using var store = SweptNight();
-        using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-04T13:00:00Z"), SessionZones.UnitedStates));
-        using var client = host.CreateClient();
-        var shell = await client.GetStringAsync("/");
-        var opens = shell.IndexOf("function closeWarnings() {", StringComparison.Ordinal);
-        var settles = shell.IndexOf("function settle(view, hash, query) {", StringComparison.Ordinal);
-        var settled = shell.IndexOf("function ", settles + "function settle".Length, StringComparison.Ordinal);
+    // The rows of the Run page's list that need a look, by their keys in the order drawn.
+    static IReadOnlyList<string> LookedAt(string run) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(run, "<details class=\"sb-row sb-warns\" id=\"status-([^\"]+)\"").Select(row => row.Groups[1].Value)];
 
-        Assert.True(opens >= 0 && settles > opens && settled > settles);
-
-        var closing = shell[opens..settles];
-
-        Assert.Contains("closeWarnings();", shell[settles..settled], StringComparison.Ordinal);
-        Assert.Contains("screen.querySelectorAll('.proof-banner')", closing, StringComparison.Ordinal);
-        Assert.Contains("const words = banner.textContent;", closing, StringComparison.Ordinal);
-        Assert.Contains("close.setAttribute('aria-label', 'Close this warning');", closing, StringComparison.Ordinal);
-        Assert.Contains("banner.append(close);", closing, StringComparison.Ordinal);
-        Assert.Contains("banner.hidden = closed.includes(banner.getAttribute('data-warning'));", closing, StringComparison.Ordinal);
-        Assert.Contains("'Show it again' : 'Show them again'", closing, StringComparison.Ordinal);
-        Assert.Contains(".proof-banner[hidden]{display:none}", shell, StringComparison.Ordinal);
-        Assert.Contains(".proof-banner .warning-close{", shell, StringComparison.Ordinal);
-    }
-
-    // The scheduled tasks on the Run page in a table, and at the top of it and of Home a line for each that needs the operator, over
-    // the machine worked by hand in the tests of the reading: the store's copy off, the afternoon's fill check not started and the
-    // local model's morning run in no scheduler.
+    // The scheduled tasks on the Run page in a table, and a row of its list for each that needs the operator, over the machine worked
+    // by hand in the tests of the reading: the public copy's upload ended in an error, the store's copy off, the afternoon's fill
+    // check not started and the local model's morning run in no scheduler. Home says none of it.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
     [Fact]
-    public async Task TheRunPageListsEveryScheduledTaskAndHomeOpensOnTheOnesThatNeedTheOperator()
+    public async Task TheRunPageListsEveryScheduledTaskAndEachThatNeedsTheOperatorAsARowOfItsList()
     {
         using var store = SweptNight();
         var starts = 0;
@@ -205,21 +199,22 @@ public partial class ReadSurface
             return WebUtility.HtmlDecode(await client.GetStringAsync(route));
         }
 
-        // A machine whose scheduler was never read says so on the Run page alone.
-        Assert.Contains("<p class=\"degraded\" data-schedule=\"unread\">The scheduler has not been read yet. It is read as the next scheduled job starts.</p>", await Page("/screens/run"), StringComparison.Ordinal);
-        Assert.DoesNotContain("data-morning=\"task", await Page("/screens/home"), StringComparison.Ordinal);
+        // A machine whose scheduler was never read says so, and no task of it needs a look.
+        var unread = await Page("/screens/run");
+
+        Assert.Contains("<p class=\"degraded\" data-schedule=\"unread\">The scheduler has not been read yet. It is read as the next scheduled job starts.</p>", unread, StringComparison.Ordinal);
+        Assert.DoesNotContain(LookedAt(unread), row => row.StartsWith("task-", StringComparison.Ordinal));
 
         Tools.ScheduledTasksTests.Written(store.Root, Tools.ScheduledTasksTests.Tasks, Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
 
         var (home, run) = (await Page("/screens/home"), await Page("/screens/run"));
 
-        foreach (var page in new[] { home, run })
-        {
-            Assert.Equal(["task-off", "task-missed", "task-off"], System.Text.RegularExpressions.Regex.Matches(page, "data-morning=\"(task-[a-z]+)\"").Select(match => match.Groups[1].Value));
-            Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"task-off\"><p><b>The store's copy is switched off.</b> ", page, StringComparison.Ordinal);
-        }
+        Assert.Equal(
+            ["task-equitybrief-publish", "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early"],
+            LookedAt(run).Where(row => row.StartsWith("task-", StringComparison.Ordinal)));
+        Assert.Contains("<b>Switched off, found so at 3:11 pm ET on 2 Dec</b>", Blocks(run, "<details class=\"sb-row sb-warns\" id=\"status-task-equitybrief-backup\".*?</details>").Single(), StringComparison.Ordinal);
 
-        Assert.Contains("See every scheduled task on the Run page.", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("witched off", home, StringComparison.Ordinal);
         Assert.DoesNotContain("data-card=\"scheduled-tasks\"", home, StringComparison.Ordinal);
 
         var card = Blocks(run, "<section class=\"card proof-card\" id=\"scheduled-tasks\".*?</section>").Single();
@@ -236,11 +231,12 @@ public partial class ReadSurface
         Assert.Contains("<td>The Sunday research</td><td>On</td><td>Not run yet</td><td>8:00 am ET on 6 Dec</td>", card, StringComparison.Ordinal);
     }
 
-    // The Run page opens on one board over the same machine: the three tasks needing a look first, the night's row holding the
-    // night's own page and its task, each card beneath its own row, and each banner on Home opening its row.
+    // The Run page opens on one board over the same machine: the tasks needing a look first, the night's row holding the night's own
+    // page and its task, each card beneath its own row, and nothing above it.
     // see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public async Task TheRunPageOpensOnOneBoardWithTheRowsNeedingALookFirstAndEachBannerOpensItsRow()
+    public async Task TheRunPageOpensOnOneBoardWithTheRowsNeedingALookFirstAndNothingAboveIt()
     {
         using var store = SweptNight();
         var starts = 0;
@@ -264,8 +260,7 @@ public partial class ReadSurface
         // would state as a value.
         Assert.All(rows, row => Assert.Equal(row.Warns, row.Marked));
 
-        Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"task-off\">", run, StringComparison.Ordinal);
-        Assert.Contains($"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\" data-card=\"{MarkRenderer.StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{rows.Count(row => row.Warns)}\">", run, StringComparison.Ordinal);
+        Assert.StartsWith($"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\" data-card=\"{MarkRenderer.StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{rows.Count(row => row.Warns)}\">", run, StringComparison.Ordinal);
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
@@ -287,8 +282,6 @@ public partial class ReadSurface
             Assert.Contains($"id=\"{card}\"", Blocks(run, $"<details class=\"sb-row(?: sb-warns)?\" id=\"status-{key}\".*?</details>").Single(), StringComparison.Ordinal);
         }
 
-        // Home's scheduled banners open the first row needing a look; the proof's and the sweep's open their own.
-        Assert.Contains($"<a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, rows[0].Key)}\">", home, StringComparison.Ordinal);
         Assert.DoesNotContain(MarkRenderer.StatusBoardId, home, StringComparison.Ordinal);
 
         // A night named in the address opens no row: the page is the board alone until a row is opened.
@@ -333,6 +326,12 @@ public partial class ReadSurface
         Assert.DoesNotContain(" open>", board, StringComparison.Ordinal);
         Assert.Equal(rows.Count, System.Text.RegularExpressions.Regex.Matches(board, "<details class=\"sb-row").Count);
     }
+
+    // The constructed night of 5 Oct run to its end, so its own row of the Run page's list needs no look.
+    static void FinishTheNight(TemporaryStore store) =>
+        store.Execute(
+            "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) " +
+            $"VALUES ('night-20261005T230000Z', '{RunScreen.CloseStage}', '{StatesDay}T23:40:00Z', '{StatesDay}T23:41:00Z', 'ok', 0, 0, 0, '0', '3 name(s) computed');");
 
     static void CopyRow(TemporaryStore store, string at)
     {

@@ -35,8 +35,8 @@ public partial class ReadSurface
     public void WaitingToBuyDrawsARowOfSetupChipsAllChosenFirstThenEachSetupWithItsCount()
     {
         var orders = EighteenOrders();
-        var html = MarkRenderer.WaitingCarousel(orders, "S&P 400", CarouselNight, setupName: SinglePageApp.IdeaTag);
-        var bar = Regex.Match(html, "<div class=\"wo-setup-bar\".*?</div>", RegexOptions.Singleline).Value;
+        var html = MarkRenderer.WaitingCarousel(orders, "S&P 400", CarouselNight);
+        var bar =Regex.Match(html, "<div class=\"wo-setup-bar\".*?</div>", RegexOptions.Singleline).Value;
 
         Assert.Equal(
             [("all", "All", "18"), (DriftRule.Name, "Strong earnings", "8"), (SetupFamilies.Pullback, "Bounce in an uptrend", "8"), (DipRule.Name, "Short-term dip", "2")],
@@ -62,12 +62,7 @@ public partial class ReadSurface
             Assert.Equal(counted, chips.Count(chip => chip.Groups[1].Value == family));
         }
 
-        Assert.All(cards, card => Assert.Contains($"<span class=\"fam-swatch\" data-family=\"{card.Groups[1].Value}\"></span>{WebUtility.HtmlEncode(SinglePageApp.IdeaTag(card.Groups[1].Value))}</span>", card.Value, StringComparison.Ordinal));
-
-        // Where no page names them, each setup is named by its label, on its chip and its tags.
-        var labelled = MarkRenderer.WaitingCarousel(orders, "S&P 400", CarouselNight);
-
-        Assert.Contains($"<span class=\"fam-swatch\" data-family=\"{DipRule.Name}\"></span>{SetupFamilies.Named(DipRule.Name)!.Label}<span class=\"wo-setup-count\">2</span>", labelled, StringComparison.Ordinal);
+        Assert.All(cards, card => Assert.Contains($"<span class=\"fam-swatch\" data-family=\"{card.Groups[1].Value}\"></span>{WebUtility.HtmlEncode(StrategyNames.Of(card.Groups[1].Value))}</span>", card.Value, StringComparison.Ordinal));
 
         // The page's script narrows the ticker chips and the cards to the setup chosen, counts the heading again and leaves the
         // hidden cards out of the counter and the arrows.
@@ -92,7 +87,7 @@ public partial class ReadSurface
         var orders = EighteenOrders().Append(new WaitingOrderView(SetupFamilies.Pullback, "NOPRICE", new DateOnly(2026, 11, 12), null, new DateOnly(2026, 12, 10))).ToArray();
         var met = orders.Single(order => order.Ticker == "W05");
         var again = new DecisionCardView("MID", CarouselNight, met.Family, met.Ticker, "the rule", 100m, 95m, null, [], null) { HeldAgain = new HeldAgainView(met.Family, met.Listed, "MID") };
-        var html = MarkRenderer.WaitingCarousel(orders, "S&P 400", CarouselNight, again: [again], setupName: SinglePageApp.IdeaTag);
+        var html = MarkRenderer.WaitingCarousel(orders, "S&P 400", CarouselNight, again: [again]);
         var cards = Regex.Matches(html, "<article class=\"wo-card[^\"]*\"[^>]*data-ticker=\"([^\"]+)\"[^>]*>(.*?)</article>", RegexOptions.Singleline);
 
         Assert.Equal(19, cards.Count);

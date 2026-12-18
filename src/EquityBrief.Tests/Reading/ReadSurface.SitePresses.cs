@@ -92,7 +92,7 @@ public partial class ReadSurface
         // The longest mapped opening a press's route starts with is its route.
         string RouteOf(string press) => mapped.Where(route => press.StartsWith(Opening(route), StringComparison.Ordinal)).OrderByDescending(route => Opening(route).Length).First();
 
-        Assert.Equal(22, mapped.Length);
+        Assert.Equal(23, mapped.Length);
         Assert.Equal(4, SitePresses.NotMade.Count);
         Assert.Equal(
             mapped.Order(StringComparer.Ordinal),

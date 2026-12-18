@@ -16500,6 +16500,128 @@ Carried:    the raised stops the nights of 15 and 16 Dec stored for CVLT and BAH
             count a sale in parts at its end, by their own stated rule. Whether a pick that sells half and trails ought to trail only
             once the half has sold is put to the operator.
 
+### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them: "ok start
+            building. I think you should also start merging to main. Any findings off of the review you can fix it here." (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - The index menu, drawn by the bar itself on every page, a stock's page showing the index that holds it. A page that
+              reads no index keeps its place and the next page opened reads the choice (see: The index menu and the search stand
+              in the bar on every page, a stock's page showing its own index).
+            - The search, in place of the browser's own list: the exact ticker, a ticker's start, the start of a word of the
+              company's name, then any other match, at most eight (see: The search puts the exact ticker first and shows at
+              most eight).
+            - The status light, counting the rows of the Run page's list that need a look and opening it.
+            - "I paused this" on each scheduled task's row, kept in a file under the data root until the scheduler is read with
+              the task on again (see: A task the operator paused reads so on the Run page and leaves the light until it is
+              switched on).
+            - The machine's warnings taken off Home, Plans, the top of the Run page and every other page, each a row of the Run
+              page's list. A page a check found a figure wrong on keeps one line, on that page alone (see: A status light in the
+              bar stands for the machine's warnings, and no reading page draws one).
+            - The read-only copy's bar holds the menu and a search over the stocks it holds, and no light.
+            - The sweep holds the bar on every page, the light to the list it opens, the menu to the index each page reads, and
+              every page but the Run page to no warning of the machine's.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited,
+            which a test asserts over every file that draws a page.
+Tests:      thirty-seven new. 4925 to 4962, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
+            to 1920, each of its parts whole, inside the window and over no other, the search at least 100 pixels wide. The
+            search's order is worked by hand over constructed names holding a match of each kind, more than eight of them. Each
+            check the sweep gains has its planted fault in the suite: a bar without its menu, its search or its light; a light
+            naming another count than the list it opens; a page on another index than its address reads; and a machine's warning
+            on a reading page.
+Mutated:    the rule, stated before the run: for each clause of the done condition, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Fifteen, each restored, all red:
+            a name match ranked before a ticker's start; nine results; the arrows turned round; no line where nothing matches; a
+            paused task still counted; a pause that outlives the task switched on; the light on the copy; the own-figures line on
+            every page; the sweep passing a bar with no light; the sweep taking the light's word; the sweep passing a stock's page
+            on another index; the sweep passing a warning on a reading page; a pinned file among the pages' files; the bar folding
+            at 1280; and an old address read as it stands. Fourteen were red at the first run. The paused task still counted
+            survived it, since no test held a paused task whose last run ended in an error; that case was added and it is red.
+Measured:   over the phase's copy of the store, 29.3 GB, made while nothing wrote. The light answers in 0.29 seconds with 5 needing a
+            look. A sweep of every page with nothing else running drew 3,985 pages and held 58,970 checks with 0 findings in 35
+            minutes, over the stage's tree before the 24.66 corrections' merges were brought into it; with them in, this stage's
+            pages were swept again inside 26.2's, whose entry states what that found. The copy's 44 tables of rules,
+            orders, accounts and registrations count the same before and after. Eleven screenshots were taken and looked at: Home at
+            1440, 1280 and a true 390, the search open at 1440 and 390 and with no match, a stock's page and the Run page at 1440 and
+            390, and Plans on the S&P 400 at 1440, in both palettes between them, none wider than its screen.
+Claims:     1907, five more than before. Eleven are new, each at this checkpoint: the bar's five rows, the paused task, what a run
+            overnight did not do in its place on the Run page, the Home notice's one line, the search's limit, and the light and the
+            search each with no answer. Six went with the warnings and notices they were about.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4962 of 4962 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the read-only copy's next publish draws every page whole, since each carries the new bar; the sign-offs of phases 23, 24 and
+            25, which stay owed to fresh sessions; the picker's link to a night its list does not hold, at 26.15; and after the merge
+            each main page timed against 3 seconds on 5152.
+
+### 26.2 - one name for each strategy on every page, and headings that match the menu   2026-12-16
+
+Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, and of 2026-12-17 to merge them (see: Each
+            stage of phase 26 merges as it is done and waits on no sign-off).
+Built:      - The ten names from one list in `StrategyNames`: the operator's eight, "Fundamentals, the earlier rule", and the picker's
+              early account, "The first picker, all 1,500 stocks", which no page draws by a number any more (see: Each index's card
+              names its running version and the night it began, and the picker's early account is The first picker). The second map
+              in Home's code is gone (see: Every strategy has one name on every page from one list, and a stored row keeps the
+              words it holds). `main`'s own work to 17 Dec, the trades sold in parts among it, is in this branch.
+            - The step every page takes as it is sent: the text between its tags, its heading and what a word or a picture says when
+              it is pointed at or read aloud are put into the names. Its marks, its addresses, its scripts and what a filer, a
+              provider or a model wrote stand as they are. The writers store what they stored.
+            - "Tonight" as a page's name gone for Plans, and each page headed with the words its menu entry carries. "Your decisions"
+              and "The safety alarm" open at cards of This month headed with those words, drawn whether or not a run is stored.
+            - Run on every index, and the Ledger, hold today's Fundamentals strategy and the earlier rule, each by its own name.
+              Run held no row for today's until this stage.
+            - Two checks of the sweep: an old name on a page, and a page the menu opens under no heading of its entry's words. The
+              sweep of every page opens each entry on each index it reads, where it had opened only what another page links.
+            - Section 15.23's table of the ten names, held word for word in both directions to the list by `plain-words`.
+            - Two faults the screenshots found: a page opened partway down hid its heading under the bar, and the Ledger's colour
+              marks touched the names beside them.
+            - What the sweeps and the reading of the pages found: a company's own words drawn without the mark that says so, on a
+              release's passage, a move's cause, its headlines, an analyst's article and a release quoted on a stock's chart page;
+              a model's or the operator's own sentence without it; a fault the Run page quotes put into the names; and a name
+              ending on an s bent into "Strong earnings's".
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      twenty-three new. 4962 to 4985, read off the suite's own list. The suite's page tests read a page as it is composed, before the
+            step that puts its words, so a test asserts the new names where the page composes them and the stored words where it does
+            not; the sweep's tests and the names' own read it as it is sent. Sixty-seven older test files follow the names the pages
+            now compose. Each word a writer stores for a strategy, over every list that holds one, reads as one of the ten, worked
+            by hand. Over the constructed night every page that holds a strategy's rows draws its name and no other, and each menu
+            entry opens under its words. An old name, a page called Tonight, the model without AI called the partner, the early
+            account called version 1 and a heading apart from its entry are each planted and each found where it was planted.
+Mutated:    the rule, stated before the run: for each clause of the done condition, each check the sweep gains and each fault this
+            stage's own reading of the pages found, the one change that takes away what holds it. Twenty-six, each restored, all
+            red: one of the names worded another way; the earlier rule under the Fundamentals strategy's name; a stored label left
+            out of the list; a price's own new high read as the strategy; a run's list of plans left in the stored words; what a
+            filer wrote put into the names; a hover left in the stored words; a held page sent as composed; the sweep passing an old
+            name; the sweep passing a heading apart from its menu entry; the sweep opening only the pages another page links; Your
+            decisions drawn only once a run is stored; the Fundamentals strategy's row off the Run page; the read-only copy's leak
+            check reading the registered words alone; the document's table naming a strategy apart from the list; a second strategy
+            named in small letters on a plan; a report's own partner read as the model without AI; a quoted old name put right on
+            the Run page; a headline's why left unmarked; the partner's reason marked as a model's; the early account drawn by
+            number in the list of versions, on its pick's card and on its sums card; its old name left out of the list; a name
+            ending on an s given the mark and an s; and the account's name bent into an owner on its trades page. Twenty-three
+            were red at their first run. A price's own new high survived it, since no test held one; that case was added and it
+            is red. The second strategy in small letters and the account's name as an owner had each run under a filter naming no
+            test of theirs, and each is red under the right one.
+Measured:   over the phase's copy of the store. A sweep of every page with nothing else running drew 4,362 pages and held 72,523
+            checks in 52 minutes, over this stage's whole code with `main` as of 17 Dec in it. It found 8, all one trade and none of
+            this stage's: CNH, on the S&P 400's Strong earnings, sold 100 of its 403 shares, so the pages draw the price the rest
+            sells at, $13.28, as PR 975 taught them, while the copy's newest stored state, written before it, holds $12.41. The live
+            page draws $13.28 as well, and the copy takes no night that would write the state again. Before that merge the third sweep
+            drew 4,363 pages with 0 findings; the first had found 13, each the new check's own false alarm on a company's partner
+            named in its report, and the second 1, the quoted release above.
+            The copy's 44 tables of rules, orders, accounts and registrations count the same before and after. Twenty screenshots at
+            1440 and a true 390 in both palettes were taken and looked at before that merge, and twenty-nine after it.
+Claims:     1907, as before: the table of names is placed whole under `plain-words` and raises no claim of its own.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4985 of 4985 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 71 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1923 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.1 carried: the read-only copy's whole publish after the merge, each main page timed against 3 seconds on 5152 after
+            it, and the sign-offs of phases 23, 24 and 25.
+
 ### 24.66 - correction: the seventh review's four blocking defects, and a test for each of its seven mutations no test held   2026-12-17
 
 Found:      by the phase 24 seventh sign-off review over 857c2c00, in
@@ -16530,18 +16652,20 @@ Built:      - The day an order ran out is read from the session its night was fo
               sold on its own buy day paid in that day; the audit paying a part in on its own day; a left-out second trade taken
               out with the half it sold; a half counting no close before its take-profit was added; a close under the raised stop
               selling the rest; a book bought under its stop walked; and a book's sale naming its exit's stop.
+            - Phase 26's 26.1 and 26.2 merged in, so the tree verified is the one `main` holds once they merge before it.
             No trade, pick, rule, register row, pin or stored row is touched, and no migration is added.
-Tests:      21 new, and the ones whose words changed reworked: 4925 to 4946, read off the suite's own list.
+Tests:      21 new, and the ones whose words changed reworked: 4925 to 4946 over `main`, and 4985 to 5006 with 26.1 and 26.2 in,
+            read off the suite's own list.
 Mutated:    the rule, stated before the run: the review's seven surviving mutations word for word, and for each of the four defects
             the one change that brings it back. Eleven, each run against the 41 tests of this entry, all red and restored: m1, m2,
             m3, m5, m6, m7 and m9 each turn their own new test red; the session read off the hour (two cases of its theory), a
             book's card sized by risk where its exit places a stop (two tests), the heavyweights' buys read off their return since
             bought alone (one) and a held trade's card read off its night's card (one). m1 survived the first test written for it,
             since a part not paid in on its buy day is paid in the next session; the day's value now holds it.
-Claims:     1902, none new.
+Claims:     1907, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 4946 of 4946 tests ran with none failed, migrations
-            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
-            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5006 of 5006 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 71 tables,
+            1907 claims, 1907 passing, none out of scope and none unexamined, 1923 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
-Carried:    nothing.
+Carried:    as 26.2 carried.

@@ -3,12 +3,12 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Web.Marks;
 
-// A site sweep that was not clean is said at the top of Home and the Run page while its findings stand, each group of its
-// findings by heading and count, and the way to the Run page's full list; and the Run page lists the last 20 sweeps of the main
-// pages and of every page, each under its own row, with the findings that stand a group a kind.
+// The Run page's list of the last 20 sweeps of the main pages and of every page, each under its own row, with the findings that
+// stand a group a kind; a row needs a look while its findings stand.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 // see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
 // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public sealed partial class MarkRenderer
 {
     public const string SweepCardId = "site-sweep";
@@ -20,31 +20,6 @@ public sealed partial class MarkRenderer
     // A row's heading: the main pages', or every page's naming the day its sweep ran, Sunday where none has.
     public static string SweepHeading(SiteSweepResult? newest, string reach) =>
         reach == SiteSweepResult.MainPages ? MainSweepHeading : "Every page, checked on " + (newest?.RanOn.DayOfWeek ?? DayOfWeek.Sunday).ToString();
-
-    // The banner, one for each sweep whose findings stand, each leading to its own row of the Run page, and nothing where none does.
-    public static string SweepBanner(IReadOnlyList<SiteSweepResult> sweeps, Func<string, string> rowOf) =>
-        string.Concat(SiteSweepResult.Standing(sweeps).Select(sweep => SweepBannerOf(sweep, rowOf(sweep.Reach))));
-
-    static string SweepBannerOf(SiteSweepResult newest, string runRoute)
-    {
-        var html = new StringBuilder(Formatted($"<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-reach=\"{Escaped(newest.Reach)}\" data-night=\"{DayOf(newest.Night)}\" data-outcome=\"{Escaped(newest.Outcome)}\" data-found=\"{newest.Raised.Count}\">"));
-
-        html.Append(Formatted($"<p><b>{Escaped(newest.Opening)}</b> {Escaped(newest.Lead)}</p>"));
-
-        if (newest.Grouped().Where(group => group.Kind != SiteSweepResult.Drawn).ToArray() is { Length: > 0 } groups)
-        {
-            html.Append("<ul>");
-
-            foreach (var group in groups)
-            {
-                html.Append(Formatted($"<li data-kind=\"{Escaped(group.Kind)}\">{Escaped(group.Heading)}: {Escaped(group.Counted())}</li>"));
-            }
-
-            html.Append("</ul>");
-        }
-
-        return html.Append(Formatted($"<p><a href=\"{Escaped(runRoute)}\">See the Run page for the full list.</a></p></section>")).ToString();
-    }
 
     const string SweepRules = " and holds every count to the rows under it, every order's state to the accounts, every link to an answer and every page to 3 seconds.";
 
@@ -74,6 +49,9 @@ public sealed partial class MarkRenderer
         }
 
         html.Append("</tbody></table></div>");
+
+        // What the newest came to in a sentence where it was not clean; one that did not run lists no finding beneath it.
+        html.Append(sweeps[0].Warns ? Formatted($"<p class=\"sweep-since\" data-lead>{Escaped(sweeps[0].Lead.TrimEnd(':', '.'))}.</p>") : string.Empty);
 
         if (sweeps[0].NotCheckedTonight is { } left)
         {
@@ -105,7 +83,7 @@ public sealed partial class MarkRenderer
                 {
                     var open = SiteSweepResult.AddressOf(finding.Page) is { } address ? Formatted($" <a href=\"{Escaped(address)}\">Open the page</a>") : string.Empty;
 
-                    html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\">{Escaped(SiteSweepResult.Line(finding))}{open}</li>"));
+                    html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\"{(SiteSweepResult.Quotes(finding) ? ReaderText.AsQuotedMark : string.Empty)}>{Escaped(SiteSweepResult.Line(finding))}{open}</li>"));
                 }
 
                 html.Append("</ol></details>");

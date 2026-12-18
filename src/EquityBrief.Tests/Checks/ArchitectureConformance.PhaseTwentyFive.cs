@@ -33,8 +33,8 @@ public partial class ArchitectureConformance
         var report = Report();
 
         Assert.Equal(rows.Length, rows.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(AfterPhaseTwentyFour.Order(StringComparer.Ordinal), rows.Order(StringComparer.Ordinal));
-        Assert.All(rows, key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
-        Assert.All(taken, key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
+        Assert.Equal(AfterPhaseTwentyFour.Order(StringComparer.Ordinal), rows.Concat(AfterPhaseTwentyFive).Order(StringComparer.Ordinal));
+        Assert.All(rows.Except(TakenOutAfterPhaseTwentyFive), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
+        Assert.All(taken.Concat(rows.Intersect(TakenOutAfterPhaseTwentyFive)), key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
     }
 }

@@ -1,0 +1,38 @@
+using EquityBrief.Tests.Harness;
+
+namespace EquityBrief.Tests.Checks;
+
+// architecture-conformance, phase 26: every row each landed checkpoint added reached once and passing, and every row it took out
+// in no claim. The plan states no pair for the phase; each checkpoint's entry states its counts off the phase report.
+public partial class ArchitectureConformance
+{
+    // The rows each checkpoint of phase 26 landed so far, in the plan's order, and the rows each took out: none at 26.0, its
+    // planning; and at 26.1 the bar's five rows with section 17's row of its search and light and section 18's two of neither
+    // answered, the Run page's rows of a task the operator paused and of what a run overnight did not do, and the part of the
+    // night's state on Plans that leads to the Run page, for the parts and banners those took the place of. None at 26.2, whose
+    // table of each strategy's one name is placed whole under plain-words, which holds it to the list word for word.
+    static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySixLanded =>
+    [
+        ("26.0", [], []),
+        ("26.1", [.. Reading.ReadSurface.BarRows], [.. Reading.ReadSurface.RetiredWarningRows]),
+        ("26.2", [], []),
+    ];
+
+    // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.
+    internal static string[] AfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Added)];
+
+    internal static string[] TakenOutAfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Taken)];
+
+    [Fact]
+    public void EveryRowPhaseTwentySixLandedIsReachedOnceAndPassingAndEveryRowItTookOutIsInNoClaim()
+    {
+        var added = AfterPhaseTwentyFive;
+        var taken = TakenOutAfterPhaseTwentyFive;
+        var report = Report();
+
+        Assert.Equal(added.Length, added.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(taken.Length, taken.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(added.Except(taken), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
+        Assert.All(taken, key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
+    }
+}

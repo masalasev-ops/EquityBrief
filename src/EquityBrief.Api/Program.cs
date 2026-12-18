@@ -135,6 +135,7 @@ builder.Services.AddSingleton(_ => SpendCaps.From(
     builder.Configuration[SpendCaps.DayKey],
     builder.Configuration[SpendCaps.MonthKey]));
 builder.Services.AddSingleton<SinglePageApp>();
+builder.Services.AddSingleton(new SentPage(PageWords.Sent));
 builder.Services.AddSingleton<ReportExporter>();
 builder.Services.AddSingleton<RouteTimes>();
 
@@ -268,6 +269,7 @@ var pages = new PageCache(
     // The newest night each drawing names, and no drawing of an earlier one answers.
     // see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
     () => app.Services.GetRequiredService<ReadApi>().RunNightAsync());
+var sent = app.Services.GetRequiredService<SentPage>();
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -291,7 +293,51 @@ async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, Que
     drawn.SetEndpoint(endpoint);
     await endpoint.RequestDelegate!(drawn);
 
-    return new PageCache.Drawing(drawn.Response.StatusCode, drawn.Response.ContentType, body.ToArray(), pages.Now);
+    var page = body.ToArray();
+
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+    if (drawn.Response.StatusCode == StatusCodes.Status200OK && await OwnFigures.OfAsync(scope.ServiceProvider.GetRequiredService<ReadApi>(), path) is { } doubted)
+    {
+        page = doubted.Marked(path, query.Value, page);
+    }
+
+    return new PageCache.Drawing(drawn.Response.StatusCode, drawn.Response.ContentType, sent.Of(page, drawn.Response.ContentType), pages.Now);
+}
+
+// An answer held until it is drawn, so the line on its own figures stands at its top and its words are every page's as it leaves.
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+// see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+async Task HeldAsync(HttpContext context, Func<Task> next, OwnFigures? doubted)
+{
+    var answers = context.Response.Body;
+    using var held = new MemoryStream();
+
+    context.Response.Body = held;
+
+    try
+    {
+        await next();
+    }
+    finally
+    {
+        context.Response.Body = answers;
+    }
+
+    var page = held.ToArray();
+
+    if (page.Length == 0)
+    {
+        return;
+    }
+
+    if (doubted is not null && context.Response.StatusCode == StatusCodes.Status200OK)
+    {
+        page = doubted.Marked(context.Request.Path.Value ?? string.Empty, context.Request.QueryString.Value, page);
+    }
+
+    page = sent.Of(page, context.Response.ContentType);
+    context.Response.ContentLength = page.Length;
+    await answers.WriteAsync(page);
 }
 
 app.Use(async (context, next) =>
@@ -312,7 +358,7 @@ app.Use(async (context, next) =>
             });
         }
 
-        await next();
+        await HeldAsync(context, next, null);
 
         return;
     }
@@ -322,7 +368,15 @@ app.Use(async (context, next) =>
         // A screen drawn as it is asked for asks each read once too; a press draws in none.
         using var once = ReadApi.DrawsOnce(context.Request.Method, path) ? ReadApi.OneDrawing() : null;
 
-        await next();
+        // The picks proof reads its figures off the pages as they are composed.
+        if (proving)
+        {
+            await next();
+
+            return;
+        }
+
+        await HeldAsync(context, next, copying || !HttpMethods.IsGet(context.Request.Method) ? null : await OwnFigures.OfAsync(context.RequestServices.GetRequiredService<ReadApi>(), path));
 
         return;
     }
@@ -334,8 +388,8 @@ app.Use(async (context, next) =>
     context.Response.StatusCode = answer.Status;
     context.Response.ContentType = answer.ContentType;
 
-    // The search's list of stocks is no page and carries no line.
-    if (answer.Status == StatusCodes.Status200OK && path != "/screens/find" && answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true)
+    // The search's list of stocks and the light's count are no pages and carry no line.
+    if (answer.Status == StatusCodes.Status200OK && answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true)
     {
         await context.Response.WriteAsync(pages.DrawnLine(answered));
     }
@@ -519,9 +573,17 @@ app.MapGet("/screens/name/{ticker}", async (string ticker, ReadApi read, MarkRen
 {
     var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
 
+    var on = name.AsOf ?? clock.SessionDateAt(clock.UtcNow);
+
     // The link to the file, outside the region, so the file does not carry it.
-    return Results.Content(await EarlierHoldingNoteAsync(read, ticker, await read.IndexOfAsync(ticker, name.AsOf ?? clock.SessionDateAt(clock.UtcNow)), name.AsOf) + ReportExporter.Link(ticker) + name.Region, "text/html; charset=utf-8");
+    return Results.Content(await EarlierHoldingNoteAsync(read, ticker, await read.IndexOfAsync(ticker, on), name.AsOf) + await OwnIndexAsync(read, ticker, on) + ReportExporter.Link(ticker) + name.Region, "text/html; charset=utf-8");
 });
+
+// What a stock's page tells the bar's index menu: the stock's own index on the page's night, none where no index holds it, and
+// Home the page an index chosen there opens.
+// see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+static async Task<string> OwnIndexAsync(ReadApi read, string ticker, DateOnly on) =>
+    Cards.Universe(Universes.ByCode(await read.IndexOfAsync(ticker, on)), await read.MembersByIndexAsync(on), SinglePageApp.HomeRoute);
 
 // One name as the store held it on an earlier night, section 15.9's second route.
 //
@@ -542,13 +604,14 @@ app.MapGet("/screens/name/{ticker}/{date}", async (string ticker, string date, R
         var tonight = await NameAsync(read, marks, page, caps, clock, ticker, index, export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
 
         return Results.Content(
-            SinglePageApp.NotANight(date) + ReportExporter.Link(ticker) + tonight.Region,
+            SinglePageApp.NotANight(date) + await OwnIndexAsync(read, ticker, tonight.AsOf ?? clock.SessionDateAt(clock.UtcNow)) + ReportExporter.Link(ticker) + tonight.Region,
             "text/html; charset=utf-8");
     }
 
-    var name = await NameAsync(read, marks, page, caps, clock, ticker, index, export: false, on: await read.NewestNightAsync(asked) ?? asked);
+    var on = await read.NewestNightAsync(asked) ?? asked;
+    var name = await NameAsync(read, marks, page, caps, clock, ticker, index, export: false, on: on);
 
-    return Results.Content(name.Region, "text/html; charset=utf-8");
+    return Results.Content(await OwnIndexAsync(read, ticker, on) + name.Region, "text/html; charset=utf-8");
 });
 
 // A stock's chart page, section 15.22, which every link that opens a stock opens first: the name page's masthead, the
@@ -742,7 +805,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings(), tabs: tabs);
 
     return Results.Content(
-        await EarlierHoldingNoteAsync(read, ticker, indexCode, night) + page.ChartRegion(
+        await EarlierHoldingNoteAsync(read, ticker, indexCode, night) + await OwnIndexAsync(read, ticker, night ?? today) + page.ChartRegion(
             marks,
             view,
             drawn,
@@ -2222,7 +2285,7 @@ app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest reques
     var (runs, picks, newestNight) = (await read.JudgeRunsAsync(), await read.JudgePicksAsync(), await read.NewestNightAsync());
 
     // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
-    var line = failed is { } why ? SinglePageApp.PickerNotRunLine(why, within)
+    var line = failed is not null ? SinglePageApp.PickerNotRunLine(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.PickerKey), within)
         : !newest && DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var past) && past < newestNight
             ? SinglePageApp.PickerNightLine(PickedOn(runs, picks, within.Code, past), past, within)
             : SinglePageApp.PickerTonightLine(PickedTonight(runs, picks, within.Code, newestNight), within);
@@ -2246,8 +2309,7 @@ static int? PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePi
         ? night is { } tonight && newest.Session < tonight ? null : picks.Count(pick => pick.RunId == newest.RunId && pick.InQuarter)
         : 0;
 app.MapGet("/screens/home/{night?}", (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
-    TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true))
-    .AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: false, copying));
+    TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true));
 
 async Task<IResult> TonightScreenAsync(
     string? night,
@@ -2588,7 +2650,7 @@ async Task<IResult> TonightScreenAsync(
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, "Tonight", SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
+            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.PlansEntry, SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
             "text/html; charset=utf-8");
     }
 
@@ -3590,6 +3652,14 @@ async Task<QualityCardView> QualityCardAsync(ReadApi read, string index, DateOnl
         await read.DecisionCardsAsync(index, night));
 }
 
+// The Fundamentals family's row among an index's strategies on its Run page, read under the rule its night was kept under.
+static async Task<IReadOnlyList<FamilyRunRow>> WithImprovingRunAsync(ReadApi read, IReadOnlyList<FamilyRunRow> rows, string index, DateOnly night)
+{
+    var rule = await read.ImprovingCardRuleAsync(index, night);
+
+    return TonightScreen.WithImprovingRun(rows, index, night, rule, await read.ImprovingNightAsync(index, night, rule), await read.ImprovingTradeCountsAsync(index, night, rule), await read.RegisteredCandidatesAsync());
+}
+
 // The Fundamentals family's card on an index as of a night, read off its own rows: its night, tonight's answers, the
 // answers of each night an open trade was chosen on, its trades, the index's scorecards and ledger readings, what the
 // quality card's rule says of each stock, and the next report of each of the index's stocks.
@@ -3962,11 +4032,6 @@ async Task<IResult> HomeAsync(
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
         HeldAgain = heldAgain,
         HeldCompanies = heldAgainOn.Where(ticker => heldNamed is not null && heldNamed.TryGetValue(ticker, out var stock) && stock.Company is not null).ToDictionary(ticker => ticker, ticker => heldNamed![ticker].Company!, StringComparer.Ordinal),
-
-        // From the operator's word of 2026-11-17 when the public copy was last uploaded and why the newest attempt failed, on
-        // the app's Home alone and never the copy's.
-        // see: The read-only copy states no multiple of the risk and retries an upload only the network failed, and Home says when it was last uploaded
-        Upload = copying ? null : new SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload.Read(store.DataRoot), TimeZoneInfo.FindSystemTimeZoneById(EquityBrief.Core.Time.SessionZones.UnitedStates)),
     };
 
     return Results.Content(
@@ -4341,6 +4406,23 @@ app.MapPost(SinglePageApp.AccountPostRoute, async (HttpRequest request, StoreLoc
     return Said(true, "Saved. Each pick's card sizes its plan from these.");
 });
 
+// A scheduled task the operator says they paused, from its row on the Run page: kept in a file under the data root, in no row of
+// the store, and switching nothing in the computer's scheduler.
+// see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
+app.MapPost(SinglePageApp.TaskPausedRoute, async (HttpRequest request, StoreLocation store, IClock clock) =>
+{
+    if (!FromAPage(request))
+    {
+        return Refused("nothing was marked");
+    }
+
+    var task = request.HasFormContentType ? (await request.ReadFormAsync())["task"].ToString() : string.Empty;
+
+    return EquityBrief.Core.Configuration.ScheduledTasks.Pause(store.DataRoot, task, clock.UtcNow)
+        ? Said(true, "Marked. Its row needs no look until the task is switched on again.")
+        : Said(false, "Nothing was marked: the system needs no scheduled task of that name.");
+});
+
 // A pick's card's presses: a trade taken from it, one removed before a night has followed it, and an exit recorded.
 // see: A taken trade's fill is the next session's open once its bar is stored, and the plan's buy marked provisional until then
 app.MapPost(SinglePageApp.TakenPostRoute + "{index}/{night}/{family}/{ticker}", async (string index, string night, string family, string ticker, HttpRequest request, ReadApi read) =>
@@ -4608,18 +4690,26 @@ app.MapGet("/screens/universe", async (
         "text/html; charset=utf-8");
 });
 
-// The masthead search's list, section 15.13: every current member of the S&P 500, 400 and 600
-// by its ticker, whichever index the page reads, with its company's name and the day its
-// research was written.
-app.MapGet("/screens/find", async (ReadApi read, SinglePageApp page) =>
+// The bar's search, section 15.13: every current member of the S&P 500, 400 and 600 by its ticker, whichever index the page
+// reads, with its company's short name, its index and the day its research was written, and how many members each index holds.
+// see: The search puts the exact ticker first and shows at most eight
+app.MapGet(SinglePageApp.FindRoute, async (ReadApi read) =>
 {
-    var indices = Universes.Offered.Select(choice => choice == Universes.Large ? builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC" : choice.Code).ToList();
-    var names = await read.FindableAsync(indices, await read.NewestNightAsync());
+    var night = await read.NewestNightAsync();
+    (string Code, string Word)[] indices = [.. Universes.Offered.Select(choice => (choice == Universes.Large ? builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC" : choice.Code, choice.Word))];
+    var stocks = await read.FindableAsync([.. indices.Select(index => index.Code)], night);
 
     return Results.Content(
-        page.FindOptions([.. names.Select(name => new Findable(name.Ticker, name.Name, name.Researched))]),
-        "text/html; charset=utf-8");
+        SinglePageApp.FindList(
+            night is { } counted ? await read.MembersByIndexAsync(counted) : new Dictionary<string, int>(),
+            stocks.Select(stock => new Findable(stock.Ticker, stock.Name, stock.Researched, indices.First(index => index.Code == stock.Index).Word))),
+        "application/json; charset=utf-8");
 });
+
+// The bar's light: how many rows of the Run page's list need a look, off the one function that draws that list.
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+app.MapGet(SinglePageApp.LightRoute, async (ReadApi read) =>
+    Results.Content(SinglePageApp.LightSaid((await BoardAsync(read)).Count(row => row.Warns)), "application/json; charset=utf-8"));
 
 // The sweep's report, section 15.18: the page the newest run wrote beside the store, served as it stands with
 // the earlier runs linked above it, and a named run's page under the route. The surface computes none of it;
@@ -5445,7 +5535,7 @@ app.MapGet("/screens/run/{night?}", async (
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            SinglePageApp.BeforeTheRecord(dated, start, "Run evidence", SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
+            SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.RunEntry, SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
             "text/html; charset=utf-8");
     }
 
@@ -5503,7 +5593,11 @@ app.MapGet("/screens/run/{night?}", async (
                         runDipTrades,
                         dated),
                 TonightScreen.WithDipRun(
-                    TonightScreen.WithIndexFreezes(TonightScreen.IndexFamilyRun(indexPicks, indexTrades, indexHoldings), reading, indexRegister, indexRecords, indexNight, dated),
+                    await WithImprovingRunAsync(
+                        read,
+                        TonightScreen.WithIndexFreezes(TonightScreen.IndexFamilyRun(indexPicks, indexTrades, indexHoldings), reading, indexRegister, indexRecords, indexNight, dated),
+                        reading.Code,
+                        dated),
                     runDipNight,
                     runDipPicks,
                     runDipTrades,
@@ -5679,16 +5773,20 @@ app.MapGet("/screens/run/{night?}", async (
             setupFamilies: await read.FamilyNightAsync(dated) is null
                 ? null
                 : TonightScreen.WithDipRun(
-                    TonightScreen.WithBusinessFirst(
-                        TonightScreen.FamilyRun(
-                            dated,
-                            await read.FamilyPicksAsync(dated),
-                            runCells,
-                            await read.RegisteredCandidatesAsync(),
-                            await read.FamilyTradesAsync(dated),
-                            await read.FamilyReplaysAsync()),
-                        await read.IndexPicksAsync(Universes.Large.Code, dated),
-                        await read.IndexTradesAsync(Universes.Large.Code, dated)),
+                    await WithImprovingRunAsync(
+                        read,
+                        TonightScreen.WithBusinessFirst(
+                            TonightScreen.FamilyRun(
+                                dated,
+                                await read.FamilyPicksAsync(dated),
+                                runCells,
+                                await read.RegisteredCandidatesAsync(),
+                                await read.FamilyTradesAsync(dated),
+                                await read.FamilyReplaysAsync()),
+                            await read.IndexPicksAsync(Universes.Large.Code, dated),
+                            await read.IndexTradesAsync(Universes.Large.Code, dated)),
+                        Universes.Large.Code,
+                        dated),
                     await read.DipNightAsync(Universes.Large.Code, dated),
                     await read.DipPicksAsync(Universes.Large.Code, dated),
                     await read.DipTradesAsync(Universes.Large.Code, dated),
@@ -5718,39 +5816,43 @@ app.MapGet("/screens/run/{night?}", async (
             routeTimes: times.Slowest(),
             routeTimesSince: times.Since),
         "text/html; charset=utf-8");
-}).AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: true, copying, context.HttpContext));
+}).AddEndpointFilter(async (context, next) => await ListedAsync(await next(context), context.HttpContext));
 
-// A page Home or the Run page drew, with the banner at its top while the
-// newest night's picks proof has not passed, and on the Run page the last 20 nights' proofs beneath it.
-// see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
-async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool copying, HttpContext? http = null)
+// The Run page as its list draws it: each part of what it drew beneath the row it belongs to, and above the list when the newest
+// night's last paper version ended.
+// see: The Run page shows its board alone and each section opens in place under the row it belongs to
+async Task<object?> ListedAsync(object? drawn, HttpContext http)
 {
-    // The two banners tell the operator what to look at in the app and name its own pages, the Ledger among them, which the
-    // read-only copy may not, so the copy draws neither.
-    // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
     if (drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
     {
         return drawn;
     }
 
-    // Every code the page draws, a commit's or a fingerprint's, stands in a field that copies it.
+    // Every code the page draws, a commit's or a fingerprint's, stands in a field that copies it. The list names the app's own
+    // pages, the Ledger among them, which the read-only copy may not, so the copy draws none of it.
     // see: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does
-    if (copying)
+    // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
+    if (!copying)
     {
-        return run ? Results.Content(CopyFields.Drawn(content), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode) : drawn;
+        var read = http.RequestServices.GetRequiredService<ReadApi>();
+        var paperEnded = await read.PaperEndedAsync() is { } paper
+            ? MarkRenderer.PaperVersionEnded(EquityBrief.Core.Judge.PickerMorning.PaperEnded(paper.Night, paper.Ended, app.Services.GetRequiredService<IClock>().SessionZone))
+            : string.Empty;
+
+        content = paperEnded + MarkRenderer.StatusBoard(await BoardAsync(read, http, content));
     }
 
-    var proofs = await read.PicksProofsAsync();
+    return Results.Content(CopyFields.Drawn(content), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
+}
 
-    // Each sweep whose findings stand, of the main pages and of every page, beneath the proof's banner.
-    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
-    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
-    var sweeps = await read.SiteSweepsAsync();
-
-    // Above both: the newest night's order changes a run could not store, a report no off-peak run wrote though one was due, one a
-    // run could not write, and a copy of the store not made at its run.
-    // see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
+// Every row of the Run page's list: over what the page drew where the page asks, and over the newest night where the bar's light
+// does, which is the night the page opens on. Both are read here, so the light counts what the list draws.
+// see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+async Task<IReadOnlyList<StatusRow>> BoardAsync(ReadApi read, HttpContext? http = null, string? content = null)
+{
     var (store, clock) = (app.Services.GetRequiredService<StoreLocation>(), app.Services.GetRequiredService<IClock>());
+    var (proofs, sweeps, night) = (await read.PicksProofsAsync(), await read.SiteSweepsAsync(), await BoardNightAsync(read, http, store, clock));
     var notices = MorningNotices.Of(
         await read.QueueAsync(),
         OffPeakLog.Newest(store.DataRoot),
@@ -5760,22 +5862,12 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         clock.SessionZone,
         await read.OrderChangesFailedAsync());
 
-    // Each scheduled task off, gone or not started when it was due, and on the Run page the table of them all.
-    // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
-    var schedule = EquityBrief.Core.Configuration.ScheduledTasks.Read(store.DataRoot);
-
-    // Each card stands beneath its row of the board, the night's own page beneath the night's row, and a scheduled job's banner
-    // opens the first row needing a look.
-    // see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
-    var scheduled = MorningNotices.Scheduled(schedule, clock.UtcNow, clock.SessionZone);
-    var night = run ? await BoardNightAsync(read, http, store, clock) : null;
-
-    // Whether a change has merged since each sweep whose findings the Run page draws, by the build the sweep's own row names, or
-    // for a sweep kept before its row named one, the build its night recorded.
+    // Whether a change has merged since each sweep whose findings the page draws, by the build the sweep's own row names, or for a
+    // sweep kept before its row named one, the build its night recorded.
     // see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
     var mergedSince = new Dictionary<SiteSweepResult, string>(ReferenceEqualityComparer.Instance);
 
-    foreach (var standing in run ? SiteSweepResult.Reaches.SelectMany(reach => SiteSweepResult.StandingOf(sweeps, reach)) : [])
+    foreach (var standing in content is null ? [] : SiteSweepResult.Reaches.SelectMany(reach => SiteSweepResult.StandingOf(sweeps, reach)))
     {
         var built = await read.SweepBuildAsync(standing)
             ?? (standing.Night == night?.Session ? night : NightFrom(await read.RunLogAsync(standing.Night), standing.Night, clock, store))?.BuiltFrom;
@@ -5783,26 +5875,18 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         mergedSince[standing] = StatusScreen.MergedSince(built, StatusScreen.Running(), standing.Reach);
     }
 
-    var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince, run ? await read.ShortChecksAsync() : null);
-    var first = MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.FirstNeedingALook(board));
-
-    // On the Run page, the morning the picker failed for the newest night, the failure; and when that night's last paper version
-    // ended.
-    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-    var pickerNotRun = run && await read.PickerFailedAsync() is { } why
-        ? MarkRenderer.PickerNotRunBanner(EquityBrief.Core.Judge.PickerMorning.Line(why.TrimEnd('.')) + ".")
-        : string.Empty;
-    var paperEnded = run && await read.PaperEndedAsync() is { } paper
-        ? MarkRenderer.PaperVersionEnded(EquityBrief.Core.Judge.PickerMorning.PaperEnded(paper.Night, paper.Ended, clock.SessionZone))
-        : string.Empty;
-
-    var marked = pickerNotRun + paperEnded + string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))
-        + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind is MorningNotices.StoreNotCopied or MorningNotices.OrderChangesFailed ? null : SinglePageApp.QueueRoute)))
-        + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, reach => MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKeyOf(reach)));
-
-    return run
-        ? Results.Content(CopyFields.Drawn(marked + MarkRenderer.StatusBoard(board)), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode)
-        : marked.Length == 0 ? drawn : Results.Content(CopyFields.Drawn(marked) + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
+    return StatusScreen.Rows(
+        EquityBrief.Core.Configuration.ScheduledTasks.Read(store.DataRoot),
+        notices,
+        proofs,
+        sweeps,
+        clock.UtcNow,
+        clock.SessionZone,
+        new StatusScreen.NightDrawn(night, content ?? string.Empty),
+        mergedSince,
+        await read.ShortChecksAsync(),
+        await read.PickerFailedAsync(),
+        await read.NewestNightAsync() is { } newest ? (new SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload.Read(store.DataRoot), clock.SessionZone), newest) : null);
 }
 
 // The night the Run page drew, as its headline states it: handed over by the page where it read it, and read off the named
@@ -6025,7 +6109,8 @@ if (copyServer is not null && sweeping)
             QuietAsync,
             mainPages,
             figures: read.StoredFiguresAsync,
-            nightsPages: SiteSweep.NightsPages(main));
+            nightsPages: SiteSweep.NightsPages(main),
+            indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept));
 
         // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
         // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.

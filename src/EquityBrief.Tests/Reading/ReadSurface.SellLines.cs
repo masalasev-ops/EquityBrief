@@ -61,7 +61,7 @@ public partial class ReadSurface
 
             Assert.Contains($"<div class=\"home-odds\" data-sell-line>{SinglePageApp.RisesLine}</div>", page, StringComparison.Ordinal);
             Assert.Contains("The trade can no longer lose once the stock reaches about $104.00.", page, StringComparison.Ordinal);
-            Assert.Contains("The breakout rule has 3 of the 300 finished trades its record needs.", page, StringComparison.Ordinal);
+            Assert.Contains("The Breakout rule has 3 of the 300 finished trades its record needs.", page, StringComparison.Ordinal);
             Assert.DoesNotContain("Breakouts earn most", page, StringComparison.Ordinal);
             Assert.DoesNotContain(MarkRenderer.StaysWords, page, StringComparison.Ordinal);
             Assert.Empty(MarkRenderer.SellLinesContradictingTheirRule(page));

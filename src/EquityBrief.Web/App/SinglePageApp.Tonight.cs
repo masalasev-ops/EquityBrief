@@ -321,7 +321,7 @@ public sealed partial class SinglePageApp
             var on = tile.Family == opened;
 
             html.Append(Invariant($"<tr class=\"st-row{(on ? " on" : string.Empty)}\" data-setup=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">"));
-            html.Append(Invariant($"<td><i class=\"fam-swatch\" data-family=\"{Escaped(tile.Family)}\"></i> <b>{Escaped(MarkRenderer.ShortOf(tile.Family))}</b><small>{Escaped(tile.Label)}</small></td>"));
+            html.Append(Invariant($"<td><i class=\"fam-swatch\" data-family=\"{Escaped(tile.Family)}\"></i> <b>{Escaped(MarkRenderer.FamilyName(tile.Family))}</b></td>"));
             html.Append(Invariant($"<td>{running}</td><td>{Escaped(tonight.GetValueOrDefault(tile.Family) ?? tile.State)}</td><td>{Escaped(tile.Quiet ?? string.Empty)}</td><td>{MarkRenderer.TileRecordLine(tile.LongRecord)}</td>"));
             html.Append(Invariant($"<td>{(panels.ContainsKey(tile.Family) ? Invariant($"<button type=\"button\" class=\"btn-2\" data-setup-toggle=\"{Escaped(tile.Family)}\" aria-expanded=\"{(on ? "true" : "false")}\">{(on ? "Close" : "Open")}</button>") : string.Empty)}</td></tr>"));
 

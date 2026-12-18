@@ -37,7 +37,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("No fixed target", card, StringComparison.Ordinal);
         Assert.DoesNotContain("Aim to sell at", card, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</p>", card, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"card-winners\" data-finished=\"3\" data-needed=\"300\">The breakout rule has 3 of the 300 finished trades its record needs.</p>", card, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-winners\" data-finished=\"3\" data-needed=\"300\">The Breakout rule has 3 of the 300 finished trades its record needs.</p>", card, StringComparison.Ordinal);
 
         // No bar, no reward against risk and nothing that reads as a target.
         Assert.DoesNotContain("card-reward", card, StringComparison.Ordinal);
@@ -61,9 +61,9 @@ public partial class ReadSurface
     [Fact]
     public void ARulesWinningTradesAreItsRecordOnceItHoldsTheCountItNeedsAndTheirCountBeforeIt()
     {
-        Assert.Equal("The breakout rule has 299 of the 300 finished trades its record needs.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(299, 300, null)));
-        Assert.Equal("The breakout rule's winning trades have made about $1.87 per $1 risked so far, over its 312 finished trades. That is the rule's record, not this stock's chance.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(312, 300, 1.874)));
-        Assert.Equal("The breakout rule has made no winning trade over its 300 finished trades. That is the rule's record, not this stock's chance.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(300, 300, null)));
+        Assert.Equal("The Breakout rule has 299 of the 300 finished trades its record needs.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(299, 300, null)));
+        Assert.Equal("The Breakout rule's winning trades have made about $1.87 per $1 risked so far, over its 312 finished trades. That is the rule's record, not this stock's chance.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(312, 300, 1.874)));
+        Assert.Equal("The Breakout rule has made no winning trade over its 300 finished trades. That is the rule's record, not this stock's chance.", MarkRenderer.WinnersLine(BreakoutRule.Name, new PaperWinners(300, 300, null)));
 
         // Off a rule's paper trades: two finished, one at +2.0 and one at -1.0, and one open, is two of the 300 and no mean.
         static (PaperTrade, double?) Trade(int at, bool ended, double? result) =>

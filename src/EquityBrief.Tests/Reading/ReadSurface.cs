@@ -75,10 +75,10 @@ public partial class ReadSurface
             .. RunPageClaims,
             .. RunMiddleClaims.Except(RetiredRunRows),
             .. RunBottomClaims.Except(RetiredRunRows),
-            .. NightNoticeClaims,
+            .. NightNoticeClaims.Except(RetiredWarningRows),
 
-            // 12.3's build of the night from a clean copy: the refusal on tonight's notice and the commit on the Run page.
-            .. NightBuildClaims,
+            // 12.3's build of the night from a clean copy: the commit on the Run page.
+            .. NightBuildClaims.Except(RetiredWarningRows),
 
             // 12.6's correction drawing the news: the name page's region, tonight's counts and the Run page's labeller line and count.
             .. NewsSurfaceClaims,
@@ -242,14 +242,15 @@ public partial class ReadSurface
             // Reached today, Home's line and Paper trading's mark of a buy not in the order changes.
             .. ReachedScreenRows,
 
-            // Home's and the Run page's banner while the newest night's picks proof has not passed, and the Run page's list.
-            .. PicksProofScreenRows,
+            // The Run page's list of the picks proofs, and from 24.56 of the site sweeps.
+            .. PicksProofScreenRows.Except(RetiredWarningRows),
+            .. SiteSweepScreenRows.Except(RetiredWarningRows),
 
-            // From 24.56 Home's and the Run page's banner while the newest night's site sweep was not clean, and the Run page's list.
-            .. SiteSweepScreenRows,
+            // The off-peak run on the queue page.
+            .. OffPeakRunRows.Except(RetiredWarningRows),
 
-            // And its correction of 2026-12-04, the off-peak run on the queue page.
-            .. OffPeakRunRows,
+            // The bar on every page, with the machine's warnings on the Run page's list alone.
+            .. BarRows,
 
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
@@ -5338,8 +5339,10 @@ public partial class ReadSurface
     // A clock handed in stands in for the machine's, for a page that reads the session the day holds.
     // From 21.13 the market strip's quotes come from the feed handed in, and from one that answers nothing otherwise, so no
     // test asks Yahoo whatever hour it runs at.
-    internal sealed class Host(string root, IClock? clock = null, EquityBrief.Core.Providers.IStripQuoteFeed? quotes = null) : PageFactory
+    internal sealed class Host(string root, IClock? clock = null, EquityBrief.Core.Providers.IStripQuoteFeed? quotes = null, bool asSent = false) : PageFactory
     {
+        protected override bool AsSent => asSent;
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseSetting(StoreLocation.DataRootKey, root);

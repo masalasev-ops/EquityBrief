@@ -37,7 +37,7 @@ public partial class ReadSurface
         async Task<string> Notebook(string asked) =>
             Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook" + asked)), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        static string[] Ideas(string page) => [.. Regex.Matches(page, "<td data-h=\"The idea\">([^<]+?\\.)").Select(match => match.Groups[1].Value)];
+        static string[] Ideas(string page) => [.. Regex.Matches(page, "<td data-h=\"The idea\">(?:<span data-as-filed>)?([^<]+?\\.)").Select(match => match.Groups[1].Value)];
 
         var whole = await Notebook(string.Empty);
 

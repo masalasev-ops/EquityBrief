@@ -137,12 +137,12 @@ public partial class ReadSurface
                         faults.Add($"{named}: the page {(laid.Drawn ? "is drawn" : "never drew")} and the picker's menu is {(laid.Current ? "marked" : "not marked")} as the page's");
                     }
 
-                    if (window.Width >= 1280 && (laid.Rows != 1 || !laid.PickerShown || laid.BarHeight > 64))
+                    if (window.Width >= 1400 && (laid.Rows != 1 || !laid.PickerShown || laid.BarHeight > 64))
                     {
                         faults.Add($"{named}: the bar holds {laid.Rows} row(s) {laid.BarHeight:0} px high, the picker's menu {(laid.PickerShown ? "shown" : "not shown")}");
                     }
 
-                    if (window.Width < 1280 && (laid.Panel != "none" || laid.MenuButton == "none"))
+                    if (window.Width < 1400 && (laid.Panel != "none" || laid.MenuButton == "none"))
                     {
                         faults.Add($"{named}: the menu panel is drawn {laid.Panel} with the Menu button {laid.MenuButton}, so the picker's menu is not in the panel");
                     }

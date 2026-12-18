@@ -1522,7 +1522,9 @@ public partial class ArchitectureConformance
         // four cards off the verdict sums. 392 with the picker's accounts' card. 393 with the loop's table beside the four checks.
         // 394 with what a change's test left out. 398 with the loop's tabs, its month in one line, its scatter and its pills.
         // 399 with the decision on selling at the take-profit during the day. 400 with the stops tested beside it.
-        Assert.Equal(400,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // 404 with the bar's five rows and the Run page's two of a task paused and of what a run overnight did not do, Home's
+        // two banners and its row of what a run overnight did not do taken out.
+        Assert.Equal(404,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1730,7 +1732,10 @@ public partial class ArchitectureConformance
         // 762 with the picker's accounts' card. 763 with the loop's table beside the four checks.
         // 764 with what a change's test left out. 768 with the loop's tabs, its month in one line, its scatter and its pills.
         // 769 with the decision on selling at the take-profit during the day. 770 with the stops tested beside it.
-        Assert.Equal(770,inDocument.Length);
+        // 772 with the bar's five rows and the Run page's two of a task paused and of what a run overnight did not do, Home's
+        // two banners and its row of what a run overnight did not do taken out, and the night's state on Plans read as four
+        // parts where it was six.
+        Assert.Equal(772,inDocument.Length);
 
         var written = Scope.ScreensKeys();
 
@@ -1849,7 +1854,8 @@ public partial class ArchitectureConformance
         // its one on every length of time added.
         // 506 at 21.6: what else is waiting on a count's part on the ratings refresh's runs.
         // 466 with Past picks' rows' parts taken out with its table.
-        Assert.Equal(466, checkedElements);
+        // 464 with the night's state on Plans leading to the Run page in place of its tries, its press and its reason.
+        Assert.Equal(464, checkedElements);
     }
 
     // Every part a row enumerates, read off the row rather than chosen by the

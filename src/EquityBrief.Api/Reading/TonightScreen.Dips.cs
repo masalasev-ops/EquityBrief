@@ -246,7 +246,7 @@ public static partial class TonightScreen
             var from = held.HeldNight is { } listed ? listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night";
             var where = held.HeldIndex is { } code ? $" on the {Universes.ByCode(code)?.Possessive ?? code} list" : string.Empty;
             var whose = held.HeldFamily is { } holder && holder != DipRule.Name && !OutOfSight(holder)
-                ? $"its {(SetupFamilies.Named(holder)?.Label ?? holder).ToLowerInvariant()} trade from {from}{where}"
+                ? $"its {EquityBrief.Core.Paper.StrategyNames.Of(holder)} trade from {from}{where}"
                 : $"its trade from {from}{where}";
 
             notes.Add($"{held.Ticker} qualified tonight but {whose} is still open, so it is not listed. One stock, one trade.");

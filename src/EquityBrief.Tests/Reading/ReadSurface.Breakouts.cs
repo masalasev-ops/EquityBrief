@@ -77,7 +77,7 @@ public partial class ReadSurface
         Assert.Contains(FormattableString.Invariant($"<section class=\"family-card\" data-family=\"breakout\" data-place=\"2\" data-of=\"{families}\" data-picks=\"2\" data-state=\"provisional\" data-live-since=\"none\" data-variants=\"0\" data-rule=\"live\" data-variant=\"none\" data-folded=\"false\">"), card, StringComparison.Ordinal);
         // From 24.48 its row names it and its standing, its panel drawing no head of its own.
         Assert.Contains(RowProvisional, card, StringComparison.Ordinal);
-        Assert.Contains("<b>New high</b><small>Breakout</small>", card, StringComparison.Ordinal);
+        Assert.Contains("<b>Breakout</b></td>", card, StringComparison.Ordinal);
         Assert.DoesNotContain("fam-head", card, StringComparison.Ordinal);
 
         // Its rule in words, written from the settings it froze at: a 126-session high, 1.5 times the volume, ranges
@@ -112,7 +112,7 @@ public partial class ReadSurface
         Assert.Contains("F1", CardPicksOf(FamilyCardOf(page, SetupFamilies.Pullback)));
         Assert.Single(Regex.Matches(page, "data-g=\"new\" data-ticker=\"F1\" data-family=\"pullback\""));
         Assert.DoesNotContain("data-ticker=\"F1\" data-family=\"breakout\"", page, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"also-family\" data-also=\"Breakout\">also a breakout</span>", shared, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"also-family\" data-also=\"Breakout\">also Breakout</span>", shared, StringComparison.Ordinal);
         Assert.Contains("data-target=\"110\">Target $110.00</span>", shared, StringComparison.Ordinal);
         Assert.DoesNotContain("also-family", PickRowOf(page, "F2"), StringComparison.Ordinal);
         Assert.Equal(

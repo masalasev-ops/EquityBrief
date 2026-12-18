@@ -4,10 +4,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Cloudflare;
 using EquityBrief.Core.Providers;
 using EquityBrief.Tests.Checks;
+using EquityBrief.Web.App;
 using EquityBrief.Worker.Cloudflare;
 
 namespace EquityBrief.Tests.Reading;
@@ -236,6 +238,7 @@ public partial class ReadSurface
             EquityBrief.Web.App.SinglePageApp.OffPeakRoute, EquityBrief.Web.App.SinglePageApp.OffPeakStartRoute,
             EquityBrief.Web.App.SinglePageApp.NightResumeRoute, EquityBrief.Web.App.SinglePageApp.LoopDecidePostRoute, EquityBrief.Web.App.SinglePageApp.LoopRestorePostRoute,
             EquityBrief.Web.App.SinglePageApp.LoopPutRoute, EquityBrief.Web.App.ReportExporter.Route, EquityBrief.Api.Reading.ReportProof.Route, EquityBrief.Core.Sweep.SweepFolder.Route,
+            EquityBrief.Web.App.SinglePageApp.TaskPausedRoute, EquityBrief.Web.App.SinglePageApp.LightRoute, EquityBrief.Web.App.SinglePageApp.FindRoute,
         ];
 
         Assert.All(sent, address => Assert.Contains(SiteChecks.SurfaceAddresses, prefix => address.StartsWith(prefix, StringComparison.Ordinal)));
@@ -326,8 +329,8 @@ public partial class ReadSurface
         // Settings no page draws without reading them, so a copy carrying either read them.
         AccountFile.Write(store.Root, new AccountSettings(123457m, 0.73m, 0.19m));
 
-        // A night whose sweep named the Ledger and whose picks proof failed, each a banner on the app's Home, as the night of 3
-        // December's sweep was when its copy was refused.
+        // A night whose sweep named the Ledger and whose picks proof found an order wrong on Plans, each a row of the app's Run page
+        // and the proof's a line on the app's Plans, none of which the copy may carry: a sweep's address once had a copy refused.
         var swept = Query(store, "SELECT MAX(session_date) FROM listing;").Single();
 
         store.Execute($$"""INSERT INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at) VALUES ('{{swept}}', '{{swept}}T23:30:00Z', 'found', 3675, 15175, 1, '[{"page":"Ledger (#/ledger?family=improving)","index":"S&P 500","filter":"family=improving","kind":"time","words":"it took 3.0 seconds to answer, past the 3 allowed"}]', '{{swept}}T23:40:00Z');""");
@@ -336,11 +339,11 @@ public partial class ReadSurface
         using (var app = new Host(store.Root))
         using (var asked = app.CreateClient())
         {
-            var home = await asked.GetStringAsync("/screens/home");
+            var looked = LookedAt(await asked.GetStringAsync("/screens/run"));
 
-            // The banner names the group of slow pages and its count, and the Ledger's address stands on the Run page.
-            Assert.Contains("data-sweep-banner", home, StringComparison.Ordinal);
-            Assert.Contains("data-kind=\"time\">A page slower than 3 seconds: ", home, StringComparison.Ordinal);
+            Assert.Contains(StatusScreen.SweepKey, looked);
+            Assert.Contains(StatusScreen.ProofKey, looked);
+            Assert.Contains("data-own-figures=\"proof\"", await asked.GetStringAsync("/screens/tonight"), StringComparison.Ordinal);
         }
 
         var before = StoreBytesHash(store.DatabaseFile);
@@ -364,9 +367,22 @@ public partial class ReadSurface
             Assert.DoesNotContain("123457", page, StringComparison.Ordinal);
             Assert.DoesNotContain("data-account=\"set\"", page, StringComparison.Ordinal);
             Assert.DoesNotContain("<form", page, StringComparison.Ordinal);
-            Assert.DoesNotContain("class=\"proof-banner\"", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-own-figures", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("id=\"status-light\"", page, StringComparison.Ordinal);
             Assert.Contains(EquityBrief.Web.Cloudflare.SiteCopy.NoIndex, page, StringComparison.Ordinal);
         });
+
+        // The copy's bar: the index menu, and the search over each stock whose page the copy holds and no other.
+        // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+        var shell = File.ReadAllText(Path.Combine(folder, "index.html"));
+        var held = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(EquityBrief.Api.Cloudflare.SiteCopyCommand.RoutesFile(folder)))!;
+        var offered = SearchList(System.Text.RegularExpressions.Regex.Match(shell, "takeStocks\\((\\{.*\\})\\);").Groups[1].Value).Stocks.Select(stock => stock.Ticker).ToArray();
+
+        Assert.Contains(SinglePageApp.IndexMenu + SinglePageApp.SearchBox, shell, StringComparison.Ordinal);
+        Assert.NotEmpty(offered);
+        Assert.Equal(
+            held.Keys.Select(route => System.Text.RegularExpressions.Regex.Match(route, "^#/(chart|name)/([^/?]+)$").Groups[2].Value).Where(ticker => ticker.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+            offered);
         Assert.Contains(PublishedSite.Name, File.ReadAllText(Path.Combine(folder, "index.html")), StringComparison.Ordinal);
         Assert.Equal(EquityBrief.Web.Cloudflare.SiteCopy.Robots, File.ReadAllText(Path.Combine(folder, EquityBrief.Web.Cloudflare.SiteCopy.RobotsFile)));
         Assert.DoesNotContain(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories), file => Path.GetFileName(file).StartsWith("loop", StringComparison.Ordinal) || Path.GetFileName(file).StartsWith("ledger", StringComparison.Ordinal));

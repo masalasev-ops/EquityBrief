@@ -455,11 +455,12 @@ public class CopyMethodLeak
         Assert.Equal(before, File.ReadAllText(SiteUpload.In(data)));
     }
 
-    // Home's line on the app: when the copy was last uploaded and with which night, whether it is behind the page, and why the
-    // newest attempt failed; and nothing where the copy's own Home is drawn.
+    // What the copy's row of the Run page's list says: when it was last uploaded and with which night, whether it is behind the
+    // newest night, and why the newest attempt failed.
     // see: The read-only copy states no multiple of the risk and retries an upload only the network failed, and Home says when it was last uploaded
+    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
     [Fact]
-    public void HomeSaysWhenTheCopyWasLastUploadedAndWhyTheNewestAttemptFailed()
+    public void TheCopysRowSaysWhenItWasLastUploadedAndWhyTheNewestAttemptFailed()
     {
         var zone = EquityBrief.Core.Time.SessionZones.ResolveSessionZone(EquityBrief.Core.Time.SessionZones.UnitedStates);
         var uploaded = new DateTimeOffset(2026, 11, 12, 5, 58, 0, TimeSpan.Zero);
@@ -473,13 +474,13 @@ public class CopyMethodLeak
 
         Assert.Equal("The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026.", current.Line(new DateOnly(2026, 11, 11)));
         Assert.Equal("uploaded", current.State(new DateOnly(2026, 11, 11)));
-        Assert.Equal("The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind this page, which shows the night of 17 Nov 2026.", current.Line(night));
+        Assert.Equal("The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026.", current.Line(night));
         Assert.Equal("behind", current.State(night));
 
         var refused = new SiteUploadView(SiteUpload.FailedAfter(current.Record, failed, "the check found words of the method on 9 pages of the copy, so nothing was sent"), zone);
 
         Assert.Equal(
-            "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind this page, which shows the night of 17 Nov 2026. The newest attempt, at 15:48 ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.",
+            "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026. The newest attempt, at 15:48 ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.",
             refused.Line(night));
         Assert.Equal("failed", refused.State(night));
     }

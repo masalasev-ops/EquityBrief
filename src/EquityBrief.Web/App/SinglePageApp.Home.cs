@@ -96,9 +96,6 @@ public sealed record HomeView(
     // From the operator's correction of 2026-11-23 each such stock's company, which a held stock's one-line row names.
     public IReadOnlyDictionary<string, string> HeldCompanies { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    // From the operator's word of 2026-11-17 the public copy's newest upload and attempt, none on the copy's own Home.
-    public SiteUploadView? Upload { get; init; }
-
     // From 24.15 the newest night where Home is drawn for an earlier one, none for tonight's; every night the listings hold,
     // which the picks' night picker offers; and on a past night each card's line on what has happened since, by its family
     // and stock.
@@ -120,13 +117,17 @@ public sealed record HomeView(
     public bool TakeProfitDecided { get; init; }
 }
 
-// The record of the public copy's uploads as the app's Home reads it, none where no run has written one, and the zone its
-// instants are said in.
+// The record of the public copy's uploads as its row of the Run page's list reads it, none where no run has written one, and the
+// zone its instants are said in.
 // see: The read-only copy states no multiple of the risk and retries an upload only the network failed, and Home says when it was last uploaded
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
 public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Record, TimeZoneInfo Zone)
 {
+    // The state of a newest attempt that failed, whatever an earlier upload sent.
+    public const string FailedState = "failed";
+
     // "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026." and, where it holds an
-    // earlier night than the page or the newest attempt failed, a sentence saying so.
+    // earlier night than the store's newest or the newest attempt failed, a sentence saying so.
     public string Line(DateOnly night)
     {
         string When(DateTimeOffset instant) =>
@@ -140,7 +141,7 @@ public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Reco
 
         if (Record?.Uploaded is not null && Record.Night is { } carried && carried < night)
         {
-            said += " It is behind this page, which shows the night of " + Day(night) + ".";
+            said += " It is behind the newest night, " + Day(night) + ".";
         }
 
         if (Record is { Failed: { } why } attempt)
@@ -152,7 +153,7 @@ public sealed record SiteUploadView(EquityBrief.Core.Cloudflare.SiteUpload? Reco
     }
 
     public string State(DateOnly night) =>
-        Record is { Failed: not null } ? "failed"
+        Record is { Failed: not null } ? FailedState
         : Record?.Uploaded is null ? "none"
         : Record.Night is { } carried && carried < night ? "behind"
         : "uploaded";
@@ -243,22 +244,8 @@ public sealed partial class SinglePageApp
 
     public const string Disclaimer = "Nothing on this site is financial advice. EquityBrief is a personal experiment: it tests fixed rules on paper, with no real money, and a rule's past results, on paper or over history, are no promise about what comes next. Make your own decisions, or ask a licensed adviser, before you invest.";
 
-    // The family's tag and its sentence, in the reader's words, the dip's the name Tonight gives it.
-    // see: The short-term dip is named Short-term dip on every page
-    public static string IdeaTag(string family) => family switch
-    {
-        SetupFamilies.Pullback => "Bounce in an uptrend",
-        BreakoutRule.Name => "New high",
-        DriftRule.Name => "Strong earnings",
-        ImprovingRule.Name => "Getting stronger as a business",
-        DipRule.Name => "Short-term dip",
-        HeavyweightRule.Name => "Leader of its sector",
-        QualityRule.Name => "Strong business at a fair price",
-        _ => "Idea",
-    };
-
-    // Tickers in their order, the stocks of one family together with its tag after them: "CVS and ODFL (Getting stronger as a
-    // business), NUE (Short-term dip)".
+    // Tickers in their order, the stocks of one strategy together with its name after them: "CVS and ODFL (Fundamentals), NUE
+    // (Short-term dip)".
     static string Grouped(IEnumerable<(string Family, string Ticker)> named)
     {
         static string Listed(IReadOnlyList<string> names) =>
@@ -268,13 +255,13 @@ public sealed partial class SinglePageApp
 
         foreach (var (family, ticker) in named)
         {
-            if (groups.Count > 0 && groups[^1].Tag == IdeaTag(family))
+            if (groups.Count > 0 && groups[^1].Tag == MarkRenderer.FamilyName(family))
             {
                 groups[^1].Tickers.Add(ticker);
             }
             else
             {
-                groups.Add((IdeaTag(family), [ticker]));
+                groups.Add((MarkRenderer.FamilyName(family), [ticker]));
             }
         }
 
@@ -471,15 +458,6 @@ public sealed partial class SinglePageApp
         region.Append(Invariant($"<section class=\"home\" data-universe=\"{view.Reading.Word}\" data-night=\"{Cards.Day(view.Night)}\" data-running=\"{(view.Running ? "true" : "false")}\">"));
         region.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", Invariant($"Night of {Cards.Day(view.Night)}, computed after the close")));
 
-        // The public copy's newest upload, beside the masthead on the app's Home alone.
-        // see: The read-only copy states no multiple of the risk and retries an upload only the network failed, and Home says when it was last uploaded
-        if (view.Upload is { } upload)
-        {
-            var state = upload.State(view.Night);
-
-            region.Append(Invariant($"<p class=\"site-upload{(state is "failed" or "behind" ? " degraded" : string.Empty)}\" data-upload=\"{state}\">{Escaped(upload.Line(view.Night))}</p>"));
-        }
-
         region.Append(selector);
 
         // The day.
@@ -573,8 +551,8 @@ public sealed partial class SinglePageApp
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
         var (waitingAgain, heldAgain) = MetAgainOf(view);
 
-        region.Append(MarkRenderer.BoughtGroup(view.BoughtToday, view.Reading.Name, view.Night, IdeaTag, plain: marks.Copying));
-        region.Append(MarkRenderer.WaitingCarousel(view.StillWaiting, view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, IdeaTag, plain: marks.Copying));
+        region.Append(MarkRenderer.BoughtGroup(view.BoughtToday, view.Reading.Name, view.Night, plain: marks.Copying));
+        region.Append(MarkRenderer.WaitingCarousel(view.StillWaiting, view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, plain: marks.Copying));
 
         // From the operator's correction of 2026-11-25 the last five trading days' moves in one line, their list on Paper trading.
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
@@ -773,7 +751,7 @@ public sealed partial class SinglePageApp
             var fam = Escaped(family);
 
             html.Append(Invariant($"<input type=\"radio\" class=\"setup-switch-input\" name=\"home-setup\" id=\"setup-switch-{key}\" value=\"{key}\"{(at == 0 ? " checked" : string.Empty)}>"));
-            html.Append(Invariant($"<label class=\"setup-switch-chip\" for=\"setup-switch-{key}\" data-family=\"{fam}\" data-setup=\"{key}\"><span class=\"fam-swatch\" data-family=\"{fam}\"></span>{Escaped(IdeaTag(family))}{(watched ? " (watched)" : string.Empty)}<span class=\"setup-switch-count\">{Escaped(ChipCount(ideas.Length + alsoHeld.Length, metAgain.Length))}</span></label>"));
+            html.Append(Invariant($"<label class=\"setup-switch-chip\" for=\"setup-switch-{key}\" data-family=\"{fam}\" data-setup=\"{key}\"><span class=\"fam-swatch\" data-family=\"{fam}\"></span>{Escaped(MarkRenderer.FamilyName(family))}{(watched ? " (watched)" : string.Empty)}<span class=\"setup-switch-count\">{Escaped(ChipCount(ideas.Length + alsoHeld.Length, metAgain.Length))}</span></label>"));
         }
 
         html.Append(Invariant($"<span class=\"setup-switch-hint\">{Escaped(SwitcherHint(view.Ideas.Count + also.Count, groups.Count(group => !group.Watched), view.Watching.Count, groups.Count(group => group.Watched), again.Length))}</span></div>"));
@@ -837,7 +815,7 @@ public sealed partial class SinglePageApp
                 + (metAgain.Length > 0 ? Invariant($"{(fresh > 0 ? ", " : string.Empty)}{metAgain.Length} met the rules again") : string.Empty);
 
             html.Append(Invariant($"<div class=\"idea-setup wo\" id=\"{Escaped(header)}\" data-family=\"{family}\" data-setup-ideas=\"{fresh}\" data-setup-again=\"{metAgain.Length}\" data-carousel=\"{(rolling ? "true" : "false")}\">"));
-            html.Append(Invariant($"<div class=\"idea-setup-h fam-edge\" data-family=\"{family}\"><div class=\"idea-setup-t\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(IdeaTag(key))}</span>{RevisionTags.For(key, night ?? DateOnly.MaxValue)}<span class=\"idea-setup-n\">{Escaped(counted)}</span></div>"));
+            html.Append(Invariant($"<div class=\"idea-setup-h fam-edge\" data-family=\"{family}\"><div class=\"idea-setup-t\">{MarkRenderer.FamilyMark(key)}{RevisionTags.For(key, night ?? DateOnly.MaxValue)}<span class=\"idea-setup-n\">{Escaped(counted)}</span></div>"));
             html.Append(shared is null ? string.Empty : Invariant($"<p class=\"home-why\" data-shared>{(watched ? Invariant($"<b>{PickedLabel}</b> ") : string.Empty)}{Escaped(shared)}</p>"));
 
             if (first is not null)
@@ -860,7 +838,7 @@ public sealed partial class SinglePageApp
             }
 
             html.Append(rolling
-                ? Invariant($"<div class=\"wo-track\" tabindex=\"0\" role=\"group\" aria-label=\"{Escaped(IdeaTag(key))}: tonight's {(watched ? "picks watched" : "ideas")}\" data-wo-track>")
+                ? Invariant($"<div class=\"wo-track\" tabindex=\"0\" role=\"group\" aria-label=\"{Escaped(MarkRenderer.FamilyName(key))}: tonight's {(watched ? "picks watched" : "ideas")}\" data-wo-track>")
                 : "<div class=\"wo-grid\">");
 
             foreach (var idea in cards)

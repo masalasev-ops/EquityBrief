@@ -252,7 +252,7 @@ public sealed partial class MarkRenderer
         foreach (var row in rows)
         {
             body.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-state=\"{(row.LiveSince is null ? "provisional" : "live")}\" data-live-since=\"{(row.LiveSince is { } since ? DayOf(since) : "none")}\" data-variants=\"{row.Variants}\" data-listed=\"{row.ListedTonight}\" data-trades=\"{row.Trades}\" data-open=\"{row.Open}\" data-finished=\"{row.Finished}\">");
-            body.Append(Invariant, $"<td class=\"setup\">{Escaped(row.Heading)}</td>");
+            body.Append(Invariant, $"<td class=\"setup\">{Escaped(FamilyName(row.Family))}</td>");
             body.Append(row.LiveSince is { } live
                 ? Formatted($"<td>live since {DayOf(live)}</td>")
                 : "<td><span class=\"provisional\">provisional</span></td>");
@@ -333,7 +333,7 @@ public sealed partial class MarkRenderer
         {
             body.Append(Invariant, $"On the page's list for {DayOf(view.Night)} under <b>{Escaped(view.Heading ?? view.Family)}</b>, at place {view.Place}{(view.Family == EquityBrief.Core.Families.DipRule.Name ? " among its own picks" : string.Empty)}");
             body.Append(view.Also.Count > 0
-                ? Formatted($"; it also qualified as {Escaped(string.Join(" and ", view.Also.Select(Article)))}.")
+                ? Formatted($"; it also qualified for {Escaped(string.Join(" and ", view.Also.Select(NameOf)))}.")
                 : ".");
         }
 
@@ -355,7 +355,7 @@ public sealed partial class MarkRenderer
     {
         var closed = checks.Where(check => !check.Open).ToArray();
 
-        static string Named(MarketCheckView check) => $"the {check.Setup.ToLowerInvariant()} list, {check.Words}";
+        static string Named(MarketCheckView check) => $"the {FamilyName(check.Family)} list, {check.Words}";
 
         return closed.Length == 0
             ? "each setup's own market check left its list open"
@@ -390,8 +390,8 @@ public sealed partial class MarkRenderer
                     ? Formatted($"{(read * 100).ToString("0.0", Invariant)}% of {index} stocks are above their 200-day average. ")
                     : "The share of stocks above their 200-day average could not be read tonight. ")
                 + string.Concat(closing.Select(check => check.Floor is { } floor
-                    ? Formatted($"The {check.Setup.ToLowerInvariant()}'s check needs {floor * 100:0.#}% and closed its list. ")
-                    : Formatted($"The {check.Setup.ToLowerInvariant()}'s check closed its list. ")));
+                    ? Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check needs {floor * 100:0.#}% and closed its list. ")
+                    : Formatted($"{EquityBrief.Core.Paper.StrategyNames.Owning(check.Family)} check closed its list. ")));
         }
         else
         {
@@ -551,7 +551,7 @@ public sealed partial class MarkRenderer
             : card.Picks.Count switch { 0 => "No picks tonight", 1 => "1 pick tonight", var many => Formatted($"{many} picks tonight") };
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\"><span class=\"fam-tag\" data-family=\"{Escaped(card.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(card.Family)}\"></span>{Escaped(card.Heading)}</span>");
+        body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\">{FamilyMark(card.Family)}");
         body.Append(Invariant, $" <span class=\"status-pill {pillClass}\"{(pillTitle is null ? string.Empty : Formatted($" title=\"{Escaped(pillTitle)}\""))}>{Escaped(pill)}</span>");
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(count)}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label).About)}</p>");
@@ -623,7 +623,7 @@ public sealed partial class MarkRenderer
     {
         var facts = new List<(string Name, string Value)>
         {
-            (held.Bought ? "Bought by" : held.Ended is not null ? "Listed by" : "Order placed by", Capitalised((EquityBrief.Core.Families.SetupFamilies.Named(held.Family)?.Label ?? held.Family).ToLowerInvariant()) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
+            (held.Bought ? "Bought by" : held.Ended is not null ? "Listed by" : "Order placed by", FamilyName(held.Family) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
         };
 
         if (held.Fill is { } fill)
@@ -1358,7 +1358,7 @@ public sealed partial class MarkRenderer
 
         foreach (var also in pick.Also)
         {
-            cells.Append(Invariant, $" <span class=\"also-family\" data-also=\"{Escaped(also)}\">also {Escaped(Article(also))}</span>");
+            cells.Append(Invariant, $" <span class=\"also-family\" data-also=\"{Escaped(also)}\">{Escaped(AlsoWords(also))}</span>");
         }
 
         cells.Append(control);
@@ -1421,9 +1421,10 @@ public sealed partial class MarkRenderer
             ? Formatted($"<td class=\"news-counts\" data-positive=\"{positive}\" data-negative=\"{negative}\"><span class=\"np {(positive > 0 ? "gain" : "flat")}\">{positive} good</span> · <span class=\"nn {(negative > 0 ? "loss" : "flat")}\">{negative} bad</span></td>")
             : "<td class=\"news-counts\" data-positive=\"none\" data-negative=\"none\"><span class=\"degraded\">no label</span></td>";
 
-    // A label's family with its article, as "also a sector leader" reads.
-    static string Article(string label) =>
-        label.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(label[0]), StringComparison.Ordinal) ? "an " + label.ToLowerInvariant() : "a " + label.ToLowerInvariant();
+    // The second strategy a stock passed, by its family's word or its label, as "also Breakout" reads.
+    static string AlsoWords(string also) => "also " + NameOf(also);
+
+    static string NameOf(string familyOrLabel) => EquityBrief.Core.Paper.StrategyNames.Read(FamilyName(familyOrLabel));
 
     static string PriceCell(string kind, decimal? price, string? instead) =>
         price is { } stated

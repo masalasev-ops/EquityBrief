@@ -85,8 +85,8 @@ public partial class ReadSurface
 
     // The running version on each index's card, the fixed rule beneath them, and every other version trading on paper on the index
     // with how it differs and its own account: on the S&P 500 the fixed 5, whose AAA bought at 101 and sold at 107 is its one gain,
-    // and version 1, which picked OLD across the three indices the night before and made nothing.
-    // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+    // and the first picker, which picked OLD across the three indices the night before and made nothing.
+    // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
     [Fact]
     public async Task EachIndexsCardNamesItsRunningVersionAndTheOthersOnPaperAreListedWithHowEachDiffers()
     {
@@ -118,7 +118,7 @@ public partial class ReadSurface
         Assert.Contains(SinglePageApp.HowAVersionChanges, others, StringComparison.Ordinal);
         Assert.Equal(["fixed-five", "across"], System.Text.RegularExpressions.Regex.Matches(others, "<li data-other=\"([a-z0-9-]+)\">").Select(match => match.Groups[1].Value));
         Assert.Contains("<b>A fixed 5.</b> Takes the first 5 stocks version 2 ranked each night, where version 2 takes the best quarter of those it marked.", others, StringComparison.Ordinal);
-        Assert.Contains("<b>Version 1.</b> Picked from all 1,500 stocks at once on the night of 18 Nov, before each index had a version of its own. It picks no more, and its trades run to their ends.", others, StringComparison.Ordinal);
+        Assert.Contains("<b>The first picker, all 1,500 stocks.</b> Picked from all 1,500 stocks at once on the night of 18 Nov, before each index had a version of its own. It picks no more, and its trades run to their ends.", others, StringComparison.Ordinal);
 
         // A version made from the past cases and not run yet, on paper beside them, named as its tab of the order changes names it.
         store.Execute("INSERT INTO picker_version (index_code, made, rule_line, cuts, parent_id, made_from, notebook_id, made_on, run_id, written_at) VALUES ('GSPC', 1, NULL, NULL, NULL, 'past cases', NULL, '2026-11-20', 'r', '2026-11-20T13:00:00Z');");
@@ -129,7 +129,7 @@ public partial class ReadSurface
         Assert.Contains($"<li data-other=\"paper-1\"><b>AI picker version 1 (paper only).</b> {PickerVersions.PastCasesWords} <span class=\"judge-others-r\">Made on 20 Nov; it has not run a night yet.</span></li>", withPaper, StringComparison.Ordinal);
         Assert.Contains("data-other-versions=\"3\"", withPaper, StringComparison.Ordinal);
 
-        // An index whose version has not run still names how a version changes, and version 1 beneath it.
+        // An index whose version has not run still names how a version changes, and the first picker beneath it.
         var mid = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=400"));
 
         Assert.Equal(["across"], System.Text.RegularExpressions.Regex.Matches(Blocks(mid, "<section class=\"card\" data-card=\"judge-versions\">.*?</section>").Single(), "<li data-other=\"([a-z0-9-]+)\">").Select(match => match.Groups[1].Value));
@@ -172,9 +172,9 @@ public partial class ReadSurface
 
         // Each index's page names it and draws its own night's picks alone.
         Assert.Contains("<section class=\"judge\" data-index=\"GSPC\">", large, StringComparison.Ordinal);
-        Assert.Contains("AI stock picker: S&P 500 large cap", large, StringComparison.Ordinal);
+        Assert.Contains("AI stock picker · Latest picks: S&P 500 large cap", large, StringComparison.Ordinal);
         Assert.Contains("<section class=\"judge\" data-index=\"SML\">", small, StringComparison.Ordinal);
-        Assert.Contains("AI stock picker: S&P 600 small cap", small, StringComparison.Ordinal);
+        Assert.Contains("AI stock picker · Latest picks: S&P 600 small cap", small, StringComparison.Ordinal);
 
         string[] Tonight(string page) =>
             [.. Blocks(Blocks(page, "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single(), "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">").Select(card => card[^5..^2])];
@@ -222,8 +222,8 @@ public partial class ReadSurface
         string[] fiveCards = [.. Blocks(fiveTrades, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">").Select(card => card[^5..^2])];
 
         Assert.Contains("CCC", fiveCards);
-        // The version that picked across the three indices is version 1, so the index's own is version 2.
-        // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+        // An index's own versions are numbered after the first picker, so the index's own is version 2.
+        // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
         Assert.Contains("A fixed 5, version 2's variant, picked 19 Nov: its own account, apart from the record", five, StringComparison.Ordinal);
         Assert.DoesNotContain("The fixed five alone.", Blocks(large, "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single(), StringComparison.Ordinal);
 

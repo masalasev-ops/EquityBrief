@@ -201,7 +201,8 @@ public static class SiteCopyCommand
             }
         }
 
-        var reported = new SortedSet<string>((await read.ResearchedAsync()).Select(row => row.Ticker), StringComparer.Ordinal);
+        var researched = (await read.ResearchedAsync()).ToDictionary(row => row.Ticker, StringComparer.Ordinal);
+        var reported = new SortedSet<string>(researched.Keys, StringComparer.Ordinal);
 
         foreach (var ticker in charted)
         {
@@ -292,7 +293,20 @@ public static class SiteCopyCommand
             Write(folder, file, linked);
         }
 
-        Write(folder, SiteCopy.ShellFile, SiteCopy.Shell(night, files));
+        // The stocks the copy's own search offers, each one whose page it holds, as the app's search names it; a stock that has
+        // left every index keeps its name and its report's day.
+        // see: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+        var members = (await read.FindableAsync([.. Universes.Offered.Select(index => index.Code)], night)).ToDictionary(stock => stock.Ticker, StringComparer.Ordinal);
+        var stocks = SinglePageApp.FindList(
+            await read.MembersByIndexAsync(night),
+            charted.Union(reported)
+                .Where(ticker => held.Contains("#/chart/" + ticker) || held.Contains("#/name/" + ticker))
+                .Order(StringComparer.Ordinal)
+                .Select(ticker => members.TryGetValue(ticker, out var stock)
+                    ? new Findable(ticker, stock.Name, stock.Researched, Universes.ByCode(stock.Index)?.Word)
+                    : new Findable(ticker, researched.GetValueOrDefault(ticker)?.Name, researched.GetValueOrDefault(ticker)?.Written, null)));
+
+        Write(folder, SiteCopy.ShellFile, SiteCopy.Shell(night, files, stocks));
         Write(folder, SiteCopy.MissingFile, SiteCopy.Missing(night));
         Write(folder, SiteCopy.RobotsFile, SiteCopy.Robots);
         Write(folder, EquityBrief.Core.Cloudflare.PublishedSite.HeadersFile, Headers);

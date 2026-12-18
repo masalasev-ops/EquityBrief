@@ -93,8 +93,9 @@ public partial class ArchitectureConformance
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
-    // their years and markets, each rule's revisions, the rule page's four cards and the picker's accounts' card.
-    internal static string[] AfterPhaseTwentyFour => [.. FixtureExpectations.VerdictSumsRows, .. FixtureExpectations.VerdictSplitsRows, .. FixtureExpectations.VerdictRevisionRows, .. Reading.ReadSurface.VerdictPageRows, .. Reading.ReadSurface.PickerSumsRows, .. Reading.ReadSurface.LoopSumsRows];
+    // their years and markets, each rule's revisions, the rule page's four cards and the picker's accounts' card, and what phase
+    // 26 landed.
+    internal static string[] AfterPhaseTwentyFour => [.. FixtureExpectations.VerdictSumsRows, .. FixtureExpectations.VerdictSplitsRows, .. FixtureExpectations.VerdictRevisionRows, .. Reading.ReadSurface.VerdictPageRows, .. Reading.ReadSurface.PickerSumsRows, .. Reading.ReadSurface.LoopSumsRows, .. AfterPhaseTwentyFive];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
     // none as counted. 24.2, none of two: its refusal landed as clauses of two rows that stood. 24.3, nine of six: each
@@ -342,14 +343,14 @@ public partial class ArchitectureConformance
 
         Assert.InRange(actual, low, high);
 
-        // Every row the phase added reached once and passing, and the report holding them over what stood before it and the rows
-        // the document gained after it, none out of scope and none unexamined.
+        // Every row the phase added that no later phase took out reached once and passing, and the report holding them over what
+        // stood before it and the rows the document gained and lost after it, none out of scope and none unexamined.
         var rows = landed.SelectMany(part => part.Added).ToArray();
         var report = Report();
-        var total = actual + AfterPhaseTwentyFour.Length;
+        var total = actual + AfterPhaseTwentyFour.Length - TakenOutAfterPhaseTwentyFive.Length;
 
         Assert.Equal(rows.Length, rows.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(rows, key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
+        Assert.All(rows.Except(TakenOutAfterPhaseTwentyFive), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
         Assert.Equal((total, 0, 0, total), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'

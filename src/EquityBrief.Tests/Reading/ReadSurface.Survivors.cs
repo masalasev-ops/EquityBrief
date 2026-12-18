@@ -144,7 +144,7 @@ public partial class ReadSurface
         Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);
 
         Assert.Contains("<td data-h=\"Strategy\">A ranked group of stocks</td><td data-h=\"The idea\">", research, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: The holdings lose where momentum has faded.</p>", research, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: <span data-as-filed>The holdings lose where momentum has faded.</span></p>", research, StringComparison.Ordinal);
         Assert.Contains("<b>Passed</b>", research, StringComparison.Ordinal);
         Assert.Contains("Over 2005 to 2018, of 200 closed picks, 60 losers:", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"quality\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
         Assert.DoesNotContain("closed picks", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"heavyweight\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);

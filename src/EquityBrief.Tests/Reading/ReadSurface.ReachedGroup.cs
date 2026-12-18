@@ -47,7 +47,7 @@ public partial class ReadSurface
 
         // Why it is here names the setup that picked it and what its order came to; no word of a fall it waits for or of a day that
         // cancels it, which a bought order's says no more.
-        Assert.Contains("Picked by the Bounce in an uptrend setup on 25 Nov 2026. A strong stock dips to a price where it has bounced before. " + Reached + ".", plans, StringComparison.Ordinal);
+        Assert.Contains("Picked by Bounce in an uptrend on 25 Nov 2026. A strong stock dips to a price where it has bounced before. " + Reached + ".", plans, StringComparison.Ordinal);
         Assert.DoesNotContain("cancelled if not filled", plans, StringComparison.OrdinalIgnoreCase);
 
         var taken = order with { Bought = "Bought on 11 Dec at $19.23" };
