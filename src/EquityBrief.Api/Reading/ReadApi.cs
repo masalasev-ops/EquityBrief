@@ -850,6 +850,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.IndexHeavyweightRuleHolding, Touch.Read),
             new StoreTouch(Store.TradeFill, Touch.Read),
             new StoreTouch(Store.DecisionCard, Touch.Read),
+            new StoreTouch(Store.QualityNight, Touch.Read),
             new StoreTouch(Store.RuleNight, Touch.Read),
             new StoreTouch(Store.RulePick, Touch.Read),
             new StoreTouch(Store.FormingRow, Touch.Read),
