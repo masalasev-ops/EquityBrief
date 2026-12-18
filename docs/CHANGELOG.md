@@ -11,7 +11,7 @@ Nothing in the corpus is struck through. A spec is edited cleanly and what it sa
 Authorised by: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
 
 Was, 15.7's table of every task the system needs: "a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds", with nothing on a sweep that finished with findings
-Added: the clause on the Sunday sweep's run that stored a finished sweep, its sentence, its need of a look and its link
+Added: the clause on the Sunday sweep's run that stored a finished sweep: its sentence, its need of a look and its link, each part set apart by a semicolon
 Why: the sweep's job ends with a failing code when it found something, and the Run page read a sweep that did its job as an error.
 
 ### 2026-12-17 - docs/ARCHITECTURE.html - the AI stock picker's early account drawn by one name and no number, at 26.2
