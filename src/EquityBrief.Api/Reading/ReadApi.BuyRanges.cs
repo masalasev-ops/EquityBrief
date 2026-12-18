@@ -34,7 +34,7 @@ public sealed partial class ReadApi
                 return null;
             }
 
-            (runId, day) = (reader.GetString(0), reader.GetString(1)[..10]);
+            (runId, day) = (reader.GetString(0), DayThere(reader.GetString(1)));
             provisional = !reader.IsDBNull(2) && reader.GetString(2).StartsWith(BuyRanges.PickerRun, StringComparison.Ordinal);
             everyMember = !reader.IsDBNull(2) && reader.GetString(2).StartsWith(BuyRanges.EveryMemberRun, StringComparison.Ordinal);
         }
