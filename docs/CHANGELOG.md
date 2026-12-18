@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a request whose pass found nothing due reads as not rewritten, at 26.6
+Authorised by: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
+
+Was, 15.15's Reads: "the request store, and the run log for the pass a claimed request is being written under,"
+Was, 15.15's row Settled: "...the older days behind a link that draws every day", with nothing on a pass that found nothing due
+Was, 26.6's Done when: "each row of the list is asserted on a page that drew it; a text a model or a company wrote holding one of the words draws unchanged and is no finding; and the phase's conditions hold."
+Added: 15.15's run log read for what each settled request's pass came to and why, and the Settled row's clause on not rewritten; 26.6's paragraph landing the operator's order and its Done when clause on the queue
+Why: the operator's order of 2026-12-18: a settled request whose pass wrote nothing because nothing was due read "refused" with "the pass came to not warranted, and its own run says why".
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - a research pass looks before it decides a report is not due, as a correction of 6.8
 Authorised by: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
 

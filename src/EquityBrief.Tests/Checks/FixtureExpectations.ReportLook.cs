@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Api.Passes;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Research;
@@ -10,7 +11,7 @@ namespace EquityBrief.Tests.Checks;
 
 // fixture-expectations: before a research pass decides KEYS's report is not due, it looks at KEYS's own news and filings
 // since the report was written, from constructed fetches. A filing the look finds makes the report due and the pass
-// writes; a fetch that fails reads could not tell and writes nothing; a look finding nothing new reads so with
+// writes; a fetch that fails reads could not tell and writes nothing; a look finding nothing new reads not rewritten with
 // the time it checked. The report and its theme are dated 3 Sep, after the newest filing the store holds, 2 Sep, and before the night,
 // 8 Sep, and the pass runs a week after the night, at 4:00 pm in New York.
 // see: A research pass looks at a stock's own news and filings since its report before it decides the report is not due
@@ -100,6 +101,10 @@ public partial class FixtureExpectations
 
         Assert.Equal((ReportLook.CouldNotTell, "could not tell: the filings fetch for KEYS failed at 4:00 pm ET"), (empty.Outcome, empty.Reason));
 
+        // The queue draws the request it settled as not rewritten with the look's own line, not as refused.
+        var row = new RequestRow("KEYS", AWeekOn.UtcNow, ResearchRequests.FromName, "paid", ResearchRequests.Refused, AWeekOn.UtcNow, "research-look-failed", RequestDrain.SettlementFor(pass.Outcome).Reason, null, pass.Outcome, pass.Reason);
+
+        Assert.Equal((RequestWords.NotRewritten, "could not tell: the news fetch for KEYS failed at 4:00 pm ET"), RequestWords.Came(row));
     }
 
     [Fact]
@@ -121,6 +126,10 @@ public partial class FixtureExpectations
         Assert.Equal(
             [$"{ResearchRunner.NotWarranted}|{archive.Requests + news.Requests}"],
             Query(store, "SELECT outcome, network_requests FROM run_log WHERE run_id = 'research-look-nothing' AND stage = 'research';"));
+
+        var row = new RequestRow("KEYS", AWeekOn.UtcNow, ResearchRequests.FromName, "paid", ResearchRequests.Refused, AWeekOn.UtcNow, "research-look-nothing", RequestDrain.SettlementFor(pass.Outcome).Reason, null, pass.Outcome, pass.Reason);
+
+        Assert.Equal((RequestWords.NotRewritten, "nothing new since its report of 3 Sep (no filing, earnings or news jump, checked 4:00 pm ET)"), RequestWords.Came(row));
     }
 
     [Fact]
@@ -140,6 +149,25 @@ public partial class FixtureExpectations
         // The newer of the stored filing and the look's, and the stored one where the look found none newer.
         Assert.Equal(new DateOnly(2026, 9, 5), ReportLook.NewestFiling(new DateOnly(2026, 9, 2), new ReportLooked(new DateOnly(2026, 9, 5), [])));
         Assert.Equal(new DateOnly(2026, 9, 2), ReportLook.NewestFiling(new DateOnly(2026, 9, 2), new ReportLooked(new DateOnly(2026, 8, 5), [])));
+    }
+
+    [Fact]
+    public void TheQueuesWordsForAPassThatWroteNothingAreTheRunnersOwnReasonsPutPlainly()
+    {
+        Assert.Equal(ResearchRunner.RanToday, RequestWords.RanToday);
+        Assert.Equal(ResearchRunner.RegeneratedToday, RequestWords.RegeneratedToday);
+        Assert.Equal(ResearchRunner.NotOwnSection, RequestWords.NotOwnSection);
+        Assert.Equal(ResearchRunner.NotWarranted, ReadApi.PassNotWarranted);
+
+        RequestRow Settled(string? outcome, string? reason) =>
+            new("SPGI", AWeekOn.UtcNow, ResearchRequests.FromNight, "paid", ResearchRequests.Refused, AWeekOn.UtcNow, "research-x", RequestDrain.SettlementFor(outcome).Reason, null, outcome, reason);
+
+        Assert.Equal((RequestWords.NotRewritten, "nothing new since its report of 11 Dec (no filing, earnings or news jump)"), RequestWords.Came(Settled(ResearchRunner.NotWarranted, "the research stands as written, the oldest section as of 2026-12-11")));
+        Assert.Equal((RequestWords.NotRewritten, "a pass for it already ran today"), RequestWords.Came(Settled(ResearchRunner.NotWarranted, ResearchRunner.RanToday)));
+
+        // A pass that was stopped is still refused, in the words the drain stored.
+        Assert.Equal((ResearchRequests.Refused, "the pass came to unavailable, and its own run says why"), RequestWords.Came(Settled(ResearchRunner.Unavailable, "the model did not answer")));
+        Assert.Equal((ResearchRequests.Refused, "the pass came to paused, and its own run says why"), RequestWords.Came(Settled(ResearchRunner.Paused, "the cap")));
     }
 
     // An archive answering with the filings given and no release.

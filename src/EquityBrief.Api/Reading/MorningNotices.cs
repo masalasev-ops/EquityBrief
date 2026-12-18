@@ -131,7 +131,7 @@ public static class MorningNotices
             : new MorningNotice(
                 ReportRefused,
                 refused.Length == 1 ? "A research report was not written." : $"{refused.Length.ToString(CultureInfo.InvariantCulture)} research reports were not written.",
-                string.Join(' ', refused.Select(row => $"{row.Ticker}, tried at {OffPeakScreen.Stated(row.SettledAt!.Value, now, zone)}: {(row.Reason ?? "no reason was recorded").TrimEnd('.')}.")));
+                string.Join(' ', refused.Select(row => $"{row.Ticker}, tried at {OffPeakScreen.Stated(row.SettledAt!.Value, now, zone)}: {(RequestWords.IsNotRewritten(row) ? RequestWords.Why(row.PassReason) : row.Reason ?? "no reason was recorded").TrimEnd('.')}.")));
     }
 
     // The store's newest copy run due, past by more than the time it is given, and no copy made or still going since: a store no

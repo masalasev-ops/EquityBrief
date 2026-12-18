@@ -7,7 +7,8 @@ public sealed record RequestWritten(bool Written, string Line);
 // name, and the line the reply carries.
 public sealed record QuoteAsk(bool Written, DateTimeOffset AskedAt, string Line);
 
-// One row of the queue, as a screen reads it, with the one section it asked for alone where it asked for one.
+// One row of the queue, as a screen reads it, with the one section it asked for alone where it asked for one, and what
+// the pass it settled under came to with the reason that pass's own row gives, where it wrote one.
 public sealed record RequestRow(
     string Ticker,
     DateTimeOffset AskedAt,
@@ -17,7 +18,9 @@ public sealed record RequestRow(
     DateTimeOffset? SettledAt,
     string? RunId,
     string? Reason,
-    string? Section = null);
+    string? Section = null,
+    string? PassOutcome = null,
+    string? PassReason = null);
 
 // The words a request is written in, held apart from the statements that write
 // them. The read surface and the worker both spell these states, and the surface

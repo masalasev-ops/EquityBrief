@@ -7346,10 +7346,14 @@ public sealed partial class ReadApi : IComponent
         SELECT state FROM research_request WHERE ticker = $ticker AND asked_at = $asked_at;
     ";
 
+    // Each request with what the pass it settled under came to and the reason that pass's own row gives.
+    // see: A request whose pass found nothing due reads as not rewritten with its reason, and refused is kept for a pass that was stopped
     const string Queue = @"
-        SELECT ticker, asked_at, asked_from, lane, state, settled_at, run_id, reason, section
-        FROM research_request
-        ORDER BY asked_at, ticker;
+        SELECT q.ticker, q.asked_at, q.asked_from, q.lane, q.state, q.settled_at, q.run_id, q.reason, q.section,
+               p.outcome, CASE WHEN json_valid(p.detail) THEN json_extract(p.detail, '$.reason') END
+        FROM research_request q
+        LEFT JOIN run_log p ON p.run_id = q.run_id AND p.stage = 'research'
+        ORDER BY q.asked_at, q.ticker;
     ";
 
     // A press asking for every section to be written again carries `refresh`, which the drain
@@ -7880,7 +7884,9 @@ public sealed partial class ReadApi : IComponent
                 reader.IsDBNull(5) ? null : RequestedAt(reader.GetString(5)),
                 reader.IsDBNull(6) ? null : reader.GetString(6),
                 reader.IsDBNull(7) ? null : reader.GetString(7),
-                reader.IsDBNull(8) ? null : reader.GetString(8)));
+                reader.IsDBNull(8) ? null : reader.GetString(8),
+                reader.IsDBNull(9) ? null : reader.GetString(9),
+                reader.IsDBNull(10) ? null : reader.GetString(10)));
         }
 
         return rows;
