@@ -26,6 +26,7 @@ public partial class ReadSurface
         CheckReach.Key("15.30 The bar", "The search"),
         CheckReach.Key("15.30 The bar", "The status light"),
         CheckReach.Key("15.30 The bar", "A page whose own figures may be wrong"),
+        CheckReach.Key("15.30 The bar", "A newer version running"),
         CheckReach.Key("15.30 The bar", "On the read-only copy"),
         CheckReach.Key(Scope.LimitsTable, "The bar's search and light"),
         CheckReach.Key(Scope.FailureTable, "The bar's light gets no answer"),

@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html - 15.30's row of a newer version running, at the 26.1 correction
+Authorised by: A tab drawn from an older build than the surface runs says a newer version is running, with its reload on a press
+
+Was, 15.30's Reads: "...and the count of rows the Run page lists as needing a look, asked as each page is drawn and every five minutes while one stays in view."
+Was, 15.30's table: no row on the build a tab was drawn from, the row A page whose own figures may be wrong followed by On the read-only copy
+Added: the build every answer names to the Reads, and the row A newer version running before On the read-only copy
+Why: the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.3-corrections-to-merged-stages-order.md` and `prompts/2026-12-18-26.1-build-version-line-and-24.59-sweep-row-go.md`, after a tab opened before 26.8 merged drew a stock's growth bars black with the old styles.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - section 17's row of a chart's mark in black, at 26.8
 Authorised by: Every mark of a chart is filled by a rule its palette reaches, and the sweep fails a mark the browser fills black
 

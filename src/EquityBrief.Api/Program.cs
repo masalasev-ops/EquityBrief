@@ -185,9 +185,12 @@ app.Use(async (context, next) =>
 
 // Every answer is drawn from the store as it stands, so the browser keeps none: a screen drawn again
 // after a press, or after a night, reads the store again rather than an earlier answer.
+// Each answer also names the build the surface runs, which a tab drawn from another build says it is behind.
+// see: A tab drawn from an older build than the surface runs says a newer version is running, with its reload on a press
 app.Use(async (context, next) =>
 {
     context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers[SinglePageApp.BuildHeader] = SinglePageApp.Build;
 
     await next();
 });

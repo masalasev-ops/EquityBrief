@@ -5684,6 +5684,10 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store the one line read back at the top of each page a failing proof, a standing sweep's finding and a night's unstored order changes name and on no other page, its link opening that check's row, gone once each passes, and never on Run or the read-only copy",
             ByReadSurface),
+        [CheckReach.Key("15.30 The bar", "A newer version running")] = new Scoped(
+            Verdict.Pass,
+            "every answer of the surface over a constructed store read back naming the build the shell's hidden line holds; in a browser over the shell as it is served, no line where every answer names the tab's own build or none, the one line where an answer names another, and the shell asked again only once its reload is pressed; and the read-only copy's shell holding neither the line nor the header's name",
+            ByReadSurface),
         [CheckReach.Key("15.30 The bar", "On the read-only copy")] = new Scoped(
             Verdict.Pass,
             "the copy's shell read back holding the index menu and the search with its own list of the stocks whose pages it holds, and no light; the copy's own check passing it and refusing one planted with a light's address",
@@ -8916,6 +8920,7 @@ internal static class Scope
         [CheckReach.Key("15.30 The bar", "The search")] = "26.1",
         [CheckReach.Key("15.30 The bar", "The status light")] = "26.1",
         [CheckReach.Key("15.30 The bar", "A page whose own figures may be wrong")] = "26.1",
+        [CheckReach.Key("15.30 The bar", "A newer version running")] = "26.1",
         [CheckReach.Key("15.30 The bar", "On the read-only copy")] = "26.1",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = "24.59",

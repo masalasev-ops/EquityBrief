@@ -501,7 +501,7 @@ public sealed partial class SinglePageApp : IComponent
         </script>
         </head>
         <body>
-        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<button type="button" class="theme" id="theme">Dark palette</button></div>{{{IndexMenu}}}{{{SearchBox}}}{{{StatusLight}}}<button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div></header>
+        <header class="mast" id="mast"><div class="wrap"><a class="m-brand" href="#/">{{{Escaped(title)}}}</a><div class="m-panel" id="menu">{{{Nav(lane)}}}<button type="button" class="theme" id="theme">Dark palette</button></div>{{{IndexMenu}}}{{{SearchBox}}}{{{StatusLight}}}<button type="button" class="m-menu" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button></div>{{{NewerLine}}}</header>
         <div class="wrap page-head" id="identity"></div>
         <main class="wrap" id="screen"></main>
         <script>
@@ -1704,6 +1704,7 @@ public sealed partial class SinglePageApp : IComponent
           const place = screen.querySelector('.watch-said');
           if (place) { place.innerHTML = said; }
         }
+        {{{NewerScript}}}
         {{{BarScript}}}
         {{{LightScript}}}
         paintTheme();

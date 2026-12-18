@@ -39,6 +39,24 @@ public sealed partial class SinglePageApp
     static string StatusLight { get; } =
         $"<a class=\"m-light\" id=\"status-light\" href=\"{RunRoute}\" data-needs=\"\"><i class=\"m-dot\" aria-hidden=\"true\"></i><span id=\"light-words\">Checking</span></a>";
 
+    // The header every answer of the surface carries, naming the build it runs: the commit the build stamps, or where it stamps
+    // none the app's own module, which a build of other code changes.
+    // see: A tab drawn from an older build than the surface runs says a newer version is running, with its reload on a press
+    public const string BuildHeader = "X-EquityBrief-Build";
+
+    public static string Build { get; } =
+        typeof(SinglePageApp).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false) is [System.Reflection.AssemblyInformationalVersionAttribute { InformationalVersion: { } version }, ..]
+        && version.IndexOf('+', StringComparison.Ordinal) is var plus and >= 0 && plus < version.Length - 1
+            ? version[(plus + 1)..]
+            : typeof(SinglePageApp).Module.ModuleVersionId.ToString("N");
+
+    public const string NewerWords = "A newer version is running: ";
+
+    // The line saying the surface runs a newer build than the tab was drawn from, holding the build the tab was drawn from and
+    // hidden until an answer names another.
+    static string NewerLine { get; } =
+        $"<div class=\"m-newer\" id=\"newer\" role=\"status\" data-build=\"{Escaped(Build)}\" hidden>{NewerWords}<button type=\"button\" id=\"newer-reload\">reload</button></div>";
+
     // The light's words for how many rows of the Run page's list need a look.
     public static string LightWords(int needs) =>
         needs == 0 ? "All running" : string.Create(CultureInfo.InvariantCulture, $"{needs} {(needs == 1 ? "needs" : "need")} a look");
@@ -236,5 +254,20 @@ public sealed partial class SinglePageApp
         }
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { readLight(); } });
         setInterval(() => { if (!document.hidden) { readLight(); } }, {{{LightEvery}}});
+        """;
+
+    // Every answer the tab is given held against the build it was drawn from: one naming another build shows the line, and the
+    // reload waits for a press. An answer naming no build, as the read-only copy's never do, leaves it hidden.
+    static string NewerScript { get; } =
+        $$$"""
+        const newer = document.getElementById('newer');
+        const askedOwn = window.fetch.bind(window);
+        window.fetch = async (...asked) => {
+          const answer = await askedOwn(...asked);
+          const serving = answer.headers.get('{{{BuildHeader}}}');
+          if (serving && serving !== newer.getAttribute('data-build')) { newer.hidden = false; }
+          return answer;
+        };
+        document.getElementById('newer-reload').addEventListener('click', () => location.reload());
         """;
 }
