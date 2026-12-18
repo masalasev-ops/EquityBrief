@@ -58,10 +58,13 @@ public static class StatusScreen
     // drawing, and margin.
     static readonly TimeSpan SweepSpan = TimeSpan.FromHours(10);
 
-    // The sweep of every page the task's last run stored, where it finished; none where it stopped or stored nothing.
+    // The sweep of every page the task's last run stored, the first to begin at or after its start, where it finished; none where
+    // it stopped or stored nothing. A sweep begun by hand after it is that sweep's own and never this run's.
+    // see: The Sunday sweep that finished ran, and its row on Run says what it found and needs a look
     static SiteSweepResult? SweptBy(ScheduledTaskView task, IReadOnlyList<SiteSweepResult> sweeps) =>
         task.Name == SweepTask && task.LastRunAt is { } began
-            ? sweeps.Where(sweep => sweep.Reach == SiteSweepResult.EveryPage && sweep.Finished && sweep.WorkedAt >= began && sweep.WorkedAt <= began + SweepSpan).MaxBy(sweep => sweep.WorkedAt)
+            && sweeps.Where(sweep => sweep.Reach == SiteSweepResult.EveryPage && sweep.WorkedAt >= began && sweep.WorkedAt <= began + SweepSpan).MinBy(sweep => sweep.WorkedAt) is { Finished: true } first
+            ? first
             : null;
 
     // What the Sunday sweep's run came to: when it ran, the nights it read and what it found over how many pages and checks.

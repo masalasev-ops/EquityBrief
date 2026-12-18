@@ -17100,3 +17100,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1911 claims, 1911 passing, none out of scope and none unexamined, 1929 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 24.59 - correction: the Sunday sweep's row reads the sweep its own run began   2026-12-18
+
+Found:      by the operator on 18 Dec: Run's row for the Sunday sweep of 6 Dec read "75 findings over 3,771 pages and 21,838
+            checks", where on 17 Dec it read 15. The copy of the store on C: holds two sweeps of every page over the nights to
+            4 Dec inside that run's ten hours: the run's own, begun at 6:00 pm ET with 15 slow pages, and one begun by hand at
+            12:26 am ET on 7 Dec with 75. The row took the newer. Neither count was a recount: each stored row holds its own.
+Ordered:    by the operator on 18 Dec, word for word in `prompts/2026-12-18-26.3-corrections-to-merged-stages-order.md` item 2
+            and `prompts/2026-12-18-26.1-build-version-line-and-24.59-sweep-row-go.md`.
+Built:      The row reads the first sweep of every page begun at or after its run's start; where that sweep did not finish the
+            run ended in an error, as one that stored none does, and no later sweep is read in its place (see: The Sunday
+            sweep's row reads the sweep its own run began, never one begun by hand after it). No trade, pick, rule, register
+            row, pin or stored row is touched, and no migration is added.
+Tests:      none new: 5127, read off the suite's own list. The Sunday sweep's test gains the sweep begun by hand beside the
+            run's own, in either order the store reads them, and the run's own not run with the one by hand finished.
+Mutated:    the rule, stated before the run: each part of the fix put back as it was. Two, each run against its own test and
+            restored, both red: the newest sweep in the span taken; and a sweep that did not finish passed over for a later one.
+Claims:     1911, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5127 of 5127 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1911 claims, 1911 passing, none out of scope and none unexamined, 1929 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
