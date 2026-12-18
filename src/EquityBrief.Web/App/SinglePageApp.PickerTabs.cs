@@ -165,7 +165,7 @@ public sealed partial class SinglePageApp
 
         if (view.Across is { } across)
         {
-            accounts.Add(new TradesAccount("across", "Version 1, all 1,500 stocks", across, false, true));
+            accounts.Add(new TradesAccount("across", AcrossName, across, false, true));
         }
 
         return accounts;
@@ -232,7 +232,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append(PickerStatement(view, accounts, account, link));
-        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) || account.Across ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
+        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
         html.Append(VersusLine(view, account));
         html.Append(CorrectedLine(view, account));
         html.Append(TradesChart(view, account));
@@ -325,7 +325,7 @@ public sealed partial class SinglePageApp
             ? string.Create(CultureInfo.InvariantCulture, $"{Core.SignedFigure.Of(perDollar, Core.SignedFigure.Cents)} per $1 risked over {version.Score.Closed} closed")
             : "none closed yet";
 
-        return string.Create(CultureInfo.InvariantCulture, $"<p class=\"statement-check\" data-versus data-verdict=\"{Escaped(verdict)}\" data-record-count>{AgainstThePartnerTile}, each pick measured on its own: <b>{Escaped(verdict)}</b>, {picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each. {Escaped(account.Words)}'s picks on their own: {Escaped(onItsOwn)}.</p>");
+        return string.Create(CultureInfo.InvariantCulture, $"<p class=\"statement-check\" data-versus data-verdict=\"{Escaped(verdict)}\" data-record-count>{AgainstThePartnerTile}, each pick measured on its own: <b>{Escaped(verdict)}</b>, {picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each. {Escaped(account.Words)}, its picks on their own: {Escaped(onItsOwn)}.</p>");
     }
 
     static string TradesChart(JudgeView view, TradesAccount account)
@@ -411,7 +411,7 @@ public sealed partial class SinglePageApp
 
     // Its cost as the account's statement counts it, half its round trip with it, where the statement holds it.
     static string MoneyCells(JudgeHeld held, Core.Paper.StatementTrade? stated = null) =>
-        string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "none")}</td>")
+        string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) + (held.Left is { } left && left < shares ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"row-note\" data-part-sold>{shares - left:#,0} sold, {left:#,0} left</span>") : string.Empty) : "none")}</td>")
         + (stated is not null ? MarkRenderer.StatementMoney(stated.Cost, "cost") : $"<td>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td>")
         + $"<td>{(held.Risk is { } risk ? Dollars(risk) : "none")}</td>";
 
@@ -487,8 +487,9 @@ public sealed partial class SinglePageApp
                 + $"<td>{DayOf(pick.Night)}</td>"
                 + BoughtCell(pick, held, untold)
                 + MoneyCells(held, stated)
-                + $"<td class=\"dn\">{Dollars(held.Stop ?? pick.Stop)}</td>"
-                + $"<td class=\"up\">{(whole ? Dollars(target) : "half at " + Dollars(target) + ", then trails")}</td>"
+                // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+                + $"<td class=\"dn\" data-stands-at>{Dollars(held.StandsAt ?? held.Stop ?? pick.Stop)}{(whole ? string.Empty : "<span class=\"row-note\">trails its highest close</span>")}</td>"
+                + $"<td class=\"up\">{(whole ? Dollars(target) : held is { HalfSoldOn: { } sold, HalfSale: { } at } ? $"half sold on {DayOf(sold)} at {Dollars(at)}" : "half at " + Dollars(target))}</td>"
                 + $"<td>{(held.Now is { } close ? Dollars(close) : "none yet")}</td>"
                 + StatedCells(stated, "value")
                 + string.Create(CultureInfo.InvariantCulture, $"<td>{held.Days ?? 0} of {(limit is { } sessions ? sessions.ToString(CultureInfo.InvariantCulture) : "its")} days</td>")
@@ -733,7 +734,7 @@ public sealed partial class SinglePageApp
     {
         var held = pick.Held switch
         {
-            { Skipped: null, Ended: null } open => $"Bought on {DayOf(open.Bought)} at {Dollars(open.Paid)}, its stop {Dollars(open.Stop ?? pick.Stop)} and its take-profit {Dollars(open.Target ?? pick.Target)} from the price paid; still open.",
+            { Skipped: null, Ended: null } open => $"Bought on {DayOf(open.Bought)} at {Dollars(open.Paid)}, its stop {Dollars(open.StandsAt ?? open.Stop ?? pick.Stop)} and its take-profit {Dollars(open.Target ?? pick.Target)} from the price paid; still open.",
             { Skipped: null } sold => $"Bought on {DayOf(sold.Bought)} at {Dollars(sold.Paid)} and sold on {DayOf(sold.Ended)}{(sold.Sold is { } at ? " at " + Dollars(at) : string.Empty)}: {Escaped(WhySold(sold))}.",
             _ => WhereItStands(pick),
         };

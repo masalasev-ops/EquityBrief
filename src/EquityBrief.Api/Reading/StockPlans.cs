@@ -256,7 +256,7 @@ public static class StockPlans
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Index == state.Index && night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
-        double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((now / paid) - 1m) : null;
+        double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((OrderStatuses.AtClose(state, now) / paid) - 1m) : null;
         var (what, result, hue) = Happened(state, states, soFar);
 
         return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), AccountOn(state, states, named), state.Kind, state.Listed)

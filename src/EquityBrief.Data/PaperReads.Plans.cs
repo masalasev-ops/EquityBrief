@@ -113,18 +113,27 @@ public sealed partial class PaperReads
             {
                 // From the operator's correction of 2026-11-24 why an order holds no fill, and the day that was written.
                 Why = reader.IsDBNull(18) ? null : reader.GetString(18),
-                WhyOn = reader.IsDBNull(19) ? null : DateOnly.ParseExact(reader.GetString(19)[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                WhyOn = reader.IsDBNull(19) ? null : WrittenFor(reader.GetString(19)),
             });
         }
 
         return await FiredAsync(connection, rows, on);
     }
 
-    const string FiredCloses = "SELECT ticker, session_date, close, raw_close FROM bar WHERE session_date >= $from AND session_date <= $on AND ticker IN (SELECT value FROM json_each($tickers)) ORDER BY ticker, session_date;";
+    // The session an order's reason was written for: a fill's write, an instant in UTC, read as the session its night was for, and
+    // a dip's ending, a session already.
+    // see: An order that runs out is listed to remove on its own last day, read from the session its night was for
+    public static DateOnly WrittenFor(string stored) =>
+        stored.Length == 10
+            ? DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : Core.Time.SessionZones.SessionWrittenFor(DateTimeOffset.Parse(stored, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal));
 
-    // Each filled trade with the session whose close fired its exit and what fired, read off its stock's closes as they
-    // traded on its night's shares.
+    const string FiredCloses = "SELECT ticker, session_date, open, close, raw_close FROM bar WHERE session_date >= $from AND session_date <= $on AND ticker IN (SELECT value FROM json_each($tickers)) ORDER BY ticker, session_date;";
+
+    // Each filled trade with the parts it has sold of itself, the session whose close fired its exit and what fired, read off
+    // its stock's sessions as they traded on its night's shares.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     static async Task<IReadOnlyList<PlannedTradeRow>> FiredAsync(Microsoft.Data.Sqlite.SqliteConnection connection, List<PlannedTradeRow> rows, DateOnly on)
     {
         PlannedTradeRow[] filled = [.. rows.Where(row => row.FilledOn is not null)];
@@ -136,15 +145,28 @@ public sealed partial class PaperReads
 
         var stored = await ClosesStoredAsync(connection, filled.Min(row => row.Listed), on, filled.Select(row => row.Ticker));
 
-        return [.. rows.Select(row => row.FilledOn is not null && stored.TryGetValue(row.Ticker, out var list) && PlannedTrades.Fired(row, ClosesOnNightShares(list, row.Listed), on) is { } fired
-            ? row with { FiredOn = fired.On, FiredAs = fired.As }
-            : row)];
+        PlannedTradeRow Read(PlannedTradeRow row)
+        {
+            if (row.FilledOn is null || !stored.TryGetValue(row.Ticker, out var list))
+            {
+                return row;
+            }
+
+            var traded = OnNightShares(list, row.Listed);
+            var parted = row with { Parts = PlanParts.Of(row, traded, on) };
+
+            return PlannedTrades.Fired(parted, [.. traded.Select(one => (one.Session, Core.Prices.Statistic.ToPrice(one.Close)))], on) is { } fired
+                ? parted with { FiredOn = fired.On, FiredAs = fired.As }
+                : parted;
+        }
+
+        return [.. rows.Select(Read)];
     }
 
-    // The stocks' stored closes over a span, each with the price it traded at, none read as nought.
-    static async Task<IReadOnlyDictionary<string, List<(DateOnly Session, double Close, double RawClose)>>> ClosesStoredAsync(Microsoft.Data.Sqlite.SqliteConnection connection, DateOnly from, DateOnly on, IEnumerable<string> tickers)
+    // The stocks' stored opens and closes over a span, each with the price its close traded at, none read as nought.
+    static async Task<IReadOnlyDictionary<string, List<(DateOnly Session, double Open, double Close, double RawClose)>>> ClosesStoredAsync(Microsoft.Data.Sqlite.SqliteConnection connection, DateOnly from, DateOnly on, IEnumerable<string> tickers)
     {
-        var stored = new Dictionary<string, List<(DateOnly Session, double Close, double RawClose)>>(StringComparer.Ordinal);
+        var stored = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double RawClose)>>(StringComparer.Ordinal);
 
         await using var command = connection.CreateCommand();
 
@@ -164,18 +186,20 @@ public sealed partial class PaperReads
                 stored[ticker] = list = [];
             }
 
-            list.Add((Day(reader.GetString(1)), Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(2))), reader.IsDBNull(3) ? 0 : Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(3)))));
+            double Read(int at) => reader.IsDBNull(at) ? 0 : Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(at)));
+
+            list.Add((Day(reader.GetString(1)), Read(2), Read(3), Read(4)));
         }
 
         return stored;
     }
 
-    // A stock's closes from a night on as they traded, on that night's shares.
-    public static IReadOnlyList<(DateOnly Session, decimal Close)> ClosesOnNightShares(IReadOnlyList<(DateOnly Session, double Close, double RawClose)> stored, DateOnly night)
+    // A stock's sessions from a night on as they traded, on that night's shares.
+    static IReadOnlyList<TradedSession> OnNightShares(IReadOnlyList<(DateOnly Session, double Open, double Close, double RawClose)> stored, DateOnly night)
     {
-        (DateOnly Session, double Close, double RawClose)[] from = [.. stored.Where(one => one.Session >= night)];
+        (DateOnly Session, double Open, double Close, double RawClose)[] from = [.. stored.Where(one => one.Session >= night)];
         var multipliers = Core.Prices.AsTraded.Multipliers([.. from.Select(one => (one.Close, one.RawClose))], on: 0);
 
-        return [.. from.Select((one, at) => (one.Session, Core.Prices.Statistic.ToPrice(one.Close * multipliers[at])))];
+        return [.. from.Select((one, at) => new TradedSession(one.Session, one.Open * multipliers[at], one.Close * multipliers[at]))];
     }
 }

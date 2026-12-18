@@ -27,15 +27,25 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
     public PlanOddsView? For(string index, DateOnly night, string family, string ticker) =>
         Held.GetValueOrDefault((index, night, family, ticker));
 
-    // A card's odds: the step's row where it wrote one, else the card's plan in its night's typical moves with its past setups
-    // still to be worked; none where the plan sets no stop or time limit or the night stored no typical move.
-    public PlanOddsView? For(string index, DateOnly night, string family, string ticker, string? plan, decimal? close, decimal? stop, decimal? target, int? cap) =>
-        For(index, night, family, ticker)
-        ?? (Works && close is { } tonight
-            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, RuleRegister.CardTimeLimit(family, index, night, Register)) is { Typical: { } typical } placed
+    // A card's odds: the step's row where it wrote one, saying the days its rule holds where the row was worked over others, else
+    // the card's plan in its night's typical moves with its past setups still to be worked; none where the plan sets no stop or
+    // time limit or the night stored no typical move.
+    // see: A card whose odds were worked over other days than its rule holds says both, and its stored row stays
+    public PlanOddsView? For(string index, DateOnly night, string family, string ticker, string? plan, decimal? close, decimal? stop, decimal? target, int? cap)
+    {
+        var ruleHolds = RuleRegister.CardTimeLimit(family, index, night, Register);
+
+        if (For(index, night, family, ticker) is { } stored)
+        {
+            return PlanOdds.TimeLimitOf(plan, cap, ruleHolds) is { } days && days != stored.Sessions ? stored with { RuleHolds = days } : stored;
+        }
+
+        return Works && close is { } tonight
+            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, ruleHolds) is { Typical: { } typical } placed
             && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
                 ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
-                : null);
+                : null;
+    }
 
     // A book's buy on its night, by the stop and take-profit its card placed from the close it was chosen at; none where its
     // family sets no time limit, as a book selling at its reshuffle.

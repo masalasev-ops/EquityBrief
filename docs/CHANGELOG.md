@@ -7,7 +7,7 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
-### 2026-12-16 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
+### 2026-12-17 - docs/ARCHITECTURE.html and docs/SCHEMA.md - every chance of luck drawn one way, at 26.4
 Authorised by: Every chance is drawn as about 1 in N beside the odds it needs
 
 Was, 15.5's row P meter: "From 19.7 a proposal's adjusted p on a log scale from a ten-thousandth to one with the bar the tester reads it at marked across it. The track is filled from the p to one in the gain's green at or under the bar and in the loss's red over it, so a meter reads passed or not before its figure is read; a p not read draws the empty track.", used by "Loop"
@@ -21,7 +21,16 @@ Was, the catalogue's row Site sweep keeper and SCHEMA's `site_sweep.findings`: n
 Added: 15.23's paragraph on a chance of luck, what it needs, a candidate's look said with no scale, and what is no chance of luck
 Why: the audit of 14 Dec 2026 found one page drawing a chance as "p 0.0561", another as a share and a third as a word, and only a reader who knew the bar could say whether it was met.
 
-### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one form of each date, time and amount on every page, at 26.3
+### 2026-12-17 - docs/ARCHITECTURE.html - the AI stock picker's early account drawn by one name and no number, at 26.2
+Authorised by: Each index's card names its running version and the night it began, and the picker's early account is The first picker
+
+Was, 15.26's Its three accounts: "each version the monthly run made and version 1;"
+Was, 15.26's The earlier version's picks across all three indices: "from the 24.57 correction of 2026-12-04 named version 1 wherever it is named"
+Was, both rows' citation: "Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1"
+Added: 15.23's sentence on the account and its row in the table Each strategy's one name
+Why: the account was drawn as version 1, as the earlier version and as both, beside a paper version of the picker that is version 1 too.
+
+### 2026-12-17 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one form of each date, time and amount on every page, at 26.3
 Authorised by: Every date and price on a page reads in one form, put there as the page is sent; The queue page states when each request will be written in New York's time alone
 
 Was, 15.3's date line on a phone: "the date line is the night's short date between its arrows", and 15.7's legend, part 2: "on a phone the night's short date between its arrows"
@@ -41,6 +50,13 @@ Was, 15.22's Its plans and trades now: a picker account named "The trained partn
 Was, the catalogue's row Site sweep keeper, 15.10's The setup families, SCHEMA's `site_sweep.findings` and the roster's `plain-words`: no word of a strategy's one name, nor in the first of the sweep of every page drawing each menu entry on each index it reads
 Added: 15.23's paragraph on the one name, its place where a page is put into it and what is left as someone else wrote it, and the table Each strategy's one name
 Why: the audit of 14 Dec 2026 found the same strategy under different names on different pages, two of them in one cell of Plans' table of strategies, and the plan's reading of the live pages found headings no menu entry carries.
+
+### 2026-12-17 - docs/BUILD_PLAN.md - phase 26's stages merge as each is done, and the picker's link to a night given to 26.15, at 26.1
+Authorised by: Each stage of phase 26 merges as it is done and waits on no sign-off
+
+Was, how phase 26 is built: "**No stage merges before the two sign-offs.** From 26.1 on, none merges until the sign-offs of phases 24 and 25 are made or the operator lets them merge sooner, so the commit each reviews carries no phase 26 code. Until then a finished stage waits with both gates green, the next is cut from its branch, and the operator opens it over the copy. Once both are made they merge in order, each with `main` merged in and both gates run again over the new tree. 26.0 is documents alone and is not held (see: No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made)."
+Was, phase 26's list of decisions: "No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made"
+Was, 26.15: no word of the picker's nights in what it builds, and "each link opens its own night; the press records a trade as it did"
 
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the bar's index menu, search and status light on every page, and the machine's warnings on the Run page's list alone, at 26.1
 Authorised by: A status light in the bar stands for the machine's warnings, and no reading page draws one; A task the operator paused reads so on the Run page and leaves the light until it is switched on; The index menu and the search stand in the bar on every page, a stock's page showing its own index; The search puts the exact ticker first and shows at most eight
@@ -66,6 +82,33 @@ Was, RUNBOOK's scheduled tasks: "Home and the Run page open on a line the first 
 Was, RUNBOOK's picker and order changes: "the Run page opens on "The AI stock picker did not run this morning: " and why, as Plans says in place of its count." and "and Home and the Run page say so until a run of that night writes them"
 Added: section 15.30, the bar, with its five rows; 15.10's rows A task the operator paused and What a run overnight did not do; section 17's row of the bar's search and light; section 18's rows of a light with no answer and a search with no list; the runbook's paragraph on pausing a task and its file `data/schedule/paused`; and a sentence on the copy's bar.
 Why: the operator ruled that the machine's warnings leave the pages they read for a light in the bar, and that the index menu and a ranked search stand in the bar on every page.
+
+### 2026-12-16 - docs/SCHEMA.md - which trades a stored raised stop is kept and read for, at the 24.66 correction
+Authorised by: A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other
+
+Was, `trail_stop`'s grain: "for each trailing trade open on the night" with no word of when a trade under a plan trails or of the rows stored for one that does not
+Why: two live Breakout trades whose plans hold a fixed stop were stored and drawn with a stop raised by the distance their listing stored.
+
+### 2026-12-16 - docs/ARCHITECTURE.html - a part sold is cash in its account from its sale, the stop a trailing pick stands at, and a card whose odds were worked over other days, at the 24.66 correction
+Authorised by: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds; A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at; A trade under a plan trails its stop only where the plan's own sale does, and a stored raised stop is read for no other; A card whose odds were worked over other days than its rule holds says both, and its stored row stays
+
+Was, Every trade open now: "its stop and its take-profit", with no word of which stop; and "once its book has sold half of it the day and the price it sold at in its take-profit's place with the shares left and the stop on the rest alone", with no word of a part another account sells, of what the rest is worth, of the cash the sale paid in or of the result over both
+Was, Order changes: ending at "names the stop it closed under)", with no word of a part sold on the night or of how much of the shares a take-profit sells
+Was, how an account is walked: from "a split alone moving the mark)." to "No store row," with no word of a trade that sells part of itself while it holds the rest
+Was, What a run overnight did not do: "a table of all twelve tasks", where the system needs fourteen
+Was, How a plan tends to end: "to hold for the card alone; a book's card", with no word of a card whose stored odds were worked over other days than its rule holds
+Was, the AI stock picker's menu: "the stop sat under the buy; each question asked", with no word of the trailing price rising from the buy
+Was, Trailing stops in what is stored: "the stop its plan placed and the stop as the night raised it", with no word of which trades under a plan trail
+Why: the operator asked whether a half-sold position's figures were wrong, and its value, its cash and its result all were; what else stood beside it was found while it was fixed.
+
+### 2026-12-16 - docs/BUILD_PLAN.md - what holds a sign-off, phase 25's waiting on Saturday's sums, and two items given to phase 26, at the 24.44 ruling on the operator's answers
+Authorised by: A sign-off is held only by a wrong result or a false sentence, and wording that is true but hard to read goes to phase 26
+
+Was, phase 24's finishing order: "then 24.44's sign-off by a fresh session, which waits on no sweep (see: The sign-offs of phases 24 and 25 wait on no sweep of the pages); the take-profit stage," with no word of what holds it
+Was, 25.13's section: "Phase 25's sign-off is a fresh session's." with no word of the sums of 19 Dec
+Was, 26.2: no word of the picker's early account, in its builds or its done condition
+Was, 26.7: no word of what still buys on a night the market check closes, in its builds or its done condition
+Why: the operator's answers of 2026-12-16, word for word in `prompts/2026-12-16-24.44-answers-what-blocks-a-sign-off-and-half-sold-order.md`.
 
 ### 2026-12-16 - docs/ARCHITECTURE.html - a monthly setup's sale and its days read off its own index's live rule wherever a card states them, at the 24.66 correction
 Authorised by: One function states how an account sells and every page states an exit by it; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at

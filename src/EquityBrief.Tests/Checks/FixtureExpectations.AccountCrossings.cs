@@ -149,6 +149,17 @@ public partial class FixtureExpectations
         // take-profit and its stop.
         Assert.Equal([(ReachChecks.Stop, 53.11m)], FillCheck.PickerTradeWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 55.97m, 56.11m, 54.2m]).Select(one => (one.Kind, one.Price)));
         Assert.Equal([(ReachChecks.TakeProfit, 55.16m), (ReachChecks.Stop, 40.59m)], FillCheck.PickerTradeWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 52m]).Select(one => (one.Kind, one.Price)));
+
+        // Its trailing price has risen over that stop before its half was reached, $49 behind a highest close of $52, so a close
+        // under $49 sells the whole and $49 is what the check watches.
+        // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+        Assert.Equal([(ReachChecks.TakeProfit, 55.16m), (ReachChecks.Stop, 49m)], FillCheck.PickerTradeWatched("SML", "the AI stock picker on the S&P 600", trade with { StandsAt = 49m }, [48.54m, 52m]).Select(one => (one.Kind, one.Price)));
+
+        // A rule's trade whose plan sold half and names no further price is watched at its buy alone, the stop its sale moved up.
+        // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+        var parted = trade with { Target = null, Trail = null, StandsAt = 45.45m, Parts = [new PartSale(new DateOnly(2026, 12, 4), 55.70m, 0.5m, true)] };
+
+        Assert.Equal([(ReachChecks.Stop, 45.45m)], FillCheck.RuleTradeWatched("SML", "a rule", parted, null, []).Select(one => (one.Kind, one.Price)));
     }
 
     // A book's range buy at $47.31 as traded, its night stored at $46.52 against $47.00 as traded, is carried back to the stored

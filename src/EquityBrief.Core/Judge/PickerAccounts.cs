@@ -92,9 +92,8 @@ public static class PickerAccounts
         var shares = (long)Math.Floor(OnItsOwnSize / trade.Buy);
         var cost = shares * trade.Buy;
         decimal? risk = trade.Stop is { } stop && stop < trade.Buy ? shares * (trade.Buy - stop) : null;
-        decimal? dollars = trade.Sale is { } sale ? (shares * (sale - trade.Buy)) - (shares * (trade.RoundTrip ?? 0m)) : null;
 
-        return new PickOnItsOwn(shares, cost, risk, dollars, trade.Sale is null ? null : JudgeAccounts.ResultOf(trade));
+        return new PickOnItsOwn(shares, cost, risk, PartSales.Made(trade, shares), trade.Sale is null ? null : JudgeAccounts.ResultOf(trade));
     }
 
     // The words of a pick's own measure: its shares and cost, its risk, and its result once sold.

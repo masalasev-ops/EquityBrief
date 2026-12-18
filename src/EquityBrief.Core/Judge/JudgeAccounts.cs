@@ -174,8 +174,15 @@ public static class JudgeAccounts
             HalfSoldOn = halved is { } half ? bars.Sessions[half + 1] : null,
             HalfSale = halved is { } sold ? Statistic.ToPrice(bars.Opens[sold + 1]) : null,
             RestSale = halved is not null && ended is not null ? Statistic.ToPrice(bars.Opens[at + outcome!.Sessions]) : null,
+            StandsAt = ended is null && StandsAt(bars, at, fill, fill - risk, sale) is { } stands ? Statistic.ToPrice(stands) : null,
         }, null);
     }
+
+    // The trailing price an open trade's next close is held to, as its walk holds it: its distance under the highest close since
+    // the buy, where that stands over the stop the trade was placed with; none where it does not, and for a plan selling whole.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+    static double? StandsAt(JudgeBars bars, int from, double fill, double stop, PlanSale sale) =>
+        sale.Trail is { } distance && bars.Closes[from..].Append(fill).Max() - distance is var level && level > stop ? level : null;
 
     // The trailing price a trade's last close was under, as its walk reads it: the highest close from its buy to the session before,
     // less the distance it follows at, where that stood above its stop. Half sells two risks over the buy and the price follows

@@ -23,12 +23,12 @@ public static partial class DateWords
         var put = Instant().Replace(text, found => At(found, out var at) ? On(at) : found.Value);
 
         put = TimeThenDay().Replace(put, found => At(found, out var at) ? At(at) : found.Value);
-        put = DayAndClock().Replace(put, found => DateOnly.TryParseExact(found.Groups["day"].Value, "yyyy-MM-dd", Invariant, DateTimeStyles.None, out var day) && Twelve(found.Groups["time"].Value) is { } time ? Of(day) + ", " + time + " ET" : found.Value);
-        put = DayAndSecond().Replace(put, found => DateOnly.TryParseExact(found.Groups["day"].Value, "yyyy-MM-dd", Invariant, DateTimeStyles.None, out var day) && Twelve(found.Groups["time"].Value) is { } time ? Of(day) + ", " + time : found.Value);
+        put = DayAndClock().Replace(put, found => DateOnly.TryParseExact(found.Groups["day"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && Twelve(found.Groups["time"].Value) is { } time ? Of(day) + ", " + time + " ET" : found.Value);
+        put = DayAndSecond().Replace(put, found => DateOnly.TryParseExact(found.Groups["day"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && Twelve(found.Groups["time"].Value) is { } time ? Of(day) + ", " + time : found.Value);
         put = ClockThere().Replace(put, found => Twelve(found.Groups["time"].Value) is { } time ? time + " ET" : found.Value);
-        put = StoredDay().Replace(put, found => DateOnly.TryParseExact(found.Value, "yyyy-MM-dd", Invariant, DateTimeStyles.None, out var day) ? Of(day) : found.Value);
+        put = StoredDay().Replace(put, found => DateOnly.TryParseExact(found.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? Of(day) : found.Value);
 
-        return StoredMonth().Replace(put, found => DateOnly.TryParseExact(found.Value + "-01", "yyyy-MM-dd", Invariant, DateTimeStyles.None, out var month) ? OfMonth(month) : found.Value);
+        return StoredMonth().Replace(put, found => DateOnly.TryParseExact(found.Value + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? OfMonth(month) : found.Value);
     }
 
     public static string Of(DateOnly day) => day.ToString("d MMM yyyy", Invariant);
@@ -39,7 +39,7 @@ public static partial class DateWords
     public static string Clocks(string text, DateTimeOffset written) =>
         UtcClock().Replace(
             text,
-            found => found.Groups["day"].Success || !TimeOnly.TryParseExact(found.Groups["time"].Value, "HH:mm", Invariant, DateTimeStyles.None, out var time)
+            found => found.Groups["day"].Success || !TimeOnly.TryParseExact(found.Groups["time"].Value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
                 ? found.Value
                 : Clock(new DateTimeOffset(DateOnly.FromDateTime(written.UtcDateTime).ToDateTime(time), TimeSpan.Zero)));
 
@@ -58,10 +58,10 @@ public static partial class DateWords
     static string Twelve(DateTimeOffset there) => there.ToString("h:mm", Invariant) + (there.Hour < 12 ? " am" : " pm");
 
     static string? Twelve(string time) =>
-        TimeOnly.TryParseExact(time, "HH:mm", Invariant, DateTimeStyles.None, out var at) ? at.ToString("h:mm", Invariant) + (at.Hour < 12 ? " am" : " pm") : null;
+        TimeOnly.TryParseExact(time, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at.ToString("h:mm", Invariant) + (at.Hour < 12 ? " am" : " pm") : null;
 
     static bool At(Match found, out DateTimeOffset at) =>
-        DateTimeOffset.TryParse(found.Groups["day"].Value + "T" + found.Groups["time"].Value + ":00Z", Invariant, DateTimeStyles.AssumeUniversal, out at);
+        DateTimeOffset.TryParse(found.Groups["day"].Value + "T" + found.Groups["time"].Value + ":00Z", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out at);
 
     [GeneratedRegex(@"\d{4}-\d\d|\d\d:\d\d ET\b", RegexOptions.CultureInvariant)]
     private static partial Regex Any();

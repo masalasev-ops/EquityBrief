@@ -62,7 +62,7 @@ public partial class ReadSurface
         var newest = page[page.IndexOf("data-week=\"2026-12-06\"", StringComparison.Ordinal)..page.IndexOf("<details", StringComparison.Ordinal)];
 
         Assert.True(newest.IndexOf("data-failing=\"2\"", StringComparison.Ordinal) < newest.IndexOf("1. Where it loses", StringComparison.Ordinal), "a version failing live leads its week");
-        Assert.Contains("\"It loses where this reading stands high.\"", newest, StringComparison.Ordinal);
+        Assert.Contains("\"<span data-as-filed>It loses where this reading stands high.</span>\"", newest, StringComparison.Ordinal);
         Assert.Contains($"data-reading=\"{field}\" data-counts=\"true\"", newest, StringComparison.Ordinal);
         Assert.Contains("tenth 9 of 10", newest, StringComparison.Ordinal);
         Assert.Contains("+$0.12", newest, StringComparison.Ordinal);
@@ -88,7 +88,7 @@ public partial class ReadSurface
         var learns = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picker-learns?universe=500&part=reviews"));
 
         Assert.Contains("<h2>The week of Sunday 6 Dec 2026</h2>", learns, StringComparison.Ordinal);
-        Assert.Contains("\"It loses where this reading stands high.\"", learns, StringComparison.Ordinal);
+        Assert.Contains("\"<span data-as-filed>It loses where this reading stands high.</span>\"", learns, StringComparison.Ordinal);
         Assert.Contains($"<a href=\"{SinglePageApp.ReviewRoute}?universe=500\">Every week's review, newest first</a>", learns, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.NoReviewsYet, WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picker-learns?universe=600&part=reviews")), StringComparison.Ordinal);
 

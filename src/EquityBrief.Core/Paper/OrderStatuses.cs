@@ -124,7 +124,7 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // rest, whose stop its reason names.
     public decimal? StopAtSale => HalfSoldFirst ? Books || Stop is not { } stop || Paid is not { } paid ? null : Math.Max(stop, paid) : Stop;
 
-    bool HalfSoldFirst => Reason is { } why && why.StartsWith("its take-profit for half", StringComparison.Ordinal);
+    bool HalfSoldFirst => Reason is { } why && OrderChanges.SaysTheStopWasRaised(why);
 
     // Why it sold, as a sentence says it after its price.
     public string? SoldOn => Reason is { } why ? OrderChanges.SoldOn(why, StopAtSale, Books) : null;
@@ -249,7 +249,7 @@ public static class OrderStatuses
             {
                 states.Add(row.EndedOn is { } sold && row.Sale is { } sale
                     ? state with { Kind = OrderStatus.Sold, BoughtOn = filled, Paid = fill, On = sold, SoldAt = sale }
-                    : state with { Kind = OrderStatus.Bought, BoughtOn = filled, Paid = fill, On = filled, Stop = PlannedTrades.StopOf(row), TakeProfit = PlannedTrades.TakeProfitOf(row) });
+                    : state with { Kind = OrderStatus.Bought, BoughtOn = filled, Paid = fill, On = filled, Stop = PlannedTrades.StopNow(row), TakeProfit = PlannedTrades.TakeProfitNow(row) });
             }
             else if (PlannedTrades.Unfilled(row))
             {
@@ -328,7 +328,7 @@ public static class OrderStatuses
                         ? state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought }
                         : trade.Ended is { } ended && ended <= day && trade.Sale is { } sale
                             ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Stop = trade.Stop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null }
-                            : state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = trade.Bought, Stop = trade.Stop, TakeProfit = trade.Target, Money = pick.Shares is { } held ? OrderChanges.BoughtMoney(held, trade) : null });
+                            : state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = trade.Bought, Stop = PaperAccount.StopNow(trade), TakeProfit = trade.HalfSoldOn is null ? trade.Target : null, Money = pick.Shares is { } held ? OrderChanges.BoughtMoney(held, trade) : null, HalfSold = pick.Shares is { } bought ? HalfSoldOf(trade, bought) : null });
                 }
                 else
                 {
@@ -411,21 +411,38 @@ public static class OrderStatuses
 
         if (trade.Ended is { } ended && trade.Sale is { } sale)
         {
-            var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? ended);
+            var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade, trade.FiredOn ?? ended);
 
             // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
             // sold first and what sold the rest.
             return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
         }
 
-        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HalfSold = HalfSoldOf(trade, walked.Shares) };
+        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = PaperAccount.StopNow(trade), TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HalfSold = HalfSoldOf(trade, walked.Shares) };
     }
 
-    // What an open trade of a book says once half of it has sold at its take-profit: when, at what price and the shares left,
-    // whose stop the state draws; none for one holding the whole.
+    // What an open trade says once part of it has sold: for a book's, that half sold at its take-profit, when, at what price and
+    // the shares left, whose stop the state draws; for every other, the shares each part sold, when and at what price, and the
+    // shares left; none for one holding the whole.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public static string? HalfSoldOf(PaperTrade trade, long shares) =>
-        HalfSoldNote(trade, shares) is { } note ? "; h" + note[1..] : null;
+        HalfSoldNote(trade, shares) is { } note ? "; h" + note[1..]
+        : PartsSoldNote(trade, shares) is { } parts ? "; " + parts
+        : null;
+
+    // The parts a swing trade or a pick has sold while it holds the rest: "20 sold on 12 Dec at $235.48, 21 left"; none for a
+    // book's, which says it in the words above, and for one holding the whole.
+    public static string? PartsSoldNote(PaperTrade trade, long shares)
+    {
+        (DateOnly On, long Shares, decimal Price)[] sold = trade.BookHoldings is null ? [.. PartSales.Each(trade, shares).Where(part => part.Shares > 0)] : [];
+
+        return sold.Length == 0 ? null : string.Join(" and ", sold.Select(part => Count(part.Shares) + " sold on " + Day(part.On) + " at $" + Dollars(part.Price))) + ", " + LeftWords(shares - sold.Sum(part => part.Shares));
+    }
+
+    static string LeftWords(long left) => left > 0 ? Count(left) + " left" : "none left";
+
+    static string Count(long shares) => shares.ToString("#,0", CultureInfo.InvariantCulture);
 
     // The same as a line of its own beneath where the trade stands.
     public static string? HalfSoldNote(PaperTrade trade, long? shares) =>
@@ -435,17 +452,52 @@ public static class OrderStatuses
 
     static long LeftAfterHalf(long held) => held - (held / 2);
 
-    // What stands beneath the shares such a trade was bought with; none for one holding the whole.
+    // What stands beneath the shares a trade that has sold part of itself was bought with; none for one holding the whole.
     public static string? HalfLeft(PaperTrade trade, long shares) =>
-        HalfSoldNote(trade, shares) is null ? null : FormattableString.Invariant($"half sold, {LeftAfterHalf(shares):#,0} left");
+        HalfSoldNote(trade, shares) is not null ? FormattableString.Invariant($"half sold, {LeftAfterHalf(shares):#,0} left")
+        : PartsSoldNote(trade, shares) is not null && PartSales.Left(trade, shares, DateOnly.MaxValue) is var left ? Count(shares - left) + " sold, " + LeftWords(left)
+        : null;
 
-    // What stands in such a trade's take-profit's place, read off its note or its state's words, stored or worked: when and at
-    // what price the half sold, and that no price sells the rest at a profit; none for one holding the whole.
+    // What stands in such a trade's take-profit's place where it names no further price, read off its note or its state's words,
+    // stored or worked: when and at what price its half or its parts sold, and that no price sells the rest at a profit; none
+    // for one holding the whole.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public static string? HalfTaken(string? words) =>
-        words is not null && HalfSale.Match(words) is { Success: true } said ? "half sold " + said.Groups["when"].Value + ", no price on the rest" : null;
+        words is null ? null
+        : HalfSale.Match(words) is { Success: true } said ? "half sold " + said.Groups["when"].Value + ", no price on the rest"
+        : PartsSale.Match(words) is { Success: true } parts ? parts.Groups["parts"].Value + (parts.Groups["left"].Value == "none" ? ", none left" : ", no price on the rest")
+        : null;
 
-    static readonly System.Text.RegularExpressions.Regex HalfSale = new(@"(?:^H|; h)alf sold (?<when>on \d+ \w+ at \$[\d,]+\.\d\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    // The parts an open trade's words say it has sold, with the shares left, as a line of its own; none for one holding the whole.
+    public static string? SoldSoFar(string? words) =>
+        words is not null && SoldPart.Match(words) is { Success: true } said ? char.ToUpperInvariant(said.Groups["said"].Value[0]) + said.Groups["said"].Value[1..] : null;
+
+    // What a share of an open trade comes to at a close, the parts its words say it sold counted at the prices they sold at by
+    // their own shares; the close itself for one holding the whole.
+    public static decimal AtClose(OrderStatus state, decimal close)
+    {
+        if (state.Shares is not { } shares || shares <= 0)
+        {
+            return close;
+        }
+
+        (long Sold, string Price)[] sold = HalfSale.Match(state.Words) is { Success: true } half
+            ? [(shares - LeftAfterHalf(shares), half.Groups["at"].Value)]
+            : [.. OnePart.Matches(PartsSale.Match(state.Words).Groups["parts"].Value).Select(part => (long.Parse(part.Groups["shares"].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture), part.Groups["at"].Value))];
+
+        return (sold.Sum(part => part.Sold * decimal.Parse(part.Price, NumberStyles.Number, CultureInfo.InvariantCulture)) + ((shares - sold.Sum(part => part.Sold)) * close)) / shares;
+    }
+
+    const string SoldAPart = @"[\d,]+ sold on \d+ \w+ at \$[\d,]+\.\d\d";
+
+    static readonly System.Text.RegularExpressions.Regex HalfSale = new(@"(?:^H|; h)alf sold (?<when>on \d+ \w+ at \$(?<at>[\d,]+\.\d\d))", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex PartsSale = new($@"(?:^|; )(?<parts>{SoldAPart}(?: and {SoldAPart})*), (?<left>none|[\d,]+) left", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex OnePart = new(@"(?<shares>[\d,]+) sold on \d+ \w+ at \$(?<at>[\d,]+\.\d\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex SoldPart = new($@"(?:^|; )(?<said>(?:[Hh]alf sold on \d+ \w+ at \$[\d,]+\.\d\d|{SoldAPart}(?: and {SoldAPart})*), (?:none|[\d,]+)(?: shares?)? left)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // A rule's trade its plan's fill bought, with the stop its plan placed from that fill and the price its plan first takes
     // profit at, as its walk sells it, in place of the levels its listing stored; a trailing rule's keeps the stop its nights
@@ -453,7 +505,7 @@ public static class OrderStatuses
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
     static OrderStatus Levelled(OrderStatus state, PlannedTradeRow row) =>
         state.Kind is OrderStatus.Bought or OrderStatus.Sold && row.Fill is not null && Families.SetupFamilies.Named(row.Family) is not { Trails: true }
-            ? state with { Stop = PlannedTrades.StopOf(row), TakeProfit = PlannedTrades.TakeProfitOf(row) }
+            ? state with { Stop = PlannedTrades.StopNow(row), TakeProfit = PlannedTrades.TakeProfitNow(row) }
             : state;
 
     // How far a trade's stop sat under its buy where the gate refusing a stop under half a typical day would have refused its

@@ -54,18 +54,20 @@ public sealed partial class MarkRenderer
                 svg.Append(Formatted($"<circle class=\"ed-estimate\" cx=\"{Number(middle)}\" cy=\"{Number(Y(Statistic.FromPrice(estimate)))}\" r=\"5\" data-report-date=\"{DayOf(print.ReportDate)}\" data-estimate=\"{estimate.ToString(Invariant)}\"><title>Reported {DayOf(print.ReportDate)}: the estimate before it {Figures.PerShare(estimate)}</title></circle>"));
             }
 
-            var difference = print.Difference;
-            var side = difference is not { } moved ? "none" : moved > 0 ? "up" : moved < 0 ? "down" : "flat";
+            // A print beats, misses or is in line by the difference as it is drawn, to the cent, the stored figure kept in its marks.
+            var raw = print.Difference;
+            decimal? difference = raw is { } stored ? Math.Round(stored, 2, MidpointRounding.AwayFromZero) : null;
+            var side =difference is not { } moved ? "none" : moved > 0 ? "up" : moved < 0 ? "down" : "flat";
             var against = difference is { } by
                 ? by > 0 ? Formatted($", beating the estimate of {Figures.PerShare(print.Estimate!.Value)} by {Figures.PerShare(by)}")
                     : by < 0 ? Formatted($", missing the estimate of {Figures.PerShare(print.Estimate!.Value)} by {Figures.PerShare(-by)}")
                     : Formatted($", in line with the estimate of {Figures.PerShare(print.Estimate!.Value)}")
                 : ", no estimate filed before it";
 
-            svg.Append(Formatted($"<circle class=\"ed-actual ed-actual-{side}\" cx=\"{Number(middle)}\" cy=\"{Number(Y(Statistic.FromPrice(actual)))}\" r=\"5\" data-report-date=\"{DayOf(print.ReportDate)}\" data-actual=\"{actual.ToString(Invariant)}\"{(difference is { } held ? Formatted($" data-difference=\"{held.ToString(Invariant)}\"") : string.Empty)}><title>Reported {DayOf(print.ReportDate)}: earnings a share {Figures.PerShare(actual)}{against}</title></circle>"));
+            svg.Append(Formatted($"<circle class=\"ed-actual ed-actual-{side}\" cx=\"{Number(middle)}\" cy=\"{Number(Y(Statistic.FromPrice(actual)))}\" r=\"5\" data-report-date=\"{DayOf(print.ReportDate)}\" data-actual=\"{actual.ToString(Invariant)}\"{(raw is { } held ? Formatted($" data-difference=\"{held.ToString(Invariant)}\"") : string.Empty)}><title>Reported {DayOf(print.ReportDate)}: earnings a share {Figures.PerShare(actual)}{against}</title></circle>"));
             svg.Append(Formatted($"<text class=\"m-tick\" x=\"{Number(middle)}\" y=\"{Number(ChartHigh - LabelRows - 8)}\" text-anchor=\"middle\">{print.ReportDate.ToString("MMM yy", Invariant)}</text>"));
             svg.Append(difference is { } shown
-                ? Formatted($"<text class=\"ed-result {(shown > 0 ? "gain" : shown < 0 ? "loss" : "flat")}\" x=\"{Number(middle)}\" y=\"{Number(ChartHigh - 8)}\" text-anchor=\"middle\" data-difference=\"{shown.ToString(Invariant)}\">{(shown > 0 ? "Beat +" + Figures.PerShare(shown) : shown < 0 ? "Missed -" + Figures.PerShare(-shown) : "In line")}</text>")
+                ? Formatted($"<text class=\"ed-result {(shown > 0 ? "gain" : shown < 0 ? "loss" : "flat")}\" x=\"{Number(middle)}\" y=\"{Number(ChartHigh - 8)}\" text-anchor=\"middle\" data-difference=\"{raw!.Value.ToString(Invariant)}\">{(shown > 0 ? "Beat +" + Figures.PerShare(shown) : shown < 0 ? "Missed -" + Figures.PerShare(-shown) : "In line")}</text>")
                 : Formatted($"<text class=\"m-tick\" x=\"{Number(middle)}\" y=\"{Number(ChartHigh - 8)}\" text-anchor=\"middle\" data-difference=\"none\">No estimate</text>"));
         }
 

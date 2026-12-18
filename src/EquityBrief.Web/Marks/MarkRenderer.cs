@@ -7251,7 +7251,7 @@ public sealed partial class MarkRenderer : IComponent
             var missing = pick.Stop is null
                 ? "no stop stored"
                 : pick.Target is null
-                    ? pick.Trailing ? "trailing stop, no target" : "no target stored"
+                    ? pick.Parts.Count > 0 ? "part sold, no target left" : pick.Trailing ? "trailing stop, no target" : "no target stored"
                     : pick.Buy is null ? "no buy stored" : "the stop, buy and target are not in order";
 
             mark.Append(" data-dot=\"none\">");
@@ -7279,7 +7279,7 @@ public sealed partial class MarkRenderer : IComponent
         mark.Append(Invariant, $"<line class=\"tl-target\" x1=\"{Right}\" y1=\"6\" x2=\"{Right}\" y2=\"24\"/>");
         mark.Append(Invariant, $"<line class=\"tl-buy\" x1=\"{Number(At(1))}\" y1=\"10\" x2=\"{Number(At(1))}\" y2=\"20\"/>");
 
-        var plan = Formatted($"Stop {Price(stop)}, buy {Price(buy)}, target {Price(target)}") + (past is null ? string.Empty : $", bought at an open past its {past}");
+        var plan = Formatted($"Stop {Price(stop)}, buy {Price(buy)}, target {Price(target)}") + (pick.StandsAt is { } stands && stands > stop ? ", its stop now " + Price(stands) : string.Empty) + (past is null ? string.Empty : $", bought at an open past its {past}");
 
         switch (dot)
         {

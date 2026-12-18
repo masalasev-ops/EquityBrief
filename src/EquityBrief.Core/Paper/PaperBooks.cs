@@ -121,6 +121,12 @@ public static class PaperBooks
     // is sized across.
     public static int BookHoldings => GicsSectors.Funds.Count * HeavyweightRule.Leaders;
 
+    // The holdings a family's account sizes a holding across: a book's own count where its night stored one, Quality at a fair
+    // price's, and the most a book can hold where it stored none, as the account's walk reads it; none for a family that is no book.
+    // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
+    public static int? HoldingsOf(string? family, int? stored) =>
+        HowItSells.IsBook(family) ? stored is > 0 ? stored.Value : BookHoldings : null;
+
     // The fund an index's accounts are compared with.
     public static string Fund(string index) => index switch
     {
@@ -935,6 +941,8 @@ public static class PaperBooks
                 FiredWhy: cell.FiredWords)
                 {
                     Uncompared = WhyUncompared(cell.Ticker, cell.Night, own, planFrom),
+                    Parts = cell.Parts,
+                    StandsAt = cell.StandsAt,
                 }, cell.Result))),
     ];
 

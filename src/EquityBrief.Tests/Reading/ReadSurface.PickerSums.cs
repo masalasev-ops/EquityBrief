@@ -105,8 +105,8 @@ public partial class ReadSurface
         Assert.Contains("data-family=\"" + PickerWalked.PartnerKey + "\"", partner, StringComparison.Ordinal);
         Assert.Contains("<td>$0.50 less per $1 risked than SPY made over the same days at that jumpiness, against $1.20 more than the index's other stocks bought the same way.</td>", partner, StringComparison.Ordinal);
 
-        // Version 1 across all 1,500 stocks, which the sums do not walk, says so.
-        Assert.Contains("<h2>The AI stock picker, version 1: where its result came from</h2>", across, StringComparison.Ordinal);
+        // The first picker, all 1,500 stocks, which the sums do not walk, says so.
+        Assert.Contains("<h2>The first picker, all 1,500 stocks: where its result came from</h2>", across, StringComparison.Ordinal);
         Assert.Contains("data-family=\"none\"", across, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.PickerNotWalked, across, StringComparison.Ordinal);
         Assert.DoesNotContain("Worked out on", across, StringComparison.Ordinal);

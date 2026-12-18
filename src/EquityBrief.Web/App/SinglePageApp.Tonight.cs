@@ -77,6 +77,28 @@ public sealed partial class SinglePageApp
 
         PlanEntryView[] addressed = [.. booked.Where(holding => !entries.Any(entry => entry.Ticker == holding.Ticker)).Select(holding => new PlanEntryView(PlanEntryView.Held, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker) { Company = holding.Company, Card = holding.Card, Since = holding.HeldSince, Close = holding.Close, Holding = true })];
 
+        // A held trade's card reads the trade its account holds, held since the day it was bought.
+        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+        PlanEntryView Traded(PlanEntryView entry) =>
+            entry.Group == PlanEntryView.Held && extras?.HeldOf?.Invoke(entry.Family, entry.Ticker) is { } held
+                ? entry with
+                {
+                    Trade = held,
+                    Since = held.BoughtOn ?? entry.Since,
+                    Card = entry.Card is { } card
+                        ? card with
+                        {
+                            Stop = held.Stop,
+                            Target = held.TakeProfit,
+                            TakeProfit = held.TakeProfit is { } price && card.TakeProfit is { } taking ? taking with { Price = price } : null,
+                        }
+                        : null,
+                }
+                : entry;
+
+        entries = [.. entries.Select(Traded)];
+        addressed = [.. addressed.Select(Traded)];
+
         region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Account, extras?.Asked));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
@@ -183,6 +205,10 @@ public sealed partial class SinglePageApp
 
         // The setups on test on the index, each with what it picked on the night and its record.
         public IReadOnlyList<OnTestView> OnTest { get; init; } = [];
+
+        // The trade an account holds in a stock under a family on the night, from the one read of each order's state.
+        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+        public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? HeldOf { get; init; }
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -318,6 +344,13 @@ public sealed partial class SinglePageApp
         .. PlanlessOf(universe, improving, heavyweights, quality).Select(buy => buy with { LongRecord = records?.Of(Universes.Of(universe).Code, buy.Family) }),
     ];
 
+    // A sector heavyweights' holding bought on the night drawn: where the book's holdings are carried past that night, one
+    // chosen that night, since a holding's return since bought is stored for the later night alone and the night drawn reads
+    // none for a stock held since before it; otherwise one with no return since bought.
+    // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
+    public static bool ChosenOnTheNight(DateOnly chosen, double? sinceBought, DateOnly? carriedPast) =>
+        carriedPast is { } shown ? chosen >= shown : sinceBought is null;
+
     static IReadOnlyList<PlanlessBuyView> PlanlessOf(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality) =>
     [
         .. (improving?.Improving ?? []).Where(row => row.Status == MarkRenderer.BoughtWords).Select(row => new PlanlessBuyView(
@@ -331,7 +364,7 @@ public sealed partial class SinglePageApp
             MarkRenderer.SellsOnFilings,
             TonightHref(universe, EquityBrief.Core.Families.ImprovingRule.Name, row.Ticker),
             row.EntryCheck) { Stop = row.Stop, TakeProfit = row.TakeProfit, TimeLimit = (improving.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting).Sessions }),
-        .. (heavyweights?.Holdings ?? []).Where(holding => holding.SinceBought is null).Select(holding => new PlanlessBuyView(
+        .. (heavyweights?.Holdings ?? []).Where(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights!.CarriedPast)).Select(holding => new PlanlessBuyView(
             EquityBrief.Core.Families.HeavyweightRule.Name,
             "Sector heavyweights",
             holding.Ticker,
@@ -350,7 +383,7 @@ public sealed partial class SinglePageApp
             cell is { Passed: { } passed, Applied: { } applied } ? MarkRenderer.ChecksApply(passed, applied) : "not read",
             cell.Close,
             MarkRenderer.SellsAtAReshuffle,
-            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, cell.Ticker)) { Stop = cell.Stop, TakeProfit = cell.TakeProfit }),
+            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, cell.Ticker)) { Stop = cell.Stop, TakeProfit = cell.TakeProfit, Holdings = quality!.Holdings }),
     ];
 
     // Why the Fundamentals family bought a stock, in the reader's words: its rule and the checks its newest filing passes.
@@ -448,7 +481,7 @@ public sealed partial class SinglePageApp
     // The sector heavyweights' tile line: its holdings and when it next reshuffles.
     static string HeavyweightTileLine(HeavyweightCardView heavyweights, DateOnly night)
     {
-        var held = HoldingsWords(heavyweights.Holdings.Count, heavyweights.Holdings.Count(holding => holding.SinceBought is null), night);
+        var held = HoldingsWords(heavyweights.Holdings.Count, heavyweights.Holdings.Count(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights.CarriedPast)), night);
 
         if (heavyweights.LastRebalance == night)
         {

@@ -472,15 +472,15 @@ public class CopyMethodLeak
 
         var current = new SiteUploadView(SiteUpload.Succeeded(uploaded, new DateOnly(2026, 11, 11), "https://a.equitybrief.pages.dev"), zone);
 
-        Assert.Equal("The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026.", current.Line(new DateOnly(2026, 11, 11)));
+        Assert.Equal("The public copy was last uploaded at 12:58 am ET on 12 Nov 2026, with the night of 11 Nov 2026.", current.Line(new DateOnly(2026, 11, 11)));
         Assert.Equal("uploaded", current.State(new DateOnly(2026, 11, 11)));
-        Assert.Equal("The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026.", current.Line(night));
+        Assert.Equal("The public copy was last uploaded at 12:58 am ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026.", current.Line(night));
         Assert.Equal("behind", current.State(night));
 
         var refused = new SiteUploadView(SiteUpload.FailedAfter(current.Record, failed, "the check found words of the method on 9 pages of the copy, so nothing was sent"), zone);
 
         Assert.Equal(
-            "The public copy was last uploaded at 00:58 ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026. The newest attempt, at 15:48 ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.",
+            "The public copy was last uploaded at 12:58 am ET on 12 Nov 2026, with the night of 11 Nov 2026. It is behind the newest night, 17 Nov 2026. The newest attempt, at 3:48 pm ET on 17 Nov 2026, failed: the check found words of the method on 9 pages of the copy, so nothing was sent.",
             refused.Line(night));
         Assert.Equal("failed", refused.State(night));
     }

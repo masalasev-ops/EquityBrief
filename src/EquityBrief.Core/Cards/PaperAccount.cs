@@ -66,6 +66,16 @@ public sealed record PaperTrade(
 
     public decimal? RestSale { get; init; }
 
+    // The parts a plan's own walk sold of the trade while it held the rest, oldest first; none for a trade selling whole and
+    // for a book's or a pick's, whose one half stands above.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public IReadOnlyList<PartSale> Parts { get; init; } = [];
+
+    // The price an open trade's next close is held to where a trailing price has risen over the stop it was placed with; none
+    // for any other.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
+    public decimal? StandsAt { get; init; }
+
     // A plan's trade's typical daily move, which the gate on a stop too close to its buy reads, and for an order that waited at a
     // price that price and the stop its plan places from it; none for an order buying at the open and a trade no plan placed.
     // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
@@ -135,8 +145,8 @@ public sealed record PaperWalk(
     // The account's return less the fund's over the same sessions, none where either is not read.
     public double? Difference => Return is { } own && FundReturn is { } fund ? own - fund : null;
 
-    // The account as its last session left it: its free cash, what its open trades cost and how many are open, which its
-    // header draws.
+    // The account as its last session left it: its free cash, what the shares its open trades still hold cost and how many are
+    // open, which its header draws.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public decimal Cash { get; init; }
 
@@ -155,11 +165,12 @@ public sealed record PaperWalk(
 
 // A paper account walked when a page is read, from the stored trades and the account file: each trade sized off the
 // account's value at its buy, its cash and its open positions at cost, by the card's own sizing; a book's holding an
-// equal share across the most holdings its book can hold. On each session the trades ending are sold first, then the
-// trades bought in their stored place order, a trade the free cash cannot buy skipped and counted. Each trade pays its
-// round trip, half at its buy and half at its sale, one with none read uncosted and counted. Each session's value marks
-// an open position by the ratio of its stock's closes, so a split moves nothing; before its stock's close is read a
-// position stands at its cost and the walk says from when it marks. No store, log or export holds a figure of it.
+// equal share across the most holdings its book can hold. On each session the trades ending and the parts sold are paid
+// in first, then the trades bought in their stored place order, a trade the free cash cannot buy skipped and counted. Each
+// trade pays its round trip, half at its buy and half at its sale, one with none read uncosted and counted. Each session's
+// value marks the shares an open position still holds by the ratio of its stock's closes, so a split moves nothing; before
+// its stock's close is read a position stands at its cost and the walk says from when it marks. No store, log or export
+// holds a figure of it.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
 // see: A rule's scorecard draws its test years and its record since it went live as two halves, and never adds them together
 public static partial class PaperAccount
@@ -175,6 +186,41 @@ public static partial class PaperAccount
     // The first session a trade is sized from the price it bought at; a trade bought before it keeps the shares it bought.
     // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
     public static DateOnly SizedAtTheBuyFrom { get; } = new(2026, 12, 1);
+
+    // The first session a buy is sized and paid for from an account whose sold parts are cash and whose holdings are the shares
+    // left; an earlier buy was decided on every part's money coming in with the trade's end, and stands as it was made.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    public static DateOnly PartsPaidInFrom { get; } = new(2026, 12, 18);
+
+    // One trade an account holds: the shares it bought, those it still holds and what the parts it sold paid in.
+    sealed class HeldTrade(PaperTrade trade, long shares)
+    {
+        public PaperTrade Trade { get; } = trade;
+
+        public long Shares { get; } = shares;
+
+        public long Left { get; private set; } = shares;
+
+        public decimal Paid { get; private set; }
+
+        public decimal Cost => (Shares * Trade.Buy) + (Trade.RoundTrip is { } trip ? Shares * trip / 2m : 0m);
+
+        // The parts sold by a session and not yet paid in, paid in now.
+        public decimal Pay(DateOnly session)
+        {
+            if (PartSales.Of(Trade).Count == 0)
+            {
+                return 0m;
+            }
+
+            var paid = PartSales.Paid(Trade, Shares, session);
+            var now = paid - Paid;
+
+            (Paid, Left) = (paid, PartSales.Left(Trade, Shares, session));
+
+            return now;
+        }
+    }
 
     // The price a stored trade ended at: a swing trade's buy and its result in multiples of its risk over the distance
     // to its stop, a book's holding its buy grown by its result, so a split since moves neither; none while it is open
@@ -209,7 +255,11 @@ public static partial class PaperAccount
         bool leaveOutHeldTwice = false)
     {
         var cash = account.Size;
-        var open = new List<(PaperTrade Trade, long Shares)>();
+
+        // The free cash a buy before the first session sold parts are paid in was decided on, each trade's whole sale coming in as
+        // it ended.
+        var decidedOn = account.Size;
+        var open = new List<HeldTrade>();
         var taken = new List<PaperTaken>();
         var values = new List<(DateOnly, decimal)>();
         DateOnly? markedFrom = null;
@@ -221,8 +271,6 @@ public static partial class PaperAccount
         var leftOutSold = 0m;
         var leftOutOpen = 0m;
         var holds = account.Size;
-
-        static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
 
         // The first night whose order the account places none of for a stock it holds or waits on that night, and every order it
         // could have placed, bought or not.
@@ -240,15 +288,24 @@ public static partial class PaperAccount
 
         foreach (var session in sessions)
         {
-            // The trades ending on the session are sold at their price before any is bought.
-            foreach (var position in open.Where(position => position.Trade.Ended == session && position.Trade.Sale is not null).ToArray())
+            // The parts sold by the session are paid in and the trades ending on it sold at their price before any is bought.
+            // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+            foreach (var position in open.ToArray())
             {
-                cash += (position.Shares * position.Trade.Sale!.Value) - Half(position.Trade, position.Shares);
+                cash += position.Pay(session);
+
+                if (position.Trade.Ended != session || PartSales.Proceeds(position.Trade, position.Shares) is not { } proceeds)
+                {
+                    continue;
+                }
+
+                cash += proceeds - position.Paid;
+                decidedOn += PartSales.PaidFor(position.Trade, position.Shares, position.Trade.Sale!.Value);
                 open.Remove(position);
 
                 if (twice.Contains(position.Trade))
                 {
-                    leftOutSold += (position.Shares * (position.Trade.Sale!.Value - position.Trade.Buy)) - (2m * Half(position.Trade, position.Shares));
+                    leftOutSold += proceeds - position.Cost;
                 }
             }
 
@@ -288,12 +345,17 @@ public static partial class PaperAccount
                     continue;
                 }
 
-                var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);
+                var partsPaid = trade.Bought >= PartsPaidInFrom;
+                var free = partsPaid ? cash : decidedOn;
+
+                long Held(HeldTrade position) => partsPaid ? position.Left : position.Shares;
+
+                var worth = free + open.Sum(position => Held(position) * position.Trade.Buy);
                 var sized = account with { Size = worth };
 
                 // What the account already holds in the stock counts against its cap, from the night no account holds one stock twice.
                 // see: No buy takes a stock past a tenth of its account, counting every open trade and waiting order in it
-                var holding = trade.ListedOn >= Paper.OrderChanges.OneHoldingFrom ? open.Where(position => position.Trade.Ticker == trade.Ticker).Sum(position => position.Shares) * trade.SizedAt : 0m;
+                var holding = trade.ListedOn >= Paper.OrderChanges.OneHoldingFrom ? open.Where(position => position.Trade.Ticker == trade.Ticker).Sum(Held) * trade.SizedAt : 0m;
                 var plan = PositionSize.Of(sized with { RiskPercent = sized.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings, null, holding);
 
                 if (plan is not { Shares: > 0 })
@@ -303,9 +365,9 @@ public static partial class PaperAccount
                     continue;
                 }
 
-                var cost = (plan.Shares * trade.Buy) + Half(trade, plan.Shares);
+                var bought = new HeldTrade(trade, plan.Shares);
 
-                if (cost > cash)
+                if (bought.Cost > free)
                 {
                     taken.Add(new PaperTaken(trade, 0, UnderTheCash));
 
@@ -314,7 +376,8 @@ public static partial class PaperAccount
 
                 var again = leaveOutHeldTwice && open.Any(position => position.Trade.Ticker == trade.Ticker);
 
-                cash -= cost;
+                cash -= bought.Cost;
+                decidedOn -= bought.Cost;
                 taken.Add(new PaperTaken(trade, plan.Shares, null) { LeftOut = again });
 
                 if (again)
@@ -322,19 +385,21 @@ public static partial class PaperAccount
                     twice.Add(trade);
                 }
 
-                // A trade bought and ended on one session is sold at once.
-                if (trade.Ended == session && trade.Sale is { } sale)
+                // A trade bought and ended on one session is sold at once, and a part sold on it paid in.
+                if (trade.Ended == session && PartSales.Proceeds(trade, plan.Shares) is { } came)
                 {
-                    cash += (plan.Shares * sale) - Half(trade, plan.Shares);
+                    cash += came;
+                    decidedOn += PartSales.PaidFor(trade, plan.Shares, trade.Sale!.Value);
 
                     if (again)
                     {
-                        leftOutSold += (plan.Shares * (sale - trade.Buy)) - (2m * Half(trade, plan.Shares));
+                        leftOutSold += came - bought.Cost;
                     }
                 }
                 else
                 {
-                    open.Add((trade, plan.Shares));
+                    cash += bought.Pay(session);
+                    open.Add(bought);
                 }
             }
 
@@ -343,13 +408,14 @@ public static partial class PaperAccount
 
             leftOutOpen = 0m;
 
-            foreach (var (trade, shares) in open)
+            foreach (var position in open)
             {
-                var mark = shares * trade.Buy;
+                var trade = position.Trade;
+                var mark = position.Left * trade.Buy;
 
                 if (close(trade.Ticker, session) is { } now && trade.MarkedAt is var then && then > 0m)
                 {
-                    mark = shares * trade.Buy * (now / then);
+                    mark = position.Left * trade.Buy * (now / then);
                 }
                 else
                 {
@@ -360,7 +426,7 @@ public static partial class PaperAccount
 
                 if (twice.Contains(trade))
                 {
-                    leftOutOpen += mark - (shares * trade.Buy) - Half(trade, shares);
+                    leftOutOpen += mark + position.Paid - position.Cost;
                 }
             }
 
@@ -402,7 +468,7 @@ public static partial class PaperAccount
             [.. values.Select(one => (one.Item1, Statistic.FromRatio((one.Item2 / account.Size) - 1m)))])
         {
             Cash = cash,
-            Invested = open.Sum(position => position.Shares * position.Trade.Buy),
+            Invested = open.Sum(position => position.Left * position.Trade.Buy),
             Open = open.Count,
             Held = holds,
             LeftOut = leftOutSold + leftOutOpen,
