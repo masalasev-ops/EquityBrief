@@ -3937,7 +3937,7 @@ async Task<IResult> HomeAsync(
 
         // The monthly books' holdings bought at tonight's reshuffle, named apart from the new picks.
         // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
-        Reshuffled = [.. SinglePageApp.PlanlessBuys(reading.Word, null, heavyweights, quality).Select(buy => (buy.Family, buy.Ticker))],
+        Reshuffled = [.. SinglePageApp.PlanlessBuys(reading.Word, null, heavyweights, quality, night: dated).Select(buy => (buy.Family, buy.Ticker))],
         StillWaiting = paper.StillWaiting,
         BoughtToday = paper.BoughtToday,
         LeftOrders = paper.Groups?.LeftOrders ?? [],

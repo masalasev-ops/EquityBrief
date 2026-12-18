@@ -404,7 +404,7 @@ public static class CardScreen
 
         return card with
         {
-            Cells = [.. card.Cells.Select(cell => cell.Stop is null && cell.SinceBought is null && byTicker.TryGetValue(cell.Ticker, out var booked) ? cell with { Stop = booked.Stop, TakeProfit = BookTakeProfit(booked) } : cell)],
+            Cells = [.. card.Cells.Select(cell => cell.Stop is null && EquityBrief.Web.App.SinglePageApp.ChosenOnTheNight(cell.ChosenOn, cell.SinceBought, card.Night) && byTicker.TryGetValue(cell.Ticker, out var booked) ? cell with { Stop = booked.Stop, TakeProfit = BookTakeProfit(booked) } : cell)],
         };
     }
 
