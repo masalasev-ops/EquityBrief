@@ -22,6 +22,9 @@ public sealed record JudgeTradesLink(string Universe, string? Account = null, in
 
     public const string NightKey = "night";
 
+    // The trade the address names by its key, whose account and whose page of its list are drawn.
+    public string? Trade { get; init; }
+
     public string Href()
     {
         var parts = new List<string> { Universes.Query + "=" + Universe };
@@ -171,6 +174,13 @@ public sealed partial class SinglePageApp
         return accounts;
     }
 
+    // The accounts of the index's versions on paper only, offered beside the others where an address opens one.
+    static IEnumerable<TradesAccount> OnPaperAccounts(JudgeView view, string indexName) =>
+        view.OnPaper.Where(paper => paper.Account is not null).Select(paper => new TradesAccount(
+            string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"), PaperVersionName(paper.Made, indexName) + Core.Paper.OrderChanges.PaperOnly, paper.Account!, false, false));
+
+    static bool Holds(TradesAccount account, string? trade) => account.Version.Picks.Any(pick => IsTrade(pick.Status, trade));
+
     // The family the verdict sums walk an account under: the record's version's, the trained partner's and the fixed 5's by
     // their own keys, an earlier version's by its prompt; none for one they do not walk.
     public static string? SumsFamily(TradesAccount account) =>
@@ -186,9 +196,16 @@ public sealed partial class SinglePageApp
     public string JudgeTradesRegion(JudgeView view, JudgeTradesLink link, string selector = "", Marks.VerdictSumsView? sums = null)
     {
         var chosen = Universes.ByCode(view.Index) ?? Universes.Large;
-        var accounts = TradesAccounts(view);
-        var account = accounts.FirstOrDefault(one => one.Key == link.Account) ?? accounts.FirstOrDefault();
+        // An address naming a trade opens the account that holds it, a version on paper only among them.
+        // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+        IReadOnlyList<TradesAccount> accounts = [.. TradesAccounts(view), .. OnPaperAccounts(view, chosen.Name).Where(one => one.Key == link.Account || Holds(one, link.Trade)).Take(1)];
+        var account = accounts.FirstOrDefault(one => one.Key == link.Account)
+            ?? accounts.FirstOrDefault(one => Holds(one, link.Trade))
+            ?? accounts.FirstOrDefault();
         var html = new StringBuilder();
+
+        link = link with { Account = link.Trade is null ? link.Account : account?.Key };
+
         var titled = PickerMenu + " · " + (link.ByNight ? PickerNightsEntry : PickerTradesEntry) + ": ";
 
         html.Append(CultureInfo.InvariantCulture, $"<section class=\"judge-trades\" data-index=\"{Escaped(view.Index)}\" data-account=\"{Escaped(account?.Key ?? "none")}\"{(link.ByNight ? " data-page=\"nights\"" : string.Empty)}>");
@@ -473,7 +490,7 @@ public sealed partial class SinglePageApp
     static string OpenTrades(JudgeVersionView version, JudgeTradesLink link, UniverseChoice chosen, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {
         JudgeCardView[] open = [.. version.Picks.Where(pick => pick.Held is { Skipped: null, Ended: null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
-        var (page, rows) = PageOf(open, link.Open);
+        var (page, rows) = PageOf(open, PageHolding(open, pick => pick.Status, link.Trade, TradesPage) ?? link.Open);
 
         string Row(JudgeCardView pick)
         {
@@ -564,7 +581,7 @@ public sealed partial class SinglePageApp
     {
         JudgeCardView[] waiting = [.. version.Picks.Where(pick => pick.Held is null).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
         JudgeCardView[] unbought = [.. version.Picks.Where(pick => pick.Held is { Skipped: not null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
-        var (page, rows) = PageOf(waiting, link.Waiting);
+        var (page, rows) = PageOf(waiting, PageHolding(waiting, pick => pick.Status, link.Trade, TradesPage) ?? link.Waiting);
 
         string Range(JudgeCardView pick) => pick.Range is { } range
             ? range.Floor is { } low
@@ -623,7 +640,7 @@ public sealed partial class SinglePageApp
     static string ClosedTrades(JudgeVersionView version, JudgeTradesLink link, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {
         JudgeCardView[] closed = [.. version.Picks.Where(pick => pick.Held is { Skipped: null, Ended: not null }).OrderByDescending(pick => pick.Held!.Ended).ThenBy(pick => pick.Rank)];
-        var (page, rows) = PageOf(closed, link.Closed);
+        var (page, rows) = PageOf(closed, PageHolding(closed, pick => pick.Status, link.Trade, TradesPage) ?? link.Closed);
 
         string Row(JudgeCardView pick)
         {
@@ -634,7 +651,7 @@ public sealed partial class SinglePageApp
                 + BoughtCell(pick, held, untold)
                 + MoneyCells(held, stated)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
-                + $"<td>{Escaped(WhySold(held))}</td>"
+                + WhyCell(pick.Status, WhySold(held))
                 + (stated is not null
                     ? StatedCells(stated, "proceeds")
                     : $"<td class=\"r\">-</td><td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? Core.SignedFigure.Of(dollars, Core.SignedFigure.Money) : string.Empty)}</td>")

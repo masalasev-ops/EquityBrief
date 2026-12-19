@@ -17226,3 +17226,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.11 - the trade cards: bought when, sold when and why, and each card's link to its own row   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their order of 2026-12-19 to keep building and merging.
+Built:      - One piece says what happened to a trade on its stock's page, among the accounts' trades and among the AI stock
+              picker's (see: One piece says when a trade was bought and sold and why on every page, and its card links to its own
+              row): bought when and at what price; sold when, at what price and why, as its account sold it; what it made in money
+              and for each $1 risked; and how many trading days it was held. A trade still open has its price now in the sale's
+              place.
+            - On the stock's page it is a card. On Accounts and in the picker's lists it is the trade's own row, the sale's reason
+              and how long it was held in its last column in the card's words.
+            - Each card names its index and links to the trade's own row there. The list opens at the page holding the row, and the
+              row is brought into view and marked.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      11 new: 5140 to 5151, read off the suite's own list. Four sales over a constructed store, on a stop, on a take-profit,
+            on a time limit and at a reshuffle, each worked by hand and read on its stock's page and in its row; the link of every
+            trade and order of five constructed stores opened and its row found on its own index; an open trade's days; and a
+            closed trade's link opened in a browser, its row in view and marked.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each thing the stage adds, the one change
+            that takes away what holds it. Thirty-eight, each run against its own tests and restored. Thirty-one were red at
+            once. Five survived and were red once a test held each. One guarded nothing, the opening of a closed fold around a
+            linked row, so it was taken out and a test holds that no linked row stands in a closed fold. One cannot be reached:
+            the second page of the picker's open trades, since an account holding a tenth in each stock holds at most ten.
+Measured:   - Every link of the stock pages' cards over the C: copy: 366 stocks' pages, 457 cards and 493 links, 287 to Accounts, 40 to
+              orders waiting and 166 to the picker's trades, each opening a page holding its one row on its own index. The first
+              check found 31 links, all of the picker's versions on paper only, opening a page with no such row; a link now opens
+              that version's own account and all 31 land.
+            - The sweep of every page over the C: copy: 4,357 screens and 90,675 assertions. 61 findings are the copy's age, the
+              two kinds 26.10's sweep had: the picker's rising stops on 12 open trades and one take-profit, each read a night apart
+              on the copy and repeated on every account page that lists it. One is a time, left out as the phase's plan says.
+            - The cards and their rows at 1440 and a true 390 in both palettes, looked at: none wider than its screen.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.22's row and 15.23 gain what the piece says.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5151 of 5151 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

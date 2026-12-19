@@ -114,7 +114,7 @@ public partial class ReadSurface
         Assert.Equal(("6 open trades", "0 waiting within their 2 days", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
         Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row data-row-of="));
         Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
-        Assert.Equal(10, Regex.Count(lists["closed"], "<td>reached its time limit</td>"));
+        Assert.Equal(10, Regex.Count(lists["closed"], "<td data-why-sold data-as-worded>Reached its time limit</td>"));
         Assert.All(Regex.Matches(lists["open"], "<td>(\\d) of 5 days</td>"), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
         Assert.Equal(6, Regex.Count(lists["open"], "<td>\\d of 5 days</td>"));
 

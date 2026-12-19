@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - one piece for what happened to a trade, at 26.11
+Authorised by: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+Was:
+> 15.22, Its plans and trades now: "bought on a day by its revision and still held; sold on a day at its price; or waiting since a day;", and the row ended at "from 24.66 a trade sold on a stop saying "at the next open after closing under its stop of $98.50" (see: A sale on a close says when it sold and names the stop it closed under)".
+> 15.23, its paragraphs ending at the one From 26.10.
+Now: the row says a sold trade's line names its buy and then its sale, and that a trade's card says when it was bought and sold, why, what it made, how long it was held and where its own row stands; 15.23 gains a paragraph, From 26.11, saying the same of the accounts' trades and the AI stock picker's and where each link opens, the account of a picker version on paper only offered once such a link opens it.
+Why: phase 26's plan asks for the audit's trade card as one piece on a stock's page, the accounts' trades and the picker's trades.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - one trade drawn alike on every page, at 26.10
 Authorised by: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
 

@@ -692,7 +692,9 @@ public sealed partial class SinglePageApp : IComponent
           } else if (path === '{{{PaperOrdersRoute}}}' || path === '{{{PaperAccountsRoute}}}' || path === '{{{PaperMineRoute}}}' || path.startsWith('{{{PaperRuleRoute}}}')) {
             view = path.startsWith('{{{PaperRuleRoute}}}') ? 'paper-rule' : 'paper-' + path.slice('#/paper/'.length);
             const part = path.slice('#/'.length).split('/').map(one => encodeURIComponent(decodeURIComponent(one))).join('/');
-            const paper = await fetch('/screens/' + part + (query ? '?' + query : ''));
+            // Accounts draws every trade whatever trade the address names, so the page already drawn is asked for.
+            const asked = path === '{{{PaperAccountsRoute}}}' ? query.split('&').filter((pair) => pair && !pair.startsWith('{{{TradeKey}}}=')).join('&') : query;
+            const paper = await fetch('/screens/' + part + (asked ? '?' + asked : ''));
             screen.innerHTML = await paper.text();
           } else {
             // An unknown route resolves to tonight with a line saying what was asked for,
@@ -811,7 +813,11 @@ public sealed partial class SinglePageApp : IComponent
           const changeRows = query.get('strategy') ? query.getAll('{{{ChangeKey}}}').map((named) => screen.querySelector('details.loop-row[data-proposal="' + CSS.escape(named) + '"]')).filter(Boolean) : [];
           const changeRow = changeRows[0] || null;
           for (const row of changeRows) { for (let around = row; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; } }
+          // The row of the trade the address names.
+          const tradeRow = query.get('{{{TradeKey}}}') ? screen.querySelector('tr[data-key="' + CSS.escape(query.get('{{{TradeKey}}}')) + '"]') : null;
+          if (tradeRow) { tradeRow.classList.add('sel'); }
           if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
+          else if (tradeRow && (fresh || scrolls[hash] == null)) { tradeRow.scrollIntoView({ block: 'center' }); }
           else if (!placed && (changeRow || opensCard) && (fresh || scrolls[hash] == null)) { (changeRow || opensCard).scrollIntoView({ block: 'start' }); }
           else if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
           else if (!fresh && scrolls[hash] != null) { scrollTo(0, scrolls[hash]); }

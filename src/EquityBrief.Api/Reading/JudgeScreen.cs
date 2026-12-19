@@ -57,6 +57,7 @@ public static class JudgeScreen
             FixedFive = view.FixedFive is { } five ? Own(five) : null,
             Earlier = [.. view.Earlier.Select(Own)],
             Partner = Version(view.Partner, partner),
+            OnPaper = [.. view.OnPaper.Select(paper => paper with { Account = Version(paper.Account, Core.Paper.OrderChanges.VersionWho(paper.Made, indexName)) })],
         };
     }
 

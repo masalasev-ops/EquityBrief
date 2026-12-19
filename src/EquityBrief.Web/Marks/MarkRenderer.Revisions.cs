@@ -329,13 +329,18 @@ public sealed partial class MarkRenderer
         PaperBoughtView[] closed = [.. trades.Where(trade => trade.Closed is not null).OrderByDescending(trade => trade.Ended).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)];
         var html = new StringBuilder();
 
+        // The page of a list drawn: the one holding the order the address names, else the one it names of this list, else the first.
+        // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+        int At<T>(string name, IReadOnlyList<T> rows) =>
+            App.SinglePageApp.PageHolding(rows, row => row is WaitingRowView order ? order.Status : row is PaperBoughtView trade ? trade.Status : null, link.Trade, RowsAPage) ?? (link.Tab == name ? link.Page : 1);
+
         string List<T>(string name, IReadOnlyList<T> rows, string order, Func<IReadOnlyList<T>, string> draw) =>
-            Paged(rows, link.Tab == name ? link.Page : 1, order, number => link with { Tab = name, Page = number }, TabCount(name), draw);
+            Paged(rows, At(name, rows), order, number => link with { Tab = name, Page = number }, TabCount(name), draw);
 
         // A list's count, held to the rows its page draws.
         // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
         string Count<T>(string name, IReadOnlyList<T> rows) =>
-            FormattableString.Invariant($"<em class=\"count\" data-count-of=\"{TabCount(name)}\" data-count=\"{rows.Count}\" data-count-shown=\"{Shown(rows.Count, link.Tab == name ? link.Page : 1)}\">{rows.Count}</em>");
+            FormattableString.Invariant($"<em class=\"count\" data-count-of=\"{TabCount(name)}\" data-count=\"{rows.Count}\" data-count-shown=\"{Shown(rows.Count, At(name, rows))}\">{rows.Count}</em>");
 
         void Section<T>(string name, string words, string said, IReadOnlyList<T> rows, string order, Func<IReadOnlyList<T>, string> draw) =>
             html.Append(FormattableString.Invariant($"<section class=\"rule-list\" data-list=\"{name}\"><div class=\"rule-list-h\"><h3>{words}</h3>{Count(name, rows)}</div><p class=\"sub-l\">{said}</p>{List(name, rows, order, draw)}</section>"));

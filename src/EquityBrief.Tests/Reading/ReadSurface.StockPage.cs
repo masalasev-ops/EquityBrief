@@ -84,13 +84,13 @@ public partial class ReadSurface
         Assert.Equal("minmax(36%,1fr) fit-content(60%)", columns);
         Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
         Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP?universe=500\">The full plan</a>", order, StringComparison.Ordinal);
-        Assert.DoesNotContain("So far", order, StringComparison.Ordinal);
+        Assert.DoesNotContain("Price now", order, StringComparison.Ordinal);
+        Assert.DoesNotContain("<dt>Bought</dt>", order, StringComparison.Ordinal);
 
         Assert.Contains("data-kind=\"bought\">Still held</p><h3>The AI stock picker</h3><p class=\"sk-placed\" data-placed>Bought 27 Nov in its own account · still held</p>", pick, StringComparison.Ordinal);
-        Assert.Contains("<dt>Bought at</dt><dd>$110.00</dd><dt>On its account</dt><dd data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</dd>", pick, StringComparison.Ordinal);
 
-        // 121 over 110 is a tenth up.
-        Assert.Contains("<dt>So far</dt><dd><span class=\"gain\">+10.0%</span></dd>", pick, StringComparison.Ordinal);
+        // 121 over 110 is a tenth up, and 45 shares at $11.00 each $495; held 27 and 30 Nov and 1 and 2 Dec.
+        Assert.Contains("<dt>Price now</dt><dd data-now>$121.00 · +10.0% since it was bought · +$495 before trading costs</dd><dt>On its account</dt><dd data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</dd><dt>Held</dt><dd data-held>4 trading days</dd>", pick, StringComparison.Ordinal);
         Assert.Contains("Press to show it on the chart", pick, StringComparison.Ordinal);
 
         // Every time it was picked, the newest first, the rest than five folded: (112 - 100) / (100 - 95) is 2.40 for each $1 risked.
@@ -187,7 +187,7 @@ public partial class ReadSurface
 
         var sold = Assert.Single(stock.Sold);
 
-        Assert.Equal("Sold 12 Nov at $95.00 · bought 6 Nov by Bounce in an uptrend revision 6", sold.Placed);
+        Assert.Equal("Bought 6 Nov by Bounce in an uptrend revision 6 · sold 12 Nov", sold.Placed);
         Assert.Equal(["Bought by Bounce in an uptrend revision 6, which a later revision has replaced; it ran to its own exit and counts in Bounce in an uptrend revision 6's record."], sold.Notes);
 
         // Drawn as worded beneath each card, and the sold trade beneath the live ones under its own heading.
@@ -195,7 +195,7 @@ public partial class ReadSurface
 
         Assert.Contains("<p class=\"sk-note\" data-note data-as-worded>Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.</p>", cards, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"sk-note\" data-note data-as-worded>{OrderStatuses.AgainLeftOut}.</p>", cards, StringComparison.Ordinal);
-        Assert.True(cards.IndexOf("Sold 12 Nov at $95.00", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Bounce in an uptrend revision 7", StringComparison.Ordinal));
+        Assert.True(cards.IndexOf("revision 6 · sold 12 Nov", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Bounce in an uptrend revision 7", StringComparison.Ordinal));
         Assert.Contains("Bought again while the account already held this stock", ReaderText.Page(cards), StringComparison.Ordinal);
     }
 

@@ -255,6 +255,9 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
 
     public int Page { get; init; } = 1;
 
+    // The trade or order the address names by its key, whose page of its list is drawn.
+    public string? Trade { get; init; }
+
     // The keys an address of the one page named the same by before 24.57, beside the variant unfolded in its table with its own
     // tab and page.
     public const string PickKey = "show-rule";

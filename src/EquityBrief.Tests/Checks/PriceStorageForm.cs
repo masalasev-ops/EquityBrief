@@ -281,6 +281,10 @@ public class PriceStorageForm
         // stop and a price in, that price's gain over the risk from its buy to its stop out, through `Statistic.FromRatio`. It
         // is the one result per $1 risked every page reads.
         // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+        //
+        // `TradeWords.Moved` joined it at 26.11: a trade's record and its stock's last close in, how far its price moved from
+        // its buy to its sale or to that close out, through `Statistic.FromRatio`. It is the move a trade's card draws.
+        // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -310,6 +314,7 @@ public class PriceStorageForm
                 "TradeCost.cs: InPercent",
                 "TradeCost.cs: InRisk",
                 "TradeGroups.cs: ReturnOf",
+                "TradeWords.cs: Moved",
                 "TrailingExit.cs: RiskPct",
                 "UniverseScreen.cs: Distance",
                 "ValuationReading.cs: OverValue",
