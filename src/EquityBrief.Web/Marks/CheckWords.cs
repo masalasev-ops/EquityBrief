@@ -50,28 +50,30 @@ public static partial class CheckWords
         (Fall(), "Needs {f}"),
     ];
 
-    // A check in the page's words, marked up.
+    // A check in the page's words, marked up. One saying nothing the stock read reads alike on every card, so it stands as a label,
+    // without a full stop.
+    // see: A fact many cards state alike stays on each card as a label without its full stop
     public static string Drawn(string said)
     {
-        var stop = said.EndsWith('.') ? "." : string.Empty;
-
         foreach (var (stored, needs) in Thresholds)
         {
             if (stored.Match(said) is { Success: true } found)
             {
-                return Opens(found.Groups["name"].Value, Filled(needs, found)) + stop;
+                return Opens(found.Groups["name"].Value, Filled(needs, found));
             }
         }
 
         if (Settings().Match(said) is { Success: true } rule)
         {
-            return Opens("Passed every setting its strategy runs with on its index", "Its settings: " + rule.Groups["f"].Value) + stop;
+            return Opens("Passed every setting its strategy runs with on its index", "Its settings: " + rule.Groups["f"].Value);
         }
 
         var drawn = new StringBuilder();
         var from = 0;
+        (Check By, Match Found)[] held = [.. Checks.SelectMany(check => check.Stored.Matches(said).Select(found => (check, found))).OrderBy(one => one.found.Index)];
+        var alike = held.Length > 0 && !held.Any(one => one.Found.Groups["m"].Success);
 
-        foreach (var (by, found) in Checks.SelectMany(check => check.Stored.Matches(said).Select(found => (check, found))).OrderBy(one => one.found.Index))
+        foreach (var (by, found) in held)
         {
             if (found.Index < from)
             {
@@ -84,7 +86,7 @@ public static partial class CheckWords
             from = found.Index + found.Length;
         }
 
-        return drawn.Append(MarkRenderer.WithSignedFigures(said[from..])).ToString();
+        return drawn.Append(MarkRenderer.WithSignedFigures(alike ? said[from..].TrimEnd('.') : said[from..])).ToString();
     }
 
     static string Opens(string read, string needs) =>
