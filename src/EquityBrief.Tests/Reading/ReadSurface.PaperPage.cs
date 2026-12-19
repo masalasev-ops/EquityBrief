@@ -763,7 +763,9 @@ public partial class ReadSurface
 
         // A link is a rule's page where it names one, or a list of one, and Accounts otherwise.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
-        Assert.Equal("#/paper/accounts?universe=400&family=drift&bought=closed&show=pullback&span=30", new PaperLink("400", "drift", true, "pullback") { Recent = true }.Href);
+        Assert.Equal("#/paper/accounts?universe=400&family=drift&span=30", new PaperLink("400", "drift") { Recent = true }.Href);
+        Assert.Equal("#/paper/closed?universe=400&show=pullback", new PaperLink("400", "drift", true, "pullback") { Recent = true }.Href);
+        Assert.Equal("#/paper/closed?universe=400", new PaperLink("400", Closed: true).Href);
         Assert.Equal("#/paper/rule/heavyweight?universe=400", new PaperLink("400", "drift", true, "pullback", "breakout", "heavyweight").Href);
         Assert.Equal("#/paper/rule/breakout/revision-6?universe=400&tab=closed&page=2", new PaperLink("400", Rule: "breakout") { Pick = "revision-6", Tab = "closed", Page = 2 }.Href);
         Assert.Equal("#/paper/rule/pullback?universe=500&tab=recent", new PaperLink("500") { Tab = "recent" }.Href);
