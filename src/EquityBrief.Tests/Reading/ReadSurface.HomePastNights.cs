@@ -101,7 +101,7 @@ public partial class ReadSurface
         Assert.Contains($"<span class=\"night-picker\" data-route=\"{SinglePageApp.HomeNightRoute}\" data-night=\"{IndexNight}\">", past, StringComparison.Ordinal);
 
         // M1's card as it was listed, with what happened since.
-        var m1 = Assert.Single(Blocks(past, "<article class=\"home-idea fam-edge\" data-family=\"breakout\" data-ticker=\"M1\">.*?</article>"));
+        var m1 = Assert.Single(Blocks(past, "<article class=\"home-idea fam-edge\" data-family=\"breakout\" data-ticker=\"M1\"[^>]*>.*?</article>"));
 
         Assert.Contains("<p class=\"home-since\" data-since><b>Since then:</b> Bought on 5 Oct at $48.00 and open, +2.5% so far.</p>", m1, StringComparison.Ordinal);
 

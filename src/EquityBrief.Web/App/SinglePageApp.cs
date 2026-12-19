@@ -4680,8 +4680,10 @@ public sealed partial class SinglePageApp : IComponent
         body.Append(Invariant($"<form class=\"account-control\" method=\"post\" action=\"{AccountPostRoute}\">"));
         body.Append(Invariant($"<label>Account size <input name=\"size\" inputmode=\"decimal\" required value=\"{(size is { } held ? held.ToString(CultureInfo.InvariantCulture) : string.Empty)}\"></label> "));
         body.Append(Invariant($"<label>Risk a trade, per cent <input name=\"risk\" inputmode=\"decimal\" required value=\"{(riskPercent is { } risk ? risk.ToString(CultureInfo.InvariantCulture) : string.Empty)}\"></label> "));
-        body.Append(Invariant($"<label>Position cap, share of the account <input name=\"cap\" inputmode=\"decimal\" required value=\"{(positionCap ?? proposedCap).ToString(CultureInfo.InvariantCulture)}\"></label> "));
+        body.Append(Invariant($"<label>Your limit on one stock, share of the account <input name=\"cap\" inputmode=\"decimal\" required value=\"{(positionCap ?? proposedCap).ToString(CultureInfo.InvariantCulture)}\"></label> "));
         body.Append("<button type=\"submit\" class=\"btn\">Save</button></form>");
+        // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
+        body.Append(Invariant($"<p class=\"pp-note\" data-two-limits>{Escaped(YourLimit)}</p>"));
         body.Append("<p class=\"degraded\">Kept on this machine in a file of their own under the data folder, never in the store, a log or an exported report.</p>");
 
         return body.ToString();

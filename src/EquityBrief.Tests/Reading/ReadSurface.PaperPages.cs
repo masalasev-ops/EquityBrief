@@ -147,8 +147,8 @@ public partial class ReadSurface
 
         foreach (var (ticker, shares, cost) in new[] { ("O1", "10", "$1,000"), ("S1", "10", "$1,000"), ("O2", "19", "$950"), ("O3", "25", "$1,000") })
         {
-            Assert.Contains($"<td class=\"r num\" data-shares=\"{shares}\">{shares}</td><td class=\"r num\" data-cost=\"", rows[ticker], StringComparison.Ordinal);
-            Assert.Contains($"\">{cost}</td>", rows[ticker], StringComparison.Ordinal);
+            Assert.Contains($"<td class=\"r num\" data-shares=\"{shares}\" data-fact=\"shares\">{shares}</td><td class=\"r num\" data-cost=\"", rows[ticker], StringComparison.Ordinal);
+            Assert.Contains($"\" data-fact=\"cost\">{cost}</td>", rows[ticker], StringComparison.Ordinal);
         }
 
         // The pullback's page: the same three open, O1's 10 shares losing 10 each at its stop of 90; C1 and C2 closed; each list a
@@ -158,7 +158,7 @@ public partial class ReadSurface
         string List(string name) => Regex.Match(rule, $"<(?:section|details) class=\"rule-list\" data-list=\"{name}\".*?(?=<(?:section|details) class=\"rule-list\"|<section class=\"card)", RegexOptions.Singleline).Value;
 
         Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-open\" data-count=\"3\" data-count-shown=\"3\">3</em>", List("open"), StringComparison.Ordinal);
-        Assert.Matches("<tr data-ticker=\"O1\".*?<td class=\"r num\" data-shares=\"10\">10</td><td class=\"r num\">\\$100</td>", List("open").ReplaceLineEndings(" "));
+        Assert.Matches("<tr data-ticker=\"O1\".*?<td class=\"r num\" data-shares=\"10\" data-fact=\"shares\">10</td><td class=\"r num\">\\$100</td>", List("open").ReplaceLineEndings(" "));
         Assert.Contains("<h3>Closed</h3><em class=\"count\" data-count-of=\"paper-closed\" data-count=\"2\" data-count-shown=\"2\">2</em>", List("closed"), StringComparison.Ordinal);
         Assert.StartsWith("<section", List("waiting"), StringComparison.Ordinal);
 

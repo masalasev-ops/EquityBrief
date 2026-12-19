@@ -133,7 +133,11 @@ public partial class ReadSurface
         var sized = await CardRowOf(client, "MID", "breakout", "M1");
 
         Assert.Contains("<p class=\"card-money\" data-shares=\"37\" data-at-risk=\"99.90\">In your money: 37 shares at 50.00, a position of $1,850.00, 18.5% of your account, with $99.90 at risk to the stop at 47.30, the 1% a trade your settings give.", sized, StringComparison.Ordinal);
-        Assert.DoesNotContain("the position cap limits it", sized, StringComparison.Ordinal);
+        Assert.DoesNotContain("your limit on one stock holds it down", sized, StringComparison.Ordinal);
+
+        // More than a tenth of the account, so the card says which limit sized it and what a rule's account keeps to.
+        // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
+        Assert.Contains("This is more than a rule's own account buys: it is sized for you, by your own limit on one stock, and a rule's account keeps to 10%.", sized, StringComparison.Ordinal);
 
         // The sector heavyweights' buy, which sets no stop: an equal share across the 22 holdings its book can hold, 9.
         var bought = await CardRowOf(client, "MID", HeavyweightRule.Name, "M2");
@@ -147,7 +151,7 @@ public partial class ReadSurface
         var cut = await CardRowOf(client, "MID", "breakout", "M1");
 
         Assert.Contains("<p class=\"card-money\" data-shares=\"40\" data-at-risk=\"20.00\">", cut, StringComparison.Ordinal);
-        Assert.Contains("Fewer shares than the risk allows: the position cap limits it.", cut, StringComparison.Ordinal);
+        Assert.Contains("Fewer shares than the risk allows: your limit on one stock holds it down.", cut, StringComparison.Ordinal);
 
         // A file that cannot be read is read as none kept, and the account page draws it empty with the cap it proposes.
         File.WriteAllText(AccountFile.PathIn(store.Root), "{\"size\": \"ten thousand\"");

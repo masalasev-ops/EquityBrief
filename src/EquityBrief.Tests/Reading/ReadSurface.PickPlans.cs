@@ -132,7 +132,7 @@ public partial class ReadSurface
 
         // The stock's full page draws the card with no pick beside it, and works the same share from the card's own prices.
         Assert.Contains("<p class=\"card-break-even\" data-break-even=\"0.326\">", new MarkRenderer().DecisionCard(card), StringComparison.Ordinal);
-        Assert.Contains("Fewer shares than the risk allows: the position cap limits it. Buying and selling costs about $14.40 at the published rates. The 309 shares are the whole position, bought at once.</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains("Fewer shares than the risk allows: your limit on one stock holds it down. This is more than a rule's own account buys: it is sized for you, by your own limit on one stock, and a rule's account keeps to 10%. Buying and selling costs about $14.40 at the published rates. The 309 shares are the whole position, bought at once.</p>", drawn, StringComparison.Ordinal);
 
         var reading = EntryWorked() with { WaitLow = 57.91m, WaitHigh = 58.04m, WaitStop = 54.70m, WaitExit = 67.72m, WaitReward = 3.0, ZoneDays = 2.4 };
 

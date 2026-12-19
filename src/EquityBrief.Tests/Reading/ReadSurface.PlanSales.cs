@@ -74,7 +74,7 @@ public partial class ReadSurface
         // it, worked by hand: $45.00 12.5% up, $46.00 15.0%, $42.00 5.0% and $44.00 10.0%; none on the card's plan, no
         // typical move is handed it, so the percentage alone.
         // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
-        var pricedRows = Regex.Matches(card, "<div data-sale=\"(?:target|stage)\"><span>[^<]*</span><b class=\"aim\">\\$([0-9.]+)</b>(.*?)</div>", RegexOptions.Singleline);
+        var pricedRows = Regex.Matches(card, "<div data-sale=\"(?:target|stage)\"><span>[^<]*</span><b class=\"aim\"(?: data-fact=\"take-profit\")?>\\$([0-9.]+)</b>(.*?)</div>", RegexOptions.Singleline);
 
         Assert.Equal(lines.Count(line => Regex.IsMatch(line, " at\\$[0-9]")), pricedRows.Count);
 

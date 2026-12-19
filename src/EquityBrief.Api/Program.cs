@@ -2610,6 +2610,7 @@ async Task<IResult> TonightScreenAsync(
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
             HeldOf = await HeldOfAsync(read, reading.Code, dated),
+            PlacedOn = await PlacedOnAsync(read, reading.Code, dated),
         };
 
         return Results.Content(
@@ -3048,6 +3049,7 @@ async Task<IResult> TonightScreenAsync(
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
             OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
             HeldOf = await HeldOfAsync(read, reading.Code, dated),
+            PlacedOn = await PlacedOnAsync(read, reading.Code, dated),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
         };
 
@@ -3858,6 +3860,7 @@ async Task<IResult> HomeAsync(
         {
             TakeProfit = pick.Card?.TakeProfit,
             OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(point.Family, null)),
+            SizedOn = SinglePageApp.SizedNote(sizedOn),
         };
     }
 
@@ -3890,6 +3893,7 @@ async Task<IResult> HomeAsync(
         Ranged = buy.Ceiling is not null,
         Floor = buy.Floor,
         OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(buy.Family, buy.Holdings)),
+        SizedOn = SinglePageApp.SizedNote(sizedOn),
     };
 
     // Every buy in Tonight's order, read by the one function Tonight's buys draw them in; each is an idea to buy unless its
@@ -3930,6 +3934,12 @@ async Task<IResult> HomeAsync(
                 : idea with { Zone = placed.Zone, Buy = placed.Zone.Price, Stop = placed.Stop ?? idea.Stop, Target = placed.Target, RewardPerRisk = null }
             : idea),
     ];
+
+    // Each idea its rule's account placed an order for names that order, whose stop and take-profit it draws.
+    // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+    var placedOn = await PlacedOnAsync(read, reading.Code, dated);
+
+    ideas = [.. ideas.Select(idea => placedOn(idea.Family, idea.Ticker) is { } order ? idea with { OrderKey = EquityBrief.Core.Paper.OrderStatuses.Key(order.Who, order.Ticker, order.Listed) } : idea)];
 
     var (carded, watched) = SinglePageApp.Split(ideas);
 
@@ -4197,6 +4207,15 @@ async Task<Func<string, string, EquityBrief.Core.Paper.OrderStatus?>> HeldOfAsyn
         .Where(state => state.Family == family && state.Ticker == ticker && state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded)
         .OrderByDescending(state => state.Listed)
         .FirstOrDefault();
+}
+
+// The order a live rule's account placed in a stock on the night drawn, which its new idea's plan states the shares and money of.
+// see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+async Task<Func<string, string, EquityBrief.Core.Paper.OrderStatus?>> PlacedOnAsync(ReadApi read, string index, DateOnly night)
+{
+    var book = await read.OrderStatusesAsync(index, night, StatusSettings());
+
+    return (family, ticker) => book.OfFamily(family, ticker, night) is { StillToBuy: true } placed ? placed : null;
 }
 
 Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings) =>

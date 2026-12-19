@@ -92,7 +92,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
-        var card = Regex.Match(page, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\">.*?</article>", RegexOptions.Singleline).Value;
+        var card = Regex.Match(page, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\"[^>]*>.*?</article>", RegexOptions.Singleline).Value;
 
         Assert.Contains("it sells when a new filing drops its score below 6 in every 9 of the checks that apply, or after 252 trading days.", card, StringComparison.Ordinal);
         Assert.Contains("its filings weaken", card, StringComparison.Ordinal);

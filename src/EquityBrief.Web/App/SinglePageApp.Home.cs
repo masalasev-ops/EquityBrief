@@ -18,6 +18,13 @@ public sealed record HomeIdea(string Family, string Ticker, string? Company, str
     // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     public string? OnYourAccount { get; init; }
 
+    // The key of the order its rule's account placed for it that night, none where the account placed none.
+    // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+    public string? OrderKey { get; init; }
+
+    // That it is sized on the example account, none where the operator saved their own.
+    public string? SizedOn { get; init; }
+
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     public TakeProfitView? TakeProfit { get; init; }
@@ -226,7 +233,7 @@ public sealed partial class SinglePageApp
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
     public static IReadOnlyList<string> BookPicksWithNoProfitRow(string page) =>
     [
-        .. System.Text.RegularExpressions.Regex.Matches(page, "<article class=\"home-idea[^\"]*\" data-family=\"(improving|quality|heavyweight)\" data-ticker=\"([^\"]+)\">.*?</article>", System.Text.RegularExpressions.RegexOptions.Singleline)
+        .. System.Text.RegularExpressions.Regex.Matches(page, "<article class=\"home-idea[^\"]*\" data-family=\"(improving|quality|heavyweight)\" data-ticker=\"([^\"]+)\"[^>]*>.*?</article>", System.Text.RegularExpressions.RegexOptions.Singleline)
             .Where(card => !card.Value.Contains("<span>" + TakeProfitView.Label + "</span>", StringComparison.Ordinal) && !card.Value.Contains("<span>" + TakeProfitView.HalfLabel + "</span>", StringComparison.Ordinal))
             .Select(card => "Home " + card.Groups[1].Value + " " + card.Groups[2].Value),
         .. System.Text.RegularExpressions.Regex.Matches(page, "<article class=\"pl-plan[^\"]*\" id=\"[^\"]+\" data-plan=\"([^\"]+)\" data-g=\"new\" data-family=\"(improving|quality|heavyweight)\".*?</article>", System.Text.RegularExpressions.RegexOptions.Singleline)
@@ -904,7 +911,7 @@ public sealed partial class SinglePageApp
         var family = Escaped(idea.Family);
         var buying = watched ? "Paper buy" : "Buy";
 
-        card.Append(Invariant($"<article class=\"home-idea fam-edge{(watched ? " watched" : string.Empty)}\" data-family=\"{family}\" data-ticker=\"{Escaped(idea.Ticker)}\">"));
+        card.Append(Invariant($"<article class=\"home-idea fam-edge{(watched ? " watched" : string.Empty)}\" data-family=\"{family}\" data-ticker=\"{Escaped(idea.Ticker)}\"{(idea.OrderKey is { } order ? Invariant($" data-key=\"{Escaped(order)}\"") : string.Empty)}>"));
         card.Append(Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(idea.Ticker)}</div>{(idea.Company is { } company ? Invariant($"<div class=\"home-co\">{Escaped(company)}</div>") : string.Empty)}</div></div>"));
         card.Append(since is { } happened ? Invariant($"<p class=\"home-since\" data-since><b>Since then:</b> {Escaped(happened)}</p>") : string.Empty);
 
@@ -936,7 +943,7 @@ public sealed partial class SinglePageApp
             card.Append(zone.Sale is { } parted ? MarkRenderer.SalePartsMark(parted) : string.Empty);
             card.Append("<div class=\"home-prices\">");
             card.Append(Invariant($"<div><span>{buying} if it dips to about</span><b>{Dollars(zone.Price)}</b></div>"));
-            card.Append(Invariant($"<div><span>Sell if it closes below</span><b class=\"stop\">{(idea.Stop is { } below ? Dollars(below) : NoFigure)}</b>{(idea.Stop is { } under ? PlanOddsMark.Distance(zone.Price, under, idea.Odds) : string.Empty)}</div>"));
+            card.Append(Invariant($"<div><span>Sell if it closes below</span><b class=\"stop\"{FactMark(StopFact)}>{(idea.Stop is { } below ? Dollars(below) : NoFigure)}</b>{(idea.Stop is { } under ? PlanOddsMark.Distance(zone.Price, under, idea.Odds) : string.Empty)}</div>"));
 
             // From the 23.10 correction of 2026-11-13 the sale the plan was registered with, worked from the price it waits for.
             // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
@@ -944,7 +951,12 @@ public sealed partial class SinglePageApp
             {
                 var probable = PlanOddsMark.ProbableRow(zone.Price, idea.Odds);
 
-                foreach (var line in MarkRenderer.PlanSaleLines(sale))
+                var lines = MarkRenderer.PlanSaleLines(sale);
+
+                // The line its take-profit stands on, or the rising price it sells under where it takes none.
+                var taking = lines.FirstOrDefault(line => line is { Key: "target", Price: not null }) ?? lines.FirstOrDefault(line => line.Key == "trail");
+
+                foreach (var line in lines)
                 {
                     // The probable price stands right under the take-profit, or where the plan takes none before its time limit.
                     // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
@@ -954,7 +966,7 @@ public sealed partial class SinglePageApp
                     }
 
                     // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
-                    card.Append(Invariant($"<div data-sale=\"{line.Key}\"><span>{Escaped(line.Label)}</span><b class=\"aim\">{Escaped(line.Value)}</b>{(line.Price is { } selling ? PlanOddsMark.Distance(zone.Price, selling, idea.Odds) : string.Empty)}{(line.Note is { } note ? Invariant($"<span class=\"sale-note\">{Escaped(note)}</span>") : string.Empty)}</div>"));
+                    card.Append(Invariant($"<div data-sale=\"{line.Key}\"><span>{Escaped(line.Label)}</span><b class=\"aim\"{(line == taking ? FactMark(TakeProfitFact) : string.Empty)}>{Escaped(line.Value)}</b>{(line.Price is { } selling ? PlanOddsMark.Distance(zone.Price, selling, idea.Odds) : string.Empty)}{(line.Note is { } note ? Invariant($"<span class=\"sale-note\">{Escaped(note)}</span>") : string.Empty)}</div>"));
 
                     if (line.Key == "target" && probable.Length > 0)
                     {
@@ -967,7 +979,7 @@ public sealed partial class SinglePageApp
             else
             {
                 card.Append(idea.Target is { } aimed
-                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(aimed)}</b>{PlanOddsMark.Distance(zone.Price, aimed, idea.Odds)}</div>") + PlanOddsMark.ProbableRow(zone.Price, idea.Odds)
+                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\"{FactMark(TakeProfitFact)}>{Dollars(aimed)}</b>{PlanOddsMark.Distance(zone.Price, aimed, idea.Odds)}</div>") + PlanOddsMark.ProbableRow(zone.Price, idea.Odds)
                     : PlanOddsMark.ProbableRow(zone.Price, idea.Odds) + Invariant($"<div><span>Otherwise sell after</span><b class=\"aim\">{(zone.Sessions is { } sessions ? Invariant($"{sessions} trading days") : NoFigure)}</b></div>"));
             }
 
@@ -1009,25 +1021,25 @@ public sealed partial class SinglePageApp
         // sells only on a night before its card held one.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         card.Append(Planless(idea.Family) && idea.Stop is { } placed
-            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\">{Dollars(placed)}</b>{(idea.Buy is { } chosenAt ? PlanOddsMark.Distance(chosenAt, placed, idea.Odds) : string.Empty)}{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
+            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\"{FactMark(StopFact)}>{Dollars(placed)}</b>{(idea.Buy is { } chosenAt ? PlanOddsMark.Distance(chosenAt, placed, idea.Odds) : string.Empty)}{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
             : idea.Family == ImprovingRule.Name
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{FilingsWeaken}</b></div>")
             : Planless(idea.Family)
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{idea.SellsWhen}</b></div>")
-            : Invariant($"<div><span>Sell if it falls to</span><b class=\"stop\">{(idea.Stop is { } stop ? Dollars(stop) : NoFigure)}</b>{(idea.Buy is { } from && idea.Stop is { } gives ? PlanOddsMark.Distance(from, gives, idea.Odds) : string.Empty)}</div>"));
+            : Invariant($"<div><span>Sell if it falls to</span><b class=\"stop\"{FactMark(StopFact)}>{(idea.Stop is { } stop ? Dollars(stop) : NoFigure)}</b>{(idea.Buy is { } from && idea.Stop is { } gives ? PlanOddsMark.Distance(from, gives, idea.Odds) : string.Empty)}</div>"));
 
         // From the operator's order of 2026-11-14 the price it takes profit at, and the line saying where it came from.
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
         card.Append(idea.TakeProfit is { } taking
-            ? Invariant($"<div><span>{taking.LabelText}</span><b class=\"aim\">{Dollars(taking.Price)}</b>{(idea.Buy is { } paid ? PlanOddsMark.Distance(paid, taking.Price, idea.Odds) : string.Empty)}{(taking.Line is { } said ? Invariant($"<span class=\"aim-from\">{Escaped(said)}</span>") : string.Empty)}</div>")
+            ? Invariant($"<div><span>{taking.LabelText}</span><b class=\"aim\"{FactMark(TakeProfitFact)}>{Dollars(taking.Price)}</b>{(idea.Buy is { } paid ? PlanOddsMark.Distance(paid, taking.Price, idea.Odds) : string.Empty)}{(taking.Line is { } said ? Invariant($"<span class=\"aim-from\">{Escaped(said)}</span>") : string.Empty)}</div>")
                 + (taking is { Half: true, OtherHalf: { } other } ? Invariant($"<div><span>{TakeProfitView.OtherHalfLabel}</span><b class=\"aim\">{Escaped(other)}</b>{(taking.OtherHalfLine is { } moves ? Invariant($"<span class=\"aim-from\">{Escaped(moves)}</span>") : string.Empty)}</div>") : string.Empty)
             : idea.Rises
-                ? Invariant($"<div><span>{MarkRenderer.TrailLabel}</span><b class=\"aim\">{MarkRenderer.TrailValue}</b></div>")
-                : idea.Target is { } target ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(target)}</b>{(idea.Buy is { } bought ? PlanOddsMark.Distance(bought, target, idea.Odds) : string.Empty)}</div>") : string.Empty);
+                ? Invariant($"<div><span>{MarkRenderer.TrailLabel}</span><b class=\"aim\"{FactMark(TakeProfitFact)}>{MarkRenderer.TrailValue}</b></div>")
+                : idea.Target is { } target ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\"{FactMark(TakeProfitFact)}>{Dollars(target)}</b>{(idea.Buy is { } bought ? PlanOddsMark.Distance(bought, target, idea.Odds) : string.Empty)}</div>") : string.Empty);
 
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
         card.Append(idea.Buy is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, idea.Odds) : string.Empty);
-        card.Append(idea.OnYourAccount is { } sized ? Invariant($"<div data-on-your-account><span>{EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel}</span><b>{Escaped(sized)}</b></div>") : string.Empty);
+        card.Append(idea.OnYourAccount is { } sized ? Invariant($"<div data-on-your-account><span>{EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel}</span><b>{Escaped(sized)}</b>{(idea.SizedOn is { } example ? Invariant($"<span class=\"aim-from\" data-example>{Escaped(example)}</span>") : string.Empty)}</div>") : string.Empty);
         card.Append("</div>");
 
         return card.ToString();

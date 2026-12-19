@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - one trade drawn alike on every page, at 26.10
+Authorised by: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+
+Was, 15.23: no paragraph on a trade's figures read alike on every page, its paragraph on an explanation said once its last
+Added: 15.23's paragraph on one order or trade reading alike on six pages, what its cost counts, whose account its money is, and the two limits on one stock explained
+Why: the operator's approval of phase 26's plan on 2026-12-15, word for word in `prompts/2026-12-15-26.0-phase-26-the-pages-plan-order.md`.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html and docs/SCHEMA.md - each explanation said once at its list's top, at 26.9
 Authorised by: A fact many cards state alike stays on each card as a label without its full stop
 

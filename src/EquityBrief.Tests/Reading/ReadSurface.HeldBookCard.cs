@@ -33,8 +33,8 @@ public partial class ReadSurface
 
         Assert.Contains("<dt>Bought at</dt><dd class=\"buy\">$189.54</dd><small>on 2 Dec</small>", article, StringComparison.Ordinal);
         Assert.Contains("Bought on 2 Dec at $189.54, chosen at the reshuffle of 1 Dec.", article, StringComparison.Ordinal);
-        Assert.Contains("<dd class=\"stop\">$169.96</dd>", article, StringComparison.Ordinal);
-        Assert.Contains("<dd class=\"target\">$223.10</dd>", article, StringComparison.Ordinal);
+        Assert.Contains("<dd class=\"stop\" data-fact=\"stop\">$169.96</dd>", article, StringComparison.Ordinal);
+        Assert.Contains("<dd class=\"target\" data-fact=\"take-profit\">$223.10</dd>", article, StringComparison.Ordinal);
         Assert.Contains("sold at that close", article, StringComparison.Ordinal);
         Assert.DoesNotContain("sold at the next day's open", article, StringComparison.Ordinal);
         Assert.DoesNotContain("not stored", article, StringComparison.Ordinal);

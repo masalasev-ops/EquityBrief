@@ -148,19 +148,19 @@ public sealed partial class MarkRenderer
 
         if (status?.Money is { } money)
         {
-            card.Append(Invariant, $"<p class=\"bt-money\">{Escaped(char.ToUpperInvariant(money[0]) + money[1..])}.</p>");
+            card.Append(Invariant, $"<p class=\"bt-money\"{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(char.ToUpperInvariant(money[0]) + money[1..], status.Kind))}.</p>");
         }
 
         card.Append("<div class=\"home-prices wo-plan\">");
 
         if (status?.Stop is { } stop)
         {
-            card.Append(Invariant, $"<div data-plan=\"stop\"><span>Sell if it closes below</span><b class=\"stop\">{Escaped(Dollars(stop))}</b></div>");
+            card.Append(Invariant, $"<div data-plan=\"stop\"><span>Sell if it closes below</span><b class=\"stop\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{Escaped(Dollars(stop))}</b></div>");
         }
 
         if (status?.TakeProfit is { } target)
         {
-            card.Append(Invariant, $"<div data-plan=\"target\"><span>{Escaped(TakeProfitView.Label)}</span><b class=\"aim\">{Escaped(Dollars(target))}</b></div>");
+            card.Append(Invariant, $"<div data-plan=\"target\"><span>{Escaped(TakeProfitView.Label)}</span><b class=\"aim\"{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>{Escaped(Dollars(target))}</b></div>");
         }
 
         card.Append("</div>");
@@ -322,7 +322,7 @@ public sealed partial class MarkRenderer
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order))}</p>");
         // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
-        card.Append(Invariant, $"<p class=\"bt-money\" data-row=\"money\">{Escaped(App.SinglePageApp.WaitingMoney(order.Status) ?? "Its account sized none.")}</p>");
+        card.Append(Invariant, $"<p class=\"bt-money\" data-row=\"money\"{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.WaitingMoney(order.Status) ?? "Its account sized none.")}</p>");
 
         if (order.Price is { } buy)
         {
@@ -360,7 +360,7 @@ public sealed partial class MarkRenderer
                 (card, probable) = (card.Append(probable), string.Empty);
             }
 
-            card.Append(Invariant, $"<div data-plan=\"{key}\"><span>{Escaped(label)}</span><b class=\"{(key == "stop" ? "stop" : key == "buy" ? "buy" : "aim")}\">{Escaped(value)}</b>{away}</div>");
+            card.Append(Invariant, $"<div data-plan=\"{key}\"><span>{Escaped(label)}</span><b class=\"{(key == "stop" ? "stop" : key == "buy" ? "buy" : "aim")}\"{(key switch { "stop" => App.SinglePageApp.FactMark(App.SinglePageApp.StopFact), "target" => App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact), _ => string.Empty })}>{Escaped(value)}</b>{away}</div>");
 
             if (key == "target" && probable.Length > 0)
             {

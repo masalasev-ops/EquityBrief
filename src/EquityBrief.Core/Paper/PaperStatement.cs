@@ -22,6 +22,12 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
     // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
     public bool LeftOut { get; init; }
 
+    // Its cost in its two parts: its shares at the price it paid, the cost every page draws, and what the buy cost to trade.
+    // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+    public decimal AtItsPrice => Shares * Trade.Buy;
+
+    public decimal ToTrade => Cost - AtItsPrice;
+
     public decimal Result => Worth + Paid - Cost;
 
     // The price a share stands at: its sale, or while open its buy moved by its stock's closes since, so a split moves nothing.

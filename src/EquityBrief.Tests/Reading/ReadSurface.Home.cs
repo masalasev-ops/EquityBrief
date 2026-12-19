@@ -139,11 +139,11 @@ public partial class ReadSurface
         Assert.Equal(["AAA", "BBB", "CCC"], Regex.Matches(page, "<article class=\"home-idea fam-edge\" data-family=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Contains("Bounce in an uptrend", text, StringComparison.Ordinal);
         Assert.Contains("<b>$100.00</b>", page, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"stop\">$90.00</b>", page, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"aim\">$125.00</b>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"stop\" data-fact=\"stop\">$90.00</b>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"aim\" data-fact=\"take-profit\">$125.00</b>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"home-rr\" role=\"img\" aria-label=\"Risks $1 to make about $2.50\"><div class=\"risk\" style=\"flex:10\"></div><div class=\"reward\" style=\"flex:25\"></div></div>", page, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(page, "class=\"home-rr\""));
-        Assert.Contains("<span>Sell on a close under</span><b class=\"aim\">a give-up price that rises</b>", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Sell on a close under</span><b class=\"aim\" data-fact=\"take-profit\">a give-up price that rises</b>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("No fixed target", page, StringComparison.Ordinal);
 
         // The breakout alone says the one line, and nothing else of how it rises.
@@ -163,7 +163,7 @@ public partial class ReadSurface
 
         // From 22.18 the close past which the breakout can no longer lose, 50 and its distance of 4, and its rule's record below
         // the count it needs.
-        Assert.Contains("<b class=\"stop\">$46.00</b><small class=\"dist\" data-distance>8.0% down</small></div>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"stop\" data-fact=\"stop\">$46.00</b><small class=\"dist\" data-distance>8.0% down</small></div>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"home-odds home-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</div>", page, StringComparison.Ordinal);
         Assert.Contains("The Breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
         Assert.Contains("<div><span>Sell when</span><b class=\"stop\">its filings weaken</b></div>", page, StringComparison.Ordinal);

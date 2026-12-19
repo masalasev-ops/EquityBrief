@@ -51,18 +51,18 @@ public partial class ReadSurface
 
         var stated = PartSoldRow(open, "PRT");
 
-        Assert.Contains("data-shares=\"100\">100<span class=\"row-note\" data-half-left>50 sold, 50 left</span>", stated, StringComparison.Ordinal);
+        Assert.Contains("data-shares=\"100\" data-fact=\"shares\">100<span class=\"row-note\" data-half-left>50 sold, 50 left</span>", stated, StringComparison.Ordinal);
         Assert.Contains("$5,250<span class=\"row-note\" data-paid-in=\"6000.00\">and $6,000 in cash from what it sold</span>", stated, StringComparison.Ordinal);
         Assert.Contains("data-result=\"1250.00\"", stated, StringComparison.Ordinal);
         Assert.Contains("+$1,250 +12.5%", PartSoldWords(stated), StringComparison.Ordinal);
 
         var ruled = PartSoldRow(rule, "PRT");
 
-        Assert.Contains("data-shares=\"100\">100<span class=\"row-note\" data-half-left>50 sold, 50 left</span></td><td class=\"r\">-</td>", ruled, StringComparison.Ordinal);
+        Assert.Contains("data-shares=\"100\" data-fact=\"shares\">100<span class=\"row-note\" data-half-left>50 sold, 50 left</span></td><td class=\"r\">-</td>", ruled, StringComparison.Ordinal);
         Assert.Contains("data-half-taken>50 sold on 5 Oct at $120.00, no price on the rest</td>", ruled, StringComparison.Ordinal);
         Assert.Contains("<span class=\"row-note\" data-half-sold>50 sold on 5 Oct at $120.00, 50 left</span>", ruled, StringComparison.Ordinal);
         Assert.Contains("+$1.25 per $1 risked +12.5%", PartSoldWords(ruled), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">$100.00</td>", ruled, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\" data-fact=\"stop\">$100.00</td>", ruled, StringComparison.Ordinal);
 
         var (kept, keeps) = (PartSoldRow(open, "WHL"), PartSoldRow(rule, "WHL"));
 
@@ -94,10 +94,10 @@ public partial class ReadSurface
         var whole = Assert.Single(rows, row => row.Contains(">WWW</a>", StringComparison.Ordinal));
         var half = Assert.Single(rows, row => row.Contains(">HHH</a>", StringComparison.Ordinal));
 
-        Assert.Contains("<td data-shares>10</td><td>$1,010.00</td><td>$10.00</td>", whole, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"dn\" data-stands-at>$100.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\">half at $107.00</td>", whole, StringComparison.Ordinal);
-        Assert.Contains("<td data-shares>10<span class=\"row-note\" data-part-sold>5 sold, 5 left</span></td><td>$1,010.00</td><td>none</td>", half, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"dn\" data-stands-at>$104.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\">half sold on 8 Dec at $107.50</td>", half, StringComparison.Ordinal);
+        Assert.Contains("<td data-shares data-fact=\"shares\">10</td><td data-fact=\"cost\">$1,010.00</td><td>$10.00</td>", whole, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"dn\" data-stands-at data-fact=\"stop\">$100.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\" data-fact=\"take-profit\">half at $107.00</td>", whole, StringComparison.Ordinal);
+        Assert.Contains("<td data-shares data-fact=\"shares\">10<span class=\"row-note\" data-part-sold>5 sold, 5 left</span></td><td data-fact=\"cost\">$1,010.00</td><td>none</td>", half, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"dn\" data-stands-at data-fact=\"stop\">$104.00<span class=\"row-note\">trails its highest close</span></td><td class=\"up\">half sold on 8 Dec at $107.50</td>", half, StringComparison.Ordinal);
 
         var nights = WebUtility.HtmlDecode(new SinglePageApp().JudgeTradesRegion(view, link with { ByNight = true }));
         var plans = Blocks(nights, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");
@@ -218,7 +218,7 @@ public partial class ReadSurface
         // The rule's page: the stop at the buy, what sold in its take-profit's place and the shares left.
         var rule = PartSoldRow(await Page("/screens/paper/rule/breakout?universe=400"), "M3");
 
-        Assert.Contains("<td class=\"r num\">$48.20</td>", rule, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\" data-fact=\"stop\">$48.20</td>", rule, StringComparison.Ordinal);
         Assert.Contains($"{said}, no price on the rest", rule, StringComparison.Ordinal);
 
         // The stock's page and its chart's.

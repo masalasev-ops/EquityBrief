@@ -407,12 +407,12 @@ public sealed partial class SinglePageApp
 
     // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
-    const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk if sold at its stop</th>";
+    static string MoneyHead { get; } = "<th>Shares</th>" + MarkRenderer.CostHead() + "<th>At risk if sold at its stop</th>";
 
-    // Its cost as the account's statement counts it, half its round trip with it, where the statement holds it.
+    // Its cost at the price it paid, as its card states it, with what the buy cost to trade beneath where the statement holds it.
     static string MoneyCells(JudgeHeld held, Core.Paper.StatementTrade? stated = null) =>
-        string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) + (held.Left is { } left && left < shares ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"row-note\" data-part-sold>{shares - left:#,0} sold, {left:#,0} left</span>") : string.Empty) : "none")}</td>")
-        + (stated is not null ? MarkRenderer.StatementMoney(stated.Cost, "cost") : $"<td>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td>")
+        string.Create(CultureInfo.InvariantCulture, $"<td data-shares{FactMark(SharesFact)}>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) + (held.Left is { } left && left < shares ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"row-note\" data-part-sold>{shares - left:#,0} sold, {left:#,0} left</span>") : string.Empty) : "none")}</td>")
+        + (stated is not null ? MarkRenderer.CostCell(stated) : $"<td{FactMark(CostFact)}>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td>")
         + $"<td>{(held.Risk is { } risk ? Dollars(risk) : "none")}</td>";
 
     // From 24.54 a pick's row carries the state it is drawn as and the one read's key for it, as a pick's card does.
@@ -488,8 +488,8 @@ public sealed partial class SinglePageApp
                 + BoughtCell(pick, held, untold)
                 + MoneyCells(held, stated)
                 // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
-                + $"<td class=\"dn\" data-stands-at>{Dollars(held.StandsAt ?? held.Stop ?? pick.Stop)}{(whole ? string.Empty : "<span class=\"row-note\">trails its highest close</span>")}</td>"
-                + $"<td class=\"up\">{(whole ? Dollars(target) : held is { HalfSoldOn: { } sold, HalfSale: { } at } ? $"half sold on {DayOf(sold)} at {Dollars(at)}" : "half at " + Dollars(target))}</td>"
+                + $"<td class=\"dn\" data-stands-at{FactMark(StopFact)}>{Dollars(held.StandsAt ?? held.Stop ?? pick.Stop)}{(whole ? string.Empty : "<span class=\"row-note\">trails its highest close</span>")}</td>"
+                + $"<td class=\"up\"{(!whole && held.HalfSoldOn is not null ? string.Empty : FactMark(TakeProfitFact))}>{(whole ? Dollars(target) : held is { HalfSoldOn: { } sold, HalfSale: { } at } ? $"half sold on {DayOf(sold)} at {Dollars(at)}" : "half at " + Dollars(target))}</td>"
                 + $"<td>{(held.Now is { } close ? Dollars(close) : "none yet")}</td>"
                 + StatedCells(stated, "value")
                 + string.Create(CultureInfo.InvariantCulture, $"<td>{held.Days ?? 0} of {(limit is { } sessions ? sessions.ToString(CultureInfo.InvariantCulture) : "its")} days</td>")
@@ -501,7 +501,7 @@ public sealed partial class SinglePageApp
         // Every open trade of the account's statement together, its open result and what its open trades are worth.
         var foot = version.Statement is { } statement
             ? string.Create(CultureInfo.InvariantCulture, $"<tr class=\"st-sub st-total\" data-total><td colspan=\"4\">Every open trade, {statement.OpenCount}</td>")
-                + MarkRenderer.StatementMoney(statement.Trades.Where(trade => trade.Open).Sum(trade => trade.Cost), "cost")
+                + MarkRenderer.CostCell([.. statement.Trades.Where(trade => trade.Open)])
                 + "<td colspan=\"4\"></td>" + MarkRenderer.StatementMoney(statement.InOpen, "in-open") + MarkRenderer.StatementResult(statement.OpenResult, "open-result") + "<td colspan=\"3\"></td></tr>"
             : string.Empty;
 
@@ -592,7 +592,7 @@ public sealed partial class SinglePageApp
             string.Create(CultureInfo.InvariantCulture, $"{waiting.Length} waiting within their {Core.Loop.BuyRanges.OrderSessions} days"),
             null,
             "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Shares and money</th><th>Where it stands</th>",
-            [.. rows.Select(pick => RowOf(pick, WaitingCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td data-waiting-money>{Escaped(WaitingMoney(pick.Status) ?? "its account sized none")}</td><td>{WhereItStands(pick)}</td></tr>")],
+            [.. rows.Select(pick => RowOf(pick, WaitingCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td data-waiting-money{FactMark(MoneyFact)}>{Escaped(WaitingMoney(pick.Status) ?? "its account sized none")}</td><td>{WhereItStands(pick)}</td></tr>")],
             Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href(), WaitingCounted),
             "No order of this account is waiting.");
 
@@ -646,7 +646,7 @@ public sealed partial class SinglePageApp
         // Every closed trade of the account's statement together, which is its closed result.
         var foot = version.Statement is { } statement
             ? string.Create(CultureInfo.InvariantCulture, $"<tr class=\"st-sub st-total\" data-total><td colspan=\"3\">Every closed trade, {statement.ClosedCount}</td>")
-                + MarkRenderer.StatementMoney(statement.Trades.Where(trade => !trade.Open).Sum(trade => trade.Cost), "cost")
+                + MarkRenderer.CostCell([.. statement.Trades.Where(trade => !trade.Open)])
                 + "<td colspan=\"3\"></td>" + MarkRenderer.StatementMoney(statement.Trades.Where(trade => !trade.Open).Sum(trade => trade.Worth), "proceeds") + MarkRenderer.StatementResult(statement.Closed, "closed-result") + "<td colspan=\"2\"></td></tr>"
             : string.Empty;
 
@@ -744,7 +744,7 @@ public sealed partial class SinglePageApp
 
         // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
         var money = pick.Held is { Shares: not null } bought ? AccountMoneyWords(bought)
-            : pick.Held is null && WaitingMoney(pick.Status) is { } sized ? "In your account. " + sized
+            : pick.Held is null && WaitingMoney(pick.Status) is { } sized ? OnItsAccount + ". " + sized
             : null;
 
         return string.Create(CultureInfo.InvariantCulture, $"<article class=\"partner-pick\" data-ticker=\"{Escaped(pick.Ticker)}\" data-rank=\"{pick.Rank}\"{StateMarks(DrawnState(pick), pick.Status)}>")
@@ -753,7 +753,7 @@ public sealed partial class SinglePageApp
             + $"<p>{Escaped(pick.Reason)} Code worked it; no model was asked.</p>"
             + $"<p class=\"pp-cond\">Buys within its range at the next open, held up to 2 weeks with its stop 2 typical daily moves under the price it pays and a take-profit on the whole at 2 times the risk: from the night's close of {Dollars(pick.LastClose)}, a stop of {Dollars(pick.Stop)} and a take-profit of {Dollars(pick.Target)}.</p>"
             + $"<p class=\"pp-note\">{held}</p>"
-            + (money is null ? string.Empty : $"<p class=\"judge-money\" data-partner-money>{Escaped(money)}</p>")
+            + (money is null ? string.Empty : $"<p class=\"judge-money\" data-partner-money{FactMark(MoneyFact)}>{Escaped(money)}</p>")
             + "</article>";
     }
 

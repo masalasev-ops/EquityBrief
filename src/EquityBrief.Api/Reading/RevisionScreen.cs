@@ -47,7 +47,11 @@ public static class RevisionScreen
             {
                 covered.Add((row.Ticker, row.Listed));
                 var last = PlannedTrades.LastDay(row.Listed, row.Order.Window);
-                var status = statuses?.OfFamily(row.Family, row.Ticker, row.Listed);
+                // The one record is the live rule's account's alone: a variant's order of the same pick has its own price, stop and
+                // take-profit, so it reads as its own plan stands and takes neither the live order's fate nor its shares, but for a
+                // night still being written, which is written for both.
+                // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+                var status = statuses?.OfFamily(row.Family, row.Ticker, row.Listed) is { } recorded && (row.Live || recorded.Kind == OrderStatus.NotRecorded) ? recorded : null;
 
                 if (row.Fill is not null && row.EndedOn is null && PlannedTrades.TakeProfitFromWords(row) is { } placedBy)
                 {

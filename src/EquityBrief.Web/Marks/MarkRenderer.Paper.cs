@@ -1374,7 +1374,7 @@ public sealed partial class MarkRenderer
     {
         if (you is null || you.Trades == 0)
         {
-            return "<p class=\"degraded\" data-yours=\"none\">You have not marked a trade as taken on this index. Press Taken on a pick's card to follow a trade you placed; your trades stand here apart from the system's, and no test reads them.</p>";
+            return "<p class=\"degraded\" data-yours=\"none\">You have recorded no trade of your own on this index. Press \"I bought this\" on a stock's page to follow a trade you placed; your trades stand here apart from the system's, and no test reads them.</p>";
         }
 
         var walk = you.Walk;

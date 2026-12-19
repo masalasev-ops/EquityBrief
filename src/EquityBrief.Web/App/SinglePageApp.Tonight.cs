@@ -94,7 +94,9 @@ public sealed partial class SinglePageApp
                         }
                         : null,
                 }
-                : entry;
+                : entry.Group == PlanEntryView.New && extras?.PlacedOn?.Invoke(entry.Family, entry.Ticker) is { } placed
+                    ? entry with { Placed = placed }
+                    : entry;
 
         entries = [.. entries.Select(Traded)];
         addressed = [.. addressed.Select(Traded)];
@@ -209,6 +211,9 @@ public sealed partial class SinglePageApp
         // The trade an account holds in a stock under a family on the night, from the one read of each order's state.
         // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
         public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? HeldOf { get; init; }
+
+        // The order an account placed in a stock under a family on the night drawn, from the same read.
+        public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? PlacedOn { get; init; }
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
