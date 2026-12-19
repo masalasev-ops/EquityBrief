@@ -107,7 +107,7 @@ public static partial class Explained
 
         // The Improvement loop.
         new("Same stocks, another order", "The same stocks still qualify."),
-        new("How its test years were run", "The procedure run on all finished data chose no setting"),
+        new("How its test years were run", "No setting had enough trades and enough good years behind it"),
         new("What this counts", "This test counts trades your paper accounts would refuse"),
         new("Why it has no variants here", "Its index's rule reads other gates beside the price checks' dials"),
         new("How often it finds one", "It finds a difference that size four times in five"),

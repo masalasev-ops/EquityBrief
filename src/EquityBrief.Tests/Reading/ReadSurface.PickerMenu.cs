@@ -73,10 +73,13 @@ public partial class ReadSurface
           const picker = document.querySelector('.m-group[data-group="picker"] .m-group-btn');
           const links = [...document.querySelectorAll('.m-nav > a, .m-nav > .m-group > .m-group-btn')].filter(one => one.getClientRects().length > 0);
           const tops = new Set(links.map(one => Math.round(one.getBoundingClientRect().top)));
+          // A machine's wider font drops the palette's toggle alone to a row beneath, which the bar's own test holds to the room there is.
+          const theme = document.getElementById('theme').getBoundingClientRect();
+          const beneath = theme.height > 0 && links.length > 0 && theme.top >= Math.max(...links.map(one => one.getBoundingClientRect().bottom));
           return JSON.stringify({
             drawn: !!(screen && screen.children.length > 0),
             current: !!document.querySelector('.m-group[data-group="picker"].current'),
-            barHeight: wrap.getBoundingClientRect().height,
+            barHeight: (beneath ? theme.top : wrap.getBoundingClientRect().bottom) - wrap.getBoundingClientRect().top,
             rows: tops.size,
             pickerShown: picker.getClientRects().length > 0,
             panel: getComputedStyle(panel).display,

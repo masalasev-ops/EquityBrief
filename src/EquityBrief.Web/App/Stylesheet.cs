@@ -115,7 +115,7 @@ code{font-size:.92em}
    for the machine's warnings and the palette's toggle, the screen drawn marked as a pill; on a narrower screen the links
    and the toggle drop into a panel beneath a Menu button while the index menu, the search and the light stay in the bar.
    The screen's title and date line stand beneath the bar. */
-.mast .wrap{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;padding-block:8px}
+.mast .wrap{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-block:8px}
 .m-brand{order:0;flex:none}
 .m-panel{display:contents}
 .m-nav{order:1;display:flex;align-items:center;gap:2px}
@@ -137,8 +137,9 @@ code{font-size:.92em}
 .m-index select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font:14px var(--sans);cursor:pointer}
 .m-index:hover .m-index-now{border-color:var(--ink-2)}
 .m-index:focus-within .m-index-now{outline:2px solid var(--accent);outline-offset:2px}
-/* where the bar is too full the search alone gives way, so a wider font never pushes the palette's toggle past the window */
-.m-search{order:3;position:relative;min-width:0;flex:0 1 220px;margin:0}
+/* where the bar is too full the search gives way down to what its words need, and past that the palette's toggle drops to a row
+   beneath, so a machine drawing a wider font keeps every part whole and inside the window */
+.m-search{order:3;position:relative;min-width:100px;max-width:220px;flex:1 1 100px;margin:0}
 .m-found{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(420px,calc(100vw - 2*var(--gutter)));box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow)}
 .m-found[hidden]{display:none}
 .m-found a{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:0 10px;align-items:baseline;padding:8px 10px;border-radius:6px;font:14px/1.4 var(--sans);color:var(--ink);text-decoration:none}
@@ -158,7 +159,7 @@ code{font-size:.92em}
 /* the one line saying the surface runs a newer build than the tab was drawn from, across the bar's whole width beneath it */
 .m-newer{padding:6px var(--gutter);border-top:1px solid var(--hair);background:var(--surface);font:500 13px var(--sans);color:var(--ink);text-align:center}
 .m-newer button{font:600 13px var(--sans);color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-.mast .theme{order:5;flex:none}
+.mast .theme{order:5;flex:none;margin-left:auto}
 .m-menu{order:6;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}
 .m-badge[hidden]{display:none}
@@ -189,7 +190,7 @@ code{font-size:.92em}
  .m-light{grid-area:1 / 2;justify-self:end}
  .m-menu{grid-area:1 / 3}
  .m-index{grid-area:2 / 1;margin-left:0}
- .m-search{grid-area:2 / 2 / auto / span 2;position:static}
+ .m-search{grid-area:2 / 2 / auto / span 2;position:static;max-width:none}
  .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}
 }
 .m-brand{font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--soft)}
@@ -448,7 +449,8 @@ form.pause-press[method='post'] button{font:600 13px var(--sans);color:var(--ink
 .pause-said:empty{display:none}
 .pause-said{flex-basis:100%;font-size:13.5px}
 .pause-marked{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
-@media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr}.status-board .sb-row>summary>span{border-bottom:0;padding:4px 10px}.status-board .sb-row>summary>span:nth-child(1),.status-board .sb-row>summary>span:nth-child(3){grid-column:1/-1}.status-board .sb-row>summary{border-bottom:1px solid var(--hair);padding:5px 0}}
+/* on a phone a row reads what it is, what it found, then when it last ran beside when it runs next, shaded whole */
+@media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr;border-bottom:1px solid var(--hair);padding:7px 0}.status-board .sb-row>summary>span{border-bottom:0;padding:3px 10px}.status-board .sb-row.sb-warns>summary{background:var(--warn-fill)}.status-board .sb-row.sb-warns>summary>span,.status-board .sb-row>summary:hover>span{background:none}.status-board .sb-row>summary:hover{background:var(--plot)}.status-board .sb-row>summary>span:nth-child(1){order:1;grid-column:1/-1}.status-board .sb-row>summary>span:nth-child(3){order:2;grid-column:1/-1}.status-board .sb-row>summary>span:nth-child(2){order:3}.status-board .sb-row>summary>span:nth-child(4){order:4}.status-board .sb-row>summary>span[data-cell]::before{content:attr(data-cell);display:block;font-size:12px;color:var(--soft)}}
 .schedule-tasks .schedule-warns{color:var(--warn)}
 .schedule-tasks td{vertical-align:top}
 p.degraded,nav.walk .degraded{font-size:14px}
@@ -759,6 +761,12 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .cu-workings{border-top:1px solid var(--hair);margin-top:14px;padding-top:10px}
 .cu-workings>summary{cursor:pointer;font-size:15px;color:var(--ink-2)}
 .cu-strongest{margin:10px 0}
+.loop-proposal h5{font:600 14px var(--sans);margin:18px 0 8px} .loop-proposal .loop-verdict{max-width:760px} .loop-row .lr-verdict[data-passed='1']{background:var(--up-fill);color:var(--up)}
+.cu-stills{list-style:none;margin:0;padding:0} .cu-still+.cu-still{border-top:1px solid var(--hair);margin-top:18px;padding-top:18px}
+.readings-list{margin:8px 0 0;padding-left:18px;columns:220px 4;column-gap:24px;font-size:13.5px;color:var(--ink-2)} .readings-list li{break-inside:avoid;margin:0 0 3px}
+.loop-decisions{list-style:none;margin:12px 0 0;padding:0} .loop-decisions>li{border-top:1px solid var(--hair);padding:12px 0} .ld-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 8px}
+.loop-decisions dl,.lp-parts{margin:0;font-size:14px} .loop-decisions dt,.lp-parts dt{font-size:12.5px;color:var(--soft);margin:8px 0 2px} .loop-decisions dd,.lp-parts dd{margin:0;overflow-wrap:anywhere}
+.cu-state[data-state='declined'],.cu-state[data-state='withdrawn']{background:var(--plot);color:var(--ink-2)}
 .cu-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0 0}
 .cu-more-link{display:flex;flex-direction:column;gap:4px;border:1px solid var(--hair);border-radius:8px;background:var(--surface);padding:14px 16px;text-decoration:none;color:var(--ink)}
 .cu-more-link span{font-size:14px;color:var(--ink-2)}
@@ -805,10 +813,10 @@ tbody.row-group > tr.group-head > td{font-weight:600;color:var(--ink);border-top
 .month-group-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 6px;font-size:14px;color:var(--ink-2)} .month-group-head .fam-tag{font-size:14px;padding:3px 10px 3px 8px}
 .month-group .loop-month{table-layout:fixed;min-width:760px} .loop-month th:nth-child(1){width:42%} .loop-month th:nth-child(2){width:13%} .loop-month th:nth-child(3){width:12%} .loop-month th:nth-child(4){width:11%}
 .month-quiet{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:900px}
-.lp-tenths{display:block} .lp-tenths line{stroke:var(--hair-2)} .lp-tenths rect.gain{fill:var(--up)} .lp-tenths rect.loss{fill:var(--down)} .lp-tenths-said{font-size:11.5px;color:var(--soft)}
+.lp-tenths{display:block} .lp-tenths line{stroke:var(--hair-2)} .lp-tenths rect.gain{fill:var(--up)} .lp-tenths rect.loss{fill:var(--down)} .lp-tenths text{font:10px var(--sans);fill:var(--soft);font-variant-numeric:tabular-nums} .lp-tenths text.gain{fill:var(--up)} .lp-tenths text.loss{fill:var(--down)}
 .cu-workings>summary .muted{font-size:13px;margin-left:6px}
 .stuck-misses{list-style:none;padding:0;margin:0} .lp-chain{display:grid;grid-template-columns:minmax(0,5fr) auto minmax(0,5fr) auto minmax(0,2fr);gap:10px;align-items:center;margin:0 0 18px}
-.lp-link{align-self:stretch;background:var(--plot);border-radius:6px;padding:10px 12px;min-width:0} .lp-link p{margin:4px 0} .lp-arrow{color:var(--soft);font-size:18px}
+.lp-link{align-self:stretch;background:var(--plot);border-radius:6px;padding:10px 12px;min-width:0} .lp-link p{margin:4px 0} .lp-link .lp-label{font:600 14px var(--sans);margin:0 0 4px} .lp-arrow{color:var(--soft);font-size:18px}
 .lp-opening p{margin:8px 0;max-width:none}
 .lp-hbar{display:block;height:7px;margin:2px 0;background:var(--stat)} .lp-hbar[data-today]{background:var(--s3)} .lp-hbar[data-loss]{background:var(--down)} .lp-hbar[data-today][data-loss]{background:var(--down-fill);box-shadow:inset 0 0 0 1px var(--down)} .lp-pairsaid{font-size:12.5px;white-space:nowrap}
 .range-table tr[data-in-use] td{background:var(--up-fill)}
@@ -825,9 +833,18 @@ tbody.row-group > tr.group-head > td{font-weight:600;color:var(--ink);border-top
 .loop-row .lr-figures{flex:1 1 100%;min-width:0;font-size:13px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .loop-row .lr-sep{color:var(--soft)}
 .loop-yearbars,.ledger-edge-bars,.ledger-decile-strip{display:block;margin:6px 0 2px;max-width:100%}
+.loop-proposal .loop-yearbars{margin-bottom:12px}
+@media (max-width:600px){
+ .loop-reading-table thead,.loop-years thead{display:none}
+ .loop-reading-table,.loop-reading-table tbody,.loop-reading-table tr,.loop-reading-table td,.loop-years,.loop-years tbody,.loop-years tr,.loop-years td{display:block;width:auto;min-width:0}
+ .loop-reading-table tr,.loop-years tr{border-top:1px solid var(--hair-2);padding:8px 0}
+ .loop-reading-table td,.loop-years td{border:0;padding:3px 0;text-align:left;white-space:normal}
+ .loop-reading-table td[data-h]::before,.loop-years td[data-h]::before{content:attr(data-h);display:block;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+ .loop-reading-table .lp-tenths{max-width:100%;height:auto}
+}
 .loop-yearbars .yb-axis,.ledger-edge-bars .yb-axis{stroke:var(--hair-2);stroke-width:1}
-.loop-yearbars .yb-this{fill:var(--ink-2)}
-.loop-yearbars .yb-that{fill:var(--soft);opacity:.55}
+.loop-yearbars .yb-this{fill:var(--s3)}
+.loop-yearbars .yb-that{fill:var(--up)}
 .loop-yearbars .yb-year,.ledger-edge-bars .yb-year{font:10px var(--sans);fill:var(--soft)}
 .ledger-decile-strip .ds-line{stroke:var(--hair-2);stroke-width:2}
 .ledger-decile-strip .ds-zero{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:2 2}
@@ -1621,6 +1638,8 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .stage-table td.detail{font-size:12px;color:var(--ink-2);max-width:340px;overflow-wrap:anywhere}
 .stage-table tr[data-outcome='failed'] td{font-weight:700}
 .stage-table details summary{cursor:pointer;color:var(--soft)}
+/* on a phone a step reads as a block: its name, its time and how long it took, its figures each named, then what it said */
+@media (max-width:640px){.stage-table,.stage-table tbody{display:block}.stage-table thead{display:none}.stage-table tr{display:flex;flex-wrap:wrap;gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--hair)}.stage-table td{border:0;padding:0}.stage-table td:nth-child(1),.stage-table td.detail,.stage-table tr.group-head>td{flex-basis:100%;max-width:none}.stage-table tr:not(.group-head)>td:nth-child(1){font-weight:600}.stage-table td:nth-child(4)::before{content:'Rows '}.stage-table td:nth-child(5)::before{content:'Model calls '}.stage-table td:nth-child(6)::before{content:'Requests '}.stage-table td:nth-child(7)::before{content:'Spend '}.stage-table td:nth-child(n+4):nth-child(-n+7)::before{color:var(--soft)}}
 .total,.priced-calls{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
 .base-rate,.nights{margin:0 0 8px;font-size:13.5px}
 .base-rate[data-pinned='true']{padding:8px 12px;background:var(--page);border-left:3px solid var(--ink)}
@@ -1886,6 +1905,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .funnel-picture .fp-listed b{font-size:30px}
 .funnel-picture .fp-open{margin-left:auto;font-weight:600}
 .run-detail{margin-top:26px}
+.run-health-detail{margin:18px 0}
 .run-detail>.lbl{margin-bottom:8px}
 .run-detail details.fold{border-top:1px solid var(--hair);padding:8px 0}
 .run-detail details.fold>summary{cursor:pointer;font-weight:600;min-height:32px;padding:4px 0}
@@ -2053,7 +2073,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .setup-switch-input:checked+.setup-switch-chip[data-family='quality']{background:var(--fam-quality-tint);border-color:var(--fam-quality)} .setup-switch-input:checked+.setup-switch-chip[data-family='improving']{background:var(--fam-improving-tint);border-color:var(--fam-improving)}
 .setup-switch-input:focus-visible+.setup-switch-chip{outline:2px solid var(--ink);outline-offset:2px}
 .setup-switch-hint{margin-left:auto;font:500 13px var(--sans);color:var(--soft)}
-.setup-switch-panel[hidden]{display:none}
+.setup-switch-panel[hidden]{display:none} .setup-switch-select{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;min-height:34px;max-width:100%;padding:0 10px} .range-choices .lm-p{margin:8px 0 0}
 .setup-switch-panel{display:flex;flex-direction:column;gap:12px}
 @media (max-width:600px){.setup-switch-bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.setup-switch-hint{display:none}}
 /* setup switch: end */

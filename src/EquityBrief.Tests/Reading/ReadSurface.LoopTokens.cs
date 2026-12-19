@@ -63,8 +63,8 @@ public partial class ReadSurface
                     Assert.Empty(SiteSweep.Leftovers(page).Select(found => address + ": " + found));
                     read++;
                     drewTheNought += Regex.Replace(WebUtility.HtmlDecode(page), "<[^>]+>", string.Empty).Contains("top fifth's 24256 at $0.000 per $1 risked against the bottom fifth's 24255 at +0.021 per $1 risked", StringComparison.Ordinal) ? 1 : 0;
-                    drewTheThousands += Regex.Count(WebUtility.HtmlDecode(page), Regex.Escape("+$1,503.95</span> in all, risking $1 on each of 1,181 trades</td>")) == 5 ? 1 : 0;
-                    drewTheYears +=WebUtility.HtmlDecode(page).Contains("<td data-chosen=\"" + Key + "\">A fall of 3 moves", StringComparison.Ordinal) ? 1 : 0;
+                    drewTheThousands += Regex.Count(WithoutPhoneHeads(WebUtility.HtmlDecode(page)), Regex.Escape("+$1,503.95</span> in all, risking $1 on each of 1,181 trades</td>")) == 5 ? 1 : 0;
+                    drewTheYears +=WithoutPhoneHeads(WebUtility.HtmlDecode(page)).Contains("<td data-chosen=\"" + Key + "\">A fall of 3 moves", StringComparison.Ordinal) ? 1 : 0;
                 }
             }
         }

@@ -625,7 +625,7 @@ public partial class ReadSurface
 
         // One bar at every width; the links inline on a wide screen and in the panel beneath the button below that, the
         // index menu, the search and the light staying in the bar; the screen drawn a pill.
-        Assert.Contains(".mast .wrap{position:relative;display:flex;flex-wrap:nowrap;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".mast .wrap{position:relative;display:flex;flex-wrap:wrap;", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".m-panel{display:contents}", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains("@media (max-width:1399px){\n .m-menu{display:inline-flex}\n .m-panel{display:none;position:absolute;", Stylesheet.Css, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\.m-(index|search|light)\{[^}]*display:none", Stylesheet.Css);
@@ -640,7 +640,7 @@ public partial class ReadSurface
         Assert.Contains("<header class=\"mast\" id=\"mast\"><div class=\"wrap\"><a class=\"m-brand\" href=\"#/\">", shell, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\.m-brand\{[^}]*display:none", Stylesheet.Css);
         Assert.Contains(
-            "@media (max-width:560px){\n html{scroll-padding-top:calc(112px + env(safe-area-inset-top,0px))}\n .mast .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto}\n .m-brand{grid-area:1 / 1}\n .m-light{grid-area:1 / 2;justify-self:end}\n .m-menu{grid-area:1 / 3}\n .m-index{grid-area:2 / 1;margin-left:0}\n .m-search{grid-area:2 / 2 / auto / span 2;position:static}\n .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}\n}",
+            "@media (max-width:560px){\n html{scroll-padding-top:calc(112px + env(safe-area-inset-top,0px))}\n .mast .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto}\n .m-brand{grid-area:1 / 1}\n .m-light{grid-area:1 / 2;justify-self:end}\n .m-menu{grid-area:1 / 3}\n .m-index{grid-area:2 / 1;margin-left:0}\n .m-search{grid-area:2 / 2 / auto / span 2;position:static;max-width:none}\n .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}\n}",
             Stylesheet.Css,
             StringComparison.Ordinal);
     }
