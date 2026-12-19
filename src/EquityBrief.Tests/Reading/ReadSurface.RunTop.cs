@@ -110,6 +110,14 @@ public partial class ReadSurface
             "Started at 7:30 pm ET and closed its arithmetic in 10 min 30 s, inside its 15-minute deadline. It took 1 more try after a step stopped. After the close, overnight queue failed: database is locked",
             MarkRenderer.NightSaid(finished));
 
+        // A step after the close stopped at the night's deadline: the checklist names it by its words and never by its stored name.
+        RunStageRow[] late = [.. FinishedNight[..^3], LogRow(NightRun, "survivors", "2026-09-10T23:41:00Z", "2026-09-11T00:30:00Z", "stopped", detail: "step 'survivors' passed the night's deadline of 60 minute(s) and was stopped.")];
+        var ended = RunScreen.Night(late, TenthOfSeptember, after, FifteenMinutes);
+
+        Assert.Contains(
+            RunScreen.Worries([], ended, [], [], late),
+            worry => worry.Item == "Every step of the night finished" && worry.Why is { } why && why.StartsWith("after the close, ", StringComparison.Ordinal) && why.Contains("the step 'Changes that passed, followed each night' passed the night's deadline", StringComparison.Ordinal));
+
         // A stop at the levels before any close, with no try said to follow: left unfinished at the levels, with
         // its reason, and the group holding it marked.
         RunStageRow[] stopped =

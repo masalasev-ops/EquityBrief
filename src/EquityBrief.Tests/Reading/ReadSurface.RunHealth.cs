@@ -30,6 +30,7 @@ public partial class ReadSurface
         {
             ("night-health", "fetch", "23:00:00", "23:00:30", "ok", 1234, 0, 3, "0", "members 1504; dropped 2"),
             ("night-health", "levels", "23:01:00", "23:03:00", "ok", 10186, 0, 0, "0", "1531 names banded"),
+            ("night-health", "listings", "23:03:00", "23:03:30", "ok", 2, 0, 0, "0", "2 names listed"),
             ("night-health", "close", "23:04:00", "23:05:00", "ok", 0, 0, 0, "0", "503 names computed"),
             ("research-health", "research call: What the company sells", "23:10:00", "23:10:09", "ok", 0, 1, 1, "0.2512", "{\"section\":\"What the company sells\",\"cacheHitTokens\":384,\"completionTokens\":702}"),
             ("local-health", "local-run", "12:05:00", "12:25:00", "finished", 0, 61, 0, "0", "a detail no reader reads"),
@@ -38,6 +39,11 @@ public partial class ReadSurface
         {
             store.Execute(FormattableString.Invariant($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('{run}', '{stage}', '{IndexNight}T{from}Z', '{IndexNight}T{to}Z', '{outcome}', {rows}, {calls}, {requests}, '{spend}', '{detail}');"));
         }
+
+        // A member with no price of the night, a document refused on it and a section left out on it.
+        store.Execute("INSERT INTO membership (index_code, ticker, joined, \"left\", observed_at, sector, name) VALUES ('GSPC', 'LATE', NULL, NULL, '2026-10-02T21:00:00Z', 'Energy', 'Late Co');");
+        store.Execute($"INSERT INTO source_document (id, url, title, published_on, fetched_at, body, admissibility) VALUES ('doc-health', 'https://example.com/a', 'A page nobody signed', '2026-10-01', '{IndexNight}T23:10:00Z', 'b', 'no-date');");
+        store.Execute($"INSERT INTO research_section (ticker, section, version, as_of, model, status, prose, source_ids, reject_reason) VALUES ('AAA', 'risks', 1, '{IndexNight}', 'a writer', 'fallback', '', '[]', 'a figure the facts do not hold');");
 
         return store;
     }
@@ -72,6 +78,12 @@ public partial class ReadSurface
             // The figures of the day's rows, as the first page draws them and so every page.
             Assert.Contains("<tr data-stage=\"fetch\" data-started=\"2026-10-02T23:00:00Z\" data-seconds=\"30\" data-rows=\"1234\" data-model-calls=\"0\" data-requests=\"3\" data-spend=\"0\" data-outcome=\"ok\"><td>The day's prices</td><td class=\"nw\">7:00 pm ET</td><td>0 min 30 s</td><td>1,234</td><td>0</td><td>3</td><td>$0</td><td>Done</td><td class=\"detail\">members 1504; dropped 2</td>", page, StringComparison.Ordinal);
             Assert.Contains("<td>A paid call for a report: What the company sells</td><td class=\"nw\">7:10 pm ET</td><td>0 min 9 s</td><td>0</td><td>1</td><td>1</td><td>$0.25</td><td>Done</td><td class=\"detail\">section: What the company sells; cache hit tokens: 384; completion tokens: 702</td>", page, StringComparison.Ordinal);
+            Assert.Contains("the night took 5 min 0 s", page, StringComparison.Ordinal);
+            Assert.Contains("1 stock carrying yesterday's bars: LATE", page, StringComparison.Ordinal);
+            Assert.Contains("A page nobody signed", page, StringComparison.Ordinal);
+            Assert.Contains("a figure the facts do not hold", page, StringComparison.Ordinal);
+            Assert.Contains("paid calls with a recorded cost: 1 over 1 report, costing $0.25 in all", page, StringComparison.Ordinal);
+            Assert.Contains("data-fresh=\"2\"", page, StringComparison.Ordinal);
             Assert.Contains("data-spent-day=\"0.2512\"", page, StringComparison.Ordinal);
             Assert.Contains("<table class=\"local-runs\" data-runs=\"1\">", page, StringComparison.Ordinal);
             Assert.Single(Regex.Matches(page, "data-card=\"route-times\""));
@@ -123,7 +135,7 @@ public partial class ReadSurface
     // On a phone each row of the page's list reads what it is, what it found, then when it last ran beside when it runs next,
     // and a row needing a look is shaded whole: its one shade is the row's, and no cell holds one of its own.
     [Fact]
-    public async Task ARowOfTheRunPagesListIsShadedWholeOnAPhone()
+    public async Task ARowOfTheRunPagesListIsShadedWholeOnAPhoneAndAStepReadsAsABlock()
     {
         using var store = Logged(StoppedAtTheLevels);
         using var host = new Host(store.Root);
@@ -149,15 +161,27 @@ public partial class ReadSurface
             (async () => {
               for (let tries = 0; tries < 300 && !document.querySelector('.sb-warns'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
               const clear = (one) => getComputedStyle(one).backgroundColor === 'rgba(0, 0, 0, 0)';
-              return JSON.stringify([...document.querySelectorAll('.sb-row > summary')].map((row) => {
+              const rows = [...document.querySelectorAll('.sb-row > summary')].map((row) => {
                 const cells = [...row.children], at = cells.map((cell) => cell.getBoundingClientRect());
                 return { warns: row.parentElement.classList.contains('sb-warns'), shaded: !clear(row), clear: cells.every(clear), order: at[0].bottom <= at[2].top + 1 && at[2].bottom <= at[1].top + 1, beside: Math.abs(at[1].top - at[3].top) < 1 && at[1].right <= at[3].left + 1, named: getComputedStyle(cells[1], '::before').content + getComputedStyle(cells[3], '::before').content };
-              }));
+              });
+              document.querySelectorAll('details').forEach((one) => { one.open = true; });
+              const steps = [...document.querySelectorAll('.stage-table tr[data-stage]')].map((row) => {
+                const cells = [...row.children], whole = row.getBoundingClientRect().width;
+                return { whole: Math.abs(cells[0].getBoundingClientRect().width - whole) < 1 && Math.abs(cells[8].getBoundingClientRect().width - whole) < 1, named: cells.slice(3, 7).map((cell) => getComputedStyle(cell, '::before').content).join('') };
+              });
+              return JSON.stringify({ rows, steps });
             })()
             """;
 
         using var driven = JsonDocument.Parse(await browser.EvaluateAsync(PlansOrigin + "/" + SinglePageApp.RunRoute, SiteCopy.Windows.OrderBy(window => window.Width).First(), Read));
-        var rows = driven.RootElement.EnumerateArray().ToArray();
+        var rows = driven.RootElement.GetProperty("rows").EnumerateArray().ToArray();
+        var steps = driven.RootElement.GetProperty("steps").EnumerateArray().ToArray();
+
+        // A step's name and what it said each take the row whole, and its figures are named where the headings are not drawn.
+        Assert.NotEmpty(steps);
+        Assert.All(steps, step => Assert.True(step.GetProperty("whole").GetBoolean(), step.ToString()));
+        Assert.All(steps, step => Assert.Equal("\"Rows \"\"Model calls \"\"Requests \"\"Spend \"", step.GetProperty("named").GetString()));
 
         Assert.Contains(rows, row => row.GetProperty("warns").GetBoolean());
         Assert.Contains(rows, row => !row.GetProperty("warns").GetBoolean());

@@ -1622,6 +1622,8 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .stage-table td.detail{font-size:12px;color:var(--ink-2);max-width:340px;overflow-wrap:anywhere}
 .stage-table tr[data-outcome='failed'] td{font-weight:700}
 .stage-table details summary{cursor:pointer;color:var(--soft)}
+/* on a phone a step reads as a block: its name, its time and how long it took, its figures each named, then what it said */
+@media (max-width:640px){.stage-table,.stage-table tbody{display:block}.stage-table thead{display:none}.stage-table tr{display:flex;flex-wrap:wrap;gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--hair)}.stage-table td{border:0;padding:0}.stage-table td:nth-child(1),.stage-table td.detail,.stage-table tr.group-head>td{flex-basis:100%;max-width:none}.stage-table tr:not(.group-head)>td:nth-child(1){font-weight:600}.stage-table td:nth-child(4)::before{content:'Rows '}.stage-table td:nth-child(5)::before{content:'Model calls '}.stage-table td:nth-child(6)::before{content:'Requests '}.stage-table td:nth-child(7)::before{content:'Spend '}.stage-table td:nth-child(n+4):nth-child(-n+7)::before{color:var(--soft)}}
 .total,.priced-calls{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
 .base-rate,.nights{margin:0 0 8px;font-size:13.5px}
 .base-rate[data-pinned='true']{padding:8px 12px;background:var(--page);border-left:3px solid var(--ink)}
@@ -1887,6 +1889,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .funnel-picture .fp-listed b{font-size:30px}
 .funnel-picture .fp-open{margin-left:auto;font-weight:600}
 .run-detail{margin-top:26px}
+.run-health-detail{margin:18px 0}
 .run-detail>.lbl{margin-bottom:8px}
 .run-detail details.fold{border-top:1px solid var(--hair);padding:8px 0}
 .run-detail details.fold>summary{cursor:pointer;font-weight:600;min-height:32px;padding:4px 0}

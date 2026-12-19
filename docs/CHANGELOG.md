@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - the machine's health once on the Run page, at 26.12
+Authorised by: The Run page draws the machine's health once, with the chosen index's night beneath it
+Was:
+> 15.10, its paragraph From 15.1 ended: "The night's steps are one list for every index and are drawn under the S&P 500, which the page links to (see: Every page reads one index at a time chosen under Universe, and every figure names its index)."
+> 15.10, Health and Research: "from 19.7 two headings over the page's regions: Health over how last night went and anything to worry about; Research over research and spend with how each report did folded in the detail beneath".
+Now: the machine's health is drawn first and the same on every index, with the chosen index's night beneath it under a heading naming the index; and a paragraph, From 26.12, says so, that each step is named in words with its time in New York, and how a row of the board reads on a phone.
+Why: the machine's regions stood on the S&P 500's page alone, so the same machine read as healthy or as blank by the index chosen.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - one piece for what happened to a trade, at 26.11
 Authorised by: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
 Was:

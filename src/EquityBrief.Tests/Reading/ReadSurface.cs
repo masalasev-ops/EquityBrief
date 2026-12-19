@@ -3025,7 +3025,7 @@ public partial class ReadSurface
         Assert.Equal(2, stages.Count(stage => stage.ByHand));
         Assert.Empty(RunScreen.Failed(stages));
         Assert.Equal(2, Regex.Matches(header, "data-by-hand=\"1\"").Count);
-        Assert.Contains("<td>rule-versions (run by hand)</td>", header, StringComparison.Ordinal);
+        Assert.Contains("<td>The plans' rules under other settings (run by hand)</td>", header, StringComparison.Ordinal);
 
         // Sixty seconds and sixty seconds of the night, and the backfill's ninety-five left out.
         Assert.Contains(
