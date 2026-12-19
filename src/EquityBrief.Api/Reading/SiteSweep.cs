@@ -804,12 +804,12 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            foreach (var exit in Exits(page.Html, book).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)))
+            foreach (var exit in Exits(page.Html, book).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)).Concat(TradeFacts(page.Html, book)))
             {
                 Say(SiteSweepResult.States, exit);
             }
 
-            made += 5;
+            made += 6;
         }
 
         return (found, made);
@@ -1015,7 +1015,7 @@ public static partial class SiteSweep
 
         foreach (Match match in StatedElement().Matches(html))
         {
-            if (match.Groups["tag"].Value == "a" || match.Groups["attrs"].Value.Contains("data-event", StringComparison.Ordinal))
+            if (match.Groups["tag"].Value == "a" || match.Groups["attrs"].Value.Contains("data-event", StringComparison.Ordinal) || match.Groups["attrs"].Value.Contains(SinglePageApp.NamesOnly, StringComparison.Ordinal))
             {
                 continue;
             }

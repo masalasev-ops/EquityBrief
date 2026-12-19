@@ -64,7 +64,7 @@ public partial class ReadSurface
     }
 
     // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the
-    // breakout, the fill of M1, and nothing else.
+    // breakout, the fill of M1, and nothing else, each with the shares, the cost and the stop the accounts themselves hold.
     internal static TemporaryStore SweptNight(Action<TemporaryStore>? plant = null)
     {
         var store = StatesStore();
@@ -77,8 +77,8 @@ public partial class ReadSurface
             + string.Join(", ", new[] { "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02", StatesDay }.Select(day => $"('M3', '{day}', '49', '50.5', '48.1', '50', '50', 1000, 'eod', '{day}T22:00:00Z')")) + ";");
         store.Execute(
             "INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES " +
-            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.NewOrders}', 0, 'MID', '{who}', 'M2', 'Buy M2', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Order = OrderRow.BuyLimit, Price = 30m, Shares = 10, Cost = 300m, AtRisk = 20m, GoodUntil = new DateOnly(2026, 10, 30) }.Json()}'), " +
-            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.Filled}', 1, 'MID', '{who}', 'M1', 'Bought M1', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Bought = 48m, Shares = 10, Stop = 45m, TakeProfit = 55m }.Json()}');");
+            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.NewOrders}', 0, 'MID', '{who}', 'M2', 'Buy M2', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Order = OrderRow.BuyLimit, Price = 47.5m, Shares = 210, Cost = 9975m, AtRisk = 630m, GoodUntil = new DateOnly(2026, 10, 30) }.Json()}'), " +
+            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.Filled}', 1, 'MID', '{who}', 'M1', 'Bought M1', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Bought = 48m, Shares = 199, Stop = 45m }.Json()}');");
         plant?.Invoke(store);
 
         return store;

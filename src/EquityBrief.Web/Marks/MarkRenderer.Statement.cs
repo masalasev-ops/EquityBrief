@@ -78,6 +78,20 @@ public sealed partial class MarkRenderer
 
     public static string StatementMoney(decimal money, string mark) => MoneyCell(money, mark);
 
+    // What a trade cost: its shares at the price paid, the cost its cards state on every page, and beneath it what the buy cost to
+    // trade. The two together are what the account paid, which the cell's mark keeps so the statement's sums are held to it.
+    // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+    public static string CostCell(StatementTrade trade) =>
+        CostCell(trade.AtItsPrice, trade.ToTrade, App.SinglePageApp.FactMark(App.SinglePageApp.CostFact));
+
+    public static string CostCell(IReadOnlyCollection<StatementTrade> trades) =>
+        CostCell(trades.Sum(trade => trade.AtItsPrice), trades.Sum(trade => trade.ToTrade), string.Empty);
+
+    static string CostCell(decimal atItsPrice, decimal toTrade, string fact) =>
+        FormattableString.Invariant($"<td class=\"r num\" data-cost=\"{(atItsPrice + toTrade).ToString("0.00", Invariant)}\"{fact}>{Money(atItsPrice)}{(toTrade > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-to-trade>+ {(toTrade < 0.5m ? "under $1" : Money(toTrade))} to trade</span>") : string.Empty)}</td>");
+
+    public static string CostHead(string? classes = null) => Meanings.Short("Cost", App.SinglePageApp.CostMeaning, classes);
+
     public static string StatementResult(decimal money, string mark) => ResultCell(money, mark);
 
     // The name a statement row's open or closed trades are counted under beside the name every row's are, so the sweep holds
@@ -192,7 +206,7 @@ public sealed partial class MarkRenderer
         html.Append(FormattableString.Invariant($"<div data-open-now><div class=\"rule-links on-chips\" role=\"group\" aria-label=\"The rules shown\" data-as-worded><button type=\"button\" class=\"rule-link\" data-on-rule=\"\" aria-pressed=\"true\">Every rule {all}</button>"));
         html.Append(string.Concat(families.Select(one => FormattableString.Invariant($"<button type=\"button\" class=\"rule-link\" data-on-rule=\"{Escaped(one.Family)}\" aria-pressed=\"false\"><span class=\"fam-swatch\" data-family=\"{Escaped(one.Family)}\"></span>{Escaped(FamilyName(one.Family))} {one.Open}</button>"))));
         html.Append(FormattableString.Invariant($"</div><p class=\"list-count\" data-on-line aria-live=\"polite\" data-count-of=\"{StatementOpenCounted}\" data-count=\"{all}\" data-count-shown=\"{all}\">Showing {all} of {all:#,0} open {(all == 1 ? "trade" : "trades")}</p>"));
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-open\"" + RepeatedRows.Records(RepeatedRows.OpenTrades) + "><thead><tr><th>Stock</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Price now</th><th class=\"r\">Value now</th><th class=\"r\">Profit or loss</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">Day</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-open\"" + RepeatedRows.Records(RepeatedRows.OpenTrades) + "><thead><tr><th>Stock</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th>" + CostHead("r") + "<th class=\"r\">Price now</th><th class=\"r\">Value now</th><th class=\"r\">Profit or loss</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">Day</th></tr></thead><tbody>");
 
         foreach (var row in groups)
         {
@@ -208,14 +222,14 @@ public sealed partial class MarkRenderer
                 html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status) + (drawn.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), drawn.Stop, drawn.Target) : string.Empty))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
                 html.Append(StockTd(trade.Trade.Ticker, drawn?.Company).Replace("</td>", HalvedMark(trade) + (trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version == PaperBooks.BeforeRegistration ? "bought " + version : version.ToLowerInvariant())}</span>") : string.Empty) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
                 html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
-                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\">{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
-                html.Append(MoneyCell(trade.Cost, "cost"));
+                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
+                html.Append(CostCell(trade));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
                 html.Append(MoneyCell(trade.Worth, "value").Replace("</td>", PaidNote(trade) + "</td>", StringComparison.Ordinal));
                 html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}</td>"));
                 html.Append(drawn is null ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
                     : drawn.Stop is null && drawn.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>")
-                    : MoneyTd(drawn.Stop) + TakesProfitTd(drawn));
+                    : MoneyTd(drawn.Stop, fact: App.SinglePageApp.StopFact) + TakesProfitTd(drawn));
                 html.Append(FormattableString.Invariant($"<td class=\"r num\">{DayWords(drawn)}</td></tr>"));
             }
 
@@ -223,12 +237,12 @@ public sealed partial class MarkRenderer
             var leftOpen = open.Where(trade => trade.LeftOut).Sum(trade => trade.Result);
             var apart = open.Any(trade => trade.LeftOut) ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(SignedPlain(leftOpen))} of it {Escaped(Core.Paper.OrderStatuses.LeftOutWords)}</span>") : string.Empty;
 
-            html.Append(FormattableString.Invariant($"<tr class=\"st-sub\"{part} data-subtotal-of=\"{Escaped(row.Named)}\"><td colspan=\"3\">{Escaped(FamilyName(row.Family))}, {App.SinglePageApp.CountSame(RowOf(row, StatementOpenCounted), open.Length, FormattableString.Invariant($"{open.Length} open"))}</td>{MoneyCell(open.Sum(trade => trade.Cost), "cost")}<td></td>{MoneyCell(row.Statement.InOpen, "in-open")}{ResultCell(row.Statement.OpenResult + leftOpen, "open-result").Replace("</td>", apart + "</td>", StringComparison.Ordinal)}<td colspan=\"3\"></td></tr>"));
+            html.Append(FormattableString.Invariant($"<tr class=\"st-sub\"{part} data-subtotal-of=\"{Escaped(row.Named)}\"><td colspan=\"3\">{Escaped(FamilyName(row.Family))}, {App.SinglePageApp.CountSame(RowOf(row, StatementOpenCounted), open.Length, FormattableString.Invariant($"{open.Length} open"))}</td>{CostCell(open)}<td></td>{MoneyCell(row.Statement.InOpen, "in-open")}{ResultCell(row.Statement.OpenResult + leftOpen, "open-result").Replace("</td>", apart + "</td>", StringComparison.Ordinal)}<td colspan=\"3\"></td></tr>"));
         }
 
         StatementTrade[] every = [.. groups.SelectMany(row => row.Statement.Trades.Where(trade => trade.Open))];
 
-        html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"3\">Every open trade, {every.Length:#,0}</td>{MoneyCell(every.Sum(trade => trade.Cost), "cost")}<td></td>{MoneyCell(every.Sum(trade => trade.Worth), "in-open")}{ResultCell(every.Sum(trade => trade.Result), "open-result")}<td colspan=\"3\"></td></tr>"));
+        html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"3\">Every open trade, {every.Length:#,0}</td>{CostCell(every)}<td></td>{MoneyCell(every.Sum(trade => trade.Worth), "in-open")}{ResultCell(every.Sum(trade => trade.Result), "open-result")}<td colspan=\"3\"></td></tr>"));
         html.Append("</tbody></table></div></div><p class=\"statement-check\">Each subtotal is its row's open result, plus what its open trades left out of the rule's results made or lost, and what its open trades are worth in the summary above.</p>");
 
         return html.ToString();
@@ -266,25 +280,25 @@ public sealed partial class MarkRenderer
             return html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-none-of=\"{StatementClosedCounted}\">No rule has closed a trade yet.</p>")).ToString();
         }
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-closed\"" + RepeatedRows.Records(RepeatedRows.ClosedTrades) + "><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Sold</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Proceeds</th><th class=\"r\">Profit or loss</th><th>Why it sold</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table statement st-closed\"" + RepeatedRows.Records(RepeatedRows.ClosedTrades) + "><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Sold</th><th class=\"r\">Shares</th>" + CostHead("r") + "<th class=\"r\">Proceeds</th><th class=\"r\">Profit or loss</th><th>Why it sold</th></tr></thead><tbody>");
 
         foreach (var (row, trade) in closed)
         {
-            var drawn = DrawnOf(page, row, trade);
+            var drawn = DrawnOf(page, row, trade) is { } found ? Stated(page, found) : null;
             var revision = trade.Version is { } version ? (version == PaperBooks.BeforeRegistration ? "before its first registration" : version.ToLowerInvariant()) : row.Covers;
 
-            html.Append(FormattableString.Invariant($"<tr class=\"st-trade\" data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{HalvedFlag(trade)} data-row-of=\"{StatementClosedCounted} {RowOf(row, StatementClosedCounted)}\">"));
+            html.Append(FormattableString.Invariant($"<tr class=\"st-trade\" data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{HalvedFlag(trade)}{(drawn?.Status is { Kind: OrderStatus.Sold } sale ? App.SinglePageApp.StateMarks(OrderStatus.Sold, sale) : string.Empty)} data-row-of=\"{StatementClosedCounted} {RowOf(row, StatementClosedCounted)}\">"));
             html.Append(StockTd(trade.Trade.Ticker, drawn?.Company).Replace("</td>", HalvedMark(trade) + (trade.LeftOut ? AgainNote(Core.Paper.OrderStatuses.AgainLeftOut) : string.Empty) + "</td>", StringComparison.Ordinal));
             html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(row.Family))}<span class=\"row-note\">{Escaped(revision)}</span></td>"));
             html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\">{trade.Shares:#,0}</td>"));
-            html.Append(MoneyCell(trade.Cost, "cost") + MoneyCell(trade.Worth, "proceeds"));
+            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));
+            html.Append(CostCell(trade) + MoneyCell(trade.Worth, "proceeds"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}{CutNote(row, trade)}</td>"));
             html.Append(FormattableString.Invariant($"<td>{Escaped(drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold")}</td></tr>"));
         }
 
-        html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"5\">Every closed trade, {closed.Length:#,0}</td>{MoneyCell(closed.Sum(one => one.Trade.Cost), "cost")}{MoneyCell(closed.Sum(one => one.Trade.Worth), "proceeds")}{ResultCell(closed.Sum(one => one.Trade.Result), "closed-result")}<td></td></tr>"));
+        html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"5\">Every closed trade, {closed.Length:#,0}</td>{CostCell([.. closed.Select(one => one.Trade)])}{MoneyCell(closed.Sum(one => one.Trade.Worth), "proceeds")}{ResultCell(closed.Sum(one => one.Trade.Result), "closed-result")}<td></td></tr>"));
         html.Append("</tbody></table></div><p class=\"statement-check\">The total is the closed results of the running revisions together and of the replaced revisions' accounts together in the summary above, added, with what any closed trade left out of the rule's results made or lost.</p>");
 
         return html.ToString();

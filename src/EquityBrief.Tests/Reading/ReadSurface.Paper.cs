@@ -158,7 +158,7 @@ public partial class ReadSurface
         // from them.
         Assert.Contains($"<section class=\"paper\" data-universe=\"500\" data-night=\"{TheSwitch}\"", page, StringComparison.Ordinal);
         Assert.Contains("data-walked=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("<span>Account <b>$98,765</b></span><span>Risk a trade <b>1.37%</b></span><span>Most in one stock <b>10%</b></span><span>Each rule trades its own copy of this account; a pick's card is capped at 23%.</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Account <b>$98,765</b></span><span>Risk a trade <b>1.37%</b></span><span>Most in one stock <b>10%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to 23%, your own limit.</span>", page, StringComparison.Ordinal);
         Assert.Contains("<summary>Change the account</summary>", page, StringComparison.Ordinal);
         Assert.Contains("value=\"98765.43\"", page, StringComparison.Ordinal);
 

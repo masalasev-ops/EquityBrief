@@ -404,8 +404,9 @@ public sealed partial class SinglePageApp
     // and per $1 risked.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountMoneyWords(JudgeHeld held) =>
-        string.Create(CultureInfo.InvariantCulture, $"In your account: {held.Shares:#,0} shares, ${held.Cost:#,0}")
+        string.Create(CultureInfo.InvariantCulture, $"{OnItsAccount}: {held.Shares:#,0} shares, ${held.Cost:#,0}")
         + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
+        + ", " + BeforeCosts
         + (held.Dollars is { } made ? "; " + Core.SignedFigure.Of(made, Core.SignedFigure.Money) + (held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty)
         + ".";
 
@@ -855,12 +856,12 @@ public sealed partial class SinglePageApp
         // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
         if (pick.Held is { Shares: { } bought } inAccount)
         {
-            html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\">{Escaped(AccountMoneyWords(inAccount))}</p>");
+            html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\"{FactMark(MoneyFact)}>{Escaped(AccountMoneyWords(inAccount))}</p>");
         }
 
         if (pick.Held is null && WaitingMoney(pick.Status) is { } sized)
         {
-            html.Append($"<p class=\"judge-money\" data-waiting-money>{Escaped("In your account. " + sized)}</p>");
+            html.Append($"<p class=\"judge-money\" data-waiting-money{FactMark(MoneyFact)}>{Escaped(OnItsAccount + ". " + sized)}</p>");
         }
 
         if (pick.Held is { OnItsOwn: { } own })

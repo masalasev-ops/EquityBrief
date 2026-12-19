@@ -52,7 +52,7 @@ public sealed partial class SinglePageApp
             {
                 OrdersPart => Invariant($"What to place at your broker before the open and what changed, from the night of {drawn}"),
                 AccountsPartName => Invariant($"Each rule trades its own copy of your account: how each stands and every trade open now, as of the close of {drawn}"),
-                MinePartName => Invariant($"The trades you marked as taken on a pick's card, apart from the system's, as of the close of {drawn}"),
+                MinePartName => Invariant($"The trades you recorded with \"I bought this\", apart from the system's, as of the close of {drawn}"),
                 RulePartName => Invariant($"The rule's plan, its trades and how it has done, as of the close of {drawn}"),
                 _ => Invariant($"Every rule's paper account on the {reading.Name}, as of the close of {drawn}"),
             })));
@@ -68,7 +68,7 @@ public sealed partial class SinglePageApp
         // card is capped at, the form behind its press.
         // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at
         var line = walked is { } used
-            ? Invariant($"<p class=\"paper-line\" data-size=\"{(settings is null ? "example" : "kept")}\" data-cap=\"{EquityBrief.Core.Cards.PaperAccount.AccountCap.ToString(CultureInfo.InvariantCulture)}\"><span>Account <b>${used.Size:#,0}</b></span><span>Risk a trade <b>{used.Risk:0.##}%</b></span><span>Most in one stock <b>{EquityBrief.Core.Cards.PaperAccount.AccountCap * 100:0.##}%</b></span><span>Each rule trades its own copy of this account; a pick's card is capped at {used.Cap * 100:0.##}%.</span></p>")
+            ? Invariant($"<p class=\"paper-line\" data-size=\"{(settings is null ? "example" : "kept")}\" data-cap=\"{EquityBrief.Core.Cards.PaperAccount.AccountCap.ToString(CultureInfo.InvariantCulture)}\"><span>Account <b>${used.Size:#,0}</b></span><span>Risk a trade <b>{used.Risk:0.##}%</b></span><span>Most in one stock <b>{EquityBrief.Core.Cards.PaperAccount.AccountCap * 100:0.##}%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to {used.Cap * 100:0.##}%, your own limit.</span></p>")
             : "<p class=\"paper-line degraded\">No account is kept: set the three to walk the accounts.</p>";
 
         // The read-only copy draws each family's live or provisional account alone, with its earlier trades in their fold: no
@@ -83,7 +83,7 @@ public sealed partial class SinglePageApp
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         if (!plain)
         {
-            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code) : string.Empty);
+            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses) : string.Empty);
             region.Append(part is null or AccountsPartName ? AccountsPart(marks, night, page, link with { Rule = null, Pick = null, Tab = null, Page = 1 }, settings, proposedCap, example, line) : string.Empty);
             region.Append(part is null or RulePartName ? RulePart(marks, night, page, link with { Rule = rule }) : string.Empty);
             region.Append(part is null or MinePartName ? MinePart(marks, night, page, link) : string.Empty);

@@ -17178,3 +17178,51 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.10 - one order or trade drawn alike on every page, and read there by the sweep   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their order of 2026-12-19 to merge this stage with 26.9.
+Built:      - Plans, a stock's page, Orders, Accounts, Home and the picker's trades each mark the stop, the take-profit, the
+              shares and the cost they draw of an order or trade, and the sweep holds each, as drawn and to the decimals drawn,
+              to the trade's one record, as it holds its state (see: Every page draws one trade alike in its state and stop and
+              take-profit and shares and cost, and the sweep reads each as drawn). A new idea's card on Home draws its order's
+              two prices and no shares of the rule's account, so its two prices are what is held there.
+            - One cost for one trade: its shares at the price it buys or bought at, on every page, with what the buy cost to
+              trade beneath it on Accounts and the picker's trades, and every money line saying it is before trading costs, or
+              after them for what a sold trade made. Profits, cash and accounts' worth count as they did.
+            - Money a rule's account holds reads On the rule's account and the picker's On its account, where a stock's card
+              said On your account of both. A plan states both that and On your account, marked where it is sized on the
+              example account.
+            - The 10% a rule's account keeps to in one stock and the reader's own limit, 20% where none is set, are explained
+              where a card sizes past the first and where the limit is set (see: The two limits on one stock are explained
+              wherever both are drawn, and neither is changed). Neither figure moves.
+            - Press Taken reads I bought this. A book's holding says on its stock page's card that it sells at the close of the
+              day, a swing rule's at the next open.
+            - Two faults found and fixed. A strategy's page gave a paper-only variant's order the live rule's shares and its
+              fate; such an order now reads as its own plan stands, its shares cell a dash. A plan on Plans drew its card's
+              stop and take-profit where its account's order or fill held others; it now draws the account's.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      6 new: 5134 to 5140, read off the suite's own list. Each of the five facts drawn otherwise on each page, Home and
+            Plans by each kind of card they draw, and found by the sweep's own check; a plan's two sizes, with the example
+            named until an account is saved; a swing rule's holding and a book's, over a constructed store, each saying how its own
+            account sells; and a variant's order beside the live rule's, the live one waiting, bought and not yet recorded.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the stage adds, the one change
+            that takes away what holds it. Thirty-three, each run against its own tests and restored. Thirty-one were red at
+            once. Two survived, the mark on Home's bought card and a new idea's take-profit read off its order, and were red once
+            the test planted in each kind of Home's card and drew a plan whose order differs from its card.
+Measured:   - CHYM's stock page read back over the copy: the heavyweights' holding, bought 2 Dec at $34.68, draws its stop at
+              $28.73, its take-profit at $51.12, 131 shares and $4,542, as Accounts does, so nothing there was left to fix. Its
+              waiting Bounce order reads 230 shares and $7,020 on the rule's account, and 231 on the example account, each named.
+            - A sweep of every page over the C: copy: 4,357 screens, 90,672 assertions and 61 findings, none a fault in a page.
+              Sixteen are CNH's take-profit, as at 26.9. Forty-five are the rising stops of twelve of the picker's trades, which
+              the copy's record, written on the night of 15 Dec, holds as they stood before the correction of 16 Dec. On the live
+              pages, read on 19 Dec, all 30 of the picker's open trades draw the stop their stock's page draws.
+            - The pages at 1440 and a true 390 in both palettes, looked at: none wider than its screen.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.23 gains a paragraph, and the sweep's check of a trade's state now reads the other four facts.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5140 of 5140 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

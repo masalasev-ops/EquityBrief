@@ -89,7 +89,7 @@ public sealed partial class MarkRenderer
     static long? SharesOf(PaperBoughtView trade) => trade.Shares ?? trade.Status?.Shares;
 
     static string SharesTd(long? shares, long? left = null) =>
-        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{held}\">{held:#,0}{(left is { } rest && rest < held ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{held - rest:#,0} sold, {rest:#,0} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>";
+        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{held}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{held:#,0}{(left is { } rest && rest < held ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{held - rest:#,0} sold, {rest:#,0} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>";
 
     // The shares a trade still holds once the parts it sold had, every share of one held whole.
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds

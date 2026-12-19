@@ -60,7 +60,10 @@ public partial class ReadSurface
 
         // Home's Fundamentals card: the buy, the stop with its moves, the take-profit with its multiple, and its filings' rule
         // beside them.
-        var card = Read(Regex.Match(drawnHome, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\">.*?</article>", RegexOptions.Singleline).Value);
+        var drawnCard = Regex.Match(drawnHome, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\" data-key=\"[^\"]+\">.*?</article>", RegexOptions.Singleline).Value;
+        var card = Read(drawnCard);
+
+        Assert.Equal(["Home improving M1"], SinglePageApp.BookPicksWithNoProfitRow(drawnCard.Replace(EquityBrief.Web.Marks.TakeProfitView.Label, string.Empty, StringComparison.Ordinal)));
 
         Assert.Contains("Buy at the next open, at whatever price it opens; last close$50.00", card, StringComparison.Ordinal);
         Assert.Contains("Sell if it closes below$42.0016.0% down4 typical daily moves under the buy.", card, StringComparison.Ordinal);

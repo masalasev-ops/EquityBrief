@@ -99,7 +99,7 @@ public partial class ReadSurface
 
         Assert.Contains($"<span>{TakeProfitView.HalfLabel}</span>", half, StringComparison.Ordinal);
         Assert.Contains($"<span>{TakeProfitView.OtherHalfLabel}</span>", half, StringComparison.Ordinal);
-        Assert.Contains($"<div data-plan=\"target\"><span>{TakeProfitView.Label}</span><b class=\"aim\">{MarkRenderer.TakeProfitNextNight}</b></div>", none, StringComparison.Ordinal);
+        Assert.Contains($"<div data-plan=\"target\"><span>{TakeProfitView.Label}</span><b class=\"aim\" data-fact=\"take-profit\">{MarkRenderer.TakeProfitNextNight}</b></div>", none, StringComparison.Ordinal);
         Assert.Contains("<span>Otherwise sell after</span><b class=\"aim\">63 trading days</b>", none, StringComparison.Ordinal);
     }
 

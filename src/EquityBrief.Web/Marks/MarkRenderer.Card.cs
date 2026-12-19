@@ -1104,7 +1104,13 @@ public sealed partial class MarkRenderer
 
             if (money.Capped)
             {
-                body.Append(" Fewer shares than the risk allows: the position cap limits it.");
+                body.Append(" Fewer shares than the risk allows: your limit on one stock holds it down.");
+            }
+
+            // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
+            if (money.ShareOfAccount > EquityBrief.Core.Cards.PaperAccount.AccountCap)
+            {
+                body.Append(' ').Append(Escaped(App.SinglePageApp.TwoLimits));
             }
 
             if (money.RoundTrip is { } trip)

@@ -153,12 +153,17 @@ public sealed partial class MarkRenderer
         html.Append(plan.Words.Length > 0 ? Formatted($"<p class=\"sk-words\" data-words>{Escaped(plan.Words)}</p>") : string.Empty);
         html.Append("<dl>");
         html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
-        html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
-        html.Append(Formatted($"<dt>{StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(Core.Paper.OrderStatuses.HalfTaken(plan.Words) ?? "sells by its rule"))}</span></dd>"));
+        // Its shares and money are its own account's, a rule's paper account or the picker's, and never the operator's.
+        // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+        html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? App.SinglePageApp.OwnAccountLabel : App.SinglePageApp.RuleAccountLabel)}</dt><dd{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(money, plan.Kind))}</dd>") : string.Empty);
+
+        var taken = Core.Paper.OrderStatuses.HalfTaken(plan.Words);
+
+        html.Append(Formatted($"<dt>{StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\"{(plan.TakeProfit is null && taken is not null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact))}>{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(taken ?? "sells by its rule"))}</span></dd>"));
         html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
         html.Append(plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.Length > 0 ? Formatted($"<dt>It came to</dt><dd class=\"{plan.Hue ?? string.Empty}\">{Escaped(plan.Result)}</dd>") : string.Empty);
         html.Append("</dl>");
-        html.Append(string.Concat(plan.Also.Select(other => Formatted($"<p class=\"sk-note sk-also\" data-state=\"{Escaped(other.Kind)}\" data-key=\"{Escaped(other.StatusKey)}\">{Escaped(other.Account)}: {Escaped(other.Money ?? "its own account")}</p>"))));
+        html.Append(string.Concat(plan.Also.Select(other => Formatted($"<p class=\"sk-note sk-also\" data-state=\"{Escaped(other.Kind)}\" data-key=\"{Escaped(other.StatusKey)}\">{Escaped(other.Account)}: <span{(other.Money is null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact))}>{Escaped(other.Money is { } theirs ? App.SinglePageApp.MoneySaid(theirs, other.Kind) : "its own account")}</span></p>"))));
         html.Append(string.Concat(plan.Notes.Select(note => Formatted($"<p class=\"sk-note\" data-note{ReaderText.AsWordedMark}>{Escaped(note)}</p>"))));
         html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
         html.Append(pressable

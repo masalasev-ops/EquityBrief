@@ -49,6 +49,7 @@ public static partial class Explained
         new("If it rises instead", "If it rises from here, there is no trade."),
         new("If it never gets there", "If it never gets there, nothing is bought."),
         new("Sized on the example account", "Sized on the example account of"),
+        new("More than a rule's account buys", "This is more than a rule's own account buys"),
         .. StrategyNames.All.Select(one => new Explanation("Sold by these exits alone", $"This is {StrategyNames.Owning(one.Key)} own plan, and its trade is sold by these exits alone.")),
         new("The other way in", "The entry and exit plan on the stock's full page is another way in"),
         new("The other way in", "The entry and exit plan below it is another way in"),

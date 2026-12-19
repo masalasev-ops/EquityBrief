@@ -19,7 +19,7 @@ public partial class ReadSurface
         using var host = new PassHost(store.Root);
         using var client = host.CreateClient();
         var page = await client.GetStringAsync("/screens/home?universe=400");
-        var card = Read(Regex.Match(page, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\">.*?</article>", RegexOptions.Singleline).Value);
+        var card = Read(Regex.Match(page, "<article class=\"home-idea fam-edge\" data-family=\"improving\" data-ticker=\"M1\"[^>]*>.*?</article>", RegexOptions.Singleline).Value);
 
         // The S&P 400's Fundamentals family's first test year 23.5 measured, 2016, less its three learning years; its rule at the
         // starting setting, 7 in every 9 and 126 trading days. From the operator's order of 2026-11-24 the record box stands once

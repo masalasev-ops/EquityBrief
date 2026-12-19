@@ -72,8 +72,48 @@ public sealed partial class SinglePageApp
             .Where(index => index.Lines.Length > 0)
             .Select(index => IndexName(index.Code) + "\n" + string.Join("\n", index.Lines)));
 
+    // The one record of the order or trade a line names: the order its night placed, the trade it bought or the one it sold, by the
+    // day the list is of, and the newest its account holds of the stock where none falls on that day.
+    static OrderStatus? RecordOf(OrderChange change, DateOnly night, OrderStatusBook? book)
+    {
+        var held = (book?.States ?? []).Where(state => state.Who == change.Who && state.Ticker == change.Ticker).OrderByDescending(state => state.Listed).ToArray();
+
+        return held.FirstOrDefault(state => change.List switch
+        {
+            OrderChanges.NewOrders => state.Listed == night,
+            OrderChanges.Filled => state.BoughtOn == night,
+            OrderChanges.Sold => state.BoughtOn is not null && state.On == night,
+            OrderChanges.CouldFill => state.StillToBuy,
+            _ => state.Unbought && state.On == night,
+        }) ?? (change.List is OrderChanges.NewOrders or OrderChanges.Filled or OrderChanges.CouldFill ? held.FirstOrDefault() : null);
+    }
+
+    // The state each list draws its line in, with its record's key: a new order and one that could fill waiting, a fill bought, a
+    // sale sold or, where a part of it alone sold, still bought, and one to remove not bought. A line only naming its stock, with
+    // no shares and no money on it, is marked as naming alone.
+    // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
+    static string OrderMarks(OrderChange change, DateOnly night, OrderStatusBook? book)
+    {
+        if (RecordOf(change, night, book) is not { } status)
+        {
+            return string.Empty;
+        }
+
+        return change.List switch
+        {
+            OrderChanges.NewOrders => WaitingMarks(status),
+            OrderChanges.CouldFill => WaitingMarks(status) + NamesOnly,
+            OrderChanges.Filled => StateMarks(change.Row is { Bought: null } ? OrderStatuses.Unbought(status) : status.Kind == OrderStatus.NotRecorded ? status.Kind : OrderStatus.Bought, status),
+            OrderChanges.Sold => StateMarks(status.Kind == OrderStatus.Bought && OrderStatuses.SoldSoFar(status.Words) is not null ? OrderStatus.Bought : OrderStatus.Sold, status) + NamesOnly,
+            _ => StateMarks(OrderStatuses.Unbought(status), status) + NamesOnly,
+        };
+    }
+
+    // What marks an element naming a trade whose shares and money stand elsewhere on its page.
+    public const string NamesOnly = " data-names-only";
+
     // The night's order changes on the index the page reads.
-    public static string OrderChangesCard(OrderSummary? written, DateOnly? night, string index)
+    public static string OrderChangesCard(OrderSummary? written, DateOnly? night, string index, OrderStatusBook? book = null)
     {
         var summary = written is null ? null : written with { Changes = [.. written.Changes.Where(change => change.Index == index)] };
 
@@ -110,7 +150,7 @@ public sealed partial class SinglePageApp
 
         foreach (var (key, _, _) in tabs)
         {
-            body.Append(OrderPanel(key, [.. summary.Changes.Where(change => OrderTabOf(change.Who) == key)], summary, key != tabs[0].Key, AllIndicesLines(written.Changes.Where(change => OrderTabOf(change.Who) == key))));
+            body.Append(OrderPanel(key, [.. summary.Changes.Where(change => OrderTabOf(change.Who) == key)], summary, key != tabs[0].Key, AllIndicesLines(written.Changes.Where(change => OrderTabOf(change.Who) == key)), book));
         }
 
         return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"{summary.Changes.Count.ToString(CultureInfo.InvariantCulture)}\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{body}</div></section>");
@@ -163,7 +203,7 @@ public sealed partial class SinglePageApp
         (OrderChanges.CouldFill, "could fill at the next open"),
     ];
 
-    static string OrderPanel(string key, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden, string allIndices)
+    static string OrderPanel(string key, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden, string allIndices, OrderStatusBook? book)
     {
         var html = new StringBuilder();
 
@@ -188,7 +228,7 @@ public sealed partial class SinglePageApp
 
         string Section(string list) => Invariant($"<div class=\"oc-list\" data-oc-list=\"{list}\">");
 
-        string Row(OrderChange change, OrderRow row) => RowOpen(change, row, Invariant($"oc-{key} oc-{key}-{change.List}"));
+        string Row(OrderChange change, OrderRow row) => RowOpen(change, row, Invariant($"oc-{key} oc-{key}-{change.List}"), OrderMarks(change, summary.Night, book));
 
         string Group(string? tag, string heading, string list, string? lede) => GroupOf(tag, heading, Counting(list), Count(list), lede);
 
@@ -199,7 +239,7 @@ public sealed partial class SinglePageApp
         {
             html.Append(Section(OrderChanges.NewOrders));
             html.Append(Group("Place", "New orders", OrderChanges.NewOrders, "Buy orders to put in before the open. Each fills only if the price comes down to it, or for a ranged buy, opens in its range."));
-            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-new\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">At risk if sold at its stop</th><th>Good until</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-new\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th class=\"r\">Shares</th>" + Meanings.Short("Cost", CostMeaning, "r") + "<th class=\"r\">At risk if sold at its stop</th><th>Good until</th></tr></thead><tbody>");
 
             foreach (var change in placing)
             {
@@ -211,8 +251,8 @@ public sealed partial class SinglePageApp
                 html.Append(row.Order is { } order
                     ? Invariant($"<td data-label=\"Order\" class=\"oc-order\">{Escaped(order)}{(row.Price is { } price ? Invariant($"<b>{OrderRow.Money(price)}</b>") : string.Empty)}{(row.OrderNote is { } note ? Invariant($"<small>{Escaped(note)}</small>") : string.Empty)}</td>")
                     : Invariant($"<td data-label=\"Order\" class=\"oc-order\">{Escaped(row.Note ?? string.Empty)}</td>"));
-                html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\">{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "not sized")}{(row.AtTheTop && row.Shares is not null ? "<small>at the top</small>" : string.Empty)}</td>"));
-                html.Append(Invariant($"<td data-label=\"Cost\" class=\"r num\">{(row.Cost is { } cost ? OrderChanges.Dollars(cost) : string.Empty)}{(row.Capped ? "<small>capped at 10%</small>" : string.Empty)}</td>"));
+                html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\" data-shares{FactMark(SharesFact)}>{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "not sized")}{(row.AtTheTop && row.Shares is not null ? "<small>at the top</small>" : string.Empty)}</td>"));
+                html.Append(Invariant($"<td data-label=\"Cost\" class=\"r num\"{FactMark(CostFact)}>{(row.Cost is { } cost ? OrderChanges.Dollars(cost) : string.Empty)}{(row.Capped ? "<small>capped at 10%</small>" : string.Empty)}</td>"));
                 html.Append(Invariant($"<td data-label=\"At risk if sold at its stop\" class=\"r num\">{(row.AtRisk is { } risk ? OrderChanges.Dollars(risk) : Escaped(row.AtRiskWords ?? string.Empty))}</td>"));
                 html.Append(Invariant($"<td data-label=\"Good until\">{(row.GoodUntil is { } until ? OrderChanges.Day(until) : "the open")}</td></tr>"));
             }
@@ -241,12 +281,12 @@ public sealed partial class SinglePageApp
                 html.Append(StockCell(change));
                 html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Bought\" class=\"r num\">{(row.Bought is { } paid ? OrderRow.Money(paid) : string.Empty)}</td>"));
-                html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\">{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : string.Empty)}</td>"));
+                html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\" data-shares{FactMark(SharesFact)}>{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : string.Empty)}</td>"));
                 html.Append(row.ExitWords is { } exit
                     ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(exit)}</td></tr>")
                     : row.Bought is null
                         ? Invariant($"<td data-label=\"Its exit\" colspan=\"2\" class=\"oc-exit\">{Escaped(row.Note ?? string.Empty)}</td></tr>")
-                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) + sells : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? (row.TakeProfitPart is { } part ? Escaped(part) + " at " : string.Empty) + OrderRow.Money(aim) + sells : "none")}</td></tr>"));
+                        : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\"{FactMark(StopFact)}>{(row.Stop is { } stop ? OrderRow.Money(stop) + sells : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\"{FactMark(TakeProfitFact)}>{(row.TakeProfit is { } aim ? (row.TakeProfitPart is { } part ? Escaped(part) + " at " : string.Empty) + OrderRow.Money(aim) + sells : "none")}</td></tr>"));
             }
 
             html.Append("</tbody></table></div></div>");
@@ -346,8 +386,8 @@ public sealed partial class SinglePageApp
         + (lede is null ? string.Empty : Invariant($"<p class=\"oc-glede\">{Escaped(lede)}</p>"));
 
     // A row with its index and the lines a broker is given for it, which the copy reads, and the counts it falls under.
-    static string RowOpen(OrderChange change, OrderRow row, string counted) =>
-        Invariant($"<tr class=\"oc-row\" data-index=\"{Escaped(change.Index)}\" data-ticker=\"{Escaped(change.Ticker)}\" data-broker=\"{Escaped(string.Join("\n", row.BrokerLines(change.Ticker)))}\" data-row-of=\"{counted}\" data-row-key=\"{Escaped(change.Index + "|" + change.Who + "|" + change.Ticker)}\">");
+    static string RowOpen(OrderChange change, OrderRow row, string counted, string marks) =>
+        Invariant($"<tr class=\"oc-row\"{marks} data-index=\"{Escaped(change.Index)}\" data-ticker=\"{Escaped(change.Ticker)}\" data-broker=\"{Escaped(string.Join("\n", row.BrokerLines(change.Ticker)))}\" data-row-of=\"{counted}\" data-row-key=\"{Escaped(change.Index + "|" + change.Who + "|" + change.Ticker)}\">");
 
     static string StockCell(OrderChange change) =>
         Invariant($"<td class=\"oc-stock\" data-label=\"Stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(change.Ticker)}\">{Escaped(change.Ticker)}</a><small>{(change.Company is { Length: > 0 } company ? Escaped(company) + " · " : string.Empty)}{Escaped(IndexName(change.Index))}</small></td>");

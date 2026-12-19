@@ -26,7 +26,7 @@ public sealed record AccountSettings(decimal Size, decimal RiskPercent, decimal 
     public static string? Refusal(decimal size, decimal riskPercent, decimal positionCap) =>
         size <= 0m ? "The account's size must be above nothing."
         : riskPercent is <= 0m or > 100m ? "The risk a trade must be above nothing and no more than the whole account."
-        : positionCap is <= 0m or > 1m ? "The position cap must be above nothing and no more than the whole account."
+        : positionCap is <= 0m or > 1m ? "Your limit on one stock must be above nothing and no more than the whole account."
         : null;
 }
 

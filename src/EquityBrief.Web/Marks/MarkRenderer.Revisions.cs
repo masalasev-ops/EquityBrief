@@ -433,18 +433,18 @@ public sealed partial class MarkRenderer
     static string StockTd(string ticker, string? company) =>
         FormattableString.Invariant($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(company is { Length: > 0 } named ? FormattableString.Invariant($"<span class=\"co\">{Escaped(named)}</span>") : string.Empty)}</td>");
 
-    static string MoneyTd(decimal? price, string? note = null) =>
-        price is { } at ? FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(at)}{(note is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(note)}</span>"))}</td>") : FormattableString.Invariant($"<td class=\"r\"><span class=\"degraded\">{Escaped(note ?? "none")}</span></td>");
+    static string MoneyTd(decimal? price, string? note = null, string? fact = null) =>
+        price is { } at ? FormattableString.Invariant($"<td class=\"r num\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}>${Figures.Price(at)}{(note is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(note)}</span>"))}</td>") : FormattableString.Invariant($"<td class=\"r\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}><span class=\"degraded\">{Escaped(note ?? "none")}</span></td>");
 
     // How an open or ended trade takes profit where it names no price: the half or the parts it sold already, a rising stop, how
     // a book sells it, or its time limit.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     static string TakesProfitTd(PaperBoughtView trade, string? placedBy = null) =>
-        trade.Target is { } target ? MoneyTd(target, placedBy)
+        trade.Target is { } target ? MoneyTd(target, placedBy, App.SinglePageApp.TakeProfitFact)
         : EquityBrief.Core.Paper.OrderStatuses.HalfTaken(trade.HalfSold) is { } half ? FormattableString.Invariant($"<td class=\"half-taken\" data-half-taken>{Escaped(half)}</td>")
-        : trade.Trails ? "<td class=\"r\">rising stop, no price</td>"
+        : trade.Trails ? $"<td class=\"r\"{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>rising stop, no price</td>"
         : trade.Sells is { } sells ? FormattableString.Invariant($"<td>{Escaped(sells)}</td>")
-        : FormattableString.Invariant($"<td>none: sells after {trade.Cap?.ToString(Invariant) ?? "its"} trading days</td>");
+        : FormattableString.Invariant($"<td{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>none: sells after {trade.Cap?.ToString(Invariant) ?? "its"} trading days</td>");
 
     static string AgainstTd(Func<string, DateOnly, string>? against, string ticker, DateOnly listed) =>
         against is null ? string.Empty : FormattableString.Invariant($"<td class=\"against\">{Escaped(against(ticker, listed))}</td>");
@@ -468,7 +468,7 @@ public sealed partial class MarkRenderer
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
             html.Append(SharesTd(SharesOf(trade), LeftOf(trade)) + AtRiskTd(LeftOf(trade), trade.Buy, trade.Stop));
-            html.Append(trade.Stop is { } stop ? MoneyTd(stop) : FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
+            html.Append(trade.Stop is { } stop ? MoneyTd(stop, fact: App.SinglePageApp.StopFact) :FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
             html.Append(TakesProfitTd(trade, placedBy?.Invoke(trade.Ticker, trade.Listed)));
             html.Append(MoneyTd(position.Now));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Risks is { } risks ? Escaped(PerRisk(risks)) + " risked" : string.Empty)}{(position.Fraction is { } fraction ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(fraction)}</span>") : string.Empty)}</td>"));
@@ -498,8 +498,8 @@ public sealed partial class MarkRenderer
                 : row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
             html.Append(row.Status?.Shares is { } shares ? SharesTd(shares) : "<td class=\"r\">-</td>");
             html.Append(MoneyTd(row.LastClose, row.AboveBuy is { } above ? FormattableString.Invariant($"{Math.Abs(above) * 100:0.0}% {(above >= 0 ? "above" : "below")}") : null));
-            html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null));
-            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null)) : MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit"));
+            html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null, App.SinglePageApp.StopFact));
+            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null), App.SinglePageApp.TakeProfitFact) : MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit", App.SinglePageApp.TakeProfitFact));
             html.Append(row.LastDay is { } last ? FormattableString.Invariant($"<td class=\"r num\">{last:d MMM}{(row.DaysLeft is { } days ? FormattableString.Invariant($"<span class=\"row-note\">{days} trading {(days == 1 ? "day" : "days")} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>");
             html.Append(AgainstTd(against, row.Ticker, row.Placed));
             html.Append("</tr>");
@@ -872,8 +872,8 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr data-family=\"{Escaped(trade.Family)}\" data-waiting=\"{Flag(trade.Waiting)}\" data-ticker=\"{Escaped(ticker)}\" data-placed=\"{trade.Placed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.TakeProfit)}\"{App.SinglePageApp.StateMarks(trade.Status?.Kind ?? string.Empty, trade.Status)}><td><span class=\"tag-stack\"><span class=\"fam-tag\" data-family=\"{Escaped(trade.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</span><span class=\"vtag\">{Escaped(trade.Revision)}</span></span></td>"));
             html.Append(FormattableString.Invariant($"<td data-words>{(trade.Status is { } status ? Escaped(status.Words) : trade.Waiting ? FormattableString.Invariant($"Waiting to buy, placed {trade.Placed:d MMM}") : FormattableString.Invariant($"Bought {trade.Bought:d MMM yyyy}"))}</td>"));
             html.Append(MoneyTd(trade.Price, trade.Waiting ? "its buy price" : "paid"));
-            html.Append(MoneyTd(trade.Stop, trade.Stop is null ? null : EquityBrief.Core.Paper.HowItSells.Short(EquityBrief.Core.Paper.HowItSells.IsBook(trade.Family))));
-            html.Append(MoneyTd(trade.TakeProfit, trade.TakeProfit is null ? "none: sells on its time limit" : trade.TakeProfitNote));
+            html.Append(MoneyTd(trade.Stop, trade.Stop is null ? null : EquityBrief.Core.Paper.HowItSells.Short(EquityBrief.Core.Paper.HowItSells.IsBook(trade.Family)), App.SinglePageApp.StopFact));
+            html.Append(MoneyTd(trade.TakeProfit, trade.TakeProfit is null ? "none: sells on its time limit" : trade.TakeProfitNote, App.SinglePageApp.TakeProfitFact));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(trade.DaysLeft is { } days ? days.ToString(Invariant) : "-")}</td><td>{Escaped(trade.Standing)}</td></tr>"));
         }
 

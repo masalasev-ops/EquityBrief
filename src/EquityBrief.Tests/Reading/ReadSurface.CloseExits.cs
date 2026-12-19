@@ -36,7 +36,7 @@ public partial class ReadSurface
 
         var drawn = new EquityBrief.Web.Marks.MarkRenderer().StockPlans(plans);
 
-        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(five, "MO", ExitsNight))}\">Version 2's fixed-5 variant (paper only): 133 shares, $9,968, risking $499</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(five, "MO", ExitsNight))}\">Version 2's fixed-5 variant (paper only): <span data-fact=\"money\">133 shares, $9,968, risking $499, before trading costs</span></p>", drawn, StringComparison.Ordinal);
 
         // A different number of shares is a different buy, each on its own card.
         var apart = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(five) with { Shares = 120 }]), 76m, [], null, null, _ => null, "500");

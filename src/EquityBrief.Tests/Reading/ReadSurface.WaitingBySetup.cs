@@ -235,12 +235,12 @@ public partial class ReadSurface
         var entries = SinglePageApp.PlanEntries([], [], [], groups, new Dictionary<string, DecisionCardView>());
         var plan = WebUtility.HtmlDecode(new MarkRenderer().EveryPlan(entries, CarouselNight, "400", order.Ticker));
 
-        Assert.Matches($"<div data-figure=\"target\"><dt>Take profit at</dt><dd class=\"target\">[^<]*</dd><small>{Regex.Escape(note)}</small></div>", plan);
+        Assert.Matches($"<div data-figure=\"target\"><dt>Take profit at</dt><dd class=\"target\" data-fact=\"take-profit\">[^<]*</dd><small>{Regex.Escape(note)}</small></div>", plan);
         Assert.DoesNotContain(WebUtility.HtmlEncode(note), MarkRenderer.WaitingCarousel([order], "S&P 400", CarouselNight), StringComparison.Ordinal);
         Assert.DoesNotContain(note, MarkRenderer.WaitingCarousel([order], "S&P 400", CarouselNight), StringComparison.Ordinal);
 
         var page = MarkRenderer.NameTradesCard("EBAY", [new NameTradeView(SetupFamilies.Pullback, "Revision 7, running since 16 Nov 2026", true, new DateOnly(2026, 11, 20), null, 111.33m, 96.24m, 141.50m, 18, 113.77m, "The last close stands 2.2% above its buy price.") { TakeProfitNote = note }]);
 
-        Assert.Contains($"<td class=\"r num\">$141.50<span class=\"row-note\">{WebUtility.HtmlEncode(note)}</span></td>", page, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"r num\" data-fact=\"take-profit\">$141.50<span class=\"row-note\">{WebUtility.HtmlEncode(note)}</span></td>", page, StringComparison.Ordinal);
     }
 }

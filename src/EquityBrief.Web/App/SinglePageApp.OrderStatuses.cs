@@ -30,7 +30,7 @@ public sealed partial class SinglePageApp
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public static string? WaitingMoney(OrderStatus? status) =>
         status is { Kind: OrderStatus.Waiting, Shares: > 0, Money: { Length: > 0 } money }
-            ? (status.Ranged ? "At its top price: " : "If it buys: ") + money + "."
+            ? (status.Ranged ? "At its top price: " : "If it buys: ") + MoneySaid(money, status.Kind) + "."
             : null;
 
     // A picker card as it is drawn: not recorded yet, still waiting with no trade, not bought, sold, or bought and open.
