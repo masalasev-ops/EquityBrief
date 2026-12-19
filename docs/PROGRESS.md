@@ -17391,3 +17391,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    26.14a, waiting on 26.14's merge, the sums of 19 Dec and phase 25's sign-off reading them.
+
+### 26.13 - the improvement loop: every search in one layout, a reading's tenths as bars, and its lists as lists   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their order of 2026-12-19 to keep building and merging.
+Built:      - By strategy's full workings draw every search one way: what it proposed and why, the four checks in words with a
+              tick or a cross, and its test years in a table and as bars (see: Every search in the loop's full workings is
+              drawn in one layout).
+            - A reading's ten tenths are ten small bars, a loss beneath the line, each over its figure.
+            - The widths test's twelve plan tables are one with a choice of plan.
+            - Today's rule is headed once. The nearest misses say their strategy, what was tried and why apart. Your decisions,
+              Still being judged and a score's readings are lists.
+            - On a phone the workings' two wide tables stand as blocks, each figure under its own heading.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      7 new: 5158 to 5165, read off the suite's own list. Each figure a search drew before is found in the new layout, one
+            by one, over a constructed run; and each choice of plan draws its own table's figures and no other's.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each thing the stage adds, the one change
+            that takes away what holds it. Thirty-six, each run against its own tests and restored. Twenty-nine were red at
+            once. Seven survived and were red once two tests held them.
+Measured:   - The sweep of every page over the C: copy: 4,357 screens and 90,681 assertions. 61 findings are the copy's age over
+              13 trades, the same 13 as 26.12's sweep. 34 were this stage's own: a tenth worth nought was drawn as a bar with no
+              colour. It now draws its figure and no bar, held by a test that reads the stylesheet, and the pages were read again
+              without one. The rest are drawing times, which no sweep over the copy counts.
+            - The workings' tenths, years and lists at 1440 and a true 390 in both palettes, looked at: none wider than its
+              screen.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.20's rows say what the page draws.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5165 of 5165 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

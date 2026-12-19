@@ -4281,7 +4281,8 @@ public sealed partial class SinglePageApp : IComponent
             var workings = new StringBuilder();
             var presses = string.Empty;
 
-            foreach (var proposal in own)
+            // The strongest search first and one that found no change after them, so the full workings open on what came nearest.
+            foreach (var proposal in own.OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Words is null).ThenBy(proposal => proposal.Adjusted ?? 1))
             {
                 var decision = decided is null ? string.Empty : marks.LoopDecision(reading.Code, run, proposal, decided, put);
 
@@ -4375,7 +4376,7 @@ public sealed partial class SinglePageApp : IComponent
 
             fold.Append(marks.LoopFindings(family, [.. (findings ?? []).Where(finding => finding.Family == family)]));
             fold.Append(MarkRenderer.CheckUpStrongest(row));
-            fold.Append(Invariant($"<details class=\"cu-workings\" data-workings=\"searches\"><summary>Each search in full <span class=\"muted\">{own.Length} {(own.Length == 1 ? "search" : "searches")}, each with the same layout</span></summary>"));
+            fold.Append(Invariant($"<details class=\"cu-workings\" data-workings=\"searches\"><summary>Each search in full <span class=\"muted\">{own.Length} {(own.Length == 1 ? "search" : "searches")}, the strongest first, each with the same layout</span></summary><p class=\"lm-small\">Each opens on what it proposed and why, then its four checks, its test years and what its test can tell. Each year's setting was chosen only on the trades that ended before that year began, and a total is the gain over the easy alternative after costs.</p>"));
             fold.Append(workings);
             fold.Append("</details>");
             fold.Append(marks.LoopReadings(family, [.. (spreads ?? []).Where(spread => spread.Family == family)]));

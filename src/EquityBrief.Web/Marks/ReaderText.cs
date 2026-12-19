@@ -74,6 +74,8 @@ public static class ReaderText
         (@"(\d[\d,]*(?:\.\d+)?) risks (above|under|up|below|over the buy)", "$1 times its risk $2"),
         (@"([+\-−]?)(\d[\d,]*(?:\.\d+)?) risks", "$1$$$2 per $$1 risked"),
         (@"risks", "per $$1 risked"),
+        (@"no setting met the floors on its learning years", "no setting had enough trades and good years before it"),
+        (@"no setting met the floors", "no setting had enough trades and good years"),
         (@"reward to risk (?:of )?at least (\d[\d.]*)", "risk $$1 to make at least $$$1"),
         (@"reward to risk", "reward for the risk"),
         (@"breadth at least (\d[\d.]*%)", "at least $1 of the index's stocks above their 200-day average"),
