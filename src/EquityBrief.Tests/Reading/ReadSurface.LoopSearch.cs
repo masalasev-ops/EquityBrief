@@ -57,6 +57,27 @@ public partial class ReadSurface
         }
     }
 
+    // A page with the words a phone draws above each cell taken out, for a test reading the cells alone.
+    static string WithoutPhoneHeads(string page) => Regex.Replace(page, " data-h=\"[^\"]*\"", string.Empty);
+
+    // A phone draws each cell of a wide table under its column's own heading, so every row of the table carries them in order.
+    static void PhoneHeadsAreTheColumns(string page, string table)
+    {
+        var drawn = Regex.Match(WebUtility.HtmlDecode(page), $"<table class=\"{table}\".*?</table>", RegexOptions.Singleline).Value;
+        var columns = Regex.Matches(drawn, "<th[ >].*?</th>", RegexOptions.Singleline).Select(column => SearchWords(column.Value).Trim()).ToArray();
+        var rows = Regex.Matches(drawn, "<tr data-.*?</tr>", RegexOptions.Singleline);
+
+        Assert.Equal(5, columns.Length);
+        Assert.NotEmpty(rows);
+        Assert.All(rows, row =>
+        {
+            var heads = Regex.Matches(row.Value, " data-h=\"([^\"]*)\"").Select(cell => cell.Groups[1].Value).ToArray();
+
+            Assert.Equal(columns.Length, heads.Length);
+            Assert.All(columns.Zip(heads), pair => Assert.StartsWith(pair.Second + " ", pair.First + " ", StringComparison.Ordinal));
+        });
+    }
+
     [Fact]
     public async Task EachFigureASearchDrewStandsInTheOneLayoutEverySearchHas()
     {
@@ -83,6 +104,8 @@ public partial class ReadSurface
             "2025", "none had enough trades and good years, so the year reads today's rule", "-$2.50 in all, risking $1 on each of 40 trades", "+$4.25 in all, risking $1 on each of 55 trades", "not counted, too few",
             "2026 to date", "A stop of 3 typical days", "+$7.50 in all, risking $1 on each of 61 trades", "-$1.75 in all, risking $1 on each of 62 trades", "not counted, the year is still running",
             "What its test can tell", "+0.09 per $1 risked a trade", "2 of the 3 years it had never seen chose within a grid step of the change tried");
+
+        PhoneHeadsAreTheColumns(drift, "loop-years");
 
         // Each stored figure beside them, the checks ticked where met and crossed where not.
         Assert.Equal(

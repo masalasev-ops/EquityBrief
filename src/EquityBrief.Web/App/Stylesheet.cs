@@ -832,6 +832,15 @@ tbody.row-group > tr.group-head > td{font-weight:600;color:var(--ink);border-top
 .loop-row .lr-figures{flex:1 1 100%;min-width:0;font-size:13px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .loop-row .lr-sep{color:var(--soft)}
 .loop-yearbars,.ledger-edge-bars,.ledger-decile-strip{display:block;margin:6px 0 2px;max-width:100%}
+.loop-proposal .loop-yearbars{margin-bottom:12px}
+@media (max-width:600px){
+ .loop-reading-table thead,.loop-years thead{display:none}
+ .loop-reading-table,.loop-reading-table tbody,.loop-reading-table tr,.loop-reading-table td,.loop-years,.loop-years tbody,.loop-years tr,.loop-years td{display:block;width:auto;min-width:0}
+ .loop-reading-table tr,.loop-years tr{border-top:1px solid var(--hair-2);padding:8px 0}
+ .loop-reading-table td,.loop-years td{border:0;padding:3px 0;text-align:left;white-space:normal}
+ .loop-reading-table td[data-h]::before,.loop-years td[data-h]::before{content:attr(data-h);display:block;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+ .loop-reading-table .lp-tenths{max-width:100%;height:auto}
+}
 .loop-yearbars .yb-axis,.ledger-edge-bars .yb-axis{stroke:var(--hair-2);stroke-width:1}
 .loop-yearbars .yb-this{fill:var(--s3)}
 .loop-yearbars .yb-that{fill:var(--up)}

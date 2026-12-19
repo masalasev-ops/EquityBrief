@@ -73,7 +73,10 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var page = await LoopWhole(client, "universe=400");
+        var whole = await LoopWhole(client, "universe=400");
+        var page = WithoutPhoneHeads(whole);
+
+        PhoneHeadsAreTheColumns(whole, "loop-reading-table");
 
         // Beneath the drift's proposals, folded shut: a row a reading, its listings, winners and losers, each side's
         // median and the edge of each tenth; a reading no listing holds drawing none for each figure.
@@ -159,7 +162,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var page = await LoopWhole(client, "universe=400");
+        var page = WithoutPhoneHeads(await LoopWhole(client, "universe=400"));
 
         // October's run drawn and September's offered beside it.
         Assert.Contains($"data-month=\"2026-10\" data-run=\"{OctoberRun}\" data-proposals=\"3\"", page, StringComparison.Ordinal);

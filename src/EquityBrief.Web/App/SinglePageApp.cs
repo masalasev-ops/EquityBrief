@@ -4275,14 +4275,14 @@ public sealed partial class SinglePageApp : IComponent
 
         foreach (var family in LoopFamilies)
         {
-            // The strongest search first, one that found no change after them, so the full workings open on what came nearest.
-            var own = proposals.Where(proposal => proposal.Family == family).OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Words is null).ThenBy(proposal => proposal.Adjusted ?? 1).ToArray();
+            var own = proposals.Where(proposal => proposal.Family == family).ToArray();
             var put = decided is null ? null : EquityBrief.Core.Loop.LoopDecisions.PutOf(own, one => MarkRenderer.HeldBack(run, one, decided));
             var word = put is null ? null : words.FirstOrDefault(one => one.Family == family && one.Proposal == put.Proposal);
             var workings = new StringBuilder();
             var presses = string.Empty;
 
-            foreach (var proposal in own)
+            // The strongest search first and one that found no change after them, so the full workings open on what came nearest.
+            foreach (var proposal in own.OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Words is null).ThenBy(proposal => proposal.Adjusted ?? 1))
             {
                 var decision = decided is null ? string.Empty : marks.LoopDecision(reading.Code, run, proposal, decided, put);
 

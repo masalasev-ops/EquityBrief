@@ -40,7 +40,7 @@ public partial class ReadSurface
 
         foreach (var (_, drawn, html) in pages)
         {
-            var page = WebUtility.HtmlDecode(html);
+            var page = WithoutPhoneHeads(WebUtility.HtmlDecode(html));
             var text = Regex.Replace(page, "<[^>]+>", " ");
 
             // A rate over a count of trades is the old form of every total, in the text and in a title alike.

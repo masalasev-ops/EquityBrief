@@ -122,10 +122,10 @@ public sealed partial class MarkRenderer
             var deciles = string.Join(" ", spread.Deciles.Select(decile => Figure(decile, "+0.00;-0.00;0.00")));
 
             html.Append(Invariant, $"<tr data-reading=\"{Escaped(spread.Reading)}\" data-units=\"{spread.Units}\" data-winners=\"{spread.Winners}\" data-losers=\"{spread.Losers}\">");
-            html.Append(Invariant, $"<td>{Escaped(spread.Reading)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{spread.Units}: {spread.Winners} won, {spread.Losers} did not</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{Figure(spread.WinnersMedian, "0.####")}</td><td class=\"r num\">{Figure(spread.LosersMedian, "0.####")}</td>");
-            html.Append(Invariant, $"<td class=\"num\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}</td></tr>");
+            html.Append(Invariant, $"<td data-h=\"Reading\">{Escaped(spread.Reading)}</td>");
+            html.Append(Invariant, $"<td class=\"r num\" data-h=\"Picks\">{spread.Units}: {spread.Winners} won, {spread.Losers} did not</td>");
+            html.Append(Invariant, $"<td class=\"r num\" data-h=\"Winners' median\">{Figure(spread.WinnersMedian, "0.####")}</td><td class=\"r num\" data-h=\"Losers' median\">{Figure(spread.LosersMedian, "0.####")}</td>");
+            html.Append(Invariant, $"<td class=\"num\" data-h=\"Gain by tenth\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}</td></tr>");
         }
 
         html.Append("</tbody></table></div></details>");
@@ -577,7 +577,7 @@ public sealed partial class MarkRenderer
         html.Append(SearchYears(proposal, years, fewest, index));
         html.Append("<h5>What its test can tell</h5>");
         html.Append(proposal.Detectable is { } detectable
-            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of about {LoopFigure(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, read from the blocks' own scatter, and a smaller one less often.</p>")
+            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of about {LoopFigure(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, worked out from how much its own results varied, and a smaller one less often.</p>")
             : "<p class=\"loop-power degraded\" data-detectable=\"none\">The blocks are too few for the gate's power to be read.</p>");
         html.Append(Steadiness(proposal, years.Count));
 
@@ -658,13 +658,13 @@ public sealed partial class MarkRenderer
             var better = counted ? (year.ProposedTotal > year.CurrentTotal ? "yes" : "no") : year.Complete ? "not counted, too few" : "not counted, the year is still running";
 
             html.Append(Invariant, $"<tr data-year=\"{year.Year}\" data-complete=\"{(year.Complete ? 1 : 0)}\" data-current-units=\"{year.CurrentUnits}\" data-proposed-units=\"{year.ProposedUnits}\" data-current-total=\"{year.CurrentTotal.ToString("R", Invariant)}\" data-proposed-total=\"{year.ProposedTotal.ToString("R", Invariant)}\">");
-            html.Append(Invariant, $"<td class=\"num\">{year.Year}{(year.Complete ? string.Empty : " to date")}</td>");
+            html.Append(Invariant, $"<td class=\"num\" data-h=\"Test year\">{year.Year}{(year.Complete ? string.Empty : " to date")}</td>");
             html.Append(year.Chosen is { } chosen
-                ? $"<td data-chosen=\"{Escaped(chosen)}\">{WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(chosen, index)))}</td>"
-                : "<td data-chosen=\"none\" class=\"degraded\">none had enough trades and good years, so the year reads today's rule</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.CurrentTotal, year.CurrentUnits)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.ProposedTotal, year.ProposedUnits)}</td>");
-            html.Append(Invariant, $"<td class=\"r\" data-better=\"{better}\">{better}</td></tr>");
+                ? $"<td data-h=\"Chosen on the years before\" data-chosen=\"{Escaped(chosen)}\">{WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(chosen, index)))}</td>"
+                : "<td data-h=\"Chosen on the years before\" data-chosen=\"none\" class=\"degraded\">none had enough trades and good years, so the year reads today's rule</td>");
+            html.Append(Invariant, $"<td class=\"r num\" data-h=\"Today's rule\">{LoopTotal(proposal.Unit, year.CurrentTotal, year.CurrentUnits)}</td>");
+            html.Append(Invariant, $"<td class=\"r num\" data-h=\"The chosen setting\">{LoopTotal(proposal.Unit, year.ProposedTotal, year.ProposedUnits)}</td>");
+            html.Append(Invariant, $"<td class=\"r\" data-h=\"Better?\" data-better=\"{better}\">{better}</td></tr>");
         }
 
         return html.Append("</tbody></table></div>").ToString();
