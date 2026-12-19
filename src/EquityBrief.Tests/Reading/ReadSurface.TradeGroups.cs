@@ -423,7 +423,7 @@ public partial class ReadSurface
         var took = new OrderStatusBook(night, true, [.. walk.Trades.Where(one => one.Skipped is not null).Select(one => new OrderStatus("GSPC", "Earnings drift", one.Trade.Ticker, one.Trade.ListedOn, OrderStatus.NotBought) { Family = DriftRule.Name, Untaken = one.Skipped })]);
         PaperAccountSource[] sources = [.. PaperBooks.WithUntaken([drift], [view], took)];
         var groups = TradeGroups.Of(sources, night, (_, _) => 100m, [], "GSPC");
-        var built = PaperScreen.Page(sources, [view], night, [night], (_, _) => 100m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, DriftRule.Name, "SPY", _ => null) with { Groups = groups };
+        var built = PaperScreen.Page(sources, [view], night, [night], (_, _) => 100m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, DriftRule.Name, "SPY", _ => null) with { Groups = groups };
 
         // Worked by hand: the account bought HELD alone, so one is open and none closed in every group, and the four it never bought
         // are named apart with no return.

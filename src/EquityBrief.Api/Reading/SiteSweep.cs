@@ -159,7 +159,7 @@ public static partial class SiteSweep
     public static readonly IReadOnlyList<string> IndexScreens =
     [
         SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
-        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
+        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
         SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
@@ -821,7 +821,7 @@ public static partial class SiteSweep
     // whose rows are drawn at its link marks itself data-count-away, and the page it links must draw the same count. A figure
     // drawn in a count's place with no mark is named, so no count goes unheld.
     // A count whose rows its link opens, held to the count the page it opens draws: the same figure, no line saying none under a
-    // figure above nought, and a count or a line saying none drawn there at all.
+    // figure above nought, and a count, a line saying none or the rows themselves drawn there at all, as many rows as it counts.
     static string? AwayWords(CountMark count, IReadOnlyDictionary<string, Drawn> drawn)
     {
         if (count.Away is not { } link || !drawn.TryGetValue(SiteCopy.Canonical(WebUtility.HtmlDecode(link)), out var there))
@@ -839,8 +839,9 @@ public static partial class SiteSweep
 
         return stated is not null && stated.Figure != count.Figure ? $"\"{count.Words}\" counts {count.Figure}, and the page it opens counts {stated.Figure}"
             : stated is null && count.Figure > 0 && saysNone ? $"\"{count.Words}\" counts {count.Figure}, and the page it opens says there are none"
-            : stated is null && !saysNone ? $"\"{count.Words}\" counts {count.Figure}, and the page it opens draws no count of it and no line saying none"
-            : null;
+            : stated is not null || saysNone ? null
+            : Rows(there.Html).GetValueOrDefault(count.Of)?.Count is { } rows ? (rows == count.Figure ? null : $"\"{count.Words}\" counts {count.Figure}, and the page it opens draws {rows} {(rows == 1 ? "row" : "rows")} of it")
+            : $"\"{count.Words}\" counts {count.Figure}, and the page it opens draws no count of it and no line saying none";
     }
 
     static IEnumerable<string> Away(Drawn page, IEnumerable<CountMark> counts, IReadOnlyDictionary<string, Drawn> drawn) =>
@@ -994,11 +995,11 @@ public static partial class SiteSweep
         }
     }
 
-    // The pages that count an account's trades and orders, where every such count is held to its rows: paper trading's accounts and
-    // its rules, the AI stock picker's page and its trades.
+    // The pages that count an account's trades and orders, where every such count is held to its rows: paper trading's accounts, its
+    // closed trades and its rules, the AI stock picker's page and its trades.
     static bool Accounted(string address) =>
         SiteCopy.PathOf(address) is var path
-        && (path is SinglePageApp.PaperAccountsRoute or SinglePageApp.PickerTabRoute or SinglePageApp.PickerTradesRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal));
+        && (path is SinglePageApp.PaperAccountsRoute or SinglePageApp.PaperClosedRoute or SinglePageApp.PickerTabRoute or SinglePageApp.PickerTradesRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal));
 
     // Every count of open, waiting or closed trades drawn with no mark naming its rows; a figure its page says is the record's and
     // not a list's, the trades a verdict needs or the picks measured on their own, carries its own mark.
@@ -1285,6 +1286,7 @@ public static partial class SiteSweep
             SinglePageApp.ReachedRoute => "Reached today",
             SinglePageApp.PaperOrdersRoute => "Paper trading's orders",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
+            SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
             _ when path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal) => "Paper trading, a rule",
             SinglePageApp.ResearchedRoute => "Researched",

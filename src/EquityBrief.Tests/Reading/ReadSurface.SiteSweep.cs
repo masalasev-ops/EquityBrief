@@ -92,12 +92,12 @@ public partial class ReadSurface
         var sweep = await SweepAsync(store);
         var paper = sweep.Pages.Single(page => page.Address == "#/paper/orders?universe=400").Html;
 
-        // Each of Paper trading's four pages is drawn on each index, and no page the sweep draws holds an index chip: the one at
+        // Each of Paper trading's pages is drawn on each index, and no page the sweep draws holds an index chip: the one at
         // the top of the site is the only index control.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         foreach (var query in new[] { string.Empty, "?universe=400", "?universe=600" })
         {
-            foreach (var part in new[] { "orders", "accounts", "rule/pullback", "rule/improving", "mine" })
+            foreach (var part in new[] { "orders", "accounts", "closed", "rule/pullback", "rule/improving", "mine" })
             {
                 Assert.Contains(sweep.Pages, page => page.Address == "#/paper/" + part + query && page.Status == 200);
             }

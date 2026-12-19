@@ -65,11 +65,17 @@ public sealed partial class MarkRenderer
         return html.Append("</div>").ToString();
     }
 
+    // What a rule better in enough of its years failed that check by: the check needs the latest full year better as well.
+    const string LatestYearNotBetter = " (its latest full year has to be better too)";
+
+    static bool InMostYears(PaperLongVerdict own) =>
+        own.Counted is > 0 and var counted && own.Better is { } better && better * LoopScreens.StableIn >= counted * LoopScreens.StableOf;
+
     // Which of the test's four checks the rule missed over the long history, read from the stored row's own checks.
     static string MissedLine(PaperLongVerdict own) =>
         own.Passed || own.Missed.Count == 0
             ? string.Empty
-            : $"<p data-long-missed=\"{own.Missed.Count.ToString(Invariant)}\">{(own.Missed.Count == 1 ? "The check it failed: " : "The checks it failed: ")}{Escaped(string.Join(", ", own.Missed.Select((check, at) => at == 0 ? check : char.ToLowerInvariant(check[0]) + check[1..])))}.</p>";
+            : $"<p data-long-missed=\"{own.Missed.Count.ToString(Invariant)}\">{(own.Missed.Count == 1 ? "The check it failed: " : "The checks it failed: ")}{Escaped(string.Join(", ", own.Missed.Select((check, at) => (at == 0 ? check : char.ToLowerInvariant(check[0]) + check[1..]) + (check == RuleVerdict.MostYears && InMostYears(own) ? LatestYearNotBetter : string.Empty))))}.</p>";
 
     // One side of the years, its units and its mean edge after costs, a swing family's in its risk and a book's in points.
     static string LongYears(string side, string said, int units, double total, bool book) =>

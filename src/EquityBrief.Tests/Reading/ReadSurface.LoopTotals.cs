@@ -20,7 +20,7 @@ public partial class ReadSurface
         ("the bars' title", "<g data-year=\"[0-9]+\" data-current=\".*?</title>", " in all"),
         ("the split at the cutoff", "<p class=\"loop-cutoff\".*?</p>", " in all"),
         ("the trimmed check", "<li data-part=\"trimmed\" data-met=\".*?</li>", " in all"),
-        ("a test year's box", "<div class=\"sy [a-z]+\"[^>]* title=\"[^\"]*\">", "a total of "),
+        ("a test year's bar", "<tr data-year=\"[0-9]+\" data-word=\"[^>]* title=\"[^\"]*\">", "a total of "),
     ];
 
     [Fact]

@@ -599,6 +599,7 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .paper-what{font-size:14.5px;color:var(--ink-2);margin:0 0 10px;max-width:78ch}
 .paper-line{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0 0 8px;font-size:14px;color:var(--ink-2)}
 .paper-line b{color:var(--ink);font-variant-numeric:tabular-nums}
+.paper-change a{display:inline-flex;align-items:center;min-height:32px;font:600 13.5px var(--sans);color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .paper-change>summary{display:inline-block;cursor:pointer;font:600 13.5px var(--sans);color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 0;min-height:32px}
 .paper-change[open]>summary{margin-bottom:8px}
 .paper-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:0 0 14px}
@@ -663,6 +664,31 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .sy .sy-y{font-size:11.5px;color:var(--soft)}
 .sy b{font-size:13px}
 .sy .sy-e{font-size:12px}
+table.year-bars{width:auto;min-width:min(100%,560px)}
+.year-bars .yb-cell{width:240px;padding-left:12px;padding-right:12px}
+.yb{display:block;width:100%;min-width:90px;height:12px}
+.yb-up{fill:var(--up)}
+.yb-down{fill:var(--down)}
+.yb-mid{stroke:var(--soft);stroke-width:1;vector-effect:non-scaling-stroke}
+.yt{display:grid;gap:6px;margin:10px 0 12px}
+.score>.yt{padding:2px 14px 0}
+.score>.score-long{padding:6px 14px 12px;border-top:1px solid var(--hair)}
+.score>.score-long h4{margin:6px 0 4px}
+.score>.score-long p{font-size:13.5px;color:var(--ink-2);margin:6px 0}
+nav.rule-links{margin-top:14px}
+.ct-list td>.fam-swatch{margin-right:6px}
+.ct-list td[data-why-sold]{min-width:260px}
+.yt-row{display:grid;grid-template-columns:190px 1fr 110px;gap:12px;align-items:center;font-size:13px}
+.yt-name{color:var(--ink-2)}
+.yt-track{position:relative;height:10px;border-radius:5px;background:var(--plot);border:1px solid var(--hair)}
+.yt-track i{position:absolute;top:0;bottom:0;min-width:3px;border-radius:5px;background:var(--ink-2)}
+.yt-years{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:640px){.yt-row{grid-template-columns:1fr auto;row-gap:4px}.yt-track{grid-column:1/-1;grid-row:2}.year-bars .yb-cell{width:110px;padding-left:8px;padding-right:8px}.yb{min-width:80px}}
+.ct-tabs{margin-bottom:10px}
+.ct-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ct-sum[hidden],[data-ct-of][hidden],[data-ct-pager][hidden],[data-ct-table][hidden],[data-ct-total][hidden]{display:none}
+button.ap-arrow{cursor:pointer;padding:0}
+button.ap-arrow:disabled{opacity:.35;cursor:default}
 .luck{margin:6px 0 0;max-width:420px}
 .luck-scale{width:100%;height:auto;display:block}
 .luck-scale .ls-easily{fill:var(--down-fill);stroke:var(--down);stroke-width:1}
@@ -2261,7 +2287,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 details.rule-list>summary{cursor:pointer;font-size:15px;color:var(--ink-2)}
 details.rule-list>summary b{color:var(--ink)}
 details.rule-list[open]>summary{margin:0 0 10px}
-.paper-guide,.paper-combined-fold,.paper-bought-fold{margin:12px 0 0}
+.paper-guide{margin:12px 0 0}
 .running-line+.paper-span{margin-top:12px}
 .setup-tiles a .fam-tag{display:inline-flex;align-items:center;gap:6px}
 .setup-tiles a .fam-tag .fam-swatch{display:inline-block;flex:none}

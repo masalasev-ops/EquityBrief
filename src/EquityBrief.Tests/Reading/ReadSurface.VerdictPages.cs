@@ -242,7 +242,7 @@ public partial class ReadSurface
         var years = Words(MarkRenderer.YearsCard(page, head));
 
         Assert.Contains($"Each year's months against {stocks} over the same days, in percentage points a month", years, StringComparison.Ordinal);
-        Assert.Contains("0.25 percentage points a month less", years, StringComparison.Ordinal);
+        Assert.Contains("-0.25", years, StringComparison.Ordinal);
         Assert.DoesNotContain("per $1 risked", years, StringComparison.Ordinal);
 
         var account = Words(MarkRenderer.AccountCard(page, head));

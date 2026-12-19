@@ -80,7 +80,10 @@ public partial class ReadSurface
         Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M1\"", accounts);
         Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M4\"", accounts);
         Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M2\"[^>]*data-listed=\"2026-09-30\"", accounts);
-        Assert.Matches("Not bought: <span class=\"pu-reason\" data-count=\"1\">1 pick, not filled, no trade: <a href=\"#/chart/M4\"", accounts);
+
+        var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400"));
+
+        Assert.Matches("Not bought: <span class=\"pu-reason\" data-count=\"1\">1 pick, not filled, no trade: <a href=\"#/chart/M4\"", closed);
 
         // Paper trading: the orders waiting on a line of their own with their prices and last sessions, the order never
         // filled not bought as no trade, and none of them to buy at the next open.

@@ -39,7 +39,7 @@ public static class SiteCopyCommand
 
     // The screens each index draws, as first drawn, Home first from 22.16, and from 22.17 no Loop and no Ledger.
     public static readonly IReadOnlyList<string> IndexScreens =
-        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
+        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
 
     // The screens whose own links to other views of themselves the copy follows.
     static readonly string[] Followed = [SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute];
@@ -192,7 +192,7 @@ public static class SiteCopyCommand
 
         foreach (var index in Universes.Offered)
         {
-            foreach (var screen in new[] { SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.PaperAccountsRoute })
+            foreach (var screen in new[] { SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute })
             {
                 if (drawn.TryGetValue(OnIndex(screen, index), out var shown))
                 {

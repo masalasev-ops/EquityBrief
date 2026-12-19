@@ -95,8 +95,8 @@ public static class PaperScreen
         return coming;
     }
 
-    // Paper trading's page: the trades the live and provisional rules bought, those of the family the chips show or every
-    // family, open and closed and newest first, each open one's figures tonight with the variants of its family holding it
+    // Paper trading's page: the trades the live and provisional rules bought,
+    // open and closed and newest first, each open one's figures tonight with the variants of its family holding it
     // too and each closed one's ending; the trades of earlier versions, folded; the stocks they did not buy; the trades only
     // the chosen family's variants took; and the index's fund over the days the tiles count, from the earliest start among
     // them. A holding's standing tonight is handed in, worked by the heavyweights rule's own functions.
@@ -108,7 +108,6 @@ public static class PaperScreen
         Func<string, DateOnly, decimal?> close,
         IReadOnlyDictionary<string, PaperStockRow> stocks,
         Func<string, string?> standing,
-        string? show,
         string variants,
         string fundName,
         Func<DateOnly, decimal?> fund,
@@ -118,7 +117,7 @@ public static class PaperScreen
         AccountSettings? settings = null,
         Func<string, DateOnly, decimal?>? tradedClose = null)
     {
-        var heads = views.Where(view => view.Head && (show is null || view.Family == show)).ToArray();
+        var heads = views.Where(view => view.Head).ToArray();
         var source = sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
 
         double? Move(string ticker) => stocks.TryGetValue(ticker, out var held) ? held.TypicalMove : null;

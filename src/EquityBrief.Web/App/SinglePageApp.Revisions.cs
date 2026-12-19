@@ -21,8 +21,8 @@ public sealed partial class SinglePageApp
     }
 
     // Accounts: the account each rule trades a copy of with the form behind its press; the line of every running revision
-    // together, the chart and a card a rule; the AI accounts' cards; every trade open now; the folds of every account's trades
-    // together and of each account's own; and how to read them, closed.
+    // together, the chart and a card a rule; the AI accounts' cards; every trade open now; the line to Closed trades, where every
+    // account's closed trades stand; and how to read them, closed.
     string AccountsPart(
         MarkRenderer marks,
         DateOnly? night,
@@ -40,9 +40,19 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary("Each rule buys its picks on paper in its own copy of an account of your size, so you can see what it bought, how each trade stands and how it has done.") + line
-                + Invariant($"<details class=\"paper-change\"{(walked is null ? " open" : string.Empty)}><summary>Change the account</summary>{AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap)}</details>"),
+                + Invariant($"<p class=\"paper-change\"><a href=\"{PaperSizeRoute}&amp;{Universes.Query}={link.Universe}\">Change the account</a></p>"),
             title: "Each rule's trades, in your money",
             region: "account"));
+
+        // The account form, a card the menu opens by its own name, first where no account is kept yet and last otherwise.
+        // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
+        var sized = Cards.Computed(
+            "Paper trading",
+            MarkRenderer.CardSummary("The size of your account and how much of it one trade may risk. Every rule's account is worked on these, and your own plans are sized from them.") + AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap),
+            title: PaperSizeEntry,
+            region: PaperSizeAt);
+
+        region.Append(walked is null ? sized : string.Empty);
 
         region.Append(Cards.Computed(
             "Paper trading",
@@ -54,7 +64,7 @@ public sealed partial class SinglePageApp
             stamp: Cards.Night(night),
             region: "paper-chart"));
 
-        // Every rule's account as a statement that adds up, its open and closed trades beneath, with every result showing.
+        // Every rule's account as a statement that adds up, its open trades beneath, with every result showing.
         // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
         region.Append(Cards.Computed(
             "Paper trading",
@@ -63,14 +73,13 @@ public sealed partial class SinglePageApp
                     : "Each rule trades its own copy of your account. Each row is what it started with, plus its closed and open results.")
                 + MarkRenderer.StatementSummary(page, link)
                 + MarkRenderer.StatementOpen(page)
-                + MarkRenderer.StatementClosed(page)
+                + MarkRenderer.ClosedTradesAt(page, link.Universe)
                 + MarkRenderer.StatementUntaken(page)
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>"))
                 + Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat + " " + PaperGuide)}</p></details>"),
             title: "Every rule's account",
             stamp: Cards.Night(night),
             region: "paper-statement"));
+        region.Append(walked is null ? string.Empty : sized);
 
         return region.ToString();
     }

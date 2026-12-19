@@ -34,7 +34,7 @@ public partial class ReadSurface
             Statement = [new PaperStatementRow("drift", "graded", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close))],
         };
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
-        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page));
+        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));
 
         static string Row(string html, string ticker)
         {

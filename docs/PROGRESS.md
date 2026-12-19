@@ -17423,3 +17423,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.14 - paper trading: closed trades on a page of their own, a rule's years as bars, the account form in the menu   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15, their order of 2026-12-18 for Closed trades and their
+            order of 2026-12-19 to keep building and merging.
+Built:      - Closed trades at `#/paper/closed`, its entry after Accounts. It holds the three lists Accounts drew, whole: every
+              rule's, every running revision's together, and every rule's own with its open trades and what it did not buy
+              beneath. Each has a tab for every strategy and one a strategy, ten rows a page, newest sale first, and a line
+              adding the tab up off the accounts' statement. Accounts keeps one line with the count and the way there
+              (see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the
+              statement's own rows). A sold trade's card opens its row there, and an old address naming a list does too.
+            - A rule's test years and the years of its record as bars from a middle line, each with its figure and sign, and
+              the years each test behind it read on one line (see: A rule's years are bars with their sign and colour, and the
+              years each test behind it read stand on one line).
+            - "Within luck" and the other verdicts say what they mean where they are drawn.
+            - The account form is a card of its own, opened by Account size and risk in the menu.
+            - The read-only copy's Accounts keeps the open trades, and its menu gains Closed trades.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5181, 16 of them this stage's: every row the three lists drew on Accounts stands on Closed trades, one by one;
+            each tab's line adds up its rows and Every strategy equals the statement; the tabs and arrows driven in a browser at
+            1440 and 390; each bar's side, length and figure its stored year's; the form saves as it did; and the menu's check.
+Mutated:    one a behaviour, chosen before the run: 33 made, all red and each reverted. The first run's filter left out some of
+            the stage's own tests, and 14 passed under it. Ten of those needed a test or an assertion this stage then added: the
+            page a trade's link opens, two revisions' trades of one day, the total under a strategy's tab, the count on Accounts,
+            the sweep's count of rows, the copy's menu and address, and the widest bar standing on the losing side among them.
+Measured:   - The sweep of every page over the C: copy, 4,273 screens and 84,937 assertions: 52 findings, 51 of them
+              the copy's age over the 13 open trades the stages before found and one a page's time, 3.7 seconds for Run on the
+              S&P 400. What the screenshots showed was mended after it, in words and spacing alone: the third list's days say
+              they count from the pick, a failed check of years says the latest full year has to be better too, the total's note
+              names the tab it stands under, and four gaps.
+            - Closed trades, a rule's page and Accounts at 1440 and a true 390 in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.21's paragraph says what the pages draw.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5181 of 5181 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

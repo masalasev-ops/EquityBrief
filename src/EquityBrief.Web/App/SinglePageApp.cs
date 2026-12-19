@@ -478,7 +478,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">{UniverseEntry}</a>"
-        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
+        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperClosedRoute}\" data-view=\"paper-closed\">{PaperClosedEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a><a href=\"{PaperSizeRoute}\" data-view=\"paper-size\">{PaperSizeEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
         + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">{MonthEntry}<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">{StrategyEntry}</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">{DecisionsEntry}</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">{AlarmEntry}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">{QueueEntry}</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
@@ -524,6 +524,10 @@ public sealed partial class SinglePageApp : IComponent
           const held = new URLSearchParams(query);
           const take = (key) => { const value = held.get(key); held.delete(key); return value || null; };
           if (path === '{{{PicksRoute}}}') { const index = held.get('{{{Universes.Query}}}'); return ['{{{PaperAccountsRoute}}}', index ? '{{{Universes.Query}}}=' + encodeURIComponent(index) : '']; }
+          if ((path === '{{{PaperAccountsRoute}}}' || !{{{System.Text.Json.JsonSerializer.Serialize(OldRuleKeys)}}}.some(key => held.has(key))) && {{{System.Text.Json.JsonSerializer.Serialize(OldClosedKeys)}}}.some(key => held.has(key))) {
+            return ['{{{PaperClosedRoute}}}', ['{{{Universes.Query}}}', '{{{PaperLink.ShowKey}}}'].filter(key => held.get(key)).map(key => key + '=' + encodeURIComponent(held.get(key))).join('&')];
+          }
+          if (path === '{{{PaperAccountsRoute}}}') { return [path, query]; }
           if (path === '{{{AccountRoute}}}') { return ['{{{PaperAccountsRoute}}}', held.toString()]; }
           if ({{{System.Text.Json.JsonSerializer.Serialize(OldRuleKeys)}}}.some(key => held.has(key))) {
             const named = take('{{{PaperLink.RuleKey}}}');
@@ -574,9 +578,9 @@ public sealed partial class SinglePageApp : IComponent
             // A stock's one page stands at one address: a name alone opens it there, and a name and a date stays that evening's page.
             path = '{{{ChartRoute}}}' + path.slice('{{{NameRoute}}}'.length);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
-          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}' || path === '{{{PicksRoute}}}') {
-            // Paper trading's one page as it was, each address opening the page of the four that holds what it named, and Past
-            // picks' address Accounts.
+          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}' || path === '{{{PicksRoute}}}' || path === '{{{PaperAccountsRoute}}}') {
+            // Paper trading's one page as it was, each address opening the page that holds what it named, Past picks' address
+            // Accounts, and an address of Accounts naming a list of closed trades the page that holds them.
             [path, query] = paperMoved(path, query);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
@@ -689,8 +693,8 @@ public sealed partial class SinglePageApp : IComponent
             view = 'queue';
             const queued = await fetch('/screens/queue' + (query ? '?' + query : ''));
             screen.innerHTML = await queued.text();
-          } else if (path === '{{{PaperOrdersRoute}}}' || path === '{{{PaperAccountsRoute}}}' || path === '{{{PaperMineRoute}}}' || path.startsWith('{{{PaperRuleRoute}}}')) {
-            view = path.startsWith('{{{PaperRuleRoute}}}') ? 'paper-rule' : 'paper-' + path.slice('#/paper/'.length);
+          } else if (path === '{{{PaperOrdersRoute}}}' || path === '{{{PaperAccountsRoute}}}' || path === '{{{PaperClosedRoute}}}' || path === '{{{PaperMineRoute}}}' || path.startsWith('{{{PaperRuleRoute}}}')) {
+            view = path.startsWith('{{{PaperRuleRoute}}}') ? 'paper-rule' : new URLSearchParams(query).get('{{{OpensAtKey}}}') === '{{{PaperSizeAt}}}' ? 'paper-size' : 'paper-' + path.slice('#/paper/'.length);
             const part = path.slice('#/'.length).split('/').map(one => encodeURIComponent(decodeURIComponent(one))).join('/');
             // Accounts draws every trade whatever trade the address names, so the page already drawn is asked for.
             const asked = path === '{{{PaperAccountsRoute}}}' ? query.split('&').filter((pair) => pair && !pair.startsWith('{{{TradeKey}}}=')).join('&') : query;
@@ -1482,6 +1486,7 @@ public sealed partial class SinglePageApp : IComponent
         });
         {{{PlansScript}}}
         {{{OpenNowScript}}}
+        {{{ClosedTradesScript}}}
         {{{OffPeakScript}}}
         {{{StockScript}}}
         // The Loop's badge: the proposals put to the operator that hold no decision, read off the surface on every screen

@@ -210,7 +210,7 @@ public partial class ReadSurface
 
         var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&bought=closed&show=drift"));
 
-        Assert.Contains("<td>Sold at its time exit<span class=\"pb-day\">kept 10 trading days</span></td>", PaperRowOf(closed, "<tr data-ticker=\"TX\""), StringComparison.Ordinal);
+        Assert.Contains("<td>Sold at its time exit<span class=\"pb-day\">ended 10 trading days after its pick</span></td>", PaperRowOf(closed, "<tr data-ticker=\"TX\""), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -423,19 +423,19 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task WhatTheSystemBoughtDrawsEachOpenAndClosedTradeAndTheStocksNotBoughtUnderItsTabsAndChips()
+    public async Task EveryRulesOwnTradesDrawsEachOpenAndClosedTradeAndTheStocksNotBought()
     {
         using var store = await PaperIndexStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400"));
 
-        // Open by default, newest first: O2 bought Wednesday, then Tuesday's O1 and S1, bought at a tenth of the account from
+        // Its open trades beneath its closed, newest first: O2 bought Wednesday, then Tuesday's O1 and S1, bought at a tenth of the account from
         // the 19.4 correction of 2026-11-07, and O3, in the family order.
         Assert.Equal(["O2", "O1", "S1", "O3"], Regex.Matches(page, "<tr data-ticker=\"([A-Z0-9]+)\" data-family=\"[a-z]+\" data-account=\"[^\"]+\" data-bought=\"[^\"]+\" data-standing=").Select(match => match.Groups[1].Value));
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-open\" data-count=\"4\" href=\"#/paper/accounts?universe=400\" aria-pressed=\"true\">Open · 4</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-closed\" data-count=\"2\" data-count-away href=\"#/paper/accounts?universe=400&bought=closed\" aria-pressed=\"false\">Closed · 2</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<summary>Open now: <span data-count-of=\"paper-bought-open\" data-count=\"4\">4</span></summary>", page, StringComparison.Ordinal);
+        Assert.Contains("data-ct-tab=\"\" data-count-of=\"ct-own\" data-count=\"2\" aria-pressed=\"true\">Every strategy 2</button>", page, StringComparison.Ordinal);
 
         // O1 at 117, three under its target on a move of 4: near its target; 1.70 risks and 17 per cent, four trading days of
         // its twenty held, its Tuesday buy the first, as the walk counts its time limit from its fill; its company named and
@@ -476,26 +476,25 @@ public partial class ReadSurface
         // Closed: C1 sold at its target of 24 on Thursday, held three sessions, two risks and twenty per cent, its edge 1.5
         // over its benchmark of half a risk; C2 at 26.40 under its stop of 27, held two, 1.2 risks and twelve per cent down,
         // its benchmark not written and its edge not read; each ending its own walk replayed over its closes.
-        var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&bought=closed"));
+        var closed = ClosedListOf(page, MarkRenderer.OwnList);
         var target = PaperRowOf(closed, "<tr data-ticker=\"C1\"");
         var stop = PaperRowOf(closed, "<tr data-ticker=\"C2\"");
 
         Assert.Contains("data-ended=\"2026-10-01\" data-edge=\"1.5\"", target, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">kept 3 trading days</span></td>", target, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">ended 3 trading days after its pick</span></td>", target, StringComparison.Ordinal);
         Assert.Contains("<span class=\"gain\">+2.00</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+20.0%</span></span>", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+1.50</span> per $1 risked</td>", target, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">kept 2 trading days</span></td>", stop, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">ended 2 trading days after its pick</span></td>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"loss\">-1.20</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-12.0%</span></span>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\">not read yet</span>", stop, StringComparison.Ordinal);
-        Assert.Contains("aria-pressed=\"true\">Closed · 2</a>", closed, StringComparison.Ordinal);
 
-        // A chip keeps one family's trades and the stocks it did not buy, with every other key kept in its links.
-        var breakout = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&show=breakout&bought=closed"));
+        // An address naming a strategy opens each list at its tab, every row still on the page.
+        var breakout = ClosedListOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400&show=breakout")), MarkRenderer.OwnList);
 
-        Assert.Contains("href=\"#/paper/accounts?universe=400&show=breakout\" aria-pressed=\"false\">Open · 1</a>", breakout, StringComparison.Ordinal);
-        Assert.Contains("aria-pressed=\"true\">Closed · 0</a>", breakout, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"show\" data-family=\"breakout\" href=\"#/paper/accounts?universe=400&bought=closed&show=breakout\" aria-pressed=\"true\">", breakout, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought.</p>", breakout, StringComparison.Ordinal);
+        Assert.Contains("data-ct-tab=\"breakout\" data-count-of=\"ct-own-breakout\" data-count=\"0\" aria-pressed=\"true\">", breakout, StringComparison.Ordinal);
+        Assert.Contains("data-ct-tab=\"\" data-count-of=\"ct-own\" data-count=\"2\" aria-pressed=\"false\">", breakout, StringComparison.Ordinal);
+        Assert.All(ClosedRowsOf(breakout), row => Assert.True(row.Hidden));
+        Assert.Equal(2, ClosedRowsOf(breakout).Count);
 
         // A trade a rule's earlier version listed is folded beneath, that version's day and code under the pointer and not
         // in the text.
@@ -515,12 +514,9 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"r\" data-uncompared=\"no plan\"><span class=\"degraded\">not compared: it was bought before the rule had a plan to compare with</span></td>", never, StringComparison.Ordinal);
         Assert.DoesNotContain("not read yet", PaperRowOf(never, "<tr data-ticker=\"N1\""), StringComparison.Ordinal);
 
-        // Each tab, chip and select in a card keeps the card where it stood, and the tabs and chips wrap; the trades stand
-        // folded under every rule's running revision, open where a chip or a tab is chosen.
+        // Each tab, chip and select in a card keeps the card where it stood, and the tabs and chips wrap.
         Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .month-pills a, .pager a.pg-btn, .vdetail .plan-foot a');", new SinglePageApp().Shell("EquityBrief"), StringComparison.Ordinal);
         Assert.Contains(".paper-tabs,.paper-chips{display:flex;flex-wrap:wrap;", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains("<details class=\"paper-bought-fold\"><summary>", page, StringComparison.Ordinal);
-        Assert.Contains("<details class=\"paper-bought-fold\" open><summary>", breakout, StringComparison.Ordinal);
     }
 
     // The S&P 500's breakout over the constructed night the family pages read, as the paper trading test stores it: the live
@@ -713,15 +709,15 @@ public partial class ReadSurface
         Assert.Equal("breakout", RuleDrawnOf(page));
 
         // The monthly test, 2024 to 2026: its verdict in a sentence; better in three of three complete years as the
-        // test counted, and a box a year, 2024's three risks under its benchmark over 150 trades two hundredths a trade,
+        // test counted, and a bar a year, 2024's three risks under its benchmark over 150 trades two hundredths a trade,
         // 2025's 12.5 over 140 nine, and 2026's five over 50 so far a tenth.
         Assert.Contains("<span class=\"sh-lbl\">The monthly test, 2024 to 2026</span>", history, StringComparison.Ordinal);
         Assert.Contains("Passed: over its test years it beat the easy alternative by more than luck alone would.", history, StringComparison.Ordinal);
         Assert.Contains("Better in 3 of 3 complete years.", history, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"sy worse\" data-year=\"2024\" data-word=\"Worse\" data-edge=\"-0.02\"", history, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"sy-y\">2024</span><b>Worse</b><span class=\"sy-e\"><span class=\"loss\">-0.02</span></span>", history, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"sy-y\">2025</span><b>Better</b><span class=\"sy-e\"><span class=\"gain\">+0.09</span></span>", history, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"sy-y\">2026 so far</span><b>Better</b><span class=\"sy-e\"><span class=\"gain\">+0.10</span></span>", history, StringComparison.Ordinal);
+        Assert.Contains("<tr data-year=\"2024\" data-word=\"Worse\" data-edge=\"-0.02\"", history, StringComparison.Ordinal);
+        Assert.Matches("<td>2024</td><td class=\"r num\">150</td>.*?yb-down.*?<td class=\"r num\"><span class=\"loss\">-0.02</span></td></tr>", history);
+        Assert.Matches("<td>2025</td><td class=\"r num\">140</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+0.09</span></td></tr>", history);
+        Assert.Matches("<td>2026, so far</td><td class=\"r num\">50</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+0.10</span></td></tr>", history);
 
         // Its chance of a thousandth real on the scale, its mark three quarters along the 300 it is drawn across, and in words
         // beside the odds it needs; and the warning that its settings were tuned on these years.
@@ -735,7 +731,7 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"sh-count\" data-counted=\"1\" data-needed=\"300\">1 of 300 trades decided</p>", since, StringComparison.Ordinal);
         Assert.Contains("A verdict needs 300 decided trades, and 1 is in, so it is too early to judge it on its own trades.", since, StringComparison.Ordinal);
         Assert.Contains("<p class=\"sh-line\" data-edge=\"0.75\">So far its decided trades made <span class=\"gain\">+0.75</span> per $1 risked more than the same plan bought on every stock that night, over the 1 whose comparison is read.</p>", since, StringComparison.Ordinal);
-        Assert.DoesNotContain("sy ", since, StringComparison.Ordinal);
+        Assert.DoesNotContain("year-bars", since, StringComparison.Ordinal);
         Assert.DoesNotContain("sh-count", history, StringComparison.Ordinal);
 
         // Its variant's row beneath carries its verdict, its years better than its rule and its progress.
@@ -759,15 +755,17 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         // Accounts keeps each of its choices in its links, and a rule's card opens the rule's own page on the index.
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?family=breakout&bought=closed&show=pullback"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?family=breakout&span=30"));
 
-        Assert.Contains("data-family=\"breakout\" data-walked=\"true\" data-example=\"false\" data-bought=\"closed\" data-show=\"pullback\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-filter=\"show\" href=\"#/paper/accounts?universe=500&family=breakout&bought=closed\" aria-pressed=\"false\">Every setup</a>", page, StringComparison.Ordinal);
+        Assert.Contains("data-family=\"breakout\" data-walked=\"true\" data-example=\"false\" data-bought=\"open\" data-show=\"none\"", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/paper/accounts?universe=500&family=breakout\"", page, StringComparison.Ordinal);
         Assert.Contains("href=\"#/paper/rule/drift?universe=500\"", Assert.Single(Blocks(page, StatementHead + " data-family=\"drift\".*?</tr>")), StringComparison.Ordinal);
 
         // A link is a rule's page where it names one, or a list of one, and Accounts otherwise.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
-        Assert.Equal("#/paper/accounts?universe=400&family=drift&bought=closed&show=pullback&span=30", new PaperLink("400", "drift", true, "pullback") { Recent = true }.Href);
+        Assert.Equal("#/paper/accounts?universe=400&family=drift&span=30", new PaperLink("400", "drift") { Recent = true }.Href);
+        Assert.Equal("#/paper/closed?universe=400&show=pullback", new PaperLink("400", "drift", true, "pullback") { Recent = true }.Href);
+        Assert.Equal("#/paper/closed?universe=400", new PaperLink("400", Closed: true).Href);
         Assert.Equal("#/paper/rule/heavyweight?universe=400", new PaperLink("400", "drift", true, "pullback", "breakout", "heavyweight").Href);
         Assert.Equal("#/paper/rule/breakout/revision-6?universe=400&tab=closed&page=2", new PaperLink("400", Rule: "breakout") { Pick = "revision-6", Tab = "closed", Page = 2 }.Href);
         Assert.Equal("#/paper/rule/pullback?universe=500&tab=recent", new PaperLink("500") { Tab = "recent" }.Href);

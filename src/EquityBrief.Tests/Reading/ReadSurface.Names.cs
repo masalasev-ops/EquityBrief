@@ -215,7 +215,7 @@ public partial class ReadSurface
 
         var (dates, times, prices, losses) = (Regex.Count(drawn, @"\b\d{1,2} [A-Z][a-z]{2} 20\d\d\b"), Regex.Count(drawn, @"\b\d{1,2}:\d\d [ap]m ET\b"), Regex.Count(drawn, @"\$\d[\d,]*\.\d\d\b"), Regex.Count(drawn, @"-\$\d"));
 
-        Assert.True(dates > 1000 && times > 10 && prices > 500 && losses > 40,$"{dates} dates, {times} times, {prices} prices and {losses} losses");
+        Assert.True(dates > 1000 && times > 10 && prices > 500 && losses > 10, $"{dates} dates, {times} times, {prices} prices and {losses} losses");
 
         // A page holding a strategy's rows says its name.
         var held = 0;

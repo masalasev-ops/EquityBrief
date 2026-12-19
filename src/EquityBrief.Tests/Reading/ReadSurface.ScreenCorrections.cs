@@ -259,11 +259,12 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper"));
 
         // No settings are kept, so the page names the example at its top, walks the accounts on it and draws the account's
-        // line, the statement and the chart, the form folded beneath Change the account and left empty for the operator's own.
+        // line, the statement and the chart, the form in a card of its own that Change the account opens and left empty for the operator's own.
         Assert.Contains("data-walked=\"true\" data-example=\"true\"", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"notice paper-example\" data-example=\"true\"><b>Example account</b>: 100,000 dollars, 1 per cent of it risked a trade. Change the account to save your own, and every account is walked on yours.</p>", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"paper-line\" data-size=\"example\" data-cap=\"0.1\"><span>Account <b>$100,000</b></span><span>Risk a trade <b>1%</b></span><span>Most in one stock <b>10%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to 20%, your own limit.</span></p>", page, StringComparison.Ordinal);
-        Assert.Contains("<details class=\"paper-change\"><summary>Change the account</summary>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"paper-change\"><a href=\"{SinglePageApp.PaperSizeRoute}&universe=500\">Change the account</a></p>", page, StringComparison.Ordinal);
+        Assert.Contains("data-card=\"account-size\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-paper-chart=\"unset\"", page, StringComparison.Ordinal);
         Assert.Contains("class=\"paper-chart\"", page, StringComparison.Ordinal);
         Assert.Matches(StatementHead + " data-family=\"pullback\" data-standing=\"live\"", page);

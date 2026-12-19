@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - closed trades on a page of their own and a rule's years as bars, at 26.14
+Authorised by: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
+Authorised by: A rule's years are bars with their sign and colour, and the years each test behind it read stand on one line
+Was:
+> RUNBOOK, Paper trading's account: "Change the account opens their form", and "From 24.59 Accounts draws each rule's account as a statement that adds up, its open and closed trades beneath, and a rule's or a variant's own page draws its account's trades; `#/picks` opens Accounts."
+Now: 15.21 gains a paragraph, From 26.14, saying what the five pages draw; and the runbook says closed trades stand on a page of their own and where the account form is.
+Why: Accounts drew open and finished trades on one page, and a rule's years were words where a length reads at a glance.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - one layout for every search in the loop's workings, at 26.13
 Authorised by: Every search in the loop's full workings is drawn in one layout
 Was:

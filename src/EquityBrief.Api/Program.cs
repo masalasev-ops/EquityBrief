@@ -3397,8 +3397,8 @@ app.MapGet("/screens/account", (SinglePageApp page, StoreLocation store) =>
 // core's one function as the page is read, and every figure each part draws beside the walk worked in the core with it,
 // each part's choice kept in the link.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-// From 24.57 each of the four pages at its own route, a rule's naming the rule and, where the address does, the variant or the
-// earlier revision drawn; the route naming none draws the four one after another, which the pages' proofs read in one.
+// From 24.57 each of the pages at its own route, a rule's naming the rule and, where the address does, the variant or the
+// earlier revision drawn; the route naming none draws them one after another, which the pages' proofs read in one.
 // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
 app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled, string? shown, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
@@ -3416,6 +3416,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         SinglePageApp.OrdersPart => SinglePageApp.PaperOrdersRoute,
         SinglePageApp.RulePartName => SinglePageApp.PaperRuleRoute + (Named(ruled) ?? SinglePageApp.FirstRule),
         SinglePageApp.MinePartName => SinglePageApp.PaperMineRoute,
+        SinglePageApp.ClosedPartName => SinglePageApp.PaperClosedRoute,
         _ => SinglePageApp.PaperAccountsRoute,
     };
     var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), opened) : string.Empty;
@@ -3458,7 +3459,6 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
             accounts.Close,
             accounts.Stocks ?? new Dictionary<string, PaperStockRow>(StringComparer.Ordinal),
             ticker => accounts.Standings?.GetValueOrDefault(ticker),
-            link.Show,
             variants,
             PaperBooks.Fund(reading.Code),
             accounts.Fund ?? (_ => null),

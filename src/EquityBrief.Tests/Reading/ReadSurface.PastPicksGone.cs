@@ -67,7 +67,7 @@ public partial class ReadSurface
         var shell = new SinglePageApp().Shell("EquityBrief");
 
         Assert.Contains("if (path === '#/picks') { const index = held.get('universe'); return ['#/paper/accounts', index ? 'universe=' + encodeURIComponent(index) : '']; }", shell, StringComparison.Ordinal);
-        Assert.Contains("} else if (path === '#/paper' || path === '#/account' || path === '#/picks') {", shell, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/paper' || path === '#/account' || path === '#/picks' || path === '#/paper/accounts') {", shell, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"#/picks", shell, StringComparison.Ordinal);
         Assert.DoesNotContain(">Past picks<", shell, StringComparison.Ordinal);
     }
@@ -87,7 +87,7 @@ public partial class ReadSurface
         {
             Statement = [Row(EquityBrief.Core.Families.HeavyweightRule.Name, held), Row("pullback", listed)],
         };
-        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page));
+        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));
 
         string RowOf(string ticker)
         {
@@ -114,13 +114,13 @@ public partial class ReadSurface
         };
         var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")));
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
-        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page));
+        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));
 
         Assert.Matches("data-adds=\"yes\" data-family=\"pullback\"[^>]*>.*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"0.00\".*?data-now=\"10000.00\".*?data-cash=\"10000.00\".*?data-in-open=\"0.00\"", summary);
         Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(summary));
         Assert.Contains("No rule holds a trade tonight.</p>", open, StringComparison.Ordinal);
-        Assert.Contains("No rule has closed a trade yet.</p>", closed, StringComparison.Ordinal);
+        Assert.Contains("No trade closed yet</p>", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("<table", open + closed, StringComparison.Ordinal);
     }
 }
