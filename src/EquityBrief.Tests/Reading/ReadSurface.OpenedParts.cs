@@ -59,6 +59,7 @@ public partial class ReadSurface
     [InlineData("/screens/ledger?family=pullback")]
     [InlineData("/screens/run?universe=400")]
     [InlineData("/screens/chart/M1?universe=400")]
+    [InlineData("/screens/chart/M1?universe=400&tab=value")]
     public async Task EveryPartOfAPageOpensOnWhatThePageDrewWhole(string route)
     {
         using var store = SweptNight(store =>
@@ -261,6 +262,66 @@ public partial class ReadSurface
             Assert.True(region.IndexOf("Story number 21<", StringComparison.Ordinal) > fold);
             Assert.Equal(1, PartsLeftOut(OpenedParts.AsItOpens(region, "/screens/chart/CVX", null)));
         }
+    }
+
+    // A stock's page whose graphs ask Yahoo by themselves holds its chart's tab whichever tab is open, and its candles are sent
+    // when that tab is pressed; opened on its chart, they stand in the page; and where Yahoo has answered today the chart's tab is
+    // one part, its candles with it.
+    [Theory]
+    [InlineData("chart", false, false)]
+    [InlineData("value", false, true)]
+    [InlineData("plans", false, true)]
+    [InlineData("value", true, true)]
+    public async Task AStocksCandlesAreSentWhenItsChartIsPressedWhereThePageOpensOnAnotherTab(string tab, bool answered, bool later)
+    {
+        using var store = SweptNight(store => store.Execute(answered
+            ? "INSERT INTO analyst_view (ticker, asked_at, answered_at, currency, target_low, target_mean, target_median, target_high, analysts, recommendation, months, actions) VALUES "
+                + "('M1', '2026-10-06T13:00:00Z', '2026-10-06T13:00:04Z', 'USD', '40', '50', '50', '60', 5, 'hold', '[]', '[]');"
+            : "SELECT 1;"));
+
+        var (whole, opens, putBack, _) = await OpenedAsync(store, OpenedAt, "/screens/chart/M1?universe=400&tab=" + tab);
+
+        Assert.Contains(answered ? "data-ask=\"no\"" : "data-ask=\"yes\"", whole, StringComparison.Ordinal);
+        Assert.Contains("id=\"candles\"", whole, StringComparison.Ordinal);
+        Assert.Equal(later && !answered, opens.Contains(OpenedParts.Key + "=candles\"", StringComparison.Ordinal));
+        Assert.Equal(answered, opens.Contains(OpenedParts.Key + "=tab-chart\"", StringComparison.Ordinal));
+        Assert.Equal(later && !answered, putBack.Contains(OpenedParts.Mark + "=\"candles\"", StringComparison.Ordinal));
+        Assert.Equal(!later, opens.Contains(" id=\"candles\"", StringComparison.Ordinal));
+    }
+
+    // The table's first fifty rows are sent with it and each fifty after them in a body of its own.
+    [Theory]
+    [InlineData(50, 50)]
+    [InlineData(51, 50, 1)]
+    [InlineData(120, 50, 50, 20)]
+    public void TheUniversesRowsPastTheFirstFiftyAreSentFiftyAtATime(int rows, params int[] runs)
+    {
+        static UniverseCell Cell(int at) => new("T" + at.ToString("000", CultureInfo.InvariantCulture), "Energy", 10m, "uptrend", null, null, null, null, null);
+
+        var table = new MarkRenderer().UniverseTable([.. Enumerable.Range(1, rows).Select(Cell)]);
+        var opens = OpenedParts.AsItOpens(table, "/screens/universe", "?rows=all");
+
+        Assert.Equal(rows, Regex.Matches(table, "<tr data-ticker=").Count);
+        Assert.Equal(runs[0], Regex.Matches(opens, "<tr data-ticker=").Count);
+        Assert.Equal(runs.Length - 1, PartsLeftOut(opens));
+        Assert.Equal(runs[1..], Enumerable.Range(1, runs.Length - 1).Select(run => Regex.Matches(OpenedParts.Of(table, "rows-" + ((50 * run) + 1), "/screens/universe", null)!, "<tr data-ticker=").Count));
+        Assert.Equal(Regex.Count(table, "<tbody"), Regex.Count(table, "</tbody>"));
+        Assert.EndsWith("</table></div>", table, StringComparison.Ordinal);
+    }
+
+    // A strategy's page leaves the insides of its searches out until they are unfolded.
+    [Fact]
+    public async Task AStrategysSearchesInFullAreSentWhenTheyAreUnfolded()
+    {
+        using var store = CheckUpStore();
+
+        var (whole, opens, putBack, _) = await OpenedAsync(store, OpenedAt, "/screens/loop?universe=400&strategy=pullback");
+
+        Assert.Contains("class=\"loop-row\"", whole, StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"loop-row\"", opens, StringComparison.Ordinal);
+        Assert.Contains("data-workings=\"searches\"", opens, StringComparison.Ordinal);
+        Assert.Contains(OpenedParts.Key + "=searches\"", opens, StringComparison.Ordinal);
+        Assert.Equal(whole, OpenedParts.Unmarked(putBack));
     }
 
     // Twenty-five sessions a page, each page after the first a part sent when it is turned to, its proposed marks held beside it.
