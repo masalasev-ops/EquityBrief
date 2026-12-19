@@ -712,7 +712,10 @@ public sealed partial class SinglePageApp : IComponent
             line.textContent = 'Nothing is drawn at ' + hash + ', so these are the latest plans.';
             screen.prepend(line);
           }
+          await partsBack();
           settle(view, hash, new URLSearchParams(query));
+          markPages();
+          openShown();
           watchReached(view, query);
           watchOffPeak(view);
         }
@@ -988,6 +991,8 @@ public sealed partial class SinglePageApp : IComponent
           try { localStorage.setItem(key, new Date().toISOString().slice(0, 10)); } catch (error) { }
         }
         {{{EquityBrief.Web.Marks.Meanings.Script}}}
+        {{{OpenedPartsScript}}}
+        {{{MarkingPagesScript}}}
         // The version a reader compares tonight's picks with lives in the link, so the view is one to share, and so
         // does the index a page reads, chosen under Universe.
         // A key merged into the link's own query, its path and every other key kept, so a card's chosen rule and the
@@ -1193,6 +1198,7 @@ public sealed partial class SinglePageApp : IComponent
           const form = event.target;
           if (!(form instanceof HTMLFormElement) || !form.classList.contains('marking-press')) { return; }
           event.preventDefault();
+          holdMarks(form);
           const fields = new FormData(form, event.submitter);
           for (const button of form.querySelectorAll('button')) { button.disabled = true; }
           const response = await fetch(form.getAttribute('action'), {
@@ -1257,7 +1263,10 @@ public sealed partial class SinglePageApp : IComponent
           const jump = event.target.closest('a[href^="#"]:not([href^="#/"])');
           if (jump) {
             event.preventDefault();
-            const place = document.getElementById(decodeURIComponent(jump.getAttribute('href').slice(1)));
+            const asked = decodeURIComponent(jump.getAttribute('href').slice(1));
+            const holding = document.getElementById(asked) ? null : partHolding(asked);
+            if (holding) { fillPart(holding).then((opened) => { if (opened) { jump.click(); } }); return; }
+            const place = document.getElementById(asked);
             const panel = place ? place.closest('.sp-panel[data-tab]') : null;
             const opener = panel ? document.getElementById('sp-tab-' + panel.getAttribute('data-tab')) : null;
             if (opener) { opener.checked = true; }
@@ -4066,7 +4075,7 @@ public sealed partial class SinglePageApp : IComponent
 
             body.Append(Invariant($"<details class=\"ls-family\" data-family=\"{Escaped(word)}\" data-setups=\"{verdict.Setups}\" data-live-passes=\"{verdict.LivePasses}\" data-gain=\"{(verdict.Gain is { } g ? g.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-this-year-gain=\"{(verdict.ThisYearGain is { } t ? t.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-verdict=\"{Escaped(verdict.Verdict)}\"{(chosen ? " open" : string.Empty)}>"));
             body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(MarkRenderer.FamilyName(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
-            body.Append("<div class=\"ls-detail\">");
+            body.Append($"<div class=\"ls-detail\"{(chosen ? string.Empty : OpenedParts.On("family-" + word))}>");
             body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(MarkRenderer.FamilyName(word), rows))}</p>"));
             body.Append(marks.LedgerYears(word, rows));
             body.Append("<h4>How spread out the results are</h4>");

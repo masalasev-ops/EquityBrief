@@ -358,6 +358,23 @@ public static partial class SiteSweep
 
             timer.Stop();
 
+            // The page weighed as it opens, then every part left out of it opened and put back, so each is held to every rule below.
+            // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+            var opens = body;
+            var shut = new List<string>();
+
+            body = await OpenedParts.WholeAsync(body, async from =>
+            {
+                var (answered, inside) = await AskedAsync(from);
+
+                if (answered != 200)
+                {
+                    shut.Add(string.Create(CultureInfo.InvariantCulture, $"a part of it answers {answered} when it is opened: {from}"));
+                }
+
+                return answered == 200 ? inside : string.Empty;
+            });
+
             var path = SiteCopy.PathOf(address);
             var page = new Drawn(address, IndexOf(address, index), FilterOf(address), status, body, timer.Elapsed, Newest(address));
 
@@ -368,6 +385,13 @@ public static partial class SiteSweep
 
             Found(onPage);
             assertions += made;
+
+            if (status == 200)
+            {
+                Found(shut.Select(words => Finding(page, SiteSweepResult.Links, words)));
+                Found(OpenedParts.Past(opens).Select(words => Finding(page, SiteSweepResult.Weight, words)));
+                assertions += 2;
+            }
 
             if (lastJobEnded is { } ended)
             {

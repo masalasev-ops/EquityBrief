@@ -101,10 +101,9 @@ public sealed partial class SinglePageApp
     static void Table(StringBuilder body, string title, string list, IReadOnlyList<MarkingRow> rows, IReadOnlyDictionary<string, MarkingRow> partners, bool holdsTheChoice)
     {
         body.Append(Invariant($"<h3>{Escaped(title)}: {rows.Count:N0}</h3>"));
-        body.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"loop-table\" data-table=\"{list}\"><thead><tr><th>#</th><th>Stock</th><th>Day</th><th>The days around it</th><th>Filings beside it</th><th>Mark</th></tr></thead>"));
-
+        var columns = Invariant($"<table class=\"loop-table\" data-table=\"{list}\"><thead><tr><th>#</th><th>Stock</th><th>Day</th><th>The days around it</th><th>Filings beside it</th><th>Mark</th></tr></thead>");
         var number = 0;
-        var grouped = new List<(string Key, string Row)>();
+        var grouped = new List<(string Key, string Row, string Holds)>();
         var all = body;
 
         foreach (var row in rows)
@@ -160,15 +159,75 @@ public sealed partial class SinglePageApp
             }
 
             body.Append("</td></tr>");
-            grouped.Add((row.Marked is { } done ? "Marked: " + done : "Proposed: " + row.Proposed, body.ToString()));
+            grouped.Add((row.Marked is { } done ? "Marked: " + done : "Proposed: " + row.Proposed, body.ToString(), row.Marked is not null || (partner is not null && !holdsTheChoice)
+                ? string.Empty
+                : $"<input type=\"hidden\" disabled name=\"m|{Escaped(row.Key)}\" value=\"{Escaped(row.Proposed == Unmarked ? string.Empty : row.Proposed)}\">"));
         }
 
         // The sessions stand by their mark, or by the mark proposed for them, each group with how many it holds and every
         // session inside it under its number.
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
-        all.Append(Marks.RepeatedRows.Grouped(grouped, 6, (mark, count) => Escaped(mark) + Invariant($" <span class=\"group-count\">{count:N0} sessions</span>")));
-        all.Append("</table></div>");
+        all.Append(Pages(list, columns, grouped));
     }
+
+    // The most sessions of a table the page draws at a time.
+    public const int MarksAPage = 25;
+
+    // A table's sessions a page at a time, the first drawn and each other sent when it is turned to, under its groups, each with how
+    // many it holds in all. The mark proposed for a session on a page not turned to is held beside it, so one press confirms every
+    // session of the table as chosen, or as proposed where it was not looked at.
+    // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+    static string Pages(string list, string columns, IReadOnlyList<(string Key, string Row, string Holds)> rows)
+    {
+        var counts = rows.GroupBy(row => row.Key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var pages = rows.GroupBy(row => row.Key, StringComparer.Ordinal).SelectMany(group => group).Chunk(MarksAPage).ToArray();
+        var html = new StringBuilder();
+
+        for (var at = 0; at < pages.Length; at++)
+        {
+            var name = Invariant($"{list}-{at + 1}");
+
+            html.Append(Invariant($"<div class=\"tbl-wrap\" data-mk-page=\"{list}\"{(at == 0 ? string.Empty : " hidden" + Marks.OpenedParts.On(name))}>")).Append(columns);
+            html.Append(Marks.RepeatedRows.Grouped(pages[at].Select(row => (row.Key, row.Row)), 6, (mark, count) => Escaped(mark) + Invariant($" <span class=\"group-count\">{counts[mark]:N0} sessions{(count < counts[mark] ? Invariant($", {count:N0} on this page") : string.Empty)}</span>")));
+            html.Append("</table></div>");
+            html.Append(at == 0 ? string.Empty : $"<span hidden data-mk-held=\"{name}\">{string.Concat(pages[at].Select(row => row.Holds))}</span>");
+        }
+
+        return pages.Length < 2
+            ? html.ToString()
+            : Invariant($"<nav class=\"mk-pager\" data-mk-pager=\"{list}\" data-mk-rows=\"{rows.Count}\" aria-label=\"Pages of sessions\"><button type=\"button\" data-mk-step=\"-1\" disabled>\u2039 Previous</button><span data-mk-at>1 to {MarksAPage} of {rows.Count:N0}</span><button type=\"button\" data-mk-step=\"1\">Next \u203a</button></nav>") + html;
+    }
+
+    // Turning a table's page, the choices made on every page turned to kept, and the page stood on kept through a press.
+    static string MarkingPagesScript => $$"""
+        const marksAt = { };
+        function markPage(list, at) {
+          const pager = screen.querySelector('[data-mk-pager="' + list + '"]');
+          const pages = [...screen.querySelectorAll('[data-mk-page="' + list + '"]')];
+          if (!pager || pages.length === 0) { return; }
+          const on = Math.max(0, Math.min(at, pages.length - 1));
+          const rows = Number(pager.getAttribute('data-mk-rows'));
+          marksAt[list] = on;
+          pages.forEach((page, place) => { page.hidden = place !== on; });
+          pager.querySelector('[data-mk-at]').textContent = ((on * {{MarksAPage}}) + 1) + ' to ' + Math.min(rows, (on + 1) * {{MarksAPage}}) + ' of ' + rows;
+          pager.querySelector('[data-mk-step="-1"]').disabled = on === 0;
+          pager.querySelector('[data-mk-step="1"]').disabled = on === pages.length - 1;
+        }
+        function markPages() { for (const pager of screen.querySelectorAll('[data-mk-pager]')) { const list = pager.getAttribute('data-mk-pager'); if (marksAt[list]) { markPage(list, marksAt[list]); } } }
+        document.addEventListener('click', (event) => {
+          const step = event.target.closest ? event.target.closest('[data-mk-step]') : null;
+          if (!step) { return; }
+          const list = step.closest('[data-mk-pager]').getAttribute('data-mk-pager');
+          markPage(list, (marksAt[list] || 0) + Number(step.getAttribute('data-mk-step')));
+        });
+        // The sessions of a page not turned to are confirmed as proposed, and those of one turned to as chosen there.
+        function holdMarks(form) {
+          for (const held of form.querySelectorAll('[data-mk-held]')) {
+            const page = form.querySelector('[data-part="' + held.getAttribute('data-mk-held') + '"]');
+            for (const mark of held.querySelectorAll('input')) { mark.disabled = !page.hasAttribute('data-part-from'); }
+          }
+        }
+        """;
 
     // From the 24.19 correction the history-ends marks the evidence leaves to the operator: a code still trading after its mark,
     // what its filer's reports and its prices say, the days around it and the filings beside it, and a choice of reading through

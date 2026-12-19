@@ -979,7 +979,10 @@ a.sort[aria-pressed='true']{color:var(--ink)}
 .news-row .tag{display:inline-block;font:600 11px var(--sans);border:1px solid var(--hair-2);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink-2);vertical-align:middle}
 .news-row .news-meta{display:block;color:var(--soft);font-size:12px}
 .news-row .news-why{display:inline-block;margin-left:6px;font:600 11px var(--sans);color:var(--soft);border-bottom:1px dotted var(--soft);cursor:help}
-.news-tab[value="all"]:checked~.news-rows .news-row:not([data-tabs~="all"]),.news-tab[value="positive"]:checked~.news-rows .news-row:not([data-tabs~="positive"]),.news-tab[value="negative"]:checked~.news-rows .news-row:not([data-tabs~="negative"]),.news-tab[value="neutral"]:checked~.news-rows .news-row:not([data-tabs~="neutral"]),.news-tab[value="opinion"]:checked~.news-rows .news-row:not([data-tabs~="opinion"]),.news-tab[value="unlabelled"]:checked~.news-rows .news-row:not([data-tabs~="unlabelled"]){display:none}
+.news-tab[value="all"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="all"]),.news-tab[value="positive"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="positive"]),.news-tab[value="negative"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="negative"]),.news-tab[value="neutral"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="neutral"]),.news-tab[value="opinion"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="opinion"]),.news-tab[value="unlabelled"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="unlabelled"]){display:none}
+.news-older>summary{cursor:pointer;font-size:13px;margin:8px 0}
+.mk-pager{display:flex;gap:10px;align-items:center;margin:6px 0;font-size:13.5px;color:var(--ink-2)}
+.part-waits{margin:10px 0;color:var(--soft);font-size:13.5px}
 .news-model{margin:8px 0 0;font-size:11.5px;color:var(--soft)}
 .list-table td.news-counts{white-space:nowrap;font-variant-numeric:tabular-nums}
 .list-table .np,.list-table .nn{font-weight:600}

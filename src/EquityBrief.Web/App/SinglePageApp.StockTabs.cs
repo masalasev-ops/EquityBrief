@@ -160,7 +160,10 @@ public sealed partial class SinglePageApp
         {
             var panel = panels.GetValueOrDefault(key) is { Length: > 0 } held ? held : Invariant($"<p class=\"empty\">Nothing is stored for {Escaped(ticker)} under {Escaped(name)} yet.</p>");
 
-            html.Append(Invariant($"<div class=\"sp-panel\" data-tab=\"{key}\">{panel}</div>"));
+            // A tab stands in the page as it opens where it is the one open, or holds what the page asks Yahoo for by itself; any other
+            // is sent when it is pressed.
+            // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+            html.Append(Invariant($"<div class=\"sp-panel\" data-tab=\"{key}\"{(key == open || panel.Contains("data-ask=\"yes\"", StringComparison.Ordinal) ? string.Empty : OpenedParts.On("tab-" + key))}>{panel}</div>"));
         }
 
         return html.Append("</div>").ToString();

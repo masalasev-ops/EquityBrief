@@ -385,7 +385,24 @@ app.Use(async (context, next) =>
     }
 
     var values = new RouteValueDictionary(context.Request.RouteValues);
-    var answered = await pages.AnswerAsync(MainScreens.KeyOf(path, context.Request.QueryString.Value), () => DrawAsync(endpoint, path, context.Request.QueryString, values));
+    var key = MainScreens.KeyOf(path, context.Request.QueryString.Value);
+    var asked = OpenedParts.Without(context.Request.QueryString.Value);
+
+    // A part a reader opened, cut out of the drawing its page was sent from.
+    // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+    if (context.Request.Query[OpenedParts.Key].FirstOrDefault() is { Length: > 0 } part)
+    {
+        var whole = pages.Newest(key) ?? (await pages.AnswerAsync(key, () => DrawAsync(endpoint, path, new QueryString(asked), values))).Answer;
+        var inside = whole.Status == StatusCodes.Status200OK ? OpenedParts.Of(System.Text.Encoding.UTF8.GetString(whole.Body), part, path, asked) : null;
+
+        context.Response.StatusCode = inside is null ? StatusCodes.Status404NotFound : StatusCodes.Status200OK;
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.WriteAsync(inside ?? string.Empty);
+
+        return;
+    }
+
+    var answered = await pages.AnswerAsync(key, () => DrawAsync(endpoint, path, context.Request.QueryString, values));
     var answer = answered.Answer;
 
     context.Response.StatusCode = answer.Status;
@@ -395,6 +412,9 @@ app.Use(async (context, next) =>
     if (answer.Status == StatusCodes.Status200OK && answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true)
     {
         await context.Response.WriteAsync(pages.DrawnLine(answered));
+        await context.Response.WriteAsync(OpenedParts.AsItOpens(System.Text.Encoding.UTF8.GetString(answer.Body), path, asked));
+
+        return;
     }
 
     await context.Response.Body.WriteAsync(answer.Body);

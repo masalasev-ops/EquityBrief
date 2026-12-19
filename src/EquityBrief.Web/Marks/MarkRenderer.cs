@@ -7644,6 +7644,9 @@ public sealed partial class MarkRenderer : IComponent
             ? Formatted($"<p class=\"news-others\" data-left-out=\"{view.OtherCompanies}\">{view.OtherCompanies} {(view.OtherCompanies == 1 ? "story" : "stories")} the feed tagged {Escaped(view.Ticker)} with {(view.OtherCompanies == 1 ? "names" : "name")} neither the company nor its American listing in {(view.OtherCompanies == 1 ? "its" : "their")} title or opening, and {(view.OtherCompanies == 1 ? "is" : "are")} left out of the list and the counts.</p>")
             : string.Empty;
 
+    // The newest stories a stock's news draws in the page, the older ones behind a fold.
+    public const int NewsShown = 20;
+
     public string NewsRegion(NewsView view)
     {
         const double Wide = 520;
@@ -7701,8 +7704,17 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append("</nav><ul class=\"news-rows\">");
 
+        var drawn = 0;
+
         foreach (var row in view.Rows)
         {
+            // The newest stories stand in the page and the older ones open beneath them, the chips choosing among both.
+            // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+            if (drawn++ == NewsShown)
+            {
+                region.Append(Invariant, $"</ul><details class=\"news-older\"><summary>Older news, {Counted(view.Rows.Count - NewsShown, "story", "stories")}</summary><ul class=\"news-rows\"{OpenedParts.On("news-older")}>");
+            }
+
             region.Append(Invariant, $"<li class=\"news-row\" data-article=\"{Escaped(row.ArticleId)}\" data-state=\"{Escaped(row.State)}\" data-tabs=\"{Escaped(row.Tabs)}\" data-kind=\"{Escaped(row.Kind ?? "none")}\" data-direction=\"{Escaped(row.Direction ?? "none")}\">");
             region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\"{ReaderText.AsFiledMark}>{Sent(row.Title)}</a>");
             region.Append(row.State switch
@@ -7724,7 +7736,7 @@ public sealed partial class MarkRenderer : IComponent
             region.Append("</li>");
         }
 
-        region.Append("</ul>");
+        region.Append(view.Rows.Count > NewsShown ? "</ul></details>" : "</ul>");
 
         // The model, named once and in small type, which the labels alone may do: the local model and how many of the
         // region's stories tonight's run labelled, where the local model wrote them.

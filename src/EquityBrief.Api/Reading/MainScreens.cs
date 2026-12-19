@@ -132,6 +132,8 @@ public static class MainScreens
         var pairs = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Where(pair => pair != Universes.Query + "=" + Universes.Large.Word)
             .Where(pair => !AppAlone.Contains(pair.Split('=')[0], StringComparer.Ordinal))
+            // A part of a page is cut out of the page's own drawing.
+            .Where(pair => pair.Split('=')[0] != EquityBrief.Web.Marks.OpenedParts.Key)
             .ToArray();
 
         return path.TrimEnd('/') + (pairs.Length == 0 ? string.Empty : "?" + string.Join("&", pairs));

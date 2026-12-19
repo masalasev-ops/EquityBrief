@@ -730,7 +730,7 @@ public sealed partial class SinglePageApp
 
             html.Append(CultureInfo.InvariantCulture, $"<details class=\"ap-night\" name=\"ap-night\" data-row data-row-of=\"picker-nights\" data-night=\"{key}\"{(night.Key == opened ? " open" : string.Empty)}>");
             html.Append(CultureInfo.InvariantCulture, $"<summary><span class=\"d\">{night.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture)}</span><span class=\"chips\">{string.Concat(picks.Select(pick => Chip(pick.Ticker)))}</span>{side}<span class=\"r\">{common}{marked}picked {picks.Length} · {bought} bought</span></summary>");
-            html.Append("<div class=\"judge-ideas\">");
+            html.Append($"<div class=\"judge-ideas\"{(night.Key == opened ? string.Empty : OpenedParts.On("night-" + key))}>");
 
             for (var place = 0; place < picks.Length; place++)
             {
