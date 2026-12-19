@@ -26,7 +26,7 @@ public static partial class SiteCopy
 
     // The keys of a route's query that only open a fold, pick a row or light a reason: a link carrying one opens the screen
     // it names without it, since the copy holds a screen as it is first drawn.
-    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey, MarkRenderer.ListKey];
+    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey, MarkRenderer.ListKey, SinglePageApp.TradeKey];
 
     // The screens a stock's own pages are, which read no index from their link.
     static readonly string[] StockScreens = ["#/chart/", "#/name/"];

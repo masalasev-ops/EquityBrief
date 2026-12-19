@@ -1757,6 +1757,7 @@ svg text{font-family:var(--sans)}
 .sk-state{display:inline-block;font:600 12px var(--sans);border:1px solid var(--hair-2);border-radius:6px;padding:2px 8px}
 .sk-plan dl{display:grid;grid-template-columns:minmax(36%,1fr) fit-content(60%);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .sk-shown{font-size:13px;margin-top:6px}
+.sk-made{display:block} .sk-plan p.sk-row{margin-top:6px;font-size:13px;color:var(--ink-2)}
 @media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}}
 .own-plan{margin:8px 0 0;padding-left:18px} .chart-flags-said{font-size:13px;margin:0 0 6px}
 .candle-chart .plan-line{stroke-width:1.6} .candle-chart .plan-buy,.candle-chart .plan-target{stroke:var(--up)} .candle-chart .plan-stop{stroke:var(--down)}

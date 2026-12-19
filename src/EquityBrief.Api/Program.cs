@@ -759,18 +759,22 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         var waiting = new List<WaitingOrderView>();
         var metAgain = new List<MetAgainNight>();
         var named = new List<Func<string, string?>>();
+        var plannedOf = new List<EquityBrief.Core.Paper.PlannedTradeRow>();
+        IReadOnlyList<JudgePickRow> picksOf = plansBooks.Any(one => one.Book.States.Any(state => state.Ticker == ticker && state.Family is null)) ? await read.JudgePicksAsync() : [];
 
         foreach (var (code, heldIndex, book) in plansBooks)
         {
             var fillOdds = await read.FillOddsAsync(code);
+            var planned = await read.PlannedTradesAsync(code, plansOn);
 
-            waiting.AddRange(PlanScreen.StillWaiting(await read.PlannedTradesAsync(code, plansOn), plansOn, book)
+            plannedOf.AddRange(planned.Where(row => row.Ticker == ticker));
+            waiting.AddRange(PlanScreen.StillWaiting(planned, plansOn, book)
                 .Where(order => order.Ticker == ticker)
                 .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds)));
             metAgain.AddRange(await read.MetAgainNightsAsync(code, ticker, plansOn));
 
             var (versionNumbers, runningPrompt) = book.States.Any(state => state.Ticker == ticker && state.Family is null)
-                ? JudgeScreen.VersionNumbers(code, await read.JudgeRunsAsync(), await read.JudgePicksAsync())
+                ? JudgeScreen.VersionNumbers(code, await read.JudgeRunsAsync(), picksOf)
                 : (new Dictionary<string, int>(), null);
 
             named.Add(who => StockPlans.AccountName(who, heldIndex.Name, versionNumbers, runningPrompt));
@@ -787,7 +791,8 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             state => waiting.FirstOrDefault(order => order.Family == state.Family && order.Listed == state.Listed)?.Odds is { } line ? MarkRenderer.OddsAfterTheDistance(line, true) : null,
             plansIndex.Word,
             who => named.Select(name => name(who)).FirstOrDefault(one => one is not null),
-            state => Universes.ByCode(state.Index)?.Word ?? plansIndex.Word);
+            state => Universes.ByCode(state.Index)?.Word ?? plansIndex.Word,
+            state => StockPlans.LimitOf(state, plannedOf, picksOf));
 
         view = view with
         {
@@ -3440,6 +3445,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         Pick = shown is { Length: > 0 } ? shown : request.Query[PaperLink.PickKey].FirstOrDefault() is { Length: > 0 } pick ? pick : null,
         Tab = request.Query[PaperLink.TabKey].FirstOrDefault() is { } tab && MarkRenderer.RevisionTabs.Contains(tab) ? tab : null,
         Page = int.TryParse(request.Query[PaperLink.PageKey].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var pageNumber) && pageNumber > 0 ? pageNumber : 1,
+        Trade = request.Query[SinglePageApp.TradeKey].FirstOrDefault(),
     };
     var variants = link.Variants ?? EquityBrief.Core.Families.SetupFamilies.Order[0];
     var rule = link.Rule ?? EquityBrief.Core.Families.SetupFamilies.Order[0];
@@ -4854,7 +4860,10 @@ async Task<IResult> JudgeTradesAsync(HttpRequest request, ReadApi read, SinglePa
         PageAt(JudgeTradesLink.ClosedKey),
         PageAt(JudgeTradesLink.NightsKey),
         DateOnly.TryParseExact(request.Query[JudgeTradesLink.NightKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var opened) ? opened : null,
-        byNight);
+        byNight)
+    {
+        Trade = request.Query[SinglePageApp.TradeKey].FirstOrDefault(),
+    };
 
     // Each of the picker's and the partner's buys no night's order changes listed before the open it was bought at, marked so.
     // see: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do

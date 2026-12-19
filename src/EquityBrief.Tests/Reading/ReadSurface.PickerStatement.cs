@@ -38,7 +38,7 @@ public partial class ReadSurface
 
         var row = Assert.Single(trades.SelectMany(page => Regex.Matches(page, "<tr data-row data-row-of=\"picker-closed\">(?:(?!</tr>).)*>AX<(?:(?!</tr>).)*</tr>", RegexOptions.Singleline).Select(match => match.Value)));
 
-        Assert.Contains("<td>sold at the next open after closing under its trailing stop of $102.00</td>", row, StringComparison.Ordinal);
+        Assert.Contains("<td data-why-sold data-as-worded>Sold at the next open after closing under its trailing stop of $102.00</td>", row, StringComparison.Ordinal);
     }
 
     [Fact]

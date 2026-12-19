@@ -69,7 +69,9 @@ public static partial class SiteSweep
                 continue;
             }
 
-            var drawn = WebUtility.HtmlDecode(Regex.Match(card, "<p class=\"sk-words\" data-words>(?<words>.*?)</p>", RegexOptions.Singleline | RegexOptions.CultureInvariant).Groups["words"].Value);
+            // A trade's buy is drawn as a row, its label the sentence's first word and its words the rest.
+            var said = Regex.Match(card, "(?:<dt>(?<label>[^<]*)</dt><dd|<p class=\"sk-words\") data-words>(?<words>.*?)</(?:dd|p)>", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+            var drawn = WebUtility.HtmlDecode(said.Groups["label"].Success ? said.Groups["label"].Value + " " + said.Groups["words"].Value : said.Groups["words"].Value);
 
             if (!string.Equals(drawn, state.Words, StringComparison.Ordinal))
             {

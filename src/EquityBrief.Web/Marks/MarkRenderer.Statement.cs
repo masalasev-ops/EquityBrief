@@ -295,7 +295,8 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));
             html.Append(CostCell(trade) + MoneyCell(trade.Worth, "proceeds"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}{CutNote(row, trade)}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold")}</td></tr>"));
+            // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+            html.Append(App.SinglePageApp.WhyCell(drawn?.Status, drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold") + "</tr>");
         }
 
         html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"5\">Every closed trade, {closed.Length:#,0}</td>{CostCell([.. closed.Select(one => one.Trade)])}{MoneyCell(closed.Sum(one => one.Trade.Worth), "proceeds")}{ResultCell(closed.Sum(one => one.Trade.Result), "closed-result")}<td></td></tr>"));
