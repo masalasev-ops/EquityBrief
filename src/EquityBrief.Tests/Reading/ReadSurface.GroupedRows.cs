@@ -171,18 +171,22 @@ public partial class ReadSurface
     public void AStocksInsiderTradesStandByInsiderEveryTradeOnceAndNewestFirst()
     {
         static EquityBrief.Core.Insiders.InsiderTradeLine Line(string who, int day) =>
-            new(who, "director", new DateOnly(2026, 10, day), new DateOnly(2026, 10, day), false, 100m, 10m, 1_000m, true);
+            new(who, "General Manager, Home Power Gen.", new DateOnly(2026, 10, day), new DateOnly(2026, 10, day), false, 100m, 10m, 1_000m, true);
 
         // As the view gives them, newest first.
         EquityBrief.Core.Insiders.InsiderTradeLine[] lines = [Line("Smith Ann", 12), Line("Jones Bo", 11), Line("Smith Ann", 10), Line("Lee Cy", 9), Line("Smith Ann", 8), Line("Lee Cy", 7)];
         var totals = new EquityBrief.Core.Insiders.InsiderTotals(0m, 6_000m, 0, 3);
         var drawn = new MarkRenderer().InsiderTrades(new EquityBrief.Core.Insiders.InsiderView(lines, totals, totals, 0, 0, 0, 0, null));
-        var rows = Regex.Matches(drawn, "data-traded=\"([^\"]+)\" data-filed=\"[^\"]+\"><td>([^<]+)</td>").Select(row => (Who: row.Groups[2].Value, Day: row.Groups[1].Value)).ToArray();
+        var rows = Regex.Matches(drawn, "data-traded=\"([^\"]+)\" data-filed=\"[^\"]+\"><td data-as-filed>([^<]+)</td>").Select(row => (Who: row.Groups[2].Value, Day: row.Groups[1].Value)).ToArray();
 
         Assert.Equal(["Smith Ann", "Smith Ann", "Smith Ann", "Jones Bo", "Lee Cy", "Lee Cy"], rows.Select(row => row.Who));
         Assert.Equal(["2026-10-12", "2026-10-10", "2026-10-08", "2026-10-11", "2026-10-09", "2026-10-07"], rows.Select(row => row.Day));
         Assert.Equal([("Smith Ann", 3, 3), ("Lee Cy", 2, 2)], GroupsDrawn(drawn));
         Assert.Empty(RepeatedRows.Past(drawn));
+
+        // A title as the company filed it, its short words ending in points, is no sentence the page says.
+        Assert.Equal(6, Regex.Count(drawn, "<td data-as-filed>General Manager, Home Power Gen\\.</td>"));
+        Assert.Empty(RepeatedSentences.Past(drawn));
     }
 
     [Fact]

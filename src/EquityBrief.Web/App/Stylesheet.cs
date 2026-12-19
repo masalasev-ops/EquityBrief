@@ -879,6 +879,7 @@ a.sort[aria-pressed='true']{color:var(--ink)}
 .chip[aria-pressed='true']{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip-break{flex-basis:100%;height:0}
 .chip .n{font-weight:400;color:var(--soft);margin-left:6px;font-variant-numeric:tabular-nums}
+.chip:has(> .tipped){white-space:pre-wrap}
 .chip[aria-pressed='true'] .n{color:var(--surface);opacity:.75}
 .picks-filters{margin-bottom:12px}
 .counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:4px 0 0;border:1px solid var(--hair);border-radius:8px;overflow:hidden}

@@ -17124,3 +17124,57 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1911 claims, 1911 passing, none out of scope and none unexamined, 1929 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.9 - each explanation said once at the top of its list, and opened at each card on a hover   2026-12-18
+
+Ordered:    the operator's word of 2026-12-18 to build this stage and to merge it only once that night's job was done.
+Built:      - An explanation two cards of a list or more share is said once, as the page is sent: whole under the words What
+              these cards share, before the part of the list holding the first of them, and at each card a few words naming it,
+              which open it on a hover, a focus or a tap, with any link it holds (see: A repeated explanation is said once and
+              a grouped row opens to every row it holds). It stands in the innermost card, fold or tab holding every card that
+              says it, on every page at once: Plans, night by night, the picker's trades, the case, This month, Orders and a
+              stock's page among them. One list in the code names the 79 explanations.
+            - A fact of one stock, one strategy or one day that three cards or more state stays on each card, every word of it,
+              and reads as a label: its full stop is left off and a dot sets apart what follows it in its line (see: A fact many
+              cards state alike stays on each card as a label without its full stop). This is the stage's own reading of the
+              limit, which the plan wrote as passing over a label; the limit's figures are as the operator approved them. One
+              list names the facts' 166 openings.
+            - A stock's insiders, their names and titles being a filing's own words, are marked as filed, as its analysts'
+              firms are, and a chip holding a word with a meaning keeps the space after that word.
+            - The sentence saying a record is the rule's and not the stock's chance stands whole on every pick's card as it did.
+            - The gate's power line of a proposal is two sentences, the difference it detects and how often.
+            - One check of the sweep, section 17's row A page's repeated sentences: a sentence of 25 characters or more ending in
+              a full stop and said 3 times or more on a page. A company's, a person's and an initial's point ends none.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      7 new: 5127 to 5134, read off the suite's own list. Each of the 79 explanations, one by one, whole once at its
+            list's top and pointed at from each of three cards that held it; the top chosen over two lists, a fold and a tab, and
+            one card alone saying its own; a link kept on each card; each of the 166 facts, one by one, on each of three cards
+            word for word with no full stop and untouched on two; the hard rule's sentence in its five wordings on every one of
+            nine cards beside a fact and an explanation each repeats; the limit at its edge and what is no sentence; and the
+            sweep finding one planted where it was planted, with every hover of a constructed night's pages pointing at an
+            explanation its page says and every explanation pointed at from two cards or more.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each check the stage adds, the one change
+            that takes away what holds it. Twenty-six, each run against its own tests and restored, all red: the limit's two
+            figures each moved by one; the hard rule's sentence read as a repeat; an explanation kept on two cards; a hover
+            pointing at nothing; the short words said at the top; the widest list taken for the innermost; a fold passed over; a
+            tab passed over; a link dropped; a fact three times let through; the hard rule's sentence drawn as a label; a line
+            labelled in part; two labels run together; a name's point ending a sentence; a column's heading read as a sentence; a
+            hover's words read as one; the sweep reading no page; a page sent without the step; the words added to an
+            explanation dropped; a figure left out of the words a card keeps; an explanation of two sentences cut to one; two
+            wordings of one name drawn under two; the top put inside a card; an explanation left off the list; and two hovers run
+            together.
+Measured:   - The last of three sweeps of every page over the C: copy: 4,360 screens, 89,889 assertions, and 8 findings, each the
+              take-profit of CNH's open trade as the copy's older state holds it; no sentence repeated. The first found 103,
+              officers' titles, a drawing's hidden description, the lines of luck and the long history's readings among them,
+              and the second 10, two of them notebook rows; each was answered here and swept again.
+            - Reading a page's sentences took about 19 milliseconds on average and 310 on the longest page.
+            - The pages at 1440 and a true 390 in both palettes, looked at: none wider than its screen, and a card's few words
+              opened the whole explanation by a tap, or by a hover alone where the words stand in a link.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, 1 new: section 17's row A page's repeated sentences, placed under read-surface.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5134 of 5134 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

@@ -134,9 +134,9 @@ public static partial class PageSentences
     [GeneratedRegex("<(?<closes>/?)(?<name>[a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*>|<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Tag();
 
-    // An element whose words are no sentence of the page's: a script, a style, a heading of a column, a label, a menu's choice and
-    // the words a fold's summary or a button says.
-    [GeneratedRegex("^(?:script|style|textarea|th|label|option|select|summary|button|title)$", RegexOptions.CultureInvariant)]
+    // An element whose words are no sentence of the page's: a script, a style, a heading of a column, a label, a menu's choice, the
+    // words a fold's summary or a button says, and a drawing's own description, which is not drawn.
+    [GeneratedRegex("^(?:script|style|textarea|th|label|option|select|summary|button|title|desc)$", RegexOptions.CultureInvariant)]
     private static partial Regex NoSentence();
 
     // Words someone else wrote: a filer's or a provider's, a quote of a page, a report's written section and a model's headline.
@@ -151,6 +151,6 @@ public static partial class PageSentences
     private static partial Regex Childless();
 
     // A word the point after it belongs to: a company's, a person's, or an initial.
-    [GeneratedRegex("(?:^|[^A-Za-z])(?:Inc|Corp|Cos?|Ltd|Jr|Sr|Sec|Bros|[A-Z])$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("(?:^|[^A-Za-z])(?:Inc|INC|Corp|CORP|Cos?|CO|Ltd|LTD|Pte|Jr|JR|Sr|SR|Sec|Bros|[A-Z])$", RegexOptions.CultureInvariant)]
     private static partial Regex Shortened();
 }

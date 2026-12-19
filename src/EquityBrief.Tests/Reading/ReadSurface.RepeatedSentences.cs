@@ -162,7 +162,7 @@ public partial class ReadSurface
 
         // A column's heading, a fold's summary, a button, a menu's choice, words someone else wrote and a hover's are none.
         Assert.All(
-            new[] { "th", "summary", "button", "label", "option" }.Select(name => $"<{name}>{Says}</{name}>").Concat([$"<span data-as-filed>{Says}</span>", $"<span data-explains>{Says}</span>", $"<span role=\"tooltip\">{Says}</span>", $"<div class=\"written-section\"><p>{Says}</p></div>"]),
+            new[] { "th", "summary", "button", "label", "option", "desc" }.Select(name => $"<{name}>{Says}</{name}>").Concat([$"<span data-as-filed>{Says}</span>", $"<span data-explains>{Says}</span>", $"<span role=\"tooltip\">{Says}</span>", $"<div class=\"written-section\"><p>{Says}</p></div>"]),
             words => Assert.Empty(RepeatedSentences.Past(ListOf(3, words))));
     }
 

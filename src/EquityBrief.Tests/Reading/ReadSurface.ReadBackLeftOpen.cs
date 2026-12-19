@@ -234,7 +234,7 @@ public partial class ReadSurface
         var totals = new EquityBrief.Core.Insiders.InsiderTotals(0m, 1000m, 0, 1);
         var trades = marks.InsiderTrades(new EquityBrief.Core.Insiders.InsiderView([new EquityBrief.Core.Insiders.InsiderTradeLine("A Person", "President, IntlVehiclePmts", day, day, false, 100m, 10m, 1000m, false)], totals, totals, 0, 0, 0, 0, null));
 
-        Assert.Contains("<td>A Person</td><td>President, Intl Vehicle Pmts</td>", trades, StringComparison.Ordinal);
+        Assert.Contains("<td data-as-filed>A Person</td><td data-as-filed>President, Intl Vehicle Pmts</td>", trades, StringComparison.Ordinal);
     }
 
     [Fact]

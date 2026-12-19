@@ -160,11 +160,11 @@ public static partial class Explained
         "over the year to a month ago", "Analysts raised their estimates", "Analysts cut their estimates", "We tested this kind of pick on",
 
         // What a test of the Improvement loop came to.
-        "Proposed, run on all finished data", "The chance it is luck", "Could this be luck: ", "it needed odds under", "Stability: better in", "largest results by size left out", "detects a difference of about", "The count: ", "had enough finished cases", "it had never seen chose",
+        "Proposed, run on all finished data", "The chance it is luck", "Could this be luck: ", "it needed odds under", "needs about 1 in ", "It reads ", " rule at ", "Stability: better in", "largest results by size left out", "detects a difference of about", "The count: ", "had enough finished cases", "it had never seen chose",
         "Left out, as your paper accounts would refuse them", "The score weighs most", "The only difference is which ones get bought first", "fifth are skipped", "fifths are skipped", "Loosen the strategy's other steps", "Take more or fewer picks",
         "No full year kept", "No change was tested", "Chose no change on the years", "Fell short", "Made nothing over the easy alternative", "Passed the early years", "the traded plan from 2019", "The chance its result is luck", "Cleared the bar: ",
         " buy and sell points: ", " searched over the long history: ", "Bought at the next open, a stop", "typical daily moves under the close, waiting", "Waits for next week's tests", "no reading holds", "the researcher reads",
-        "no trade has ended yet", "not tested yet", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the partner ranked", " each night, only where ",
+        "no trade has ended yet", "not tested yet", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the statistics ranked", " each night, only where ",
 
         // What a run's steps wrote.
         "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
