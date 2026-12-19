@@ -135,6 +135,9 @@ public partial class ReadSurface
 
             Assert.Equal(rows, Rows(card));
             Assert.Contains("<dt>Sold</dt><dd data-words>", card, StringComparison.Ordinal);
+            // Its rows hold the night's words, so no line repeats them.
+            Assert.DoesNotContain("sk-words", card, StringComparison.Ordinal);
+            Assert.Matches($"<tr data-plan-of=\"[^\"]+\"><td>{listed.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}</td><td>{Regex.Escape(who.Split(" on the ")[0])}[^<]*</td><td>[^<]*</td><td class=\"r {(ticker == "C2" ? "loss" : "gain")}\">", page.ReplaceLineEndings(" "));
             Assert.Contains($"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held {held}</span></td>", row, StringComparison.Ordinal);
             Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/accounts?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Accounts</a></p>", card, StringComparison.Ordinal);
         }
@@ -182,6 +185,23 @@ public partial class ReadSurface
                 var target = await Page(href);
 
                 var row = RowOfTrade(target, key);
+
+                // The row stands in no fold still closed.
+                var folds = new Stack<string>();
+
+                foreach (Match fold in Regex.Matches(target[..target.IndexOf(row, StringComparison.Ordinal)], "<details[^>]*>|</details>"))
+                {
+                    if (fold.Value[1] == '/')
+                    {
+                        folds.Pop();
+                    }
+                    else
+                    {
+                        folds.Push(fold.Value);
+                    }
+                }
+
+                Assert.DoesNotContain(folds, fold => !fold.EndsWith(" open>", StringComparison.Ordinal));
 
                 // A sale's reason is one on its stock's page and in its row.
                 if (state.Kind == OrderStatus.Sold)
@@ -283,6 +303,7 @@ public partial class ReadSurface
         OrderStatus Held(string? family) => new("GSPC", "its account", "COP", listed, OrderStatus.Bought) { Family = family, BoughtOn = bought, Paid = 100m, Shares = 10 };
         var order = new PlanOrder("a plan", "at the open", 100, 1, PlanPoints.TypicalStop(1.5), 95, null, 2, null, [], 3, null, 63);
         PlannedTradeRow[] planned = [new("its account", "GSPC", "pullback", "COP", listed, 1, 100m, 95m, null, null, 63, order, bought, 100m, false, null, null, null)];
+        planned = [.. planned, planned[0] with { Family = HeavyweightRule.Name }];
         JudgePickRow[] picks = [new(listed, 1, "GSPC", "COP", "2 weeks", JudgeMenu.Whole, "A reason.", 100m, 2.0, 98m, 104m, null, null, null, null, false)];
 
         Assert.Equal(63, StockPlans.LimitOf(Held("pullback"), planned, picks));
@@ -293,5 +314,21 @@ public partial class ReadSurface
         Assert.Equal("4 of 63 trading days", TradeWords.Held(Held("pullback"), new DateOnly(2026, 12, 2), 63));
         Assert.Equal("4 trading days", TradeWords.Held(Held(HeavyweightRule.Name), new DateOnly(2026, 12, 2)));
         Assert.Equal("1 trading day", TradeWords.Held(Held(HeavyweightRule.Name), bought));
+    }
+
+    // Worked by hand: 10 shares bought at 100 with the stop at 95 and sold at 110 made 10 on a risk of 5, so 2 for each 1 risked.
+    // The same trade of a book's, whose stop its rule reads and whose account puts up no such risk, has no such figure.
+    [Fact]
+    public void ABooksSaleIsReadInItsPriceAloneAndARulesInItsPlansRisk()
+    {
+        var sold = new OrderStatus("GSPC", "its account", "COP", new DateOnly(2026, 11, 25), OrderStatus.Sold)
+        {
+            Family = "pullback", BoughtOn = new DateOnly(2026, 11, 27), On = new DateOnly(2026, 12, 2), Paid = 100m, Stop = 95m, SoldAt = 110m, Shares = 10,
+        };
+
+        Assert.Equal(2.0, TradeWords.PerDollar(sold)!.Value, 9);
+        Assert.Null(TradeWords.PerDollar(sold with { Family = HeavyweightRule.Name }));
+        Assert.Equal(0.1, TradeWords.Moved(sold, null)!.Value, 9);
+        Assert.Equal(0.1, TradeWords.Moved(sold with { Family = HeavyweightRule.Name }, null)!.Value, 9);
     }
 }

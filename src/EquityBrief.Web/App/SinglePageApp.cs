@@ -813,12 +813,9 @@ public sealed partial class SinglePageApp : IComponent
           const changeRows = query.get('strategy') ? query.getAll('{{{ChangeKey}}}').map((named) => screen.querySelector('details.loop-row[data-proposal="' + CSS.escape(named) + '"]')).filter(Boolean) : [];
           const changeRow = changeRows[0] || null;
           for (const row of changeRows) { for (let around = row; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; } }
-          // The row of the trade the address names, every fold around it opened.
+          // The row of the trade the address names.
           const tradeRow = query.get('{{{TradeKey}}}') ? screen.querySelector('tr[data-key="' + CSS.escape(query.get('{{{TradeKey}}}')) + '"]') : null;
-          if (tradeRow) {
-            tradeRow.classList.add('sel');
-            for (let around = tradeRow.closest('details'); around; around = around.parentElement.closest('details')) { around.open = true; }
-          }
+          if (tradeRow) { tradeRow.classList.add('sel'); }
           if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
           else if (tradeRow && (fresh || scrolls[hash] == null)) { tradeRow.scrollIntoView({ block: 'center' }); }
           else if (!placed && (changeRow || opensCard) && (fresh || scrolls[hash] == null)) { (changeRow || opensCard).scrollIntoView({ block: 'start' }); }

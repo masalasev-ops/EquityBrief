@@ -120,6 +120,7 @@ public partial class ReadSurface
         Assert.Contains("return ['#/paper/rule/' + (named || varied || 'pullback') + (drawn ? '/' + encodeURIComponent(drawn) : ''), held.toString()];", shell, StringComparison.Ordinal);
         Assert.Contains("path === '#/paper/orders' || path === '#/paper/accounts' || path === '#/paper/mine' || path.startsWith('#/paper/rule/')", shell, StringComparison.Ordinal);
         Assert.Contains("const paper = await fetch('/screens/' + part + (asked ? '?' + asked : ''));", shell, StringComparison.Ordinal);
+        Assert.Contains("const asked = path === '#/paper/accounts' ? query.split('&').filter((pair) => pair && !pair.startsWith('trade=')).join('&') : query;", shell, StringComparison.Ordinal);
     }
 
     // The S&P 400's accounts over the walk worked by hand beside the tiles' test: the pullback's O1 and S1 of 10 shares at 100
