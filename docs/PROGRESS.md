@@ -17503,3 +17503,46 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.16 - a page sends what is open on it, and each closed part when its reader opens it   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15, and their order of 2026-12-19 to keep building and opening
+            each stage's pull request while the verdict sums hold the merges.
+Built:      - A page opens without the insides of what stands closed on it and asks for each when its reader opens it: a plan, a
+              night of the picker's, a strategy's row of the Ledger, a row of Run's list, a tab of a stock's page and its candles where
+              the page opens on another tab, the analysts' older actions, the news past the newest 20, a strategy's searches on
+              the Improvement loop, and the Universe's rows past its first 50, which come as the reader nears them. Each is
+              cut from the one drawing the page was sent from (see: A fold past a page's limit is drawn when it is opened, and the
+              sweep opens it).
+            - What an address names stands open, a link to a place inside a closed part opens it, a press finds its card open
+              where it was, and a part that does not come says so and can be asked for again.
+            - Marking draws 25 sessions of a table at a time with a page either side, and one press still confirms them all.
+              History's long tables were already 25 rows a page and stay as they were.
+            - The sweep weighs each page as it opens against 600 KB and 20,000 words, opens every part and holds what it draws to
+              every check, and finds a part that does not answer or opens on itself.
+            - The read-only copy and the picks proof hold every page whole.
+            - Two faults found by looking: the analysts' table stood in half the card with its Target column past the edge, and
+              runs the card's width; a marked session's prices stood one to a line on a phone, and keep their width.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5224, 23 more than 26.15.
+Mutated:    31, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. All
+            red. Four survived their first run, a part opening on itself asked for again, one passed over by the sweep, the
+            Ledger's strategy an address names left out of its page, and the candles never asked for, and the tests now hold each.
+Measured:   - No page of the sweep is past a limit. My first weighing, of 78 page loads, missed three kinds that the stage's first
+              sweep found past one: the Universe, up to 5,388 KB, a stock's value tab, up to 838 KB, and a strategy's page of the
+              Improvement loop, up to 26,000 words. They open at 557 KB, 352 KB and 9,213 words. The heaviest are the Universe
+              and a stock's chart, 513 KB. Plans on the S&P 400 was 930 KB and 72,000 words at the
+              audit and opens at 181 KB and 11,573.
+            - The sweep of every page over the C: copy drew 4,273 screens and made 93,464 assertions. Its 51 findings are the copy's
+              age, the stops and take-profits of trades open on the night of 15 Dec that later nights have since written, and none
+              is of size, wording or a link.
+            - Plans with a plan opened, a picker's night, Run, the Ledger, Marking and a stock's news and analysts at 1440 and a
+              true 390 in both palettes, looked at, each opened in the browser first.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1913, one new: section 17's row of what a page may weigh as it opens.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5224 of 5224 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
