@@ -471,8 +471,8 @@ public sealed partial class MarkRenderer
     // hands it, the stock's entry and exit plan beneath it; the card's other checks, each advising and removing no pick;
     // what could go wrong before the trade ends; the setup's record under the setup's own heading and never the stock's;
     // the setups most like it; how the stock compares with its index's stocks tonight; the operator's own trades of the
-    // setup; the control recording a trade bought; and, where the card opens beneath a row, the link to the stock's full
-    // page.
+    // setup; and, where the card opens beneath a row, the link to the stock's full page. The control recording a trade bought
+    // stands straight beneath the plan it was bought on.
     public string DecisionCard(DecisionCardView card, FamilyPickCell? pick = null, bool linked = false, string? levels = null)
     {
         if (Copying)
@@ -488,6 +488,8 @@ public sealed partial class MarkRenderer
         body.Append(ChecksAndPlanApart(card));
         body.Append(ThePlan(card, setup, pick, levels is not null));
         body.Append(card.NotPlaced is { } notPlaced ? Formatted($"<p class=\"card-not-placed\" data-not-placed>{Escaped(notPlaced)}</p>") : string.Empty);
+        // see: A trade is recorded beside the plan it was bought on
+        body.Append(Taken(card));
         body.Append(EntryCheckLine(card.EntryCheck, card.Ticker));
         body.Append(SetupRecordBox(card.LongRecord));
         body.Append(card.Fill is { } fill ? Formatted($"<p class=\"card-fill\" data-fill>{Escaped(fill)}</p>") : string.Empty);
@@ -498,7 +500,6 @@ public sealed partial class MarkRenderer
         body.Append(ScorePart(card, setup));
         body.Append(card.Behind is { } behind ? Compares(behind) : string.Empty);
         body.Append(OperatorRecord(card));
-        body.Append(Taken(card));
         body.Append(linked ? Formatted($"<p class=\"card-full\"><a href=\"{ChartRoute}{Uri.EscapeDataString(card.Ticker)}\">The stock's full page</a></p>") : string.Empty);
         body.Append("</div>");
 
@@ -689,7 +690,7 @@ public sealed partial class MarkRenderer
 
         foreach (var (step, said) in PassedSteps(card.Family, passed.Words))
         {
-            body.Append(Invariant, $"<li class=\"card-tick\" data-step=\"{Escaped(step)}\">{CardMark(passed.Verdict)} <span class=\"card-words\">{WithSignedFigures(said)}</span></li>");
+            body.Append(Invariant, $"<li class=\"card-tick\" data-step=\"{Escaped(step)}\">{CardMark(passed.Verdict)} <span class=\"card-words\">{CheckWords.Drawn(said)}</span></li>");
         }
 
         return body.Append("</ul></section>").ToString();

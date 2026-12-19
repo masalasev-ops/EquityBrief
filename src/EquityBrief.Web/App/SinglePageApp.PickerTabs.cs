@@ -199,8 +199,11 @@ public sealed partial class SinglePageApp
         // An address naming a trade opens the account that holds it, a version on paper only among them.
         // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
         IReadOnlyList<TradesAccount> accounts = [.. TradesAccounts(view), .. OnPaperAccounts(view, chosen.Name).Where(one => one.Key == link.Account || Holds(one, link.Trade)).Take(1)];
+        // An address naming a night and no account opens the first account whose list holds that night.
+        // see: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
         var account = accounts.FirstOrDefault(one => one.Key == link.Account)
             ?? accounts.FirstOrDefault(one => Holds(one, link.Trade))
+            ?? (link is { ByNight: true, Night: { } asked } ? accounts.FirstOrDefault(one => one.Version.Picks.Any(pick => pick.Night == asked)) : null)
             ?? accounts.FirstOrDefault();
         var html = new StringBuilder();
 

@@ -2769,7 +2769,9 @@ public sealed partial class SinglePageApp : IComponent
         // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
         if (decision is not null)
         {
-            region.Append(marks.EntryCheck(entryCheck, decision.Entry, decision.Stop, decision.Family, MarkRenderer.FlagBandsOf(summary)));
+            // The stock's one page draws the entry check once, under Value and technicals, and takes the report's, whose flags read
+            // the bands the page's own does not.
+            (tabs is null ? region : Tab(tabs, EntryCheckPart)).Append(marks.EntryCheck(entryCheck, decision.Entry, decision.Stop, decision.Family, MarkRenderer.FlagBandsOf(summary)));
             Card("card", "card", "The decision card", Invariant($"<section class=\"card name-card\" id=\"card\" data-role=\"{Cards.Buy}\" data-family=\"{Escaped(decision.Family)}\" data-index=\"{Escaped(decision.Index)}\">{marks.DecisionCard(decision)}</section>"));
         }
         else if (held is not null)

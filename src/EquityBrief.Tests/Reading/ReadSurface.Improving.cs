@@ -278,7 +278,7 @@ public partial class ReadSurface
         // Its account buys an equal share of the most a book holds, whatever stop its exit places: $100,000 over the eleven
         // sectors' two leaders, 22, is $4,545.45, 45 shares at $101.00.
         // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
-        Assert.Contains("Your size: 45 shares, 4,545.00, 4.5% of the account, the whole position at risk.", Way(ImprovingRule.Name, "MID"), StringComparison.Ordinal);
+        Assert.Contains("Your size: 45 shares, $4,545.00, 4.5% of the account, the whole position at risk.", Way(ImprovingRule.Name, "MID"), StringComparison.Ordinal);
         Assert.Contains("It also sells when a monthly reshuffle drops it, or on its last day in the index.", Way(QualityRule.Name, "MID"), StringComparison.Ordinal);
         Assert.Contains("Take profit on half at the close of a day that closes at or above 109.00.", Way(ImprovingRule.Name, "SML", "half 1.5"), StringComparison.Ordinal);
     }

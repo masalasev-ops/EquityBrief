@@ -353,15 +353,15 @@ public static class BriefScreen
             ? member.SupportFloor is { } floor && Inside(close, floor, edge)
                 ? "inside its support band at " + Zone(floor, edge)
                 : Distances.InTypicalDays(close, edge, member.TypicalMove) is { } below
-                    ? Invariant($"support at {Price(edge)}, ") + Away(below, "below", "at the price")
-                    : Invariant($"support at {Price(edge)}, its distance not read")
+                    ? Invariant($"support at ${Price(edge)}, ") + Away(below, "below", "at the price")
+                    : Invariant($"support at ${Price(edge)}, its distance not read")
             : "no support band below";
         var resistance = member.NearestResistance is { } top
             ? member.ResistanceCeiling is { } ceiling && Inside(close, top, ceiling)
                 ? "inside its resistance band at " + Zone(top, ceiling)
                 : Distances.InTypicalDays(close, top, member.TypicalMove) is { } above
-                    ? Invariant($"resistance at {Price(top)}, ") + Away(above, "above", "at the price")
-                    : Invariant($"resistance at {Price(top)}, its distance not read")
+                    ? Invariant($"resistance at ${Price(top)}, ") + Away(above, "above", "at the price")
+                    : Invariant($"resistance at ${Price(top)}, its distance not read")
             : "no resistance level in the last year of bars";
 
         return new BriefLine("bands", Capitalised(support) + "; " + resistance + ".");
@@ -675,16 +675,16 @@ public static class BriefScreen
         }
 
         var toTarget = plan.Target is { } target && target > plan.Buy && !size.WholeAtRisk
-            ? Invariant($", {(size.Shares * (target - plan.Buy)).ToString("N2", CultureInfo.InvariantCulture)} to the target")
+            ? Invariant($", ${(size.Shares * (target - plan.Buy)).ToString("N2", CultureInfo.InvariantCulture)} to the target")
             : string.Empty;
 
         return
         [
             new BriefLine(
                 "size",
-                Invariant($"{(inputs.SizedOnExample ? "On the example account" : "Your size")}: {size.Shares:N0} shares, {size.Value.ToString("N2", CultureInfo.InvariantCulture)}, {size.ShareOfAccount:0.0%} of the account") + (size.WholeAtRisk
+                Invariant($"{(inputs.SizedOnExample ? "On the example account" : "Your size")}: {size.Shares:N0} shares, ${size.Value.ToString("N2", CultureInfo.InvariantCulture)}, {size.ShareOfAccount:0.0%} of the account") + (size.WholeAtRisk
                     ? ", the whole position at risk."
-                    : Invariant($", {size.AtRisk.ToString("N2", CultureInfo.InvariantCulture)} at risk to the stop{toTarget}.")),
+                    : Invariant($", ${size.AtRisk.ToString("N2", CultureInfo.InvariantCulture)} at risk to the stop{toTarget}.")),
                 size.Shares.ToString(CultureInfo.InvariantCulture)),
             .. saying,
         ];
@@ -769,7 +769,7 @@ public static class BriefScreen
     static string Away(double days, string side, string at) =>
         Math.Round(days, 1) == 0 ? at : Invariant($"{days:0.0} typical {(Math.Round(days, 1) == 1 ? "day's move" : "days' moves")} {side}");
 
-    static string Zone(decimal low, decimal high) => low == high ? Price(low) : Price(low) + " to " + Price(high);
+    static string Zone(decimal low, decimal high) => low == high ? "$" + Price(low) : "$" + Price(low) + " to $" + Price(high);
 
     static string Ordinal(int number) =>
         number.ToString(CultureInfo.InvariantCulture) + ((number % 100) is 11 or 12 or 13 ? "th" : (number % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });

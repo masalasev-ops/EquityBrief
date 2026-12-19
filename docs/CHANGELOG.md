@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - each check in plain words, and links that open their own night, at 26.15
+Authorised by: A check a stock passed is said in plain words and what its rule needed opens on the figure it read
+Authorised by: A trade is recorded beside the plan it was bought on
+Authorised by: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
+Authorised by: The picker's record stands beside how its picks compare with the rules'
+Was:
+> 15.18, its first paragraph: "Then the operator's own trades, "I bought this" for the trade taken, and beneath a row on Tonight a link to the stock's full page".
+> 15.18, Figure 15.2 and its key: the other checks to the setup's own trades as parts 4 to 9, and "I bought this, recording a trade at an entered fill or at the plan's buy until the next trading day's open is stored; and beneath a row on Tonight the link to the stock's full page" as part 10; "The plan in the operator's money within part 3, and parts 9 and 10, are drawn only".
+Now: the press is part 4, straight beneath the plan, and the parts after it are 5 to 10, the last ending on the link; 15.18 and 15.23 each gain a paragraph, From 26.15.
+Why: a check was said in its rule's settings before what the stock read, the press stood a screen from its plan, and a link to one of the picker's early nights opened a list that does not hold it.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - closed trades on a page of their own and a rule's years as bars, at 26.14
 Authorised by: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
 Authorised by: A rule's years are bars with their sign and colour, and the years each test behind it read stand on one line

@@ -1392,6 +1392,8 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .judge-tiles .tile b{display:block;font-size:20px;color:var(--ink)}
 .judge-tiles .tile span{display:block;font-size:12px;color:var(--soft)}
 .judge-verdict{font-size:14px}
+.judge-beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-items:start}
+@media (max-width:1000px){.judge-beside{grid-template-columns:minmax(0,1fr)}}
 .judge-chart{width:100%;height:220px;background:var(--plot);border:1px solid var(--hair);border-radius:6px}
 .judge-band{fill:var(--hair);opacity:.45}
 .judge-zero{stroke:var(--hair-2);stroke-width:1}
