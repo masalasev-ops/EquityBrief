@@ -207,7 +207,7 @@ public sealed partial class SinglePageApp
             ? $"<p class=\"card-summary\" data-summary data-revision=\"{trading.Number.ToString(CultureInfo.InvariantCulture)}\">{Escaped(MarkRenderer.FamilyName(family))} on the {Escaped(index.Name)} runs {Escaped(trading.Name.ToLowerInvariant())}, trading since {Escaped(EquityBrief.Core.Paper.RevisionView.Day(trading.From))}. Every change below alters one of these settings or adds one, and is scored on the same test years against this rule.</p>"
             : $"<p class=\"card-summary\" data-summary>No revision of {Escaped(MarkRenderer.FamilyName(family))} is registered on the {Escaped(index.Name)}, so its rule is read from the night's settings.</p>");
         html.Append(MarkRenderer.MeasuredNote(standing));
-        html.Append($"<div class=\"cu-today\"><h4>Today's rule</h4>{MarkRenderer.LoopChips(chips)}</div>");
+        html.Append($"<div class=\"cu-today\">{MarkRenderer.LoopChips(chips)}</div>");
         html.Append($"<div class=\"cu-tiles\" data-rule-results{(plan is not null
             ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.PlanPoint, index.Code, family), ("traded_edge_per_pick", plan.TradedEdgePerPick), ("traded_later_edge_per_pick", plan.TradedLaterEdgePerPick))
             : StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, index.Code, family), ("running", later?.Figure)))}>");

@@ -39,7 +39,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
             new StoreTouch(Store.SetupNight, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.Indicator, Touch.Read),
-            new StoreTouch(Store.RunLog, Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: []);
 
@@ -111,9 +111,14 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
         return (long)(await command.ExecuteScalarAsync(cancellation))!;
     }
 
+    const string SetupNights = "SELECT DISTINCT session_date FROM setup_night WHERE session_date > $after ORDER BY session_date;";
+
     const string NewestSetups = "SELECT MAX(session_date) FROM setup_night;";
 
-    // Each queued survivor walked to the newest night's setups its line keeps, the night the ledger has just written, and
+    const string LastWalked = $"SELECT MAX(started_at) FROM run_log WHERE stage = '{Stage}' AND outcome = 'ok';";
+
+    // Each queued survivor walked to the newest night's setups its line keeps, the night the ledger has just written, after
+    // every night past the step's last finished row that it did not walk, so a night the step was stopped on is not lost, and
     // admitted again; the step's row says how many were walked, picked and registered, and is written on a night with none.
     public async Task<string> NightAsync(string runId, CancellationToken cancellation = default)
     {
@@ -145,6 +150,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
     {
         var queued = new List<(long Id, IdeaLine Line, IReadOnlyDictionary<string, double[]> Cuts, DateOnly Passed)>();
         DateOnly night;
+        IReadOnlyList<DateOnly> missed;
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -161,6 +167,8 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
 
                 night = Day(stored);
             }
+
+            missed = await MissedAsync(connection, night, cancellation);
 
             await using var command = connection.CreateCommand();
 
@@ -186,9 +194,12 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
 
         // Each admitted again against the register and its setup's slots as they stand past the newest night, so a slot that
         // opened after the night it passed registers it.
-        foreach (var (id, line, cuts, _) in queued)
+        foreach (var (id, line, cuts, passed) in queued)
         {
-            picked += await WalkAsync(id, line, cuts, night, runId, cancellation);
+            foreach (var session in missed.Where(session => session > passed).Append(night))
+            {
+                picked += await WalkAsync(id, line, cuts, session, runId, cancellation);
+            }
 
             if ((await DecideAsync(id, line, cuts, night, runId, cancellation)).Outcome == Survivors.Registered)
             {
@@ -197,6 +208,42 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
         }
 
         return (FormattableString.Invariant($"{queued.Count} survivor(s) queued walked, {picked} pick(s) stored among no buys, {registered} registered"), picked + registered);
+    }
+
+    // The nights the ledger wrote past the session the step last finished on and before the newest, oldest first: none where
+    // the last night's step finished, and none where the step has never finished.
+    // see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
+    async Task<IReadOnlyList<DateOnly>> MissedAsync(SqliteConnection connection, DateOnly newest, CancellationToken cancellation)
+    {
+        await using var last = connection.CreateCommand();
+
+        last.CommandText = LastWalked;
+
+        if (await last.ExecuteScalarAsync(cancellation) is not string at)
+        {
+            return [];
+        }
+
+        // Half a day back, so a step that began past midnight is read as the evening's it belongs to.
+        var walked = clock.SessionDateAt(DateTimeOffset.Parse(at, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) - TimeSpan.FromHours(12));
+        var nights = new List<DateOnly>();
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = SetupNights;
+        command.Parameters.AddWithValue("$after", Text(walked));
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            if (Day(reader.GetString(0)) is var session && session < newest)
+            {
+                nights.Add(session);
+            }
+        }
+
+        return nights;
     }
 
     // A queued survivor's picks on a night: the setups of its family on its index that night, those its live setting passed

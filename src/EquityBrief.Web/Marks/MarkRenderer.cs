@@ -3983,14 +3983,14 @@ public sealed partial class MarkRenderer : IComponent
 
         if (stages.Count == 0)
         {
-            header.Append(Invariant, $"<p class=\"degraded\" data-stages=\"0\">the run log carries no stage for {night:yyyy-MM-dd}</p></header>");
+            header.Append(Invariant, $"<p class=\"degraded\" data-stages=\"0\">the run log carries no step for {night:yyyy-MM-dd}</p></header>");
 
             return header.ToString();
         }
 
         header.Append("<div class=\"tbl-wrap\">");
         header.Append("<table class=\"stage-table\">");
-        header.Append("<thead><tr><th>Stage</th><th>Started</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Outcome</th><th>Detail</th></tr></thead>");
+        header.Append("<thead><tr><th>Step</th><th>Started</th><th>Took</th><th>Rows</th><th>Model calls</th><th>Requests</th><th>Spend</th><th>Came to</th><th>Detail</th></tr></thead>");
 
         var rows = new List<(string Key, string Row)>();
 
@@ -4006,11 +4006,11 @@ public sealed partial class MarkRenderer : IComponent
             row.Append(Invariant, $"data-rows=\"{stage.RowsWritten}\" data-model-calls=\"{stage.ModelCalls}\" ");
             row.Append(Invariant, $"data-requests=\"{stage.NetworkRequests}\" data-spend=\"{Escaped(stage.Spend)}\" ");
             row.Append(Invariant, $"data-outcome=\"{Escaped(stage.Outcome)}\">");
-            row.Append(Invariant, $"<td>{Escaped(stage.Stage)}{(stage.ByHand ? " (run by hand)" : string.Empty)}</td>");
+            row.Append(Invariant, $"<td>{Escaped(StageWords.Of(stage.Stage))}{(stage.ByHand ? " (run by hand)" : string.Empty)}</td>");
             row.Append(Invariant, $"<td class=\"nw\">{DateWords.Clock(stage.StartedAt)}</td>");
-            row.Append(Invariant, $"<td>{Figures.Duration(stage.Seconds)}</td><td>{stage.RowsWritten}</td>");
-            row.Append(Invariant, $"<td>{stage.ModelCalls}</td><td>{stage.NetworkRequests}</td>");
-            row.Append(Invariant, $"<td>{Escaped(stage.Spend)}</td><td>{Escaped(stage.Outcome)}</td>");
+            row.Append(Invariant, $"<td>{Figures.Duration(stage.Seconds)}</td><td>{stage.RowsWritten:#,0}</td>");
+            row.Append(Invariant, $"<td>{stage.ModelCalls:#,0}</td><td>{stage.NetworkRequests:#,0}</td>");
+            row.Append(Invariant, $"<td>{Escaped(decimal.TryParse(stage.Spend, NumberStyles.Number, Invariant, out var spent) ? spent == 0m ? "$0" : SpendVerdict.Money(spent) : stage.Spend)}</td><td>{Escaped(StageWords.Outcome(stage.Outcome))}</td>");
 
             // What the stage said about itself, in a cell rather than a hover.
             // Until the phase 5 sign-off it was the stage cell's title, which a
@@ -4019,7 +4019,7 @@ public sealed partial class MarkRenderer : IComponent
             // the members a file carried nothing for were on the page and not
             // readable on it.
             row.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(DateWords.Clocks(PlainDetail(stage.Detail), stage.StartedAt)))}</td></tr>");
-            rows.Add((StageKind(stage.Stage) + (stage.ByHand ? " (run by hand)" : string.Empty), row.ToString()));
+            rows.Add((StageWords.Of(StageKind(stage.Stage)) + (stage.ByHand ? " (run by hand)" : string.Empty), row.ToString()));
         }
 
         // A stage that ran more than once stands as one group with how many times it ran, each run inside it, a stage named for
@@ -4035,8 +4035,8 @@ public sealed partial class MarkRenderer : IComponent
         var byHand = stages.Count - ofTheNight.Length;
 
         header.Append(Invariant, $"<p class=\"total\" data-seconds=\"{Number(ofTheNight.Sum(stage => stage.Seconds))}\" data-by-hand=\"{byHand}\">");
-        header.Append(Invariant, $"{ofTheNight.Length} stage(s) of the night, {Figures.Duration(ofTheNight.Sum(stage => stage.Seconds))} of stage time");
-        header.Append(byHand > 0 ? Formatted($", and {byHand} command(s) run by hand</p>") : "</p>");
+        header.Append(Invariant, $"{ofTheNight.Length:#,0} {(ofTheNight.Length == 1 ? "step" : "steps")} of the night, taking {Figures.Duration(ofTheNight.Sum(stage => stage.Seconds))}");
+        header.Append(byHand > 0 ? Formatted($", and {byHand:#,0} {(byHand == 1 ? "command" : "commands")} run by hand</p>") : "</p>");
 
         // Every paid call the run log carries a recorded cost for, over every night
         // rather than this one, the research passes they were made in, and what they
@@ -4047,7 +4047,7 @@ public sealed partial class MarkRenderer : IComponent
         if (priced is { } calls)
         {
             header.Append(Invariant, $"<p class=\"priced-calls\" data-calls=\"{calls.Count}\" data-passes=\"{calls.Passes}\" data-spend=\"{calls.Total}\" data-at-peak=\"{calls.AtPeak}\">");
-            header.Append(Invariant, $"paid calls with a recorded cost: {calls.Count} over {calls.Passes} research pass(es), costing {SpendVerdict.Money(calls.Total)} in all, {calls.AtPeak} of them answered inside a peak window</p>");
+            header.Append(Invariant, $"paid calls with a recorded cost: {calls.Count:#,0} over {calls.Passes:#,0} {(calls.Passes == 1 ? "report" : "reports")}, costing {SpendVerdict.Money(calls.Total)} in all, {calls.AtPeak:#,0} of them answered inside a peak window</p>");
         }
 
         header.Append("</header>");
@@ -4078,7 +4078,7 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append(stale.Count == 0
             ? "<p data-stale=\"none\">no name is carrying yesterday's bars</p>"
-            : Formatted($"<p data-stale=\"{stale.Count}\">{stale.Count} name(s) carrying yesterday's bars: {Escaped(string.Join(", ", stale))}</p>"));
+            : Formatted($"<p data-stale=\"{stale.Count}\">{stale.Count} {(stale.Count == 1 ? "stock" : "stocks")} carrying yesterday's bars: {Escaped(string.Join(", ", stale))}</p>"));
 
         region.Append(FailedStages(failed));
         region.Append(Refused(refused));
@@ -4090,19 +4090,21 @@ public sealed partial class MarkRenderer : IComponent
 
     // What failed, in which component: the count and each stage that failed. Apart from
     // the rest of its region so a page over a store it cannot read further draws this
-    // half alone.
+    // half alone. A step and how it ended stand as a label, one paid call being tried
+    // and refused many times over in a night.
+    // see: A fact many cards state alike stays on each card as a label without its full stop
     public string FailedStages(IReadOnlyList<StageRow> failed)
     {
         var region = new StringBuilder();
 
         region.Append(failed.Count == 0
-            ? "<p data-failed=\"none\">no stage of this night failed</p>"
-            : Formatted($"<p data-failed=\"{failed.Count}\">{failed.Count} stage(s) failed</p>"));
+            ? "<p data-failed=\"none\">no step of this night failed</p>"
+            : Formatted($"<p data-failed=\"{failed.Count}\">{failed.Count} {(failed.Count == 1 ? "step" : "steps")} failed</p>"));
 
         foreach (var stage in failed)
         {
             region.Append(Invariant, $"<p class=\"failed\" data-stage=\"{Escaped(stage.Stage)}\" data-outcome=\"{Escaped(stage.Outcome)}\">");
-            region.Append(Invariant, $"{Escaped(stage.Stage)}: {Escaped(stage.Outcome)}. {Escaped(PlainDetail(stage.Detail))}</p>");
+            region.Append(Invariant, $"{Escaped(StageWords.Of(stage.Stage))}: {Escaped(StageWords.Outcome(stage.Outcome).ToLowerInvariant())} &#183; {Escaped(PlainDetail(stage.Detail))}</p>");
         }
 
         return region.ToString();
@@ -7492,7 +7494,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (!detail.TrimStart().StartsWith('{'))
         {
-            return PlainReadings(detail);
+            return StageWords.InReason(PlainReadings(detail));
         }
 
         try
@@ -7507,14 +7509,14 @@ public sealed partial class MarkRenderer : IComponent
             var words = parsed.RootElement.EnumerateObject()
                 .Where(field => field.Value.ValueKind is System.Text.Json.JsonValueKind.String or System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
                     && field.Value.ToString() is { Length: > 0 })
-                .Select(field => SpacedName(field.Name) + " " + field.Value.ValueKind switch
+                .Select(field => SpacedName(field.Name) + ": " + field.Value.ValueKind switch
                 {
                     System.Text.Json.JsonValueKind.True => "yes",
                     System.Text.Json.JsonValueKind.False => "no",
                     _ => field.Value.ToString(),
                 });
 
-            return string.Join(", ", words);
+            return string.Join("; ", words);
         }
         catch (System.Text.Json.JsonException)
         {
@@ -7754,7 +7756,7 @@ public sealed partial class MarkRenderer : IComponent
         NightStates.Finished => "Finished",
         NightStates.Running => "Running",
         NightStates.Waiting => "Waiting to try again",
-        NightStates.Unfinished => night.StoppedAt is { } step ? "Left unfinished at " + step : "Left unfinished",
+        NightStates.Unfinished => night.StoppedAt is { } step ? "Left unfinished at " + StageWords.Within(step) : "Left unfinished",
         NightStates.NotYet => "Not run yet",
         NightStates.NeverRan => "Never ran",
         NightStates.Refused => "Refused before its first step",
@@ -7773,10 +7775,10 @@ public sealed partial class MarkRenderer : IComponent
         var said = night.State switch
         {
             NightStates.Finished => Formatted($"Started {started} and closed its arithmetic in {Span(night.Seconds ?? 0)}, inside its {night.DeadlineMinutes:0}-minute deadline."),
-            NightStates.Running => Formatted($"Started {started}; the last step written was {night.StoppedAt} at {written}. Until it finishes, tonight's list is the one before it."),
-            NightStates.Waiting => Formatted($"Try {night.TriesMade.Count} stopped at {night.StoppedAt}, and try {night.TriesMade.Count + 1} starts from that step at {next}. Until it finishes, tonight's list is the one before it."),
-            NightStates.Unfinished when night.Reason is { } reason => Formatted($"It stopped at {night.StoppedAt}: {reason}"),
-            NightStates.Unfinished => Formatted($"Its last step written was {night.StoppedAt} at {written}, and no step recorded a stop, so the night ended without saying why, a machine asleep or a task ended among the causes."),
+            NightStates.Running => Formatted($"Started {started}; the last step written was {StageWords.Within(night.StoppedAt ?? string.Empty)} at {written}. Until it finishes, tonight's list is the one before it."),
+            NightStates.Waiting => Formatted($"Try {night.TriesMade.Count} stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)}, and try {night.TriesMade.Count + 1} starts from that step at {next}. Until it finishes, tonight's list is the one before it."),
+            NightStates.Unfinished when night.Reason is { } reason => Formatted($"It stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)}: {StageWords.InReason(reason)}"),
+            NightStates.Unfinished => Formatted($"Its last step written was {StageWords.Within(night.StoppedAt ?? string.Empty)} at {written}, and no step recorded a stop, so the night ended without saying why, a machine asleep or a task ended among the causes."),
             NightStates.NotYet => Formatted($"No night has run for {day} yet."),
             NightStates.NeverRan => Formatted($"No night ran for {day}: the run log holds none of its steps."),
             NightStates.Refused => Formatted($"No night ran for {day}: {night.Reason ?? "the night's script refused the checkout before any step ran"}. Nothing was built and nothing was written; tonight's list is the one before it."),
@@ -7790,7 +7792,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (night.AfterTheClose is { } after)
         {
-            said += " After the close, " + after;
+            said += " After the close, " + StageWords.InReason(after);
         }
 
         return said;
@@ -7828,7 +7830,7 @@ public sealed partial class MarkRenderer : IComponent
 
         foreach (var attempt in stopped)
         {
-            list.Append(Invariant, $"<li data-try=\"{attempt.Number}\" data-step=\"{Escaped(attempt.StoppedAt!)}\"><b>Try {attempt.Number}</b> stopped at {Escaped(attempt.StoppedAt!)}: {Escaped(attempt.Reason ?? "it wrote no reason")}</li>");
+            list.Append(Invariant, $"<li data-try=\"{attempt.Number}\" data-step=\"{Escaped(attempt.StoppedAt!)}\"><b>Try {attempt.Number}</b> stopped at {Escaped(StageWords.Within(attempt.StoppedAt!))}: {Escaped(StageWords.InReason(attempt.Reason ?? "it wrote no reason"))}</li>");
         }
 
         list.Append("</ol>");

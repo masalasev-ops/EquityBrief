@@ -249,7 +249,7 @@ public partial class ReadSurface
         var variant = new PaperAccountSource("variant", "pullback", PaperAccountView.Variant, "V1", "a tighter stop", null, false, [], listed, Listed: "a tighter stop");
         var record = new OrderStatus("MID", SetupNames.WhoOf("pullback", "S&P 400"), "MTN", listed, kind) { Family = "pullback", Price = 147.5m, Stop = 129.75m, Shares = 67, BoughtOn = kind == OrderStatus.Bought ? LeftOutDays[2] : null, Paid = kind == OrderStatus.Bought ? 147.5m : null };
         var views = PaperBooks.Views([live, variant], [], [], AccountSettings.Example, LeftOutDays, night, LeftOutClose, _ => null);
-        var page = PaperScreen.Page([live, variant], views, night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "pullback", "SPY", _ => null, settings: AccountSettings.Example);
+        var page = PaperScreen.Page([live, variant], views, night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, "pullback", "SPY", _ => null, settings: AccountSettings.Example);
         var drawn = RevisionScreen.WithOrders(page, [live, variant], [Row("the live pullback rule", 4), Row("a tighter stop", 3)], night, LeftOutDays, (_, _) => 150m, _ => null, new OrderStatusBook(night, true, [record]));
 
         var tighter = Assert.Single(drawn.Waiting["variant"]);

@@ -48,7 +48,7 @@ public partial class FixtureExpectations
 
         static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-        static string Zone(decimal low, decimal high) => low == high ? Price(low) : $"{Price(low)} to {Price(high)}";
+        static string Zone(decimal low, decimal high) => low == high ? "$" + Price(low) : $"${Price(low)} to ${Price(high)}";
 
         foreach (var ticker in names)
         {
@@ -72,8 +72,8 @@ public partial class FixtureExpectations
             var inSupport = member.SupportFloor is { } floor && close >= floor && close <= member.NearestSupport!.Value;
             var support = inSupport
                 ? $"Inside its support band at {Zone(member.SupportFloor!.Value, member.NearestSupport!.Value)}"
-                : $"Support at {Price(member.NearestSupport!.Value)}, " + Days((double)Math.Abs(close - member.NearestSupport!.Value) / move, "below", "at the price");
-            var resistance = $"resistance at {Price(member.NearestResistance!.Value)}, " + Days((double)Math.Abs(close - member.NearestResistance!.Value) / move, "above", "at the price");
+                : $"Support at ${Price(member.NearestSupport!.Value)}, " + Days((double)Math.Abs(close - member.NearestSupport!.Value) / move, "below", "at the price");
+            var resistance = $"resistance at ${Price(member.NearestResistance!.Value)}, " + Days((double)Math.Abs(close - member.NearestResistance!.Value) / move, "above", "at the price");
 
             Assert.Equal(support + "; " + resistance + ".", lines["bands"]);
 
@@ -135,7 +135,7 @@ public partial class FixtureExpectations
             Assert.Equal(
                 sale.ValueKind == JsonValueKind.Undefined
                     ? "No first sale is stored."
-                    : $"Its first sale at {Price(decimal.Parse(sale.GetProperty("lowEdge").GetString()!, CultureInfo.InvariantCulture))}" + (ratio == "null" ? "." : FormattableString.Invariant($": risk $1 to make ${double.Parse(ratio, CultureInfo.InvariantCulture):0.00}.")),
+                    : $"Its first sale at ${Price(decimal.Parse(sale.GetProperty("lowEdge").GetString()!, CultureInfo.InvariantCulture))}" + (ratio == "null" ? "." : FormattableString.Invariant($": risk $1 to make ${double.Parse(ratio, CultureInfo.InvariantCulture):0.00}.")),
                 lines["exit"]);
             Assert.StartsWith("On the example account: ", lines["size"], StringComparison.Ordinal);
             Assert.Equal("Sized on the example account of $100,000 risking 1% a trade, as Paper trading uses, until you save your own: set your account's size and risk.", lines["size-example"]);

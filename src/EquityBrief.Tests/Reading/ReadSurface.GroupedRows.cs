@@ -204,8 +204,8 @@ public partial class ReadSurface
         var header = new MarkRenderer().OperationalHeader(new DateOnly(2026, 12, 15), stages);
 
         Assert.Equal(stages.Length, Regex.Count(header, "<tr data-stage="));
-        Assert.Equal([("analysts", 6, 6), ("family-replay", 5, 5)], GroupsDrawn(header));
-        Assert.Contains("analysts <span class=\"group-count\">ran 6 times</span>", header, StringComparison.Ordinal);
+        Assert.Equal([("A stock's analysts read", 6, 6), ("A strategy replayed over past nights", 5, 5)], GroupsDrawn(header));
+        Assert.Contains("A stock's analysts read <span class=\"group-count\">ran 6 times</span>", header, StringComparison.Ordinal);
         Assert.Empty(RepeatedRows.Past(header));
 
         static PicksProofResult Proof(int day, string outcome) =>

@@ -34,10 +34,17 @@ public sealed partial class SinglePageApp
         (NewsTab, "News and risks"),
     ];
 
+    // The pick's own card, which stands beside the stock's plans and trades and above how to read the page.
+    const string PlanCardPart = "plan-card";
+
+    // The entry check, which opens Value and technicals.
+    const string EntryCheckPart = "entry-check";
+
     // The tab each of the report's places stands under.
     public static string TabOf(string place) => place switch
     {
-        "how-to-read" or "card" => PlansTab,
+        "how-to-read" => PlansTab,
+        "card" => PlanCardPart,
         "short" or "quarter" or "management" or "segments" or "margins" or "fundamentals" or "dividend" => BusinessTab,
         "analysts" or "insiders" or "reactions" => AnalystsTab,
         "valuation" or "chart" or "long-view" or "how-it-got-here" or "levels" or "plan" or "rules" or "peers" => ValueTab,
@@ -92,7 +99,7 @@ public sealed partial class SinglePageApp
         // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
         if (view.Stock is { } stock)
         {
-            plans.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(last), id: "stock-plans", region: "chart-page-plans"));
+            plans.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(last), id: "stock-plans", region: "chart-page-plans") + report.GetValueOrDefault(PlanCardPart));
 
             var own = brief?.Panels.FirstOrDefault(panel => panel.Key == "way-in");
 
@@ -105,7 +112,7 @@ public sealed partial class SinglePageApp
             plans.Append(Cards.Computed("Every time it qualified", marks.EveryTimeItQualified(stock), title: "Every time it qualified", stamp: Cards.Night(last), id: "qualified", region: "chart-page-qualified"));
         }
 
-        plans.Append(report.GetValueOrDefault(PlansTab));
+        plans.Append(view.Stock is null ? report.GetValueOrDefault(PlanCardPart) : null).Append(report.GetValueOrDefault(PlansTab));
 
         // The report opens The business: its standing and the controls that write it again, or that none is written with the
         // request, then its short version and the business's sections. The brief read stands under the chart, and the entry
@@ -125,7 +132,7 @@ public sealed partial class SinglePageApp
             [PlansTab] = plans.ToString(),
             [ChartTab] = ChartCard(marks, view, bars, ticker, kept, id: "candles") + briefCard + GraphsCard(marks, view, ticker, last) + FiguresCard(view, kept, last),
             [BusinessTab] = standing + report.GetValueOrDefault(BusinessTab),
-            [ValueTab] = (brief is null ? string.Empty : entryCheck ?? string.Empty) + report.GetValueOrDefault(ValueTab),
+            [ValueTab] = (report.GetValueOrDefault(EntryCheckPart) is { Length: > 0 } checkedAtEntry ? checkedAtEntry : brief is null ? string.Empty : entryCheck ?? string.Empty) + report.GetValueOrDefault(ValueTab),
         };
 
         region.Append(TabbedPanels(ticker, panels, tab));

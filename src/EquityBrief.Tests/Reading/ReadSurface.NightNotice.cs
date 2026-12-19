@@ -210,7 +210,7 @@ public partial class ReadSurface
 
             Assert.Equal(Line(NightStates.Waiting, MarkRenderer.NightTone(NightStates.Waiting), "Waiting to try again"), Notice(tonight));
             Assert.DoesNotContain("data-try=", tonight, StringComparison.Ordinal);
-            Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline of 15 minute(s) and was stopped.</li>", run, StringComparison.Ordinal);
+            Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at support and resistance: the step 'Support and resistance' passed the night's deadline of 15 minute(s) and was stopped.</li>", run, StringComparison.Ordinal);
             Assert.Contains("try 2 starts from that step at 8:00 pm ET", run, StringComparison.Ordinal);
             Assert.DoesNotContain("class=\"night-control\"", run + tonight, StringComparison.Ordinal);
         }
@@ -220,7 +220,7 @@ public partial class ReadSurface
         {
             var (run, tonight) = await BothPagesAsync(unfinished, "2026-09-11T01:00:00Z");
 
-            Assert.Equal(Line(NightStates.Unfinished, MarkRenderer.NightTone(NightStates.Unfinished), "Left unfinished at levels"), Notice(tonight));
+            Assert.Equal(Line(NightStates.Unfinished, MarkRenderer.NightTone(NightStates.Unfinished), "Left unfinished at support and resistance"), Notice(tonight));
             Assert.DoesNotContain("class=\"night-control\"", tonight, StringComparison.Ordinal);
             Assert.Contains($"<form class=\"night-control\" method=\"post\" action=\"{SinglePageApp.NightResumeRoute}\"><button type=\"submit\" class=\"btn\">Run the rest of the night</button></form>", run, StringComparison.Ordinal);
             Assert.Single(Regex.Matches(run, "class=\"night-control\""));

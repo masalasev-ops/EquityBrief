@@ -150,7 +150,7 @@ public partial class ReadSurface
 
         // On the rule's page its list draws all three, the tile says one is left out, and what a closed trade made is the mean of
         // the first's loss of 100 risks and the third's gain of 100, where the second's gain would draw +$33.33.
-        var drawn = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, SetupFamilies.Pullback, "SPY", _ => null, null);
+        var drawn = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, SetupFamilies.Pullback, "SPY", _ => null, null);
         var page = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(drawn, view, null, new PaperLink("500")));
 
         Assert.Equal(3, drawn.Traded[view.Key].Count(trade => trade.Closed is not null));

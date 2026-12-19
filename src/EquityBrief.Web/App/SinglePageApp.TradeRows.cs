@@ -3,7 +3,7 @@ using EquityBrief.Core.Paper;
 namespace EquityBrief.Web.App;
 
 // Where a trade's or an order's own row stands, and the address opening its page at that row on its own index: a trade a rule or a
-// book bought on Accounts, its order still waiting among its rule's orders to buy, and everything of the AI stock picker's among
+// book holds on Accounts, one it has sold on Closed trades, its order still waiting among its rule's orders to buy, and everything of the AI stock picker's among
 // its trades. The address names the trade by its one key, which every row carries; the page draws the list's page holding it, and
 // the shell brings the row into view.
 // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
@@ -13,6 +13,8 @@ public sealed partial class SinglePageApp
 
     public const string RowOnAccounts = "Its row in Accounts";
 
+    public const string RowOnClosed = "Its row in Closed trades";
+
     public const string RowWaiting = "Its row among its strategy's orders waiting to buy";
 
     public const string RowOfThePickers = "Its row in the AI stock picker's trades";
@@ -21,11 +23,29 @@ public sealed partial class SinglePageApp
     {
         var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
         var (words, route) = state.Family is not { } family ? (RowOfThePickers, PickerTradesRoute + "?" + Universes.Query + "=" + universe)
+            : state.Kind == OrderStatus.Sold ? (RowOnClosed, Marks.MarkRenderer.ClosedAt(universe))
             : state.BoughtOn is not null ? (RowOnAccounts, new Marks.PaperLink(universe).Href)
             : (RowWaiting, new Marks.PaperLink(universe, Rule: family) { Tab = Marks.MarkRenderer.WaitingTab }.Href);
 
         return (words, route + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed)));
     }
+
+    // The page of the night that picked a trade: its index's Plans that night, or for one of the AI stock picker's its own night
+    // among the nights of the account that holds it.
+    // see: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
+    public static string PickedNight(OrderStatus state)
+    {
+        var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
+        var night = state.Listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        return state.Family is null
+            ? PickerNightsRoute + "?" + Universes.Query + "=" + universe + "&" + JudgeTradesLink.NightKey + "=" + night + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed))
+            : PlansOfNight(state.Index, state.Listed);
+    }
+
+    // An index's Plans as a night left them.
+    public static string PlansOfNight(string index, DateOnly night) =>
+        NightRoute + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "?" + Universes.Query + "=" + (Universes.ByCode(index) ?? Universes.Large).Word;
 
     // Whether a row is the trade an address names.
     public static bool IsTrade(OrderStatus? state, string? asked) =>
@@ -45,7 +65,7 @@ public sealed partial class SinglePageApp
         return null;
     }
 
-    // A closed trade's reason on Accounts and among the picker's trades: why it sold in its record's own words, and how long it
+    // A closed trade's reason on Closed trades and among the picker's trades: why it sold in its record's own words, and how long it
     // was held beneath; a record keeping no reason in the words handed in.
     public static string WhyCell(OrderStatus? state, string otherwise)
     {

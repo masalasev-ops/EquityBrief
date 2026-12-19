@@ -71,8 +71,13 @@ public partial class ReadSurface
         // The first chain by hand: the pullback tried, its luck against the bar, the idea placed on its setup a week later as
         // chips with why, and the next Sunday reading both. The second's setup holds no later idea, so nothing has been tried yet.
         Assert.Contains("Small cap pullbacks with momentum", Link("1", "tried"), StringComparison.Ordinal);
-        Assert.Contains("<code class=\"idea-line\">line 1</code></details><p class=\"lm-small\" data-luck>The chance its result is luck: " + EquityBrief.Web.Marks.ChanceMark.Draw(0.002, 1.0 / 1040), Link("1", "tried"), StringComparison.Ordinal);
+        Assert.Contains("<code class=\"idea-line\">line 1</code></details></dd><dt>The chance its result is luck</dt><dd data-part=\"luck\" data-luck>" + EquityBrief.Web.Marks.ChanceMark.Draw(0.002, 1.0 / 1040), Link("1", "tried"), StringComparison.Ordinal);
         Assert.Contains("data-chain=\"next\" data-next=\"tried\"", Link("1", "next"), StringComparison.Ordinal);
+
+        // Each part of a near miss under its own label and none run into the next: the strategy, what it tried and its luck, then
+        // what the researcher tried next and why.
+        Assert.Equal(["Strategy", "What it tried", "The chance its result is luck"], Regex.Matches(Link("1", "tried"), "<dt>([^<]+)</dt>").Select(label => label.Groups[1].Value));
+        Assert.Equal(["What it tried", "Why"], Regex.Matches(Link("1", "next"), "<dt>([^<]+)</dt>").Select(label => label.Groups[1].Value));
 
         // A fitted score is named without the fingerprint the tester stores after its name, and the tile beside counts the kind
         // of idea that runs by itself and not every pass the notebook holds.
@@ -80,10 +85,10 @@ public partial class ReadSurface
         Assert.DoesNotContain("2ffe5f528f6cfc25", chains, StringComparison.Ordinal);
         Assert.Contains("<div class=\"cu-tile\" data-tile=\"since-pass\"><b class=\"cu-figure\">None yet</b><span class=\"cu-label\">no idea of the kind that runs by itself has ever passed on this index</span></div>", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"chip\">A stop 1.5 typical days under the buy</span>", Link("1", "next"), StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: <span data-as-filed>Narrow the band where momentum holds.</span></p>", Link("1", "next"), StringComparison.Ordinal);
+        Assert.Contains("<dt>Why</dt><dd data-part=\"why\" data-why-tried><span data-as-filed>Narrow the band where momentum holds.</span></dd>", Link("1", "next"), StringComparison.Ordinal);
         Assert.Contains("<code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 5", Link("1", "next"), StringComparison.Ordinal);
         Assert.Matches("On [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2} the researcher reads both among the strategy's tested ideas", Link("1", "sunday"));
-        Assert.Contains("data-next=\"waiting\"><span class=\"cu-label\">What the researcher tried next</span><p class=\"lm-small\">Nothing yet.</p>", Link("4", "next"), StringComparison.Ordinal);
+        Assert.Contains("data-next=\"waiting\"><p class=\"lp-label\">What the researcher tried next</p><p class=\"lm-small\">Nothing yet.</p>", Link("4", "next"), StringComparison.Ordinal);
         Assert.Matches("the researcher reads it among the strategy's tested ideas", Link("4", "sunday"));
 
         foreach (var left in new[] { "An older near miss", "Mid cap breakouts on heavy volume", "Large cap drift after a strong quarter", "Small cap drift two checks short" })

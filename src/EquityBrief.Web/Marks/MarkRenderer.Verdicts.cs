@@ -210,16 +210,15 @@ public sealed partial class MarkRenderer
             VerdictYearView[] years = [.. sums.Years.Where(year => year.Half == half)];
             VerdictMarketView[] sides = [.. sums.Markets.Where(side => side.Half == half)];
 
-            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\"{RepeatedRows.Records(RepeatedRows.Years)} data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : picks ? "Picks" : "Trades closed")}</th>{Meanings.Short("Against the others", "Against the other stocks, " + per)}<th>Better or worse</th></tr></thead><tbody>"));
-
-            foreach (var year in years)
-            {
-                html.Append(FormattableString.Invariant($"<tr data-year=\"{year.Year}\"><td>{year.Year}{(year.Complete ? string.Empty : ", so far")}</td><td class=\"r num\">{year.Picks}</td><td>{(year.Edge is { } edge ? Escaped(Compared(edge, string.Empty, book)) : "none")}</td><td>{Escaped(year.Call is { } call ? Capitalised(YearWord(call, year.Edge)) : "-")}</td></tr>"));
-            }
+            html.Append(YearBars(
+                FormattableString.Invariant($" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\""),
+                book ? "Months" : picks ? "Picks" : "Trades closed",
+                Meanings.Short("Against the others", "Against the other stocks, " + per, "r"),
+                [.. years.Select(year => new YearBar(year.Year, year.Complete, year.Picks.ToString(Invariant), year.Edge, year.Edge is { } edge ? SignedTwo(edge) : "none"))]));
 
             var complete = years.Where(year => year.Complete).ToArray();
 
-            html.Append(FormattableString.Invariant($"</tbody></table></div><p class=\"sh-line\" data-better=\"{complete.Count(year => year.Call == "better")}\" data-complete=\"{complete.Length}\">Better in {complete.Count(year => year.Call == "better")} of {complete.Length} complete years.</p>"));
+            html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-better=\"{complete.Count(year => year.Call == "better")}\" data-complete=\"{complete.Length}\">Better in {complete.Count(year => year.Call == "better")} of {complete.Length} complete years.</p>"));
 
             if (picks)
             {

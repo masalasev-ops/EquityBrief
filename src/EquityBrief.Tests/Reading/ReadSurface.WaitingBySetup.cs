@@ -200,7 +200,7 @@ public partial class ReadSurface
         // The row's own classes, and the card's new ones: its company's, its revision's, its fold's and its panel's; the
         // checklist inside the panel keeps the card's own classes.
         string[] own = [.. Classes(bar).Concat(Classes(fold)).Concat(["wo-co", "wo-rev"])
-            .Where(name => name is not ("fam-swatch" or "card-why" or "card-ticks" or "card-tick" or "card-mark" or "card-words"))
+            .Where(name => name is not ("fam-swatch" or "card-why" or "card-ticks" or "card-tick" or "card-mark" or "card-words" or "tipped" or "head-tip"))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)];
 

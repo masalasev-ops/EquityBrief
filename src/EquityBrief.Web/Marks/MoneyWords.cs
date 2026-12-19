@@ -51,7 +51,7 @@ public static partial class MoneyWords
         + @"shares|dips to|[Pp]rice(?: now| drawn)?|[Oo]pens?|[Hh]igh|[Ll]ow|year's (?:high|low),?|[Tt]rail from|[Tt]rail begins,|(?<=stop: )from|"
         + @"day average (?:of|at)|session average|mean target|their median|[Yy]ield|[Dd]ividend of|[Ee]stimate(?: before it)?|in a day, from|back to|"
         + @"[Ee]arnings (?:a|per) share|trading days before it,|(?:This|Next) fiscal year:?|Tranche \d+(?: \(trail\))?,?|at risk a share:|struck at|[Aa]nswer's close for \d+ \w+ \d+|"
-        + @"forward rate of|a year at|Reward to risk to|bounced before,|band at|low edge; from|risk budget divided by|as fetched on \d+ \w+ \d+:|\d+% (?:below|above)|^\d+\.\d\d on)"
+        + @"forward rate of|a year at|Reward to risk to|bounced before,|band at|zone at|first sale|low edge; from|risk budget divided by|as fetched on \d+ \w+ \d+:|\d+% (?:below|above)|^\d+\.\d\d on)"
         + @"(?:,|:)?(?: (?:at|is|to|from|about|now|below|above|by|near|around|under|over|or above|or below|at or above|at or below|of))*,? ?$";
 
     // Whether a text holds anything the step reads.
@@ -111,11 +111,11 @@ public static partial class MoneyWords
     [GeneratedRegex(@"(?<![\w.,])[-−](?=\$?0(?:\.0+)?(?:%|(?![\d.,]*\d)))", RegexOptions.CultureInvariant)]
     private static partial Regex NoughtSigned();
 
-    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:per cent|percent)\b|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|\bclosed) \d", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:per cent|percent)\b|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|day's low of|[Tt]he close of|\bclosed) \d", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // A price a stored sentence says at the places it was filed at, which a page draws at two as every other.
-    [GeneratedRegex(@"(?<=mean target of |report day's low, |\bclosed (?=\d+(?:\.\d+)? against its ))(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=mean target of |report day's low, |report day's low of |[Tt]he close of (?=\d[\d,]*(?:\.\d+)? (?:is|with|leaves|beside)\b)|\bclosed (?=\d+(?:\.\d+)? against its ))(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)", RegexOptions.CultureInvariant)]
     private static partial Regex Unrounded();
 
     [GeneratedRegex(@"(?<n>\d[\d,]*(?:\.\d+)?) (?:per cent|percent)\b", RegexOptions.CultureInvariant)]
@@ -135,6 +135,6 @@ public static partial class MoneyWords
     private static partial Regex Following();
 
     // Before what only an amount of money is said of.
-    [GeneratedRegex(@"^\s*(?:per \$1 risked|a share\b|a year at\b|at risk a share\b|up to its take-profit\b|down to its stop\b|\([+-]?\d[\d,]*\.\d\d%\)|against [+-]?\$?\d+\.\d\d per \$1 risked)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*(?:per \$1 risked|at risk\b(?! a share)|a share\b|a year at\b|at risk a share\b|up to its take-profit\b|down to its stop\b|\([+-]?\d[\d,]*\.\d\d%\)|against [+-]?\$?\d+\.\d\d per \$1 risked)", RegexOptions.CultureInvariant)]
     private static partial Regex Behind();
 }

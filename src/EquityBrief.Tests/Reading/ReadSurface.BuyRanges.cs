@@ -60,7 +60,7 @@ public partial class ReadSurface
         Assert.Equal(2, Regex.Matches(ranges, "<tr data-width=\"1 / 2\" data-chosen>").Count);
         Assert.Contains("<td data-h=\"Width\">1 / 2 <b>chosen</b></td><td data-h=\"Bought\" class=\"r num\">1,000 of 1,200</td><td data-h=\"Opened above\" class=\"r num\">150</td><td data-h=\"Opened below\" class=\"r num\">50</td><td data-h=\"Gain per pick\" class=\"r num\">+0.070</td><td data-h=\"Winners missed\" class=\"r num\">+0.010</td><td data-h=\"Losses kept out\" class=\"r num\">+0.030</td>", ranges, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Width\">At the open, no range</td><td data-h=\"Bought\" class=\"r num\">800 of 800</td>", ranges, StringComparison.Ordinal);
-        Assert.Contains("<summary>Each setup on its own</summary><p class=\"lm-p\"><b>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<summary>Each setup on its own</summary><div class=\"setup-switch range-choices\" data-range-choices=\"1\"><p class=\"lm-p\"><label>Strategy <select class=\"setup-switch-select\"><option value=\"range-0\">", ranges, StringComparison.Ordinal);
 
         // A card's plan at 1 / 2 on a last close of $100.00 and a typical move of $2.00, in the operator's words.
         Assert.Contains("<li>Buys between $96.00 and $102.00</li><li>Opens above $102.00: waits up to 2 days for the price to come back to $102.00, then not bought.</li><li>Opens below $96.00: not bought.</li>", ranges, StringComparison.Ordinal);
@@ -115,7 +115,7 @@ public partial class ReadSurface
         var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
 
         Assert.Contains("<p class=\"lm-small\" data-ranges=\"provisional\">Provisional: walked as the AI stock picker buys, under each plan of its menu, over every stock and session the four price families flagged, since the picker has no history of its own. It runs again over every member on every session once that table is rebuilt, and that width replaces this one from the next night.</p>", ranges, StringComparison.Ordinal);
-        Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><p class=\"lm-p\"><b>1 week, the whole at 2 times the risk</b>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><div class=\"setup-switch range-choices\" data-range-choices=\"1\"><p class=\"lm-p\"><label>Plan <select class=\"setup-switch-select\"><option value=\"range-0\">1 week, the whole at 2 times the risk</option></select></label>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);
 
         // A run of the rules' setups that came after reads as before.
         store.Execute(
@@ -157,6 +157,6 @@ public partial class ReadSurface
         Assert.Contains("the most gained a pick over 2005 to 2018. It replaces the provisional width from the next night where it differs.</p>", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ranges=\"provisional\"", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("It waits for your approval.", ranges, StringComparison.Ordinal);
-        Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><p class=\"lm-p\"><b>1 week, the whole at 2 times the risk</b>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><div class=\"setup-switch range-choices\" data-range-choices=\"1\"><p class=\"lm-p\"><label>Plan <select class=\"setup-switch-select\"><option value=\"range-0\">1 week, the whole at 2 times the risk</option></select></label>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);
     }
 }

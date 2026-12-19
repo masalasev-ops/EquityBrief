@@ -45,7 +45,7 @@ public sealed partial class SinglePageApp
         // From the operator's correction of 2026-11-24 a setup's chip on Home shows that setup's header and cards alone, the
         // others hidden, and its carousel's count and arrows read again now that it is in view.
         document.addEventListener('change', (event) => {
-          const chosen = event.target.matches && event.target.matches('.setup-switch-input') ? event.target : null;
+          const chosen = event.target.matches && event.target.matches('.setup-switch-input, .setup-switch-select') ? event.target : null;
           const box = chosen ? chosen.closest('.setup-switch') : null;
           if (!box) { return; }
           for (const panel of box.querySelectorAll('.setup-switch-panel')) { panel.hidden = panel.getAttribute('data-setup') !== chosen.value; }

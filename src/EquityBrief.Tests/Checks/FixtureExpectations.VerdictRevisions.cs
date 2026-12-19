@@ -153,7 +153,7 @@ public partial class FixtureExpectations
         var walk = PaperAccount.Walk(settings, [.. source.Trades.Select(one => one.Trade)], sessions, Close);
         var view = new PaperAccountView(source.Key, BreakoutRule.Name, PaperAccountView.Live, "Live", rule, "within luck", null, "risks", [], walk, source.Trades.Count, 0, null, source.VersionFrom);
         var counts = VerdictRevisions.Counts(source, view, settings, sessions, night, Close);
-        var page = PaperScreen.Page([source], [view], night, sessions, Close, new Dictionary<string, PaperStockRow>(), _ => null, null, string.Empty, "SPY", _ => null, settings: settings);
+        var page = PaperScreen.Page([source], [view], night, sessions, Close, new Dictionary<string, PaperStockRow>(), _ => null, string.Empty, "SPY", _ => null, settings: settings);
         var earlier = page.EarlierTraded[source.Key];
 
         Assert.Equal(3, source.Revisions.Count);

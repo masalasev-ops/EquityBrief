@@ -157,7 +157,7 @@ public partial class ReadSurface
         Assert.Equal(
             [
                 "Trend: an uptrend.",
-                "Support at 96.00, 2.0 typical days' moves below; resistance at 106.00, 3.0 typical days' moves above.",
+                "Support at $96.00, 2.0 typical days' moves below; resistance at $106.00, 3.0 typical days' moves above.",
                 "Momentum rising: relative strength 62.5 above its middle of 50, the trend momentum line above zero.",
                 "Six months: its return ranks at the 73rd percentile of the S&P 500's stocks.",
             ],
@@ -183,7 +183,7 @@ public partial class ReadSurface
                 $"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.",
                 "Sell at the next trading day's open after a day that closes below 96.00.",
                 "Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.",
-                "Your size: 250 shares, 25,000.00, 25.0% of the account, 1,000.00 at risk to the stop, 2,500.00 to the target.",
+                "Your size: 250 shares, $25,000.00, 25.0% of the account, $1,000.00 at risk to the stop, $2,500.00 to the target.",
             ],
             LinesOf(view, "way-in"));
         Assert.Equal(
@@ -262,10 +262,10 @@ public partial class ReadSurface
 
         Assert.Equal(
             [
-                "Not among tonight's picks. The night's levels plan buys in its first zone at 95.00 to 97.00.",
+                "Not among tonight's picks. The night's levels plan buys in its first zone at $95.00 to $97.00.",
                 "Its stop: a daily close below 92.00.",
-                "Its first sale at 108.00: risk $1 to make $2.28.",
-                "Your size: 200 shares, 19,400.00, 19.4% of the account, 1,000.00 at risk to the stop, 2,200.00 to the target.",
+                "Its first sale at $108.00: risk $1 to make $2.28.",
+                "Your size: 200 shares, $19,400.00, 19.4% of the account, $1,000.00 at risk to the stop, $2,200.00 to the target.",
             ],
             LinesOf(BriefScreen.Of(BriefOf(BriefMember(), levels: levels, account: new AccountSettings(100_000m, 1m, 0.5m))), "way-in"));
 
@@ -286,18 +286,18 @@ public partial class ReadSurface
             new PlanRow(108m, 108m, PlanKind.Exit, "sell a third", true),
         ];
 
-        Assert.Equal("Not among tonight's picks. The night's levels plan buys in its first zone at 97.00.", LinesOf(BriefScreen.Of(BriefOf(BriefMember(), levels: levels)), "way-in")[0]);
+        Assert.Equal("Not among tonight's picks. The night's levels plan buys in its first zone at $97.00.", LinesOf(BriefScreen.Of(BriefOf(BriefMember(), levels: levels)), "way-in")[0]);
 
         // Closing at 96 on a support band of 96 to 96, its resistance 106 five typical days' moves above; and closing at 106 on a
         // resistance band of 106 to 106, its support 96 five below.
         var onSupport = BriefMember() with { Close = 96m, SupportFloor = 96m };
         var onResistance = BriefMember() with { Close = 106m, ResistanceCeiling = 106m };
 
-        Assert.Equal("Inside its support band at 96.00; resistance at 106.00, 5.0 typical days' moves above.", LinesOf(BriefScreen.Of(BriefOf(onSupport)), "chart")[1]);
-        Assert.Equal("Support at 96.00, 5.0 typical days' moves below; inside its resistance band at 106.00.", LinesOf(BriefScreen.Of(BriefOf(onResistance)), "chart")[1]);
+        Assert.Equal("Inside its support band at $96.00; resistance at $106.00, 5.0 typical days' moves above.", LinesOf(BriefScreen.Of(BriefOf(onSupport)), "chart")[1]);
+        Assert.Equal("Support at $96.00, 5.0 typical days' moves below; inside its resistance band at $106.00.", LinesOf(BriefScreen.Of(BriefOf(onResistance)), "chart")[1]);
 
         // A band of two prices keeps both.
-        Assert.Equal("Inside its support band at 94.00 to 96.00; resistance at 106.00, 5.5 typical days' moves above.", LinesOf(BriefScreen.Of(BriefOf(BriefMember() with { Close = 95m })), "chart")[1]);
+        Assert.Equal("Inside its support band at $94.00 to $96.00; resistance at $106.00, 5.5 typical days' moves above.", LinesOf(BriefScreen.Of(BriefOf(BriefMember() with { Close = 95m })), "chart")[1]);
     }
 
     // A chart page's brief, read back off the rendered page: its summary, each panel's lines and each chip's state and words.
@@ -346,7 +346,7 @@ public partial class ReadSurface
         Assert.Equal($"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.", f1.Lines["buy"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes below 96.00.", f1.Lines["stop"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.", f1.Lines["exit"]);
-        Assert.Equal("On the example account: 200 shares, 20,000.00, 20.0% of the account, 800.00 at risk to the stop, 2,000.00 to the target.", f1.Lines["size"]);
+        Assert.Equal("On the example account: 200 shares, $20,000.00, 20.0% of the account, $800.00 at risk to the stop, $2,000.00 to the target.", f1.Lines["size"]);
         Assert.Equal("Sized on the example account of $100,000 risking 1% a trade, as Paper trading uses, until you save your own: set your account's size and risk.", f1.Lines["size-example"]);
         Assert.Equal($"pullback|listed|{pullback}: picked tonight", f1.Chips[0]);
 

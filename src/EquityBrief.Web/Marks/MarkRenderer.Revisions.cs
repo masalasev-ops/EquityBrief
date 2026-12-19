@@ -97,8 +97,33 @@ public sealed partial class MarkRenderer
     {
         return readings.Count == 0
             ? string.Empty
-            : FormattableString.Invariant($"<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>What the score reads</summary><div class=\"fold-b\"><p class=\"record-said\">It weighs {readings.Count} readings of each stock and of the market, its weights learned from past results: {Escaped(string.Join(", ", readings.Select(EquityBrief.Core.Ledger.ReadingNames.Of)))}.</p></div></details>");
+            : FormattableString.Invariant($"<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>What the score reads</summary><div class=\"fold-b\"><p class=\"record-said\">It weighs {readings.Count} readings of each stock and of the market, its weights learned from past results:</p>{ReadingsList(readings.Select(EquityBrief.Core.Ledger.ReadingNames.Of))}</div></details>");
     }
+
+    // The readings a score weighs, one to a line of a list.
+    static string ReadingsList(IEnumerable<string> readings) =>
+        "<ul class=\"readings-list\">" + string.Concat(readings.Select(reading => $"<li>{Escaped(reading)}</li>")) + "</ul>";
+
+    // Stored words naming a score's readings in one run of commas, said with their count and the readings a list behind a closed
+    // line; any other words as they are.
+    static string ListedReadings(string words)
+    {
+        var readings = RuleSentences.ScoreReadings(words[Math.Max(0, words.IndexOf(EquityBrief.Core.Families.RuleWording.RuleHooks.OrderedByAScoreOver, StringComparison.Ordinal))..]);
+
+        if (readings.Count < ReadingsListedFrom)
+        {
+            return Escaped(words);
+        }
+
+        var run = string.Join(", ", readings);
+        var at = words.IndexOf(run, StringComparison.Ordinal);
+        var last = readings[^1].TrimEnd('\'', '.');
+
+        return FormattableString.Invariant($"{Escaped(words[..at])}{readings.Count} readings{Escaped(words[(at + run.Length - (readings[^1].Length - last.Length))..])}<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>The {readings.Count} readings</summary><div class=\"fold-b\">{ReadingsList([.. readings.Take(readings.Count - 1), last])}</div></details>");
+    }
+
+    // From how many readings a run of them is drawn as a list.
+    const int ReadingsListedFrom = 5;
 
     // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
     // monthly run passed, that run's. A per-rule test that could not walk it, or walked
@@ -543,7 +568,7 @@ public sealed partial class MarkRenderer
         var longOwn = page.Long.FirstOrDefault(row => row.Family == head.Family && row.Standing != PaperAccountView.Variant);
 
         html.Append(FormattableString.Invariant($"<div class=\"score\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-verdict=\"{Escaped(head.Verdict)}\">"));
-        html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-chosen-on>{Escaped(ChosenOn(head.Family, [.. (head.Boxes ?? []).Select(box => box.Year)], longOwn))}</p>"));
+        html.Append(ChosenTimeline(head.Family, [.. (head.Boxes ?? []).Select(box => box.Year)], longOwn, (page.Statement.SelectMany(row => row.Statement.Trades).Select(trade => (int?)trade.Trade.Bought.Year).Max() ?? head.Since?.Year) ?? EquityBrief.Core.History.LongLedger.StandingFrom.Year));
         html.Append("<div class=\"score-halves\">");
         html.Append(RunningRecord(head));
         html.Append(TestRecord(head));
@@ -630,7 +655,7 @@ public sealed partial class MarkRenderer
         var book = head.Unit == LoopPoints;
         var years = boxes.Count > 0 ? FormattableString.Invariant($", {boxes.Min(box => box.Year)} to {boxes.Max(box => box.Year)}") : string.Empty;
 
-        html.Append(FormattableString.Invariant($"<div class=\"score-half history\"><div class=\"sh-h\"><span class=\"sh-lbl\">The monthly test{years}</span> <span class=\"pill verdict\" data-verdict=\"{Escaped(head.Verdict)}\">{Escaped(head.Verdict)}</span></div>"));
+        html.Append(FormattableString.Invariant($"<div class=\"score-half history\"><div class=\"sh-h\"><span class=\"sh-lbl\">The monthly test{years}</span> {VerdictMeant(head.Verdict, head.Verdict, "pill verdict")}</div>"));
         html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-verdict-said>{Escaped(VerdictSaid(head.Verdict))}</p>"));
 
         if (boxes.Count == 0)
@@ -639,30 +664,33 @@ public sealed partial class MarkRenderer
         }
 
         html.Append("<h4>Did it beat the easy alternative?</h4>");
-        html.Append(FormattableString.Invariant($"<p class=\"sh-line\">{(head.Better is { } better && head.Counted is { } counted and > 0 ? FormattableString.Invariant($"Better in {better} of {counted} complete {(counted == 1 ? "year" : "years")}. ") : string.Empty)}Each box is a test year: did its {(book ? "holdings" : "trades")} beat {(book ? BookAgainst(head.Family, "their") : "the same plan bought on every stock that night")}, and by how much, {(book ? "in points a month" : "per $1 risked a trade")}.</p>"));
+        html.Append(FormattableString.Invariant($"<p class=\"sh-line\">{(head.Better is { } better && head.Counted is { } counted and > 0 ? FormattableString.Invariant($"Better in {better} of {counted} complete {(counted == 1 ? "year" : "years")}. ") : string.Empty)}Each bar is a test year: right of the line where its {(book ? "holdings" : "trades")} beat {(book ? BookAgainst(head.Family, "their") : "the same plan bought on every stock that night")}, left where they did not, and as long as the difference, {(book ? "in points a month" : "per $1 risked a trade")}.</p>"));
 
         if (head.JudgedFrom is { } judgedFrom)
         {
             html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-judged-from=\"{judgedFrom}\">Its verdict reads the years from {judgedFrom} alone. The years before are shown beside them, {Escaped(CutoffLabel)}.</p>"));
         }
 
-        html.Append("<div class=\"sh-years\">");
+        var bars = new List<YearBar>();
 
         foreach (var stored in boxes)
         {
             var box = stored with { Word = YearWord(stored.Word, book ? stored.Edge * 100 : stored.Edge) };
-            var kind = box.Word == PaperAccount.Better ? "better" : box.Word == PaperAccount.Worse ? "worse" : box.Word == PaperAccount.Even ? "even" : "none";
             var before = head.JudgedFrom is { } judged && box.Year < judged;
             var year = head.Years.FirstOrDefault(row => row.Year == box.Year);
             var said = year is null ? string.Empty : FormattableString.Invariant($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, {Escaped(YearTotals(head.Unit, year.Total, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\"");
 
-            html.Append(FormattableString.Invariant($"<div class=\"sy {kind}\" data-year=\"{box.Year}\" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{said}>"));
-            html.Append(FormattableString.Invariant($"<span class=\"sy-y\">{box.Year}{(box.Complete ? string.Empty : " so far")}</span><b>{Escaped(box.Word)}</b>"));
-            html.Append(box.Edge is { } edge ? FormattableString.Invariant($"<span class=\"sy-e\">{(book ? SignedTwo(edge * 100) : SignedTwo(edge))}</span>") : string.Empty);
-            html.Append("</div>");
+            bars.Add(new YearBar(
+                box.Year,
+                box.Complete,
+                year is null ? "-" : year.Units.ToString("#,0", Invariant),
+                book ? box.Edge * 100 : box.Edge,
+                box.Edge is { } edge ? SignedTwo(book ? edge * 100 : edge) : Escaped(box.Word),
+                FormattableString.Invariant($" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{said}")));
         }
 
-        html.Append("</div><h4>Could that just be luck?</h4>");
+        html.Append(YearBars(" data-test-years", book ? "Months" : "Trades", Meanings.Short("Against the others", book ? "Against " + BookAgainst(head.Family, "their") + ", in points a month" : "Against the same plan bought on every stock that night, per $1 risked a trade", "r"), bars));
+        html.Append("<h4>Could that just be luck?</h4>");
 
         if (head.Luck is { } luck)
         {
@@ -681,10 +709,15 @@ public sealed partial class MarkRenderer
         return html.Append("</div>").ToString();
     }
 
+    // A verdict's word with its sentence behind it, opened where the word stands.
+    static string VerdictMeant(string verdict, string shown, string classes) =>
+        FormattableString.Invariant($"<span class=\"{classes}\" data-verdict=\"{Escaped(verdict)}\" title=\"{Escaped(VerdictSaid(verdict))}\" tabindex=\"0\">{Escaped(shown)}</span>");
+
     // A test's verdict in a plain sentence beside its word.
     static string VerdictSaid(string verdict) =>
         verdict == EquityBrief.Core.Loop.RuleVerdict.Passed ? "Passed: over its test years it beat the easy alternative by more than luck alone would."
         : verdict == EquityBrief.Core.Loop.RuleVerdict.WithinLuck ? "Within luck: over its test years it did better than the easy alternative, but not by more than a rule picking at random could have."
+        : verdict == EquityBrief.Core.Loop.RuleVerdict.Chosen ? "Its settings were chosen on these years, so they cannot judge it; its own trades will."
         : verdict == EquityBrief.Core.Loop.RuleVerdict.NotTested ? "No monthly test has read it yet."
         : verdict.StartsWith(EquityBrief.Core.Loop.RuleVerdict.NotTestablePrefix, StringComparison.Ordinal) ? "The past years cannot test it, because the store does not hold what it reads for them; its own trades will judge it."
         : "It failed one of the test's checks, so the test does not judge it better than the easy alternative.";

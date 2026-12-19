@@ -26,7 +26,7 @@ public static partial class SiteCopy
 
     // The keys of a route's query that only open a fold, pick a row or light a reason: a link carrying one opens the screen
     // it names without it, since the copy holds a screen as it is first drawn.
-    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey, MarkRenderer.ListKey, SinglePageApp.TradeKey];
+    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey, MarkRenderer.ListKey, SinglePageApp.TradeKey, SinglePageApp.OpensAtKey];
 
     // The screens a stock's own pages are, which read no index from their link.
     static readonly string[] StockScreens = ["#/chart/", "#/name/"];
@@ -39,7 +39,8 @@ public static partial class SiteCopy
         (SinglePageApp.TonightRoute, SinglePageApp.PlansEntry, "tonight", SinglePageApp.LatestMenu),
         (SinglePageApp.ReachedRoute, SinglePageApp.ReachedEntry, "reached", SinglePageApp.LatestMenu),
         (SinglePageApp.UniverseRoute, "Universe", "universe", null),
-        (SinglePageApp.PaperAccountsRoute, "Paper trading", "paper-accounts", null),
+        (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry, "paper-accounts", SinglePageApp.PaperMenu),
+        (SinglePageApp.PaperClosedRoute, SinglePageApp.PaperClosedEntry, "paper-closed", SinglePageApp.PaperMenu),
         (SinglePageApp.ResearchedRoute, "Reports", "researched", null),
     ];
 
@@ -199,7 +200,7 @@ public static partial class SiteCopy
             }
         }
 
-        return path is SinglePageApp.UniverseRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperAccountsRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)
+        return path is SinglePageApp.UniverseRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperAccountsRoute or SinglePageApp.PaperClosedRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)
             ? "/screens/" + path[2..] + query
             : null;
     }
@@ -620,6 +621,7 @@ public static partial class SiteCopy
             {{{SinglePageApp.WaitingScript}}}
             {{{SinglePageApp.PlansScript}}}
             {{{SinglePageApp.OpenNowScript}}}
+            {{{SinglePageApp.ClosedTradesScript}}}
             addEventListener('hashchange', () => { keepIndex(); if (!ldTo(location.hash)) { show(); } });
             {{{EquityBrief.Web.Marks.Meanings.Script}}}
             document.addEventListener('click', (event) => {

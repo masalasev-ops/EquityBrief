@@ -41,17 +41,19 @@ public sealed partial class SinglePageApp
         var region = new StringBuilder();
         var accounts = page.Accounts;
         var drawn = night is { } day ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "none";
-        var heading = PaperHeading(marks.Copying ? null : part, page, rule) + ": " + reading.Titled;
+        var drawnPart = marks.Copying && part is not (AccountsPartName or ClosedPartName) ? null : part;
+        var heading = PaperHeading(drawnPart, page, rule) + ": " + reading.Titled;
         var walked = settings ?? example;
 
         region.Append(Invariant($"<section class=\"paper\" data-universe=\"{reading.Word}\" data-night=\"{drawn}\" data-accounts=\"{accounts.Count}\" data-family=\"{Escaped(link.Family ?? "none")}\" data-walked=\"{(walked is null ? "false" : "true")}\" data-example=\"{(settings is null && example is not null ? "true" : "false")}\" data-bought=\"{(link.Closed ? "closed" : "open")}\" data-show=\"{Escaped(link.Show ?? "none")}\" data-variants=\"{Escaped(variants)}\" data-rule=\"{Escaped(rule)}\">"));
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            night is null ? "No night is stored yet" : Escaped((marks.Copying ? null : part) switch
+            night is null ? "No night is stored yet" : Escaped(drawnPart switch
             {
                 OrdersPart => Invariant($"What to place at your broker before the open and what changed, from the night of {drawn}"),
                 AccountsPartName => Invariant($"Each rule trades its own copy of your account: how each stands and every trade open now, as of the close of {drawn}"),
+                ClosedPartName => Invariant($"Every trade the rules have bought and sold on paper, with what it made or lost and why it sold, as of the close of {drawn}"),
                 MinePartName => Invariant($"The trades you recorded with \"I bought this\", apart from the system's, as of the close of {drawn}"),
                 RulePartName => Invariant($"The rule's plan, its trades and how it has done, as of the close of {drawn}"),
                 _ => Invariant($"Every rule's paper account on the {reading.Name}, as of the close of {drawn}"),
@@ -78,15 +80,24 @@ public sealed partial class SinglePageApp
 
         // The page by revisions; the read-only copy keeps its own plain parts.
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
-        // Each of the four pages its own part, and the route that names none of them the four one after another, which the pages'
-        // proofs read in one.
+        // Each of the pages its own part, and the route that names none of them every one after another, which the pages' proofs
+        // read in one.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         if (!plain)
         {
             region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses) : string.Empty);
             region.Append(part is null or AccountsPartName ? AccountsPart(marks, night, page, link with { Rule = null, Pick = null, Tab = null, Page = 1 }, settings, proposedCap, example, line) : string.Empty);
+            region.Append(part is null or ClosedPartName ? ClosedPart(marks, night, page, link, walked is not null) : string.Empty);
             region.Append(part is null or RulePartName ? RulePart(marks, night, page, link with { Rule = rule }) : string.Empty);
             region.Append(part is null or MinePartName ? MinePart(marks, night, page, link) : string.Empty);
+            region.Append("</section>");
+
+            return ReaderText.Page(region.ToString());
+        }
+
+        if (part == ClosedPartName)
+        {
+            region.Append(ClosedPart(marks, night, page, link, walked is not null));
             region.Append("</section>");
 
             return ReaderText.Page(region.ToString());
@@ -108,22 +119,13 @@ public sealed partial class SinglePageApp
             stamp: Cards.Night(night),
             region: "paper-chart"));
 
-        // From 21.11 every live rule's trades in one account of your size, from the 21.11 correction of 2026-11-07 each live
-        // rule's own account given an equal share of it.
-        // see: The averaged account gives each live rule's own account an equal share, from the day every one of them counts
+        // Every rule's open trades, and the line to Closed trades, where the closed ones stand.
+        // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary(MarkRenderer.PaperCombinedSaid(page.Combined, walked is not null)) + (walked is null ? "<p class=\"degraded\" data-combined=\"unset\">Set your account above to walk the averaged account.</p>" : marks.PaperCombined(page.Combined)),
-            title: EquityBrief.Web.Marks.PaperCombinedView.Name,
-            lede: "Each live setup's own account given an equal share of one account of your size, from the day every one of them counts: what following every rule at once would have done.",
-            stamp: Cards.Night(night),
-            region: "paper-combined"));
-
-        region.Append(Cards.Computed(
-            "Paper trading",
-            MarkRenderer.CardSummary(MarkRenderer.PaperBoughtSaid(page), counts: true) + marks.PaperBought(page, link),
+            MarkRenderer.CardSummary(MarkRenderer.PaperBoughtSaid(page), counts: true) + marks.PaperOpenNow(page) + MarkRenderer.ClosedTradesAt(page, link.Universe),
             title: "What the system bought",
-            lede: "The live and provisional rules' trades, newest first, each bought after the night that listed it at the price its order sets and sized from that night's close and stop.",
+            lede: "The live and provisional rules' open trades, newest first, each bought after the night that listed it at the price its order sets and sized from that night's close and stop.",
             stamp: Cards.Night(night),
             region: "paper-bought"));
 
