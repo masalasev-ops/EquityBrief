@@ -34,6 +34,9 @@ public static partial class OpenedParts
     // The mark a drawing puts on such an element.
     public static string On(string name) => $" {Mark}=\"{App.Cards.Escaped(name)}\"";
 
+    // A page sent whole, the marks of its parts taken off, since nothing it is sent to asks for one.
+    public static string Unmarked(string page) => page.Contains(Mark + "=\"", StringComparison.Ordinal) ? Marks().Replace(page, string.Empty) : page;
+
     // A page as it opens: every part left empty with the address it is sent from.
     public static string AsItOpens(string page, string path, string? query)
     {
@@ -203,6 +206,9 @@ public static partial class OpenedParts
 
     [GeneratedRegex("<(?<element>[a-z]+)\\b[^>]*\\s" + Mark + "=\"(?<name>[^\"]+)\"[^>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex Marked();
+
+    [GeneratedRegex(" " + Mark + "=\"[^\"]+\"", RegexOptions.CultureInvariant)]
+    private static partial Regex Marks();
 
     [GeneratedRegex("<[a-z]+\\b[^>]*?(?<put>(?: " + Holds + "=\"[^\"]*\")? " + From + "=\"(?<from>[^\"]+)\">)", RegexOptions.CultureInvariant)]
     private static partial Regex Left();

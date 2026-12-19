@@ -338,7 +338,7 @@ async Task HeldAsync(HttpContext context, Func<Task> next, OwnFigures? doubted)
         page = doubted.Marked(context.Request.Path.Value ?? string.Empty, context.Request.QueryString.Value, page);
     }
 
-    page = sent.Of(page, context.Response.ContentType);
+    page = sent.Whole(page, context.Response.ContentType);
     context.Response.ContentLength = page.Length;
     await answers.WriteAsync(page);
 }

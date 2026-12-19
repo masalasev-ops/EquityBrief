@@ -71,8 +71,8 @@ public partial class ReadSurface
 
         Assert.True(asked > 0, "no part of it is left out");
         Assert.True(opens.Length < whole.Length);
-        Assert.Equal(0, PartsLeftOut(whole));
-        Assert.Equal(whole, putBack);
+        Assert.DoesNotContain(OpenedParts.Mark + "=\"", whole, StringComparison.Ordinal);
+        Assert.Equal(whole, OpenedParts.Unmarked(putBack));
     }
 
     // Each night of the picker's but the one the address opens is a part of its own, and the night asked for stands in the page.
@@ -96,7 +96,7 @@ public partial class ReadSurface
         var (whole, opens, putBack, asked) = await OpenedAsync(store, clock, "/screens/judge-nights?universe=500");
 
         Assert.True(asked > 0, "no night is left out");
-        Assert.Equal(whole, putBack);
+        Assert.Equal(whole, OpenedParts.Unmarked(putBack));
 
         var night = Regex.Match(opens, OpenedParts.From + "=\"[^\"]*" + OpenedParts.Key + "=night-([^\"&]+)\"").Groups[1].Value;
         var (_, named, _, _) = await OpenedAsync(store, FixedClock.At(clock.UtcNow.AddMinutes(1), SessionZones.UnitedStates), "/screens/judge-nights?universe=500&account=record&night=" + night);
@@ -120,7 +120,7 @@ public partial class ReadSurface
         var from = WebUtility.HtmlDecode(Regex.Match(page, OpenedParts.From + "=\"([^\"]*tab-business[^\"]*)\"").Groups[1].Value);
         var before = await client.GetStringAsync(from);
 
-        store.Execute("UPDATE security SET name = 'Renamed since';");
+        store.Execute("UPDATE membership SET name = 'Renamed since' WHERE index_code = 'MID';");
         File.SetLastWriteTimeUtc(store.DatabaseFile, File.GetLastWriteTimeUtc(store.DatabaseFile).AddSeconds(5));
 
         var after = await client.GetStringAsync(from);

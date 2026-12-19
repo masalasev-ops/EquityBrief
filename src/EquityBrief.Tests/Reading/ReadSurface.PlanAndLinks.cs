@@ -129,10 +129,16 @@ public partial class ReadSurface
 
         var handler = shell[shell.IndexOf("const jump", StringComparison.Ordinal)..];
 
-        handler = handler[..handler.IndexOf("return;", StringComparison.Ordinal)];
+        handler = handler[..handler.IndexOf("// A paper account's key", StringComparison.Ordinal)];
 
         Assert.Contains("event.preventDefault();", handler, StringComparison.Ordinal);
-        Assert.Contains("document.getElementById(decodeURIComponent(jump.getAttribute('href').slice(1)))", handler, StringComparison.Ordinal);
+        Assert.Contains("const asked = decodeURIComponent(jump.getAttribute('href').slice(1));", handler, StringComparison.Ordinal);
+        Assert.Contains("const place = document.getElementById(asked);", handler, StringComparison.Ordinal);
+
+        // A place inside a part not yet opened is gone to once the part has come.
+        // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+        Assert.Contains("const holding = document.getElementById(asked) ? null : partHolding(asked);", handler, StringComparison.Ordinal);
+        Assert.Contains("if (holding) { fillPart(holding).then((opened) => { if (opened) { jump.click(); } }); return; }", handler, StringComparison.Ordinal);
         Assert.Contains("scrollTo({ top: place.getBoundingClientRect().top + scrollY - (mast ? mast.offsetHeight : 0) - 12 });", handler, StringComparison.Ordinal);
 
         // And on a name's page every such link names a place the page draws: each entry of the contents

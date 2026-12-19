@@ -151,7 +151,7 @@ public partial class ReadSurface
         foreach (var tab in new[] { "all", "positive", "negative", "neutral", "opinion", "unlabelled" })
         {
             Assert.Contains($".news-tab[value=\"{tab}\"]:checked~.news-tabs .chip[for=\"news-tab-{tab}\"]", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
-            Assert.Contains($".news-tab[value=\"{tab}\"]:checked~.news-rows .news-row:not([data-tabs~=\"{tab}\"])", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
+            Assert.Contains($".news-tab[value=\"{tab}\"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~=\"{tab}\"])", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
         }
     }
 
