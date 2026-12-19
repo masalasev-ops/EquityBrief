@@ -17290,7 +17290,7 @@ Mutated:    the rule, stated before the run: for each clause of the done conditi
 Measured:   - A sweep of every page over the copy drew 4,357 screens and made 90,683 assertions. A first one found this page saying
               how a failed step ended as a sentence three and four times over, so a step and how it ended now stand as a label
               (see: A fact many cards state alike stays on each card as a label without its full stop), and the sweep was run
-              whole again over the tree with it. What that one found is the copy's age, 61 readings of ten trades whose stops and
+              whole again over the tree with it. What that one found is the copy's age, 61 readings of 13 trades whose stops and
               take-profits a night has moved since the copy was made, and one page's time, taken with this machine's tests going.
             - The page on each index at 1440 and a true 390 in both palettes, looked at: none wider than its screen.
             - The copy's rule, order and account rows count the same before and after.
