@@ -715,7 +715,7 @@ nav.rule-links{margin-top:14px}
 .ot-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:20px 0 0;padding-bottom:6px;border-bottom:1px solid var(--ink);font:inherit}
 .ot-head h3{margin:0;font-size:inherit}
 .ot-head small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
-.ot-line{display:grid;grid-template-columns:200px minmax(220px,1fr) 190px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.ot-line{display:grid;grid-template-columns:270px minmax(220px,1fr) 180px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px}
 .ot-line small{display:block;font-size:12.5px;color:var(--soft);font-weight:400}
 .ot-line .pb-standing{font-size:12.5px;margin-left:4px}
 .ot-figure{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}

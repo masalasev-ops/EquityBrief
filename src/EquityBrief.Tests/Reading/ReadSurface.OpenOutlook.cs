@@ -113,7 +113,7 @@ public partial class ReadSurface
         Assert.Equal("Where the 4 open trades stand tonight", Regex.Replace(MarkRenderer.OpenOutlookTitle(page), "<[^>]+>", string.Empty));
         Assert.Contains("data-outlook=\"4\" data-at-stop=\"-102.00\" data-likely=\"130.00\" data-at-take-profit=\"838.00\"", html, StringComparison.Ordinal);
         Assert.Contains("If every open trade sold at its stop -$102 the most the open trades can lose under their plans, before any gap past a stop", said, StringComparison.Ordinal);
-        Assert.Contains("Likely, from each strategy's own record +$130 covers 2 of 4 trades; the 2 held by Strong earnings and Sector heavyweights keep no odds and count at their price now", said, StringComparison.Ordinal);
+        Assert.Contains("Likely, from each strategy's own record +$130 covers 2 of 4 trades; the other 2, in Strong earnings and Sector heavyweights, have no stored odds and count at their price now", said, StringComparison.Ordinal);
         Assert.Contains("If every open trade reached its take-profit +$838 the most they can make under their plans; BBB has no take-profit price and counts at its price now", said, StringComparison.Ordinal);
         Assert.Contains("1 near their take-profit 2 on track 1 near their stop", said, StringComparison.Ordinal);
 

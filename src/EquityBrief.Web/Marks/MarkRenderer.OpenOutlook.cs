@@ -52,7 +52,7 @@ public sealed partial class MarkRenderer
             return "<p class=\"degraded\" data-outlook=\"none\">No rule's account holds a trade tonight.</p>";
         }
 
-        var html = new StringBuilder("<p class=\"card-summary\">Every open trade in the rules' accounts, drawn between its stop, where it sells for a loss, and its take-profit, where it sells for a gain. The three figures are what the open trades would come to in each case. None is a forecast for any one stock.</p>");
+        var html = new StringBuilder(CardSummary("Every open trade in the rules' accounts, drawn between its stop, where it sells for a loss, and its take-profit, where it sells for a gain. The three figures are what the open trades would come to in each case. None is a forecast for any one stock."));
         var atStops = trades.Sum(one => one.Ends.AtStop);
 
         html.Append(FormattableString.Invariant($"<div data-choices data-outlook=\"{trades.Length}\"{Sums(trades)}><div class=\"ot-three\">"));
@@ -120,7 +120,7 @@ public sealed partial class MarkRenderer
 
         return without.Length == 0
             ? trades.Count == 1 ? "covers the one open trade" : FormattableString.Invariant($"covers all {trades.Count:#,0} trades")
-            : FormattableString.Invariant($"covers {trades.Count - without.Length:#,0} of {trades.Count:#,0} trades; the {without.Length:#,0} held by {Joined([.. without.Select(one => FamilyName(one.Row.Family)).Distinct(StringComparer.Ordinal)])} {(without.Length == 1 ? "keeps no odds and counts at its price now" : "keep no odds and count at their price now")}");
+            : FormattableString.Invariant($"covers {trades.Count - without.Length:#,0} of {trades.Count:#,0} trades; the other {without.Length:#,0}, in {Joined([.. without.Select(one => FamilyName(one.Row.Family)).Distinct(StringComparer.Ordinal)])}, {(without.Length == 1 ? "has no stored odds and counts at its price now" : "have no stored odds and count at their price now")}");
     }
 
     // The trades holding no price for a case, each counted at its price now; nothing where every one holds one.
