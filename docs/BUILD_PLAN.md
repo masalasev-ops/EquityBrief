@@ -1902,6 +1902,16 @@ On the operator's order of 2026-12-18, word for word in `prompts/2026-12-18-26.1
 
 **Done when** each bar's figure equals its stored year over a constructed rule; the form opens from the menu and saves as it did; over a constructed store every row the three lists drew on Accounts is drawn on Closed trades, one by one, each tab's line adds up to its rows and "Every strategy" equals the statement; the menu entry and its heading match by 26.2's check; screenshots of Closed trades at 1440 and a true 390 in both palettes are taken and looked at; and the phase's conditions hold.
 
+### 26.14a The machine kept usable: the weekly sums work only what changed, and every long job runs below your own work
+Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-19-26.14a-machine-kept-usable-order.md`. It is built once 26.14 has merged and the sums of 2026-12-19 have finished, and phase 25's sign-off reads that day's figures before it merges. The phase's rule that no stored row changes is widened for this stage alone: the sums may store, beside each figure, what it was worked from. No figure, rule, order, account or pin changes.
+
+**Builds.**
+- **The weekly sums work only what changed.** Each figure is stored with what it was worked from: the rule's registration and code version, the plan, the exit setting and the stored prices it read. A later run reuses it unless one of those changed. With the rules frozen until the run of 2027-02-06, the long history to 2018 and 24.66's settings are worked once and reused, and each Saturday works the newest week's live figures and whatever moved. A run states how many figures it reused, how many it worked, and its time (see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand).
+- **Every long job runs below the operator's own work:** the sums, the picker, the off-peak run, the local runs, the research run, the monthly run and the sweep of every page. Each runs at below-normal priority, in Task Scheduler and in its own process, and uses at most half the machine's cores. Each job's time is reported before and after (see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores).
+- **The sweep's trigger,** which reads "starting 12/20/2026": what registered it again and when is recorded with the 13 Dec miss, in the ruling that added this stage.
+
+**Done when** a run straight after a full one reuses every figure and the pages it feeds are the same, byte for byte; a constructed change to one rule's registration reworks that rule's figures alone; each job's priority and core limit are read back from Task Scheduler and from the running process; both gates are green; and one mutation by a rule stated before the run is shown red.
+
 ### 26.15 A stock's page, the picker and Home
 **Builds.** Each qualifying night links to that night's Plans. "Entry check" is headed once. "I bought this" moves from the glossary's fold to beside the plan. The picker's comparison with the rules moves up beside its record. Home's qualifying checks in plain words, each threshold on hover. A link to one of the picker's nights opens Night by night on the version whose list holds that night: 20 Nov's opened on Version 2's list, which does not hold it.
 
