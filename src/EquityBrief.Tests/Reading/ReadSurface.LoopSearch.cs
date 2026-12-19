@@ -5,6 +5,7 @@ using EquityBrief.Core.Loop;
 using EquityBrief.Core.Cards;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
+using EquityBrief.Api.Cloudflare;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -243,5 +244,72 @@ public partial class ReadSurface
         Assert.Contains($"data-score-reads=\"{readings.Length}\"", reads, StringComparison.Ordinal);
         Assert.Equal(readings.Length, Regex.Count(reads, "<li>[^<]+</li>"));
         Assert.DoesNotContain("relative strength, ", reads, StringComparison.Ordinal);
+    }
+
+    // A search whose largest results left out come to nothing at all misses that check; two that found nothing say why once at the
+    // top; the bars' key names the darker bar today's rule; and a change still judged is a row of a list.
+    [Fact]
+    public async Task ASearchThatComesToNothingMissesItsCheckAndSearchesThatFoundNothingSayWhyOnce()
+    {
+        using var store = SearchesStore();
+
+        LoopProposalRow(store, "breakout", "winners against losers, ranked 1", null, "the breakout rule today", "risks", 350, null, 0, 0, 2, 0, "0", 1, "0.141", 0);
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&strategy=breakout"));
+
+        Assert.Equal(2, Regex.Count(page, "<li data-part=\"trimmed\" data-trimmed=\"0\"[^>]* data-met=\"false\"><span class=\"cu-tick\" aria-hidden=\"true\">\u2717</span>"));
+        Assert.Contains("How its test years were run", PageWords.Sent(page), StringComparison.Ordinal);
+        Assert.Empty(RepeatedSentences.Past(PageWords.Sent(page)));
+        Assert.Contains("<span class=\"cu-key cu-key-rule\"></span>Today's rule <span class=\"cu-key cu-key-change\"></span>The chosen setting", page, StringComparison.Ordinal);
+        Assert.Equal("No setting had enough trades and good years", ReaderText.Page("<p>No setting met the floors</p>")[3..^4]);
+
+        var proposal = new LoopProposalRow("pullback", "the grid", "the change", "the pullback rule today", "risks", 400, 19, 0.0001, true, true, 4, 3, 1.5, true, 0.1, 3, true);
+        var still = new SinglePageApp().StillJudgedCard(new MarkRenderer(), Universes.Mid, [new StillJudged(proposal, [], "2026-10", null, null), new StillJudged(proposal with { Proposal = "another" }, [], "2026-10", null, null)], new DateOnly(2026, 11, 20));
+
+        Assert.Equal(2, Regex.Count(still, "<li class=\"cu-still\" data-still=[^>]*>.*?</li>", RegexOptions.Singleline));
+    }
+
+    // On a phone a wide table of the workings draws no row of headings and each figure under its own.
+    [Fact]
+    public async Task OnAPhoneEachFigureOfTheYearsStandsUnderItsOwnHeading()
+    {
+        using var store = SearchesStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
+        {
+            if (!url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            using var response = await client.GetAsync(new Uri(url).PathAndQuery);
+
+            return ((int)response.StatusCode, response.Content.Headers.ContentType?.ToString() ?? "text/html; charset=utf-8", await response.Content.ReadAsByteArrayAsync());
+        }
+
+        await using var browser = await PageBrowser.OpenAsync(Answer);
+
+        Assert.True(browser is not null, "no browser was found, so the years went undrawn");
+
+        const string Read = """
+            (async () => {
+              for (let tries = 0; tries < 300 && !document.querySelector('.loop-years'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
+              document.querySelectorAll('details').forEach((one) => { one.open = true; });
+              const table = document.querySelector('.loop-years');
+              const cells = [...table.querySelectorAll('td[data-h]')];
+              return JSON.stringify({ heads: table.querySelector('thead').getBoundingClientRect().height, cells: cells.length, named: cells.filter((cell) => getComputedStyle(cell, '::before').content === '"' + cell.getAttribute('data-h') + '"').length });
+            })()
+            """;
+
+        using var driven = System.Text.Json.JsonDocument.Parse(await browser.EvaluateAsync(PlansOrigin + "/#/loop?universe=400&strategy=drift", EquityBrief.Web.Cloudflare.SiteCopy.Windows.OrderBy(window => window.Width).First(), Read));
+
+        Assert.Equal(0, driven.RootElement.GetProperty("heads").GetDouble());
+        Assert.True(driven.RootElement.GetProperty("cells").GetInt32() > 0, "the years drew no cell");
+        Assert.Equal(driven.RootElement.GetProperty("cells").GetInt32(), driven.RootElement.GetProperty("named").GetInt32());
     }
 }
