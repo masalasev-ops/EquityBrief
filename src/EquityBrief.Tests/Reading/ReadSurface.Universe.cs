@@ -338,7 +338,7 @@ public partial class ReadSurface
         block = block[..(block.IndexOf("\n}", StringComparison.Ordinal) + 2)];
 
         // The headings and every cell hidden, then the name, the close, the trend and the distance picture drawn again.
-        Assert.Contains(".universe-table tr:first-child{display:none}", block, StringComparison.Ordinal);
+        Assert.Contains(".universe-table tbody:first-child>tr:first-child{display:none}", block, StringComparison.Ordinal);
         Assert.Contains(".universe-table td{display:none;", block, StringComparison.Ordinal);
         Assert.Equal(
             ["td.c-nm", "td:nth-child(3)", "td:nth-child(4)", "td:nth-child(5)"],

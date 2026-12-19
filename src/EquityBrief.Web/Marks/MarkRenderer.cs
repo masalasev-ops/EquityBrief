@@ -6621,6 +6621,9 @@ public sealed partial class MarkRenderer : IComponent
         return table.Append("</table>").ToString();
     }
 
+    // The rows the table is sent with, and the rows in each run after them.
+    public const int UniverseRowsAtOnce = 50;
+
     public string UniverseTable(IReadOnlyList<UniverseCell> rows, UniverseSorting? sorting = null)
     {
         var table = new StringBuilder();
@@ -6652,8 +6655,11 @@ public sealed partial class MarkRenderer : IComponent
 
         table.Append("</tr>");
 
-        foreach (var row in rows)
+        foreach (var (at, row) in rows.Index())
         {
+            // Past the first rows each further run of as many stands in a body of its own, asked for as soon as the page is drawn.
+            // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+            table.Append(at > 0 && at % UniverseRowsAtOnce == 0 ? $"{(at == UniverseRowsAtOnce ? string.Empty : "</tbody>")}<tbody{OpenedParts.On("rows-" + (at + 1).ToString(Invariant))}>" : string.Empty);
             table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-sector=\"{Escaped(row.Sector)}\" ");
             table.Append(Invariant, $"data-trend-state=\"{Escaped(row.TrendState ?? NotClassified)}\">");
 
@@ -6716,7 +6722,7 @@ public sealed partial class MarkRenderer : IComponent
             table.Append("</tr>");
         }
 
-        table.Append("</table></div>");
+        table.Append(rows.Count > UniverseRowsAtOnce ? "</tbody></table></div>" : "</table></div>");
 
         return table.ToString();
     }

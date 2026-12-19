@@ -1247,6 +1247,7 @@ public class PinnedConstants
             new("A page as it opens", "20,000", EquityBrief.Web.Marks.OpenedParts.Words, "OpenedParts.Words"),
             new("A page as it opens", "20", EquityBrief.Web.Marks.MarkRenderer.NewsShown, "MarkRenderer.NewsShown"),
             new("A page as it opens", "25", SinglePageApp.MarksAPage, "SinglePageApp.MarksAPage"),
+            new("A page as it opens", "50", EquityBrief.Web.Marks.MarkRenderer.UniverseRowsAtOnce, "MarkRenderer.UniverseRowsAtOnce"),
         ];
     }
 

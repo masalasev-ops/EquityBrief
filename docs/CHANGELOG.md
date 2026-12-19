@@ -16,7 +16,7 @@ Why: what was bought, sold, placed, ended and raised on a night stood on four pa
 ### 2026-12-19 - docs/ARCHITECTURE.html - what a reader opens is sent when they open it, at 26.16
 Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
 Was: nothing is taken out. Plans, the picker's nights, the Ledger, the Run page and a stock's page were each sent whole, closed parts and all, and no limit held a page's size.
-Now: 15.23 gains a paragraph, From 26.16, saying what is sent when it is opened and what stays whole; and section 17 gains a row, A page as it opens, with the limits on a page's size and words, the stories a stock's page draws at once and the sessions Marking draws at a time.
+Now: 15.23 gains a paragraph, From 26.16, saying what is sent when it is opened and what stays whole; and section 17 gains a row, A page as it opens, with the limits on a page's size and words, the stories a stock's page draws at once, the sessions Marking draws at a time and the Universe's rows sent at a time.
 Why: the site audit of 14 Dec found 21 page loads past 600 KB or 20,000 words, nearly all of it inside folds nobody had opened.
 
 ### 2026-12-19 - docs/ARCHITECTURE.html - each check in plain words, and links that open their own night, at 26.15

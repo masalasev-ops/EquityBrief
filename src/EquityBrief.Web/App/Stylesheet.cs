@@ -2063,7 +2063,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
    columns and the headings left to a wider screen */
 @media (max-width:560px){
  .universe-table,.universe-table tbody{display:block}
- .universe-table tr:first-child{display:none}
+ .universe-table tbody:first-child>tr:first-child{display:none}
  .universe-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--hair)}
  .universe-table td{display:none;height:auto;padding:0;border:0}
  .universe-table td.c-nm{display:block}

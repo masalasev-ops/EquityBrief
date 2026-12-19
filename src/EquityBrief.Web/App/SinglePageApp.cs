@@ -4393,9 +4393,9 @@ public sealed partial class SinglePageApp : IComponent
 
             fold.Append(marks.LoopFindings(family, [.. (findings ?? []).Where(finding => finding.Family == family)]));
             fold.Append(MarkRenderer.CheckUpStrongest(row));
-            fold.Append(Invariant($"<details class=\"cu-workings\" data-workings=\"searches\"><summary>Each search in full <span class=\"muted\">{own.Length} {(own.Length == 1 ? "search" : "searches")}, the strongest first, each with the same layout</span></summary><p class=\"lm-small\">Each opens on what it proposed and why, then its four checks, its test years and what its test can tell. Each year's setting was chosen only on the trades that ended before that year began, and a total is the gain over the easy alternative after costs.</p>"));
+            fold.Append(Invariant($"<details class=\"cu-workings\" data-workings=\"searches\"><summary>Each search in full <span class=\"muted\">{own.Length} {(own.Length == 1 ? "search" : "searches")}, the strongest first, each with the same layout</span></summary><div{Marks.OpenedParts.On("searches")}><p class=\"lm-small\">Each opens on what it proposed and why, then its four checks, its test years and what its test can tell. Each year's setting was chosen only on the trades that ended before that year began, and a total is the gain over the easy alternative after costs.</p>"));
             fold.Append(workings);
-            fold.Append("</details>");
+            fold.Append("</div></details>");
             fold.Append(marks.LoopReadings(family, [.. (spreads ?? []).Where(spread => spread.Family == family)]));
             fold.Append(marks.LoopScore(family, own, (models ?? []).FirstOrDefault(model => model.Family == family), [.. (ranks ?? []).Where(rank => rank.Family == family)], run.Month));
             fold.Append(marks.LoopChoices(family, choices ?? []));
