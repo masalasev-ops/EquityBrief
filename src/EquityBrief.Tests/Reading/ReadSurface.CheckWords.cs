@@ -136,6 +136,14 @@ public partial class ReadSurface
         Assert.Equal("record", (await At("&night=2026-11-20&account=record")).Account);
     }
 
+    // What the picks made beside the same plans on every stock says its side once, by the word and not by a sign as well.
+    [Theory]
+    [InlineData(-0.21, "<b>$0.21</b> less")]
+    [InlineData(2.25, "<b>$2.25</b> more")]
+    [InlineData(-0.004, "<b>No more</b> and no less")]
+    public void ThePicksBesideTheSamePlansSayTheirSideOnce(double over, string drawn)
+        => Assert.Equal(drawn, SinglePageApp.OverThePlans(over));
+
     // see: The picker's record stands beside how its picks compare with the rules'
     [Fact]
     public async Task ThePickersRecordAndItsComparisonWithTheRulesStandInOneRowAboveTheFourAccounts()

@@ -746,7 +746,7 @@ public sealed partial class SinglePageApp
             ? "<div class=\"tile\" data-tile=\"winners\"><b>None</b> closed yet</div>"
             : string.Create(CultureInfo.InvariantCulture, $"<div class=\"tile\" data-tile=\"winners\"><b>{100.0 * score.Winners / score.Closed:0}%</b> were winners</div>"));
         html.Append(score.PerDollar is { } made ? $"<div class=\"tile\" data-tile=\"made\"><b>{Dollars(made)}</b> made per $1 risked</div>" : string.Empty);
-        html.Append(score.OverSamePlan is { } over ? $"<div class=\"tile\" data-tile=\"over\"><b>{Dollars(over)}</b> {(over < 0 ? "less" : "more")} per $1 than the same plans bought on every stock those nights</div>" : string.Empty);
+        html.Append(score.OverSamePlan is { } over ? $"<div class=\"tile\" data-tile=\"over\">{OverThePlans(over)} per $1 than the same plans bought on every stock those nights</div>" : string.Empty);
         html.Append("</div>");
         html.Append($"<p class=\"judge-verdict\" data-verdict=\"{Escaped(view.AgainstRandom)}\"><b>{Escaped(view.AgainstRandom)}</b> against random picks so far: {Escaped(Core.Judge.PickerReviewed.DrawWords)} on each night the reviewer drew for, or every member on a night before its draws, each bought under the pick's own plan. Reads \"Better\", \"Worse\" or \"Not told apart yet\".</p>");
 
@@ -1297,6 +1297,12 @@ public sealed partial class SinglePageApp
 
     // An account's value over the value it started at, less one, as the chart's return: the judge's chart's one crossing.
     static double ReturnFrom(decimal value, decimal start) => start > 0m ? Core.Prices.Statistic.FromRatio((value / start) - 1m) : 0.0;
+
+    // How much more or less the picks made than the same plans on every stock, its side said by the word alone, so a figure under
+    // nought never reads as less of a loss.
+    public static string OverThePlans(double over) => Math.Abs(over) < 0.005
+        ? "<b>No more</b> and no less"
+        : $"<b>{Dollars(Math.Abs(over))}</b> {(over < 0 ? "less" : "more")}";
 
     static string Dollars(double value) => Core.SignedFigure.Loss(value, Core.SignedFigure.Cents);
 }
