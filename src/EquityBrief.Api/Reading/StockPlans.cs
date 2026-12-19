@@ -49,6 +49,7 @@ public static class StockPlans
                 What = MetAgainWords(standing, again.Night),
                 Result = standing is { Kind: OrderStatus.Sold } or null ? "no trade" : "open",
                 Flag = "met again",
+                NightHref = EquityBrief.Web.App.SinglePageApp.PlansOfNight(again.Index, again.Night),
             });
         }
 
@@ -310,6 +311,7 @@ public static class StockPlans
             Held = TradeWords.Held(state, night, limit),
             Index = EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index,
             Row = EquityBrief.Web.App.SinglePageApp.TradeRow(state),
+            NightHref = EquityBrief.Web.App.SinglePageApp.PickedNight(state),
         };
     }
 

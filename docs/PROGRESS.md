@@ -17462,3 +17462,44 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.15 - a stock's page, the picker and Home: checks in plain words, the press beside its plan, links that open their night   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15, their words of 2026-12-17, "The picker link that opens
+            Version 2's nights for 20 Nov: fix it in 26.15.", and their order of 2026-12-19 to keep building and merging.
+Built:      - Each check a stock passed is said in plain words with what the stock read, and what its rule needed opens on that
+              figure, on Home, on a pick's card and on an earlier night's page. Both figures come from the one sentence the
+              night stored (see: A check a stock passed is said in plain words and what its rule needed opens on the figure it
+              read).
+            - "I bought this" stands straight beneath the plan it records and posts where it did (see: A trade is recorded
+              beside the plan it was bought on).
+            - Each night in a stock's list of every time it qualified opens that night: a rule's opens Plans as it stood then,
+              and the picker's opens Night by night on the account whose list holds it. A link to 20 November opens the first
+              picker's, with the night open (see: A link to a night opens that night, and one of the picker's opens on the
+              account whose list holds it).
+            - "Entry check" is headed once. Where the page could draw two, the report's is the one kept, since it carries the
+              flags its own bands raise.
+            - The picker's record and its comparison with the rules stand in one row above the four accounts (see: The
+              picker's record stands beside how its picks compare with the rules'). The tile beside them said "-$0.21 less per
+              $1", its side said twice, and says "$0.21 less".
+            - Prices in the stored sentences these pages draw carry their dollar sign.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5201, 20 more than 26.14.
+Mutated:    28, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. All
+            red. One survived its first run, the page's own entry check drawn in place of the report's, and a test now holds
+            which is kept.
+Measured:   - The sweep of every page over the C: copy, 4,273 screens and 84,931 assertions: 51 findings, all of them the
+              copy's age over the 13 open trades the stages before found. A first sweep, stopped at 600 screens, found two
+              checks said as whole sentences on up to 29 cards of a page, "Price and trading high enough." and "Passed every
+              setting its strategy runs with on its index."; a check saying nothing the stock read is now a label without its
+              full stop, held by a test.
+            - A picked stock's page, a held stock's, its Value and technicals, the picker, its night of 20 November and Home at
+              1440 and a true 390, the pages in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.18's and 15.23's paragraphs say what the pages draw.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5201 of 5201 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

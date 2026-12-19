@@ -137,7 +137,7 @@ public partial class ReadSurface
             Assert.Contains("<dt>Sold</dt><dd data-words>", card, StringComparison.Ordinal);
             // Its rows hold the night's words, so no line repeats them.
             Assert.DoesNotContain("sk-words", card, StringComparison.Ordinal);
-            Assert.Matches($"<tr data-plan-of=\"[^\"]+\"><td>{listed.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}</td><td>{Regex.Escape(who.Split(" on the ")[0])}[^<]*</td><td>[^<]*</td><td class=\"r {(ticker == "C2" ? "loss" : "gain")}\">", page.ReplaceLineEndings(" "));
+            Assert.Matches($"<tr data-plan-of=\"[^\"]+\"><td><a href=\"[^\"]+\" data-its-night=\"{listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\">{listed.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}</a></td><td>{Regex.Escape(who.Split(" on the ")[0])}[^<]*</td><td>[^<]*</td><td class=\"r {(ticker == "C2" ? "loss" : "gain")}\">", page.ReplaceLineEndings(" "));
             Assert.Contains($"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held {held}</span></td>", row, StringComparison.Ordinal);
             Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/closed?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Closed trades</a></p>", card, StringComparison.Ordinal);
         }

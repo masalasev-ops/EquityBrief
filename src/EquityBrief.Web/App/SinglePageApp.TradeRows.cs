@@ -30,6 +30,23 @@ public sealed partial class SinglePageApp
         return (words, route + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed)));
     }
 
+    // The page of the night that picked a trade: its index's Plans that night, or for one of the AI stock picker's its own night
+    // among the nights of the account that holds it.
+    // see: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
+    public static string PickedNight(OrderStatus state)
+    {
+        var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
+        var night = state.Listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        return state.Family is null
+            ? PickerNightsRoute + "?" + Universes.Query + "=" + universe + "&" + JudgeTradesLink.NightKey + "=" + night + "&" + TradeKey + "=" + Uri.EscapeDataString(StateKey(state.Who, state.Ticker, state.Listed))
+            : PlansOfNight(state.Index, state.Listed);
+    }
+
+    // An index's Plans as a night left them.
+    public static string PlansOfNight(string index, DateOnly night) =>
+        NightRoute + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "?" + Universes.Query + "=" + (Universes.ByCode(index) ?? Universes.Large).Word;
+
     // Whether a row is the trade an address names.
     public static bool IsTrade(OrderStatus? state, string? asked) =>
         asked is { Length: > 0 } key && state is not null && string.Equals(StateKey(state.Who, state.Ticker, state.Listed), key, StringComparison.Ordinal);

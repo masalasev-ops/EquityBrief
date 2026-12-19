@@ -38,6 +38,9 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
 
     public string? PlanHref { get; init; }
 
+    // The page of the night that picked it: its index's Plans that night, or for one of the AI stock picker's its own night there.
+    public string? NightHref { get; init; }
+
     // What happened to it, and what it came to with its hue, as its row says them.
     public string What { get; init; } = string.Empty;
 
@@ -244,7 +247,7 @@ public sealed partial class MarkRenderer
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
         static string Rows(IEnumerable<StockPlanView> plans) =>
             RepeatedRows.Grouped(
-                plans.Select(plan => (plan.Rule, Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{plan.Listed.ToString("d MMM", Invariant)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>"))),
+                plans.Select(plan => (plan.Rule, Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{NightCell(plan)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>"))),
                 4,
                 (rule, count) => Escaped(rule) + Formatted($" <span class=\"group-count\">{count} picks</span>"));
 
@@ -256,6 +259,11 @@ public sealed partial class MarkRenderer
             + Head + Rows(view.Every.Take(QualifiedShown)) + "</table></div>"
             + (earlier.Length == 0 ? string.Empty : Formatted($"<details class=\"qualified-more\"><summary>{earlier.Length} earlier</summary>{Head}{Rows(earlier)}</table></div></details>"));
     }
+
+    static string NightCell(StockPlanView plan) =>
+        plan.NightHref is { } night
+            ? Formatted($"<a href=\"{Escaped(night)}\" data-its-night=\"{DayOf(plan.Listed)}\">{plan.Listed.ToString("d MMM", Invariant)}</a>")
+            : plan.Listed.ToString("d MMM", Invariant);
 
     // Where the page was opened from, each step a link, the stock itself the last; and beside it the stocks before and after it in
     // the list it was opened from, which the page's script fills in from that list as it stood.
