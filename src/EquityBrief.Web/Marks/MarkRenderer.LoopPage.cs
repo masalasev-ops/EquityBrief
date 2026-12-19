@@ -232,19 +232,25 @@ public sealed partial class MarkRenderer
     // The mean gain of each tenth of a reading's picks as ten small bars from one zero line, lowest tenth first.
     static string TenthBars(IReadOnlyList<double?> tenths)
     {
-        const int Width = 150;
-        const int Height = 30;
+        const int Each = 36;
+        const int Bars = 30;
+        const int Height = 44;
+        var width = tenths.Count * Each;
         var most = tenths.Where(tenth => tenth is not null).Select(tenth => Math.Abs(tenth!.Value)).DefaultIfEmpty(0).Max();
-        var html = new StringBuilder(Formatted($"<svg class=\"lp-tenths\" viewBox=\"0 0 {Width} {Height}\" width=\"{Width}\" height=\"{Height}\" aria-hidden=\"true\"><line x1=\"0\" y1=\"{Height / 2}\" x2=\"{Width}\" y2=\"{Height / 2}\"/>"));
+        var html = new StringBuilder(Formatted($"<svg class=\"lp-tenths\" viewBox=\"0 0 {width} {Height}\" width=\"{width}\" height=\"{Height}\" role=\"img\" aria-label=\"Ten bars, the lowest tenth first\"><line x1=\"0\" y1=\"{Bars / 2}\" x2=\"{width}\" y2=\"{Bars / 2}\"/>"));
 
         foreach (var (tenth, at) in tenths.Select((tenth, at) => (tenth, at)))
         {
+            var kind = tenth switch { null => "none", < 0 => "loss", > 0 => "gain", _ => "flat" };
+
             if (tenth is { } held && most > 0)
             {
-                var length = Math.Abs(held) / most * ((Height / 2) - 1);
+                var length = Math.Abs(held) / most * ((Bars / 2) - 1);
 
-                html.Append(Formatted($"<rect class=\"{(held < 0 ? "loss" : "gain")}\" x=\"{(at * 15) + 2}\" y=\"{Number(held < 0 ? Height / 2.0 : (Height / 2.0) - length)}\" width=\"11\" height=\"{Number(length)}\"/>"));
+                html.Append(Formatted($"<rect class=\"{kind}\" x=\"{(at * Each) + 9}\" y=\"{Number(held < 0 ? Bars / 2.0 : (Bars / 2.0) - length)}\" width=\"18\" height=\"{Number(length)}\"/>"));
             }
+
+            html.Append(Formatted($"<text class=\"{kind}\" x=\"{(at * Each) + (Each / 2)}\" y=\"{Height - 3}\" text-anchor=\"middle\">{(tenth is { } said ? said.ToString("+0.00;-0.00;0.00", Invariant) : "none")}</text>"));
         }
 
         return html.Append("</svg>").ToString();

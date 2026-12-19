@@ -120,13 +120,12 @@ public sealed partial class MarkRenderer
         foreach (var spread in spreads)
         {
             var deciles = string.Join(" ", spread.Deciles.Select(decile => Figure(decile, "+0.00;-0.00;0.00")));
-            var drawn = string.Join(" ", spread.Deciles.Select(decile => decile is { } tenth ? SignedTwo(tenth) : "none"));
 
             html.Append(Invariant, $"<tr data-reading=\"{Escaped(spread.Reading)}\" data-units=\"{spread.Units}\" data-winners=\"{spread.Winners}\" data-losers=\"{spread.Losers}\">");
             html.Append(Invariant, $"<td>{Escaped(spread.Reading)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{spread.Units}: {spread.Winners} won, {spread.Losers} did not</td>");
             html.Append(Invariant, $"<td class=\"r num\">{Figure(spread.WinnersMedian, "0.####")}</td><td class=\"r num\">{Figure(spread.LosersMedian, "0.####")}</td>");
-            html.Append(Invariant, $"<td class=\"num\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}<span class=\"lp-tenths-said\">{drawn}</span></td></tr>");
+            html.Append(Invariant, $"<td class=\"num\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}</td></tr>");
         }
 
         html.Append("</tbody></table></div></details>");
@@ -402,33 +401,32 @@ public sealed partial class MarkRenderer
 
         if (decided.Decisions.Count > 0)
         {
-            html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-decisions\" data-decisions=\"{decided.Decisions.Count}\"><thead><tr>");
-            html.Append(TippedHeading("Decided", "the day the operator's word was given"));
-            html.Append(TippedHeading("Family", "the family the proposal changes on this index"));
-            html.Append(TippedHeading("Proposal", "the proposal and the run that tested it, or the restore the alarm put"));
-            html.Append(TippedHeading("Word", "approved or declined, with the reason a decline gives"));
-            html.Append(TippedHeading("Applied", "what the apply step before the next night did with an approval"));
-            html.Append("</tr></thead><tbody>");
+            html.Append(Invariant, $"<ul class=\"loop-decisions\" data-decisions=\"{decided.Decisions.Count}\">");
 
             foreach (var one in decided.Decisions)
             {
-                var word = one.Decision == LoopDecisions.Declined ? "declined: " + (one.Reason ?? string.Empty)
-                    : one.Withdrawal is { } withdrawn ? "approval withdrawn on your word of " + LongDay(withdrawn.On)
-                    : "approved";
-                var applied = one.Decision == LoopDecisions.Declined ? "nothing, as declined"
+                var (word, kind) = one.Decision == LoopDecisions.Declined ? ("Declined", "declined")
+                    : one.Withdrawal is not null ? ("Approval withdrawn", "withdrawn")
+                    : ("Approved", "approved");
+                var came = one.Decision == LoopDecisions.Declined ? "Nothing, as declined"
                     : one.Outcome switch
                     {
                         LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DaySaid(one.AppliedAt ?? string.Empty)}, when the store recorded: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
-                        LoopDecisions.Applied => $"applied on {DaySaid(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
-                        LoopDecisions.Refused => $"not applied: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
-                        _ => "waiting for the next night",
+                        LoopDecisions.Applied => $"Applied on {DaySaid(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Refused => $"Not applied: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        _ => "Waiting for the next night",
                     };
 
-                html.Append($"<tr data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
-                html.Append($"<td class=\"num\">{Escaped(DaySaid(one.DecidedAt))}</td><td>{FamilyMark(one.Family)}</td><td>{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</td><td>{Escaped(word)}</td><td>{Escaped(applied)}</td></tr>");
+                html.Append($"<li data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
+                html.Append($"<p class=\"ld-head\"><span class=\"num\" data-part=\"decided\">{Escaped(DaySaid(one.DecidedAt))}</span>{FamilyMark(one.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\" data-part=\"word\">{word}</span></p><dl>");
+                html.Append($"<dt>Change tried</dt><dd data-part=\"change\">{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</dd>");
+                html.Append(one.Decision == LoopDecisions.Declined ? $"<dt>Why you declined it</dt><dd data-part=\"reason\">{Escaped(one.Reason ?? "no reason was recorded")}</dd>"
+                    : one.Withdrawal is { } withdrawn ? $"<dt>Withdrawn</dt><dd data-part=\"reason\">on your word of {LongDay(withdrawn.On)}</dd>"
+                    : string.Empty);
+                html.Append($"<dt>What came of it</dt><dd data-part=\"came\">{ListedReadings(came)}</dd></dl></li>");
             }
 
-            html.Append("</tbody></table></div>");
+            html.Append("</ul>");
         }
 
         return html.ToString();
@@ -551,9 +549,12 @@ public sealed partial class MarkRenderer
     public static string LeftOutLine(LeftOutCounts? counts) =>
         $"<p class=\"loop-left-out{(counts is null ? " degraded" : string.Empty)}\" data-left-out=\"{(counts is { } held ? Formatted($"{held.Rule} {held.Change}") : "counted")}\">{Escaped(LeftOutCounts.Said(counts))}.</p>";
 
-    // One proposal: what it changes, its verdict part by part, its test years, and what the gate could detect; and from
-    // 20.8, where its change reads a release reading, its test years before the local model's cutoff and after it, side by
-    // side, the years after it the ones relied on.
+    // One search in full, in the one layout every search has: what it proposed, run on all finished data, and why; its four checks
+    // ticked or crossed, each with its figures against what it needed; its test years as bars and a table, each with the setting
+    // chosen on the years before it; what its test can find and how steady its choice was; and from 20.8, where its change reads a
+    // release reading, its test years before the local model's cutoff and after it, side by side, the years after it the ones
+    // relied on.
+    // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
     public string LoopProposal(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, DateOnly? cutoff = null, string? index = null)
     {
         var book = proposal.Unit == LoopPoints;
@@ -561,15 +562,24 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<div class=\"loop-proposal\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\" data-years=\"{years.Count}\">");
-        html.Append(Invariant, $"<h4 class=\"loop-name\">{Escaped(Capitalised(proposal.Proposal))}: {(proposal.Passed ? "passed the tester" : "did not pass the tester")}</h4>");
         html.Append(proposal.Words is { } words
             ? $"<p class=\"loop-change\" data-words=\"{Escaped(words)}\"><b>Proposed, run on all finished data.</b> {WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(words, index)))}</p>"
-            : "<p class=\"loop-change degraded\" data-words=\"none\"><b>No change.</b> The procedure run on all finished data chose no setting that met the floors, so it proposes nothing; its test years below are what it chose year by year.</p>");
+            : "<p class=\"loop-change degraded\" data-words=\"none\"><b>Proposed, run on all finished data: no change.</b> No setting had enough trades and enough good years behind it, so nothing is proposed; the test years below are what it chose year by year.</p>");
 
         if (proposal.Finding is { } finding)
         {
             html.Append($"<p class=\"loop-finding\" data-finding=\"{Escaped(finding)}\"><b>Why.</b> {WithSignedFigures(Capitalised(finding))}.</p>");
         }
+
+        html.Append("<h5>The four checks</h5>").Append(SearchChecks(proposal, fewest));
+        html.Append(proposal.Words is null ? string.Empty : LeftOutLine(proposal.LeftOut));
+        html.Append("<h5>The test years</h5>").Append(LoopYearBars(proposal, years));
+        html.Append(SearchYears(proposal, years, fewest, index));
+        html.Append("<h5>What its test can tell</h5>");
+        html.Append(proposal.Detectable is { } detectable
+            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of about {LoopFigure(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, read from the blocks' own scatter, and a smaller one less often.</p>")
+            : "<p class=\"loop-power degraded\" data-detectable=\"none\">The blocks are too few for the gate's power to be read.</p>");
+        html.Append(Steadiness(proposal, years.Count));
 
         if (cutoff is { } day && ReleaseJudging.Reads(proposal.Words))
         {
@@ -582,51 +592,96 @@ public sealed partial class MarkRenderer
             }
         }
 
-        var gate = proposal.Adjusted is { } p
-            ? Formatted($"<li data-part=\"gate\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{(proposal.Gate ? 1 : 0)}\">The chance it is luck: {ChanceMark.Draw(p, LoopGate.Bar)} over {proposal.Blocks} blocks of 63 sessions; {(proposal.Gate ? "held" : "not held")}.</li>")
-            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The chance it is luck is not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the floor of {Blocks.Floor}.</li>");
-        var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {Counted(proposal.Counted, "complete year", "complete years")} holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
-        var trimmed = Formatted($"<li data-part=\"trimmed\" data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\" data-held=\"{(proposal.Trimmed > 0 ? 1 : 0)}\">With the {LoopScreens.LeftOut} largest results by size left out of each side, the proposal's total less the rule's: {LoopTotal(proposal.Unit, proposal.Trimmed)}; {(proposal.Trimmed > 0 ? "above nothing" : "not above nothing")}.</li>");
-        var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopCount(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
+        html.Append("</div>");
 
-        html.Append(Invariant, $"<ul class=\"loop-verdict\">{gate}{stable}{trimmed}{counts}</ul>");
-        html.Append(proposal.Words is null ? string.Empty : LeftOutLine(proposal.LeftOut));
+        return html.ToString();
+    }
+
+    // A search's four checks under the names every check of the loop goes by, each ticked or crossed with its figures, no line of
+    // them a sentence, since every search states its own.
+    static string SearchChecks(LoopProposalRow proposal, int fewest)
+    {
+        var book = proposal.Unit == LoopPoints;
+        var trimmed = proposal.Trimmed > 0;
+        var html = new StringBuilder("<ul class=\"cu-check-list loop-verdict\">");
+
+        void Check(string part, string attributes, bool met, string title, string said) =>
+            html.Append($"<li data-part=\"{part}\" {attributes} data-held=\"{(met ? 1 : 0)}\" data-met=\"{Flag(met)}\"><span class=\"cu-tick\" aria-hidden=\"true\">{(met ? "&#10003;" : "&#10007;")}</span><div><b>{Escaped(title)}</b> <span class=\"cu-met\">{(met ? "Met" : "Not met")}</span><p>{said}</p></div></li>");
+
+        Check(
+            "gate",
+            $"data-adjusted=\"{(proposal.Adjusted is { } p ? p.ToString("R", Invariant) : "none")}\"",
+            proposal.Gate,
+            RuleVerdict.UnlikelyLuck,
+            proposal.Adjusted is { } luck
+                ? Formatted($"{ChanceMark.Draw(luck, LoopGate.Bar)} over {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions")
+                : Formatted($"not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the {Blocks.Floor} it needs"));
+        Check(
+            "stable",
+            Formatted($"data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\""),
+            proposal.Stable,
+            RuleVerdict.MostYears,
+            Formatted($"better in {proposal.Better} of the {Counted(proposal.Counted, "complete year", "complete years")} holding {fewest} {(book ? "months" : "trades")} a side; it needed {LoopScreens.StableOf} in {LoopScreens.StableIn}, with the latest complete year counted and better"));
+        Check(
+            "trimmed",
+            $"data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\"",
+            trimmed,
+            RuleVerdict.NotAFew,
+            Formatted($"{LoopTotal(proposal.Unit, proposal.Trimmed)}, the proposal's total less the rule's with the {LoopScreens.LeftOut} largest results by size left out of each side; it needed above nothing"));
+        Check(
+            "counts",
+            Formatted($"data-units=\"{proposal.Units}\""),
+            proposal.Counts,
+            RuleVerdict.EnoughHistory,
+            Formatted($"{LoopCount(proposal.Unit, proposal.Units)} over the test years; it needed the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on"));
+
+        return html.Append("</ul>").ToString();
+    }
+
+    // A search's test years, each with the setting chosen on the years before it, today's rule and the chosen setting, and whether
+    // it was better in a year that counts.
+    static string SearchYears(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, int fewest, string? index)
+    {
+        var html = new StringBuilder();
+
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-years\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><thead><tr>");
-        html.Append(TippedHeading("Year", "the test year, the newest the months since the latest complete year"));
-        html.Append(TippedHeading("Chosen on the years before", "the setting the procedure chose on the trades that ended before the year began"));
-        html.Append(TippedHeading("The rule today", "its total edge after costs over the units it entered in the year", "r"));
-        html.Append(TippedHeading("Proposed", "the chosen setting's total edge after costs over the units it entered in the year", "r"));
-        html.Append(TippedHeading("Better", "whether the proposal's total stood above the rule's, in a year the stability screen counts", "r"));
+        html.Append(TippedHeading("Test year", "the test year, the newest the months since the latest complete year"));
+        html.Append(TippedHeading("Chosen on the years before", "the setting the search chose on the trades that ended before the year began"));
+        html.Append(TippedHeading("Today's rule", "its total edge after costs over the units it entered in the year", "r"));
+        html.Append(TippedHeading("The chosen setting", "the chosen setting's total edge after costs over the units it entered in the year", "r"));
+        html.Append(TippedHeading("Better?", "whether the chosen setting's total stood above today's rule's, in a year the second check counts", "r"));
         html.Append("</tr></thead><tbody>");
 
         foreach (var year in years)
         {
             var counted = year.Complete && year.CurrentUnits >= fewest && year.ProposedUnits >= fewest;
-            var better = counted ? (year.ProposedTotal > year.CurrentTotal ? "yes" : "no") : year.Complete ? "not counted, too few" : "not counted, to date";
+            var better = counted ? (year.ProposedTotal > year.CurrentTotal ? "yes" : "no") : year.Complete ? "not counted, too few" : "not counted, the year is still running";
 
             html.Append(Invariant, $"<tr data-year=\"{year.Year}\" data-complete=\"{(year.Complete ? 1 : 0)}\" data-current-units=\"{year.CurrentUnits}\" data-proposed-units=\"{year.ProposedUnits}\" data-current-total=\"{year.CurrentTotal.ToString("R", Invariant)}\" data-proposed-total=\"{year.ProposedTotal.ToString("R", Invariant)}\">");
             html.Append(Invariant, $"<td class=\"num\">{year.Year}{(year.Complete ? string.Empty : " to date")}</td>");
             html.Append(year.Chosen is { } chosen
                 ? $"<td data-chosen=\"{Escaped(chosen)}\">{WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(chosen, index)))}</td>"
-                : "<td data-chosen=\"none\" class=\"degraded\">no setting met the floors on the years before, so the year reads the rule today</td>");
+                : "<td data-chosen=\"none\" class=\"degraded\">none had enough trades and good years, so the year reads today's rule</td>");
             html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.CurrentTotal, year.CurrentUnits)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.ProposedTotal, year.ProposedUnits)}</td>");
             html.Append(Invariant, $"<td class=\"r\" data-better=\"{better}\">{better}</td></tr>");
         }
 
-        html.Append("</tbody></table></div>");
-        html.Append(proposal.Detectable is { } detectable
-            ? Formatted($"<p class=\"loop-power\" data-detectable=\"{detectable.ToString("R", Invariant)}\">At this bar the gate detects a difference of about {LoopFigure(proposal.Unit, detectable)} {(book ? "a month" : "a trade")}. It finds a difference that size four times in five, read from the blocks' own scatter, and a smaller one less often.</p>")
-            : "<p class=\"loop-power degraded\" data-detectable=\"none\">The blocks are too few for the gate's power to be read.</p>");
-        html.Append(proposal.Proposal.StartsWith(RidgeScore.Proposal, StringComparison.Ordinal) || proposal.Proposal.StartsWith(TreeScore.Proposal, StringComparison.Ordinal)
-            ? Formatted($"<p class=\"loop-folds\" data-stable-folds=\"{proposal.StableFolds}\" data-folds=\"{years.Count}\">{proposal.StableFolds} of the {years.Count} folds held enough finished setups to fit the score on their own years before.</p>")
-            : proposal.Proposal.StartsWith(RankingChoice.Proposal, StringComparison.Ordinal)
-            ? Formatted($"<p class=\"loop-folds\" data-stable-folds=\"{proposal.StableFolds}\" data-folds=\"{years.Count}\">{proposal.StableFolds} of the {years.Count} folds held a score fitted on their own years before to rank by.</p>")
-            : proposal.Proposal == ExposureVariant.Proposal
-            ? Formatted($"<p class=\"loop-folds\" data-stable-folds=\"{proposal.StableFolds}\" data-folds=\"{years.Count}\">The exposure reads no setting a fold chooses, so each of the {years.Count} folds walks it as it stands.</p>")
-            : Formatted($"<p class=\"loop-folds\" data-stable-folds=\"{proposal.StableFolds}\" data-folds=\"{years.Count}\">{proposal.StableFolds} of the {years.Count} folds chose {(book ? "the same setting as" : "within a grid step of")} the proposal on their own years before.</p>"));
-        html.Append("</div>");
+        return html.Append("</tbody></table></div>").ToString();
+    }
 
-        return html.ToString();
+    // How steady a search's choice was over the years it had never seen, by the kind of search.
+    static string Steadiness(LoopProposalRow proposal, int folds)
+    {
+        var book = proposal.Unit == LoopPoints;
+        var said = proposal.Proposal.StartsWith(RidgeScore.Proposal, StringComparison.Ordinal) || proposal.Proposal.StartsWith(TreeScore.Proposal, StringComparison.Ordinal)
+            ? Formatted($"{proposal.StableFolds} of the {folds} folds held enough finished setups to fit the score on their own years before.")
+            : proposal.Proposal.StartsWith(RankingChoice.Proposal, StringComparison.Ordinal)
+            ? Formatted($"{proposal.StableFolds} of the {folds} folds held a score fitted on their own years before to rank by.")
+            : proposal.Proposal == ExposureVariant.Proposal
+            ? Formatted($"The exposure reads no setting a fold chooses, so each of the {folds} folds walks it as it stands.")
+            : Formatted($"{proposal.StableFolds} of the {folds} folds chose {(book ? "the same setting as" : "within a grid step of")} the proposal on their own years before.");
+
+        return Formatted($"<p class=\"loop-folds\" data-stable-folds=\"{proposal.StableFolds}\" data-folds=\"{folds}\">{said}</p>");
     }
 }

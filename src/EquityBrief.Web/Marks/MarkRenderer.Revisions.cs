@@ -97,8 +97,33 @@ public sealed partial class MarkRenderer
     {
         return readings.Count == 0
             ? string.Empty
-            : FormattableString.Invariant($"<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>What the score reads</summary><div class=\"fold-b\"><p class=\"record-said\">It weighs {readings.Count} readings of each stock and of the market, its weights learned from past results: {Escaped(string.Join(", ", readings.Select(EquityBrief.Core.Ledger.ReadingNames.Of)))}.</p></div></details>");
+            : FormattableString.Invariant($"<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>What the score reads</summary><div class=\"fold-b\"><p class=\"record-said\">It weighs {readings.Count} readings of each stock and of the market, its weights learned from past results:</p>{ReadingsList(readings.Select(EquityBrief.Core.Ledger.ReadingNames.Of))}</div></details>");
     }
+
+    // The readings a score weighs, one to a line of a list.
+    static string ReadingsList(IEnumerable<string> readings) =>
+        "<ul class=\"readings-list\">" + string.Concat(readings.Select(reading => $"<li>{Escaped(reading)}</li>")) + "</ul>";
+
+    // Stored words naming a score's readings in one run of commas, said with their count and the readings a list behind a closed
+    // line; any other words as they are.
+    static string ListedReadings(string words)
+    {
+        var readings = RuleSentences.ScoreReadings(words[Math.Max(0, words.IndexOf(EquityBrief.Core.Families.RuleWording.RuleHooks.OrderedByAScoreOver, StringComparison.Ordinal))..]);
+
+        if (readings.Count < ReadingsListedFrom)
+        {
+            return Escaped(words);
+        }
+
+        var run = string.Join(", ", readings);
+        var at = words.IndexOf(run, StringComparison.Ordinal);
+        var last = readings[^1].TrimEnd('\'', '.');
+
+        return FormattableString.Invariant($"{Escaped(words[..at])}{readings.Count} readings{Escaped(words[(at + run.Length - (readings[^1].Length - last.Length))..])}<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>The {readings.Count} readings</summary><div class=\"fold-b\">{ReadingsList([.. readings.Take(readings.Count - 1), last])}</div></details>");
+    }
+
+    // From how many readings a run of them is drawn as a list.
+    const int ReadingsListedFrom = 5;
 
     // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
     // monthly run passed, that run's. A per-rule test that could not walk it, or walked

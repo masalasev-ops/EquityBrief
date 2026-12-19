@@ -184,7 +184,7 @@ public partial class ReadSurface
 
         // The page reads the stored words through the reader's plain phrases, the learned score and a variant among them.
         Assert.Contains("<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of 13 Nov 2026. It was recorded as approved on 9 Nov 2026 and applied on 10 Nov 2026, and you did not approve it. At the next restart of the rules the earlier rule runs again, and the score fitted to past setups keeps running beside it as a variant on each index.</p>", large, StringComparison.Ordinal);
-        Assert.Contains("<td>approval withdrawn on your word of 13 Nov 2026</td>", large, StringComparison.Ordinal);
+        Assert.Contains("data-state=\"withdrawn\" data-part=\"word\">Approval withdrawn</span></p>", large, StringComparison.Ordinal);
         Assert.Contains("You gave your word on 1 change on this index: 0 approved, 0 declined and 1 approval withdrawn.", large, StringComparison.Ordinal);
         Assert.DoesNotContain("data-decision=\"approved\"", large, StringComparison.Ordinal);
         Assert.DoesNotContain("Approved and running", large, StringComparison.Ordinal);
@@ -262,8 +262,8 @@ public partial class ReadSurface
 
         // Your decisions, newest first, and the setting the approval stored.
         Assert.Contains("<li data-setting=\"1\" data-family=\"drift\">The drift, change 1 on 9 Oct 2026: exit: the eighth, from the exit its trades' paths suggested, ranked 1 of run loop-test-SML-20261009T120000Z.</li>", page, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Matches(page, "<tr data-run=\"loop-test-SML-20261009T120000Z\" data-family=\"[a-z]+\" data-decision=\"[a-z]+\"").Count);
-        Assert.Contains("<td>approved</td><td>applied on 9 Oct 2026: the setup stands from the next night at exit: the eighth</td>", page, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(page, "<li data-run=\"loop-test-SML-20261009T120000Z\" data-family=\"[a-z]+\" data-decision=\"[a-z]+\"").Count);
+        Assert.Matches("data-state=\"approved\" data-part=\"word\">Approved</span></p><dl><dt>Change tried</dt><dd data-part=\"change\">[^<]+</dd><dt>What came of it</dt><dd data-part=\"came\">Applied on 9 Oct 2026: the setup stands from the next night at exit: the eighth</dd>", page);
 
         // The alarm: the drift flagged on August, two counted months running, with the restore of change 1 waiting.
         var alarm = Assert.Single(Blocks(page, "<div class=\"loop-alarm\" data-family=\"drift\".*?</table></div></div>"));
