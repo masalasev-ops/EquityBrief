@@ -17265,3 +17265,39 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.12 - the Run page: the machine's health once on every index, the index's own night beneath it   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their order of 2026-12-19 to keep building and merging.
+Built:      - The machine's health is drawn once, first, and the same whichever index is chosen: how last night went, anything to
+              worry about, the monthly run, research and spend, the local model's runs, every step of the night, how each report
+              did, what the night could not do, the harness and every page's time (see: The Run page draws the machine's health
+              once, with the chosen index's night beneath it). Until now the S&P 400's and 600's pages drew most of it blank and
+              sent the reader to the S&P 500's.
+            - The chosen index's night stands beneath it, under a heading naming the index.
+            - Each step of the run log is named in words, with the time in New York it started, and what a step says of itself
+              reads as names and values in place of its stored form. The log's own name stays in the row's markup.
+            - On a phone a row of the board is shaded whole, and a step reads as a block: its name, then its figures each beside
+              its own heading.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      3 new: 5151 to 5154, read off the suite's own list. The health of the three indexes' pages over one constructed
+            store, the same to the character; the night beneath it, each index's own and no other's; and every step's words,
+            time and length over a constructed log, with every figure the page drew before found in the new one.
+Mutated:    the rule, stated before the run: for each clause of the done condition and each thing the stage adds, the one change
+            that takes away what holds it. Thirty, each run against its own tests and restored. Twenty-two were red at once.
+            Seven survived and were red once a test held each. One changes nothing drawn: the night the list reads once and not
+            twice, which only saves a read.
+Measured:   - A sweep of every page over the copy drew 4,357 screens and made 90,683 assertions. A first one found this page saying
+              how a failed step ended as a sentence three and four times over, so a step and how it ended now stand as a label
+              (see: A fact many cards state alike stays on each card as a label without its full stop), and the sweep was run
+              whole again over the tree with it. What that one found is the copy's age, 61 readings of 13 trades whose stops and
+              take-profits a night has moved since the copy was made, and one page's time, taken with this machine's tests going.
+            - The page on each index at 1440 and a true 390 in both palettes, looked at: none wider than its screen.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1912, none new: 15.10's rows say what the page draws.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5154 of 5154 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

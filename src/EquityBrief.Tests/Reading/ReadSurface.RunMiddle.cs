@@ -190,7 +190,7 @@ public partial class ReadSurface
 
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().FailedStages(failed));
 
-        Assert.Contains($"research: unconfigured. {Said}</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"A report's documents: unconfigured \u00b7 {Said}</p>", drawn, StringComparison.Ordinal);
     }
 
     // A profile a job uses is named from thirty days before the date its provider publishes for
