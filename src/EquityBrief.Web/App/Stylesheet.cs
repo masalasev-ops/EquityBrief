@@ -115,7 +115,7 @@ code{font-size:.92em}
    for the machine's warnings and the palette's toggle, the screen drawn marked as a pill; on a narrower screen the links
    and the toggle drop into a panel beneath a Menu button while the index menu, the search and the light stay in the bar.
    The screen's title and date line stand beneath the bar. */
-.mast .wrap{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;padding-block:8px}
+.mast .wrap{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-block:8px}
 .m-brand{order:0;flex:none}
 .m-panel{display:contents}
 .m-nav{order:1;display:flex;align-items:center;gap:2px}
@@ -137,8 +137,9 @@ code{font-size:.92em}
 .m-index select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;font:14px var(--sans);cursor:pointer}
 .m-index:hover .m-index-now{border-color:var(--ink-2)}
 .m-index:focus-within .m-index-now{outline:2px solid var(--accent);outline-offset:2px}
-/* where the bar is too full the search alone gives way, so a wider font never pushes the palette's toggle past the window */
-.m-search{order:3;position:relative;min-width:0;flex:0 1 220px;margin:0}
+/* where the bar is too full the search gives way down to what its words need, and past that the palette's toggle drops to a row
+   beneath, so a machine drawing a wider font keeps every part whole and inside the window */
+.m-search{order:3;position:relative;min-width:100px;max-width:220px;flex:1 1 100px;margin:0}
 .m-found{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(420px,calc(100vw - 2*var(--gutter)));box-sizing:border-box;padding:6px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow)}
 .m-found[hidden]{display:none}
 .m-found a{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:0 10px;align-items:baseline;padding:8px 10px;border-radius:6px;font:14px/1.4 var(--sans);color:var(--ink);text-decoration:none}
@@ -158,7 +159,7 @@ code{font-size:.92em}
 /* the one line saying the surface runs a newer build than the tab was drawn from, across the bar's whole width beneath it */
 .m-newer{padding:6px var(--gutter);border-top:1px solid var(--hair);background:var(--surface);font:500 13px var(--sans);color:var(--ink);text-align:center}
 .m-newer button{font:600 13px var(--sans);color:var(--ink);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-.mast .theme{order:5;flex:none}
+.mast .theme{order:5;flex:none;margin-left:auto}
 .m-menu{order:6;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 .m-badge{display:inline-block;margin-left:4px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 10.5px/16px var(--sans);text-align:center}
 .m-badge[hidden]{display:none}
@@ -189,7 +190,7 @@ code{font-size:.92em}
  .m-light{grid-area:1 / 2;justify-self:end}
  .m-menu{grid-area:1 / 3}
  .m-index{grid-area:2 / 1;margin-left:0}
- .m-search{grid-area:2 / 2 / auto / span 2;position:static}
+ .m-search{grid-area:2 / 2 / auto / span 2;position:static;max-width:none}
  .m-found{left:var(--gutter);right:var(--gutter);top:100%;width:auto}
 }
 .m-brand{font:600 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--soft)}
