@@ -891,7 +891,7 @@ public sealed partial class MarkRenderer
             html.Append(FamilyCell(trade.Family));
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{(closed?.Sale is { } sale ? Figures.Price(sale) : "<span class=\"degraded\">not read</span>")}<span class=\"pb-day\">{(trade.Ended is { } on ? DayOf(on) : string.Empty)}</span></td>");
-            html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"ended {kept} trading {(kept == 1 ? "day" : "days")} after its listing") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
+            html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"ended {kept} trading {(kept == 1 ? "day" : "days")} after its pick") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");
             html.Append(closed?.Edge is { } edge
                 ? Formatted($"<td class=\"r num\">{(IsBook(trade.Family) ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
