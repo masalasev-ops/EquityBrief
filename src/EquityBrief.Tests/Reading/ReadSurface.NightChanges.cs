@@ -194,6 +194,10 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"nc-figure\"><span class=\"loss\">-$120.00</span><small>-15.0% in price \u00b7 -$1.50 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<div class=\"nc-figure\"><span class=\"gain\">+10.0%</span><small>+10.0% in price \u00b7 +$2.00 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<small class=\"nc-tally\">1 gain, 1 loss</small>", card, StringComparison.Ordinal);
+        Assert.Contains(
+            "<small class=\"nc-tally\">0 gains, 1 loss</small>",
+            marks.NightChangesCard(ChangesView([.. NightChanges.Between(EarlierStates(), LaterStates(), NightOfBefore).Where(change => change.State.Ticker == "S")], null)),
+            StringComparison.Ordinal);
         Assert.Equal("Revision 1 of the AI stock picker (paper only)", NightChangesScreen.Named("revision 1 of the AI stock picker (paper only) on the S&P 500", "S&P 500"));
         Assert.Contains("locked in above its buy", card, StringComparison.Ordinal);
         Assert.Contains("still below its buy", card, StringComparison.Ordinal);
