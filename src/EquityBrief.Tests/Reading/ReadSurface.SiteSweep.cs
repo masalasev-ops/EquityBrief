@@ -252,12 +252,12 @@ public partial class ReadSurface
         var kept = Assert.Single(sweep.Findings, finding => finding.Page == Accounts);
 
         Assert.Equal(SiteSweepResult.Drawn, kept.Kind);
-        Assert.Matches(@"^it took 3\.\d seconds as first drawn after the night, and 0\.\d seconds with nothing else running$", kept.Words);
+        Assert.Matches(@"^it took [3-9]\.\d seconds as first drawn after the night, and [0-2]\.\d seconds with nothing else running$", kept.Words);
         Assert.Equal(2, asked["/screens/paper/accounts?universe=400"]);
 
         var orders = Assert.Single(sweep.Findings, finding => finding.Page.EndsWith("(#/paper/orders?universe=400)", StringComparison.Ordinal) && finding.Kind == SiteSweepResult.Slow);
 
-        Assert.Matches(@"^it took 3\.\d seconds to answer with nothing else running, past the 3 allowed, and 3\.\d seconds as first drawn after the night$", orders.Words);
+        Assert.Matches(@"^it took [3-9]\.\d seconds to answer with nothing else running, past the 3 allowed, and [3-9]\.\d seconds as first drawn after the night$", orders.Words);
         Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([kept]));
 
         var page = new SiteSweep.Drawn("#/marking", string.Empty, string.Empty, 200, string.Empty, TimeSpan.FromSeconds(21.9), Newest: true);

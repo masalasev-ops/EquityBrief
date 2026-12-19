@@ -27,6 +27,28 @@ Was:
 Now: each search is drawn in one layout, the strongest first; the ten tenths are ten bars; the plans' tables are one with a choice; a decision and a change still being judged are each a row of a list; each part of a chain has its own label.
 Why: the searches' lines stood unlabelled and in no fixed order, so one could not be read against the next.
 
+### 2026-12-19 - docs/BUILD_PLAN.md - 26.14a added between 26.14 and 26.15
+Authorised by: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+Was: no stage between 26.14 and 26.15
+Added: 26.14a The machine kept usable, what it builds, when it is built and merged, and its done condition
+Why: the operator's order of 2026-12-19, word for word in `prompts/2026-12-19-26.14a-machine-kept-usable-order.md`.
+
+### 2026-12-19 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the survivors' step past the night's deadline, at the 24.27 correction
+Authorised by: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
+Was:
+> ARCHITECTURE, the paragraph beneath the night's steps: "... is not tried again, and neither is a step after the close. A night left unfinished is run to its end ..."
+> ARCHITECTURE, the Survivor desk's reads, ending "calendar, bar store, indicators", and its row of the matrix writing the run log and not reading it.
+> SCHEMA, `survivor_pick`: "... and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read."
+Now: the step is not bounded by the night's deadline and walks the nights it missed first, read off its own last finished row on the run log.
+Why: the nights of 17 and 18 Dec ended in an error because the step carried the arithmetic's deadline, and the steps after it never ran.
+
+### 2026-12-19 - docs/ARCHITECTURE.html - the bar on a machine drawing a wider font, at the 26.1 correction
+Authorised by: The index menu and the search stand in the bar on every page, a stock's page showing its own index
+Was:
+> 15.3: "The screen drawn is marked as a pill, and so is the menu holding it. On a narrower screen the links and the toggle drop ..."
+Now: between the two, the search gives way down to 100 pixels and past that the palette's toggle drops to a row beneath.
+Why: the bar never wrapped and its search could shrink to nothing, 86 pixels on macOS and 22 on Linux at 1440, so the hosted checks have failed since 26.1 merged.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - the machine's health once on the Run page, at 26.12
 Authorised by: The Run page draws the machine's health once, with the chosen index's night beneath it
 Was:

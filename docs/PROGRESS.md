@@ -17302,6 +17302,96 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
 
+### 26.1 - correction: the bar keeps every part whole on a machine that draws a wider font   2026-12-19
+
+Found:      by the operator on 19 Dec: "None of the PRs are passing CI on remote." One test of 26.1's failed on the hosted macOS
+            and Linux runs of every pull request since 26.1 merged, and it was right to. Those machines draw wider letters, the
+            bar could not wrap, and its search was left 86 pixels wide on macOS and 22 on Linux at 1440. The operator's own
+            machine draws it at 144.
+Built:      The search gives way to the rest of the bar down to 100 pixels, and past that the palette's toggle drops to a row
+            beneath (see: The index menu and the search stand in the bar on every page, a stock's page showing its own index). On
+            the operator's machine the bar reads as it did. A test of how long a page took read a first drawing under four
+            seconds and met 4.0 on a Linux run; it now takes any time past the limit it is about.
+            No rule, order, account, pin or stored row moves, and no migration is added.
+Tests:      none new: the bar's own test reads each of its eleven widths a second time with its letters a tenth of an em wider,
+            holds the toggle among the parts that must fit, and fails a toggle that drops while the search still has room to give.
+            The test of the picker's menu holds the bar's first row to one line, the toggle's row beneath aside.
+Mutated:    the rule, stated before the run: for each change, the one edit that takes it away. Three: a bar that never wraps;
+            the search's old width; and a phone's search held to the desktop's widest. Two were red at once, the search's old
+            width once the test held the toggle to the room there is.
+Measured:   the bar at 1440, 1400 and a true 390, each with its own letters and with wider ones, over the copy of the store on C:,
+            each looked at: none wider than its window.
+Claims:     1912, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5158 of 5158 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
+
+### 24.27 - correction: a night past two hours finishes every step after its close, and a queued survivor loses no night   2026-12-19
+
+Found:      on the operator's question of 19 Dec why the nightly task ended in an error on Friday 18 Dec. The night closed at
+            8:51 pm with every pick, plan and trade written. The survivors' step came up at 9:05 pm and was refused, since it
+            carried the two-hour limit that bounds the arithmetic alone. The waiting variants and the step that starts the work
+            after the night never ran. Thursday 17 Dec ended the same way, at 9:01 pm.
+What it     - The night's order changes and the accounts' states were not written as the night ended. The off-peak run's own guard
+cost:         wrote them at 11:10 pm on both nights, before the next open: 67 changes for 17 Dec and 65 for 18 Dec.
+            - The proof of the pages and the sweep of the main pages did not run for either night.
+            - The picks of 15 queued survivors were not stored for either night. They are records drawn among no buys.
+            - No plan, order, size or account was wrong or missing at an open.
+Built:      - Neither step carries the deadline, as no other step after the close does (see: No step after the night's close
+              carries the night's deadline, and a queued survivor is walked to every night its step missed).
+            - The survivors' step walks each queued survivor first to every night past its own last finished row, so the next
+              night stores 17 and 18 Dec's picks from those nights' own setups and no remedy is owed.
+            No rule, order, account or pin moves, and no migration is added.
+Tests:      4 new: 5154 to 5158, read off the suite's own list. A night whose Treasury answer comes after its deadline still runs
+            its survivors, its waiting variants and the work after it, and ends clean; no step after the close is handed the
+            deadline; two nights stopped are walked by the third, worked by hand for two survivors, one of which passed part way;
+            and a step that finished past midnight is read as the evening's.
+Mutated:    the rule, stated before the run: for each part of the repair, the one edit that takes it away. Seven. Six were red:
+            each step handed the deadline again; the newest night alone walked; a night before the survivor passed walked; a
+            stopped step read as finished; and a step past midnight read as its own day's. The seventh changes nothing stored: the
+            newest night walked twice over stores its picks once.
+Why slow:   both nights closed in about 111 minutes against 53 to 59 on 9, 14, 15 and 16 Dec. On Thursday the ledger's step alone
+            took 31 minutes against 2 to 9, while this phase's suite, mutations and gates ran on the same disk. On Friday nearly
+            every step that reads the store ran slow, two to four times its usual, with no gate running; what else was using the
+            disk was not recorded, so no cause is claimed.
+Claims:     1912, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5158 of 5158 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
+
+### 26.0 ruling - 26.14a added to phase 26, and what moved the Sunday sweep past 13 Dec   2026-12-19
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    by the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.14a-machine-kept-usable-order.md`.
+Ruled:      - Phase 26 gains 26.14a, The machine kept usable, after 26.14 and before 26.15. It is built once 26.14 has merged and
+              the sums of 19 Dec have finished, and phase 25's sign-off reads that day's figures before it merges.
+            - The phase's rule that no stored row changes is widened for that stage alone (see: The verdict sums store beside
+              each figure what it was worked from, and a later run reuses each one whose inputs stand).
+            - Every long job runs below the operator's own work (see: Every long job runs below the operator's own work, at
+              below-normal priority on at most half the machine's cores).
+The sweep:  its trigger reads "starting 12/20/2026" because a session moved it on the operator's own word on Sunday 13 Dec at
+            3:58 pm: "I think full swee p should be rescheduled from Next week. We already had full sweep on Friday. Dont need to
+            do it when there  no data ingested". It set the start date alone and read the task back. So no run was due on 13 Dec,
+            and that Sunday was skipped by request and not missed. The task was switched off on 16 Dec at 6:45 pm on the
+            operator's answer of that day and on again at 7:28 pm, when they said both sweeps stay. Its next run is 20 Dec at
+            6:00 pm.
+Read on     the sums' own process runs at below-normal priority already, since Task Scheduler gives every task here priority 7,
+19 Dec:     and on all 16 cores. So the stage's first part is to hold what stands, and its core limit is new.
+Changed:    `BUILD_PLAN.md` gains 26.14a, named in the changelog.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5158 of 5158 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    26.14a, waiting on 26.14's merge, the sums of 19 Dec and phase 25's sign-off reading them.
+
 ### 26.13 - the improvement loop: every search in one layout, a reading's tenths as bars, and its lists as lists   2026-12-19
 
 Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their order of 2026-12-19 to keep building and merging.
@@ -17314,7 +17404,7 @@ Built:      - By strategy's full workings draw every search one way: what it pro
               Still being judged and a score's readings are lists.
             - On a phone the workings' two wide tables stand as blocks, each figure under its own heading.
             No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
-Tests:      7 new: 5154 to 5161, read off the suite's own list. Each figure a search drew before is found in the new layout, one
+Tests:      7 new: 5158 to 5165, read off the suite's own list. Each figure a search drew before is found in the new layout, one
             by one, over a constructed run; and each choice of plan draws its own table's figures and no other's.
 Mutated:    the rule, stated before the run: for each clause of the done condition and each thing the stage adds, the one change
             that takes away what holds it. Thirty-six, each run against its own tests and restored. Twenty-nine were red at
@@ -17328,7 +17418,7 @@ Measured:   - The sweep of every page over the C: copy: 4,357 screens and 90,681
             - The copy's rule, order and account rows count the same before and after.
 Claims:     1912, none new: 15.20's rows say what the page draws.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 5161 of 5161 tests ran with none failed, migrations
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5165 of 5165 tests ran with none failed, migrations
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
@@ -17351,7 +17441,7 @@ Built:      - Closed trades at `#/paper/closed`, its entry after Accounts. It ho
             - The account form is a card of its own, opened by Account size and risk in the menu.
             - The read-only copy's Accounts keeps the open trades, and its menu gains Closed trades.
             No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
-Tests:      5177, 16 of them this stage's: every row the three lists drew on Accounts stands on Closed trades, one by one;
+Tests:      5181, 16 of them this stage's: every row the three lists drew on Accounts stands on Closed trades, one by one;
             each tab's line adds up its rows and Every strategy equals the statement; the tabs and arrows driven in a browser at
             1440 and 390; each bar's side, length and figure its stored year's; the form saves as it did; and the menu's check.
 Mutated:    one a behaviour, chosen before the run: 33 made, all red and each reverted. The first run's filter left out some of
@@ -17367,7 +17457,7 @@ Measured:   - The sweep of every page over the C: copy, 4,273 screens and 84,937
             - The copy's rule, order and account rows count the same before and after.
 Claims:     1912, none new: 15.21's paragraph says what the pages draw.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 5177 of 5177 tests ran with none failed, migrations
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5181 of 5181 tests ran with none failed, migrations
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
             1912 claims, 1912 passing, none out of scope and none unexamined, 1930 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
