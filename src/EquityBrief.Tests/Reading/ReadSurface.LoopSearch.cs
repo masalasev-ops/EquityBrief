@@ -157,11 +157,11 @@ public partial class ReadSurface
         }
     }
 
-    // A reading's ten tenths are ten figures each under a bar of its own sign, a tenth no listing holds reading none under no bar.
+    // A reading's ten tenths are ten figures each under a bar of its own sign, one that rounds to nought drawn as nought, and a tenth no listing holds reading none under no bar.
     [Fact]
     public void AReadingsTenthsAreTenBarsEachWithItsOwnFigureBeneathIt()
     {
-        double?[] tenths = [-0.2, -0.1, 0, 0.05, 0.1, 0.1, 0.15, 0.2, null, 0.4];
+        double?[] tenths = [-0.2, -0.1, -0.004, 0.05, 0.1, 0.1, 0.15, 0.2, null, 0.4];
         var row = new MarkRenderer().LoopReadings("drift", [new LoopReadingRow("drift", "rsi", 1200, 560, 640, 63.1, 58.4, tenths)]);
 
         Assert.Equal(

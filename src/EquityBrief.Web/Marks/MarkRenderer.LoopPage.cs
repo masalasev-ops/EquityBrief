@@ -239,7 +239,8 @@ public sealed partial class MarkRenderer
         var most = tenths.Where(tenth => tenth is not null).Select(tenth => Math.Abs(tenth!.Value)).DefaultIfEmpty(0).Max();
         var html = new StringBuilder(Formatted($"<svg class=\"lp-tenths\" viewBox=\"0 0 {width} {Height}\" width=\"{width}\" height=\"{Height}\" role=\"img\" aria-label=\"Ten bars, the lowest tenth first\"><line x1=\"0\" y1=\"{Bars / 2}\" x2=\"{width}\" y2=\"{Bars / 2}\"/>"));
 
-        foreach (var (tenth, at) in tenths.Select((tenth, at) => (tenth, at)))
+        // see: A difference that rounds to nought is drawn with no sign and called neither less nor worse
+        foreach (var (tenth, at) in tenths.Select((tenth, at) => (tenth is { } read && Unsigned(read, 2) == 0 ? 0 : tenth, at)))
         {
             var kind = tenth switch { null => "none", < 0 => "loss", > 0 => "gain", _ => "flat" };
 
