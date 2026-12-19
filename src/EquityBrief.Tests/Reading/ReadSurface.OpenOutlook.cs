@@ -5,6 +5,8 @@ using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
@@ -196,5 +198,23 @@ public partial class ReadSurface
             Regex.Matches(html, "<tr class=\"st-trade\" data-on-group=\"[a-z]+\" data-ticker=\"([A-Z0-9]+)\"").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal),
             Regex.Matches(html, "<div class=\"ot-line\" data-row-of=\"[^\"]*\" data-ticker=\"([A-Z0-9]+)\"").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal));
         Assert.DoesNotContain("data-card=\"open-outlook\"", await client.GetStringAsync("/screens/paper/orders?universe=400"), StringComparison.Ordinal);
+    }
+
+    // The odds a trade is read by are its own index's, a later pass's in an earlier one's place, and none where it holds none.
+    [Fact]
+    public async Task TheOddsOfATradeAreItsOwnIndexsAndTheNewestPassOfThem()
+    {
+        using var store = await PaperIndexStore();
+
+        void Odds(string index, string ticker, double mean, int pass) =>
+            store.Execute(FormattableString.Invariant($"INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at, pass) VALUES ('2026-10-01', '{index}', 'pullback', '{ticker}', 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, {mean}, -0.5, -1.75, 0.75, 'odds', '2026-10-02T00:00:00.000Z', {pass});"));
+
+        Odds("MID", "O1", 0.4, 2);
+        Odds("MID", "O1", 0.1, 1);
+        Odds("GSPC", "O2", 0.2, 1);
+
+        var read = await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 10, 10, 2, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).OddsOnAsync("MID");
+
+        Assert.Equal([(("pullback", new DateOnly(2026, 10, 1), "O1"), (0.4, 250))], read.Select(one => (one.Key, (one.Value.Mean!.Value, one.Value.Cases))));
     }
 }
