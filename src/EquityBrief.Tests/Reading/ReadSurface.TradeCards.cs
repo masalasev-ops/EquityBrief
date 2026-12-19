@@ -143,18 +143,38 @@ public partial class ReadSurface
         }
     }
 
-    // Every trade and every order on the pages of four constructed stores: the rules' and the books' on the S&P 400; the orders
-    // still waiting, fourteen of one rule's over two pages; the AI stock picker's earlier version and fixed five; and its
-    // eighteen closed trades and twelve picks of its last night, each over two pages.
+    // The picker's store with version 1 of the S&P 500's made on 20 Nov and run beside the running version on 19 Nov on paper
+    // only, buying DDD and BBB.
+    static TemporaryStore PaperOnlyStore()
+    {
+        var store = PickerStatesStore();
+
+        store.Execute("INSERT INTO picker_version (index_code, made, rule_line, cuts, parent_id, made_from, notebook_id, made_on, run_id, written_at) VALUES ('GSPC', 1, NULL, NULL, NULL, 'past cases', NULL, '2026-11-18', 'r', '2026-11-18T13:00:00Z');");
+        store.Execute("INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ('GSPC', 1, 'paper', '2026-11-18', 'made', '2026-11-18T13:00:00Z');");
+        store.Execute(
+            "INSERT INTO judge_run (run_id, session_date, fact_version, pin_id, seed, outcome, started_at, ended_at, screened, kept, asks, asks_failed, detail, index_code, standing) VALUES "
+            + "('pick-19-500-paper-1', '2026-11-19', 'w', 2, 20261119, 'picked', '2026-11-20T02:00:00Z', '2026-11-20T02:10:00Z', 5, 2, 2, 0, '', 'GSPC', 'paper');");
+        store.Execute(
+            "INSERT INTO judge_pick (session_date, rank, run_id, index_code, ticker, hold, take_profit, reason, last_close, typical_move, stop, target, give_up_distance, fields, in_quarter) VALUES "
+            + $"('2026-11-19', 1, 'pick-19-500-paper-1', 'GSPC', 'DDD', '1 week', '{JudgeMenu.Whole}', 'On paper only.', '100', 2.0, '98', '104', NULL, 'rsi,depth,strength', 1), "
+            + $"('2026-11-19', 2, 'pick-19-500-paper-1', 'GSPC', 'BBB', '1 week', '{JudgeMenu.Whole}', 'On paper only.', '100', 2.0, '98', '104', NULL, 'rsi,depth,strength', 1);");
+
+        return store;
+    }
+
+    // Every trade and every order on the pages of five constructed stores: the rules' and the books' on the S&P 400; the orders
+    // still waiting, fourteen of one rule's over two pages; the AI stock picker's earlier version and fixed five; a
+    // version of its on paper only, whose account the trades page offers where a link opens it; and the picker's eighteen closed trades and twelve picks of its last night, each over two pages.
     // Each card's link opens a page drawn for the trade's own index which holds the trade's own row.
     [Theory]
     [InlineData("sales", 4)]
     [InlineData("plans", 14)]
     [InlineData("versions", 2)]
+    [InlineData("paper", 4)]
     [InlineData("pages", 36)]
     public async Task EveryCardsLinkOpensThePageHoldingItsRowOnItsOwnIndex(string which, int atLeast)
     {
-        using var store = which switch { "sales" => await FourSalesStore(), "plans" => WaitingPagesStore(), "versions" => PickerStatesStore(), _ => PickerPagesStore() };
+        using var store = which switch { "sales" => await FourSalesStore(), "plans" => WaitingPagesStore(), "versions" => PickerStatesStore(), "paper" => PaperOnlyStore(), _ => PickerPagesStore() };
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
@@ -215,6 +235,16 @@ public partial class ReadSurface
         }
 
         Assert.True(opened >= atLeast, $"{which} opened {opened}");
+
+        // The version on paper only is offered on the page its link opens, and on no other.
+        if (which == "paper")
+        {
+            var itsOwn = OrderChanges.VersionWho(1, "S&P 500");
+            var state = Assert.Single((await reads.OrderStatusesAsync("GSPC", night, AccountFile.Read(store.Root)!)).States, state => state.Who == itsOwn && state.Ticker == "DDD");
+
+            Assert.Contains("data-account=\"paper-1\"", await Page(SinglePageApp.TradeRow(state).Href), StringComparison.Ordinal);
+            Assert.DoesNotContain("data-account=\"paper-1\"", await Page("#/picker/trades?universe=500"), StringComparison.Ordinal);
+        }
     }
 
     // M3, filled on 29 Sep under a plan holding it at most 63 trading days, has stood 4 of them on the night, its card says.

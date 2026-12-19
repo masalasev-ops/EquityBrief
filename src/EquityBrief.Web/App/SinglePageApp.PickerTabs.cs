@@ -174,6 +174,13 @@ public sealed partial class SinglePageApp
         return accounts;
     }
 
+    // The accounts of the index's versions on paper only, offered beside the others where an address opens one.
+    static IEnumerable<TradesAccount> OnPaperAccounts(JudgeView view, string indexName) =>
+        view.OnPaper.Where(paper => paper.Account is not null).Select(paper => new TradesAccount(
+            string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"), PaperVersionName(paper.Made, indexName) + Core.Paper.OrderChanges.PaperOnly, paper.Account!, false, false));
+
+    static bool Holds(TradesAccount account, string? trade) => account.Version.Picks.Any(pick => IsTrade(pick.Status, trade));
+
     // The family the verdict sums walk an account under: the record's version's, the trained partner's and the fixed 5's by
     // their own keys, an earlier version's by its prompt; none for one they do not walk.
     public static string? SumsFamily(TradesAccount account) =>
@@ -189,11 +196,11 @@ public sealed partial class SinglePageApp
     public string JudgeTradesRegion(JudgeView view, JudgeTradesLink link, string selector = "", Marks.VerdictSumsView? sums = null)
     {
         var chosen = Universes.ByCode(view.Index) ?? Universes.Large;
-        var accounts = TradesAccounts(view);
-        // An address naming a trade opens the account that holds it.
+        // An address naming a trade opens the account that holds it, a version on paper only among them.
         // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+        IReadOnlyList<TradesAccount> accounts = [.. TradesAccounts(view), .. OnPaperAccounts(view, chosen.Name).Where(one => one.Key == link.Account || Holds(one, link.Trade)).Take(1)];
         var account = accounts.FirstOrDefault(one => one.Key == link.Account)
-            ?? accounts.FirstOrDefault(one => one.Version.Picks.Any(pick => IsTrade(pick.Status, link.Trade)))
+            ?? accounts.FirstOrDefault(one => Holds(one, link.Trade))
             ?? accounts.FirstOrDefault();
         var html = new StringBuilder();
 

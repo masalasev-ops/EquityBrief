@@ -85,8 +85,8 @@ public sealed partial class SinglePageApp
         return html.Append("</ul>").ToString();
     }
 
-    // A paper version's account so far, its trades listed on its own tab of the order changes and on no page of the picker's,
-    // so its counts are marked as the account's own record, which the page draws no rows of.
+    // A paper version's account so far, its trades listed on its own tab of the order changes and on the trades page where an
+    // address opens one, so its counts are marked as the account's own record, which the page drawing them holds no rows of.
     public static string PaperAccountWords(JudgeVersionView version)
     {
         var change = version.Values.Count > 0 ? Math.Round(ReturnFrom(version.Values[^1].Value, version.Values[0].Value) * 100, 1) : 0.0;
