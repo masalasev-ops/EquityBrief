@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - one layout for every search in the loop's workings, at 26.13
+Authorised by: Every search in the loop's full workings is drawn in one layout
+Was:
+> 15.20, its paragraph A family's card opens: "Each proposal under it states the change the procedure makes run on all finished data, or that it chose no setting and proposes none, then its four parts: the gate's chance of luck over its blocks beside the odds it needs, or that its blocks are under the floor; the stability screen's better years of those counted; the paired total with the five largest results left out of each side; and its units against the count its family is judged on, each saying whether it held. Its test years follow, a row each, with the setting the fold chose on the trades that ended before the year began, or that none met the floors and the year reads the rule today", and "read from the blocks' own scatter, and how many folds chose within a grid step of the proposal; and the key says".
+> 15.20, The readings, winners against losers: "with each side's median and the mean edge of each tenth in the reading's order".
+> 15.20, Buy ranges: "each setup on its own folded beneath; and how a card's plan reads".
+> 15.20, Your decisions: "an approval applied and then withdrawn opening on what stands now with the day it was applied as history".
+> 15.20, Never stuck: "what the researcher tried next and why; and the next Sunday".
+> 15.20, Still being judged: "with when it can first be put to the operator; a line saying none is where none runs".
+Now: each search is drawn in one layout, the strongest first; the ten tenths are ten bars; the plans' tables are one with a choice; a decision and a change still being judged are each a row of a list; each part of a chain has its own label.
+Why: the searches' lines stood unlabelled and in no fixed order, so one could not be read against the next.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - the machine's health once on the Run page, at 26.12
 Authorised by: The Run page draws the machine's health once, with the chosen index's night beneath it
 Was:
