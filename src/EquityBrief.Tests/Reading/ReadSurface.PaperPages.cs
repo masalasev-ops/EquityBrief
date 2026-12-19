@@ -33,7 +33,9 @@ public partial class ReadSurface
         ("class=\"running-line\"", "accounts"),
         ("data-statement-summary", "accounts"),
         ("data-card=\"paper-statement\"", "accounts"),
-        ("class=\"paper-combined-fold\"", "accounts"),
+        ("data-card=\"closed-every\"", "closed"),
+        ("data-card=\"closed-together\"", "closed"),
+        ("data-card=\"closed-own\"", "closed"),
         ("class=\"guide paper-guide\"", "accounts"),
         ("data-card=\"paper-revision\"", "rule/breakout"),
         ("data-card=\"paper-scorecard\"", "rule/breakout"),
@@ -53,7 +55,7 @@ public partial class ReadSurface
         using var client = host.CreateClient();
         var pages = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var part in new[] { "orders", "accounts", "rule/breakout", "mine" })
+        foreach (var part in new[] { "orders", "accounts", "closed", "rule/breakout", "mine" })
         {
             pages[part] = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/" + part));
         }
@@ -82,17 +84,19 @@ public partial class ReadSurface
         // The menu names the four, each opening its own.
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a></div>", shell, StringComparison.Ordinal);
+        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/closed\" data-view=\"paper-closed\">Closed trades</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a><a href=\"#/paper/accounts?at=account-size\" data-view=\"paper-size\">Account size and risk</a></div>", shell, StringComparison.Ordinal);
     }
 
-    // Each address the one page answered opens the page of the four that holds what it named, in the shell's script and in the
+    // Each address the one page answered opens the page that holds what it named, in the shell's script and in the
     // map the sweep and the read-only copy read.
     [Theory]
     [InlineData("#/paper", "#/paper/orders", "/screens/paper/orders")]
     [InlineData("#/paper?universe=400", "#/paper/orders?universe=400", "/screens/paper/orders?universe=400")]
     [InlineData("#/account", "#/paper/accounts", "/screens/paper/accounts")]
     [InlineData("#/paper?universe=600&span=30", "#/paper/accounts?universe=600&span=30", "/screens/paper/accounts?universe=600&span=30")]
-    [InlineData("#/paper?universe=400&bought=closed&show=drift", "#/paper/accounts?universe=400&bought=closed&show=drift", "/screens/paper/accounts?universe=400&bought=closed&show=drift")]
+    [InlineData("#/paper?universe=400&bought=closed&show=drift", "#/paper/closed?universe=400&show=drift", "/screens/paper/closed?universe=400&show=drift")]
+    [InlineData("#/paper/accounts?universe=400&bought=closed", "#/paper/closed?universe=400", "/screens/paper/closed?universe=400")]
+    [InlineData("#/paper/accounts?universe=400&span=30", "#/paper/accounts?universe=400&span=30", "/screens/paper/accounts?universe=400&span=30")]
     [InlineData("#/paper?universe=400&rule=breakout", "#/paper/rule/breakout?universe=400", "/screens/paper/rule/breakout?universe=400")]
     [InlineData("#/paper?tab=recent", "#/paper/rule/pullback?tab=recent", "/screens/paper/rule/pullback?tab=recent")]
     [InlineData("#/paper?universe=400&rule=drift&show-rule=revision-3&tab=closed&page=2", "#/paper/rule/drift/revision-3?universe=400&tab=closed&page=2", "/screens/paper/rule/drift/revision-3?universe=400&tab=closed&page=2")]
@@ -112,13 +116,13 @@ public partial class ReadSurface
     {
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("} else if (path === '#/paper' || path === '#/account' || path === '#/picks') {", shell, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/paper' || path === '#/account' || path === '#/picks' || path === '#/paper/accounts') {", shell, StringComparison.Ordinal);
         Assert.Contains("[path, query] = paperMoved(path, query);", shell, StringComparison.Ordinal);
         Assert.Contains("if (path === '#/account') { return ['#/paper/accounts', held.toString()]; }", shell, StringComparison.Ordinal);
         Assert.Contains("[\"rule\",\"show-rule\",\"tab\",\"page\",\"unfold\",\"vtab\",\"vpage\",\"variants\"].some(key => held.has(key))", shell, StringComparison.Ordinal);
-        Assert.Contains("[\"show\",\"bought\",\"family\",\"span\"].some(key => held.has(key)) ? '#/paper/accounts' : '#/paper/orders'", shell, StringComparison.Ordinal);
+        Assert.Contains("[\"family\",\"span\"].some(key => held.has(key)) ? '#/paper/accounts' : '#/paper/orders'", shell, StringComparison.Ordinal);
         Assert.Contains("return ['#/paper/rule/' + (named || varied || 'pullback') + (drawn ? '/' + encodeURIComponent(drawn) : ''), held.toString()];", shell, StringComparison.Ordinal);
-        Assert.Contains("path === '#/paper/orders' || path === '#/paper/accounts' || path === '#/paper/mine' || path.startsWith('#/paper/rule/')", shell, StringComparison.Ordinal);
+        Assert.Contains("path === '#/paper/orders' || path === '#/paper/accounts' || path === '#/paper/closed' || path === '#/paper/mine' || path.startsWith('#/paper/rule/')", shell, StringComparison.Ordinal);
         Assert.Contains("const paper = await fetch('/screens/' + part + (asked ? '?' + asked : ''));", shell, StringComparison.Ordinal);
         Assert.Contains("const asked = path === '#/paper/accounts' ? query.split('&').filter((pair) => pair && !pair.startsWith('trade=')).join('&') : query;", shell, StringComparison.Ordinal);
     }
@@ -436,13 +440,14 @@ public partial class ReadSurface
 
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
-        Assert.Contains("<span class=\"row-note\">revision 2 · <span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span>, <span data-count-of=\"statement-closed-list-improving\" data-count=\"12\">12 closed</span></span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\">revision 2 · <span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span>, <span data-count-of=\"statement-closed-list-improving\" data-count=\"12\" data-count-at=\"#/paper/closed?universe=500\">12 closed</span></span>", accounts, StringComparison.Ordinal);
         Assert.Contains("<td class=\"st-earlier\"><span class=\"st-rule\">Revision 1, its own account</span><span class=\"row-note\"><span data-count-of=\"statement-open-list-improving-earlier\" data-count=\"1\">1 open</span>, <span data-count-of=\"statement-closed-list-improving-earlier\" data-count=\"0\">0 closed</span></span>", accounts, StringComparison.Ordinal);
         Assert.Matches($"data-statement=\"{Regex.Escape(EquityBrief.Core.Families.ImprovingRule.Label)}, revision 2\".*?data-closed-result=\"240.00\".*?data-open-result=\"120.00\".*?data-now=\"100360.00\".*?data-cash=\"99040.00\".*?data-in-open=\"1320.00\"", accounts);
         Assert.Contains("<span class=\"row-note\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", accounts, StringComparison.Ordinal);
         Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-open ").Count);
-        Assert.Equal(12, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-closed ").Count);
+        Assert.DoesNotContain("statement-closed\"", Regex.Replace(accounts, "<span [^>]*data-count-at[^>]*>", string.Empty), StringComparison.Ordinal);
+        Assert.Equal(12, Regex.Matches(Drawn(SinglePageApp.ClosedPartName, new PaperLink("500")), "<tr class=\"st-trade\" [^>]* statement-closed ").Count);
         Assert.Matches("<tr class=\"st-trade\" data-on-group=\"improving\" data-ticker=\"O99\".*?<span class=\"row-note\">revision 1</span>", accounts);
 
         // The closed list at its second page and the open list at its first.

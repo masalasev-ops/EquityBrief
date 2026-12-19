@@ -91,7 +91,7 @@ public partial class FixtureExpectations
 
             Assert.DoesNotContain("data-own-figures", run, StringComparison.Ordinal);
             Assert.Contains($"<details class=\"sb-row sb-warns\" id=\"status-{StatusScreen.ProofKey}\" data-status-row=\"{StatusScreen.ProofKey}\" data-warns=\"true\" role=\"row\">", run, StringComparison.Ordinal);
-            Assert.Contains("<span role=\"cell\">Night of 27 Nov</span><span role=\"cell\"><b>After last night's run, 1 stock did not show the same on every page</b></span>", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\" data-cell=\"Last\">Night of 27 Nov</span><span role=\"cell\"><b>After last night's run, 1 stock did not show the same on every page</b></span>", run, StringComparison.Ordinal);
             Assert.Contains("<p data-trust>Until this is fixed, trust Paper trading's trade list.</p>", run, StringComparison.Ordinal);
             Assert.Contains("<li data-index=\"GSPC\" data-ticker=\"\">Home counts 2 bought in the last 5 trading days; Paper trading lists 1.</li>", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-proof-night=\"2026-11-27\" data-outcome=\"failed\">", run, StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public partial class FixtureExpectations
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
             Assert.Contains($"<details class=\"sb-row\" id=\"status-{StatusScreen.ProofKey}\" data-status-row=\"{StatusScreen.ProofKey}\" data-warns=\"false\" role=\"row\">", run, StringComparison.Ordinal);
-            Assert.Contains("<span role=\"cell\">Night of 30 Nov</span><span role=\"cell\">Every page matched</span>", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\" data-cell=\"Last\">Night of 30 Nov</span><span role=\"cell\">Every page matched</span>", run, StringComparison.Ordinal);
             Assert.DoesNotContain("data-trust", run, StringComparison.Ordinal);
             Assert.Contains("data-nights=\"2\"", run, StringComparison.Ordinal);
             Assert.True(run.IndexOf("data-proof-night=\"2026-11-30\" data-outcome=\"passed\"", StringComparison.Ordinal) < run.IndexOf("data-proof-night=\"2026-11-27\"", StringComparison.Ordinal), "the newest night is listed first");

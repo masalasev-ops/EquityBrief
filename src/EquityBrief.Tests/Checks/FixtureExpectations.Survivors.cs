@@ -161,6 +161,91 @@ public partial class FixtureExpectations
         }
     }
 
+    // Two nights whose step was stopped are walked by the next one: the step finished on 23 Nov's evening, was stopped on the 24th
+    // and the 25th, and the 26th's walks the 24th, the 25th and the 26th, each kept by the line's own cut points, and never the
+    // 23rd again or a night the survivor had not yet passed by. Worked by hand: a volume above 2.0 times is kept, so DDD on the
+    // 24th, EEE and FFF on the 25th and GGG on the 26th.
+    // see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
+    [Fact]
+    public async Task ANightTheSurvivorsStepWasStoppedOnIsWalkedByTheNextOne()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var line = Survivor(Runs.Replace(" · cap 5 a night by strength highest", string.Empty, StringComparison.Ordinal));
+        var cuts = new Dictionary<string, double[]> { ["volume_ratio"] = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 2.0, 3.0] };
+
+        foreach (var source in new[] { 1, 2 })
+        {
+            store.Execute($"INSERT INTO notebook (entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ('2026-11-20T00:00:0{source}Z', 'the operator', 'GSPC', 'breakout', 'w{source}', 'l', 'passed', 'y', '2026-11-20', 'r{source}');");
+        }
+
+        foreach (var (session, rows) in new[]
+        {
+            ("2026-11-23", new[] { ("AAA", 2.5) }),
+            ("2026-11-24", new[] { ("DDD", 2.6), ("BBB", 1.9) }),
+            ("2026-11-25", new[] { ("EEE", 2.1), ("FFF", 4.0) }),
+            ("2026-11-26", new[] { ("GGG", 2.2), ("CCC", 0.4) }),
+        })
+        {
+            store.Execute($"INSERT INTO setup_night (index_code, family, session_date, members, setups, live_passes, source) VALUES ('GSPC', 'breakout', '{session}', 500, {rows.Length}, {rows.Length}, 'night');");
+
+            foreach (var (ticker, volume) in rows)
+            {
+                store.Execute(FormattableString.Invariant($"INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, cap, end, settled, source, pin, volume_ratio, strength) VALUES ('GSPC', 'breakout', '{ticker}', '{session}', 'r', 1, '100', '95', 63, 'open', 0, 'night', 'p', {volume}, 1.0);"));
+                store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('{ticker}', '{session}', '100', '100', '100', '100', 1000, 'eod', '{session}T22:00:00Z');");
+                store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('{ticker}', '{session}', 'atr14', 1.0, 14);");
+            }
+        }
+
+        // 23 Nov's step began at 8:10 pm in New York and finished; the 24th's and the 25th's were stopped past the deadline.
+        foreach (var (run, at, outcome) in new[] { ("night-23", "2026-11-24T01:10:00Z", "ok"), ("night-24", "2026-11-25T02:05:00Z", "stopped"), ("night-25", "2026-11-26T02:05:00Z", "stopped") })
+        {
+            store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('{run}', '{SurvivorDesk.Stage}', '{at}', '{at}', '{outcome}', 0, 0, 0, '0', 'd');");
+        }
+
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+
+        // One that passed on 20 Nov, and one that passed on the 24th, whose own nights start at the 25th.
+        Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit")).Outcome);
+        Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(2, line, cuts, new DateOnly(2026, 11, 24), "test-admit-2")).Outcome);
+
+        Assert.Equal("2 survivor(s) queued walked, 7 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-26"));
+        Assert.Equal(
+            ["1|2026-11-24|DDD", "1|2026-11-25|EEE", "1|2026-11-25|FFF", "1|2026-11-26|GGG", "2|2026-11-25|EEE", "2|2026-11-25|FFF", "2|2026-11-26|GGG"],
+            Query(store, "SELECT survivor_id || '|' || session_date || '|' || ticker FROM survivor_pick ORDER BY survivor_id, session_date, ticker;"));
+
+        // The next evening finds nothing missed and stores nothing twice.
+        Assert.Equal("2 survivor(s) queued walked, 0 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night-26-again"));
+    }
+
+    // A step that began past midnight, a night's fourth try, is the evening's it belongs to: one that finished at 12:30 am on
+    // 25 Nov walked the 24th's night, so the 25th's, stopped, is walked by the 26th's.
+    [Fact]
+    public async Task AStepThatFinishedPastMidnightWalkedTheEveningBeforeIt()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var line = Survivor(Runs.Replace(" · cap 5 a night by strength highest", string.Empty, StringComparison.Ordinal));
+        var cuts = new Dictionary<string, double[]> { ["volume_ratio"] = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 2.0, 3.0] };
+
+        store.Execute("INSERT INTO notebook (entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ('2026-11-20T00:00:00Z', 'the operator', 'GSPC', 'breakout', 'w', 'l', 'passed', 'y', '2026-11-20', 'r');");
+
+        foreach (var session in new[] { "2026-11-24", "2026-11-25", "2026-11-26" })
+        {
+            store.Execute($"INSERT INTO setup_night (index_code, family, session_date, members, setups, live_passes, source) VALUES ('GSPC', 'breakout', '{session}', 500, 1, 1, 'night');");
+            store.Execute($"INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, cap, end, settled, source, pin, volume_ratio, strength) VALUES ('GSPC', 'breakout', 'AAA', '{session}', 'r', 1, '100', '95', 63, 'open', 0, 'night', 'p', 2.5, 1.0);");
+            store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('AAA', '{session}', '100', '100', '100', '100', 1000, 'eod', '{session}T22:00:00Z');");
+            store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('AAA', '{session}', 'atr14', 1.0, 14);");
+        }
+
+        store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('night-24-try-4', '{SurvivorDesk.Stage}', '2026-11-25T05:30:00Z', '2026-11-25T05:30:00Z', 'ok', 0, 0, 0, '0', 'd');");
+
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 11, 27, 1, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+
+        await desk.AdmitAsync(1, line, cuts, new DateOnly(2026, 11, 20), "test-admit");
+        await desk.NightAsync("night-26");
+
+        Assert.Equal(["2026-11-25", "2026-11-26"], Query(store, "SELECT session_date FROM survivor_pick ORDER BY session_date;"));
+    }
+
     // No page, step or account draws a queued survivor's picks among any buys: the picks' table is read by the survivors' desk,
     // the Loop page's survivors, the reviewer, which writes what history expected of them and draws no buy, and from 24.38 the
     // card of the stocks about to report, which says none of them is a buy.

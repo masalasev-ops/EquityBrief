@@ -71,7 +71,7 @@ public static class StockTrails
             return [(SinglePageApp.PaperMenu, SinglePageApp.PaperAccountsRoute + kept), (MarkRenderer.FamilyName(path[SinglePageApp.PaperRuleRoute.Length..].Split('/')[0]), from)];
         }
 
-        foreach (var (route, words) in new[] { (SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperOrdersEntry), (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry), (SinglePageApp.PaperMineRoute, SinglePageApp.PaperMineEntry) })
+        foreach (var (route, words) in new[] { (SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperOrdersEntry), (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry), (SinglePageApp.PaperClosedRoute, SinglePageApp.PaperClosedEntry), (SinglePageApp.PaperMineRoute, SinglePageApp.PaperMineEntry) })
         {
             if (path == route)
             {

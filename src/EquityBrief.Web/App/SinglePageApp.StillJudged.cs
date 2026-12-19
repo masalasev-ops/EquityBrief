@@ -25,17 +25,21 @@ public sealed partial class SinglePageApp
             ? $"No change that passed an earlier month is still running on paper on the {reading.Name}."
             : Invariant($"{(still.Count == 1 ? "One change" : $"{still.Count} changes")} that passed an earlier month still {(still.Count == 1 ? "runs" : "run")} on paper beside today's rule on the {reading.Name}.")));
 
+        html.Append(still.Count == 0 ? string.Empty : "<ul class=\"cu-stills\">");
+
         foreach (var one in still)
         {
-            html.Append(Invariant($"<div class=\"cu-still\" data-still=\"{Escaped(one.Proposal.Family)}|{Escaped(one.Proposal.Proposal)}\" data-month=\"{Escaped(one.Month)}\">"));
+            html.Append(Invariant($"<li class=\"cu-still\" data-still=\"{Escaped(one.Proposal.Family)}|{Escaped(one.Proposal.Proposal)}\" data-month=\"{Escaped(one.Month)}\">"));
             html.Append(Invariant($"<p class=\"cu-passed-in\">Passed the {Escaped(MarkRenderer.FittedMonth(one.Month))} run.</p>"));
             html.Append(marks.CheckUpChangeBlock(new CheckUpChange(one.Proposal, one.Years, string.Empty, one.Word, null, false)
             {
                 Paper = SinceOnPaper(marks, reading, one.Since),
                 Sums = sumsRead && one.Run is { } run ? MarkRenderer.LoopSumsTable(sums, one.Proposal.Family, run, one.Proposal.Proposal) : string.Empty,
             }));
-            html.Append("</div>");
+            html.Append("</li>");
         }
+
+        html.Append(still.Count == 0 ? string.Empty : "</ul>");
 
         return Cards.Computed(MarkRenderer.CheckUpName, html.ToString(), title: StillJudgedTitle, stamp: Cards.Night(night), region: "loop-still");
     }

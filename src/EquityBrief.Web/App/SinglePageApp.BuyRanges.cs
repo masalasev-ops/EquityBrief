@@ -16,8 +16,8 @@ public sealed record BuyRangeTableView(string Day, IReadOnlyList<RangeWidthRow> 
 }
 
 // The buy range's widths on the Improvement loop page for the index it reads: when the test last ran and the width it chose,
-// every width beside the buy at the open over 2005 to 2018 and from 2019, what each missed and kept out of, each setup on its
-// own folded beneath, and how a card's plan reads at the chosen width. Before the test has run it says when it runs.
+// every width beside the buy at the open over 2005 to 2018 and from 2019, what each missed and kept out of, each setup or plan on
+// its own folded beneath as one table with a choice of which it draws, and how a card's plan reads at the chosen width. Before the test has run it says when it runs.
 // The width in use is marked in every table, its stored figures over the early years standing as tiles.
 // see: Every buy at the next open carries a range from its last close, its widths chosen by test on the early years for each index
 public sealed partial class SinglePageApp
@@ -74,14 +74,7 @@ public sealed partial class SinglePageApp
 
         html.Append(table.Provisional || table.EveryMember ? "<details class=\"lm-fold\" data-ranges=\"setups\"><summary>Each plan of the picker's menu on its own</summary>" : "<details class=\"lm-fold\" data-ranges=\"setups\"><summary>Each setup on its own</summary>");
 
-        foreach (var family in rows.Select(row => row.Family).Where(family => family != BuyRanges.AllSetups).Distinct())
-        {
-            var named = family.StartsWith(BuyRanges.PickerPlan, StringComparison.Ordinal) ? Capital(family[BuyRanges.PickerPlan.Length..]) : IdeaGrammar.FamilyWords(family);
-
-            html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-p\"><b>{Escaped(named)}</b>, over 2005 to 2018</p>");
-            html.Append(RangeTable(rows.Where(row => row.Family == family && row.Years == BuyRanges.Early)));
-        }
-
+        html.Append(RangeChoices(rows, table.Provisional || table.EveryMember ? "Plan" : "Strategy"));
         html.Append("</details>");
 
         if (picked?.Widths is { } shown && BuyRanges.Of(Core.Prices.Statistic.FromPrice(ExampleClose), Core.Prices.Statistic.FromPrice(ExampleMove), shown) is { } range)
@@ -99,6 +92,30 @@ public sealed partial class SinglePageApp
         html.Append($"<p class=\"card-note\" data-ranges=\"terms\">{Escaped(BuyRangeTerms)}</p>");
 
         return Cards.Computed("Buy ranges", html.ToString(), title: "How far from the last close a buy may open", lede: Escaped(BuyRangeLede), region: "loop-ranges");
+    }
+
+    // Each plan's or strategy's own widths over the early years as one table with a choice of which it draws, the first one drawn
+    // and the rest put in its place by the choice alone.
+    static string RangeChoices(IReadOnlyList<RangeWidthRow> rows, string choice)
+    {
+        var plans = rows.Where(row => row.Family != BuyRanges.AllSetups).Select(row => row.Family).Distinct()
+            .Select((family, at) => (Key: "range-" + at.ToString(CultureInfo.InvariantCulture), Family: family, Named: family.StartsWith(BuyRanges.PickerPlan, StringComparison.Ordinal) ? Capital(family[BuyRanges.PickerPlan.Length..]) : IdeaGrammar.FamilyWords(family)))
+            .ToArray();
+        var html = new StringBuilder($"<div class=\"setup-switch range-choices\" data-range-choices=\"{plans.Length.ToString(CultureInfo.InvariantCulture)}\"><p class=\"lm-p\"><label>{choice} <select class=\"setup-switch-select\">");
+
+        foreach (var (key, _, named) in plans)
+        {
+            html.Append($"<option value=\"{key}\">{Escaped(named)}</option>");
+        }
+
+        html.Append("</select></label>, over 2005 to 2018</p>");
+
+        foreach (var (key, family, _) in plans)
+        {
+            html.Append($"<div class=\"setup-switch-panel\" data-setup=\"{key}\" data-range-of=\"{Escaped(family)}\"{(key == plans[0].Key ? string.Empty : " hidden")}>{RangeTable(rows.Where(row => row.Family == family && row.Years == BuyRanges.Early))}</div>");
+        }
+
+        return html.Append("</div>").ToString();
     }
 
     // What each column of the tables says.

@@ -161,6 +161,83 @@ public partial class NightlyRun
         }
     }
 
+    // The Treasury's feed answering only once the night's deadline has passed, and it is asked after the close.
+    sealed class LateTreasury(Func<TimeSpan> left) : ITreasuryYieldFeed
+    {
+        public int Requests { get; private set; }
+
+        public async Task<IReadOnlyList<TreasuryYield>> YearAsync(int year, CancellationToken cancellation = default)
+        {
+            Requests++;
+
+            if (left() is var wait && wait > TimeSpan.Zero)
+            {
+                await Task.Delay(wait, CancellationToken.None);
+            }
+
+            return [];
+        }
+    }
+
+    // The deadline bounds the arithmetic, every step up to the close: a night whose deadline passes after its close still runs
+    // each step it has left, the survivors' and the waiting variants' among them, starts the work after it and ends clean.
+    // see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
+    [Fact]
+    public async Task ANightPastItsDeadlineAfterItsCloseStillRunsEveryStepItHasLeft()
+    {
+        using var store = new TemporaryStore();
+        var warm = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.Equal(0, (await NightAsync(store, runId: "night-warm")).Code);
+
+        // Read off the warm night, as the deadline's own test reads it, so the close is reached inside it on any machine.
+        var deadline = (warm.Elapsed * 2) + TimeSpan.FromSeconds(2);
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        var late = new LateTreasury(() => deadline + TimeSpan.FromSeconds(1) - started.Elapsed);
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var code = await Nightly.RunAsync(
+            new StoreLocation(Path.GetDirectoryName(store.DatabaseFile)!),
+            NightFeeds.FromFixture(FixtureFolder()) with { Treasury = late },
+            "GSPC",
+            FixedClock.At(Night, SessionZones.UnitedStates),
+            output,
+            error,
+            "night-late",
+            deadline);
+
+        Assert.Equal(1, late.Requests);
+        Assert.True(started.Elapsed > deadline, $"the night ended in {started.Elapsed} inside its deadline of {deadline}, so nothing here ran past it.");
+        Assert.True(code == 0, error.ToString());
+        Assert.Equal(string.Empty, error.ToString());
+
+        var stages = Stages(store, "night-late").Select(row => row[0] + "|" + row[1]).ToArray();
+
+        foreach (var step in new[] { "close", "treasury", "survivors", "waiting-variants", "after-night" })
+        {
+            Assert.Contains(step + "|ok", stages);
+        }
+    }
+
+    // And read off the night's own list: the deadline's token is handed to steps up to the close and to none after it.
+    [Fact]
+    public void NoStepAfterTheCloseIsHandedTheNightsDeadline()
+    {
+        var night = SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src/EquityBrief.Worker/Nightly.cs")));
+        var close = night.IndexOf("new(NightClose.Stage", StringComparison.Ordinal) is var named and >= 0 ? named : night.IndexOf("new(\"close\"", StringComparison.Ordinal);
+        var end = night.IndexOf("output.WriteLine($\"nightly: {runId}, store", StringComparison.Ordinal);
+
+        Assert.True(close > 0 && end > close, "the night's list of steps, its close and its end were not found in the source.");
+        Assert.InRange(System.Text.RegularExpressions.Regex.Count(night[..close], @"night\.Token"), 30, 200);
+        Assert.InRange(System.Text.RegularExpressions.Regex.Count(night[close..end], @"(?m)^\s+new\("), 10, 40);
+
+        var after = night.IndexOf("new(\"filings\"", close, StringComparison.Ordinal);
+
+        Assert.True(after > close, "the first step after the close was not found.");
+        Assert.DoesNotContain("night.Token", night[after..end], StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ASecondNightIsRefusedWhileOneHoldsTheLockAndWritesNothing()
     {

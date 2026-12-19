@@ -278,17 +278,19 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
     // A link naming a rule, or a list of one, is that rule's page, what of it is drawn the last part of its address; any other
     // is Accounts.
     // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+    // Closed trades draws its three lists whole and reads only the strategy whose tab it opens on.
+    // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
     public string Href =>
         (Rule ?? (Tab is not null || Pick is not null ? App.SinglePageApp.FirstRule : null)) is { } rule
             ? App.SinglePageApp.PaperRuleRoute + Uri.EscapeDataString(rule) + (Pick is { } pick ? "/" + Uri.EscapeDataString(pick) : string.Empty)
                 + "?universe=" + Uri.EscapeDataString(Universe)
                 + (Tab is { } tab ? "&" + TabKey + "=" + Uri.EscapeDataString(tab) : string.Empty)
                 + (Page > 1 ? "&" + PageKey + "=" + Page.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+            : Closed || Show is not null
+                ? App.SinglePageApp.PaperClosedRoute + "?universe=" + Uri.EscapeDataString(Universe) + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
             : App.SinglePageApp.PaperAccountsRoute
                 + "?universe=" + Uri.EscapeDataString(Universe)
                 + (Family is { } family ? "&" + FamilyKey + "=" + Uri.EscapeDataString(family) : string.Empty)
-                + (Closed ? "&" + BoughtKey + "=" + ClosedValue : string.Empty)
-                + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
                 + (Recent ? "&" + SpanKey + "=" + RecentValue : string.Empty);
 }
 
@@ -650,38 +652,24 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // What the live and provisional rules bought: the open and closed tabs and the family chips, each kept in the link with
-    // the card held in place, the trades of the tab chosen newest first, the stocks not bought with each linking to its
-    // chart, the trades of earlier versions folded, and the line about entries.
+    // What the running revisions bought: their closed trades under a tab a strategy, the newest sold first, the trades open now
+    // folded beneath, the stocks not bought with each linking to its chart, the trades of earlier versions folded, and the line
+    // about entries.
     // The name the open or the closed trades of the running revisions are counted under.
     static string BoughtCounted(bool closed) => closed ? "paper-bought-closed" : "paper-bought-open";
 
     public string PaperBought(PaperPageView page, PaperLink link)
     {
         var html = new StringBuilder();
-        var families = page.Accounts.Where(account => account.Head).Select(account => account.Family).Distinct().OrderBy(SetupFamilies.OrderOf).ToArray();
-
-        html.Append("<div class=\"paper-tabs\" role=\"group\" aria-label=\"Open or closed trades\">");
-        // The chosen tab's figure held to the rows it draws, and the other's to the count its own view draws.
-        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
-        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" data-count-of=\"{BoughtCounted(false)}\" data-count=\"{page.Open.Count}\"{(link.Closed ? " data-count-away" : string.Empty)} href=\"{Escaped((link with { Closed = false }).Href)}\" aria-pressed=\"{Flag(!link.Closed)}\">Open · {page.Open.Count}</a>");
-        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" data-count-of=\"{BoughtCounted(true)}\" data-count=\"{page.Closed.Count}\"{(link.Closed ? string.Empty : " data-count-away")} href=\"{Escaped((link with { Closed = true }).Href)}\" aria-pressed=\"{Flag(link.Closed)}\">Closed · {page.Closed.Count}</a>");
-        html.Append("</div>");
-        html.Append("<div class=\"paper-chips\" role=\"group\" aria-label=\"The families whose trades are drawn\"><span class=\"chips-label\">Show</span>");
-        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.ShowKey}\" href=\"{Escaped((link with { Show = null }).Href)}\" aria-pressed=\"{Flag(link.Show is null)}\">Every family</a>");
-
-        foreach (var family in families)
-        {
-            html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.ShowKey}\" data-family=\"{Escaped(family)}\" href=\"{Escaped((link with { Show = family }).Href)}\" aria-pressed=\"{Flag(link.Show == family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>&nbsp;{Escaped(FamilyName(family))}</a>");
-        }
-
-        html.Append("</div>");
 
         // The account each row walks, named above the table, and beneath it one line an account naming what that account
         // did not buy, none it holds.
         // see: Each table and line of what the system bought names the account it walks, and draws no stock that account holds as not bought
         html.Append("<p class=\"paper-walks\" data-walks=\"each\">Each row is a trade of its setup's own account, which the Setup column names.</p>");
-        html.Append(link.Closed ? ClosedTrades(page.Closed) : OpenTrades(page.Open, page.Groups?.Night));
+        html.Append(Tabbed(OwnList, ClosedRows(page), TabFamilies(page), ClosedHead(page.Closed), NoClosed, link.Show, link.Trade));
+        html.Append(page.Open.Count == 0
+            ? OpenTrades(page.Open, page.Groups?.Night)
+            : Formatted($"<details class=\"ct-open\"><summary>Open now: <span data-count-of=\"{BoughtCounted(false)}\" data-count=\"{page.Open.Count}\">{page.Open.Count}</span></summary>{OpenTrades(page.Open, page.Groups?.Night)}</details>"));
 
         if (page.Unbought.Count == 0)
         {
@@ -788,6 +776,9 @@ public sealed partial class MarkRenderer
     // The open trades: the stock and its company linking to its chart with the variants holding it too, its setup, its buy
     // and the session it was bought on, its stop tonight, its target or that it trails or none for a holding, tonight's close
     // with the sessions held of its cap, its result so far, and where it stands in words.
+    // Every rule's own trades open on the night, which the read-only copy's Accounts draws where the app draws the statement's.
+    public string PaperOpenNow(PaperPageView page) => OpenTrades(page.Open, page.Groups?.Night);
+
     string OpenTrades(IReadOnlyList<PaperBoughtView> trades, DateOnly? night)
     {
         if (trades.Count == 0)
@@ -868,16 +859,11 @@ public sealed partial class MarkRenderer
     static string UntoldMark(PaperBoughtView trade) =>
         trade.Untold ? $"<span class=\"pill pb-untold\" data-untold>{Escaped(EquityBrief.Core.Paper.OrderChanges.Untold)}</span>" : string.Empty;
 
-    string ClosedTrades(IReadOnlyList<PaperBoughtView> trades)
+    string ClosedHead(IReadOnlyList<PaperBoughtView> trades)
     {
-        if (trades.Count == 0)
-        {
-            return Formatted($"<p class=\"degraded\" data-bought=\"none\" data-none-of=\"{BoughtCounted(true)}\">No trade of these rules has closed yet.</p>");
-        }
-
         var html = new StringBuilder();
 
-        html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"paper-bought\" data-tab=\"closed\" data-rows=\"{trades.Count}\"><thead><tr>");
+        html.Append(Invariant, $"<table class=\"paper-bought\" data-tab=\"closed\" data-rows=\"{trades.Count}\"><thead><tr>");
         html.Append(TippedHeading("Stock", "the stock, opening its chart, with its company"));
         html.Append(TippedHeading("Setup", "the family whose running revision bought it, in that family's own account"));
         html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
@@ -886,10 +872,17 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone"
             + (trades.Any(trade => DrawsItsListingsRisk(trade.Buy, trade.Stop, trade.Closed?.Sale, trade.Closed?.Risks)) ? ". " + InItsListingsRisk : string.Empty), "r"));
         html.Append(Meanings.Short("Against every stock", "Against the same plan on every stock", "r", "Its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with."));
-        html.Append("</tr></thead><tbody>");
 
-        foreach (var trade in trades)
+        return html.Append("</tr></thead>").ToString();
+    }
+
+    List<TabbedRow> ClosedRows(PaperPageView page)
+    {
+        var rows = new List<TabbedRow>();
+
+        foreach (var trade in page.Closed.OrderByDescending(trade => trade.Ended).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
         {
+            var html = new StringBuilder();
             var closed = trade.Closed;
             var book = trade.Stop is null;
 
@@ -898,7 +891,7 @@ public sealed partial class MarkRenderer
             html.Append(FamilyCell(trade.Family));
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{(closed?.Sale is { } sale ? Figures.Price(sale) : "<span class=\"degraded\">not read</span>")}<span class=\"pb-day\">{(trade.Ended is { } on ? DayOf(on) : string.Empty)}</span></td>");
-            html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"held {kept} {(kept == 1 ? "session" : "sessions")}") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
+            html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"ended {kept} trading {(kept == 1 ? "day" : "days")} after its pick") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");
             html.Append(closed?.Edge is { } edge
                 ? Formatted($"<td class=\"r num\">{(IsBook(trade.Family) ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
@@ -906,11 +899,10 @@ public sealed partial class MarkRenderer
                     ? Formatted($"<td class=\"r\" data-uncompared=\"{Escaped(never)}\"><span class=\"degraded\">not compared: {Escaped(EquityBrief.Core.Paper.Uncompared.Because(never, 1))}</span></td>")
                     : "<td class=\"r\"><span class=\"degraded\">not read yet</span></td>");
             html.Append("</tr>");
+            rows.Add(new TabbedRow(trade.Family, StatementOf(page, trade.Family, trade.Ticker, trade.Bought), false, html.ToString()));
         }
 
-        html.Append("</tbody></table></div>");
-
-        return html.ToString();
+        return rows;
     }
 
     // The listed stocks not bought, in one line beneath an account's trades, a reason at a time: "Not bought: n picks,
@@ -1430,35 +1422,40 @@ public sealed partial class MarkRenderer
                 + ". An account's value moves with its trades, so each position's dollars stand beside it.";
     }
 
-    public string PaperCombined(PaperCombinedView? combined)
+    // Its trades under a tab a strategy: the closed, the newest sold first, and then the open, marked so and in no line's sum.
+    // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
+    public string PaperCombined(PaperPageView page, PaperLink link)
     {
-        if (combined is not { } all)
+        if (page.Combined is not { } all)
         {
             return "<p class=\"degraded\" data-combined=\"none\">No live setup's account has a day to count from yet, so the averaged account holds none.</p>";
         }
 
-        var html = new StringBuilder();
+        var opening = new StringBuilder();
+        var html = opening;
 
         var bought = all.Trades.Where(trade => trade.Skipped is null).ToArray();
 
         html.Append(Invariant, $"<div class=\"paper-combined\" data-trades=\"{bought.Length}\" data-skipped=\"{all.Skipped}\" data-accounts=\"{all.Accounts}\" data-since=\"{DayOf(all.Since)}\">");
         html.Append(Invariant, $"<p class=\"paper-combined-skips\">{Escaped(AveragedLine(all))}</p>");
         html.Append(BooksLine(all) is { } books ? Formatted($"<p class=\"paper-combined-books\" data-books>{Escaped(books)}</p>") : string.Empty);
-        html.Append("<div class=\"tbl-wrap\"><table class=\"paper-combined-table\"" + RepeatedRows.Records(RepeatedRows.RevisionTrades) + "><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Return</th></tr></thead><tbody>");
+        var table = "<table class=\"paper-combined-table\"" + RepeatedRows.Records(RepeatedRows.RevisionTrades) + "><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Return</th></tr></thead>";
+        var rows = new List<TabbedRow>();
 
-        // Each session's trades in Tonight's order of the setups, each setup's in its own account's order; a pick an account
-        // skipped is on the line beneath and never a row.
+        // A pick an account skipped is on the line beneath and never a row.
         // see: A skipped pick never sits in a trade table, and each account's trades end on one line naming what it did not buy by reason
-        foreach (var trade in bought.Select((trade, at) => (Trade: trade, At: at)).OrderByDescending(one => one.Trade.Bought).ThenBy(one => BuyOrder.Of(one.Trade.Family)).ThenBy(one => one.At).Select(one => one.Trade))
+        foreach (var trade in bought.OrderBy(trade => trade.Open).ThenByDescending(trade => trade.Open ? trade.Bought : trade.Ended).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
         {
+            html = new StringBuilder();
             html.Append(Invariant, $"<tr data-family=\"{Escaped(trade.Family)}\" data-ticker=\"{Escaped(trade.Ticker)}\" data-bought=\"{DayOf(trade.Bought)}\" data-open=\"{Flag(trade.Open)}\">");
             html.Append(Invariant, $"<td><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</td><td><a href=\"#/chart/{Uri.EscapeDataString(trade.Ticker)}\">{Escaped(trade.Ticker)}</a></td><td>{DayOf(trade.Bought)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}</td><td class=\"r num\">{trade.Shares.ToString("#,0", Invariant)}</td><td class=\"r num\" data-dollars=\"{(trade.Shares * trade.Buy).ToString("0.00", Invariant)}\">${trade.Shares * trade.Buy:#,0}</td>");
             html.Append(trade.Open ? "<td><span class=\"pill\">open</span></td>" : Formatted($"<td>{(trade.Ended is { } on ? DayOf(on) : "not read")}</td>"));
             html.Append(Invariant, $"<td class=\"r num\">{(trade.Return is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}{(trade.Open ? " <span class=\"degraded\">so far</span>" : string.Empty)}</td></tr>");
+            rows.Add(new TabbedRow(trade.Family, trade.Open ? null : StatementOf(page, trade.Family, trade.Ticker, trade.Bought), trade.Open, html.ToString()));
         }
 
-        html.Append("</tbody></table></div>");
+        html = opening.Append(Tabbed(TogetherList, rows, TabFamilies(page), table, NoClosed, link.Show));
         html.Append(all.Skipped == 0 ? "<p class=\"paper-unbought\" data-unbought=\"0\">Every pick its accounts were handed was bought.</p>" : Skipped(all.Trades.Where(trade => trade.Skipped is not null).Select(trade => (trade.Ticker, trade.Bought, trade.Skipped!))));
         html.Append("</div>");
 

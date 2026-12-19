@@ -43,7 +43,7 @@ public partial class ReadSurface
         var night = LeftOutDays[^1];
         var source = new PaperAccountSource("list-pullback", SetupFamilies.Pullback, PaperAccountView.Live, "Live", "the live rule", null, false, [(half, null), (whole, null)], LeftOutDays[0]);
         var view = Assert.Single(PaperBooks.Views([source], [], [], AccountSettings.Example, LeftOutDays, night, LeftOutClose, _ => null));
-        var page = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, SetupFamilies.Pullback, "SPY", _ => null, settings: AccountSettings.Example);
+        var page = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, SetupFamilies.Pullback, "SPY", _ => null, settings: AccountSettings.Example);
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
         var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, view, null, new PaperLink("500")));
 

@@ -154,12 +154,12 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?variants=breakout&rule=breakout"));
         var variantKey = RunScreen.Slug(ProvisionalBreakout);
 
-        // The account's line and the form folded beneath its press hold the settings, and the page walks the accounts
+        // The account's line and the form in its own card hold the settings, and the page walks the accounts
         // from them.
         Assert.Contains($"<section class=\"paper\" data-universe=\"500\" data-night=\"{TheSwitch}\"", page, StringComparison.Ordinal);
         Assert.Contains("data-walked=\"true\"", page, StringComparison.Ordinal);
         Assert.Contains("<span>Account <b>$98,765</b></span><span>Risk a trade <b>1.37%</b></span><span>Most in one stock <b>10%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to 23%, your own limit.</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<summary>Change the account</summary>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"paper-change\"><a href=\"{SinglePageApp.PaperSizeRoute}&universe=500\">Change the account</a></p>", page, StringComparison.Ordinal);
         Assert.Contains("value=\"98765.43\"", page, StringComparison.Ordinal);
 
         // A statement row, in a tile's place, a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
@@ -176,16 +176,16 @@ public partial class ReadSurface
         var score =Regex.Match(page, "<div class=\"score\" .*?<div class=\"score-pooled\"", RegexOptions.Singleline).Value;
 
         Assert.Contains($"<div class=\"score\" data-family=\"breakout\" data-standing=\"live\" data-verdict=\"{RuleVerdict.Passed}\">", score, StringComparison.Ordinal);
-        Assert.Contains($"<span class=\"pill verdict\" data-verdict=\"{RuleVerdict.Passed}\">{RuleVerdict.Passed}</span>", score, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"pill verdict\" data-verdict=\"{RuleVerdict.Passed}\" title=\"Passed: over its test years it beat the easy alternative by more than luck alone would.\" tabindex=\"0\">{RuleVerdict.Passed}</span>", score, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"pill\">{RuleVerdict.WithinLuck}</span>{ChanceMark.Draw(0.3, LoopGate.Bar)}", variant, StringComparison.Ordinal);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);
         Assert.DoesNotContain("too few", Regex.Match(variant, "<span class=\"pill\".*?</span>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
-        // The running revision's test: its chance of luck beside the odds it needs, its one test year as a box, the
+        // The running revision's test: its chance of luck beside the odds it needs, its one test year as a bar, the
         // rule's 12.5 risks over 140 trades against its benchmark's nothing, and the warning that its settings were tuned on
         // these years.
         Assert.Contains("is about 1 in 1,000, and it needs about 1 in 240 to count as real.</p>", score, StringComparison.Ordinal);
-        Assert.Contains($"<div class=\"sy better\" data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +$12.50 against $0.00, risking $1 on each trade\">", score, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +$12.50 against $0.00, risking $1 on each trade\">", score, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.TunedLine, score, StringComparison.Ordinal);
 
         // The variant opens its own trades on the index, on its rule's page with it chosen.

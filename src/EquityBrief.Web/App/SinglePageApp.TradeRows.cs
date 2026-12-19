@@ -3,7 +3,7 @@ using EquityBrief.Core.Paper;
 namespace EquityBrief.Web.App;
 
 // Where a trade's or an order's own row stands, and the address opening its page at that row on its own index: a trade a rule or a
-// book bought on Accounts, its order still waiting among its rule's orders to buy, and everything of the AI stock picker's among
+// book holds on Accounts, one it has sold on Closed trades, its order still waiting among its rule's orders to buy, and everything of the AI stock picker's among
 // its trades. The address names the trade by its one key, which every row carries; the page draws the list's page holding it, and
 // the shell brings the row into view.
 // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
@@ -13,6 +13,8 @@ public sealed partial class SinglePageApp
 
     public const string RowOnAccounts = "Its row in Accounts";
 
+    public const string RowOnClosed = "Its row in Closed trades";
+
     public const string RowWaiting = "Its row among its strategy's orders waiting to buy";
 
     public const string RowOfThePickers = "Its row in the AI stock picker's trades";
@@ -21,6 +23,7 @@ public sealed partial class SinglePageApp
     {
         var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
         var (words, route) = state.Family is not { } family ? (RowOfThePickers, PickerTradesRoute + "?" + Universes.Query + "=" + universe)
+            : state.Kind == OrderStatus.Sold ? (RowOnClosed, Marks.MarkRenderer.ClosedAt(universe))
             : state.BoughtOn is not null ? (RowOnAccounts, new Marks.PaperLink(universe).Href)
             : (RowWaiting, new Marks.PaperLink(universe, Rule: family) { Tab = Marks.MarkRenderer.WaitingTab }.Href);
 
@@ -45,7 +48,7 @@ public sealed partial class SinglePageApp
         return null;
     }
 
-    // A closed trade's reason on Accounts and among the picker's trades: why it sold in its record's own words, and how long it
+    // A closed trade's reason on Closed trades and among the picker's trades: why it sold in its record's own words, and how long it
     // was held beneath; a record keeping no reason in the words handed in.
     public static string WhyCell(OrderStatus? state, string otherwise)
     {

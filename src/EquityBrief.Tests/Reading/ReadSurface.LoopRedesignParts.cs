@@ -108,8 +108,8 @@ public partial class ReadSurface
         Assert.Contains("without this change. It was applied on 10 Nov 2026, when the store recorded: the running revision stands from tonight", back, StringComparison.Ordinal);
 
         // The row names its strategy under its mark and its run by the day it started, and no identifier is said.
-        Assert.Contains("</span>Quality at a fair price</span></td><td>", back, StringComparison.Ordinal);
-        Assert.Contains("ordering the list, the run of 7 Nov 2026</td>", back, StringComparison.Ordinal);
+        Assert.Contains("</span>Quality at a fair price</span><span class=\"pill cu-state\"", back, StringComparison.Ordinal);
+        Assert.Contains("ordering the list, the run of 7 Nov 2026</dd>", back, StringComparison.Ordinal);
         Assert.DoesNotContain(Run, System.Text.RegularExpressions.Regex.Replace(back, "<[^>]+>", " "), StringComparison.Ordinal);
     }
 

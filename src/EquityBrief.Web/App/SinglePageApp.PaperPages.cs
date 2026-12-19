@@ -3,7 +3,8 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
-// Paper trading's four pages, each at an address of its own from 24.57: Orders, Accounts, a rule, and Your trades. The page was
+// Paper trading's pages, each at an address of its own from 24.57: Orders, Accounts, Closed trades from 26.14, a rule, and Your
+// trades. The page was
 // one until then, and each address it answered opens the page that holds what it named: one naming a rule, what of it to draw,
 // a tab or a page of one opens the rule's page; one naming the chart's span or the trades of every rule opens Accounts; the
 // account's own address opens Accounts; and the bare address opens Orders, which stood at the top of it. The shell's script
@@ -30,10 +31,17 @@ public sealed partial class SinglePageApp
 
     public const string PaperMineEntry = "Your trades";
 
-    // The server route of the four pages, a page's part, a rule and what of it is drawn each in its place.
+    // The account form's own entry, which opens Accounts at its card.
+    public const string PaperSizeEntry = "Account size and risk";
+
+    public const string PaperSizeAt = "account-size";
+
+    public const string PaperSizeRoute = PaperAccountsRoute + "?" + OpensAtKey + "=" + PaperSizeAt;
+
+    // The server route of the pages, a page's part, a rule and what of it is drawn each in its place.
     public const string PaperServerPattern = "/screens/paper/{part?}/{ruled?}/{shown?}";
 
-    // The parts the server draws the four pages by, as each address names its own.
+    // The parts the server draws the pages by, as each address names its own.
     public const string OrdersPart = "orders";
 
     public const string AccountsPartName = "accounts";
@@ -42,13 +50,14 @@ public sealed partial class SinglePageApp
 
     public const string MinePartName = "mine";
 
-    public static IReadOnlyList<string> PaperParts { get; } = [OrdersPart, AccountsPartName, RulePartName, MinePartName];
+    public static IReadOnlyList<string> PaperParts { get; } = [OrdersPart, AccountsPartName, ClosedPartName, RulePartName, MinePartName];
 
     // The page's name at its top: its entry's words, and on a rule's page its rule's name after them.
     static string PaperHeading(string? part, PaperPageView page, string rule) => part switch
     {
         OrdersPart => PaperOrdersEntry,
         AccountsPartName => PaperAccountsEntry,
+        ClosedPartName => PaperClosedEntry,
         RulePartName => PaperRuleEntry + " · " + MarkRenderer.FamilyName(page.Accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(account => account.Family) is var families && families.Contains(rule) ? rule : families.FirstOrDefault() ?? rule),
         MinePartName => PaperMineEntry,
         _ => PaperMenu,
@@ -58,7 +67,11 @@ public sealed partial class SinglePageApp
     public static IReadOnlyList<string> OldRuleKeys { get; } =
         [PaperLink.RuleKey, PaperLink.PickKey, PaperLink.TabKey, PaperLink.PageKey, PaperLink.UnfoldKey, PaperLink.VariantTabKey, PaperLink.VariantPageKey, PaperLink.VariantsKey];
 
-    public static IReadOnlyList<string> OldAccountKeys { get; } = [PaperLink.ShowKey, PaperLink.BoughtKey, PaperLink.FamilyKey, PaperLink.SpanKey];
+    public static IReadOnlyList<string> OldAccountKeys { get; } = [PaperLink.FamilyKey, PaperLink.SpanKey];
+
+    // The keys an address of Accounts named its lists of closed trades by, which Closed trades holds.
+    // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
+    public static IReadOnlyList<string> OldClosedKeys { get; } = [PaperLink.ShowKey, PaperLink.BoughtKey];
 
     // The rule a page opens on where an address names none.
     public static string FirstRule => SetupFamilies.Order[0];
@@ -69,7 +82,7 @@ public sealed partial class SinglePageApp
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
     public static (string Path, string Query) PaperMoved(string path, string query)
     {
-        if (path is not (PaperRoute or AccountRoute or PicksRoute))
+        if (path is not (PaperRoute or AccountRoute or PicksRoute or PaperAccountsRoute))
         {
             return (path, query);
         }
@@ -79,6 +92,17 @@ public sealed partial class SinglePageApp
         if (path == PicksRoute)
         {
             return (PaperAccountsRoute, string.Join("&", pairs.Where(pair => pair.Key == Universes.Query).Select(pair => pair.Key + "=" + pair.Value)));
+        }
+
+        // One naming a list of trades opens Closed trades at the strategy it named.
+        if ((path == PaperAccountsRoute || !pairs.Any(pair => OldRuleKeys.Contains(pair.Key))) && pairs.Any(pair => OldClosedKeys.Contains(pair.Key)))
+        {
+            return (PaperClosedRoute, string.Join("&", pairs.Where(pair => pair.Key is Universes.Query or PaperLink.ShowKey && pair.Value.Length > 0).Select(pair => pair.Key + "=" + pair.Value)));
+        }
+
+        if (path == PaperAccountsRoute)
+        {
+            return (path, query);
         }
 
         string? Take(string key)
@@ -137,7 +161,7 @@ public sealed partial class SinglePageApp
         return (pairs.Any(pair => OldAccountKeys.Contains(pair.Key)) ? PaperAccountsRoute : PaperOrdersRoute, Kept());
     }
 
-    // The server route each of the four pages is asked for at.
+    // The server route each of the pages is asked for at.
     static string? PaperServerRoute(string path, string asked)
     {
         if (path.StartsWith(PaperRuleRoute, StringComparison.Ordinal))
@@ -152,6 +176,7 @@ public sealed partial class SinglePageApp
         {
             PaperOrdersRoute => "/screens/paper/orders" + asked,
             PaperAccountsRoute => "/screens/paper/accounts" + asked,
+            PaperClosedRoute => "/screens/paper/closed" + asked,
             PaperMineRoute => "/screens/paper/mine" + asked,
             _ => null,
         };

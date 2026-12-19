@@ -98,7 +98,7 @@ public partial class ReadSurface
     }
 
     // Each sold on its stop, its take-profit, its time limit and at a reshuffle. The card on the stock's page and the trade's row
-    // on Accounts give one reason, the days it was held and the price it sold at, and the card's link opens the row's own page.
+    // on Closed trades give one reason, the days it was held and the price it sold at, and the card's link opens the row's own page.
     [Fact]
     public async Task ATradeSoldEachOfItsFourWaysReadsAlikeOnItsStocksPageAndOnAccounts()
     {
@@ -108,7 +108,7 @@ public partial class ReadSurface
 
         async Task<string> Page(string address) => WebUtility.HtmlDecode(await client.GetStringAsync(SinglePageApp.ServerRouteOf(address)!));
 
-        var accounts = await Page("#/paper/accounts?universe=400");
+        var closed = await Page("#/paper/closed?universe=400");
         var pullback = SetupNames.WhoOf("pullback", "S&P 400");
         var heavyweight = SetupNames.WhoOf(HeavyweightRule.Name, "S&P 400");
 
@@ -131,7 +131,7 @@ public partial class ReadSurface
             var key = OrderStatuses.Key(who, ticker, listed);
             var page = await Page("#/chart/" + ticker);
             var card = CardOf(page, key);
-            var row = RowOfTrade(accounts, key);
+            var row = RowOfTrade(closed, key);
 
             Assert.Equal(rows, Rows(card));
             Assert.Contains("<dt>Sold</dt><dd data-words>", card, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public partial class ReadSurface
             Assert.DoesNotContain("sk-words", card, StringComparison.Ordinal);
             Assert.Matches($"<tr data-plan-of=\"[^\"]+\"><td>{listed.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}</td><td>{Regex.Escape(who.Split(" on the ")[0])}[^<]*</td><td>[^<]*</td><td class=\"r {(ticker == "C2" ? "loss" : "gain")}\">", page.ReplaceLineEndings(" "));
             Assert.Contains($"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held {held}</span></td>", row, StringComparison.Ordinal);
-            Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/accounts?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Accounts</a></p>", card, StringComparison.Ordinal);
+            Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/closed?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Closed trades</a></p>", card, StringComparison.Ordinal);
         }
     }
 

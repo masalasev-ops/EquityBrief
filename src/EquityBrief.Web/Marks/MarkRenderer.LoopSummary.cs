@@ -37,23 +37,22 @@ public sealed partial class MarkRenderer
     // What stands between two figures of a row, so one never reads into the next however narrow the page.
     const string RowSeparator = "<span class=\"lr-sep\"> · </span>";
 
-    // A proposal as one row opening to its reasons: its change in short words, its chance of luck, its years better, its
-    // trimmed difference and its count in the summary, and beneath the part by part verdict, the test years as paired
-    // bars beside their figures, and the presses.
+    // A proposal as one row opening to its search in full: its change in short words, whether it passed, its chance of luck, its
+    // years better, its trimmed difference and its count in the summary, and beneath the one layout every search has and the
+    // presses.
     public string LoopProposalRow(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, string presses, DateOnly? cutoff = null, string? index = null)
     {
         var book = proposal.Unit == LoopPoints;
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<details class=\"loop-row\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><summary>");
-        html.Append(Invariant, $"<span class=\"lr-name\">{Escaped(Capitalised(proposal.Proposal))}</span>");
+        html.Append(Invariant, $"<span class=\"lr-name\">{Escaped(Capitalised(proposal.Proposal))}</span><span class=\"pill lr-verdict\" data-passed=\"{(proposal.Passed ? 1 : 0)}\">{(proposal.Passed ? "passed" : "did not pass")}</span>");
         html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(App.IdeaWords.DipKeys(words, index)) : "proposes no change")}</span>");
         html.Append(ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar));
         html.Append(Invariant, $"<span class=\"lr-figures\"><span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>{RowSeparator}");
         html.Append(Invariant, $"<span class=\"lr-trimmed\">{(proposal.Trimmed is null ? "no total held" : LoopTotal(proposal.Unit, proposal.Trimmed) + ",")} against today's rule with the {LoopScreens.LeftOut} largest results on each side left out</span>{RowSeparator}");
         html.Append(Invariant, $"<span class=\"lr-count\">{LoopCount(proposal.Unit, proposal.Units)}, {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} needed</span></span>");
         html.Append("</summary>");
-        html.Append(LoopYearBars(proposal, years));
         html.Append(LoopProposal(proposal, years, cutoff, index));
         html.Append(presses);
         html.Append("</details>");
@@ -87,6 +86,7 @@ public sealed partial class MarkRenderer
             return Formatted($"<rect class=\"{kind}\" x=\"{x:0.#}\" y=\"{y}\" width=\"{length:0.#}\" height=\"5\"/>");
         }
 
+        svg.Append("<p class=\"cu-legend\"><span class=\"cu-key cu-key-rule\"></span>Today's rule <span class=\"cu-key cu-key-change\"></span>The chosen setting</p>");
         svg.Append(Invariant, $"<svg class=\"loop-yearbars\" width=\"{Width}\" height=\"{height}\" viewBox=\"0 0 {Width} {height}\" role=\"img\" aria-label=\"Each test year's total, the rule today's above and the proposal's beneath\">");
         svg.Append(Invariant, $"<line class=\"yb-axis\" x1=\"{axis:0.#}\" y1=\"0\" x2=\"{axis:0.#}\" y2=\"{height}\"/>");
 
