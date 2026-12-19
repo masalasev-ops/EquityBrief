@@ -17546,3 +17546,20 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.0 ruling - 26.20a added to phase 26, each change on the loop saying what is needed from the operator   2026-12-19
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    by the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`.
+Ruled:      - Phase 26 gains 26.20a, Every change on the Improvement loop says what is needed from you, its newest test first, after
+              26.20 and before 26.21 (see: Each change on the Improvement loop says first whether anything is needed from the
+              operator, and draws its newest run first).
+            - The entry of 9 Nov is never counted as the operator's approval (see: An approval the operator did not give is never
+              counted as theirs and its entry says so). Its stored row stands.
+            - The stages merge up to 26.19 and then wait for the operator's word, in their words of the same evening: "ok keep
+              going but pause after you have merged 26.19." So 26.20, 26.20a, 26.14a and 26.21 are not started.
+Changed:    `BUILD_PLAN.md` gains 26.20a, named in the changelog. Nothing of it is built.
+Verified:   with 26.17, whose entry follows: `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying both,
+            5230 of 5230 tests and 1913 of 1913 claims.
+Carried:    26.20a, waiting on the operator's word.
