@@ -17315,6 +17315,7 @@ Built:      The search gives way to the rest of the bar down to 100 pixels, and 
             No rule, order, account, pin or stored row moves, and no migration is added.
 Tests:      none new: the bar's own test reads each of its eleven widths a second time with its letters a tenth of an em wider,
             holds the toggle among the parts that must fit, and fails a toggle that drops while the search still has room to give.
+            The test of the picker's menu holds the bar's first row to one line, the toggle's row beneath aside.
 Mutated:    the rule, stated before the run: for each change, the one edit that takes it away. Three: a bar that never wraps;
             the search's old width; and a phone's search held to the desktop's widest. Two were red at once, the search's old
             width once the test held the toggle to the room there is.
