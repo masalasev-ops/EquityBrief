@@ -93,7 +93,7 @@ public sealed partial class MarkRenderer
 
             html.Append(Formatted($"<details class=\"sb-row{(row.Warns ? " sb-warns" : string.Empty)}\" id=\"{Escaped(StatusRowId(row.Key))}\" data-status-row=\"{Escaped(row.Key)}\" data-warns=\"{(row.Warns ? "true" : "false")}\" role=\"row\"{(row.Open ? " open" : string.Empty)}><summary>"));
             html.Append(Formatted($"<span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot {dot}\" aria-label=\"{stands}\"></i>{Escaped(row.What)}</span>"));
-            html.Append(Formatted($"<span role=\"cell\">{Escaped(row.Last)}</span><span role=\"cell\">{(row.Warns ? "<b>" + Escaped(row.Found) + "</b>" : Escaped(row.Found))}</span><span role=\"cell\">{Escaped(row.Next)}</span>"));
+            html.Append(Formatted($"<span role=\"cell\" data-cell=\"Last\">{Escaped(row.Last)}</span><span role=\"cell\">{(row.Warns ? "<b>" + Escaped(row.Found) + "</b>" : Escaped(row.Found))}</span><span role=\"cell\" data-cell=\"Next\">{Escaped(row.Next)}</span>"));
             html.Append(Formatted($"</summary><div class=\"sb-detail\">{row.Detail}</div></details>"));
         }
 

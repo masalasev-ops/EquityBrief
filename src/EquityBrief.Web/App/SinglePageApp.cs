@@ -3614,18 +3614,12 @@ public sealed partial class SinglePageApp : IComponent
     public string RunRegion(
         MarkRenderer marks,
         DateOnly night,
-        IReadOnlyList<StageRow> stages,
-        IReadOnlyList<StageRow> failed,
+        RunHealth health,
         IReadOnlyList<ReasonRecord> records,
         IReadOnlyList<ReasonTrackRow> tracks,
         IReadOnlyList<BaseRateLine> baseRates,
         int nights,
-        IReadOnlyList<string> stale,
-        IReadOnlyList<RefusedDocument> refused,
-        IReadOnlyList<LeftOutSection> fellBack,
-        HarnessCounts? harness,
         ShadowRegion shadow,
-        PricedCalls? priced = null,
         IReadOnlyList<DateOnly>? writtenBeforeTheCorrection = null,
         OrderComparison? orders = null,
         CandidateRegion? candidates = null,
@@ -3639,34 +3633,22 @@ public sealed partial class SinglePageApp : IComponent
         EdgeView? edge = null,
         NearMissView? nearMisses = null,
         IReadOnlyList<DateOnly>? held = null,
-        NightView? how = null,
         MarketPicture? picture = null,
         PicksSummary? trades = null,
         IReadOnlyList<FreshNight>? fresh = null,
-        ResearchPicture? research = null,
-        IReadOnlyList<WorryItem>? worries = null,
-        MonthlyRunView? monthly = null,
         CompareView? compare = null,
-        ReportsView? reports = null,
         IReadOnlyList<FamilyRunRow>? setupFamilies = null,
         IReadOnlyList<FamilyRecordRow>? familyRecords = null,
-        StoreCopyRead? storeCopy = null,
         string selector = "",
-        string? duration = null,
-        NightSpend? spend = null,
-        NightProse? prose = null,
         IReadOnlyList<ReasonTrackRow>? totals = null,
         int fired = 0,
         bool listedByFilter = true,
-        IReadOnlyList<DateOnly>? oldCorrections = null,
-        IReadOnlyList<RouteTime>? routeTimes = null,
-        DateTimeOffset? routeTimesSince = null,
-        IReadOnlyList<LocalRunView>? localRuns = null)
+        IReadOnlyList<DateOnly>? oldCorrections = null)
     {
         var region = new StringBuilder();
         var heading = RunEntry + ": " + Universes.Large.Titled;
 
-        region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{Universes.Large.Word}\" data-stages=\"{stages.Count}\">"));
+        region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{Universes.Large.Word}\" data-stages=\"{health.Stages.Count}\">"));
 
         region.Append(Cards.Masthead(
             heading,
@@ -3678,34 +3660,8 @@ public sealed partial class SinglePageApp : IComponent
         // Once sixty ordinary nights are stored under the open version, the page says so before anything else.
         region.Append(shape is { } due ? marks.ShapeDue(due) : string.Empty);
 
-        // Health, from 19.7 the heading over how last night went and anything to worry about: the night's state from its
-        // own run log rows and its tries, the four headline figures, the time its steps took, the press running the rest of
-        // a night left unfinished, how long it took and the harness verdict, which Tonight drew in its header before 19.2,
-        // and beside them the checklist.
-        // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
-        region.Append("<h2 class=\"run-heading\" data-heading=\"health\">Health</h2><div class=\"run-pair\">");
-        region.Append(Cards.Computed(
-            "Last night",
-            (how is { } went ? marks.NightStatus(went) + NightPress(went) : string.Empty) + marks.NightOps(night, duration, harness),
-            title: "How last night went",
-            lede: "What the night's own run log says of it: its state, what it read and cost, and where its time went.",
-            stamp: Cards.Night(night),
-            region: "night"));
-
-        if (worries is { } items)
-        {
-            // The store's newest copy beneath the checklist, where the surface was handed the copies to read.
-            // see: The store is copied by a scheduled run of its own holding the drain's lock for the copy alone, and the oldest beyond two is removed once the new copy is opened and read
-            region.Append(Cards.Computed(
-                "Health",
-                marks.WorryRegion(items, harness) + (storeCopy is { } copies ? marks.StoreCopyLine(copies.Newest) : string.Empty),
-                title: "Anything to worry about?",
-                lede: "Each item turns red with its reason when it fails.",
-                stamp: Cards.Night(night),
-                region: "worry-picture"));
-        }
-
-        region.Append("</div>");
+        region.Append(HealthRegion(marks, night, health));
+        region.Append(NightHeading(Universes.Large.Possessive));
 
         // The market and the funnel side by side, each a picture with its words beneath.
         region.Append("<div class=\"run-pair\">");
@@ -3744,20 +3700,6 @@ public sealed partial class SinglePageApp : IComponent
                 region: "fresh-picture"));
         }
 
-        // From 19.7 the newest monthly run in the retired loop's place: its date and state, what it tested and put to you
-        // for each family, each rule's verdict, links to the Loop page and paper trading, and the shape clock in one line.
-        // see: A registered rule's looks and its futility are monitoring, and a change is adopted only by the operator's approval of a tested proposal
-        if (monthly is { } month)
-        {
-            region.Append(MarkRenderer.BoardPart(MarkRenderer.MonthlyPart, Cards.Computed(
-                "The monthly run",
-                marks.MonthlyRunRegion(month, LoopRoute + "?universe=" + Universes.Large.Word, PaperAccountsRoute + "?universe=" + Universes.Large.Word),
-                title: "What the monthly run tested",
-                lede: "Each month the tester reads every family's proposals and every registered rule over the ledger's test years; a rule changes only when you approve a proposal that passed.",
-                stamp: Cards.Night(night),
-                region: "monthly-run")));
-        }
-
         // Tonight's picks beside a version's, picks only.
         // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
         if (compare is { } compared)
@@ -3771,64 +3713,12 @@ public sealed partial class SinglePageApp : IComponent
                 region: "compare-picture")));
         }
 
-        // Research, from 19.7 the heading over what research spent, the prose it wrote and the reports over the week, with
-        // how each report did folded in the detail beneath.
-        if (research is { } written)
-        {
-            region.Append(MarkRenderer.BoardPart(MarkRenderer.ReportsPart, Cards.Computed(
-                "Research",
-                marks.NightResearch(night, spend, prose) + marks.ResearchRegion(written) + "<p class=\"run-reports-link\">How each report did, section by section, is folded under the night's row.</p>",
-                title: "Written reports and what they cost",
-                lede: "What the paid model spent this month against its cap, and the reports written over the last week.",
-                stamp: Cards.Night(night),
-                region: "research-picture")));
-        }
-
-        // The local model's runs, newest first, each with the pin it read.
-        // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
-        if (localRuns is { } runs)
-        {
-            region.Append(MarkRenderer.BoardPart(MarkRenderer.LocalModelPart, Cards.Computed(
-                "Local model",
-                marks.LocalModelRegion(runs),
-                title: "The local model's runs",
-                lede: "Each run of the local model, newest first whatever the night: what it read, the answers it refused and why, how long a call took, and the model, file, runtime and prompt it was pinned to.",
-                stamp: Cards.Night(null),
-                region: "local-model")));
-        }
-
         // The detail: every table the page drew before, each in a section folded shut, so a reader checking
         // the arithmetic finds it whole and a reader glancing does not have to scroll past it.
         region.Append("<section class=\"run-detail\"><div class=\"lbl\">The detail, for when you want it</div>");
-        region.Append(Fold("operational", "Every step of the night, with its time and what it wrote"));
-        region.Append(Cards.Computed(
-            Invariant($"Run of {night:yyyy-MM-dd}"),
-            "<div class=\"tbl-wrap\">" + marks.OperationalHeader(night, stages, priced) + "</div>",
-            title: "What ran, and what it cost",
-            lede: "Each stage with the time it started in New York, how long it took, what it wrote and what it said about itself.",
-            stamp: Cards.Night(night),
-            region: "operational"));
-        region.Append(Folded);
-
-        // How each report's sections came out. The drafts a trial or a review wrote beside a report are written to
-        // files by a command and drawn on no page.
-        // see: The run page draws how each report's sections came out and each section's rates over the newest twenty reports, and no trial's drafts
-        if (reports is { } read)
-        {
-            region.Append(Fold("reports", "How each report did, section by section, and each section's rates"));
-            region.Append(Cards.Computed(
-                "Reports",
-                marks.ReportsRegion(read, NameRoute),
-                title: "How each report did",
-                lede: "Each section of each report the paid model wrote over the last seven nights: passed the claim check first time or on its retry, left out, or standing from an earlier day, with what its calls cost.",
-                stamp: Cards.Night(night),
-                region: "reports"));
-            region.Append(Folded);
-        }
-
         // The market on the night: the breadth, the share above the shorter average as context, and how
         // heavily the index traded.
-        region.Append(Fold("market", "The market and the funnel, as the tables of counts"));
+        region.Append(RunFold("market", "The market and the funnel, as the tables of counts"));
         region.Append(Cards.Computed(
             Invariant($"Market of {night:yyyy-MM-dd}"),
             marks.MarketReading(market),
@@ -3849,7 +3739,7 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(WrittenBeforeTheCorrectionLine(writtenBeforeTheCorrection));
         region.Append(Folded);
 
-        region.Append(Fold("records", "The old list's reasons, kept as context"));
+        region.Append(RunFold("records", "The old list's reasons, kept as context"));
 
         // The reason totals, which Tonight drew beneath its list until 19.2: a statement about the evening rather than
         // about a name in it.
@@ -3881,7 +3771,7 @@ public sealed partial class SinglePageApp : IComponent
 
         if (shape is { } clock)
         {
-            region.Append(Fold("calibration", "Each check's pass counts against its range, the shape proposal and the edge clock"));
+            region.Append(RunFold("calibration", "Each check's pass counts against its range, the shape proposal and the edge clock"));
             region.Append(Cards.Computed(
                 "Calibration",
                 marks.Calibration(clock, triggers ?? []) + marks.Proposal(proposal) + marks.Edge(edge) + marks.NearMisses(nearMisses) + Cards.Key(
@@ -3896,7 +3786,7 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         // The list from night to night: of tonight's names, how many were on it before.
-        region.Append(Fold("overlap", "The list from night to night, as counts"));
+        region.Append(RunFold("overlap", "The list from night to night, as counts"));
         region.Append(Cards.Computed(
             Invariant($"Overlap of {night:yyyy-MM-dd}"),
             marks.Overlap(overlap),
@@ -3906,7 +3796,7 @@ public sealed partial class SinglePageApp : IComponent
             region: "overlap"));
         region.Append(Folded);
 
-        region.Append(Fold("candidates", "The background versions and their statistics"));
+        region.Append(RunFold("candidates", "The background versions and their statistics"));
         region.Append(Cards.Computed(
             "Shadow candidates",
             marks.ShadowCandidates(shadow),
@@ -3929,7 +3819,7 @@ public sealed partial class SinglePageApp : IComponent
 
         if (versions is { } trend)
         {
-            region.Append(Fold("trend-versions", "Rule versions being measured on the plan's rules"));
+            region.Append(RunFold("trend-versions", "Rule versions being measured on the plan's rules"));
             region.Append(Cards.Computed(
                 "The trend rule's versions",
                 marks.TrendVersions(trend),
@@ -3959,7 +3849,7 @@ public sealed partial class SinglePageApp : IComponent
 
         if (orders is { } comparison)
         {
-            region.Append(Fold("orders", "The order tonight's list is drawn in, against the one it replaced"));
+            region.Append(RunFold("orders", "The order tonight's list is drawn in, against the one it replaced"));
             region.Append(Cards.Computed(
                 "Tonight's order",
                 marks.TonightsOrder(comparison),
@@ -3970,25 +3860,6 @@ public sealed partial class SinglePageApp : IComponent
             region.Append(Folded);
         }
 
-        region.Append(Fold("health", "What the night could not do and the code checks"));
-        region.Append(Cards.Computed(
-            "Stale and failed",
-            marks.StaleAndFailed(stale, failed, refused, fellBack),
-            title: "What the night could not do",
-            stamp: Cards.Night(night),
-            region: "stale"));
-
-        region.Append(Cards.Computed(
-            "Harness",
-            marks.HarnessVerdicts(harness),
-            title: "The last phase report",
-            lede: "Four counts, kept apart and never added together.",
-            region: "harness"));
-        region.Append(Folded);
-
-        // From 19.11 every page's time, kept by the read surface in memory since it started.
-        region.Append(MarkRenderer.BoardPart(MarkRenderer.PageTimesPart, RouteTimesRegion(routeTimes, routeTimesSince)));
-
         // From 19.5 the correction notices older than their age, folded at the page's end.
         // see: A correction notice older than thirty days by the newest session it affects is folded onto the Run page
         region.Append(CorrectionsRegion(oldCorrections, night));
@@ -3996,9 +3867,6 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section></section>");
 
         return region.ToString();
-
-        static string Fold(string fold, string summary) =>
-            Invariant($"<details class=\"fold\" data-fold=\"{fold}\"><summary>{Escaped(summary)}</summary>");
     }
 
     // The end of a section the Run page folds shut.
@@ -4714,15 +4582,17 @@ public sealed partial class SinglePageApp : IComponent
     }
 
     // The Run page for the S&P 400 or the S&P 600: how the index's own night went, read off the rows its families
-    // stored, and its setups with what each listed and how their trades stand. The night's steps are one list for every
-    // index and are drawn under the S&P 500, which the page links to.
+    // stored, and its setups with what each listed and how their trades stand, beneath the machine's health as every index's page
+    // draws it.
     // see: Every page reads one index at a time chosen under Universe, and every figure names its index
+    // see: The Run page draws the machine's health once, with the chosen index's night beneath it
     public string IndexRunRegion(
         MarkRenderer marks,
         DateOnly night,
         UniverseChoice universe,
         string selector,
         IReadOnlyList<DateOnly> held,
+        RunHealth health,
         IndexRunView? view,
         IReadOnlyList<FamilyRunRow> setups,
         IReadOnlyList<FamilyRecordRow>? records = null,
@@ -4732,12 +4602,14 @@ public sealed partial class SinglePageApp : IComponent
         var heading = RunEntry + ": " + universe.Titled;
         var query = "?" + Universes.Query + "=" + universe.Word;
 
-        region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{universe.Word}\" data-stages=\"none\">"));
+        region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{universe.Word}\" data-stages=\"{health.Stages.Count}\">"));
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}</span>") + Cards.NightPicker(night, held, RunRoute, RunRoute + query, query)));
         region.Append(selector);
+        region.Append(HealthRegion(marks, night, health));
+        region.Append(NightHeading(universe.Possessive));
 
         var body = new StringBuilder();
 
@@ -4767,12 +4639,10 @@ public sealed partial class SinglePageApp : IComponent
                     ? Invariant($"<li>the {Escaped(universe.Possessive)} breadth: {EquityBrief.Core.Cards.FloorShare.Percent(breadth, view.Floor)}% of its members above their 200-day average, {(view.MarketOpen ? "at or above" : "below")} its floor of {view.Floor * 100:0.#}%, so its swing lists were {(view.MarketOpen ? "open" : "closed")}</li>")
                     : Invariant($"<li>the {Escaped(universe.Possessive)} breadth was not available, so its swing lists were {(view.MarketOpen ? "open" : "closed")}</li>"));
             body.Append(Invariant($"<li>{view.Passed} of {view.Members} {Escaped(universe.Name)} members passed a setup, {view.Listed} listed and {view.HeldBack} held back by a trade still open on any index's list</li>"));
-            body.Append(Invariant($"<li>{view.Kept} {Escaped(universe.Name)} trade(s) kept tonight and {view.Ended} ended</li>"));
+            body.Append(Invariant($"<li>{view.Kept} {Escaped(universe.Name)} {(view.Kept == 1 ? "trade" : "trades")} kept tonight and {view.Ended} ended</li>"));
             body.Append(Invariant($"<li>the {Escaped(universe.Possessive)} sector heavyweights {(view.Rebalanced ? "rebalanced" : "carried their holdings")} tonight and hold {view.Holdings}</li>"));
             body.Append("</ul>");
         }
-
-        body.Append(Invariant($"<p class=\"oneline\">The night's steps are one list for all three indices: <a href=\"{RunRoute}{night:yyyy-MM-dd}\">see them under the S&amp;P 500</a>.</p>"));
 
         region.Append(Cards.Computed(
             "Last night",
@@ -4780,7 +4650,7 @@ public sealed partial class SinglePageApp : IComponent
             title: Invariant($"How the {universe.Possessive} night went"),
             lede: Invariant($"Read off the rows the {universe.Possessive} families stored for the night, on its own members alone."),
             stamp: Cards.Night(night),
-            region: "night"));
+            region: "index-night"));
 
         // The rule drawing a setup's list past the mark its own past empty nights set, in one line, or that none is.
         // see: A card's stretch line counts its mark over past empty nights and draws none under thirty completed stretches

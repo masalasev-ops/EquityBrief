@@ -1025,17 +1025,20 @@ public static class Nightly
             }),
             // Section 14's step after the store copy's row. Each queued survivor walked to the night's setups its line keeps,
             // which the ledger wrote earlier in the night, its picks drawn among no buys, and admitted again where a slot has
-            // opened; a night with none queued writes the step's row saying so.
+            // opened; a night with none queued writes the step's row saying so. It is handed no token from the night's deadline,
+            // which bounds the arithmetic, and walks the nights an earlier night's step did not.
             // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
+            // see: No step after the night's close carries the night's deadline, and a queued survivor is walked to every night its step missed
             new("survivors", async () =>
-                await new EquityBrief.Worker.Loop.SurvivorDesk(clock, store.DatabaseFile, store.DataRoot).NightAsync(runId, night.Token),
+                await new EquityBrief.Worker.Loop.SurvivorDesk(clock, store.DatabaseFile, store.DataRoot).NightAsync(runId),
                 [EquityBrief.Worker.Loop.SurvivorDesk.Stage]),
             // Section 14's step after the survivors' row. Each background variant waiting for a slot registered where its family
             // has one, the first entered first, and every other one walked from its live rule's orders the families' steps
-            // wrote earlier in the night; a night with none waiting writes the step's row saying so.
+            // wrote earlier in the night; a night with none waiting writes the step's row saying so. It is handed no token from the
+            // night's deadline, as the survivors' step is not.
             // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
             new("waiting-variants", async () =>
-                await new EquityBrief.Worker.Loop.WaitingVariants(clock, store.DatabaseFile).NightAsync(runId, night.Token),
+                await new EquityBrief.Worker.Loop.WaitingVariants(clock, store.DatabaseFile).NightAsync(runId),
                 [EquityBrief.Worker.Loop.WaitingVariants.Stage]),
             // Section 14's last step, after the waiting variants' row. The night starts the work after it: one process of its own,
             // which waits until the night has finished, writes the night's order changes, waits for the operator's surface to draw

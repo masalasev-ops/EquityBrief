@@ -92,7 +92,7 @@ public partial class FixtureExpectations
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
             Assert.Contains($"<details class=\"sb-row sb-warns\" id=\"status-{StatusScreen.SweepKey}\" data-status-row=\"{StatusScreen.SweepKey}\" data-warns=\"true\" role=\"row\">", run, StringComparison.Ordinal);
-            Assert.Contains("<span role=\"cell\">Friday 27 Nov, 1,204 pages</span><span role=\"cell\"><b>Some pages drew something wrong when every page was checked on Friday 27 Nov.</b></span>", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\" data-cell=\"Last\">Friday 27 Nov, 1,204 pages</span><span role=\"cell\"><b>Some pages drew something wrong when every page was checked on Friday 27 Nov.</b></span>", run, StringComparison.Ordinal);
             Assert.Contains("<p class=\"sweep-since\" data-lead>The sweep of every page found 2 things wrong on 2 pages of the 1,204 it drew.</p>", run, StringComparison.Ordinal);
             Assert.Contains($"id=\"{MarkRenderer.SweepCardId}\" data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"1\"", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-sweep-night=\"2026-11-27\" data-outcome=\"found\"><td class=\"num\">27 Nov 2026</td><td class=\"num\">27 Nov 2026</td><td>Pages drew something wrong</td><td class=\"r num\">1,204</td><td class=\"r num\">31,877</td><td class=\"r num\">2</td></tr>", run, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public partial class FixtureExpectations
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
 
             Assert.Contains($"<details class=\"sb-row\" id=\"status-{StatusScreen.SweepKey}\" data-status-row=\"{StatusScreen.SweepKey}\" data-warns=\"false\" role=\"row\">", run, StringComparison.Ordinal);
-            Assert.Contains("<span role=\"cell\">Monday 30 Nov, 1,210 pages</span><span role=\"cell\">Every page held.</span>", run, StringComparison.Ordinal);
+            Assert.Contains("<span role=\"cell\" data-cell=\"Last\">Monday 30 Nov, 1,210 pages</span><span role=\"cell\">Every page held.</span>", run, StringComparison.Ordinal);
             Assert.DoesNotContain("data-lead", run, StringComparison.Ordinal);
             Assert.Contains($"data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"2\"", run, StringComparison.Ordinal);
             Assert.True(run.IndexOf("data-sweep-night=\"2026-11-30\" data-outcome=\"clean\"", StringComparison.Ordinal) < run.IndexOf("data-sweep-night=\"2026-11-27\"", StringComparison.Ordinal), "the newest night is listed first");

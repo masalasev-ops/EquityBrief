@@ -376,18 +376,28 @@ public partial class ReadSurface
 
     // The bar laid out in windows either side of the width its links fold into the Menu button at, and down to a phone, its light
     // saying its longest count: in each the page is no wider than its window, each part of the bar stands inside it, apart from
-    // the next and wide enough to use, and the links stand in the bar or beneath the button.
+    // the next and wide enough to use, and the links stand in the bar or beneath the button. Each is read again with its letters set
+    // wider, as a machine whose own font is wider draws it; and the palette's toggle drops to a row beneath only where the bar's parts
+    // with the search at its least leave it no room.
     [Fact]
     public async Task TheBarFitsItsWindowWithEachPartWholeAtEveryWidthFromAPhoneToAWideScreen()
     {
-        const string Laid = "(async () => {" + BarHand + LightRead + """
+        static string Laid(string wider) => "(async () => {" + BarHand + LightRead + $"const wider = '{wider}';" + """
               await until(() => light().words !== 'Checking' && stands('queue'));
-              const parts = ['index-menu', 'find', 'status-light'].map((id) => document.getElementById(id).getBoundingClientRect());
+              const spaced = document.createElement('style');
+              spaced.textContent = '.mast, .mast * { letter-spacing: ' + wider + ' !important }';
+              document.head.append(spaced);
+              const parts = ['index-menu', 'find', 'status-light', 'theme'].map((id) => document.getElementById(id)).filter((one) => one.getClientRects().length > 0).map((one) => one.getBoundingClientRect());
               const apart = parts.every((one, at) => parts.every((other, next) => next <= at || one.right <= other.left + 0.5 || other.right <= one.left + 0.5 || one.bottom <= other.top + 0.5 || other.bottom <= one.top + 0.5));
               const inside = parts.every((one) => one.left >= 0 && one.right <= document.documentElement.clientWidth);
               const links = document.querySelector('.m-nav a[data-view="home"]').getBoundingClientRect().width > 0;
               const button = document.getElementById('menu-button').getBoundingClientRect().width > 0;
-              return JSON.stringify({ wide: document.documentElement.scrollWidth > document.documentElement.clientWidth, apart: apart, inside: inside, search: parts[1].width, links: links, button: button });
+              const wrap = document.querySelector('.mast .wrap');
+              const padding = getComputedStyle(wrap);
+              const theme = document.getElementById('theme').getBoundingClientRect();
+              const row = ['.m-brand', '.m-nav', '#index-menu', '#status-light', '#theme'].map((one) => document.querySelector(one).getBoundingClientRect().width).reduce((sum, one) => sum + one, 100 + 5 * 12);
+              const early = links && theme.top >= parts[1].bottom - 1 && row + 24 <= wrap.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+              return JSON.stringify({ early: early, row: row, wide: document.documentElement.scrollWidth > document.documentElement.clientWidth, apart: apart, inside: inside, search: parts[1].width, links: links, button: button });
             })()
             """;
 
@@ -397,15 +407,15 @@ public partial class ReadSurface
 
         await using var browser = await BarBrowserAsync(BarServed(client, path => path == SinglePageApp.LightRoute ? (200, "application/json", SinglePageApp.LightSaid(88)) : null));
 
-        foreach (var (width, inTheBar) in new[] { (1920, true), (1440, true), (1400, true), (1399, false), (1280, false), (1024, false), (768, false), (561, false), (560, false), (390, false), (360, false) })
+        foreach (var (wider, width, inTheBar) in new[] { "normal", "0.1em" }.SelectMany(wider => new[] { (1920, true), (1440, true), (1400, true), (1399, false), (1280, false), (1024, false), (768, false), (561, false), (560, false), (390, false), (360, false) }.Select(one => (wider, one.Item1, one.Item2))))
         {
-            var laid = JsonDocument.Parse(await browser.EvaluateAsync(BarOrigin + "/#/queue", ("a window " + width, width, 900, 1, width <= 560), Laid)).RootElement;
+            var laid = JsonDocument.Parse(await browser.EvaluateAsync(BarOrigin + "/#/queue", ("a window " + width, width, 900, 1, width <= 560), Laid(wider))).RootElement;
 
             Assert.True(
-                !laid.GetProperty("wide").GetBoolean() && laid.GetProperty("apart").GetBoolean() && laid.GetProperty("inside").GetBoolean()
+                !laid.GetProperty("early").GetBoolean() && !laid.GetProperty("wide").GetBoolean() && laid.GetProperty("apart").GetBoolean() && laid.GetProperty("inside").GetBoolean()
                     && laid.GetProperty("search").GetDouble() >= 100
                     && laid.GetProperty("links").GetBoolean() == inTheBar && laid.GetProperty("button").GetBoolean() != inTheBar,
-                $"at {width}: {laid}");
+                $"at {width}, letters {wider}: {laid}");
         }
     }
 
