@@ -10,7 +10,7 @@ public sealed partial class SinglePageApp
     [
         HomeRoute, TonightRoute, ReachedRoute, LedgerRoute, LoopRoute, CaseRoute, ReviewRoute, ResearchedRoute,
         PickerTabRoute, PickerTradesRoute, PickerNightsRoute, PickerLearnsRoute,
-        PaperOrdersRoute, PaperAccountsRoute, PaperMineRoute,
+        PaperOrdersRoute, PaperAccountsRoute, PaperClosedRoute, PaperMineRoute,
     ];
 
     public static IReadOnlyList<string> IndexRoutesUnder { get; } =

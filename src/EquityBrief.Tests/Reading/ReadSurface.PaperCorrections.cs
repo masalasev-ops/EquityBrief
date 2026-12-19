@@ -18,8 +18,14 @@ public partial class ReadSurface
     static PaperBoughtView BlockTrade() =>
         new("list-drift", "drift", "XYZ", "Block, Inc.", new(2026, 11, 4), new(2026, 11, 5), 88.29m, 83.26m, 98.56m, false, 60, null, new PaperPosition(85.48m, 85.48m, 83.26m, -0.64, -0.032, 2, PaperAccount.NearStop), null, [], null);
 
-    static string PaperPageOf(PaperPageView page, MarkRenderer? marks = null) =>
-        WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(marks ?? new MarkRenderer(), Universes.Large, OrderNight, page, new PaperLink(Universes.Large.Word), "pullback", "pullback", (100_000m, 1m, 0.2m), 0.2m));
+    static string PaperPageOf(PaperPageView page, MarkRenderer? marks = null)
+    {
+        string Part(string? part) =>
+            WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(marks ?? new MarkRenderer(), Universes.Large, OrderNight, page, new PaperLink(Universes.Large.Word), "pullback", "pullback", (100_000m, 1m, 0.2m), 0.2m, part: part));
+
+        // The read-only copy draws Accounts and Closed trades, each a page of its own, and the app every part where none is named.
+        return marks?.Copying == true ? Part(SinglePageApp.AccountsPartName) + Part(SinglePageApp.ClosedPartName) : Part(null);
+    }
 
     // The page drew "XYZ Run of 63 trading days, Inc" in What the system bought: the reader's words read the filer's "Block"
     // as the tester's word for a run of 63 trading days.
@@ -157,7 +163,7 @@ public partial class ReadSurface
             new("drift", "EVRG", day, 86.32m, 0, PaperAccount.UnderTheCash, null, null, true),
             new("improving", "ODFL", day, 167.55m, 0, PaperAccount.NotSized, null, null, true),
         ]);
-        var card = WebUtility.HtmlDecode(marks.PaperCombined(averaged));
+        var card = WebUtility.HtmlDecode(marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
 
         // The averaged account's table holds GWW alone, and the line beneath names EVRG and ODFL by why.
         Assert.Equal(["GWW"], Regex.Matches(card, "<tr data-family=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
@@ -199,7 +205,7 @@ public partial class ReadSurface
             new("improving", "FTNT", day, 128.20m, 35, null, null, -0.07, true, 22),
             new("drift", "IDXX", day, 662.26m, 15, null, null, 0.02, true),
         ]) { Size = 100_000m };
-        var card = WebUtility.HtmlDecode(new MarkRenderer().PaperCombined(averaged));
+        var card = WebUtility.HtmlDecode(new MarkRenderer().PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, averaged), new PaperLink("500")));
 
         // $100,000 over 22 is $4,545 a holding, under the tenth; ABNB's 26 shares at 170.94 are $4,444 and FTNT's 35 at 128.20
         // $4,487.
@@ -283,7 +289,7 @@ public partial class ReadSurface
         var drift = new PaperAccountSource("list-drift", "drift", PaperAccountView.Live, "Live", "the live drift rule", null, false, [(dd, null), (gww, null)], new DateOnly(2026, 11, 3), Unfilled: [("DD", night, PaperAccount.Waiting), ("XYZ", night, PaperAccount.Waiting)]);
         var walk = new PaperWalk([(night, 100_000m)], [new PaperTaken(dd, 10, null), new PaperTaken(gww, 0, PaperAccount.UnderTheCash)], 1, 1, 0, 0.0, 0.0, null, null, night, [(night, 0.0)]);
         var view = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "the live drift rule", "within luck", null, "risks", [], walk, 2, 0, null, new DateOnly(2026, 11, 3));
-        var built = EquityBrief.Api.Reading.PaperScreen.Page([drift], [view], night, [night], (_, _) => 100m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "drift", "SPY", _ => null);
+        var built = EquityBrief.Api.Reading.PaperScreen.Page([drift], [view], night, [night], (_, _) => 100m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, "drift", "SPY", _ => null);
         var page = PaperPageOf(built);
         var line = Regex.Match(page, "<p class=\"paper-unbought\"[^>]*data-family=\"drift\">.*?</p>").Value;
 
@@ -321,7 +327,6 @@ public partial class ReadSurface
             (_, _) => 190m,
             new Dictionary<string, PaperStockRow>(StringComparer.Ordinal),
             _ => null,
-            null,
             "drift",
             "SPY",
             _ => null);
@@ -369,7 +374,7 @@ public partial class ReadSurface
             ["improving"] = new(PaperBooks.FundamentalsSells(7, 126), new Dictionary<string, string>(StringComparer.Ordinal) { ["FTNT"] = PaperBooks.FundamentalsTonight(8, 9, 7) }),
             ["quality"] = new(PaperBooks.QualitySells(new DateOnly(2026, 12, 1)), new Dictionary<string, string>(StringComparer.Ordinal) { ["MGM"] = "Still qualifies." }),
         };
-        var built = EquityBrief.Api.Reading.PaperScreen.Page([improving, quality], [View(improving), View(quality)], night, [night], (_, _) => 110m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "improving", "SPY", _ => null, null, books);
+        var built = EquityBrief.Api.Reading.PaperScreen.Page([improving, quality], [View(improving), View(quality)], night, [night], (_, _) => 110m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, "improving", "SPY", _ => null, null, books);
         var page = PaperPageOf(built);
 
         Assert.Contains("<td class=\"pb-sells\" colspan=\"2\" data-sells>Sells when a filing drops it below 7 in every 9 of the checks that apply, or after 126 trading days</td>", page, StringComparison.Ordinal);
@@ -406,7 +411,7 @@ public partial class ReadSurface
             ["improving"] = new(PaperBooks.FundamentalsSells(7, 126), new Dictionary<string, string>(StringComparer.Ordinal) { ["DCI"] = PaperBooks.FundamentalsTonight(8, 9, 7) }),
             ["quality"] = new(PaperBooks.QualitySells(new DateOnly(2027, 1, 4)), new Dictionary<string, string>(StringComparer.Ordinal)),
         };
-        var built = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [night], (_, _) => 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "improving", "SPY", _ => null, null, lines);
+        var built = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [night], (_, _) => 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, "improving", "SPY", _ => null, null, lines);
         var dci = Assert.Single(built.Open, trade => trade.Ticker == "DCI");
         var mgm = Assert.Single(built.Open, trade => trade.Ticker == "MGM");
 
@@ -414,7 +419,7 @@ public partial class ReadSurface
         Assert.Equal((81.3883m, PaperBooks.FundamentalsTonight(8, 9, 7)), (dci.Open?.Stop, dci.Open?.Standing));
 
         // Closed under the stop on the night, it says so in its rule's words' place, as its account sells it at the next open.
-        var under = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [bought, night], (_, day) => day == night ? 80m : 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "improving", "SPY", _ => null, null, lines);
+        var under = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [bought, night], (_, day) => day == night ? 80m : 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, "improving", "SPY", _ => null, null, lines);
 
         Assert.True(PaperAccount.IsClosedUnder(Assert.Single(under.Open, trade => trade.Ticker == "DCI").Open?.Standing));
         Assert.Equal(((decimal?)null, PaperBooks.QualitySells(new DateOnly(2027, 1, 4))), (mgm.Stop, mgm.Sells));

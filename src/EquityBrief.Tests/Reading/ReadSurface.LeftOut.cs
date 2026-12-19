@@ -86,7 +86,7 @@ public partial class ReadSurface
             Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", false, statement)],
         };
         var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")));
-        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page));
+        var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
 
         Assert.Contains("data-left-out=\"1500.00\" data-as-worded>Left out of the rule's results: +$1,500, its 2 trades of MO bought while it already held the stock</span>", summary, StringComparison.Ordinal);

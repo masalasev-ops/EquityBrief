@@ -91,7 +91,7 @@ public partial class ReadSurface
         var marks = new MarkRenderer();
         var tiles = WebUtility.HtmlDecode(marks.PaperTiles([], null, combined));
         var chart = WebUtility.HtmlDecode(marks.PaperChart([], null, combined));
-        var card = WebUtility.HtmlDecode(marks.PaperCombined(combined));
+        var card = WebUtility.HtmlDecode(marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, combined), new PaperLink("500")));
 
         // It counts from 3 Nov, the drift's start; the pullback's A, 10 shares at 100, stood at $10,000 at the close of 2 Nov
         // and at $10,040 on 3 Nov at a close of 104, so the averaged account is up the mean of 0.4% and 0, 0.2%.
@@ -116,12 +116,12 @@ public partial class ReadSurface
             MarkRenderer.PaperCombinedSaid(combined, walked: true));
 
         // The card's words carry no term of 15.23's word list.
-        var said = PlainWords.Visible(marks.PaperCombined(combined));
+        var said = PlainWords.Visible(marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, combined), new PaperLink("500")));
         Assert.All(PlainWords.Terms(), term => Assert.DoesNotMatch(PlainWords.Pattern(term), said));
 
         // No averaged account before the settings are set or before any live account has a day to count from.
         Assert.Null(EquityBrief.Api.Reading.PaperScreen.Averaged([], settings, [CombinedDay1], CombinedDay1, (_, _) => null, _ => null));
-        Assert.Contains("data-combined=\"none\"", marks.PaperCombined(null), StringComparison.Ordinal);
+        Assert.Contains("data-combined=\"none\"", marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, null), new PaperLink("500")), StringComparison.Ordinal);
     }
 
     // Tonight's order of a night's buys, as Tonight draws them and the averaged account's card lists a session's trades.
