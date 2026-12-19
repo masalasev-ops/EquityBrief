@@ -96,16 +96,9 @@ public static class NightChanges
 
         foreach (var taken in walks.SelectMany(walk => walk.Trades).Where(one => one.Skipped is null && !one.LeftOut && one.Shares > 0 && one.Trade.Bought <= night))
         {
-            var sold = SoldBy(taken.Trade, night);
-
-            if (sold && SoldBy(taken.Trade, previous))
-            {
-                continue;
-            }
-
             var moved = CameTo(taken, close, night) - CameTo(taken, close, previous);
 
-            if (sold)
+            if (SoldBy(taken.Trade, night))
             {
                 closed += moved;
             }

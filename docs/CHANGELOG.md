@@ -13,6 +13,12 @@ Was: nothing is taken out. Accounts opened on the accounts' own card, and how fa
 Now: 15.21 gains a paragraph, From 26.18, saying what the card draws, what its three figures count and how the sweep holds it.
 Why: nothing drew what the open trades come to together at their stops, as their odds point to and at their take-profits.
 
+### 2026-12-19 - docs/BUILD_PLAN.md - 26.20a added between 26.20 and 26.21
+Authorised by: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+Was: no stage between 26.20 and 26.21
+Added: 26.20a Every change on the Improvement loop says what is needed from you, what it builds and its done condition
+Why: the operator's order of 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - what changed since the night before stands second on Home, at 26.17
 Authorised by: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
 Was: 15.24 said "No word of Home is breadth, stop, setup, variant, edge, R, typical days' moves or risk units, and every number sits inside a sentence saying what it means." Home said what the market did and what the rules would buy, and nothing of what the accounts did that day.

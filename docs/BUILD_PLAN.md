@@ -1944,6 +1944,17 @@ Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-1
 
 **Done when** the days, the prices and why it sold are worked by hand over a constructed trade whose stop rose; an account stating a figure the code did not supply is refused and, on its last retry, stored as not written; a second run writes no second row for a trade; the readings' pin stands unmoved; the table is declared in SCHEMA with its one writer; and the phase's conditions hold.
 
+### 26.20a Every change on the Improvement loop says what is needed from you, its newest test first
+Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`. It is built after 26.20 on the operator's word. No stored row, rule, order, account or pin changes.
+
+**Builds.**
+- **Each card in Still being judged and Your decisions, on every index, opens with one line** saying whether anything is needed from the operator and when, read from the stored state (see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first). Running on paper and not passed at its newest run: "Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of 2 Jan 2027. If it passes, it comes to you on the case for a promotion before 6 Feb." Passed at its newest run while the rules are frozen: "Nothing for you to do until 6 Feb. It has passed; at the 6 Feb review the case for a promotion asks you whether to make it the rule." Waiting on the operator's word: "Needs your word", with a link to where it is given.
+- **Each card draws its newest monthly run first and every earlier run beneath it,** with one line saying what changed between them. Quality at a fair price's card on the S&P 500 reads "Did not pass the December 2026 run" with its four checks, luck about 1 in 18 where it needs 1 in 240, better in 3 of 4 years, 54 points better and 59 months, then "Passed the November 2026 run, counting trades the paper accounts would refuse" with its checks as they are drawn today.
+- **The year bars say the money.** Beside each year's points stands what the year's difference would have been in dollars on the account size set on Account size and risk, and one line says what a point is.
+- **The entry of 9 Nov that the operator did not approve says so** wherever it is drawn: "Recorded as approved on 9 Nov 2026, though you did not approve it. Undone on your word of 13 Nov and reversed at the next restart of the rules; Quality at a fair price runs revision 4, trading since 1 Dec 2026, without it." The count reads "No change approved by you on this index", and its badge no longer reads "Approval withdrawn" (see: An approval the operator did not give is never counted as theirs and its entry says so).
+
+**Done when** over a constructed store a change in each of the three states draws its own opening line; a change with two runs draws the newer first; the dollar figures equal the points times the risk per trade on the set account size; both gates are green; and screenshots at 1440 and a true 390 in both palettes are taken and looked at.
+
 ### 26.21 Both gates, the sweep and the screenshots
 **Builds.** The phase's closing entry, and a check-off of every finding of the audit against its stage.
 
