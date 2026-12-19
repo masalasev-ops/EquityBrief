@@ -223,8 +223,8 @@ public sealed partial class SinglePageApp
         // The sessions of a page not turned to are confirmed as proposed, and those of one turned to as chosen there.
         function holdMarks(form) {
           for (const held of form.querySelectorAll('[data-mk-held]')) {
-            const page = form.querySelector('[data-part="' + held.getAttribute('data-mk-held') + '"]');
-            for (const mark of held.querySelectorAll('input')) { mark.disabled = !page.hasAttribute('data-part-from'); }
+            const page = form.querySelector('[data-sent="' + held.getAttribute('data-mk-held') + '"]');
+            for (const mark of held.querySelectorAll('input')) { mark.disabled = !page.hasAttribute('data-sent-from'); }
           }
         }
         """;

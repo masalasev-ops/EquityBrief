@@ -5,6 +5,7 @@ using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
+using Microsoft.AspNetCore.Hosting;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -26,10 +27,12 @@ public partial class ReadSurface
 
     // The sweep over a store as the surface draws it in the suite, every page asked of the suite's own host, each answer passed
     // through the change a test plants in it; every page, or the main pages alone as the work after the night asks for them.
-    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null, IClock? clock = null)
+    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null, IClock? clock = null, bool served = false)
     {
         using var host = new Host(store.Root, clock, asSent: true);
-        using var client = host.CreateClient();
+        // The surface as the operator uses it, which sends a part of a page when it is opened.
+        using var surface = served ? host.WithWebHostBuilder(builder => builder.UseSetting("EquityBrief:Pages:WarmOnStart", "true")) : null;
+        using var client = surface?.CreateClient() ?? host.CreateClient();
         var read = new ReadApi(store.DatabaseFile, clock ?? SystemClock.ForUnitedStatesSessions());
         var newest = await read.NewestNightAsync();
         var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);

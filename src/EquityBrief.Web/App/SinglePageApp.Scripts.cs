@@ -264,7 +264,7 @@ public sealed partial class SinglePageApp
           for (const one of box.querySelectorAll('[data-ld-row]')) { const on = one === row; one.classList.toggle('on', on); if (on) { one.setAttribute('aria-current', 'true'); } else { one.removeAttribute('aria-current'); } }
           for (const detail of box.querySelectorAll('.pl-plan')) { const on = detail.id === id; detail.hidden = !on; detail.classList.toggle('on', on); }
           const detail = document.getElementById(id);
-          if (detail && detail.hasAttribute('data-part-from')) { fillPart(detail).then((opened) => { if (opened && detail.classList.contains('on')) { ldShow(list, id, opened && box.classList.contains('sheet')); } }); }
+          if (detail && detail.hasAttribute('data-sent-from')) { fillPart(detail).then((opened) => { if (opened && detail.classList.contains('on')) { ldShow(list, id, opened && box.classList.contains('sheet')); } }); }
           const place = detail ? detail.querySelector('[data-ld-pos]') : null;
           const at = rows.indexOf(row);
           if (place && at >= 0) { place.innerHTML = ldStep(box, rows[at - 1], list, -1, '‹ Previous') + '<span data-ld-at>' + words + ' · ' + (at + 1) + ' of ' + rows.length + '</span>' + ldStep(box, rows[at + 1], list, 1, 'Next ›'); }

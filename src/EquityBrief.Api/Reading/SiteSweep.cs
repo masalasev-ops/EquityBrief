@@ -389,6 +389,7 @@ public static partial class SiteSweep
             if (status == 200)
             {
                 Found(shut.Select(words => Finding(page, SiteSweepResult.Links, words)));
+                Found(OpenedParts.Endless(body).Select(words => Finding(page, SiteSweepResult.Links, words)));
                 Found(OpenedParts.Past(opens).Select(words => Finding(page, SiteSweepResult.Weight, words)));
                 assertions += 2;
             }

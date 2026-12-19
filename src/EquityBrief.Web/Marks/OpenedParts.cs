@@ -13,12 +13,12 @@ namespace EquityBrief.Web.Marks;
 public static partial class OpenedParts
 {
     // What marks an element whose inside is sent when it is opened, with the name the page knows it by.
-    public const string Mark = "data-part";
+    public const string Mark = "data-sent";
 
     // The address an element left empty asks for its inside at, and the places inside it a link of the page goes to.
-    public const string From = "data-part-from";
+    public const string From = "data-sent-from";
 
-    public const string Holds = "data-part-holds";
+    public const string Holds = "data-sent-holds";
 
     // The key of a page's own address that asks for one of its parts.
     public const string Key = "opens";
@@ -97,16 +97,26 @@ public static partial class OpenedParts
         return null;
     }
 
-    // A page as it opens with each part put back where it stands, as a reader who opened every one holds it.
-    public static async Task<string> WholeAsync(string page, Func<string, Task<string>> ask)
+    // A page as it opens with each part put back where it stands, as a reader who opened every one holds it. A part that opens on
+    // itself is left out still, since it has no end.
+    public static Task<string> WholeAsync(string page, Func<string, Task<string>> ask) => WholeAsync(page, ask, []);
+
+    static async Task<string> WholeAsync(string page, Func<string, Task<string>> ask, IReadOnlyList<string> inside)
     {
         var whole = new StringBuilder();
         var from = 0;
 
         foreach (Match left in Left().Matches(page))
         {
+            var at = WebUtility.HtmlDecode(left.Groups["from"].Value);
+
+            if (inside.Contains(at, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             whole.Append(page, from, left.Groups["put"].Index - from).Append('>');
-            whole.Append(await WholeAsync(await ask(WebUtility.HtmlDecode(left.Groups["from"].Value)), ask));
+            whole.Append(await WholeAsync(await ask(at), ask, [.. inside, at]));
             from = left.Index + left.Length;
         }
 
@@ -137,6 +147,10 @@ public static partial class OpenedParts
             yield return string.Create(CultureInfo.InvariantCulture, $"it opens with {words:N0} words, past {Words:N0}");
         }
     }
+
+    // What a page with its parts put back says of one that opens on itself.
+    public static IEnumerable<string> Endless(string whole) =>
+        Left().Matches(whole).Select(left => "a part of it opens on itself: " + WebUtility.HtmlDecode(left.Groups["from"].Value)).Distinct(StringComparer.Ordinal);
 
     static IEnumerable<(string Key, string Value, string Whole)> Pairs(string? query) =>
         (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => (pair.Split('=')[0], pair.Contains('=', StringComparison.Ordinal) ? pair[(pair.IndexOf('=', StringComparison.Ordinal) + 1)..] : string.Empty, pair));

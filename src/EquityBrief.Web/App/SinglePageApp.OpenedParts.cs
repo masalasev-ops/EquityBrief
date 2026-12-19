@@ -13,7 +13,7 @@ public sealed partial class SinglePageApp
         const partsOpened = { at: null, names: new Set() };
         // Puts a part's inside where it stands, and says whether it came; one already there has come.
         function fillPart(part) {
-          const from = part.getAttribute('data-part-from');
+          const from = part.getAttribute('data-sent-from');
           if (!from) { return Promise.resolve(true); }
           if (part.partAsked) { return part.partAsked; }
           part.innerHTML = '<p class="part-waits" role="status">{{{PartWaits}}}</p>';
@@ -24,9 +24,9 @@ public sealed partial class SinglePageApp
               return false;
             }
             part.innerHTML = inside;
-            part.removeAttribute('data-part-from');
+            part.removeAttribute('data-sent-from');
             if (partsOpened.at !== location.hash) { partsOpened.at = location.hash; partsOpened.names = new Set(); }
-            partsOpened.names.add(part.getAttribute('data-part'));
+            partsOpened.names.add(part.getAttribute('data-sent'));
             carryLinks();
             carousels();
             if (screen.querySelector('.screen-mast[data-quote-route]')) { quoting(); }
@@ -40,16 +40,16 @@ public sealed partial class SinglePageApp
           return part.checkVisibility ? part.checkVisibility() : part.offsetParent !== null && !part.closest('details:not([open])');
         }
         function openShown() {
-          for (const part of screen.querySelectorAll('[data-part-from]')) { if (partShown(part)) { fillPart(part); } }
+          for (const part of screen.querySelectorAll('[data-sent-from]')) { if (partShown(part)) { fillPart(part); } }
         }
         // The part holding a place a link of the page goes to.
         function partHolding(id) {
-          return [...screen.querySelectorAll('[data-part-holds]')].find((part) => part.hasAttribute('data-part-from') && part.getAttribute('data-part-holds').split(' ').includes(id)) || null;
+          return [...screen.querySelectorAll('[data-sent-holds]')].find((part) => part.hasAttribute('data-sent-from') && part.getAttribute('data-sent-holds').split(' ').includes(id)) || null;
         }
         // A press draws its page again with the parts that were open when it was made, so the card it changed is found where it stood.
         async function partsBack() {
           if (!keptPlace || partsOpened.at !== location.hash) { return; }
-          await Promise.all([...screen.querySelectorAll('[data-part-from]')].filter((part) => partsOpened.names.has(part.getAttribute('data-part'))).map(fillPart));
+          await Promise.all([...screen.querySelectorAll('[data-sent-from]')].filter((part) => partsOpened.names.has(part.getAttribute('data-sent'))).map(fillPart));
         }
         document.addEventListener('toggle', openShown, true);
         document.addEventListener('change', () => setTimeout(openShown, 0));
