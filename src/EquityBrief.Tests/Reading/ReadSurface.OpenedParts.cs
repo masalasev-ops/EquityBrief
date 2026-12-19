@@ -71,6 +71,13 @@ public partial class ReadSurface
 
         Assert.True(asked > 0, "no part of it is left out");
         Assert.True(opens.Length < whole.Length);
+
+        // The strategy the Ledger's address names stands open in the page, and the others are the parts of it.
+        if (route.StartsWith("/screens/ledger", StringComparison.Ordinal))
+        {
+            Assert.Equal(route == "/screens/ledger", opens.Contains(OpenedParts.Key + "=family-pullback\"", StringComparison.Ordinal));
+        }
+
         Assert.DoesNotContain(OpenedParts.Mark + "=\"", whole, StringComparison.Ordinal);
         Assert.Equal(whole, OpenedParts.Unmarked(putBack));
     }
@@ -181,7 +188,7 @@ public partial class ReadSurface
     public async Task TheSweepOpensEveryPartAndFindsWhatIsWrongInsideItAndAPageTooBig()
     {
         using var store = SweptNight();
-        string? wrong = null, shut = null;
+        string? wrong = null, shut = null, itself = null;
 
         var sweep = await SweepAsync(store, (route, status, body) =>
         {
@@ -202,11 +209,27 @@ public partial class ReadSurface
                 return Task.FromResult((404, string.Empty));
             }
 
+            if (opened && route.StartsWith("/screens/run", StringComparison.Ordinal) && (itself ?? route) == route)
+            {
+                itself = route;
+                body += $"<div data-sent=\"more\" data-sent-from=\"{WebUtility.HtmlEncode(route)}\"></div>";
+            }
+
             return Task.FromResult((status, route == "/screens/watch" ? body + "<!--" + new string('x', 620 * 1024) + "-->" : body));
         }, served: true);
 
         // A part holding a part of its own name opens on itself, and is said rather than asked for again.
-        Assert.Equal(["a part of it opens on itself: /x?opens=a"], OpenedParts.Endless(await OpenedParts.WholeAsync(OpenedParts.AsItOpens("<p data-sent=\"a\">In</p>", "/x", null), _ => Task.FromResult("<p data-sent=\"a\" data-sent-from=\"/x?opens=a\"></p>"))));
+        var asked = 0;
+        var endless = await OpenedParts.WholeAsync(OpenedParts.AsItOpens("<p data-sent=\"a\">In</p>", "/x", null), _ =>
+        {
+            asked++;
+
+            return Task.FromResult("<p data-sent=\"a\" data-sent-from=\"/x?opens=a\"></p>");
+        });
+
+        Assert.Equal(["a part of it opens on itself: /x?opens=a"], OpenedParts.Endless(endless));
+        Assert.Equal(1, asked);
+        Assert.NotNull(itself);
         Assert.NotNull(wrong);
         Assert.NotNull(shut);
 
@@ -214,6 +237,7 @@ public partial class ReadSurface
 
         Assert.Contains(found, finding => finding is { Kind: SiteSweepResult.Counts, Words: "\"3 inside\" counts 3 over a line saying there are none" });
         Assert.Contains(found, finding => finding.Kind == SiteSweepResult.Links && finding.Words == "a part of it answers 404 when it is opened: " + shut);
+        Assert.Contains(found, finding => finding.Kind == SiteSweepResult.Links && finding.Words == "a part of it opens on itself: " + itself);
         Assert.Equal(["Watch list (#/watch)"], found.Where(finding => finding.Kind == SiteSweepResult.Weight).Select(finding => finding.Page).Distinct());
     }
 
