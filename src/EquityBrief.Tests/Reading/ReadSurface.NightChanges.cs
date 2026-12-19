@@ -132,6 +132,44 @@ public partial class ReadSurface
         Assert.True(closed < 0m && open > 0m);
     }
 
+    // The picker's accounts that placed one order at one price are a line once with the others named, one at another stop a line of
+    // its own, and two rules' orders on one stock two lines. The operator's own trades come from the index asked for, one filled
+    // after the night left out and one ended since still held on it.
+    [Fact]
+    public void AnOrderSeveralOfThePickersAccountsPlacedAlikeIsOneLineAndYourOwnTradesAreTheIndexs()
+    {
+        static NightChange Placed(string who, string? family, decimal stop) =>
+            new(NightChanges.Placed, Order("N", OrderStatus.Waiting, LaterNight, family, who) with { Family = family, Price = 25m, Shares = 12, Stop = stop }, null);
+
+        NightChange[] changes =
+        [
+            Placed("the AI stock picker on the S&P 500", null, 22m),
+            Placed("the AI stock picker on the S&P 500, the record", null, 22m),
+            Placed("the AI stock picker on the S&P 500, a fixed five", null, 21m),
+            Placed("Pullback on the S&P 500", "pullback", 22m),
+            Placed("Breakout on the S&P 500", "breakout", 22m),
+        ];
+
+        var lines = NightChangesScreen.Lines(changes, state => NightChangesScreen.Named(state.Who, "S&P 500"), new Dictionary<string, string?> { ["N"] = "Northwind" });
+
+        Assert.Equal(["The AI stock picker", "The AI stock picker, a fixed five", "Pullback", "Breakout"], lines.Select(line => line.Account));
+        Assert.Equal([["The AI stock picker, the record"], [], [], []], lines.Select(line => line.Also.ToArray()));
+        Assert.Equal([OrderStatuses.Key("the AI stock picker on the S&P 500, the record", "N", LaterNight)], lines[0].AlsoKeys);
+        Assert.All(lines, line => Assert.Equal("Northwind", line.Company));
+
+        static TakenTradeRow Taken(string ticker, string index, DateOnly filled, DateOnly? ended = null) =>
+            new(ticker, "2026-12-10T14:00:00Z", index, "pullback", new(2026, 12, 9), null, 50m, filled, false, true, 45m, 60m, null, null, ended is null ? null : 55m, ended, null);
+
+        var yours = NightChangesScreen.Yours(
+            [Taken("AA", "GSPC", LaterNight), Taken("BB", "MID", LaterNight), Taken("CC", "GSPC", LaterNight.AddDays(1)), Taken("DD", "GSPC", NightOfBefore, LaterNight), Taken("EE", "GSPC", NightOfBefore, LaterNight.AddDays(1))],
+            "GSPC",
+            LaterNight);
+
+        Assert.Equal([("AA", OrderStatus.Bought), ("DD", OrderStatus.Sold), ("EE", OrderStatus.Bought)], yours.Select(state => (state.Ticker, state.Kind)));
+        Assert.Equal((55m, LaterNight), (yours[1].SoldAt, yours[1].On));
+        Assert.Equal((null, LaterNight.AddDays(-1)), (yours[2].SoldAt, yours[2].On));
+    }
+
     static NightChangesView ChangesView(IReadOnlyList<NightChange> changes, (decimal, decimal)? day) =>
         new("GSPC", LaterNight, NightOfBefore, [.. changes.Select(change => new NightChangeLine(change, "Bounce in an uptrend", change.State.Ticker + " Inc", []))], day, -0.004);
 

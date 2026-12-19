@@ -691,7 +691,7 @@ nav.rule-links{margin-top:14px}
 .nc-group[hidden]{display:none}
 .nc-group h3{font-size:16px;margin:16px 0 4px}
 .nc-count{color:var(--soft);font-weight:400}
-.nc-line{display:grid;grid-template-columns:minmax(120px,1fr) minmax(130px,1fr) minmax(0,3fr) minmax(110px,auto);gap:2px 16px;padding:9px 0;border-top:1px solid var(--hair);font-size:14.5px;align-items:baseline}
+.nc-line{display:grid;grid-template-columns:minmax(120px,1fr) minmax(130px,1fr) minmax(0,3fr) 210px;gap:2px 16px;padding:9px 0;border-top:1px solid var(--hair);font-size:14.5px;align-items:baseline}
 .nc-line small{display:block;font-size:12.5px;color:var(--soft);font-weight:400}
 .nc-stock>a{font-weight:700}
 .nc-tally{font:400 13px var(--sans);color:var(--soft);margin-left:6px}
