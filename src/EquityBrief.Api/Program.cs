@@ -3496,6 +3496,18 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         drawn = drawn with { OrderChanges = await read.OrderChangesAsync(changedOn) };
     }
 
+    // What the past cases like each trade made, and the day each strategy selling at a reshuffle next holds one, which Accounts'
+    // card of where the open trades stand reads.
+    // see: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+    if (!copying && part is null or SinglePageApp.AccountsPartName)
+    {
+        drawn = drawn with
+        {
+            Odds = await read.OddsOnAsync(reading.Code),
+            Reshuffles = (paper?.Books ?? new Dictionary<string, PaperBookLine>()).Where(one => one.Value.Next is not null).ToDictionary(one => one.Key, one => one.Value.Next!.Value, StringComparer.Ordinal),
+        };
+    }
+
     // The newest finished run of the verdict sums on the index, which each rule's page draws its four cards from.
     drawn = drawn with { Sums = await read.VerdictSumsAsync(reading.Code) };
 
@@ -4405,7 +4417,7 @@ async Task<IReadOnlyDictionary<string, PaperBookLine>> BookLinesAsync(ReadApi re
         var last = heavy.Trades.Select(one => (DateOnly?)one.Trade.ListedOn).Max();
         var next = last is null ? null : EquityBrief.Core.Families.HeavyweightRule.NextRebalance(night, last, settings);
 
-        lines[heavy.Family] = new PaperBookLine(PaperBooks.HeavyweightSells(RuleRegister.HeavyweightSales(large ? null : heavy.Listed, register), next), standings);
+        lines[heavy.Family] = new PaperBookLine(PaperBooks.HeavyweightSells(RuleRegister.HeavyweightSales(large ? null : heavy.Listed, register), next), standings) { Next = next };
     }
 
     if (heads.Any(account => account.Family == EquityBrief.Core.Families.QualityRule.Name))
@@ -4414,7 +4426,10 @@ async Task<IReadOnlyDictionary<string, PaperBookLine>> BookLinesAsync(ReadApi re
 
         lines[EquityBrief.Core.Families.QualityRule.Name] = new PaperBookLine(
             PaperBooks.QualitySells(card.NextReshuffle),
-            card.Cells.ToDictionary(cell => cell.Ticker, cell => cell.Tonight, StringComparer.Ordinal));
+            card.Cells.ToDictionary(cell => cell.Ticker, cell => cell.Tonight, StringComparer.Ordinal))
+        {
+            Next = card.NextReshuffle,
+        };
     }
 
     if (heads.Any(account => account.Family == EquityBrief.Core.Families.ImprovingRule.Name))

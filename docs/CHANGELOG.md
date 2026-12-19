@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - Accounts opens on where the open trades stand, at 26.18
+Authorised by: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+Was: nothing is taken out. Accounts opened on the accounts' own card, and how far each open trade stood from its stop and its take-profit had to be read row by row.
+Now: 15.21 gains a paragraph, From 26.18, saying what the card draws, what its three figures count and how the sweep holds it.
+Why: nothing drew what the open trades come to together at their stops, as their odds point to and at their take-profits.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - what changed since the night before stands second on Home, at 26.17
 Authorised by: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
 Was: 15.24 said "No word of Home is breadth, stop, setup, variant, edge, R, typical days' moves or risk units, and every number sits inside a sentence saying what it means." Home said what the market did and what the rules would buy, and nothing of what the accounts did that day.

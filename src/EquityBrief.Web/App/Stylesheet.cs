@@ -699,6 +699,36 @@ nav.rule-links{margin-top:14px}
 .nc-more>summary{padding:9px 0;border-top:1px solid var(--hair);cursor:pointer;font-weight:600}
 .nc-empty{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
 @media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) auto}.nc-figure{grid-column:2;grid-row:1}.nc-account,.nc-what{grid-column:1/-1}}
+.ot-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.ot-three>div{background:var(--plot);border-radius:8px;padding:12px 14px}
+.ot-three span{display:block;font-size:13px;color:var(--ink-2)}
+.ot-three b{display:block;font:600 26px/1.2 var(--serif);font-variant-numeric:tabular-nums}
+.ot-three b span{display:inline;font:inherit;color:var(--ink)}
+.ot-three b .gain{color:var(--up)}.ot-three b .loss{color:var(--down)}
+.ot-three small{display:block;font-size:12.5px;color:var(--soft);margin-top:4px}
+.ot-counts,.ot-legend{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:12px 0;font-size:13.5px}
+.ot-legend{font-size:12.5px;color:var(--soft);margin-bottom:0}
+.ot-counts i,.ot-legend .ot-now{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--stat)}
+.ot-counts .ot-near-target{background:var(--up)}.ot-counts .ot-near-stop{background:var(--down)}
+.ot-legend .ot-buy{display:inline-block;width:2px;height:12px;margin-right:6px;vertical-align:middle;background:var(--ink-2)}
+.ot-group[hidden]{display:none}
+.ot-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:20px 0 0;padding-bottom:6px;border-bottom:1px solid var(--ink);font:inherit}
+.ot-head h3{margin:0;font-size:inherit}
+.ot-head small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.ot-line{display:grid;grid-template-columns:200px minmax(220px,1fr) 190px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.ot-line small{display:block;font-size:12.5px;color:var(--soft);font-weight:400}
+.ot-line .pb-standing{font-size:12.5px;margin-left:4px}
+.ot-figure{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.ot-track{position:relative;display:block;height:46px}
+.ot-track>*{position:absolute;white-space:nowrap}
+.ot-end{top:0;left:0;font-size:12px;color:var(--soft)}.ot-end.far{left:auto;right:0}
+.ot-end b{font-weight:600;font-variant-numeric:tabular-nums}.ot-end .loss{color:var(--down)}.ot-end .gain{color:var(--up)}
+.ot-rail{left:0;right:0;top:21px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--down),var(--hair-2) 35%,var(--hair-2) 65%,var(--up));opacity:.55}
+.ot-track .ot-buy{top:17px;width:2px;height:12px;background:var(--ink-2)}
+.ot-track .ot-now{top:18px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--stat);box-shadow:0 0 0 2px var(--surface)}
+.ot-bought{top:30px;font-size:12px;color:var(--soft);transform:translateX(-50%)}
+.ot-bought.at-left{transform:none}.ot-bought.at-right{transform:translateX(-100%)}
+@media (max-width:760px){.ot-three{grid-template-columns:1fr}.ot-line{grid-template-columns:minmax(0,1fr) auto}.ot-track{grid-column:1/-1;grid-row:2}}
 .ct-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .ct-sum[hidden],[data-ct-of][hidden],[data-ct-pager][hidden],[data-ct-table][hidden],[data-ct-total][hidden]{display:none}
 button.ap-arrow{cursor:pointer;padding:0}

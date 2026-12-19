@@ -622,7 +622,7 @@ public static partial class SiteCopy
             {{{SinglePageApp.PlansScript}}}
             {{{SinglePageApp.OpenNowScript}}}
             {{{SinglePageApp.ClosedTradesScript}}}
-            {{{SinglePageApp.NightChangesScript}}}
+            {{{SinglePageApp.GroupChoicesScript}}}
             addEventListener('hashchange', () => { keepIndex(); if (!ldTo(location.hash)) { show(); } });
             {{{EquityBrief.Web.Marks.Meanings.Script}}}
             document.addEventListener('click', (event) => {

@@ -32,6 +32,7 @@ public partial class ReadSurface
         ("data-card=\"paper-chart\"", "accounts"),
         ("class=\"running-line\"", "accounts"),
         ("data-statement-summary", "accounts"),
+        ("data-card=\"open-outlook\"", "accounts"),
         ("data-card=\"paper-statement\"", "accounts"),
         ("data-card=\"closed-every\"", "closed"),
         ("data-card=\"closed-together\"", "closed"),
