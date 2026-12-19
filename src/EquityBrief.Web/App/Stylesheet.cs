@@ -1856,7 +1856,7 @@ svg text{font-family:var(--sans)}
    the rise or the fall hue by its beat or its miss, the quarter to report next dashed, revenue a neutral bar beside net
    income in the rise or the fall hue by its sign with the net margin a line in ink, the price an ink dot against the
    analysts' mean target, and the analysts' ratings the report's own ramp. */
-.chart-graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:18px} .chart-graph:has(.firm-actions){grid-column:1/-1}
+.chart-graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:18px} .chart-graph:has(.firm-actions){grid-column:1/-1} .marking :is([data-table=jumps],[data-table=ends]) tr:not(.group-head) td:nth-child(4){min-width:205px}
 .chart-graph h3{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
 .chart-graph .fig+.fig{margin-top:10px}
 .mark-note{font-size:13px;color:var(--soft);margin:6px 0 0}
