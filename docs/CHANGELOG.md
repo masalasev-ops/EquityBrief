@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-18 - docs/ARCHITECTURE.html and docs/SCHEMA.md - each explanation said once at its list's top, at 26.9
+Authorised by: A fact many cards state alike stays on each card as a label without its full stop
+
+Was, 15.23: no paragraph on an explanation a list's cards share, its paragraph on grouped rows its last
+Was, section 17: no row on a page's repeated sentences, the table ending on the row A chart's mark in black
+Was, SCHEMA's site sweep findings: "...and from 26.8 the kind `repeat` a table drawing more rows reading alike than its limit (see: A repeated explanation is said once and a grouped row opens to every row it holds) |"
+Added: 15.23's paragraph on an explanation said once and a fact drawn as a label; the row A page's repeated sentences; and the findings' kinds `said` and `colour`, the second built at 26.8
+Why: the operator's approval of phase 26's plan on 2026-12-15, word for word in `prompts/2026-12-15-26.0-phase-26-the-pages-plan-order.md`, after 96 of the 124 main page loads opened that day said a sentence three times or more.
+
 ### 2026-12-18 - docs/ARCHITECTURE.html - the Sunday sweep's row reads its own run's sweep, at the 24.59 correction
 Authorised by: The Sunday sweep's row reads the sweep its own run began, never one begun by hand after it
 

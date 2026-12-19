@@ -1241,6 +1241,8 @@ public class PinnedConstants
             new("A page's headings", "80", EquityBrief.Web.Marks.Headings.Page, "Headings.Page"),
             new("A table's repeated rows", "5", EquityBrief.Web.Marks.RepeatedRows.Rows, "RepeatedRows.Rows"),
             new("A table's repeated rows", "3", EquityBrief.Web.Marks.RepeatedRows.Words, "RepeatedRows.Words"),
+            new("A page's repeated sentences", "25", EquityBrief.Web.Marks.RepeatedSentences.Length, "RepeatedSentences.Length"),
+            new("A page's repeated sentences", "3", EquityBrief.Web.Marks.RepeatedSentences.Times, "RepeatedSentences.Times"),
         ];
     }
 

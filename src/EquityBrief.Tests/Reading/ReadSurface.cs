@@ -261,6 +261,9 @@ public partial class ReadSurface
             // A chart's marks each filled in both palettes, none left to the browser's black.
             CheckReach.Key(Scope.LimitsTable, "A chart's mark in black"),
 
+            // How many times a page may say one sentence, its list saying an explanation once.
+            CheckReach.Key(Scope.LimitsTable, "A page's repeated sentences"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 
