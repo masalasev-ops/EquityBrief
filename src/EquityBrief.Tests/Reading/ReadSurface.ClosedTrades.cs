@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Cloudflare;
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
 using EquityBrief.Tests.Harness;
@@ -39,8 +40,9 @@ public partial class ReadSurface
         new("breakout", true, "E2", 1, 7, 5, 7m),
     ];
 
-    static PaperPageView SoldPage()
+    static PaperPageView SoldPage(params Sold[] more)
     {
+        Sold[] every = [.. SoldTrades, .. more];
         static DateOnly Day(int day) => new(2026, 11, day);
 
         DateOnly[] days = [.. Enumerable.Range(1, 30).Select(Day)];
@@ -49,7 +51,7 @@ public partial class ReadSurface
 
         PaperStatementRow Row(string family, bool earlier)
         {
-            Sold[] own = [.. SoldTrades.Where(one => one.Family == family && one.Earlier == earlier)];
+            Sold[] own = [.. every.Where(one => one.Family == family && one.Earlier == earlier)];
             var now = 10_000m + own.Sum(one => one.Made);
             var walk = new PaperWalk([.. days.Select(day => (day, now))], [.. own.Select((one, at) => Taken(one, at + 1))], 0, own.Length, 0, null, null, null, null, null, []) { Cash = now };
 
@@ -80,8 +82,8 @@ public partial class ReadSurface
         };
     }
 
-    static string SoldRegion(PaperLink? link = null) => WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(
-        new MarkRenderer(), Universes.Large, new DateOnly(2026, 11, 30), SoldPage(), link ?? new PaperLink("500"), "pullback", "pullback", (10_000m, 1m, 0.1m), 0.1m, part: SinglePageApp.ClosedPartName));
+    static string SoldRegion(PaperLink? link = null, PaperPageView? held = null) => WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(
+        new MarkRenderer(), Universes.Large, new DateOnly(2026, 11, 30), held ?? SoldPage(), link ?? new PaperLink("500"), "pullback", "pullback", (10_000m, 1m, 0.1m), 0.1m, part: SinglePageApp.ClosedPartName));
 
     // One of the page's three lists by the name it is counted under.
     static string ClosedListOf(string page, string list) =>
@@ -229,6 +231,65 @@ public partial class ReadSurface
         Assert.Matches("<p class=\"ct-sum degraded\" data-ct-sum=\"drift\" data-closed=\"0\">Strong earnings: ", none);
         Assert.Contains("data-ct-pager hidden>", none, StringComparison.Ordinal);
         Assert.Contains("data-ct-table hidden>", none, StringComparison.Ordinal);
+
+        // Every strategy's total stands under its own tab and under no strategy's.
+        Assert.Contains(" data-ct-total>", ClosedListOf(first, MarkRenderer.ClosedList), StringComparison.Ordinal);
+        Assert.Contains(" data-ct-total hidden>", ClosedListOf(pullback, MarkRenderer.ClosedList), StringComparison.Ordinal);
+
+        // The twelfth newest sale stands on the second page, which a link naming it opens.
+        var held = SoldPage();
+        var named = held with
+        {
+            Traded = held.Closed.GroupBy(trade => trade.Account).ToDictionary(account => account.Key, account => (IReadOnlyList<PaperBoughtView>)[.. account]),
+            Statuses = new OrderStatusBook(new DateOnly(2026, 11, 30), true, [.. held.Closed.Select(trade => new OrderStatus("GSPC", SetupNames.WhoOf(trade.Family, "S&P 500"), trade.Ticker, trade.Listed, OrderStatus.Sold) { Family = trade.Family, BoughtOn = trade.Bought, On = trade.Ended })]),
+        };
+        var late = ClosedRowsOf(ClosedListOf(SoldRegion(held: named), MarkRenderer.ClosedList))[11];
+        var opened = SoldRegion(new PaperLink("500") { Trade = Regex.Match(late.Markup, " data-key=\"([^\"]+)\"").Groups[1].Value }, named);
+
+        Assert.Equal(NewestFirst(_ => true).Skip(10), Shown(opened, MarkRenderer.ClosedList));
+        Assert.Contains(late.Ticker, Shown(opened, MarkRenderer.ClosedList));
+        Assert.Contains("<span data-ct-place aria-live=\"polite\">11 to 17 of 17</span>", ClosedListOf(opened, MarkRenderer.ClosedList), StringComparison.Ordinal);
+    }
+
+    // A stock a replaced revision's account and the running one's bought on the same day: the running revisions' lists add up the
+    // running account's money, and every rule's own list both.
+    [Fact]
+    public void ATradeTwoRevisionsBoughtOnOneDayIsAddedUpAtTheRunningAccountsMoney()
+    {
+        var page = SoldRegion(held: SoldPage(new Sold("breakout", true, "B1", 2, 9, 5, 7m)));
+
+        string Together(string list) => StatedFigure(Assert.Single(Regex.Matches(ClosedListOf(page, list), "<p class=\"ct-sum[^\"]*\" data-ct-sum=\"breakout\".*?</p>", RegexOptions.Singleline).Select(match => match.Value)), "together");
+
+        // B1's 100 shares made $200, B2 lost $100 and B3 sold level; the replaced revision's two made $5 and its B1 lost $15.
+        Assert.Equal("100.00", Together(MarkRenderer.OwnList));
+        Assert.Equal("100.00", Together(MarkRenderer.TogetherList));
+        Assert.Equal("90.00", Together(MarkRenderer.ClosedList));
+    }
+
+    // Accounts draws, where its lists stood, the statement's count of closed trades, one press from the page that draws as many
+    // rows, the menu's own words; the read-only copy holds the page, and opens the account form's entry at Accounts.
+    [Fact]
+    public void AccountsCountsTheClosedTradesThePageItOpensDrawsAndTheCopyHoldsThatPage()
+    {
+        var line = WebUtility.HtmlDecode(MarkRenderer.ClosedTradesAt(SoldPage(), "500"));
+
+        Assert.Contains("data-closed-trades=\"17\"", line, StringComparison.Ordinal);
+        Assert.Contains("17 closed trades", line, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/paper/closed?universe=500\">Closed trades</a>", line, StringComparison.Ordinal);
+
+        // The sweep holds the count to the rows the page it opens draws, as many as it counts and none beside.
+        const string closed = "#/paper/closed?universe=500";
+
+        static SiteSweep.Drawn Opened(int rows) => new(SiteCopy.Canonical(closed), "S&P 500", string.Empty, 200, $"<table>{string.Concat(Enumerable.Range(1, rows).Select(at => $"<tr data-row-of=\"trades-closed\"><td>S{at}</td></tr>"))}</table>", TimeSpan.Zero, true);
+
+        var counted = SinglePageApp.CountAt("trades-closed", 3, closed, "3 closed trades");
+
+        Assert.Empty(CountsOn(counted, SinglePageApp.PaperAccountsRoute, Opened(3)));
+        Assert.Equal(["\"3 closed trades\" counts 3, and the page it opens draws 2 rows of it"], CountsOn(counted, SinglePageApp.PaperAccountsRoute, Opened(2)));
+        Assert.Equal(["\"3 closed trades\" counts 3, and the page it opens draws 1 row of it"], CountsOn(counted, SinglePageApp.PaperAccountsRoute, Opened(1)));
+
+        Assert.Contains(SiteCopy.Menu, entry => entry.Route == SinglePageApp.PaperClosedRoute && entry.Words == "Closed trades");
+        Assert.Equal("#/paper/accounts?universe=400", SiteCopy.Canonical("#/paper/accounts?universe=400&at=account-size"));
     }
 
     // The page in a browser: each tab shows its own rows and its own line, the arrows turn ten at a time and stop at each end, and no
@@ -269,6 +330,7 @@ public partial class ReadSurface
                 rows: [...list.querySelectorAll('tr[data-ct-of]')].filter((row) => row.getClientRects().length > 0).map((row) => row.getAttribute('data-ticker')),
                 line: [...list.querySelectorAll('[data-ct-sum]')].filter((line) => line.getClientRects().length > 0).map((line) => line.getAttribute('data-ct-sum')),
                 place: list.querySelector('[data-ct-place]').getClientRects().length > 0 ? list.querySelector('[data-ct-place]').textContent : '',
+                total: list.querySelector('[data-ct-total]').getClientRects().length > 0,
                 back: list.querySelector('[data-ct-step="-1"]').disabled, on: list.querySelector('[data-ct-step="1"]').disabled,
                 other: other.querySelector('[data-ct-place]').textContent });
               const steps = [said()];
@@ -311,11 +373,24 @@ public partial class ReadSurface
                 Assert.Equal(want.Rows, step.GetProperty("rows").EnumerateArray().Select(one => one.GetString()));
                 Assert.Equal([want.Line], step.GetProperty("line").EnumerateArray().Select(one => one.GetString()));
                 Assert.Equal((want.Place, want.Back, want.On), (step.GetProperty("place").GetString(), step.GetProperty("back").GetBoolean(), step.GetProperty("on").GetBoolean()));
+                Assert.Equal(want.Line.Length == 0, step.GetProperty("total").GetBoolean());
                 Assert.Equal("1 to 10 of 15", step.GetProperty("other").GetString());
             }
 
             Assert.Equal(expected.Length, driven.RootElement.GetArrayLength());
             Assert.Single(asked, path => path.StartsWith("/screens/paper/", StringComparison.Ordinal));
+
+            // The account form's address is Accounts', and the menu marks the form's own entry alone.
+            foreach (var (address, view) in new[] { (SinglePageApp.PaperSizeRoute, "paper-size"), (SinglePageApp.PaperAccountsRoute, "paper-accounts") })
+            {
+                Assert.Equal(view, await browser.EvaluateAsync(PlansOrigin + "/" + address, window, """
+                    (async () => {
+                      const marked = () => [...document.querySelectorAll('.m-nav a[aria-current]')].map((one) => one.getAttribute('data-view')).join(' ');
+                      for (let tries = 0; tries < 300 && !marked().startsWith('paper-'); tries++) { await new Promise((done) => setTimeout(done, 50)); }
+                      return marked();
+                    })()
+                    """));
+            }
         }
     }
 }

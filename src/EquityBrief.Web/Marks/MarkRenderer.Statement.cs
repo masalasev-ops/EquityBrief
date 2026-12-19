@@ -332,7 +332,7 @@ public sealed partial class MarkRenderer
 
         return FormattableString.Invariant($"<h3 class=\"st-h\" data-count-of=\"{StatementClosedCounted}\" data-count=\"{closed.Length}\">Closed trades, every rule, {closed.Length:#,0}</h3>")
             + Tabbed(ClosedList, rows, TabFamilies(page), table, NoClosed, link.Show, link.Trade, total)
-            + (plain || closed.Length == 0 ? string.Empty : "<p class=\"statement-check\">The total is the closed results on Accounts of the running revisions together and of the replaced revisions' accounts together, added, with what any closed trade left out of the rule's results made or lost.</p>");
+            + (plain || closed.Length == 0 ? string.Empty : "<p class=\"statement-check\">The total under Every strategy is the closed results on Accounts of the running revisions together and of the replaced revisions' accounts together, added, with what any closed trade left out of the rule's results made or lost.</p>");
     }
 
     const string NoClosed = "No trade closed yet";

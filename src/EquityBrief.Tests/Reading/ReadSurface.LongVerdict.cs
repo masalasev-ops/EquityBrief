@@ -56,6 +56,15 @@ public partial class ReadSurface
         Assert.Contains("<p data-long-missed=\"4\">The checks it failed: Unlikely to be luck, better in most years, not down to a few lucky trades, enough history.</p>", Drawn(false, null, null, null, null), StringComparison.Ordinal);
         Assert.DoesNotContain("data-long-missed", Drawn(true, true, true, 2.5, true), StringComparison.Ordinal);
 
+        // Better in 11 of 17 years, three in five, and short of that check all the same, by its latest full year; 10 of 17 is too few years itself.
+        static string Better(int better, int counted) =>
+            WebUtility.HtmlDecode(MarkRenderer.LongRecord(
+                new PaperLongVerdict("pullback", "live", false, 0.0123, better, counted, 550, null, 2008, 400, 40.0, 150, -15.0, false) { Missed = RuleVerdict.Missed(true, false, 2.5, true) },
+                null));
+
+        Assert.Contains("<p data-long-missed=\"1\">The check it failed: Better in most years (its latest full year has to be better too).</p>", Better(11, 17), StringComparison.Ordinal);
+        Assert.Contains("<p data-long-missed=\"1\">The check it failed: Better in most years.</p>", Better(10, 17), StringComparison.Ordinal);
+
         // A rule that passed names no check failed, whatever its stored row holds.
         Assert.DoesNotContain("data-long-missed", Drawn(true, false, true, 2.5, true), StringComparison.Ordinal);
     }

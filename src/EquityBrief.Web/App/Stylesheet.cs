@@ -670,6 +670,13 @@ table.year-bars{width:auto;min-width:min(100%,560px)}
 .yb-down{fill:var(--down)}
 .yb-mid{stroke:var(--soft);stroke-width:1;vector-effect:non-scaling-stroke}
 .yt{display:grid;gap:6px;margin:10px 0 12px}
+.score>.yt{padding:2px 14px 0}
+.score>.score-long{padding:6px 14px 12px;border-top:1px solid var(--hair)}
+.score>.score-long h4{margin:6px 0 4px}
+.score>.score-long p{font-size:13.5px;color:var(--ink-2);margin:6px 0}
+nav.rule-links{margin-top:14px}
+.ct-list td>.fam-swatch{margin-right:6px}
+.ct-list td[data-why-sold]{min-width:260px}
 .yt-row{display:grid;grid-template-columns:190px 1fr 110px;gap:12px;align-items:center;font-size:13px}
 .yt-name{color:var(--ink-2)}
 .yt-track{position:relative;height:10px;border-radius:5px;background:var(--plot);border:1px solid var(--hair)}
@@ -2279,7 +2286,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 details.rule-list>summary{cursor:pointer;font-size:15px;color:var(--ink-2)}
 details.rule-list>summary b{color:var(--ink)}
 details.rule-list[open]>summary{margin:0 0 10px}
-.paper-guide,.paper-combined-fold,.paper-bought-fold{margin:12px 0 0}
+.paper-guide{margin:12px 0 0}
 .running-line+.paper-span{margin-top:12px}
 .setup-tiles a .fam-tag{display:inline-flex;align-items:center;gap:6px}
 .setup-tiles a .fam-tag .fam-swatch{display:inline-block;flex:none}

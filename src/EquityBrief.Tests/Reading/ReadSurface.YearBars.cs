@@ -94,6 +94,16 @@ public partial class ReadSurface
         Assert.DoesNotContain(">Worse<", html, StringComparison.Ordinal);
     }
 
+    // The widest bar is the year furthest from level whichever side it stands on.
+    [Fact]
+    public void AYearWorseByMoreThanAnyWasBetterIsTheWidestBar()
+    {
+        var head = JudgedHead("pullback", false) with { Boxes = [new PaperYear(2024, true, PaperAccount.Better, 0.10, 50), new PaperYear(2025, true, PaperAccount.Worse, -0.40, 60)] };
+        var rows = YearRows(WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head)), "data-test-years");
+
+        Assert.Equal([("yb-up", 100, 25), ("yb-down", 0, 100)], rows.Select(row => (row.Bar, row.From, row.Long)));
+    }
+
     [Theory]
     [InlineData("long")]
     [InlineData("recent")]

@@ -210,7 +210,7 @@ public partial class ReadSurface
 
         var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&bought=closed&show=drift"));
 
-        Assert.Contains("<td>Sold at its time exit<span class=\"pb-day\">kept 10 trading days</span></td>", PaperRowOf(closed, "<tr data-ticker=\"TX\""), StringComparison.Ordinal);
+        Assert.Contains("<td>Sold at its time exit<span class=\"pb-day\">ended 10 trading days after its listing</span></td>", PaperRowOf(closed, "<tr data-ticker=\"TX\""), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -481,10 +481,10 @@ public partial class ReadSurface
         var stop = PaperRowOf(closed, "<tr data-ticker=\"C2\"");
 
         Assert.Contains("data-ended=\"2026-10-01\" data-edge=\"1.5\"", target, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">kept 3 trading days</span></td>", target, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">ended 3 trading days after its listing</span></td>", target, StringComparison.Ordinal);
         Assert.Contains("<span class=\"gain\">+2.00</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+20.0%</span></span>", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+1.50</span> per $1 risked</td>", target, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">kept 2 trading days</span></td>", stop, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">ended 2 trading days after its listing</span></td>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"loss\">-1.20</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-12.0%</span></span>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\">not read yet</span>", stop, StringComparison.Ordinal);
 
