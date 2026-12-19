@@ -3029,7 +3029,7 @@ public partial class ReadSurface
 
         // Sixty seconds and sixty seconds of the night, and the backfill's ninety-five left out.
         Assert.Contains(
-            "<p class=\"total\" data-seconds=\"120\" data-by-hand=\"2\">2 stage(s) of the night, 2 min 0 s of stage time, and 2 command(s) run by hand</p>",
+            "<p class=\"total\" data-seconds=\"120\" data-by-hand=\"2\">2 steps of the night, taking 2 min 0 s, and 2 commands run by hand</p>",
             header,
             StringComparison.Ordinal);
 
@@ -3167,9 +3167,9 @@ public partial class ReadSurface
             var inNewYork = TimeZoneInfo.ConvertTime(row.StartedAt, SessionZones.ResolveSessionZone(SessionZones.UnitedStates));
 
             Assert.Contains("<td class=\"nw\">" + inNewYork.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant() + " ET</td>", cells, StringComparison.Ordinal);
-            Assert.Contains($"<td>{row.RowsWritten}</td>", cells, StringComparison.Ordinal);
-            Assert.Contains($"<td>{row.ModelCalls}</td><td>{row.NetworkRequests}</td>", cells, StringComparison.Ordinal);
-            Assert.Contains($"<td>{row.Spend}</td><td>{row.Outcome}</td>", cells, StringComparison.Ordinal);
+            Assert.Contains(FormattableString.Invariant($"<td>{row.RowsWritten:#,0}</td>"), cells, StringComparison.Ordinal);
+            Assert.Contains(FormattableString.Invariant($"<td>{row.ModelCalls:#,0}</td><td>{row.NetworkRequests:#,0}</td>"), cells, StringComparison.Ordinal);
+            Assert.Contains($"<td>{(decimal.Parse(row.Spend, CultureInfo.InvariantCulture) is var spent && spent == 0m ? "$0" : EquityBrief.Core.Spending.SpendVerdict.Money(spent))}</td><td>{StageWords.Outcome(row.Outcome)}</td>", cells, StringComparison.Ordinal);
         }
 
         // The requests are the figure the cost rule is read against, so they are
@@ -3231,7 +3231,7 @@ public partial class ReadSurface
         // A night the log carries nothing for says so rather than drawing an
         // empty table, which reads as a night that did nothing.
         Assert.Contains(
-            "carries no stage",
+            "carries no step",
             new MarkRenderer().OperationalHeader(night, []),
             StringComparison.Ordinal);
     }
@@ -4592,16 +4592,17 @@ public partial class ReadSurface
         var page = new SinglePageApp().RunRegion(
             new MarkRenderer(),
             night,
-            stages,
-            RunScreen.Failed(stages),
+            new RunHealth(stages, RunScreen.Failed(stages))
+            {
+                Harness = RunScreen.Harness(null),
+                Stale = await api.StaleNamesAsync("GSPC"),
+                Refused = RunScreen.Refused(await api.RefusedDocumentsAsync(night)),
+                FellBack = RunScreen.FellBack(await api.FellBackAsync(night)),
+            },
             records,
             RunScreen.Tracks(records),
             RunScreen.BaseRates(returns),
             RunScreen.Nights(listings),
-            await api.StaleNamesAsync("GSPC"),
-            RunScreen.Refused(await api.RefusedDocumentsAsync(night)),
-            RunScreen.FellBack(await api.FellBackAsync(night)),
-            RunScreen.Harness(null),
             RunScreen.Shadow(await api.RegisteredCandidatesAsync(), await api.CandidateNightsAsync(), await api.CandidateSetupsAsync(), night, Utc("2026-09-08T22:00:00Z")),
             orders: RunScreen.Orders(listings, night));
 
@@ -4611,7 +4612,7 @@ public partial class ReadSurface
         }
 
         // In that order, so the evidence page reads as section 15.10 states it.
-        var at = new[] { "operational", "reason-records", "shadow-candidates", "tonights-order", "stale-and-failed", "harness" }
+        var at = new[] { "operational", "stale-and-failed", "harness", "reason-records", "shadow-candidates", "tonights-order" }
             .Select(region => page.IndexOf($"class=\"{region}\"", StringComparison.Ordinal))
             .ToArray();
 

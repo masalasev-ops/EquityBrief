@@ -2082,11 +2082,11 @@ public static class RunScreen
                 night.State is NightStates.Finished or NightStates.NoSession && night.AfterTheClose is null,
                 night.State switch
                 {
-                    NightStates.Finished => "after the close, " + night.AfterTheClose,
-                    NightStates.Waiting => $"it stopped at {night.StoppedAt} and is waiting to try again: {night.Reason}",
-                    NightStates.Running => $"it is still running, last at {night.StoppedAt}",
-                    NightStates.Unfinished when night.Reason is { } reason => $"it was left unfinished at {night.StoppedAt}: {reason}",
-                    NightStates.Unfinished => $"it was left unfinished at {night.StoppedAt}",
+                    NightStates.Finished => "after the close, " + StageWords.InReason(night.AfterTheClose ?? string.Empty),
+                    NightStates.Waiting => $"it stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)} and is waiting to try again: {StageWords.InReason(night.Reason ?? string.Empty)}",
+                    NightStates.Running => $"it is still running, last at {StageWords.Within(night.StoppedAt ?? string.Empty)}",
+                    NightStates.Unfinished when night.Reason is { } reason => $"it was left unfinished at {StageWords.Within(night.StoppedAt ?? string.Empty)}: {StageWords.InReason(reason)}",
+                    NightStates.Unfinished => $"it was left unfinished at {StageWords.Within(night.StoppedAt ?? string.Empty)}",
                     _ => "no night ran for this session",
                 }),
             Item("No research document was refused", refused.Count == 0, FormattableString.Invariant($"{refused.Count} refused by admissibility")),

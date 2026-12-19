@@ -448,7 +448,8 @@ form.pause-press[method='post'] button{font:600 13px var(--sans);color:var(--ink
 .pause-said:empty{display:none}
 .pause-said{flex-basis:100%;font-size:13.5px}
 .pause-marked{margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
-@media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr}.status-board .sb-row>summary>span{border-bottom:0;padding:4px 10px}.status-board .sb-row>summary>span:nth-child(1),.status-board .sb-row>summary>span:nth-child(3){grid-column:1/-1}.status-board .sb-row>summary{border-bottom:1px solid var(--hair);padding:5px 0}}
+/* on a phone a row reads what it is, what it found, then when it last ran beside when it runs next, shaded whole */
+@media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr;border-bottom:1px solid var(--hair);padding:7px 0}.status-board .sb-row>summary>span{border-bottom:0;padding:3px 10px}.status-board .sb-row.sb-warns>summary{background:var(--warn-fill)}.status-board .sb-row.sb-warns>summary>span,.status-board .sb-row>summary:hover>span{background:none}.status-board .sb-row>summary:hover{background:var(--plot)}.status-board .sb-row>summary>span:nth-child(1){order:1;grid-column:1/-1}.status-board .sb-row>summary>span:nth-child(3){order:2;grid-column:1/-1}.status-board .sb-row>summary>span:nth-child(2){order:3}.status-board .sb-row>summary>span:nth-child(4){order:4}.status-board .sb-row>summary>span[data-cell]::before{content:attr(data-cell);display:block;font-size:12px;color:var(--soft)}}
 .schedule-tasks .schedule-warns{color:var(--warn)}
 .schedule-tasks td{vertical-align:top}
 p.degraded,nav.walk .degraded{font-size:14px}

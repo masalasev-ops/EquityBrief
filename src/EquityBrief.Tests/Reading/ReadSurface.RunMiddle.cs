@@ -253,7 +253,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-10"));
         var detail = page.IndexOf("<section class=\"run-detail\">", StringComparison.Ordinal);
 
-        foreach (var card in new[] { "fresh-picture", "worry-picture" })
+        foreach (var card in new[] { "worry-picture", "fresh-picture" })
         {
             var at = page.IndexOf($"data-card=\"{card}\"", StringComparison.Ordinal);
 

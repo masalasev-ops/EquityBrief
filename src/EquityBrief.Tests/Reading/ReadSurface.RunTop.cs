@@ -121,8 +121,8 @@ public partial class ReadSurface
         var stop = RunScreen.Night(stopped, TenthOfSeptember, after, FifteenMinutes);
 
         Assert.Equal((NightStates.Unfinished, "levels"), (stop.State, stop.StoppedAt));
-        Assert.Equal("Left unfinished at levels", MarkRenderer.NightHeadline(stop));
-        Assert.Equal("It stopped at levels: step 'levels' passed the night's deadline of 15 minute(s) and was stopped.", MarkRenderer.NightSaid(stop));
+        Assert.Equal("Left unfinished at support and resistance", MarkRenderer.NightHeadline(stop));
+        Assert.Equal("It stopped at support and resistance: the step 'Support and resistance' passed the night's deadline of 15 minute(s) and was stopped.", MarkRenderer.NightSaid(stop));
         Assert.Equal(["Indicators and levels"], stop.Groups.Where(group => group.Stopped).Select(group => group.Name));
         Assert.Equal("fail", MarkRenderer.NightTone(stop.State));
 
@@ -135,9 +135,9 @@ public partial class ReadSurface
 
         Assert.Equal((NightStates.Waiting, "levels", At("2026-09-11T00:00:00Z")), (wait.State, wait.StoppedAt, wait.NextTry!.Value));
         Assert.Equal("Waiting to try again", MarkRenderer.NightHeadline(wait));
-        Assert.Equal("Try 1 stopped at levels, and try 2 starts from that step at 8:00 pm ET. Until it finishes, tonight's list is the one before it.", MarkRenderer.NightSaid(wait));
+        Assert.Equal("Try 1 stopped at support and resistance, and try 2 starts from that step at 8:00 pm ET. Until it finishes, tonight's list is the one before it.", MarkRenderer.NightSaid(wait));
         Assert.Equal("wait", MarkRenderer.NightTone(wait.State));
-        Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' passed the night's deadline", MarkRenderer.NightTries(wait), StringComparison.Ordinal);
+        Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at support and resistance: the step 'Support and resistance' passed the night's deadline", MarkRenderer.NightTries(wait), StringComparison.Ordinal);
         Assert.Equal(NightStates.Waiting, RunScreen.Night(waiting, TenthOfSeptember, At("2026-09-11T00:15:00Z"), FifteenMinutes).State);
         Assert.Equal(NightStates.Unfinished, RunScreen.Night(waiting, TenthOfSeptember, At("2026-09-11T00:15:01Z"), FifteenMinutes).State);
 
@@ -419,8 +419,8 @@ public partial class ReadSurface
         // families draw tonight's list and a night can list picks the filter passed none of.
         Assert.DoesNotContain("on this night's list", page, StringComparison.Ordinal);
 
-        // Every table the page drew before sits whole in a folded section beneath the pictures.
-        var detail = page[At("<section class=\"run-detail\">")..];
+        // Every table the page drew before sits whole in a folded section beneath the pictures, the machine's among its health.
+        var detail = page[At("<section class=\"run-detail run-health-detail\">")..];
 
         foreach (var card in new[] { "operational", "market", "funnel", "records", "overlap", "shadow", "stale", "harness" })
         {
@@ -445,9 +445,9 @@ public partial class ReadSurface
 
         // No try said to follow the stop, so the night was left unfinished at the step it stopped at.
         Assert.Contains("data-state=\"left unfinished\" data-tone=\"fail\"", night, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"ns-headline\">Left unfinished at levels</p>", night, StringComparison.Ordinal);
-        Assert.Contains("It stopped at levels: step 'levels' failed: SQLite Error 5: 'database is locked'.", night, StringComparison.Ordinal);
-        Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at levels: step 'levels' failed: SQLite Error 5: 'database is locked'.</li>", night, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"ns-headline\">Left unfinished at support and resistance</p>", night, StringComparison.Ordinal);
+        Assert.Contains("It stopped at support and resistance: the step 'Support and resistance' failed: SQLite Error 5: 'database is locked'.", night, StringComparison.Ordinal);
+        Assert.Contains("<li data-try=\"1\" data-step=\"levels\"><b>Try 1</b> stopped at support and resistance: the step 'Support and resistance' failed: SQLite Error 5: 'database is locked'.</li>", night, StringComparison.Ordinal);
         Assert.Contains("class=\"sb-stopped\" data-group=\"Indicators and levels\"", night, StringComparison.Ordinal);
         Assert.Contains("<li data-group=\"Indicators and levels\" data-reached=\"1\"><b>Indicators and levels</b> stopped here</li>", night, StringComparison.Ordinal);
     }

@@ -170,7 +170,7 @@ public partial class ReadSurface
             null));
 
         Assert.Contains("<td>2 min 5 s</td>", header, StringComparison.Ordinal);
-        Assert.Contains("1 stage(s) of the night, 2 min 5 s of stage time", header, StringComparison.Ordinal);
+        Assert.Contains("1 step of the night, taking 2 min 5 s", header, StringComparison.Ordinal);
         Assert.DoesNotContain("second(s) of stage time", header, StringComparison.Ordinal);
         Assert.Contains("the night took 4 min 2 s", new MarkRenderer().NightOps(new DateOnly(2026, 9, 10), "00:04:02", null), StringComparison.Ordinal);
     }

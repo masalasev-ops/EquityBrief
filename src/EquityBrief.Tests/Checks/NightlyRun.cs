@@ -2462,7 +2462,7 @@ public partial class NightlyRun
         // A detail stored as a record is drawn in words, a field holding nothing left out.
         var region = new EquityBrief.Web.Marks.MarkRenderer().FailedStages(failed);
 
-        Assert.Contains("<p data-failed=\"2\">2 stage(s) failed</p>", region, StringComparison.Ordinal);
+        Assert.Contains("<p data-failed=\"2\">2 steps failed</p>", region, StringComparison.Ordinal);
         Assert.Contains("local-run: failed. outcome failed, fetched 0</p>", region, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.Leftovers(region));
     }
