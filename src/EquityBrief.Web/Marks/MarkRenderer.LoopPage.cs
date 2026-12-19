@@ -242,9 +242,9 @@ public sealed partial class MarkRenderer
         // see: A difference that rounds to nought is drawn with no sign and called neither less nor worse
         foreach (var (tenth, at) in tenths.Select((tenth, at) => (tenth is { } read && Unsigned(read, 2) == 0 ? 0 : tenth, at)))
         {
-            var kind = tenth switch { null => "none", < 0 => "loss", > 0 => "gain", _ => "flat" };
+            var kind = tenth switch { null => "none", < 0 => "loss", > 0 => "gain", _ => "nought" };
 
-            if (tenth is { } held && most > 0)
+            if (tenth is { } held and not 0 && most > 0)
             {
                 var length = Math.Abs(held) / most * ((Bars / 2) - 1);
 

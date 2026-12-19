@@ -64,7 +64,7 @@ public partial class ReadSurface
             {
                 foreach (Match drew in Regex.Matches(page, pattern, RegexOptions.Singleline))
                 {
-                    foreach (Match cell in Regex.Matches(drew.Value, "<td class=\"r num\">.*?</td>", RegexOptions.Singleline))
+                    foreach (Match cell in Regex.Matches(drew.Value, "<td class=\"r num\"[^>]*>.*?</td>", RegexOptions.Singleline))
                     {
                         Assert.True(cell.Value.Contains(" in all", StringComparison.Ordinal), $"{drawn}: a cell of {table} does not say it is a total: {cell.Value}");
                         found[table]++;
@@ -91,7 +91,7 @@ public partial class ReadSurface
             WebUtility.HtmlDecode(new MarkRenderer().LoopProposalRow(new LoopProposalRow("drift", "the grid", "the change", "the rule today", unit, year.ProposedUnits, 19, 0.2, false, false, 4, 2, trimmed, true, 0.1, 3, false), [year], string.Empty, null, "MID"));
 
         static string Cells(string unit, LoopTestRow year) =>
-            string.Join(" | ", Regex.Matches(Row(unit, 1, year), "<td class=\"r num\">(.*?)</td>").Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]+>", string.Empty)));
+            string.Join(" | ", Regex.Matches(Row(unit, 1, year), "<td class=\"r num\"[^>]*>(.*?)</td>").Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]+>", string.Empty)));
 
         Assert.Equal(
             "+$36.00 in all, risking $1 on each of 234 trades | +$1,503.95 in all, risking $1 on each of 1,181 trades",

@@ -157,7 +157,7 @@ public partial class ReadSurface
         }
     }
 
-    // A reading's ten tenths are ten figures each under a bar of its own sign, one that rounds to nought drawn as nought, and a tenth no listing holds reading none under no bar.
+    // A reading's ten tenths are ten figures each under a bar of its own sign, one that rounds to nought drawn as nought under no bar, and a tenth no listing holds reading none under no bar.
     [Fact]
     public void AReadingsTenthsAreTenBarsEachWithItsOwnFigureBeneathIt()
     {
@@ -165,13 +165,14 @@ public partial class ReadSurface
         var row = new MarkRenderer().LoopReadings("drift", [new LoopReadingRow("drift", "rsi", 1200, 560, 640, 63.1, 58.4, tenths)]);
 
         Assert.Equal(
-            ["loss -0.20", "loss -0.10", "flat 0.00", "gain +0.05", "gain +0.10", "gain +0.10", "gain +0.15", "gain +0.20", "none none", "gain +0.40"],
+            ["loss -0.20", "loss -0.10", "nought 0.00", "gain +0.05", "gain +0.10", "gain +0.10", "gain +0.15", "gain +0.20", "none none", "gain +0.40"],
             Regex.Matches(row, "<text class=\"([a-z]+)\" x=\"[0-9]+\" y=\"41\" text-anchor=\"middle\">([^<]+)</text>").Select(text => text.Groups[1].Value + " " + text.Groups[2].Value));
 
         // The longest bar is the furthest tenth's and the rest are in proportion to it, a loss hanging beneath the line.
         Assert.Equal(
-            ["loss 9 15 7", "loss 45 15 3.5", "flat 81 15 0", "gain 117 13.25 1.75", "gain 153 11.5 3.5", "gain 189 11.5 3.5", "gain 225 9.75 5.25", "gain 261 8 7", "gain 333 1 14"],
+            ["loss 9 15 7", "loss 45 15 3.5", "gain 117 13.25 1.75", "gain 153 11.5 3.5", "gain 189 11.5 3.5", "gain 225 9.75 5.25", "gain 261 8 7", "gain 333 1 14"],
             Regex.Matches(row, "<rect class=\"([a-z]+)\" x=\"([0-9.]+)\" y=\"([0-9.]+)\" width=\"18\" height=\"([0-9.]+)\"/>").Select(bar => string.Join(' ', bar.Groups.Cast<Group>().Skip(1).Select(part => part.Value))));
+        Assert.Empty(Unpainted.Of(row));
         Assert.DoesNotContain("lp-tenths-said", row, StringComparison.Ordinal);
     }
 
