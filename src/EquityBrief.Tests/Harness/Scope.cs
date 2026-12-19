@@ -5712,6 +5712,10 @@ internal static class Scope
             Verdict.Pass,
             "a sentence planted three times in a page's answer found by the sweep on the page it was planted on and two of it passing, each explanation the list names said whole once at its list's top and pointed at from each card one by one, the sentence the hard rule asks standing on every card, and each figure read off the document against its constant",
             ByReadSurface),
+        [CheckReach.Key(LimitsTable, "A page as it opens")] = new Scoped(
+            Verdict.Pass,
+            "a page one byte and one word past its limits found and one at each passing, a page past its size planted in what the surface answers found by the sweep on the page it was planted on, every part left out of a page put back making the page as it was drawn whole, a wrong count planted inside one and one that does not open each found by the sweep, a stock's 21st story and Marking's 26th session each left out, and each figure read off the document against its constant",
+            ByReadSurface),
         [CheckReach.Key(FailureTable, "The bar's light gets no answer")] = new Scoped(
             Verdict.Pass,
             "in a browser over the shell with the light's route answering an error and then nothing that can be read, the light reading Not read with no count and still opening the Run page's list, the count it stood at before gone",
@@ -10116,6 +10120,7 @@ internal static class Scope
         ["A table's repeated rows"] = "26.8",
         ["A chart's mark in black"] = "26.8",
         ["A page's repeated sentences"] = "26.9",
+        ["A page as it opens"] = "26.16",
     };
 
     static readonly Dictionary<string, string> NightlySteps = new(StringComparer.Ordinal)

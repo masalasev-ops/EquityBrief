@@ -482,9 +482,9 @@ public partial class ArchitectureConformance
         // and 1902 with selling at a stop during the day, and 1907 with the bar's eleven, six of the warnings the pages drew
         // taken out, and 1908 with how long a page's headings run, and 1909 with how many rows of a table may read alike, and 1910 with a
         // chart's mark drawn in black, and 1911 with the bar's line saying a newer version is running, and 1912 with
-        // how many times a page may say one sentence.
+        // how many times a page may say one sentence, and 1913 with what a page may weigh as it opens.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1912),
+            (789, 853, 6, 4, 855, 876, 1913),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

@@ -40,6 +40,9 @@ public sealed partial class SinglePageApp
     // The entry check, which opens Value and technicals.
     const string EntryCheckPart = "entry-check";
 
+    // What marks an element the page asks Yahoo for by itself as it opens.
+    const string AsksByItself = "data-ask=\"yes\"";
+
     // The tab each of the report's places stands under.
     public static string TabOf(string place) => place switch
     {
@@ -127,10 +130,21 @@ public sealed partial class SinglePageApp
             ? Cards.Computed("In brief", marks.BriefRead(ticker, briefRead), title: Invariant($"{Escaped(ticker)} in brief"), stamp: Cards.Night(last), id: "brief", region: "chart-page-brief")
             : string.Empty;
 
+        // The candles are most of the chart's tab. That tab stands in a page opened on another where its graphs ask Yahoo by
+        // themselves, and the candles are then sent when the tab is pressed.
+        // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+        var candles = ChartCard(marks, view, bars, ticker, kept, id: "candles");
+        var graphs = GraphsCard(marks, view, ticker, last);
+
+        if (tab != ChartTab && graphs.Contains(AsksByItself, StringComparison.Ordinal))
+        {
+            candles = $"<div{OpenedParts.On("candles")}>{candles}</div>";
+        }
+
         var panels = new Dictionary<string, string>(report, StringComparer.Ordinal)
         {
             [PlansTab] = plans.ToString(),
-            [ChartTab] = ChartCard(marks, view, bars, ticker, kept, id: "candles") + briefCard + GraphsCard(marks, view, ticker, last) + FiguresCard(view, kept, last),
+            [ChartTab] = candles + briefCard + graphs + FiguresCard(view, kept, last),
             [BusinessTab] = standing + report.GetValueOrDefault(BusinessTab),
             [ValueTab] = (report.GetValueOrDefault(EntryCheckPart) is { Length: > 0 } checkedAtEntry ? checkedAtEntry : brief is null ? string.Empty : entryCheck ?? string.Empty) + report.GetValueOrDefault(ValueTab),
         };
@@ -160,7 +174,10 @@ public sealed partial class SinglePageApp
         {
             var panel = panels.GetValueOrDefault(key) is { Length: > 0 } held ? held : Invariant($"<p class=\"empty\">Nothing is stored for {Escaped(ticker)} under {Escaped(name)} yet.</p>");
 
-            html.Append(Invariant($"<div class=\"sp-panel\" data-tab=\"{key}\">{panel}</div>"));
+            // A tab stands in the page as it opens where it is the one open, or holds what the page asks Yahoo for by itself; any other
+            // is sent when it is pressed.
+            // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+            html.Append(Invariant($"<div class=\"sp-panel\" data-tab=\"{key}\"{(key == open || panel.Contains(AsksByItself, StringComparison.Ordinal) ? string.Empty : OpenedParts.On("tab-" + key))}>{panel}</div>"));
         }
 
         return html.Append("</div>").ToString();

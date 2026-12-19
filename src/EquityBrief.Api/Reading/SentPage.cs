@@ -12,4 +12,9 @@ public sealed class SentPage(Func<string, string> words)
 
     public byte[] Of(byte[] page, string? contentType) =>
         contentType?.StartsWith(Html, StringComparison.OrdinalIgnoreCase) == true ? Encoding.UTF8.GetBytes(words(Encoding.UTF8.GetString(page))) : page;
+
+    // A page no reader opens a part of, the read-only copy's and the picks proof's among them, sent whole with no part marked.
+    // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+    public byte[] Whole(byte[] page, string? contentType) =>
+        contentType?.StartsWith(Html, StringComparison.OrdinalIgnoreCase) == true ? Encoding.UTF8.GetBytes(EquityBrief.Web.Marks.OpenedParts.Unmarked(Encoding.UTF8.GetString(Of(page, contentType)))) : page;
 }

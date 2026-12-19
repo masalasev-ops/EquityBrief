@@ -361,7 +361,7 @@ public sealed partial class MarkRenderer
             ? RevisionTags.For(entry.Family, heldTrade.Listed, order: true)
             : RevisionTags.For(entry.Family, entry.Group == PlanEntryView.Waiting && entry.Order is { } placed ? placed.Listed : DateOnly.MaxValue, order: entry.Group == PlanEntryView.Waiting);
 
-        body.Append(Invariant, $"<article class=\"pl-plan fam-edge{(shown ? " on" : string.Empty)}\" id=\"{Escaped(entry.Id)}\" data-plan=\"{Escaped(entry.Ticker)}\" data-g=\"{entry.Group}\" data-family=\"{Escaped(entry.Family)}\" data-card-night=\"{(card is null ? "none" : DayOf(card.Night))}\"{StatusMarks(entry)}{(shown ? string.Empty : " hidden")}>");
+        body.Append(Invariant, $"<article class=\"pl-plan fam-edge{(shown ? " on" : string.Empty)}\" id=\"{Escaped(entry.Id)}\" data-plan=\"{Escaped(entry.Ticker)}\" data-g=\"{entry.Group}\" data-family=\"{Escaped(entry.Family)}\" data-card-night=\"{(card is null ? "none" : DayOf(card.Night))}\"{StatusMarks(entry)}{(shown ? string.Empty : " hidden" + OpenedParts.On("plan-" + entry.Id))}>");
         body.Append("<button type=\"button\" class=\"pl-back\" data-ld-back>← All plans</button>");
         body.Append(place is { } sits ? PlaceNav(sits) : string.Empty);
         body.Append("<header class=\"pp-h\"><div>");

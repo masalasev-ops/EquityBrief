@@ -979,7 +979,10 @@ a.sort[aria-pressed='true']{color:var(--ink)}
 .news-row .tag{display:inline-block;font:600 11px var(--sans);border:1px solid var(--hair-2);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink-2);vertical-align:middle}
 .news-row .news-meta{display:block;color:var(--soft);font-size:12px}
 .news-row .news-why{display:inline-block;margin-left:6px;font:600 11px var(--sans);color:var(--soft);border-bottom:1px dotted var(--soft);cursor:help}
-.news-tab[value="all"]:checked~.news-rows .news-row:not([data-tabs~="all"]),.news-tab[value="positive"]:checked~.news-rows .news-row:not([data-tabs~="positive"]),.news-tab[value="negative"]:checked~.news-rows .news-row:not([data-tabs~="negative"]),.news-tab[value="neutral"]:checked~.news-rows .news-row:not([data-tabs~="neutral"]),.news-tab[value="opinion"]:checked~.news-rows .news-row:not([data-tabs~="opinion"]),.news-tab[value="unlabelled"]:checked~.news-rows .news-row:not([data-tabs~="unlabelled"]){display:none}
+.news-tab[value="all"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="all"]),.news-tab[value="positive"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="positive"]),.news-tab[value="negative"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="negative"]),.news-tab[value="neutral"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="neutral"]),.news-tab[value="opinion"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="opinion"]),.news-tab[value="unlabelled"]:checked~:is(.news-rows,.news-older) .news-row:not([data-tabs~="unlabelled"]){display:none}
+.news-older>summary{cursor:pointer;font-size:13px;margin:8px 0}
+.mk-pager{display:flex;gap:10px;align-items:center;margin:6px 0;font-size:13.5px;color:var(--ink-2)}
+.part-waits{margin:10px 0;color:var(--soft);font-size:13.5px}
 .news-model{margin:8px 0 0;font-size:11.5px;color:var(--soft)}
 .list-table td.news-counts{white-space:nowrap;font-variant-numeric:tabular-nums}
 .list-table .np,.list-table .nn{font-weight:600}
@@ -1853,7 +1856,7 @@ svg text{font-family:var(--sans)}
    the rise or the fall hue by its beat or its miss, the quarter to report next dashed, revenue a neutral bar beside net
    income in the rise or the fall hue by its sign with the net margin a line in ink, the price an ink dot against the
    analysts' mean target, and the analysts' ratings the report's own ramp. */
-.chart-graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:18px}
+.chart-graphs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:18px} .chart-graph:has(.firm-actions){grid-column:1/-1} .marking :is([data-table=jumps],[data-table=ends]) tr:not(.group-head) td:nth-child(4){min-width:205px}
 .chart-graph h3{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
 .chart-graph .fig+.fig{margin-top:10px}
 .mark-note{font-size:13px;color:var(--soft);margin:6px 0 0}
@@ -2046,7 +2049,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
    columns and the headings left to a wider screen */
 @media (max-width:560px){
  .universe-table,.universe-table tbody{display:block}
- .universe-table tr:first-child{display:none}
+ .universe-table tbody:first-child>tr:first-child{display:none}
  .universe-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--hair)}
  .universe-table td{display:none;height:auto;padding:0;border:0}
  .universe-table td.c-nm{display:block}

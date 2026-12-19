@@ -1243,6 +1243,11 @@ public class PinnedConstants
             new("A table's repeated rows", "3", EquityBrief.Web.Marks.RepeatedRows.Words, "RepeatedRows.Words"),
             new("A page's repeated sentences", "25", EquityBrief.Web.Marks.RepeatedSentences.Length, "RepeatedSentences.Length"),
             new("A page's repeated sentences", "3", EquityBrief.Web.Marks.RepeatedSentences.Times, "RepeatedSentences.Times"),
+            new("A page as it opens", "600", EquityBrief.Web.Marks.OpenedParts.Kilobytes, "OpenedParts.Kilobytes"),
+            new("A page as it opens", "20,000", EquityBrief.Web.Marks.OpenedParts.Words, "OpenedParts.Words"),
+            new("A page as it opens", "20", EquityBrief.Web.Marks.MarkRenderer.NewsShown, "MarkRenderer.NewsShown"),
+            new("A page as it opens", "25", SinglePageApp.MarksAPage, "SinglePageApp.MarksAPage"),
+            new("A page as it opens", "50", EquityBrief.Web.Marks.MarkRenderer.UniverseRowsAtOnce, "MarkRenderer.UniverseRowsAtOnce"),
         ];
     }
 

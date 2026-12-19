@@ -125,9 +125,9 @@ public sealed partial class MarkRenderer
 
         if (actions.Count > shown)
         {
-            html.Append(Formatted($"<details class=\"more-actions\"><summary>Show the other {actions.Count - shown}</summary>"));
+            html.Append(Formatted($"<details class=\"more-actions\"><summary>Show the other {actions.Count - shown}</summary><div{OpenedParts.On("firm-actions")}>"));
             html.Append(ActionsTable(actions.Skip(shown), shown + 1, counted: false));
-            html.Append("</details>");
+            html.Append("</div></details>");
         }
 
         return html.Append("</div>").ToString();

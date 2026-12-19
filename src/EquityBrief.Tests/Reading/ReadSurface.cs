@@ -264,6 +264,9 @@ public partial class ReadSurface
             // How many times a page may say one sentence, its list saying an explanation once.
             CheckReach.Key(Scope.LimitsTable, "A page's repeated sentences"),
 
+            // What a page may weigh as it opens, and what opens in it making the page as it was drawn whole.
+            CheckReach.Key(Scope.LimitsTable, "A page as it opens"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 

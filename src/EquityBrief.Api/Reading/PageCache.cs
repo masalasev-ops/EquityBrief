@@ -57,6 +57,11 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         drawings.Clear();
     }
 
+    // A screen's newest drawing as it is kept, whatever has been written since: a part of a page opened is read out of it, so the
+    // page and what opens in it are one reading of the store.
+    // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+    public Drawing? Newest(string key) => drawings.GetValueOrDefault(key);
+
     // A screen's answer: the kept drawing where nothing has been written since; otherwise its drawing where it comes within the
     // wait; otherwise its newest earlier drawing, the new one going on behind; and with none earlier, its drawing however long
     // it takes.
