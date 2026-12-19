@@ -190,7 +190,7 @@ public partial class ReadSurface
 
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().FailedStages(failed));
 
-        Assert.Contains($"research: unconfigured. {Said}</p>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"A report's documents: unconfigured \u00b7 {Said}</p>", drawn, StringComparison.Ordinal);
     }
 
     // A profile a job uses is named from thirty days before the date its provider publishes for
@@ -253,7 +253,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-10"));
         var detail = page.IndexOf("<section class=\"run-detail\">", StringComparison.Ordinal);
 
-        foreach (var card in new[] { "fresh-picture", "worry-picture" })
+        foreach (var card in new[] { "worry-picture", "fresh-picture" })
         {
             var at = page.IndexOf($"data-card=\"{card}\"", StringComparison.Ordinal);
 

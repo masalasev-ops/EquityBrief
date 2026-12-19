@@ -274,7 +274,7 @@ public partial class ReadSurface
         Assert.EndsWith("</div></div></section>", run, StringComparison.Ordinal);
         Assert.Equal(run.IndexOf(board, StringComparison.Ordinal) + board.Length, run.Length);
         Assert.Contains("<div class=\"night-status\"", board, StringComparison.Ordinal);
-        Assert.Matches($"<details class=\"sb-row( sb-warns)?\" id=\"status-night\" data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\"><summary><span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot (warn|ok)\" aria-label=\"[A-Za-z ]+\"></i>{StatusScreen.NightWhat}</span><span role=\"cell\">Night of [0-9]+ [A-Z][a-z]{{2}}</span>", board);
+        Assert.Matches($"<details class=\"sb-row( sb-warns)?\" id=\"status-night\" data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\"><summary><span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot (warn|ok)\" aria-label=\"[A-Za-z ]+\"></i>{StatusScreen.NightWhat}</span><span role=\"cell\" data-cell=\"Last\">Night of [0-9]+ [A-Z][a-z]{{2}}</span>", board);
         Assert.Contains("<div class=\"sb-detail\"><p>Its task in the computer's scheduler is EquityBrief nightly.", board, StringComparison.Ordinal);
 
         foreach (var (key, card) in new[] { (StatusScreen.SchedulerKey, "scheduled-tasks"), (StatusScreen.ProofKey, MarkRenderer.ProofCardId), (StatusScreen.SweepKey, MarkRenderer.SweepCardId), (StatusScreen.MainSweepKey, MarkRenderer.MainSweepCardId) })

@@ -185,7 +185,7 @@ public partial class ReadSurface
 
         var expected = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [StatusScreen.NightKey] = "Left unfinished at levels",
+            [StatusScreen.NightKey] = "Left unfinished at support and resistance",
             [MorningNotices.OrderChangesFailed] = "The run writing them stopped at ",
             [MorningNotices.ReportWaits] = "AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec.",
             [MorningNotices.ReportRefused] = "SEZL, tried at 12:35 am ET: the pass stopped on an error.",
@@ -435,7 +435,7 @@ public partial class ReadSurface
         var run = MarkRenderer.StatusBoard(
         [
             new StatusRow(MorningNotices.StoreNotCopied, "The store was not copied.", "This morning", "Its copy was due at 2:00 am ET. Off.", "Said here until it is done", true, "<p>detail</p>"),
-            new StatusRow(StatusScreen.NightKey, StatusScreen.NightWhat, "Night of 5 Oct", "Left unfinished at levels, the step it stopped at", "7:00 pm ET", true, "<p>the night</p>"),
+            new StatusRow(StatusScreen.NightKey, StatusScreen.NightWhat, "Night of 5 Oct", "Left unfinished at support and resistance, the step it stopped at", "7:00 pm ET", true, "<p>the night</p>"),
             new StatusRow(StatusScreen.SweepKey, "Every page, checked on Sunday", "Sunday 6 Dec", "Every page held when it was checked.", "On Sunday evening", false, "<p>card</p>"),
         ]);
         var needing = SiteSweep.NeedingALook(run);

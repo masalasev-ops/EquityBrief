@@ -311,7 +311,7 @@ public partial class ReadSurface
         Assert.Contains("data-title=\"Run: S&P 400 mid cap\"", run, StringComparison.Ordinal);
         Assert.Contains($"<li>3 S&P 400 members read on {IndexNight}</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>2 of 3 S&P 400 members passed a setup, 1 listed and 1 held back by a trade still open on any index's list</li>", run, StringComparison.Ordinal);
-        Assert.Contains("<li>1 S&P 400 trade(s) kept tonight and 0 ended</li>", run, StringComparison.Ordinal);
+        Assert.Contains("<li>1 S&P 400 trade kept tonight and 0 ended</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>the S&P 400's sector heavyweights rebalanced tonight and hold 1</li>", run, StringComparison.Ordinal);
 
         // Universe: the S&P 600's two members and no other.

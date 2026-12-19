@@ -5579,6 +5579,12 @@ app.MapGet("/screens/run/{night?}", async (
     var reading = Universes.Of(universe);
     var selector = Cards.Universe(reading, await read.MembersByIndexAsync(dated), SinglePageApp.RunRoute + dated.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
+    // The machine's health, read by one function and handed to every index's page.
+    // see: The Run page draws the machine's health once, with the chosen index's night beneath it
+    var machine = await RunHealthAsync(read, marks, caps, clock, store, times, dated);
+
+    http.Items[StatusScreen.NightItem] = machine.Health.How;
+
     if (reading != Universes.Large)
     {
         var indexNight = await read.IndexNightAsync(reading.Code, dated);
@@ -5617,6 +5623,7 @@ app.MapGet("/screens/run/{night?}", async (
                 reading,
                 selector,
                 await read.IndexNightsAsync(reading.Code),
+                machine.Health,
                 indexNight is null
                     ? null
                     : TonightScreen.WithDipSummary(
@@ -5648,34 +5655,18 @@ app.MapGet("/screens/run/{night?}", async (
         PlannedTrades.Cells(PicksScreen.Cells(await read.PicksAsync(dated), dated), await read.PlannedTradesAsync(Universes.Large.Code, dated), dated),
         await read.OrderStatusesAsync(Universes.Large.Code, dated, StatusSettings()));
 
-    // The paid calls with a recorded cost, which the operational header draws and the calibration's
-    // spend cap line counts the passes of.
-    var priced = RunScreen.Priced(
-        await read.PaidCallSpendsAsync(),
-        QueuePricing(builder.Configuration) is { } prices ? (await read.PaidCallAnswersAsync()).Count(prices.IsPeak) : 0);
-
     // The reason record is over every night the store holds and not over this
     // one. A record is a property of the reason across every name it ever fired
     // for, and a record over one evening would be a statement about that
     // evening wearing the clothes of a verdict.
-    var everyListing = await read.ListingsAsync();
+    var everyListing = machine.Listings;
     var nightListings = await read.ListingsAsync(dated);
     var returns = await read.ForwardReturnsAsync();
-    var log = await read.RunLogAsync(dated);
-
-    // The store's copies as their own rows state them, read once for the checklist's two items and the line beneath it.
-    var storeCopy = RunScreen.StoreCopy(await read.StoreBackupsAsync(), store.DataRoot, clock.UtcNow);
-    var stages = RunScreen.Stages(log);
     var records = await read.ReasonRecordsAsync();
-    var stale = await read.StaleNamesAsync(index, dated);
     var flips = await read.LabelReturnsAsync();
 
-    // How the night went, from its own run log rows, and the market and the funnel it drew, each read
-    // once and handed to both the pictures at the top and the tables folded beneath them.
-    // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
-    var how = NightFrom(log, dated, clock, store) with { Notes = await read.NightNotesAsync(dated) };
-
-    http.Items[StatusScreen.NightItem] = how;
+    // The market and the funnel the night drew, each read once and handed to both the pictures at the top and the tables folded
+    // beneath them.
     var funnel = RunScreen.Funnel(await read.GateResultsAsync(dated), dated, await read.ListRuleAsync(dated));
     var market = RunScreen.Market(await read.MarketReadingAsync(dated));
     var picture = RunScreen.Pictured(
@@ -5693,53 +5684,23 @@ app.MapGet("/screens/run/{night?}", async (
     var versions = RunScreen.Versions(register, edge, shadowPicks);
     var compare = RunScreen.Compare(dated, versions, register, version, shadowPicks, await read.EvaluatedOnAsync(dated), await read.GateResultsAsync(dated));
 
-    // The research region's seven nights, and each report written over them read section by section.
-    // see: The run page draws how each report's sections came out and each section's rates over the newest twenty reports, and no trial's drafts
-    var week = await WeekOf(read, dated);
-
-    // The news labeller's own rows, for its line on the night and its count toward the nights its limits settle from.
-    var labellerRuns = await read.LabellerRunsAsync();
-    var reports = RunScreen.Reports(await read.ReportRowsAsync(), await read.ReportVersionsAsync(), week.Count > 0 ? week[0].Night : dated, dated);
-
-    // The shape clock, read once for the Calibration region and the monthly run's line; and from 19.7 the S&P 500's newest
-    // tester run with its proposals and the operator's words, which the monthly run region reads what was put from.
-    var shapeState = RunScreen.Calibration(
-        await read.GateNightsAsync(),
-        await read.MarketRatiosAsync(),
-        RunScreen.Firings(everyListing),
-        await read.OpenFilterVersionAsync(),
-        dated);
-    var monthlyRun = (await read.LoopMonthsAsync(Universes.Large.Code)).FirstOrDefault() is { } newestMonth ? await read.LoopRunAsync(Universes.Large.Code, newestMonth) : null;
-    var monthlyProposals = monthlyRun is null ? [] : await read.LoopProposalsAsync(monthlyRun);
-    var monthlyDecisions = await read.LoopDecisionsAsync(Universes.Large.Code);
-
-    // From the 20.8 correction of 2026-10-19 the local model's cutoff and the run's test years, which a proposal reading a
-    // release reading is held back by.
-    var monthlyHeld = new LoopDecided(monthlyDecisions, [], [], null, await read.ModelCutoffAsync(), monthlyRun is null ? [] : await read.LoopTestsAsync(monthlyRun));
-
     var unlisted = await read.UnlistedNamesAsync(reading.Code, dated);
 
     return Results.Content(
         StatusScreen.NightParts(marks, await read.LateBarsOnAsync(dated), await read.SplitNamesOnAsync(dated), await read.SplitStepsOnAsync(dated), unlisted, await read.WaitingVariantsAsync()) + page.RunRegion(
             marks,
             dated,
-            stages,
-            RunScreen.Failed(stages),
+            machine.Health,
             records,
             RunScreen.Tracks(records),
             RunScreen.BaseRates(returns),
             RunScreen.Nights(everyListing),
-            stale,
-            RunScreen.Refused(await read.RefusedDocumentsAsync(dated)),
-            RunScreen.FellBack(await read.FellBackAsync(dated)),
-            RunScreen.Harness(PhaseReport(builder, checkout)),
             RunScreen.Shadow(
                 await read.RegisteredCandidatesAsync(),
                 await read.CandidateNightsAsync(),
                 await read.CandidateSetupsAsync(),
                 dated,
                 clock.UtcNow),
-            priced,
             TonightScreen.WrittenBeforeTheCorrection(await read.ListingsAsync(dated)),
             RunScreen.Orders(everyListing, dated),
             RunScreen.Candidates(
@@ -5756,10 +5717,10 @@ app.MapGet("/screens/run/{night?}", async (
                 flips.Returns,
                 flips.Nights,
                 dated),
-            shapeState,
+            machine.Shape,
             market,
             funnel,
-            RunScreen.Triggers(await read.TriggerReadsAsync(), priced, NewsScreen.Trigger(labellerRuns)),
+            RunScreen.Triggers(await read.TriggerReadsAsync(), machine.Priced, NewsScreen.Trigger(await read.LabellerRunsAsync())),
             RunScreen.Proposal(
                 await read.LatestShapeProposalAsync(),
                 await read.RegisteredCandidatesAsync(),
@@ -5773,35 +5734,11 @@ app.MapGet("/screens/run/{night?}", async (
                 ? EdgeScreen.NearMisses(open, await read.NearMissRowsAsync(open), dated)
                 : EdgeScreen.NearMisses(null, [], dated),
             held: held,
-            how: how,
             picture: picture,
             // The live rule's own trades: the pullback's, whatever the other setups listed.
             trades: PicksScreen.Summary(PicksScreen.OfSetup(runCells, EquityBrief.Core.Families.SetupFamilies.Pullback), dated),
             fresh: RunScreen.Freshness(everyListing, dated, first),
-            research: new ResearchPicture(
-                TonightScreen.Spend(dated, await SpentOn(read, dated), caps),
-                RunScreen.Research(week),
-                NewsScreen.Line(dated, NewsScreen.RunFor(labellerRuns, dated)),
-                // The quotes the name pages asked for in the night's own session, against the day's cap.
-                RegularSession.On(dated, clock.SessionZone) is { } quoted ? await read.QuoteRunsAsync(quoted.Open, quoted.Close) : null),
-            worries: RunScreen.Worries(
-                stale,
-                how,
-                RunScreen.Refused(await read.RefusedDocumentsAsync(dated)),
-                RunScreen.FellBack(await read.FellBackAsync(dated)),
-                log,
-                [.. EquityBrief.Core.Providers.ModelProfiles.Jobs.Select(job => Profile(builder.Configuration, job)).OfType<EquityBrief.Core.Providers.ModelProfile>()],
-                storeCopy,
-                RuleScreen.Flagged(await read.RuleNightsAsync(index, dated), dated, await read.RegisteredCandidatesAsync()),
-                await read.NewestMonthlyRunAsync()),
-            monthly: RunScreen.Monthly(
-                await read.NewestMonthlyRunAsync(),
-                monthlyProposals,
-                one => monthlyRun is { } tested && MarkRenderer.HeldBack(tested, one, monthlyHeld),
-                (await read.RuleTestsAsync(Universes.Large.Code)).Rules,
-                shapeState),
             compare: compare,
-            reports: reports,
             // The setups the page is drawn from, on a night the families drew its list, and each registered rule
             // of a new setup read over its own trades.
             setupFamilies: await read.FamilyNightAsync(dated) is null
@@ -5833,24 +5770,106 @@ app.MapGet("/screens/run/{night?}", async (
                 true,
                 Universes.Large.Name,
                 (await read.RuleTestsAsync(Universes.Large.Code)).Rules),
-            storeCopy: storeCopy,
-            localRuns: RunScreen.LocalRuns(await read.LocalRunsAsync()),
             selector: selector,
-            // From 19.2 the night's operations and its reason totals, which Tonight drew before.
-            duration: await read.NightDurationAsync(dated),
-            spend: TonightScreen.Spend(dated, await SpentOn(read, dated), caps),
-            prose: TonightScreen.Prose(dated, await read.WrittenOnOrBeforeAsync(dated)),
             totals: RunScreen.Tracks(TonightScreen.Totals(nightListings)),
             fired: TonightScreen.Fired(nightListings),
             listedByFilter: await read.ListRuleAsync(dated) == ListRules.Filter,
             // From 19.5 the sessions written before a correction, folded here once the notice is past its age.
             // see: A correction notice older than thirty days by the newest session it affects is folded onto the Run page
-            oldCorrections: [.. (await read.SessionsBeforeTheCorrectionAsync()).Where(session => session <= dated)],
-            // From 19.11 every page's time since the read surface started, kept in memory alone.
-            routeTimes: times.Slowest(),
-            routeTimesSince: times.Since),
+            oldCorrections: [.. (await read.SessionsBeforeTheCorrectionAsync()).Where(session => session <= dated)]),
         "text/html; charset=utf-8");
 }).AddEndpointFilter(async (context, next) => await ListedAsync(await next(context), context.HttpContext));
+
+// The machine's health on one night as every index's Run page draws it, with the reads the S&P 500's own night reads again: the
+// paid calls with a recorded cost, every stored listing and the shape clock.
+// see: The Run page draws the machine's health once, with the chosen index's night beneath it
+async Task<(RunHealth Health, PricedCalls Priced, IReadOnlyList<ListingRow> Listings, EquityBrief.Core.Filter.ShapeState? Shape)> RunHealthAsync(ReadApi read, MarkRenderer marks, SpendCaps caps, IClock clock, StoreLocation store, RouteTimes times, DateOnly dated)
+{
+    var index = builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC";
+    var priced = RunScreen.Priced(
+        await read.PaidCallSpendsAsync(),
+        QueuePricing(builder.Configuration) is { } prices ? (await read.PaidCallAnswersAsync()).Count(prices.IsPeak) : 0);
+    var log = await read.RunLogAsync(dated);
+    var stages = RunScreen.Stages(log);
+    var stale = await read.StaleNamesAsync(index, dated);
+    var listings = await read.ListingsAsync();
+
+    // The store's copies as their own rows state them, read once for the checklist's two items and the line beneath it.
+    var storeCopy = RunScreen.StoreCopy(await read.StoreBackupsAsync(), store.DataRoot, clock.UtcNow);
+
+    // How the night went, from its own run log rows.
+    // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
+    var how = NightFrom(log, dated, clock, store) with { Notes = await read.NightNotesAsync(dated) };
+
+    // The seven nights of research, and each report written over them read section by section.
+    // see: The run page draws how each report's sections came out and each section's rates over the newest twenty reports, and no trial's drafts
+    var week = await WeekOf(read, dated);
+
+    // The news labeller's own rows, for its line on the night.
+    var labellerRuns = await read.LabellerRunsAsync();
+
+    // The shape clock, which the monthly run's line reads too, and the S&P 500's newest tester run with its proposals and the
+    // operator's words, which the monthly run's region reads what was put from.
+    var shape = RunScreen.Calibration(
+        await read.GateNightsAsync(),
+        await read.MarketRatiosAsync(),
+        RunScreen.Firings(listings),
+        await read.OpenFilterVersionAsync(),
+        dated);
+    var monthlyRun = (await read.LoopMonthsAsync(Universes.Large.Code)).FirstOrDefault() is { } newestMonth ? await read.LoopRunAsync(Universes.Large.Code, newestMonth) : null;
+    var monthlyProposals = monthlyRun is null ? [] : await read.LoopProposalsAsync(monthlyRun);
+
+    // The local model's cutoff and the run's test years, which a proposal reading a release reading is held back by.
+    var monthlyHeld = new LoopDecided(await read.LoopDecisionsAsync(Universes.Large.Code), [], [], null, await read.ModelCutoffAsync(), monthlyRun is null ? [] : await read.LoopTestsAsync(monthlyRun));
+    var refused = RunScreen.Refused(await read.RefusedDocumentsAsync(dated));
+    var fellBack = RunScreen.FellBack(await read.FellBackAsync(dated));
+    var spend = TonightScreen.Spend(dated, await SpentOn(read, dated), caps);
+
+    return (
+        new RunHealth(stages, RunScreen.Failed(stages))
+        {
+            Priced = priced,
+            How = how,
+            Duration = await read.NightDurationAsync(dated),
+            Harness = RunScreen.Harness(PhaseReport(builder, checkout)),
+            Worries = RunScreen.Worries(
+                stale,
+                how,
+                refused,
+                fellBack,
+                log,
+                [.. EquityBrief.Core.Providers.ModelProfiles.Jobs.Select(job => Profile(builder.Configuration, job)).OfType<EquityBrief.Core.Providers.ModelProfile>()],
+                storeCopy,
+                RuleScreen.Flagged(await read.RuleNightsAsync(index, dated), dated, await read.RegisteredCandidatesAsync()),
+                await read.NewestMonthlyRunAsync()),
+            StoreCopy = storeCopy,
+            Monthly = RunScreen.Monthly(
+                await read.NewestMonthlyRunAsync(),
+                monthlyProposals,
+                one => monthlyRun is { } tested && MarkRenderer.HeldBack(tested, one, monthlyHeld),
+                (await read.RuleTestsAsync(Universes.Large.Code)).Rules,
+                shape),
+            Research = new ResearchPicture(
+                spend,
+                RunScreen.Research(week),
+                NewsScreen.Line(dated, NewsScreen.RunFor(labellerRuns, dated)),
+                // The quotes the name pages asked for in the night's own session, against the day's cap.
+                RegularSession.On(dated, clock.SessionZone) is { } quoted ? await read.QuoteRunsAsync(quoted.Open, quoted.Close) : null),
+            Spend = spend,
+            Prose = TonightScreen.Prose(dated, await read.WrittenOnOrBeforeAsync(dated)),
+            LocalRuns = RunScreen.LocalRuns(await read.LocalRunsAsync()),
+            Reports = RunScreen.Reports(await read.ReportRowsAsync(), await read.ReportVersionsAsync(), week.Count > 0 ? week[0].Night : dated, dated),
+            Stale = stale,
+            Refused = refused,
+            FellBack = fellBack,
+            // Every page's time since the read surface started, kept in memory alone.
+            RouteTimes = times.Slowest(),
+            RouteTimesSince = times.Since,
+        },
+        priced,
+        listings,
+        shape);
+}
 
 // The Run page as its list draws it: each part of what it drew beneath the row it belongs to, and above the list when the newest
 // night's last paper version ended.
