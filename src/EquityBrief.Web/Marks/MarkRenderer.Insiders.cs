@@ -32,7 +32,7 @@ public sealed partial class MarkRenderer
                 var row = new StringBuilder();
 
                 row.Append(Formatted($"<tr class=\"{(line.Purchase ? "gain" : "loss")}\" data-kind=\"{kind}\" data-planned=\"{(line.Planned ? "1" : "0")}\" data-traded=\"{DayOf(line.Traded)}\" data-filed=\"{DayOf(line.Filed)}\">"));
-                row.Append($"<td>{Escaped(line.Owners)}</td><td>{Escaped(FieldWords.Spaced(line.Role))}</td>");
+                row.Append($"<td{ReaderText.AsFiledMark}>{Escaped(line.Owners)}</td><td{ReaderText.AsFiledMark}>{Escaped(FieldWords.Spaced(line.Role))}</td>");
                 row.Append($"<td class=\"nw\">{DayOf(line.Traded)}</td><td class=\"nw\">{DayOf(line.Filed)}</td>");
                 row.Append(Formatted($"<td data-shares=\"{line.Shares}\">{line.Shares.ToString("#,##0.###", CultureInfo.InvariantCulture)}</td>"));
                 row.Append(line.Price is { } price ? Formatted($"<td data-price=\"{price}\">{Figures.Dollars(price)}</td>") : "<td data-price=\"\">not stated</td>");

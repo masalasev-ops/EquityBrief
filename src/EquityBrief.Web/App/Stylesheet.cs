@@ -879,6 +879,7 @@ a.sort[aria-pressed='true']{color:var(--ink)}
 .chip[aria-pressed='true']{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .chip-break{flex-basis:100%;height:0}
 .chip .n{font-weight:400;color:var(--soft);margin-left:6px;font-variant-numeric:tabular-nums}
+.chip:has(> .tipped){white-space:pre-wrap}
 .chip[aria-pressed='true'] .n{color:var(--surface);opacity:.75}
 .picks-filters{margin-bottom:12px}
 .counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:4px 0 0;border:1px solid var(--hair);border-radius:8px;overflow:hidden}
@@ -1705,6 +1706,14 @@ svg text{font-family:var(--sans)}
 .tipped .th-t,span.tipped{border-bottom:1px dotted var(--soft)}
 .head-tip{display:none;position:fixed;z-index:40;width:max-content;max-width:320px;background:var(--surface);border:1px solid var(--hair-2);border-radius:8px;box-shadow:var(--shadow);padding:8px 10px;font:400 13px/1.45 var(--sans);letter-spacing:normal;text-transform:none;color:var(--ink);white-space:normal;text-align:left}
 .tipped:hover .head-tip,.tipped:focus-within .head-tip,.tipped.open .head-tip,#meaning.open{display:block}
+/* What the cards of a list share, said once above them in columns, its height held so the list itself stays near. */
+.explained{margin:12px 0 16px;padding:12px 14px 4px;background:var(--page);border:1px solid var(--hair);border-radius:8px;max-width:none}
+.explained-h{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--ink)}
+.explained-b{max-height:220px;overflow-y:auto}
+.explained dl{margin:0;columns:290px;column-gap:28px;font-size:13px;line-height:1.45}
+.explained dl>div{break-inside:avoid;margin:0 0 10px}
+.explained dt{font-weight:600;color:var(--ink)}
+.explained dd{margin:2px 0 0;color:var(--ink-2)}
 .m-track{stroke:var(--s2);stroke-width:1}
 .m-dist-sup{fill:var(--sup)} .m-dist-res{fill:var(--res)}
 .m-link-sup{stroke:var(--sup);stroke-width:1.5;fill:none} .m-link-res{stroke:var(--res);stroke-width:1.5;fill:none}

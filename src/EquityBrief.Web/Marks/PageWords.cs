@@ -36,7 +36,7 @@ public static partial class PageWords
     const int Near = 90;
 
     // Its words are put first; its headings are then held to their length and its glossary read against the words as they stand.
-    public static string Sent(string markup) => Meanings.Read(Headings.Parted(Walked(markup, null, null)));
+    public static string Sent(string markup) => Meanings.Read(Explained.Once(Headings.Parted(Walked(markup, null, null))));
 
     // A page as its reader reads it, less what someone else wrote: each text it draws, and each the words would change, of which
     // a page as it is sent holds none.
