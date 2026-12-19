@@ -130,6 +130,13 @@ public partial class ReadSurface
         Assert.Equal(("support and resistance", "Quality at a fair price"), (StageWords.Within("levels"), StageWords.Within("quality")));
         Assert.Equal("the step 'Support and resistance' failed", StageWords.InReason("step 'levels' failed"));
         Assert.Equal(("Done", "Partly done", "Left out"), (StageWords.Outcome("ok"), StageWords.Outcome("partial"), StageWords.Outcome("left-out")));
+
+        // A paid call refused at each of a night's four tries is named at each with what it said, and no sentence stands four times.
+        var tries = Enumerable.Range(1, 4).Select(number => new StageRow("research call: The dated calendar items", default, 1, 0, 1, 1, "0", "refused", $"try {number} answered nothing")).ToArray();
+        var failed = new MarkRenderer().FailedStages(tries);
+
+        Assert.All(tries, one => Assert.Contains($"A paid call for a report: The dated calendar items: refused &#183; {one.Detail}</p>", failed, StringComparison.Ordinal));
+        Assert.Empty(RepeatedSentences.Past(failed));
     }
 
     // On a phone each row of the page's list reads what it is, what it found, then when it last ran beside when it runs next,

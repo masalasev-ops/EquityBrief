@@ -4090,7 +4090,9 @@ public sealed partial class MarkRenderer : IComponent
 
     // What failed, in which component: the count and each stage that failed. Apart from
     // the rest of its region so a page over a store it cannot read further draws this
-    // half alone.
+    // half alone. A step and how it ended stand as a label, one paid call being tried
+    // and refused many times over in a night.
+    // see: A fact many cards state alike stays on each card as a label without its full stop
     public string FailedStages(IReadOnlyList<StageRow> failed)
     {
         var region = new StringBuilder();
@@ -4102,7 +4104,7 @@ public sealed partial class MarkRenderer : IComponent
         foreach (var stage in failed)
         {
             region.Append(Invariant, $"<p class=\"failed\" data-stage=\"{Escaped(stage.Stage)}\" data-outcome=\"{Escaped(stage.Outcome)}\">");
-            region.Append(Invariant, $"{Escaped(StageWords.Of(stage.Stage))}: {Escaped(StageWords.Outcome(stage.Outcome).ToLowerInvariant())}. {Escaped(PlainDetail(stage.Detail))}</p>");
+            region.Append(Invariant, $"{Escaped(StageWords.Of(stage.Stage))}: {Escaped(StageWords.Outcome(stage.Outcome).ToLowerInvariant())} &#183; {Escaped(PlainDetail(stage.Detail))}</p>");
         }
 
         return region.ToString();
