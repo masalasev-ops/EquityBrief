@@ -579,7 +579,7 @@ public class CorporateActions
         // the retries are spent, which is where the runbook sends the operator to read it.
         var markedRegion = await FailedRegionOn(store, sessions[0]);
 
-        Assert.Contains("Splits and dividends: partly done.", markedRegion, StringComparison.Ordinal);
+        Assert.Contains("Splits and dividends: partly done · ", markedRegion, StringComparison.Ordinal);
         Assert.Contains("suspect: AAPL", markedRegion, StringComparison.Ordinal);
 
         // Asked for again on each of the nights the limit allows, each failure counted, and
@@ -597,7 +597,7 @@ public class CorporateActions
 
             var retryRegion = await FailedRegionOn(store, sessions[night]);
 
-            Assert.Contains("Splits and dividends: partly done.", retryRegion, StringComparison.Ordinal);
+            Assert.Contains("Splits and dividends: partly done · ", retryRegion, StringComparison.Ordinal);
             Assert.Contains("suspect: AAPL", retryRegion, StringComparison.Ordinal);
 
             // The same session run again is the same night: asked for as that night asked
@@ -641,7 +641,7 @@ public class CorporateActions
             // The surface a person reads it on, now with when it was last asked for and why.
             var region = await FailedRegionOn(store, sessions[night]);
 
-            Assert.Contains("Splits and dividends: partly done.", region, StringComparison.Ordinal);
+            Assert.Contains("Splits and dividends: partly done · ", region, StringComparison.Ordinal);
             Assert.Contains($"AAPL, last asked for at {lastAsked}, because {reason}", region, StringComparison.Ordinal);
         }
     }

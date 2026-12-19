@@ -4128,7 +4128,7 @@ public partial class ReadSurface
         var clean = new MarkRenderer().StaleAndFailed([], [], [], []);
 
         Assert.Contains("no name is carrying yesterday's bars", clean, StringComparison.Ordinal);
-        Assert.Contains("no stage of this night failed", clean, StringComparison.Ordinal);
+        Assert.Contains("no step of this night failed", clean, StringComparison.Ordinal);
         Assert.Contains("no document was refused by admissibility on this night", clean, StringComparison.Ordinal);
         Assert.Contains("no section fell back on this night", clean, StringComparison.Ordinal);
     }

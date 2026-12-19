@@ -704,7 +704,7 @@ public partial class NightlyRun
 
         Assert.Contains("data-stage=\"fetch\"", region, StringComparison.Ordinal);
         Assert.Contains("did not answer", region, StringComparison.Ordinal);
-        Assert.DoesNotContain("no stage of this night failed", region, StringComparison.Ordinal);
+        Assert.DoesNotContain("no step of this night failed", region, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -714,7 +714,7 @@ public partial class NightlyRun
         // phase 5 sign-off the run page opened on the newest night the listings
         // held and kept only that night's rows, so the reviewer stopped a night
         // at the fetch on 2026-09-09 and the default page showed 2026-09-08
-        // saying no stage of this night failed. The test above reads a stop
+        // saying no step of this night failed. The test above reads a stop
         // through `RunLogAsync` with the date supplied, which is how the claim
         // passed while the page missed it.
         using var store = new TemporaryStore();
@@ -740,7 +740,7 @@ public partial class NightlyRun
         var region = new EquityBrief.Web.Marks.MarkRenderer().StaleAndFailed([], EquityBrief.Api.Reading.RunScreen.Failed(stages), [], []);
 
         Assert.Contains("data-stage=\"fetch\"", region, StringComparison.Ordinal);
-        Assert.DoesNotContain("no stage of this night failed", region, StringComparison.Ordinal);
+        Assert.DoesNotContain("no step of this night failed", region, StringComparison.Ordinal);
 
         // The read surface's own row and a night with no session, both later,
         // do not move it: neither is a night that ran.
@@ -2100,7 +2100,7 @@ public partial class NightlyRun
         else
         {
             Assert.Empty(failed);
-            Assert.Contains("no stage of this night failed", region, StringComparison.Ordinal);
+            Assert.Contains("no step of this night failed", region, StringComparison.Ordinal);
         }
 
         // The figure the failure table states, read off its own cell.
@@ -2463,7 +2463,7 @@ public partial class NightlyRun
         var region = new EquityBrief.Web.Marks.MarkRenderer().FailedStages(failed);
 
         Assert.Contains("<p data-failed=\"2\">2 steps failed</p>", region, StringComparison.Ordinal);
-        Assert.Contains("local-run: failed. outcome failed, fetched 0</p>", region, StringComparison.Ordinal);
+        Assert.Contains("The local model's run: failed &#183; outcome: failed; fetched: 0</p>", region, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.Leftovers(region));
     }
 
