@@ -46,6 +46,9 @@ public partial class ReadSurface
         Assert.Equal(100m, OpenTradeEnds.Risked(book));
         Assert.Equal(new TradeEnds(-100m, -50m, 300m, true, false, true), OpenTradeEnds.Of(book, 180m, 260m, null, 0));
 
+        // With no stop price either it counts its result now in every case.
+        Assert.Equal(new TradeEnds(-50m, -50m, -50m, false, false, false), OpenTradeEnds.Of(book, null, null, null, 0));
+
         // Half of 10 shares sold at $120 paid in $600; the 5 left at the buy of $100 bring the $1,000 they cost back and $100 more.
         var half = new StatementTrade(OutlookTrade("HHH", 100m, 100m, null) with { FirstStop = 90m }, 10, 1_000m, 550m, true, true) { Left = 5, Paid = 600m };
 
@@ -69,6 +72,7 @@ public partial class ReadSurface
     {
         Assert.Equal(near, PaperAccount.Near((decimal)price, (decimal)stop, (decimal)take, move));
         Assert.Equal(HeavyweightStandings.NotRead, PaperAccount.Near(100m, 90m, 130m, null));
+        Assert.Equal(HeavyweightStandings.NotRead, PaperAccount.Near(80m, 90m, 130m, null));
     }
 
     // The card over four trades worked above and beneath: the bounce at -$102, +$25 and +$298; the risen one at +$120, +$120 and
