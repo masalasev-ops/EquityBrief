@@ -129,6 +129,14 @@ public sealed partial class ReadApi
         return new OrderStatusBook(day, recorded, OrderStatuses.Of(orders, day, recorded));
     }
 
+    // The night stored before one whose own plan states are stored under the settings; none where either stored none, so a night
+    // still being written is read against nothing.
+    // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    public async Task<DateOnly?> NightBeforeAsync(string index, DateOnly night, AccountSettings settings) =>
+        await StoredStatesAsync(index, night, settings) is { } held && held.Night == night && await StoredStatesAsync(index, night.AddDays(-1), settings) is { } before
+            ? before.Night
+            : null;
+
     // The newest run of the newest night at or before the day that stored the index's plan states under the settings, its
     // states in the order the run stored them; none where no night did.
     const string StoredStates = @"

@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - what changed since the night before stands second on Home, at 26.17
+Authorised by: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+Was: 15.24 said "No word of Home is breadth, stop, setup, variant, edge, R, typical days' moves or risk units, and every number sits inside a sentence saying what it means." Home said what the market did and what the rules would buy, and nothing of what the accounts did that day.
+Now: the sentence adds that the card of what changed uses the words of the operator's mockup, stop among them; and a paragraph beneath 15.24's table, From 26.17, says what the card lists, what the day's money counts and how the sweep holds it.
+Why: what was bought, sold, placed, ended and raised on a night stood on four pages, and a reader had to open each and compare it with the night before.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - what a reader opens is sent when they open it, at 26.16
 Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
 Was: nothing is taken out. Plans, the picker's nights, the Ledger, the Run page and a stock's page were each sent whole, closed parts and all, and no limit held a page's size.
