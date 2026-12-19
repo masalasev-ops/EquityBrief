@@ -109,7 +109,7 @@ public partial class ReadSurface
         var row = Row("risks", -223.27, new LoopTestRow("drift", "the grid", 2022, true, "a", 234, 1181, 36.0, 1503.95));
 
         Assert.Contains("the rule today +$36.00 in all, risking $1 on each of 234 trades; the proposal +$1,503.95 in all, risking $1 on each of 1,181 trades</title>", row, StringComparison.Ordinal);
-        Assert.Contains("less the rule's: <span class=\"loss\">-$223.27</span> in all, risking $1 on each trade; not above nothing.", row, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"loss\">-$223.27</span> in all, risking $1 on each trade, the proposal's total less the rule's with the 5 largest results by size left out of each side; it needed above nothing", row, StringComparison.Ordinal);
     }
 
     // A change's row as it reads with its markup taken out: its years better, its total with the largest results left out
