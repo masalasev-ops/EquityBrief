@@ -29,7 +29,7 @@ public static partial class SiteSweep
             }
 
             var what = own.Kind switch { OrderStatus.Waiting => "waiting order", OrderStatus.Bought => "open trade", _ => "sold trade" };
-            var named = $"the {what} {own.Ticker} of {own.Listed:yyyy-MM-dd}, {own.Who}";
+            var named = FormattableString.Invariant($"the {what} {own.Ticker} of {own.Listed:yyyy-MM-dd}, {own.Who}");
 
             string? Differs(string said, string? drawn, string? record) =>
                 drawn == record ? null : $"{named} is drawn with its {said} at {drawn ?? "none"}, and its account says {record ?? "none"}";
