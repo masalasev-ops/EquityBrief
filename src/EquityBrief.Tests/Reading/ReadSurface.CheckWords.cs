@@ -79,6 +79,18 @@ public partial class ReadSurface
         Assert.Empty(NeedsDrawn(WhyDrawn(BreakoutRule.Name, "new high", RuleWording.Breakout.NewHigh(50m, true, 251, 49m))));
     }
 
+    // A check saying nothing the stock read stands alike on every card, as a label without a full stop, and one stating a figure of
+    // the stock's own is a sentence still.
+    // see: A fact many cards state alike stays on each card as a label without its full stop
+    [Theory]
+    [InlineData("Price and trading high enough: a close of at least $5 and $10 million a trading day.", "Price and trading high enough")]
+    [InlineData("A sharp drop: a fall of at least 3 typical days' moves over its 3 trading days.", "A sharp drop")]
+    [InlineData("Its rule, 1.5 times the volume.", "Passed every setting its strategy runs with on its index")]
+    [InlineData("The market check open: the VIX above its own median of the 252 trading days before.", "The market check open: the VIX stands above its usual level")]
+    [InlineData("On heavy volume: the report day's volume was 2.24 times its 50-day average, at or above 2.0.", "On heavy volume: the report day's volume was 2.24 times its 50-day average.")]
+    public void ACheckThatReadsAlikeOnEveryCardIsALabel(string stored, string plain)
+        => Assert.Equal(plain, PlainOf(CheckWords.Drawn(stored)));
+
     // Each night COP was picked links to that night: a rule's, met again or first listed, to its index's Plans of the night, and
     // the AI stock picker's to its own night, naming the trade so the account holding it is the one opened.
     // see: A link to a night opens that night, and one of the picker's opens on the account whose list holds it
