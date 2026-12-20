@@ -154,7 +154,7 @@ public static partial class Explained
         "Reached its price on", "Nothing was bought, and the order waits no longer", "and that trade is still open, so paper trading", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought at the next open", "Placed ",
         "Not bought: ", "Still waiting for its price", "placed its order on", "No price to buy at from its levels", "No buy tonight: ", "No picks: the market check", "No picks tonight", "No stock got past the first step",
         "The account had no cash left for it", "Buy orders to put in before the open", "Bought during the trading day", "The day's low came down to the buy price", "An order placed before the open would have filled",
-        "Fell under its stop during the day", "Buy orders you may have placed earlier", "Cancel them at your broker",
+        "Fell under its stop during the day", "and the night's run sold it", "Buy orders you may have placed earlier", "Cancel them at your broker",
 
         // What the AI stock picker's cards state of a stock.
         "Not bought in your account: ", "as your local model wrote it", "It saw: ", "No name, ticker or date", "Code worked it; no model was asked", "Statistics only, no AI scored it", "picks closed, each measured on its own", "In version 2's own account",

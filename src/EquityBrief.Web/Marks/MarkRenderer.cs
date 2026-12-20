@@ -2184,7 +2184,7 @@ public sealed partial class MarkRenderer : IComponent
         var closeDrawn = close is null;
 
         table.Append("<div class=\"tbl-wrap\">");
-        table.Append(Invariant, $"<table class=\"level-summary\" data-ticker=\"{Escaped(ticker)}\" data-bands=\"{bands.Count}\">");
+        table.Append(Invariant, $"<table class=\"level-summary\"{RepeatedRows.Records(RepeatedRows.Levels)} data-ticker=\"{Escaped(ticker)}\" data-bands=\"{bands.Count}\">");
         table.Append("<caption>Level summary, each band with its members and their dates</caption>");
         table.Append("<thead><tr><th>Band</th><th>Role</th><th>Away</th><th>Strength</th><th>Members</th></tr></thead><tbody>");
 
