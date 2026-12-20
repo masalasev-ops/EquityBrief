@@ -111,26 +111,26 @@ public partial class ReadSurface
             MarkRenderer.NightSaid(finished));
 
         // A step after the close stopped at the night's deadline: the checklist names it by its words and never by its stored name.
-        RunStageRow[] late = [.. FinishedNight[..^3], LogRow(NightRun, "survivors", "2026-09-10T23:41:00Z", "2026-09-11T00:30:00Z", "stopped", detail: "step 'survivors' passed the night's deadline of 60 minute(s) and was stopped.")];
+        RunStageRow[] late = [.. FinishedNight[..^3], LogRow(NightRun, "survivors", "2026-09-10T23:41:00Z", "2026-09-11T00:30:00Z", "stopped", detail: "step 'survivors' passed the night's deadline of 60 minute(s) and was stopped." + StageWords.OldBars)];
         var ended = RunScreen.Night(late, TenthOfSeptember, after, FifteenMinutes);
 
         Assert.Contains(
             RunScreen.Worries([], ended, [], [], late),
-            worry => worry.Item == "Every step of the night finished" && worry.Why is { } why && why.StartsWith("after the close, ", StringComparison.Ordinal) && why.Contains("the step 'Changes that passed, followed each night' passed the night's deadline", StringComparison.Ordinal));
+            worry => worry.Item == "Every step of the night finished" && worry.Why is { } why && why.StartsWith("after the close, ", StringComparison.Ordinal) && why.Contains("the step 'Changes that passed, followed each night' passed the night's deadline", StringComparison.Ordinal) && !why.Contains("every name is stale", StringComparison.Ordinal));
 
         // A stop at the levels before any close, with no try said to follow: left unfinished at the levels, with
         // its reason, and the group holding it marked.
         RunStageRow[] stopped =
         [
             LogRow(NightRun, "fetch", "2026-09-10T23:30:10Z", "2026-09-10T23:30:20Z"),
-            LogRow(NightRun, "levels", "2026-09-10T23:31:00Z", "2026-09-10T23:45:00Z", "stopped", detail: "step 'levels' passed the night's deadline of 15 minute(s) and was stopped."),
+            LogRow(NightRun, "levels", "2026-09-10T23:31:00Z", "2026-09-10T23:45:00Z", "stopped", detail: "step 'levels' passed the night's deadline of 15 minute(s) and was stopped." + StageWords.OldBars),
         ];
 
         var stop = RunScreen.Night(stopped, TenthOfSeptember, after, FifteenMinutes);
 
         Assert.Equal((NightStates.Unfinished, "levels"), (stop.State, stop.StoppedAt));
         Assert.Equal("Left unfinished at support and resistance", MarkRenderer.NightHeadline(stop));
-        Assert.Equal("It stopped at support and resistance: the step 'Support and resistance' passed the night's deadline of 15 minute(s) and was stopped.", MarkRenderer.NightSaid(stop));
+        Assert.Equal("It stopped at support and resistance: the step 'Support and resistance' passed the night's deadline of 15 minute(s) and was stopped. Last night's bars are kept and every name is stale.", MarkRenderer.NightSaid(stop));
         Assert.Equal(["Indicators and levels"], stop.Groups.Where(group => group.Stopped).Select(group => group.Name));
         Assert.Equal("fail", MarkRenderer.NightTone(stop.State));
 

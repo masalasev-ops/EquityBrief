@@ -52,6 +52,7 @@ public partial class ReadSurface
             [.. (await SiteSweep.CheckAsync(page, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal), code => Task.FromResult<OrderStatusBook?>(books[code]), away: false)).Found.Where(finding => finding.Kind is SiteSweepResult.States or SiteSweepResult.Money)];
 
         Assert.Empty(await States(Page("#/chart/LFST", Who)));
+        Assert.Empty(await States(Page("#/name/LFST", Who)));
 
         // A plan no account on any index holds is still found, and an index's own page is held to that index's accounts alone.
         Assert.Contains(await States(Page("#/chart/LFST", "version 2 of the AI stock picker on the S&P 600 (paper only)")), finding => finding.Words.EndsWith("and no account holds it", StringComparison.Ordinal));

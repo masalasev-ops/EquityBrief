@@ -2333,12 +2333,12 @@ public static partial class NameScreen
         };
 
         var said = card is { } picked
-            ? $"{company} is a pick of {FamilyPhrase(picked.Family)} on the {Universes.ByCode(picked.Index)?.Name ?? picked.Index} tonight: {business}, {chart}."
+            ? $"{named} is a pick of {FamilyPhrase(picked.Family)} on the {Universes.ByCode(picked.Index)?.Name ?? picked.Index} tonight: {business}, {chart}."
             : passed is not null
-                ? $"{company} passed the swing filter tonight: {business}, {chart}."
+                ? $"{named} passed the swing filter tonight: {business}, {chart}."
                 : missed is not null
-                    ? $"{company} is one gate short of a buy point tonight: {business}, {chart}."
-                    : $"{company} is on no list tonight: {business}, {chart}.";
+                    ? $"{named} is one step from qualifying tonight: {business}, {chart}."
+                    : $"{named} is on no list tonight: {business}, {chart}.";
 
         return new HeadlineView(said, Written: false);
     }

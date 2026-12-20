@@ -13,6 +13,12 @@ Was: nothing is taken out. Accounts opened on the accounts' own card, and how fa
 Now: 15.21 gains a paragraph, From 26.18, saying what the card draws, what its three figures count and how the sweep holds it.
 Why: nothing drew what the open trades come to together at their stops, as their odds point to and at their take-profits.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - Plans' list of stocks one step from qualifying is sent when it is unfolded, at the 26.16 correction
+Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+Was: 15.23's paragraph From 26.16 named "a plan of Plans when it is chosen" and nothing of the list.
+Now: it names the list beside it.
+Why: on the night of 18 Dec the list held 179 stocks of the S&P 500 and Plans opened with 21,318 words, past its limit of 20,000.
+
 ### 2026-12-19 - docs/BUILD_PLAN.md - 26.20a added between 26.20 and 26.21
 Authorised by: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
 Was: no stage between 26.20 and 26.21

@@ -31,7 +31,9 @@ public sealed partial class MarkRenderer
             return "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs in the morning Monday to Friday, in the afternoon Monday to Saturday, and by hand.</p>";
         }
 
-        var rows = string.Join(string.Empty, runs.Select(run =>
+        // The runs of one slot stand together with their count, each run inside.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        var rows = RepeatedRows.Grouped(runs.Select(run =>
         {
             var refused = run.Refused.Count == 0
                 ? "none"
@@ -42,14 +44,14 @@ public sealed partial class MarkRenderer
             var ended = run.EndedAt is { } end ? "<span class=\"nw\">" + DateWords.Clock(end) + "</span>" : "no end";
             var outcome = Escaped(run.Outcome) + (run.Why is { } why ? ": " + Escaped(why) : string.Empty);
 
-            return FormattableString.Invariant($"<tr data-kind=\"{Escaped(run.Kind)}\" data-outcome=\"{Escaped(run.Outcome)}\">")
+            return (run.Kind, FormattableString.Invariant($"<tr data-kind=\"{Escaped(run.Kind)}\" data-outcome=\"{Escaped(run.Outcome)}\">")
                 + FormattableString.Invariant($"<td>{Escaped(run.Kind)}</td><td><span class=\"nw\">{DateWords.On(run.StartedAt)}</span> to {ended}</td>")
                 + FormattableString.Invariant($"<td>{run.Fetched}</td><td>{run.Read}</td><td>{refused}</td><td>{time}</td>")
-                + $"<td>{Escaped(run.Pin ?? "no pin read")}</td><td>{Escaped(run.FileCheck ?? "not checked")}</td><td>{outcome}</td></tr>";
-        }));
+                + $"<td>{Escaped(run.Pin ?? "no pin read")}</td><td>{Escaped(run.FileCheck ?? "not checked")}</td><td>{outcome}</td></tr>");
+        }), 9, (kind, count) => Formatted($"{Escaped(char.ToUpperInvariant(kind[0]) + kind[1..])} <span class=\"group-count\">{count} runs</span>"));
 
         return FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"local-runs\" data-runs=\"{runs.Count}\">")
-            + "<tr><th>Run</th><th>Started and ended</th><th>Documents fetched</th><th>Documents read</th><th>Refused answers by cause</th><th>Time a call, median</th><th>Pinned to</th><th>Model's file checked by</th><th>Came to</th></tr>"
+            + "<thead><tr><th>Run</th><th>Started and ended</th><th>Documents fetched</th><th>Documents read</th><th>Refused answers by cause</th><th>Time a call, median</th><th>Pinned to</th><th>Model's file checked by</th><th>Came to</th></tr></thead>"
             + rows + "</table></div>";
     }
 
