@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-20 - docs/ARCHITECTURE.html - each change on the Improvement loop opening on whether anything is needed from the operator, at 26.20a
+Authorised by: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+Authorised by: An approval the operator did not give is never counted as theirs and its entry says so
+Was, the loop page's row Still being judged, ending: "from 26.13 a list with one row a change; a line saying none is where none runs"
+Was, its row Your decisions: "an approval applied and then withdrawn opening on what stands now with the day it was applied as history", with no word of an approval the operator did not give
+Was, the paragraph of the loop's presses: "and an approval the operator withdrew on their word is drawn as withdrawn and never as approved on the Loop page and the Monthly check-up"
+Was, section 17's row A page's repeated sentences: "the sentence saying a record is the rule's and not the stock's chance stands once on each card and is none"
+Why: a card said what a change had done and left the reader to work out whether it waited on them, an older run's pass stood above a newer run's failure, and an approval the operator never gave was counted among their words.
+
 ### 2026-12-20 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a finished trade replayed day by day and its account in words, at 26.20
 Authorised by: A finished trade is replayed day by day from the stored prices and the stops its nights stored; A finished trade's account is written by the local model from figures code supplies
 Was, the catalogue's row Paper reads: reading no plan states, trade stories, companies, calendar or news articles, its words ending at the changes the monthly runs passed

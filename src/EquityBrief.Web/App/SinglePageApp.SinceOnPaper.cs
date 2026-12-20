@@ -63,7 +63,7 @@ public sealed partial class SinglePageApp
         var against = one.Same.Figure is { } own && one.RunningSame.Figure is { } ran
             ? own > ran ? "So far it is ahead of today's rule over the same nights. " : own < ran ? "So far it is behind today's rule over the same nights. " : "So far it is level with today's rule over the same nights. "
             : "Neither has a result to compare yet. ";
-        var freeze = since.FrozenUntil is { } until ? Invariant($", and none before the rule freeze ends on {Day(until)}") : string.Empty;
+        var freeze = since.FrozenUntil is { } until ? Invariant($", and none before {Day(until)}, while the rules are frozen") : string.Empty;
 
         if (one.Book)
         {
@@ -78,7 +78,7 @@ public sealed partial class SinglePageApp
 
             var first = FirstSaturday(ready.Year, ready.Month) >= ready ? ready : ready.AddMonths(1);
 
-            return against + Invariant($"It has {one.Same.Months} of the {PromotionRule.Months} months a book needs before it can be put to you, so the first monthly run that can put it to you is the one in {first.ToString("MMMM yyyy", CultureInfo.InvariantCulture)}{freeze}, and only if it is then ahead over the same nights and over the long history.");
+            return against + Invariant($"It has {one.Same.Months} of the {PromotionRule.Months} months on paper it needs before it can be put to you, so the first monthly run that can put it to you is the one in {first.ToString("MMMM yyyy", CultureInfo.InvariantCulture)}{freeze}, and only if it is then ahead over the same nights and over the long history.");
         }
 
         return against + Invariant($"It has {one.Same.Closed} of the {PromotionRule.Trades} closed trades a case needs, so it can be put to you at the first monthly run after its {PromotionRule.Trades}th trade closes{freeze}, and only if it is then ahead over the same nights and over the long history.");

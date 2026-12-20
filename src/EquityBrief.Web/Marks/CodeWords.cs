@@ -39,7 +39,7 @@ public static partial class CodeWords
     ];
 
     // Whether a text may hold one of the words, read once before any phrase is.
-    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // The words that follow a setup where the sentence means an example the rule found before and not the rule.
@@ -47,6 +47,10 @@ public static partial class CodeWords
 
     static readonly (Regex Words, MatchEvaluator Put)[] Phrases =
     [
+        // The stored reason of the one approval the operator did not give.
+        // see: An approval the operator did not give is never counted as theirs and its entry says so
+        Of(@"the approval withdrawn on (?:the operator's|your) word", _ => "an approval you had not given undone on your word"),
+
         // A word counted: "1 finding", "2 findings", and one with no figure before it as several.
         Of(@"(?<n>\d[\d,]*(?:\.\d+)?)(?<on>\s+(?:[^\s\d.;:,()][^\s.;:,()]*\s+){0,4}?)(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => found.Groups["n"].Value + found.Groups["on"].Value + Counted(found.Groups["word"].Value, found.Groups["many"].Value, found.Groups["n"].Value is "1")),
         Of(@"(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => Counted(found.Groups["word"].Value, found.Groups["many"].Value, one: false)),

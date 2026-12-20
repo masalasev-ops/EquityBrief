@@ -80,9 +80,9 @@ public partial class ReadSurface
         Assert.Contains("kept.hasAttribute('data-first-page') ? chosenAt.replace(/([?&])page=", await client.GetStringAsync("/"), StringComparison.Ordinal);
     }
 
-    // see: A withdrawn approval's row says what stands now
+    // see: An approval the operator did not give is never counted as theirs and its entry says so
     [Fact]
-    public void AWithdrawnApprovalsRowSaysWhetherTheEarlierRuleIsBackOrTheChangeStillRuns()
+    public void TheEntryOfAnApprovalNotGivenSaysWhetherTheEarlierRuleIsBackOrTheChangeStillRuns()
     {
         const string Run = "loop-test-GSPC-20261107T192031Z";
         const string Score = "the learned score, ordering the list";
@@ -100,12 +100,16 @@ public partial class ReadSurface
         var back = Drawn(new RevisionView(4, new DateOnly(2026, 11, 16), null, null));
         var running = Drawn(new RevisionView(3, new DateOnly(2026, 11, 10), null, null));
 
-        Assert.Contains("Not in force. Quality at a fair price runs revision 4, trading since 16 Nov 2026, without this change.", back, StringComparison.Ordinal);
-        Assert.Contains("Withdrawn, and still running in revision 3 until the rules next restart, when the earlier rule runs again.", running, StringComparison.Ordinal);
-        Assert.Contains("Not in force: the approval was withdrawn.", Drawn(null), StringComparison.Ordinal);
+        const string Recorded = "Recorded as approved on 9 Nov 2026, though you did not approve it. Undone on your word of 13 Nov";
 
-        // What the store recorded as it was applied is still said, after what stands now and as the past it is.
-        Assert.Contains("without this change. It was applied on 10 Nov 2026, when the store recorded: the running revision stands from tonight", back, StringComparison.Ordinal);
+        Assert.Contains($"{Recorded} and reversed at the next restart of the rules; Quality at a fair price runs revision 4, trading since 16 Nov 2026, without it.</dd>", back, StringComparison.Ordinal);
+        Assert.Contains($"{Recorded}; Quality at a fair price still runs it in revision 3 until the rules next restart, when the earlier rule runs again.</dd>", running, StringComparison.Ordinal);
+        Assert.Contains($"{Recorded}.</dd>", Drawn(null), StringComparison.Ordinal);
+
+        // Nothing waits on the operator, and neither the old badge nor the words stored as it was applied are drawn.
+        Assert.Contains("<p class=\"cu-need\" data-need=\"settled\">Nothing for you to do. It was undone, and no run tests it again on paper.</p>", back, StringComparison.Ordinal);
+        Assert.DoesNotContain("ithdrawn<", back, StringComparison.Ordinal);
+        Assert.DoesNotContain("stands from tonight", back, StringComparison.Ordinal);
 
         // The row names its strategy under its mark and its run by the day it started, and no identifier is said.
         Assert.Contains("</span>Quality at a fair price</span><span class=\"pill cu-state\"", back, StringComparison.Ordinal);

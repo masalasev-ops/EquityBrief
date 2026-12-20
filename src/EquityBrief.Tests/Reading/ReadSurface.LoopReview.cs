@@ -122,7 +122,7 @@ public partial class ReadSurface
         var stands = SinglePageApp.Stands(new PaperSince(view, account, account, [], "SPY", new DateOnly(2027, 2, 6)));
 
         Assert.Contains("So far it is ahead of today's rule over the same nights.", stands, StringComparison.Ordinal);
-        Assert.Contains("It has 0 of the 12 months a book needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027", stands, StringComparison.Ordinal);
+        Assert.Contains("It has 0 of the 12 months on paper it needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027", stands, StringComparison.Ordinal);
     }
 
     // The second of three pages of 45 ideas: rows 21 to 40, and the pages before and after linked on the same index, with what

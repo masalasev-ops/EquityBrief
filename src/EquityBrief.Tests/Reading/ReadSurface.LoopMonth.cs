@@ -97,7 +97,7 @@ public partial class ReadSurface
         var card = WebUtility.HtmlDecode(new SinglePageApp().StillJudgedCard(new MarkRenderer(), Universes.Mid, [new StillJudged(proposal, years, "2026-10", null, null)], new DateOnly(2026, 11, 20)));
 
         Assert.Contains("One change that passed an earlier month still runs on paper beside today's rule", card, StringComparison.Ordinal);
-        Assert.Contains($"Passed the {MarkRenderer.FittedMonth("2026-10")} run.", card, StringComparison.Ordinal);
+        Assert.Contains($"data-passed=\"1\">Passed the {MarkRenderer.FittedMonth("2026-10")} run, counting trades the paper accounts would refuse</h4>", card, StringComparison.Ordinal);
         Assert.Contains("<g data-year=\"2024\" data-complete=\"1\">", card, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.SinceOnPaperHeading, card, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"decision\"", card, StringComparison.Ordinal);
