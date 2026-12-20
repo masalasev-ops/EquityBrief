@@ -55,7 +55,7 @@ public partial class ReadSurface
         Assert.Equal(100m, OpenTradeEnds.Risked(half));
         Assert.Equal(new TradeEnds(100m, 100m, 150m, true, true, false), OpenTradeEnds.Of(half, 100m, null, 0.3, 250));
 
-        Assert.Equal((0.25, 0d, 1d), (OpenTradeEnds.Along(100m, 90m, 130m), OpenTradeEnds.Along(80m, 90m, 130m), OpenTradeEnds.Along(131m, 90m, 130m)));
+        Assert.Equal((0.25m, 0m, 1m), (OpenTradeEnds.Along(100m, 90m, 130m), OpenTradeEnds.Along(80m, 90m, 130m), OpenTradeEnds.Along(131m, 90m, 130m)));
         Assert.Null(OpenTradeEnds.Along(100m, 100m, 100m));
     }
 

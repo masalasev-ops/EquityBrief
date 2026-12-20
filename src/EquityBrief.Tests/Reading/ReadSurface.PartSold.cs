@@ -22,11 +22,11 @@ public partial class ReadSurface
 {
     static string PartSoldRow(string html, string ticker)
     {
-        var from = html.IndexOf($"data-ticker=\"{ticker}\"", StringComparison.Ordinal);
+        var row = Regex.Match(html, $"<tr[^>]*data-ticker=\"{ticker}\"");
 
-        Assert.True(from >= 0, ticker + " is drawn");
+        Assert.True(row.Success, ticker + " is drawn");
 
-        return html[from..html.IndexOf("</tr>", from, StringComparison.Ordinal)];
+        return html[row.Index..html.IndexOf("</tr>", row.Index, StringComparison.Ordinal)];
     }
 
     static string PartSoldWords(string row) => Regex.Replace(WordsOf(row), @"\s+", " ");

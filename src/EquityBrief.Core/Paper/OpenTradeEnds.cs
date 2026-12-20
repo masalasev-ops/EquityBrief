@@ -30,9 +30,9 @@ public static class OpenTradeEnds
     // outside what it would come to at its stop and at its take-profit tonight.
     public static TradeEnds Of(StatementTrade trade, decimal? stop, decimal? takeProfit, double? mean, int cases)
     {
-        var atStop = stop is { } under ? At(trade, under) : (decimal?)null;
-        var atTake = takeProfit is { } over ? At(trade, over) : (decimal?)null;
-        var likely = mean is { } made && cases >= PlanOdds.Fewest && Risked(trade) is { } risked ? Statistic.ToPrice(made * Statistic.FromPrice(risked)) : (decimal?)null;
+        decimal? atStop = stop is { } under ? At(trade, under) : null;
+        decimal? atTake = takeProfit is { } over ? At(trade, over) : null;
+        decimal? likely = mean is { } made && cases >= PlanOdds.Fewest && Risked(trade) is { } risked ? Statistic.ToPrice(made * Statistic.FromPrice(risked)) : null;
 
         if (likely is { } one)
         {
@@ -44,6 +44,6 @@ public static class OpenTradeEnds
 
     // How far along the way from its stop to its take-profit a price stands, from 0 to 1 and never outside them; none where the two
     // leave no way between them.
-    public static double? Along(decimal price, decimal from, decimal to) =>
-        to > from ? Math.Clamp(Statistic.FromRatio((price - from) / (to - from)), 0, 1) : null;
+    public static decimal? Along(decimal price, decimal from, decimal to) =>
+        to > from ? Math.Clamp((price - from) / (to - from), 0m, 1m) : null;
 }
