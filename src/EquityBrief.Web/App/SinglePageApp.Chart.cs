@@ -71,6 +71,10 @@ public sealed record ChartPageView(
     // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
     public StockPlansView? Stock { get; init; }
 
+    // What is due over the next ten trading days for its open trades and waiting orders, none where it has neither.
+    // see: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+    public ComingUpView? Coming { get; init; }
+
     public string? From { get; init; }
 }
 
@@ -82,6 +86,10 @@ public sealed partial class SinglePageApp
 
     // How many of a chart's real events its lines name.
     public const int NotesShown = 6;
+
+    static string ComingCard(ChartPageView view) =>
+        view.Coming is not { } coming ? string.Empty
+        : Cards.Computed("Coming up", MarkRenderer.ComingUpOwn(coming), title: MarkRenderer.ComingUpOwnHeading, stamp: Cards.Night(coming.Night), id: "coming-up", region: "chart-page-coming");
 
     // The real events the chart shows, each what happened on its date, the newest few with how many more are on file.
     // see: A real event the chart check confirms is a line beneath the chart saying what happened on that date
@@ -218,6 +226,7 @@ public sealed partial class SinglePageApp
         if (view.Stock is { } stock)
         {
             region.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "stock-plans", region: "chart-page-plans"));
+            region.Append(ComingCard(view));
 
             // The panel of a way in stays where it reads a plan or a trade whose card stands above, or where no card does and it reads a
             // rule's; the page's own leaves it, for a card of its own where no plan is live and for none where one is.

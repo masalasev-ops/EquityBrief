@@ -817,6 +817,9 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         view = view with
         {
             Stock = stock,
+            Coming = isLive
+                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null)))
+                : null,
             From = from,
             Plans = stock.Live.Count == 0
                 ? view.Plans
@@ -3542,6 +3545,19 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         drawn = drawn with { Recent = ordered.Groups?.LeftOrders ?? [], IndexName = reading.Name, Revisions = ordered.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), Statuses = ordered.Statuses };
     }
 
+    // What is due over the next ten trading days, which Accounts' second card draws.
+    // see: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+    if (!copying && part is null or SinglePageApp.AccountsPartName && night is { } dueFrom && paper?.Statuses is { } dueOf)
+    {
+        var picksDue = await read.JudgePicksAsync();
+        var (numbers, prompt) = JudgeScreen.VersionNumbers(reading.Code, await read.JudgeRunsAsync(), picksDue);
+
+        drawn = drawn with
+        {
+            Due = await ComingAsync(read, dueFrom, [(reading, dueOf)], null, state => StockPlans.LimitOf(state, paper.Planned, picksDue), state => NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, numbers, prompt) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name), drawn.Reshuffles),
+        };
+    }
+
     // From 21.20 the variants registered after the newest night, which no night has read yet.
     // see: A variant registered after the newest night is shown on Paper trading at once with the night that first reads it
     if (night is { } newest)
@@ -4095,6 +4111,59 @@ async Task<IResult> HomeAsync(
         page.HomeRegion(marks, view, Cards.Universe(reading, await read.MembersByIndexAsync(dated), SinglePageApp.HomeRoute)),
         "text/html; charset=utf-8");
 }
+
+// What is due over the ten trading days after a night for what the accounts of the books given hold and wait to buy, or for one
+// stock of them: each stock's next report, the calendar's or the one estimate every page draws, its declared ex-dividend dates,
+// each trade's time limit, each order's last day, and the next reshuffle of each strategy that holds one, as Accounts draws it
+// where it is given, on one stock's page only where the stock is held by it.
+// see: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+async Task<ComingUpView> ComingAsync(
+    ReadApi read,
+    DateOnly night,
+    IReadOnlyList<(UniverseChoice Index, EquityBrief.Core.Paper.OrderStatusBook Book)> books,
+    string? ticker,
+    Func<EquityBrief.Core.Paper.OrderStatus, int?> limit,
+    Func<EquityBrief.Core.Paper.OrderStatus, string> account,
+    IReadOnlyDictionary<string, DateOnly>? next = null)
+{
+    EquityBrief.Core.Paper.OrderStatus[] held = [.. books.SelectMany(one => one.Book.States).Where(state => state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought && (ticker is null || state.Ticker == ticker))];
+    string[] tickers = [.. held.Select(state => state.Ticker).Distinct(StringComparer.Ordinal)];
+    var reports = (await read.NextReportsAsync(night.AddDays(1))).ToDictionary(row => row.Ticker, StringComparer.Ordinal);
+    var reported = await read.ReportDaysToAsync(night);
+    var newest = await read.NewestReportsAsync(night);
+    var dividends = await read.ExDividendsAfterAsync(night);
+    var closes = await read.ClosesOnAsync(tickers, night);
+    var reshuffles = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+
+    EquityBrief.Core.Paper.ComingReport? Report(string of) =>
+        reports.TryGetValue(of, out var row) ? new(row.EventDate, row.Timing)
+        : reported.TryGetValue(of, out var days) && EquityBrief.Core.Cards.CardLines.EstimatedReport(days, night, newest.TryGetValue(of, out var last) ? last : null) is { } estimate ? new(estimate.Estimated, null, estimate.From)
+        : null;
+
+    foreach (var (index, book) in books)
+    {
+        foreach (var family in new[] { EquityBrief.Core.Families.HeavyweightRule.Name, EquityBrief.Core.Families.QualityRule.Name }.Where(family => book.States.Any(state => state.Family == family && (ticker is null || (state.Ticker == ticker && state.Kind == EquityBrief.Core.Paper.OrderStatus.Bought)))))
+        {
+            if ((next is null ? await NextReshuffleAsync(read, index.Code, night, family, book) : next.TryGetValue(family, out var drawn) ? (DateOnly?)drawn : null) is { } on)
+            {
+                reshuffles.TryAdd(family, on);
+            }
+        }
+    }
+
+    return new ComingUpView(
+        night,
+        EquityBrief.Core.Paper.ComingUp.Of(night, held, limit, Report, of => [.. dividends[of]], reshuffles),
+        account,
+        (await read.PaperStocksAsync(tickers, night)).ToDictionary(one => one.Key, one => one.Value.Company, StringComparer.Ordinal),
+        of => closes.TryGetValue(of, out var close) ? close : null);
+}
+
+// The session a strategy that reshuffles next does so on after a night, by the rule live on the index.
+async Task<DateOnly?> NextReshuffleAsync(ReadApi read, string index, DateOnly night, string family, EquityBrief.Core.Paper.OrderStatusBook book) =>
+    family == EquityBrief.Core.Families.QualityRule.Name
+        ? EquityBrief.Core.Families.QualityRule.NextReshuffle(night, await read.QualityLastReshuffleAsync(index, night, await read.QualityCardRuleAsync(index, night)))
+        : EquityBrief.Core.Families.HeavyweightRule.NextRebalance(night, book.States.Where(state => state.Family == family).Select(state => (DateOnly?)state.Listed).Max(), RuleRegister.HeavyweightSettingsOn(index, night, await read.RegisteredCandidatesAsync()));
 
 // What changed on an index between a night and the one stored before it: the lines off the orders and trades each night stored,
 // and the day's money off the walks of the rules' accounts, each earlier revision's among them, and the picker's running one's.

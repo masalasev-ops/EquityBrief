@@ -488,8 +488,9 @@ public partial class ReadSurface
             // and the picker's waiting picks on its trades tab marked in the waiting colour; and Reached today's group of trades
             // under their stop, a status and never a level; and the order changes' count of sales, a status and never a level;
             // and a step of the off-peak run that stopped on an error, a status and never a level; and the bar's light, a status
-            // and never a level; and the dot of an open trade's price now, which is no level either.
-            Assert.All(users, rule => Assert.Contains(pictures.Append(".ot-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
+            // and never a level; and the dots of an open trade's price now
+            // and of what is coming up, which are no levels either.
+            Assert.All(users, rule => Assert.Contains(pictures.Append(".ot-").Append(".cg-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
         }
     }
 }

@@ -46,6 +46,15 @@ public sealed partial class SinglePageApp
             stamp: Cards.Night(night),
             region: "open-outlook"));
 
+        // And what is due over the next ten trading days for what they hold and wait to buy.
+        // see: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+        region.Append(walked is null || page.Due is not { } due ? string.Empty : Cards.Computed(
+            "Coming up",
+            MarkRenderer.ComingUpCard(due),
+            title: MarkRenderer.ComingUpHeading,
+            stamp: Cards.Night(night),
+            region: "coming-up"));
+
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary("Each rule buys its picks on paper in its own copy of an account of your size, so you can see what it bought, how each trade stands and how it has done.") + line

@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - what is coming up stands second on Accounts and on a stock's page, at 26.19
+Authorised by: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+Was: nothing is taken out. A trade's next report, its ex-dividend date and its days left each had to be found on its own stock's page, and no page listed an order's last day beside them.
+Now: 15.21 gains a paragraph, From 26.19, saying what the card draws for each of the next ten trading days, what a stock's page draws of it and how the sweep holds it.
+Why: nothing drew what is due soon for the open trades and waiting orders together.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - Accounts opens on where the open trades stand, at 26.18
 Authorised by: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
 Was: nothing is taken out. Accounts opened on the accounts' own card, and how far each open trade stood from its stop and its take-profit had to be read row by row.

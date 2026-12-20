@@ -829,7 +829,7 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            foreach (var exit in Exits(page.Html, book).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)).Concat(TradeFacts(page.Html, book)).Concat(ChangesDrawn(page.Html, book)))
+            foreach (var exit in ComingHeld(page.Html, book).Concat(Exits(page.Html, book)).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)).Concat(TradeFacts(page.Html, book)).Concat(ChangesDrawn(page.Html, book)))
             {
                 Say(SiteSweepResult.States, exit);
             }
