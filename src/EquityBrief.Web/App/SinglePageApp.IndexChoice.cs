@@ -14,7 +14,7 @@ public sealed partial class SinglePageApp
     ];
 
     public static IReadOnlyList<string> IndexRoutesUnder { get; } =
-        [HomeNightRoute, Marks.MarkRenderer.PlanRoute, NightRoute, RunRoute, UniverseRoute, PaperRuleRoute];
+        [HomeNightRoute, Marks.MarkRenderer.PlanRoute, NightRoute, RunRoute, UniverseRoute, PaperRuleRoute, ReplayRoute];
 
     // Where the browser's session keeps the choice.
     public const string IndexKept = "eb-index";

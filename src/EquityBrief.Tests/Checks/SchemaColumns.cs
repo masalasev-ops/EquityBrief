@@ -188,6 +188,9 @@ public class SchemaColumns
     // Every member's readings on every session, and each index's years of them counted.
     internal static string[] SessionReadingStoreRows => [.. new[] { "Every member's readings on every session", "Session reading years" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // The local model's account of each finished trade.
+    internal static string[] TradeStoryStoreRows => [CheckReach.Key(Scope.StoresTable, "Trade stories")];
+
     // Each case standing at a monthly run, and the local model's words over each case's figures.
     internal static string[] CaseStoreRows => [.. new[] { "Promotion cases", "Promotion case words" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -434,6 +437,7 @@ public class SchemaColumns
             .. FallbackStoreRows,
             .. SessionReadingStoreRows,
             .. CaseStoreRows,
+            .. TradeStoryStoreRows,
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,

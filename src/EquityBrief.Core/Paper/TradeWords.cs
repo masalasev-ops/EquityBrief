@@ -37,6 +37,10 @@ public static class TradeWords
         : state.Kind == OrderStatus.Bought && close is { } now ? Statistic.FromRatio((OrderStatuses.AtClose(state, now) / paid) - 1m)
         : null;
 
+    // What a sale made after its trading costs, as its account's own words end on it; none where they state no money.
+    public static string? Made(OrderStatus state) =>
+        state is { Kind: OrderStatus.Sold, Money: { } money } && money.LastIndexOf(", ", StringComparison.Ordinal) is >= 0 and var at ? money[(at + 2)..] : null;
+
     // What it made for each dollar its own plan put at risk; none for a book's, which puts up no such risk.
     // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
     public static double? PerDollar(OrderStatus state) =>

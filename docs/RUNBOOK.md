@@ -2037,6 +2037,12 @@ From 24.22 the monthly run's cases step, after the report and before the long te
 dotnet run --project src/EquityBrief.Worker -- case-words
 ```
 
+From 26.20 the late slot then writes the finished trades' accounts in words until its last instant: each trade a rule's account or one of the AI stock picker's has sold and no account was asked for, the newest sale first, from numbered facts code worked, under the pin and the account's own instruction, into `trade_story`. An answer stating what its facts do not hold is asked again up to three times and then kept as not written with its cause. A trade is asked once, so the first evenings work through every trade already finished and later ones write the day's sales; the trade's replay, opened by Day by day beside it, draws the account, why none could be written, or that none is written yet. To ask by hand, the model loaded and no other local process holding the lock, stopping ten minutes before the night's window:
+
+```
+dotnet run --project src/EquityBrief.Worker -- trade-stories
+```
+
 From 24.23, after the run of 6 Feb 2027, a press of Promote on a standing case is written as your word and waits: the case page's Your presses says "Waiting: becomes revision N from the night of x", x the session after the newest night, and Undo beside it takes it back before it runs. The next night that runs writes the swap at its start, before anything reads the register: the variant's settings become the setup's next revision from that night, the running revision's settings run on as a variant named "as revision N ran", and each record is carried, the variant's trades counted to the revision it became and the revision's to the variant it became, shown on Paper trading under "The trades carried to this account at a promotion" and in each trade log. Its answer stands on the run log under `promotion-swap`. An Undo pressed after the swap ran swaps it back from the next night, each record carried back. Inside the freeze every press is refused and nothing is written. The rehearsal before the run of 6 Feb runs in code with the clock on both sides of that run, over a copy of the store and never over `data/`, the press refused before it and a real variant promoted and undone after it, and writes Paper trading's Accounts and the rule's own page in both palettes for screenshots:
 
 ```

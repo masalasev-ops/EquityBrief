@@ -69,11 +69,13 @@ public static partial class RepeatedRows
 
     public const string Reactions = "the reactions to a stock's reports";
 
+    public const string ReplayDays = "a finished trade's days";
+
     // Every table of records, as section 17's row A table's repeated rows names them.
     public static readonly IReadOnlyList<string> RecordTables =
     [
         FilingSegments, FiledQuarters, QuarterLines, QuartersRead, PeerValues, LedgerSettled, Statement, OpenTrades, ClosedTrades, RevisionTrades,
-        Forming, Readings, Survivors, BeforeTheCap, Reports, Margins, Estimates, OlderBands, Levels, Years, PickerTrades, Reactions,
+        Forming, Readings, Survivors, BeforeTheCap, Reports, Margins, Estimates, OlderBands, Levels, Years, PickerTrades, Reactions, ReplayDays,
     ];
 
     // The mark a table of records opens with, a space before it; no name holds a quote, an ampersand or a bracket.

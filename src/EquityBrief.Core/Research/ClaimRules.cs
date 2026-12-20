@@ -309,6 +309,10 @@ public static class ClaimRules
 
     static readonly string EmDash = ((char)0x2014).ToString();
 
+    // Whether a written sentence carries the word the corpus bans or an em dash.
+    public static bool UnfitWords(string text) =>
+        text.Contains(BannedWord, StringComparison.OrdinalIgnoreCase) || text.Contains(EmDash, StringComparison.Ordinal);
+
     // ---- the check ----
 
     // One section against its facts file and the stored rows its source list

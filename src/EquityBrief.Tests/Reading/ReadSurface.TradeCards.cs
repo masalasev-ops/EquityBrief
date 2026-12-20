@@ -138,8 +138,8 @@ public partial class ReadSurface
             // Its rows hold the night's words, so no line repeats them.
             Assert.DoesNotContain("sk-words", card, StringComparison.Ordinal);
             Assert.Matches($"<tr data-plan-of=\"[^\"]+\"><td><a href=\"[^\"]+\" data-its-night=\"{listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\">{listed.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}</a></td><td>{Regex.Escape(who.Split(" on the ")[0])}[^<]*</td><td>[^<]*</td><td class=\"r {(ticker == "C2" ? "loss" : "gain")}\">", page.ReplaceLineEndings(" "));
-            Assert.Contains($"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held {held}</span></td>", row, StringComparison.Ordinal);
-            Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/closed?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Closed trades</a></p>", card, StringComparison.Ordinal);
+            Assert.Contains($"<td data-why-sold data-as-worded>{why}<span class=\"row-note\" data-held>held {held}</span> <a class=\"rpl-link\" data-replay-link href=\"#/paper/replay/{Uri.EscapeDataString(key)}?universe=400\">Day by day</a></td>", row, StringComparison.Ordinal);
+            Assert.Contains($"<p class=\"sk-row\"><span data-on-index>S&P 400</span> · <a href=\"#/paper/closed?universe=400&trade={Uri.EscapeDataString(key)}\" data-its-row>Its row in Closed trades</a> · <a class=\"rpl-link\" data-replay-link href=\"#/paper/replay/{Uri.EscapeDataString(key)}?universe=400\">Day by day</a></p>", card, StringComparison.Ordinal);
         }
     }
 

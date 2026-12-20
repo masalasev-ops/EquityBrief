@@ -17791,3 +17791,39 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.20 - A finished trade is replayed day by day, and the local model writes its account in words from figures code worked   2026-12-20
+
+Ordered:    the operator's mockup of 2026-12-15, kept in `prompts/2026-12-15-26.20-replay-mockup.html`, and their answer that both
+            parts are built, the account by the local model at the existing 4:40 pm run.
+Built:      - Every finished trade of a rule's account and of the AI stock picker's opens a page of its own by "Day by day": its result,
+              what that came to for each $1 risked, how long it was held, what the index's fund did over the same days, one line
+              saying why it sold, its chart with a slider, its days in a table and its account in words (see: A finished trade is
+              replayed day by day from the stored prices and the stops its nights stored).
+            - The stop of a day is the one the night before left standing, so a raised stop is drawn on the day it first held.
+            - Table `trade_story`, migration 218, one row a trade, inserted once and never changed. The late slot's last step writes
+              it, the newest sale first, under the readings' pin and an instruction of its own, so the readings' pin stands unmoved.
+              A sentence naming no fact, stating a figure its facts do not hold, saying a move the other way or giving a cause
+              sends the answer back up to three times, and the last is stored as not written with its cause (see: A finished trade's
+              account is written by the local model from figures code supplies).
+            The operator's own trades store a price and no number of shares, so they have no replay. The read-only copy holds none.
+Tests:      5312, 19 more than 26.19a.
+Mutated:    55, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. 53 went red.
+            One did not compile and went red once written again. One passed, the picker's own account read off its paper version's
+            run, and the test of where a raised stop is read now holds both ways round; run again it went red.
+Measured:   - The accounts of the copy's 305 finished trades, asked of the local model in three sittings: 305 written, 304 at the first
+              answer and one at the second, about 2 seconds a trade. The card reached 72 degrees at its 390 watt limit after four
+              minutes unbroken, so two sittings were stopped there and the rest went on once it had cooled.
+            - The sweep of every page over the C: copy, every replay among them, read 4,911 screens and made 114,417 assertions, and
+              found nothing but one page's time, which is not counted over the copy.
+            - The replay of a trade whose stop rose, of one sold on its take-profit, of one sold at its time limit and of one of the
+              picker's, at 1440 and a true 390 in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1917, 4 more than 26.19a: the replay's parts, the story writer's reads and its one write, its store's lifetime
+            and what happens when an account is refused.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5312 of 5312 tests ran with none failed, migrations
+            0 to 218 with none pending, schema version 218, against `data-ci` and never `data`; the phase report 73 tables,
+            1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

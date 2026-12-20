@@ -143,6 +143,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fallback-facts" => await FallbackFactsVerb(args),
     "paper-figures" => await PaperFiguresVerb(args),
     "case-words" => await CaseWordsVerb(),
+    "trade-stories" => await TradeStoriesVerb(),
     "notebook-fill" => await NotebookFillVerb(),
     "idea-test" => await IdeaTestVerb(args),
     "book-test" => await BookTestVerb(args),
@@ -2440,7 +2441,7 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 121 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 122 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2739,6 +2740,7 @@ static int NoVerb()
         "'fallback-facts --kept <folder>' fills the two fallback lines once for every member's filer, from the answers kept there or asked again of the SEC, " +
         "'paper-figures --session <yyyy-MM-dd>' prints every paper account's figures on each index as Paper trading draws them, or with '--index <code>' one, writing nothing, " +
         "'case-words' asks the local model for the case for and the case against of each case the newest monthly run stored that holds no words for its figures, as each local run slot does after its releases, " +
+        "'trade-stories' asks the local model for the account in words of each finished trade no account was asked for yet, the newest sale first, as the local run's late slot does, stopping before a night starts, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
         "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, or with '--picks <file>' writes each pick it walked to the file, a line the notebook holds among them, and nothing to the store, " +
         "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +
@@ -5464,6 +5466,14 @@ static async Task<int> LocalRunVerb(string[] args)
         await new CaseWords(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
     }
 
+    // The late slot then writes the finished trades' accounts until its last instant, the newest sale first.
+    // see: A finished trade's account is written by the local model from figures code supplies
+    if (slot == LocalSlots.Late)
+    {
+        await new TradeStoryWriter(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot)
+            .RunAsync(Console.Out, LocalSlots.AsksNothingAfter(LocalSlots.Late, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)));
+    }
+
     return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead or LocalRun.PinUnchanged ? 0 : 1;
 }
 
@@ -5495,6 +5505,39 @@ static async Task<int> CaseWordsVerb()
     }
 
     var outcome = await new CaseWords(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
+
+    return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead ? 0 : 1;
+}
+
+// The finished trades' accounts by hand: each finished trade no account was asked for yet asked of the local model, the newest
+// sale first, stopping before a night starts.
+// see: A finished trade's account is written by the local model from figures code supplies
+static async Task<int> TradeStoriesVerb()
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    if (!File.Exists(store.DatabaseFile))
+    {
+        Console.Error.WriteLine($"trade-stories: no store at '{store.DatabaseFile}'.");
+
+        return 1;
+    }
+
+    LocalModelSettings settings;
+
+    try
+    {
+        settings = LocalLane.Settings(configuration);
+    }
+    catch (InvalidOperationException refused)
+    {
+        Console.Error.WriteLine("trade-stories: " + refused.Message);
+
+        return 1;
+    }
+
+    var outcome = await new TradeStoryWriter(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
 
     return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead ? 0 : 1;
 }

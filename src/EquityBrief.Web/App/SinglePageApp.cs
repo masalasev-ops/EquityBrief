@@ -596,6 +596,12 @@ public sealed partial class SinglePageApp : IComponent
             view = path === '{{{PickerChangedRoute}}}' ? 'picker-changed' : 'paper-changed';
             const changed = await fetch((path === '{{{PickerChangedRoute}}}' ? '{{{PickerChangedScreen}}}' : '{{{PaperChangedScreen}}}') + (query ? '?' + query : ''));
             screen.innerHTML = await changed.text();
+          } else if (path.startsWith('{{{ReplayRoute}}}')) {
+            const replay = await fetch('{{{ReplayScreen}}}?' + (query ? query + '&' : '') + '{{{TradeKey}}}=' + encodeURIComponent(decodeURIComponent(path.slice('{{{ReplayRoute}}}'.length))));
+            screen.innerHTML = await replay.text();
+            // A finished trade stands under the menu's entry that lists it.
+            view = (screen.querySelector('[data-replay-view]') || screen).getAttribute('data-replay-view') || 'paper-closed';
+            replayOpen();
           } else if (path === '{{{PickerTabRoute}}}') {
             view = 'picker';
             const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));
@@ -1500,6 +1506,7 @@ public sealed partial class SinglePageApp : IComponent
         {{{PlansScript}}}
         {{{OpenNowScript}}}
         {{{ClosedTradesScript}}}
+        {{{ReplayScript}}}
         {{{GroupChoicesScript}}}
         {{{OffPeakScript}}}
         {{{StockScript}}}

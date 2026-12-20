@@ -307,6 +307,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Case words"),
     ];
 
+    // The late slot's account of each finished trade.
+    internal static string[] TradeStoryRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Trade story writer"),
+        CheckReach.Key(Scope.MatrixTable, "Trade story writer"),
+    ];
+
     // The night's swap of a running revision and its variant on the operator's press.
     internal static string[] SwapRows =>
     [
@@ -590,6 +597,7 @@ public partial class ComponentAccess
             .. JudgePickerRows,
             .. PaperReadsRows,
             .. CaseRows,
+            .. TradeStoryRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,

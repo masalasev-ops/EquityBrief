@@ -838,7 +838,43 @@ public static class SchemaMigrations
         new Migration(215, "add to each stored revision how many of its closed trades are compared and how many never will be with each reason; no row moves and each kept before says neither", AddRevisionCompared),
         new Migration(216, "rebuild order_change so a trade that rose past its take-profit during the day stands in its list; every row copied across", OrderChangeTakesRoseOver),
         new Migration(217, "create stop_day, stop_variant and stop_trade: each way a stop and a trailing price sell tested beside today's, on the long test and on paper", CreateStops),
+        new Migration(218, "create trade_story: the local model's account in words of each finished trade, or why none could be written", CreateTradeStories),
     ];
+
+    // A finished trade's account in words: the numbered facts code handed the local model, the words every sentence of which was
+    // held to them, or the cause its last try was refused for. One row a trade, inserted once by the story writer alone and never
+    // changed, so a trade told once is never asked again.
+    // see: A finished trade's account is written by the local model from figures code supplies
+    const string CreateTradeStories = @"
+        CREATE TABLE trade_story (
+            index_code  TEXT    NOT NULL,
+            who         TEXT    NOT NULL,
+            ticker      TEXT    NOT NULL,
+            listed      TEXT    NOT NULL,
+            bought_on   TEXT    NOT NULL,
+            sold_on     TEXT    NOT NULL,
+            facts       TEXT    NOT NULL,
+            outcome     TEXT    NOT NULL CHECK (outcome IN ('written', 'not-written')),
+            cause       TEXT,
+            words       TEXT,
+            answer      TEXT,
+            tries       INTEGER NOT NULL,
+            pin         INTEGER NOT NULL,
+            version     TEXT    NOT NULL,
+            model       TEXT    NOT NULL,
+            seconds     REAL,
+            written_at  TEXT    NOT NULL,
+            run_id      TEXT    NOT NULL,
+            PRIMARY KEY (index_code, who, ticker, listed),
+            CHECK ((outcome = 'written') = (words IS NOT NULL)),
+            CHECK ((outcome = 'written') = (cause IS NULL))
+        ) STRICT;
+
+        CREATE TRIGGER trade_story_takes_inserts_alone_on_change BEFORE UPDATE ON trade_story
+        BEGIN SELECT RAISE(ABORT, 'trade_story takes inserts alone.'); END;
+        CREATE TRIGGER trade_story_takes_inserts_alone_on_removal BEFORE DELETE ON trade_story
+        BEGIN SELECT RAISE(ABORT, 'trade_story takes inserts alone.'); END;
+    ";
 
     // Each way a stop and a trailing price sell, beside today's: each half of each live rule's long test and the AI stock picker's
     // own ended trades at every setting, as the sums run walked them; the two versions of each account, each entered once; and each

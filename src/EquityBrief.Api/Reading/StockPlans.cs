@@ -303,6 +303,7 @@ public static class StockPlans
             Held = TradeWords.Held(state, night, limit),
             Index = EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index,
             Row = EquityBrief.Web.App.SinglePageApp.TradeRow(state),
+            ReplayHref = EquityBrief.Web.App.SinglePageApp.ReplayHref(state),
             NightHref = EquityBrief.Web.App.SinglePageApp.PickedNight(state),
         };
     }

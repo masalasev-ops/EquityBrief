@@ -4178,6 +4178,45 @@ async Task<IResult> ChangedPageAsync(HttpRequest request, ReadApi read, MarkRend
     return Results.Content(page.ChangedRegion(marks, view, reading, pickers, copying ? [] : nights, selector), "text/html; charset=utf-8");
 }
 
+// A finished trade replayed: the trade the address names as the newest night recorded it sold, its days, what its index's fund made
+// over them, the days its plan let it be held and its account in words where one was asked for.
+// see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
+async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page)
+{
+    var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var night = await read.NewestNightAsync();
+    var asked = request.Query[SinglePageApp.TradeKey].FirstOrDefault();
+    var state = night is { } on
+        ? (await read.OrderStatusesAsync(reading.Code, on, StatusSettings())).States.FirstOrDefault(one => one.Kind == EquityBrief.Core.Paper.OrderStatus.Sold && SinglePageApp.IsTrade(one, asked))
+        : null;
+    var replay = state is null ? null : await read.ReplayAsync(state);
+    var picker = state is not null && state.Family is null;
+    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), picker ? SinglePageApp.PickerTradesRoute : SinglePageApp.PaperClosedRoute) : string.Empty;
+
+    if (replay is null || night is not { } newest)
+    {
+        return Results.Content(page.ReplayRegion(marks, null, reading, selector), "text/html; charset=utf-8");
+    }
+
+    var picks = picker ? await read.JudgePicksAsync() : [];
+    var named = picker ? JudgeScreen.VersionNumbers(reading.Code, reading.Name, await read.JudgeRunsAsync(), picks, await read.PickerVersionsAsync()) : PickerAccountNames.None;
+
+    return Results.Content(
+        page.ReplayRegion(
+            marks,
+            new ReplayView(
+                replay,
+                (await read.PaperStocksAsync([state!.Ticker], newest)).GetValueOrDefault(state.Ticker)?.Company,
+                picker ? NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, named) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name) : string.Empty,
+                reading.Name,
+                await read.IndexOverAsync(replay),
+                StockPlans.LimitOf(state with { Kind = EquityBrief.Core.Paper.OrderStatus.Bought }, picker ? [] : await read.PlannedTradesAsync(reading.Code, newest), picks),
+                await read.StoryAsync(state)),
+            reading,
+            selector),
+        "text/html; charset=utf-8");
+}
+
 // What changed on an index between a night and the one stored before it, over the picker's accounts or over the rules' and the
 // operator's own trades: the lines off the orders and trades each night stored, and the day's money off the walks of the rules'
 // accounts, each earlier revision's among them, or of the picker's running one alone. None where either night stored nothing.
@@ -5067,6 +5106,10 @@ app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SingleP
 // What changed since yesterday, the rules' accounts' and the operator's own trades' page and the AI stock picker's accounts'.
 // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 app.MapGet(SinglePageApp.PaperChangedScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ChangedPageAsync(request, read, marks, page, store, pickers: false));
+
+// A finished trade's replay, opened from its row, its card and the night it sold on.
+// see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
+app.MapGet(SinglePageApp.ReplayScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page) => ReplayPageAsync(request, read, marks, page));
 
 app.MapGet(SinglePageApp.PickerChangedScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ChangedPageAsync(request, read, marks, page, store, pickers: true));
 

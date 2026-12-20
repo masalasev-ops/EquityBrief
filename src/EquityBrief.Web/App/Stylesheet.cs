@@ -699,6 +699,54 @@ nav.rule-links{margin-top:14px}
 .nc-more>summary{padding:9px 0;border-top:1px solid var(--hair);cursor:pointer;font-weight:600}
 .nc-empty{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
 @media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) auto}.nc-figure{grid-column:2;grid-row:1}.nc-account,.nc-what{grid-column:1/-1}}
+/* a finished trade replayed: its four figures, why it sold, its days drawn and stepped, the day beside them and its account */
+.rpl-crumb{font-size:13px;color:var(--soft);margin:10px 0 0}
+.rpl-link{white-space:nowrap}
+.rpl-link.not-held{display:none}
+td .rpl-link{display:block;font-size:12.5px}
+.rpl-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.rpl-tiles div{background:var(--plot);border-radius:8px;padding:10px 14px}
+.rpl-tiles b{display:block;font:600 24px/1.15 var(--serif);font-variant-numeric:tabular-nums}
+.rpl-tiles span{font-size:12.5px;color:var(--soft)}
+.rpl-tiles b span{font-size:inherit;color:inherit}
+.rpl-why{margin:12px 0 0;border-left:3px solid var(--up);background:var(--up-fill);border-radius:4px;padding:8px 12px;font-size:14px}
+.rpl-why.lost{border-left-color:var(--down);background:var(--down-fill)}
+.rpl{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:14px}
+.rpl-chart{background:var(--plot);border-radius:8px;padding:8px}
+.rpl-chart svg{display:block;width:100%;height:auto}
+.rpl-grid{stroke:var(--hair)}
+.rpl-axis{font:11px var(--sans);fill:var(--soft)}
+.rpl-candle line,.rpl-candle rect{stroke:var(--ink-2)}
+.rpl-candle rect{fill:var(--surface)}
+.rpl-candle.fell rect{fill:var(--ink-2)}
+.rpl-stop{stroke:var(--down);stroke-width:2}
+.rpl-take{stroke:var(--up);stroke-width:2;stroke-dasharray:5 4}
+.rpl-stop-said{font:11px var(--sans);fill:var(--down)}
+.rpl-take-said{font:11px var(--sans);fill:var(--up)}
+.rpl-bought{fill:var(--stat)}
+.rpl-sold{fill:var(--down)}
+.rpl-decided{fill:none;stroke:var(--down);stroke-width:2}
+.rpl-cursor{stroke:var(--stat);stroke-width:1.5;stroke-dasharray:3 3}
+.rpl-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--soft);margin-top:8px}
+.rpl-legend svg{vertical-align:middle;margin-right:5px}
+.rpl-steps{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;font-size:13px}
+.rpl-steps input{flex:1 1 220px;accent-color:var(--accent)}
+.rpl-box{background:var(--surface);border:1px solid var(--hair);border-radius:8px;padding:12px 14px;font-size:14px;align-self:start}
+.rpl-box h3{font:600 15px var(--sans);margin:0 0 6px}
+.rpl-box dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+.rpl-box dt{color:var(--soft)}
+.rpl-box dt small{display:block;font-size:11.5px}
+.rpl-box dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.rpl-box [hidden]{display:none}
+.rpl-box p{margin:8px 0 0;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.rpl-log tr.cur td{background:var(--stat-fill)}
+.rpl-log td:first-child{white-space:nowrap}
+.rpl-log{min-width:720px}
+.rpl-story p{max-width:75ch}
+.rpl-story sup{font-size:11px;color:var(--stat)}
+.rpl-facts{font-size:13px;color:var(--ink-2);padding-left:20px}
+.rpl-empty{background:var(--plot);border-radius:8px;padding:12px 14px;color:var(--ink-2);font-size:14px;margin:12px 0 0}
+@media (max-width:900px){.rpl{grid-template-columns:minmax(0,1fr)}.rpl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.rpl-tiles b{font-size:20px}.rpl-chart{overflow-x:auto}.rpl-chart svg{min-width:620px}}
 .ot-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .ot-three>div{background:var(--plot);border-radius:8px;padding:12px 14px}
 .ot-three span{display:block;font-size:13px;color:var(--ink-2)}

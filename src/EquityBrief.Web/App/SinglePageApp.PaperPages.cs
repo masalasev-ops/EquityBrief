@@ -172,6 +172,11 @@ public sealed partial class SinglePageApp
             return "/screens/paper/rule/" + Uri.EscapeDataString(rule) + (parts.Length > 1 && parts[1].Length > 0 ? "/" + Uri.EscapeDataString(Uri.UnescapeDataString(parts[1])) : string.Empty) + asked;
         }
 
+        if (path.StartsWith(ReplayRoute, StringComparison.Ordinal))
+        {
+            return ReplayScreen + (asked.Length > 0 ? asked + "&" : "?") + TradeKey + "=" + Uri.EscapeDataString(Uri.UnescapeDataString(path[ReplayRoute.Length..]));
+        }
+
         return path switch
         {
             PaperOrdersRoute => "/screens/paper/orders" + asked,

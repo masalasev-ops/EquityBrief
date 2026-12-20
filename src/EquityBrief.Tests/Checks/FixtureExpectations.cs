@@ -166,6 +166,9 @@ public partial class FixtureExpectations
             // The case words' answer refused.
             .. CaseClaims,
 
+            // A finished trade's account refused.
+            .. TradeStoryClaims,
+
             // A Promote the night answers whose variant or running revision no longer stands.
             .. SwapClaims,
 

@@ -73,6 +73,6 @@ public sealed partial class SinglePageApp
         var held = state is { Kind: OrderStatus.Sold, On: { } sold } ? TradeWords.Held(state, sold) : null;
 
         // Drawn as the record words it, so no page's own wording makes one trade's reason read two ways.
-        return $"<td data-why-sold{Marks.ReaderText.AsWordedMark}>{Escaped(why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : why)}{(held is null ? string.Empty : $"<span class=\"row-note\" data-held>held {Escaped(held)}</span>")}</td>";
+        return $"<td data-why-sold{Marks.ReaderText.AsWordedMark}>{Escaped(why.Length > 0 ? char.ToUpperInvariant(why[0]) + why[1..] : why)}{(held is null ? string.Empty : $"<span class=\"row-note\" data-held>held {Escaped(held)}</span>")}{ReplayLink(state)}</td>";
     }
 }
