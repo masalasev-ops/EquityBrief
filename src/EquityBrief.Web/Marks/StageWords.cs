@@ -223,9 +223,13 @@ public static class StageWords
         return Split(stage).Kind is "quality" or "improving" or "dip-family" || words.Length == 0 ? words : char.ToLowerInvariant(words[0]) + words[1..];
     }
 
+    // What the log writes after a step its deadline stopped. A night left unfinished at that step says it; a step after the close
+    // stopped with the night's bars already stored, so beside one it is not so.
+    public const string OldBars = " Last night's bars are kept and every name is stale.";
+
     // A reason the log wrote that names its step by the log's own name, with the step in words.
     public static string InReason(string reason) =>
-        System.Text.RegularExpressions.Regex.Replace(reason, "\\bstep '([^']+)'", step => "the step '" + Of(step.Groups[1].Value) + "'");
+        System.Text.RegularExpressions.Regex.Replace(reason.Replace(OldBars, string.Empty, StringComparison.Ordinal), "\\bstep '([^']+)'", step => "the step '" + Of(step.Groups[1].Value) + "'");
 
     public static string Outcome(string outcome) => Ended.TryGetValue(outcome, out var words) ? words : Capitalised(outcome.Replace('-', ' '));
 

@@ -101,15 +101,16 @@ public partial class ReadSurface
         // Each row's start and end each held on one line, a date and its time never broken apart on a narrow screen.
         Assert.Equal(10, Regex.Matches(region, "<td><span class=\"nw\">\\d{1,2} Oct 2026, \\d{1,2}:\\d{2} [ap]m ET</span> to <span class=\"nw\">\\d{1,2}:\\d{2} [ap]m ET</span></td>").Count);
 
-        // Ten rows, newest first by the order the rows were written whatever the night the page is for, the card stamped as
+        // Ten rows, the runs of one slot together under their count and newest first by the order the rows were written whatever the night the page is for, the card stamped as
         // read from the store, the eldest two not drawn and the other stage's row none.
         Assert.Contains("<span class=\"stamp computed\">Computed from the store</span>", region, StringComparison.Ordinal);
         Assert.Contains("<table class=\"local-runs\" data-runs=\"10\">", region, StringComparison.Ordinal);
         Assert.Equal(
             ["a run finished", "late slot pin refused",
-             "late slot nothing to read", "early slot nothing to read", "late slot nothing to read", "early slot nothing to read", "late slot nothing to read", "early slot nothing to read",
+             "late slot nothing to read", "late slot nothing to read", "late slot nothing to read", "early slot nothing to read", "early slot nothing to read", "early slot nothing to read",
              "twice finished", "pin finished"],
             drawn.Select(row => $"{row.Kind} {row.Outcome}"));
+        Assert.Equal(["Late slot  4 runs", "Early slot  3 runs"], Regex.Matches(region, "<tr class=\"group-head\"><td colspan=\"9\">(.*?)</td></tr>").Select(match => WordsOf(match.Groups[1].Value).Trim()));
         Assert.DoesNotContain("LM Studio is not running", region, StringComparison.Ordinal);
         Assert.DoesNotContain("no reading version is pinned yet", region, StringComparison.Ordinal);
         Assert.DoesNotContain("<td>999</td>", region, StringComparison.Ordinal);
@@ -127,7 +128,7 @@ public partial class ReadSurface
             drawn[9].Cells);
         Assert.Equal(
             ["early slot", "16 Oct 2026, 8:05 am ET to 8:05 am ET", "0", "0", "none", "none read", pinned, "size and modified time", "nothing to read: " + Waiting],
-            drawn[3].Cells);
+            drawn[5].Cells);
 
         // A run the pin refused names what differed after what it came to.
         Assert.Equal(

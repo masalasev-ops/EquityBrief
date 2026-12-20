@@ -52,7 +52,9 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<p class=\"close-said\">Each passed every step of its setup but one. None is a pick.{(newest ? " Add any to your watch list to see it come back here or become a pick." : string.Empty)}</p>");
         html.Append(Invariant, $"<details class=\"close-to-buy\" data-link-key=\"{CloseToBuyKey}\"{(open ? " open" : string.Empty)}><summary class=\"card-one-line\">See {(rows.Count == 1 ? "the stock" : Formatted($"the {rows.Count} stocks"))} and the step each missed</summary>");
         html.Append("<div class=\"watch-said\" role=\"status\"></div>");
-        html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table close-to-buy-table\" data-rows=\"{rows.Count}\"><thead><tr>");
+        // A fold left closed is sent when it is opened.
+        // see: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+        html.Append(Invariant, $"<div{(open ? string.Empty : OpenedParts.On(CloseToBuyId))}><div class=\"tbl-wrap\"><table class=\"list-table close-to-buy-table\" data-rows=\"{rows.Count}\"><thead><tr>");
         html.Append(TippedHeading("Setup", "the setup the stock is one step short of"));
         html.Append(TippedHeading("Stock", "the ticker opens the stock's chart, with the company beneath"));
         html.Append(TippedHeading("The step it missed", "the one step of its setup it did not pass tonight"));
@@ -97,7 +99,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<p class=\"close-universe\"><a href=\"{UniverseHref(null, null, universe, new UniverseState(Short: true).Extra())}\">See them with their readings on Universe</a></p>");
         }
 
-        html.Append("</details></div></section>");
+        html.Append("</div></details></div></section>");
 
         return html.ToString();
     }
