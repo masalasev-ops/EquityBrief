@@ -88,7 +88,7 @@ public partial class ReadSurface
         string Day(int day) => Regex.Replace(WordsOf(Regex.Match(html, $"<section class=\"cg-day\" data-day=\"2026-12-{day}\">.*?</section>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
 
         Assert.Equal("Wed 16 Dec the next trading day DDD Strong earnings Sells at this open: its time limit of 10 trading days ended on 15 Dec Open trade \u00b7 stop $18.00 \u00b7 take-profit $24.00", Day(16));
-        Assert.Contains("PPP The AI stock picker, version 4 Version 4's fixed-5 variant (paper only) Its time limit of 5 trading days ends at this close 2 open trades", Day(17), StringComparison.Ordinal);
+        Assert.Contains("PPP The AI stock picker, version 4 Version 4's fixed-5 variant (paper only) Its time limit of 5 trading days ends at this close An open trade in each account", Day(17), StringComparison.Ordinal);
         Assert.Contains("EEE Sector heavyweights Goes ex-dividend Open trade \u00b7 stop $180.00 \u00b7 take-profit $260.00", Day(17), StringComparison.Ordinal);
         Assert.Equal("Fri 18 Dec " + MarkRenderer.NothingDue, Day(18));
         Assert.Equal("Sat 19 Dec market closed " + MarkRenderer.MarketClosedDay + " CCC Breakout Reports earnings after the close Open trade \u00b7 stop $36.00", Day(19));
@@ -101,6 +101,14 @@ public partial class ReadSurface
         // Five days holding something stand open, to the 22nd, and the six after them fold with their count.
         Assert.Contains("<summary>The other 6 days, 4 due</summary>", html, StringComparison.Ordinal);
         Assert.True(html.IndexOf("data-day=\"2026-12-22\"", StringComparison.Ordinal) < html.IndexOf("<details", StringComparison.Ordinal) && html.IndexOf("data-day=\"2026-12-23\"", StringComparison.Ordinal) > html.IndexOf("<details", StringComparison.Ordinal));
+
+        // Several accounts' trades and orders are said in words, and the card draws no count the sweep cannot hold to its rows.
+        Assert.Empty(SiteSweep.Counted(html, EquityBrief.Web.App.SinglePageApp.PaperAccountsRoute, new Dictionary<string, SiteSweep.Drawn>()));
+        OrderStatus[] several = [.. ComingStates().Where(state => state.Ticker == "AAA").SelectMany(state => new[] { state, state with { Listed = Dec(11) } })];
+        string Stands(params OrderStatus[] held) => WordsOf(WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingView(ComingDays(held)))));
+
+        Assert.Contains("A waiting order in each account", Stands(several), StringComparison.Ordinal);
+        Assert.Contains("An open trade or a waiting order in each account", Stands(several[0], several[1] with { Kind = OrderStatus.Bought, BoughtOn = Dec(14) }), StringComparison.Ordinal);
 
         // The strip and the choices count what is drawn beneath them.
         Assert.Contains("Thu 17 Dec 2 due", said, StringComparison.Ordinal);

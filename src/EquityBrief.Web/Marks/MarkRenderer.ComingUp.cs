@@ -127,7 +127,7 @@ public sealed partial class MarkRenderer
             "A holding its rule no longer keeps is sold, and a stock its rule now picks is bought"),
     };
 
-    // How what an account holds or waits on stands: one trade's move and prices, one order's price, and more than one counted.
+    // How what an account holds or waits on stands: one trade's move and prices, one order's price, and several in words.
     static string ComingStands(ComingUpView view, IReadOnlyList<OrderStatus> held)
     {
         if (held is [var state])
@@ -142,13 +142,9 @@ public sealed partial class MarkRenderer
                 }.OfType<string>());
         }
 
-        var (open, waiting) = (held.Count(one => one.Kind == OrderStatus.Bought), held.Count(one => one.Kind == OrderStatus.Waiting));
-
-        return string.Join(", ", new[]
-        {
-            open == 0 ? null : FormattableString.Invariant($"{open:#,0} open {(open == 1 ? "trade" : "trades")}"),
-            waiting == 0 ? null : FormattableString.Invariant($"{waiting:#,0} waiting {(waiting == 1 ? "order" : "orders")}"),
-        }.OfType<string>());
+        return held.All(one => one.Kind == OrderStatus.Bought) ? "An open trade in each account"
+            : held.All(one => one.Kind == OrderStatus.Waiting) ? "A waiting order in each account"
+            : "An open trade or a waiting order in each account";
     }
 
     // Whose time limit, order or reshuffle it is, which a stock's own line names; a report and a dividend are the stock's own.
