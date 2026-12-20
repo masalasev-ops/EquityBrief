@@ -54,7 +54,7 @@ public partial class ReadSurface
         days ?? ComingDays(),
         state => state.Who.Contains("fixed 5", StringComparison.Ordinal) ? "Version 4's fixed-5 variant (paper only)" : "The AI stock picker, version 4",
         new Dictionary<string, string?>(StringComparer.Ordinal) { ["AAA"] = "Anvil Industries", ["BBB"] = "Bolt & Co" },
-        ticker => ticker == "BBB" ? 110m : null);
+        ticker => ticker switch { "AAA" => 52.1m, "BBB" => 110m, _ => null });
 
     [Fact]
     public void EachKindOfDateFallsOnItsOwnDayWithTheHolidayBetweenThem()
@@ -84,16 +84,16 @@ public partial class ReadSurface
         var html = WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingView()));
         var said = Regex.Replace(WordsOf(html), @"\s+", " ");
 
-        string Day(int day) => Regex.Replace(WordsOf(Regex.Match(html, $"<section class=\"cu-day\" data-day=\"2026-12-{day}\">.*?</section>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
+        string Day(int day) => Regex.Replace(WordsOf(Regex.Match(html, $"<section class=\"cg-day\" data-day=\"2026-12-{day}\">.*?</section>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
 
         Assert.Equal("Wed 16 Dec the next trading day DDD Strong earnings Sells at this open: its time limit of 10 trading days ended on 15 Dec Open trade \u00b7 stop $18.00 \u00b7 take-profit $24.00", Day(16));
-        Assert.Contains("PPP The AI stock picker, version 4 Version 4's fixed-5 variant (paper only) Its time limit of 5 trading days ends at this close It sells at the next open, unless its stop or take-profit sells it first", Day(17), StringComparison.Ordinal);
-        Assert.Contains("EEE Sector heavyweights Goes ex-dividend, so it opens lower by about the dividend Open trade \u00b7 stop $180.00 \u00b7 take-profit $260.00", Day(17), StringComparison.Ordinal);
+        Assert.Contains("PPP The AI stock picker, version 4 Version 4's fixed-5 variant (paper only) Its time limit of 5 trading days ends at this close 2 open trades", Day(17), StringComparison.Ordinal);
+        Assert.Contains("EEE Sector heavyweights Goes ex-dividend Open trade \u00b7 stop $180.00 \u00b7 take-profit $260.00", Day(17), StringComparison.Ordinal);
         Assert.Equal("Fri 18 Dec " + MarkRenderer.NothingDue, Day(18));
         Assert.Equal("Sat 19 Dec market closed " + MarkRenderer.MarketClosedDay + " CCC Breakout Reports earnings after the close Open trade \u00b7 stop $36.00", Day(19));
-        Assert.Contains("AAA Anvil Industries Bounce in an uptrend Reports earnings before the open Waiting to buy at $50.00", Day(21), StringComparison.Ordinal);
+        Assert.Contains("AAA Anvil Industries Bounce in an uptrend Reports earnings before the open Waiting to buy at $50.00 \u00b7 now $52.10", Day(21), StringComparison.Ordinal);
         Assert.Contains("BBB Bolt & Co Bounce in an uptrend Reports earnings about this day, estimated from its report of 24 Dec 2025 a year on Open trade, +10.0% so far \u00b7 stop $90.00 \u00b7 take-profit $130.00", Day(23), StringComparison.Ordinal);
-        Assert.Contains("Last day of its order to buy at $50.00 If it has not bought by the close, the order ends unfilled", Day(24), StringComparison.Ordinal);
+        Assert.Contains("Last day of its order to buy at $50.00 Its price now is $52.10", Day(24), StringComparison.Ordinal);
         Assert.Equal("Fri 25 Dec market closed " + MarkRenderer.MarketClosedDay, Day(25));
         Assert.Contains("1 holding Sector heavyweights Its reshuffle, at this close", Day(28), StringComparison.Ordinal);
 
@@ -114,7 +114,7 @@ public partial class ReadSurface
     {
         var own = Regex.Replace(WordsOf(WebUtility.HtmlDecode(MarkRenderer.ComingUpOwn(ComingView(ComingDays([.. ComingStates().Where(state => state.Ticker == "AAA")]) is var days ? [.. days.Select(day => day with { Events = [.. day.Events.Where(one => one.Ticker is not null)] })] : [])))), @"\s+", " ").Trim();
 
-        Assert.Equal("Mon 21 Dec Reports earnings before the open Waiting to buy at $50.00 Thu 24 Dec Last day of its order to buy at $50.00 Bounce in an uptrend \u00b7 If it has not bought by the close, the order ends unfilled", own);
+        Assert.Equal("Mon 21 Dec Reports earnings before the open Waiting to buy at $50.00 \u00b7 now $52.10 Thu 24 Dec Last day of its order to buy at $50.00 Bounce in an uptrend \u00b7 If it has not bought by the close, the order ends unfilled", own);
         Assert.Equal(
             "Nothing is due for its trades and orders by 30 Dec, 10 trading days on.",
             WordsOf(MarkRenderer.ComingUpOwn(ComingView([.. ComingDays([]).Select(day => day with { Events = [] })]))).Trim());
@@ -132,7 +132,7 @@ public partial class ReadSurface
 
         Assert.Equal(["What is coming up says 11 due and draws 10"], SiteSweep.ComingHeld(html.Replace("data-coming=\"10\"", "data-coming=\"11\"", StringComparison.Ordinal), book));
         Assert.Equal(["What is coming up says 3 due on 2026-12-17 and draws 2"], SiteSweep.ComingHeld(html.Replace("data-coming-day=\"2026-12-17\" data-due=\"2\"", "data-coming-day=\"2026-12-17\" data-due=\"3\"", StringComparison.Ordinal), book));
-        Assert.Equal(["What is coming up draws 9 trading days, not 10"], SiteSweep.ComingHeld(html.Replace("class=\"cu-cell\" data-coming-day=\"2026-12-18\"", "class=\"cu-cell closed\" data-coming-day=\"2026-12-18\"", StringComparison.Ordinal), book));
+        Assert.Equal(["What is coming up draws 9 trading days, not 10"], SiteSweep.ComingHeld(html.Replace("class=\"cg-cell\" data-coming-day=\"2026-12-18\"", "class=\"cg-cell closed\" data-coming-day=\"2026-12-18\"", StringComparison.Ordinal), book));
 
         // An order the record no longer holds waiting, one waiting to another day, and one the card leaves out.
         OrderStatusBook With(Func<OrderStatus, OrderStatus> changed, params OrderStatus[] more) => new(LaterNight, true, [.. ComingStates().Select(changed), .. more]);
@@ -169,7 +169,7 @@ public partial class ReadSurface
         Assert.Equal(["open-outlook", "coming-up"], Regex.Matches(html, "data-card=\"([a-z-]+)\"").Select(match => match.Groups[1].Value).Take(2));
         Assert.Contains("data-night=\"2026-10-02\"", html, StringComparison.Ordinal);
 
-        string[] Lines(string kind) => [.. Regex.Matches(html, $"<div class=\"cu-line\" data-nc-of=\"{kind}\" data-on=\"([0-9-]+)\" data-keys=\"[^\"]*\\|([A-Z0-9]+)\\|").Select(match => match.Groups[2].Value + " " + match.Groups[1].Value)];
+        string[] Lines(string kind) => [.. Regex.Matches(html, $"<div class=\"cg-line\" data-nc-of=\"{kind}\" data-on=\"([0-9-]+)\" data-keys=\"[^\"]*\\|([A-Z0-9]+)\\|").Select(match => match.Groups[2].Value + " " + match.Groups[1].Value)];
 
         Assert.Equal(["O1 2026-10-07"], Lines(ComingUp.Earnings));
         Assert.Equal(["O2 2026-10-06"], Lines(ComingUp.ExDividend));

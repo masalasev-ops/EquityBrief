@@ -13,9 +13,9 @@ public static partial class SiteSweep
 {
     static readonly Regex ComingCard = new("<div data-choices data-coming=\"(?<due>\\d+)\" data-night=\"(?<night>[0-9-]+)\">", RegexOptions.CultureInvariant);
 
-    static readonly Regex ComingCell = new("<button type=\"button\" class=\"cu-cell(?<closed> closed)?\" data-coming-day=\"(?<day>[0-9-]+)\" data-due=\"(?<due>\\d+)\"", RegexOptions.CultureInvariant);
+    static readonly Regex ComingCell = new("<button type=\"button\" class=\"cg-cell(?<closed> closed)?\" data-coming-day=\"(?<day>[0-9-]+)\" data-due=\"(?<due>\\d+)\"", RegexOptions.CultureInvariant);
 
-    static readonly Regex ComingDrawn = new("<div class=\"cu-line\" data-nc-of=\"(?<kind>[a-z-]+)\" data-on=\"(?<on>[0-9-]+)\" data-keys=\"(?<keys>[^\"]*)\"", RegexOptions.CultureInvariant);
+    static readonly Regex ComingDrawn = new("<div class=\"cg-line\" data-nc-of=\"(?<kind>[a-z-]+)\" data-on=\"(?<on>[0-9-]+)\" data-keys=\"(?<keys>[^\"]*)\"", RegexOptions.CultureInvariant);
 
     public static IEnumerable<string> ComingHeld(string html, OrderStatusBook book)
     {
