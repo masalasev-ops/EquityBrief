@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - a stock's levels join the tables of records, at the 26.16 correction
+Authorised by: A table of records is named in section 17 and passes over the repeated-rows check alone
+Was: section 17's row A table's repeated rows listed 21 tables of records, the older bands among them and the newer levels above them on the same page not.
+Now: it lists 22, a stock's levels after the older bands.
+Why: the sweep found a stock of the S&P 600 with five levels each turned once at a swing high, five rows reading alike, each of them a different stored level.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - Plans' list of stocks one step from qualifying is sent when it is unfolded, at the 26.16 correction
 Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
 Was: 15.23's paragraph From 26.16 named "a plan of Plans when it is chosen" and nothing of the list.
