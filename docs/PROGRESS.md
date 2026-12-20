@@ -17651,3 +17651,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.19 - Accounts lists what is coming up in the next ten trading days, and a stock's page its own   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their mockup of that day.
+Built:      - Accounts' second card lists the next ten trading days for every stock an account on the index holds or waits to buy:
+              earnings reports, ex-dividend dates, time limits ending, orders reaching their last day and reshuffles (see: What is
+              coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both
+              draw).
+            - A strip draws each day with how much is due on it, and pressing a day goes to it. Choices show one kind or all. The
+              first five days holding something stand open and the rest fold beneath.
+            - An estimated report says it is estimated and from which report, a day with nothing due says so, and a weekday the
+              exchange is closed stands in its place saying so.
+            - A stock's page with an open trade or a waiting order draws its own days off the same function.
+            - The sweep holds the card to ten trading days, to its own counts, and to the orders and trades of the night's record,
+              and finds a waiting order's last day left out.
+            An ex-dividend date is drawn only where the calendar holds it as declared, with no amount, since the store holds none.
+            Its dot is green, where the mockup had two blues. The operator's own trades are not listed, because no account holds
+            them, and the read-only copy draws neither card. No rule, order, account, pin or stored row moves, no migration is
+            added, and no file a rule's version pins is edited.
+Tests:      5246, 5 more than 26.18.
+Mutated:    24, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. All
+            red. The dividend of the night itself survived its first run and the test now holds it. Two more changed nothing, since
+            the record gives a last day to a waiting order alone and a buy day to an open trade alone, and those two filters are
+            removed.
+Measured:   - The sweep of every page over the C: copy drew 4,585 screens, made 102,600 assertions and found nothing.
+            - The card on each index and a stock's own, at 1440 and a true 390 in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1913, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5246 of 5246 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.
