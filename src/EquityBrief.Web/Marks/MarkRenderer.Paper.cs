@@ -168,6 +168,10 @@ public sealed record PaperPageView(
 
     public IReadOnlyDictionary<string, DateOnly> Reshuffles { get; init; } = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
 
+    // What is due over the next ten trading days for every stock an account on the index holds or waits to buy.
+    // see: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
+    public ComingUpView? Due { get; init; }
+
     public IReadOnlyDictionary<string, IReadOnlyList<WaitingRowView>> Waiting { get; init; } = new Dictionary<string, IReadOnlyList<WaitingRowView>>(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, IReadOnlyList<LeftOrderView>> Left { get; init; } = new Dictionary<string, IReadOnlyList<LeftOrderView>>(StringComparer.Ordinal);

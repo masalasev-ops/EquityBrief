@@ -227,6 +227,10 @@ public static class RuleRegister
             ? new(found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.LeadingExitParameter, 1) == 1, found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.AverageExitParameter) == 1)
             : new(HeavyweightRule.Live.SoldOnLeading, HeavyweightRule.Live.SoldUnderAverage);
 
+    // The settings of the heavyweights rule live on an index at a night's end, the S&P 500's live rule's where none stands.
+    public static HeavyweightSettings HeavyweightSettingsOn(string index, DateOnly night, IReadOnlyList<CandidateRow> register) =>
+        (index == QualityRule.LargeIndex ? null : HeavyweightSettingsOf(LiveAndVariants(Standing(HeavyweightRule.Name, large: false, IndexRuleCandidate.NameOf(index), register, night)).Live?.Candidate, register)) ?? HeavyweightRule.Live;
+
     // The same for a pick of a night, by the live rule standing on its index at the night's end.
     public static BookSales HeavyweightSalesOn(string index, DateOnly night, IReadOnlyList<CandidateRow> register) =>
         HeavyweightSales(

@@ -56,6 +56,29 @@ public sealed partial class ReadApi
         return days.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<DateOnly>)pair.Value, StringComparer.Ordinal);
     }
 
+    // Every stock's declared ex-dividend dates after a night.
+    const string ExDividendsAfter = "SELECT ticker, event_date FROM calendar WHERE kind = 'ex-dividend' AND event_date > $night ORDER BY event_date;";
+
+    public async Task<ILookup<string, DateOnly>> ExDividendsAfterAsync(DateOnly night)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = ExDividendsAfter;
+        command.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        var dates = new List<(string Ticker, DateOnly On)>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            dates.Add((reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        }
+
+        return dates.ToLookup(one => one.Ticker, one => one.On, StringComparer.Ordinal);
+    }
+
     // One stock's newest report on or before a night, as the cards read it, its quarter filed or not.
     // see: A figure fetched before the newest report says so with its fetch date, and a company's value names the day its shares were filed
     public async Task<DateOnly?> NewestReportAsync(string ticker, DateOnly night) =>

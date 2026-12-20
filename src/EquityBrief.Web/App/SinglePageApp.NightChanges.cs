@@ -15,6 +15,18 @@ public sealed partial class SinglePageApp
           const kind = choice.getAttribute('data-nc-choice');
           for (const one of card.querySelectorAll('[data-nc-choice]')) { one.setAttribute('aria-pressed', one === choice ? 'true' : 'false'); }
           for (const group of card.querySelectorAll('[data-nc-of]')) { group.hidden = kind !== '' && group.getAttribute('data-nc-of') !== kind; }
+          if (kind !== '') { for (const fold of card.querySelectorAll('details[data-opens]')) { fold.open = true; } }
+        });
+        screen.addEventListener('click', (event) => {
+          const cell = event.target.closest ? event.target.closest('[data-coming-day]') : null;
+          const card = cell ? cell.closest('[data-choices]') : null;
+          const day = card ? card.querySelector('[data-day="' + cell.getAttribute('data-coming-day') + '"]') : null;
+          if (!day) { return; }
+          const every = card.querySelector('[data-nc-choice=""]');
+          if (every && every.getAttribute('aria-pressed') !== 'true') { every.click(); }
+          const fold = day.closest('details');
+          if (fold) { fold.open = true; }
+          day.scrollIntoView({ block: 'start', behavior: 'smooth' });
         });
     """;
 }

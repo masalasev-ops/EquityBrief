@@ -102,7 +102,7 @@ public sealed partial class SinglePageApp
         // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
         if (view.Stock is { } stock)
         {
-            plans.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(last), id: "stock-plans", region: "chart-page-plans") + report.GetValueOrDefault(PlanCardPart));
+            plans.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(last), id: "stock-plans", region: "chart-page-plans") + report.GetValueOrDefault(PlanCardPart) + ComingCard(view));
 
             var own = brief?.Panels.FirstOrDefault(panel => panel.Key == "way-in");
 
