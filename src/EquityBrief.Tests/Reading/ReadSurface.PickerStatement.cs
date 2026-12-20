@@ -50,7 +50,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
         var summary = Regex.Match(page, "<section class=\"card\" data-region=\"picker-statement\">.*?</section>", RegexOptions.Singleline).Value;
-        var record = Regex.Match(summary, "<tr data-statement=\"The AI stock picker\"[^>]*>.*?</tr>", RegexOptions.Singleline).Value;
+        var record = Regex.Match(summary, "<tr data-statement=\"The AI stock picker, version [0-9]+, running since [^\"]+\"[^>]*>.*?</tr>", RegexOptions.Singleline).Value;
 
         // The record's account: the example account of $100,000 it started with, 6 open and 18 closed as its walk holds them, and
         // its row adding up, so the sweep finds nothing.

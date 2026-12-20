@@ -27,30 +27,36 @@ public sealed partial class SinglePageApp
     [
         ("rules", "The rules", false),
         ("picker", "The AI stock picker", false),
-        ("partner", StrategyNames.Of(StrategyNames.Partner), true),
+        ("partner", StrategyNames.Read(Core.Judge.PickerNames.Partner), true),
     ];
 
     // The tab a line belongs to, by its account: the rules', the picker's running version's, the partner's, a version of the
-    // picker's as "AI picker version n", another of the picker's paper accounts as "AI picker" and its own name, and any other
-    // paper account under its own name.
+    // picker's by the name of what it tests, its fixed 5 and a version it replaced by theirs, and any other paper account under its
+    // own name.
     public static (string Key, string Name, bool PaperOnly) OrderTabFor(string who)
     {
-        switch (OrderChanges.AccountOf(who))
+        var name = who.Contains(", a fixed 5 under prompt ", StringComparison.Ordinal) ? Core.Judge.PickerNames.FixedFive(null)
+            : who.Contains(", its version under prompt ", StringComparison.Ordinal) ? Core.Judge.PickerNames.Replaced(null, null)
+            : null;
+
+        if (name is null)
         {
-            case OrderChanges.RulesHeading:
-                return OrderTabs[0];
-            case OrderChanges.PickerHeading:
-                return OrderTabs[1];
-            case OrderChanges.PartnerHeading:
-                return OrderTabs[2];
+            switch (OrderChanges.AccountOf(who))
+            {
+                case OrderChanges.RulesHeading:
+                    return OrderTabs[0];
+                case OrderChanges.PickerHeading:
+                    return OrderTabs[1];
+                case OrderChanges.PartnerHeading:
+                    return OrderTabs[2];
+            }
+
+            name = OrderChanges.RuleOf(who);
         }
 
-        var name = OrderChanges.RuleOf(who);
         var version = System.Text.RegularExpressions.Regex.Match(name, "^Version (\\d+) of the AI stock picker$");
 
-        name = version.Success ? Core.Judge.PickerNames.OnPaper(int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture))
-            : name.Contains("AI stock picker", StringComparison.Ordinal) ? "AI picker " + name.Replace("of the AI stock picker", string.Empty, StringComparison.Ordinal).Replace("the AI stock picker", string.Empty, StringComparison.Ordinal).Trim()
-            : name;
+        name = version.Success ? Core.Judge.PickerNames.OnPaper(int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture)) : name;
 
         return (System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-'), name, true);
     }
@@ -143,7 +149,7 @@ public sealed partial class SinglePageApp
         {
             var own = summary.Changes.Where(change => OrderTabOf(change.Who) == key).ToArray();
 
-            body.Append(Invariant($"<button type=\"button\" role=\"tab\" class=\"oc-tab{(key == tabs[0].Key ? " on" : string.Empty)}\" data-oc-tab=\"{key}\" aria-selected=\"{(key == tabs[0].Key ? "true" : "false")}\"><span class=\"oc-tab-n\"{ReaderText.AsWordedMark}>{Escaped(name)}{(paper ? "<span class=\"oc-paper\">(paper only)</span>" : string.Empty)}</span><small>{Escaped(TabLine(own))}</small></button>"));
+            body.Append(Invariant($"<button type=\"button\" role=\"tab\" class=\"oc-tab{(key == tabs[0].Key ? " on" : string.Empty)}\" data-oc-tab=\"{key}\" aria-selected=\"{(key == tabs[0].Key ? "true" : "false")}\"><span class=\"oc-tab-n\"{ReaderText.AsWordedMark}>{Escaped(name)}{(paper && !name.Contains(" on paper", StringComparison.Ordinal) ? "<span class=\"oc-paper\">(paper only)</span>" : string.Empty)}</span><small>{Escaped(TabLine(own))}</small></button>"));
         }
 
         body.Append("</div>");

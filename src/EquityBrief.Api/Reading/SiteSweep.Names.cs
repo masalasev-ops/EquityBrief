@@ -84,8 +84,11 @@ public static partial class SiteSweep
 
     // A version of the picker under the words its orders are stored by, a version called a revision, and the early account under
     // a version's number: "Version 1 of the AI stock picker", "The AI stock picker, revision 2", "Revision 2's fixed-5 variant".
+    // One marked paper only in place of what it is there to test is found too, the running version never being one: "Version 1
+    // (paper only)", "AI picker version 1", "The AI stock picker, version 2 (paper only)".
+    // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
     // see: The picker's versions read as versions on every page, each account of the picker's by its one name
-    [GeneratedRegex(@"\b(?:[Vv]er|[Rr]evi)sion \d+ of the AI stock picker|\bpicker(?:,|['’]s)? revisions?\b|\b[Rr]evision \d+['’]s fixed-5|\b(?:[Vv]er|[Rr]evi)sion 1, (?:across )?all 1,500", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:[Vv]er|[Rr]evi)sion \d+ of the AI stock picker|\bpicker(?:,|['’]s)? revisions?\b|\b[Rr]evision \d+['’]s fixed-5|\b(?:[Vv]er|[Rr]evi)sion 1, (?:across )?all 1,500|\bAI picker(?: version \d|, skipping)|\b(?:[Vv]er|[Rr]evi)sion \d+(?:['’]s fixed-5 variant)? \(paper only\)|\bno AI \(paper only\)|\bAI stock picker(?:, version \d+)? \(paper only\)", RegexOptions.CultureInvariant)]
     private static partial Regex OldPicker();
 
     [GeneratedRegex("<nav class=\"m-nav\".*?</nav>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]

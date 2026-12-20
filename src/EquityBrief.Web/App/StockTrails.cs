@@ -71,7 +71,7 @@ public static class StockTrails
             return [(SinglePageApp.PaperMenu, SinglePageApp.PaperAccountsRoute + kept), (MarkRenderer.FamilyName(path[SinglePageApp.PaperRuleRoute.Length..].Split('/')[0]), from)];
         }
 
-        foreach (var (route, words) in new[] { (SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperOrdersEntry), (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry), (SinglePageApp.PaperClosedRoute, SinglePageApp.PaperClosedEntry), (SinglePageApp.PaperMineRoute, SinglePageApp.PaperMineEntry) })
+        foreach (var (route, words) in new[] { (SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperOrdersEntry), (SinglePageApp.PaperChangedRoute, SinglePageApp.ChangedEntry), (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry), (SinglePageApp.PaperClosedRoute, SinglePageApp.PaperClosedEntry), (SinglePageApp.PaperMineRoute, SinglePageApp.PaperMineEntry) })
         {
             if (path == route)
             {
@@ -81,7 +81,7 @@ public static class StockTrails
 
         if (path == SinglePageApp.PickerTabRoute || path.StartsWith(SinglePageApp.PickerTabRoute + "/", StringComparison.Ordinal))
         {
-            return path == SinglePageApp.PickerTabRoute ? [("AI stock picker", from)] : [("AI stock picker", SinglePageApp.PickerTabRoute + kept), (path == SinglePageApp.PickerTradesRoute ? "Trades" : path == SinglePageApp.PickerNightsRoute ? SinglePageApp.PickerNightsEntry : "What it learns", from)];
+            return path == SinglePageApp.PickerTabRoute ? [("AI stock picker", from)] : [("AI stock picker", SinglePageApp.PickerTabRoute + kept), (path == SinglePageApp.PickerTradesRoute ? "Trades" : path == SinglePageApp.PickerNightsRoute ? SinglePageApp.PickerNightsEntry : path == SinglePageApp.PickerChangedRoute ? SinglePageApp.ChangedEntry : "What it learns", from)];
         }
 
         if (path.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal))

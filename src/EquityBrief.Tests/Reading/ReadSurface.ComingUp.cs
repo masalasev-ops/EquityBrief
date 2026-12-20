@@ -53,7 +53,7 @@ public partial class ReadSurface
     static ComingUpView ComingView(IReadOnlyList<ComingDay>? days = null) => new(
         LaterNight,
         days ?? ComingDays(),
-        state => state.Who.Contains("fixed 5", StringComparison.Ordinal) ? "Version 4's fixed-5 variant (paper only)" : "The AI stock picker, version 4",
+        state => state.Who.Contains("fixed 5", StringComparison.Ordinal) ? "Version 4's fixed-5 variant, a test on paper" : "The AI stock picker, version 4, running since 4 Dec",
         new Dictionary<string, string?>(StringComparer.Ordinal) { ["AAA"] = "Anvil Industries", ["BBB"] = "Bolt & Co" },
         ticker => ticker switch { "AAA" => 52.1m, "BBB" => 110m, _ => null });
 
@@ -91,7 +91,7 @@ public partial class ReadSurface
         string Day(int day) => Regex.Replace(WordsOf(Regex.Match(html, $"<section class=\"cg-day\" data-day=\"2026-12-{day}\">.*?</section>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
 
         Assert.Equal("Wed 16 Dec the next trading day DDD Strong earnings Sells at this open: its time limit of 10 trading days ended on 15 Dec Open trade \u00b7 stop $18.00 \u00b7 take-profit $24.00", Day(16));
-        Assert.Contains("PPP The AI stock picker, version 4 Version 4's fixed-5 variant (paper only) Its time limit of 5 trading days ends at this close An open trade in each account", Day(17), StringComparison.Ordinal);
+        Assert.Contains("PPP The AI stock picker, version 4, running since 4 Dec Version 4's fixed-5 variant, a test on paper Its time limit of 5 trading days ends at this close An open trade in each account", Day(17), StringComparison.Ordinal);
         Assert.Contains("EEE Sector heavyweights Goes ex-dividend Open trade \u00b7 stop $180.00 \u00b7 take-profit $260.00", Day(17), StringComparison.Ordinal);
         Assert.Equal("Fri 18 Dec " + MarkRenderer.NothingDue, Day(18));
         Assert.Equal("Sat 19 Dec market closed " + MarkRenderer.MarketClosedDay + " CCC Breakout Reports earnings after the close Open trade \u00b7 stop $36.00", Day(19));
@@ -191,7 +191,7 @@ public partial class ReadSurface
             WordsOf(MarkRenderer.ComingUpOwn(ComingView([.. ComingDays([]).Select(day => day with { Events = [] })]))).Trim());
 
         // An account its versions do not number is named as the page's own trade cards name it.
-        Assert.Equal("AI picker version 1 (paper only)", StrategyNames.Read(StockPlans.AccountNamed(Order("PPP", OrderStatus.Waiting, who: "version 1 of the AI stock picker (paper only) on the S&P 500"), _ => null)));
+        Assert.Equal("Version 1, kept on paper to compare", StrategyNames.Read(StockPlans.AccountNamed(Order("PPP", OrderStatus.Waiting, who: "version 1 of the AI stock picker (paper only) on the S&P 500"), _ => null)));
     }
 
     // The sweep holds the card to its own counts and to the night's record, each way it can differ planted.

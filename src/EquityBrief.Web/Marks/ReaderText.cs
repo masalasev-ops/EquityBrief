@@ -39,12 +39,12 @@ public static class ReaderText
 
     public const string AsWordedMark = " " + AsWorded;
 
-    // Where a version is the AI stock picker's, which is a version on every page: "The AI stock picker, version 2", "AI picker
-    // version 1", "Version 2's fixed-5 variant" and an earlier prompt's "Version 1 (paper only)".
+    // Where a version is the AI stock picker's, which is a version on every page: "The AI stock picker, version 2, running since
+    // 23 Nov", "Version 1, kept on paper to compare", "Version 2's fixed-5 variant" and "Version 1, replaced by version 2".
     // see: The picker's versions read as versions on every page, each account of the picker's by its one name
-    const string NotThePickers = @"(?<!picker |picker, |picker's |picker’s )";
+    const string NotThePickers = @"(?<!picker |picker, |picker's |picker’s |replaced by )";
 
-    const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, (?:across )?all 1,500)|, version 1, across)";
+    const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, kept on paper|, replaced by version|, running since|, (?:across )?all 1,500)| skipping stocks|, version 1, across)";
 
     // Each phrase and what the reader reads in its place. A replacement keeps a capital the phrase opened on.
     public static IReadOnlyList<(string Phrase, string Words)> Phrases { get; } =

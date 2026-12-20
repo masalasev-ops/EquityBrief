@@ -7,6 +7,31 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-20 - docs/ARCHITECTURE.html - what changed since yesterday on two pages, the picker's accounts named for what they test and a stock's page drawing the running version alone, at 26.19a
+Authorised by: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+Authorised by: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+Authorised by: A stock's page draws the rules' trades and the AI stock picker's running version alone
+Was:
+> 15.24, From 26.17: "the second card of Home, under the day's and above the ideas, is what changed since the night before on the index". "One line gives the day's money of the rules' accounts and the picker's running one, the trades sold and the trades open apart and together, beside the index's move. It says whose sales it counts, and how many beneath it were a paper-only account's or the operator's own and are not counted. A night with nothing to report says so in one sentence with the open trades' move. The card is drawn for an earlier night's Home as that night stood, on the read-only copy with the rules' accounts alone, and not while a night is running."
+> 15.23, the paragraph of the strategies' names: "A version trading on paper reads "AI picker version 1 (paper only)" with its own number".
+> The design table's row of a stock's plans: "each picker account named by its version: "Version 2's fixed-5 variant (paper only)"; "Version 1 (paper only)"; "Statistics only, no AI (paper only)"; on a page of two indices an account's index last and once in a shared heading with "(paper only)" before it".
+> Its row of the order changes: "a version's tab reading "AI picker version n (paper only)" as worded" and "the version skipping the stocks its account holds reading "AI picker, skipping stocks it holds (paper only)" in its place".
+> Its row of the picker's own menu named tonight's picks, its trades and what it learns.
+Now: the card stands on a page under Paper trading over the rules' accounts and the operator's own trades and on one under the AI stock picker over the picker's accounts; Home draws none; each of the picker's accounts says what it is there for; and a stock's page draws no card of a version kept on paper.
+Why: the operator's orders of 2026-12-20, word for word in `prompts/2026-12-20-26.19a-what-changed-moves-off-home-order.md` and `prompts/2026-12-20-26.19-picker-cards-on-a-stocks-page-order.md`.
+
+### 2026-12-20 - docs/RUNBOOK.md - the version skipping the stocks it holds under its new name, at 26.19a
+Authorised by: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+Was: "Every page and message names it "AI picker, skipping stocks it holds (paper only)" and never by a number".
+Now: it is named "Skipping stocks it holds, a test on paper".
+Why: the operator's order of 2026-12-20 names each version kept on paper for what it tests.
+
+### 2026-12-20 - docs/BUILD_PLAN.md - 26.19a added between 26.19 and 26.20
+Authorised by: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+Was: no stage between 26.19 and 26.20
+Added: 26.19a What changed moves off Home onto a page under Paper trading and one under the AI stock picker, what it builds and its done condition
+Why: the operator's orders of 2026-12-20.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - traded prices, the picker's names, the open trades' tabs and whose items are coming up, at the 26.19 correction
 Authorised by: A closed trade is drawn at the prices it traded at and its result is worked from them
 Authorised by: The picker's versions read as versions on every page, each account of the picker's by its one name

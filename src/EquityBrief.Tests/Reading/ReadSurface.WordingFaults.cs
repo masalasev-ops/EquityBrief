@@ -139,24 +139,31 @@ public partial class ReadSurface
         Assert.Equal((string.Empty, "<div class=\"screen-mast\"><p>x</p>"), Cards.MastheadOf("<div class=\"screen-mast\"><p>x</p>"));
     }
 
-    // Each of the picker's accounts by its one name, whichever words the page took it from: a version and not a revision, its number,
-    // and the first picker under its own.
+    // Each of the picker's accounts by its one name, whichever words the page took it from: a version and not a revision, its number
+    // and what it is kept for, and the first picker under its own.
     [Theory]
-    [InlineData("Version 1 of the AI stock picker (paper only)", "AI picker version 1 (paper only)")]
-    [InlineData("revision 1 of the AI stock picker (paper only) on the S&P 500", "AI picker version 1 (paper only) on the S&P 500")]
-    [InlineData("Bought by version 12 of the AI stock picker", "Bought by AI picker version 12")]
+    [InlineData("Version 1 of the AI stock picker (paper only)", "Version 1, kept on paper to compare")]
+    [InlineData("revision 1 of the AI stock picker (paper only) on the S&P 500", "version 1, kept on paper to compare, on the S&P 500")]
+    [InlineData("Bought by version 12 of the AI stock picker", "Bought by version 12, kept on paper to compare")]
+    [InlineData("the AI stock picker on the S&P 400, a fixed 5 under prompt p2 (paper only): buy", "the running version's fixed-5 variant, a test on paper, on the S&P 400: buy")]
+    [InlineData("The AI stock picker on the S&P 600, its version under prompt p1 (paper only)", "An earlier version, replaced, on the S&P 600")]
+    [InlineData("the trained partner on the S&P 400 (paper only)", "Statistics only, no AI, kept on paper to compare, on the S&P 400")]
+    [InlineData("the AI stock picker on the S&P 400: buy", "the AI stock picker on the S&P 400: buy")]
     [InlineData("Version 1, all 1,500 stocks", "The first picker, all 1,500 stocks")]
-    [InlineData("The AI stock picker, version 2", "The AI stock picker, version 2")]
-    [InlineData("Version 2's fixed-5 variant (paper only)", "Version 2's fixed-5 variant (paper only)")]
+    [InlineData("The AI stock picker, version 2, running since 23 Nov", "The AI stock picker, version 2, running since 23 Nov")]
+    [InlineData("Version 2's fixed-5 variant, a test on paper", "Version 2's fixed-5 variant, a test on paper")]
+    [InlineData("Skipping stocks it holds, a test on paper", "Skipping stocks it holds, a test on paper")]
     public void EachOfThePickersAccountsIsDrawnByItsOneName(string written, string drawn) =>
         Assert.Equal(drawn, PageWords.Said(written));
 
     // The reader's word for a rule's version is a revision, and the picker's stay versions.
     [Theory]
-    [InlineData("The AI stock picker, version 2", "The AI stock picker, version 2")]
-    [InlineData("Version 2's fixed-5 variant (paper only)", "Version 2's fixed-5 variant (paper only)")]
+    [InlineData("The AI stock picker, version 2, running since 23 Nov", "The AI stock picker, version 2, running since 23 Nov")]
+    [InlineData("Version 2's fixed-5 variant, a test on paper", "Version 2's fixed-5 variant, a test on paper")]
     [InlineData("the AI stock picker's versions", "the AI stock picker's versions")]
-    [InlineData("AI picker version 1 (paper only)", "AI picker version 1 (paper only)")]
+    [InlineData("Version 1, kept on paper to compare", "Version 1, kept on paper to compare")]
+    [InlineData("Version 1, replaced by version 2", "Version 1, replaced by version 2")]
+    [InlineData("the version skipping stocks it holds, a test on paper", "the version skipping stocks it holds, a test on paper")]
     [InlineData("Version 3 of this rule", "Revision 3 of this rule")]
     [InlineData("the rule's versions", "the rule's revisions")]
     public void ThePickersVersionsAreNeverPutIntoTheWordForARulesRevisions(string written, string read) =>
@@ -165,5 +172,5 @@ public partial class ReadSurface
     // A version's account is named off one function whatever page names it.
     [Fact]
     public void AVersionsAccountIsNamedByOneFunction() =>
-        Assert.Equal(("AI picker version 3", "AI picker version 3"), (PickerNames.OnPaper(3), SinglePageApp.PaperVersionName(3, "S&P 500")));
+        Assert.Equal(("Version 3, kept on paper to compare", "Version 3, kept on paper to compare"), (PickerNames.OnPaper(3), SinglePageApp.PaperVersionName(3, "S&P 500")));
 }

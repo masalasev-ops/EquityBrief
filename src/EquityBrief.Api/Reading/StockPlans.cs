@@ -33,7 +33,7 @@ public static class StockPlans
         Func<OrderStatus, string>? wordOf = null,
         Func<OrderStatus, int?>? limitOf = null)
     {
-        var states = book.States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
+        var states = OnAStocksPage(book).States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
         var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named, book.Day, limitOf?.Invoke(state))).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing,
@@ -108,63 +108,52 @@ public static class StockPlans
         }
     }
 
-    // The name a card gives one of the AI stock picker's accounts on an index: "The AI stock picker, version 2" for the running
-    // version, "Version 2's fixed-5 variant (paper only)", "Version 1 (paper only)" for an earlier prompt version still on paper,
-    // and "The trained partner (paper only)"; none for a rule's or any other account, which keeps its own name.
-    // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
-    public static string? AccountName(string who, string indexName, IReadOnlyDictionary<string, int> numbers, string? running)
+    // The name a page gives one of the AI stock picker's accounts on an index, from the one list: "The AI stock picker, version 2,
+    // running since 23 Nov" for the running version, and for each kept beside it what it tests; none for a rule's or any other
+    // account, which keeps its own name.
+    // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+    public static string? AccountName(string who, string indexName, PickerAccountNames names)
     {
-        string? Numbered(string prompt) => numbers.TryGetValue(prompt, out var number) ? number.ToString(CultureInfo.InvariantCulture) : null;
+        int? Numbered(string prompt) => names.Numbers.TryGetValue(prompt, out var number) ? number : null;
         string? Between(string start, string end) =>
             who.StartsWith(start, StringComparison.Ordinal) && who.EndsWith(end, StringComparison.Ordinal) && who.Length > start.Length + end.Length ? who[start.Length..^end.Length] : null;
 
         var on = OrderChanges.Picker + " on the " + indexName;
 
-        if (who == on)
-        {
-            return running is { } prompt && Numbered(prompt) is { } number ? $"The AI stock picker, version {number}" : "The AI stock picker";
-        }
-
-        if (Between(on + ", a fixed 5 under prompt ", OrderChanges.PaperOnly) is { } five)
-        {
-            return Numbered(five) is { } number ? $"Version {number}'s fixed-5 variant (paper only)" : "The running version's fixed-5 variant (paper only)";
-        }
-
-        if (Between(on + ", its version under prompt ", OrderChanges.PaperOnly) is { } earlier)
-        {
-            return Numbered(earlier) is { } number ? $"Version {number} (paper only)" : "An earlier version (paper only)";
-        }
-
-        return who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? "The trained partner (paper only)" : null;
+        return who == on ? names.Running
+            : Between(on + ", a fixed 5 under prompt ", OrderChanges.PaperOnly) is { } five ? PickerNames.FixedFive(Numbered(five))
+            : Between(on + ", its version under prompt ", OrderChanges.PaperOnly) is { } earlier ? PickerNames.Replaced(Numbered(earlier), names.Prompt is { } now ? Numbered(now) : null)
+            : who == OrderChanges.PartnerWhoOn(indexName) ? PickerNames.Partner
+            : null;
     }
 
-    // One card's heading for a buy several accounts hold alike: "The AI stock picker, version 2, and its fixed-5 variant (paper
-    // only): the same trade", and on a page of two indexes the index every account is on once, after them all: "The AI stock
-    // picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade".
+    // Whether an order or trade is a version of the picker's kept on paper beside the running one, which a stock's page draws none
+    // of: its trades page and its page of what changed do.
+    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
+    public static bool KeptBeside(OrderStatus state) => state.Family is null && ComingUp.OnPaperOnly(state.Who);
+
+    public static OrderStatusBook OnAStocksPage(OrderStatusBook book) => new(book.Day, book.Recorded, [.. book.States.Where(state => !KeptBeside(state))]);
+
+    // One card's heading for a buy several accounts hold alike: "Bounce in an uptrend, and The AI stock picker, version 2, running
+    // since 23 Nov: the same trade", and on a page of two indexes the index every account is on once, after them all.
     public static string SameTradeHeading(IReadOnlyList<string> accounts)
     {
         var indexes = accounts.Select(account => IndexNamed.Match(account).Value).Distinct(StringComparer.Ordinal).ToArray();
         var index = indexes.Length == 1 ? indexes[0] : string.Empty;
         string[] names = [.. accounts.Select(account => account[..^index.Length])];
 
-        if (names.Length == 2 && names[0].StartsWith("The AI stock picker, version ", StringComparison.Ordinal)
-            && names[1] == "Version " + names[0]["The AI stock picker, version ".Length..] + "'s fixed-5 variant (paper only)")
-        {
-            return names[0] + ", and its fixed-5 variant (paper only)" + index + ": the same trade";
-        }
-
         return (names.Length == 1 ? names[0] : string.Join(", ", names.Take(names.Length - 1)) + ", and " + names[^1]) + index + ": the same trade";
     }
 
     static readonly System.Text.RegularExpressions.Regex IndexNamed = new(@"(?: on the S&P \d{3})?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    // The account a card or a line names: the picker's by its version, any other by its rule, "(paper only)" where it is, and its
+    // The account a card or a line names: the picker's by its version, any other by its rule, and its
     // index last on a page of more than one.
     static string AccountOn(OrderStatus state, IReadOnlyList<OrderStatus> states, Func<string, string?>? named) =>
         AccountNamed(state, named) + OnIndex(state.Index, states);
 
     public static string AccountNamed(OrderStatus state, Func<string, string?>? named) =>
-        named?.Invoke(state.Who) ?? OrderChanges.RuleOf(state.Who) + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty);
+        named?.Invoke(state.Who) ?? PickerNames.Drawn(OrderChanges.RuleOf(state.Who));
 
     // The line a card names the revision or the account that placed it by and where it stands: "Bought 27 Nov by Pullback
     // revision 7 · still held", "Bought 25 Sep by Pullback revision 3 · sold 2 Dec", "Waiting since 3 Dec · placed by
@@ -340,14 +329,12 @@ public static class StockPlans
         : Signed(moved) + " in price"
             + (TradeWords.PerDollar(state) is { } each ? " · " + Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : string.Empty);
 
-    // A flag's words name the account that holds the plan and what became of it: "New high, bought", "AI picker version 1
-    // (paper only), bought", a paper-only version of the picker labelled as one.
+    // A flag's words name the account that holds the plan and what became of it: "New high, bought", "The AI
+    // stock picker, version 2, running since 23 Nov, bought".
     // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
     static string FlagOf(OrderStatus state, bool picker, string? named = null)
     {
-        var account = named ?? (picker
-            ?EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)
-            : SetupNames.ShortOf(state.Family!));
+        var account = named ?? (picker ? EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name : SetupNames.ShortOf(state.Family!));
         var became = state.Kind switch
         {
             OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",

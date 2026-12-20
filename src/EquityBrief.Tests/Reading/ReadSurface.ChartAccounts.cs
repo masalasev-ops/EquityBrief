@@ -15,7 +15,7 @@ public partial class ReadSurface
     static OrderStatusBook ChartBook(string index, params OrderStatus[] states) => new(ChartNight, true, states);
 
     [Fact]
-    public void EachFlagNamesTheAccountHoldingItsPlanAndAPaperOnlyVersionIsLabelledAsOne()
+    public void EachFlagNamesTheAccountHoldingItsPlanAndAVersionKeptOnPaperHasNone()
     {
         var listed = new DateOnly(2026, 11, 30);
         var bought = new DateOnly(2026, 12, 1);
@@ -26,7 +26,7 @@ public partial class ReadSurface
         var flags = StockPlans.Of("LFST", ChartBook("SML", version, running, rule), 14.4m, [], null, null, _ => null, "600").Every
             .ToDictionary(plan => plan.Listed, plan => plan.Flag);
 
-        Assert.Equal("AI picker version 1 (paper only), bought", flags[listed]);
+        Assert.Equal(2, flags.Count);
         Assert.Equal("The AI stock picker, bought", flags[listed.AddDays(-7)]);
         Assert.Equal("New high, waiting", flags[listed.AddDays(1)]);
     }
@@ -35,7 +35,7 @@ public partial class ReadSurface
     public async Task AStocksPageOpenedUnderAnotherIndexIsHeldToTheAccountsOfTheIndexEachOfItsPlansNames()
     {
         var listed = new DateOnly(2026, 11, 30);
-        const string Who = "version 1 of the AI stock picker on the S&P 600 (paper only)";
+        const string Who = "the AI stock picker on the S&P 600";
         var held = new OrderStatus("SML", Who, "LFST", listed, OrderStatus.Bought) { BoughtOn = listed.AddDays(1), Paid = 14.01m, Shares = 714, Money = "714 shares, $10,000, risking $980" };
         var books = new Dictionary<string, OrderStatusBook>(StringComparer.Ordinal)
         {
@@ -57,5 +57,12 @@ public partial class ReadSurface
         // A plan no account on any index holds is still found, and an index's own page is held to that index's accounts alone.
         Assert.Contains(await States(Page("#/chart/LFST", "version 2 of the AI stock picker on the S&P 600 (paper only)")), finding => finding.Words.EndsWith("and no account holds it", StringComparison.Ordinal));
         Assert.Contains(await States(Page("#/paper/orders", Who)), finding => finding.Words.EndsWith("and no account holds it", StringComparison.Ordinal));
+
+        // A version kept on paper holds one too, which a stock's page draws no card of and the sweep names where one does.
+        // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
+        books["SML"] = ChartBook("SML", held, held with { Who = OrderChanges.VersionWho(1, "S&P 600") });
+
+        Assert.Empty(await States(Page("#/chart/LFST", Who)));
+        Assert.Contains(await States(Page("#/chart/LFST", OrderChanges.VersionWho(1, "S&P 600"))), finding => finding.Words.EndsWith("a version kept on paper that the picker's own pages alone draw", StringComparison.Ordinal));
     }
 }

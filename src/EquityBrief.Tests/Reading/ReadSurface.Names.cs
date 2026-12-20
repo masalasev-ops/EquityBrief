@@ -88,7 +88,7 @@ public partial class ReadSurface
         stored.Add((ImprovingRule.Name, ImprovingRule.Label, NameByHand("improving")));
         stored.Add((QualityRule.Name, QualityRule.Label, NameByHand("quality")));
         stored.Add((StrategyNames.Partner, PartnerPicks.AccountName, NameByHand("partner")));
-        stored.Add((StrategyNames.Partner, OrderChanges.PartnerWhoOn("S&P 500"), NameByHand("partner") + " on the S&P 500 (paper only)"));
+        stored.Add((StrategyNames.Partner, OrderChanges.PartnerWhoOn("S&P 500"), NameByHand("partner") + ", kept on paper to compare, on the S&P 500"));
 
         // The names a page gave the picker's early account, which no writer stores.
         stored.Add((StrategyNames.FirstPicker, "Version 1, all 1,500 stocks", NameByHand("across")));
@@ -290,10 +290,10 @@ public partial class ReadSurface
                 Assert.True(Regex.Matches(said, Regex.Escape(Name)).Count >= least, $"{page} on {universe.Name} says it {Regex.Matches(said, Regex.Escape(Name)).Count} times");
                 Assert.DoesNotContain("earlier version, version", said, StringComparison.Ordinal);
 
-                foreach (Match one in Regex.Matches(said, "(?<before>.{0,10})\\b[Vv]ersion 1\\b"))
+                foreach (Match one in Regex.Matches(said, "\\b[Vv]ersion 1\\b(?<after>.{0,30})"))
                 {
                     numbered++;
-                    Assert.EndsWith("AI picker ", one.Groups["before"].Value, StringComparison.Ordinal);
+                    Assert.StartsWith(", kept on paper to compare", one.Groups["after"].Value, StringComparison.Ordinal);
                 }
             }
         }
@@ -326,14 +326,16 @@ public partial class ReadSurface
             "/screens/paper/accounts?universe=600" => body + "<section class=\"written-section\"><p>The deal ended because the partner failed to raise the money, and on Tonight its host said so.</p></section>",
             "/screens/judge-trades?universe=400" => body + "<p>Version 1, all 1,500 stocks</p>",
             "/screens/judge-trades?universe=600" => body + "<p>Bought by version 1 of the AI stock picker (paper only)</p><p>Revision 2's fixed-5 variant</p>",
+            "/screens/paper/closed?universe=600" => body + "<p>Sold by AI picker version 1 at its stop</p>",
             "/screens/queue" => body.Replace(SinglePageApp.QueueEntry, "Report list", StringComparison.Ordinal),
             _ => body,
         })));
 
         var names = sweep.Findings.Where(finding => finding.Kind == SiteSweepResult.Names).ToArray();
 
-        Assert.Equal(7, names.Length);
-        Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=600)", StringComparison.Ordinal) && finding.Words == "it draws \"Bought by version 1 of the AI stock picker (paper only)\", which every other page says as \"Bought by AI picker version 1 (paper only)\"");
+        Assert.Equal(8, names.Length);
+        Assert.Contains(names, finding => finding.Page.Contains("(#/paper/closed?universe=600)", StringComparison.Ordinal) && finding.Words.Contains("AI picker version 1", StringComparison.Ordinal));
+        Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=600)", StringComparison.Ordinal) && finding.Words == "it draws \"Bought by version 1 of the AI stock picker (paper only)\", which every other page says as \"Bought by version 1, kept on paper to compare\"");
         Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=600)", StringComparison.Ordinal) && finding.Words.Contains("Revision 2's fixed-5", StringComparison.Ordinal) && finding.Words.EndsWith("each of the AI stock picker's accounts has one name, its versions never revisions", StringComparison.Ordinal));
         Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=400)", StringComparison.Ordinal) && finding.Words == "it draws \"Version 1, all 1,500 stocks\", which every other page says as \"The first picker, all 1,500 stocks\"");
         Assert.Contains(names, finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=400)" && finding.Words == "it draws \"Placed by New high\", which every other page says as \"Placed by Breakout\"");

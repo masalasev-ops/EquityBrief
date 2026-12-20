@@ -159,8 +159,8 @@ public static partial class SiteSweep
     public static readonly IReadOnlyList<string> IndexScreens =
     [
         SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
-        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
-        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
+        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
+        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerChangedRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
     // The screens drawn once for all three indices.
@@ -802,7 +802,7 @@ public static partial class SiteSweep
             }
         }
 
-        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html) || SellingMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
+        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html) || SellingMark().IsMatch(page.Html) || ChangesCardOf.IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
             // A stock's one page, at either of its addresses, draws its plans and trades in every account on every index, whichever index it was opened
             // under, so each is held to the read of its own index's accounts; each account's name carries its index.
@@ -1313,6 +1313,8 @@ public static partial class SiteSweep
             SinglePageApp.TonightRoute => "Plans",
             SinglePageApp.ReachedRoute => "Reached today",
             SinglePageApp.PaperOrdersRoute => "Paper trading's orders",
+            SinglePageApp.PaperChangedRoute => "Paper trading's what changed since yesterday",
+            SinglePageApp.PickerChangedRoute => "The AI stock picker's what changed since yesterday",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",

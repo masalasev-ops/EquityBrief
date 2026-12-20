@@ -160,10 +160,12 @@ public static class MainScreens
         return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}|{EquityBrief.Core.Research.OffPeakLog.StandingOn(dataRoot)}|{MorningNotices.PastToday(pricings ?? [], clock.UtcNow)}|{EquityBrief.Core.Configuration.ScheduledTasks.StandingOn(dataRoot, clock.UtcNow, clock.SessionZone)}");
     }
 
-    // The endpoint a screen's path is answered by, with the values its pattern reads out of the path.
+    // The endpoint a screen's path is answered by, with the values its pattern reads out of the path: of two patterns that read it,
+    // the more particular, as the server itself picks, so a page of its own address is never drawn ahead as the one whose pattern
+    // takes any part.
     public static (RouteEndpoint Endpoint, RouteValueDictionary Values)? EndpointOf(IEnumerable<RouteEndpoint> endpoints, string path)
     {
-        foreach (var endpoint in endpoints.Where(one => one.RoutePattern.RawText?.StartsWith("/screens/", StringComparison.Ordinal) == true))
+        foreach (var endpoint in endpoints.Where(one => one.RoutePattern.RawText?.StartsWith("/screens/", StringComparison.Ordinal) == true).OrderBy(one => one.RoutePattern.InboundPrecedence))
         {
             var values = new RouteValueDictionary();
 

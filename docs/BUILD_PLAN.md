@@ -1937,6 +1937,16 @@ Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-1
 
 **Done when** each kind of date is worked by hand over constructed trades with a holiday between; an estimated report date says it is estimated; a day with nothing due says so; and the phase's conditions hold.
 
+### 26.19a What changed moves off Home onto a page under Paper trading and one under the AI stock picker
+Added on the operator's orders of 2026-12-20, word for word in `prompts/2026-12-20-26.19a-what-changed-moves-off-home-order.md` and `prompts/2026-12-20-26.19-picker-cards-on-a-stocks-page-order.md`. No stored row, rule, order, account or pin changes.
+
+**Builds.**
+- **What changed since yesterday leaves Home,** whose Latest ideas take its place under the market's line, and stands on two pages: one after Orders under Paper trading over the rules' accounts and the operator's own trades, and one after Its trades under the AI stock picker over the picker's accounts, its live account first and then each version on paper under its own name and marked paper only. Each page's line of the day's money counts its own accounts and says so, and the read-only copy holds both pages (see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more).
+- **Each of the picker's accounts says what it is there for** by one list: the running version since when and never as paper only, and each version kept beside it what it tests (see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper).
+- **A stock's page draws the rules' trades and the picker's running version alone** (see: A stock's page draws the rules' trades and the AI stock picker's running version alone).
+
+**Done when** over a constructed night and the one before it, every line Home's card drew stands on exactly one of the two pages, checked one by one; each page's line of the day's money adds up the accounts it names; Home draws no such card on any index; a night with nothing to report says so in one line on each page; over a constructed store where one stock is held by the running version and two versions on paper, the stock's page draws one card of the picker's, named as running, and the picker's trades page draws all three trades, each under its name; and the phase's conditions hold.
+
 ### 26.20 Replay a finished trade
 **Builds.** The page of `prompts/2026-12-15-26.20-replay-mockup.html`, opened from any closed trade: the prices day by day with the buy, the stop, the take-profit and the sale, a slider that steps a day at a time, the day-by-day table, and an account in words of what happened. **Reads** the stored prices, `plan_state`, `trade_fill` and `trail_stop`. **Missing from the store:** the account, built here.
 
