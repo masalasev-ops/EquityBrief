@@ -13,6 +13,27 @@ public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopT
 
     // The verdict sums' table beside its four checks, drawn beneath them; nothing where the page read no sums.
     public string Sums { get; init; } = string.Empty;
+
+    // The line its card opens on, whether anything is needed from the operator and when; nothing where the card holds the presses.
+    public ChangeNeed? Need { get; init; }
+
+    // Where the word is given, for a card asking for it.
+    public string NeedHref { get; init; } = string.Empty;
+
+    // Each later run's test of it, the newest first, above the one that put it to the operator; none where that is the newest.
+    public IReadOnlyList<ChangeTest> Later { get; init; } = [];
+
+    // The month of the run that put it, where its tests are drawn under their months.
+    public string? Month { get; init; }
+
+    // The account each year's difference is put into dollars on.
+    public AccountSettings Account { get; init; } = AccountSettings.Example;
+
+    // Whether its block says what its years' figures are, where the list it stands in does not say it once for them all.
+    public bool Notes { get; init; } = true;
+
+    // The revision of its strategy trading now, which the entry of an approval the operator did not give names.
+    public EquityBrief.Core.Paper.RevisionView? Trading { get; init; }
 }
 
 // The page's opening: how many changes each state holds, read off the run and the words given on it.
@@ -58,7 +79,7 @@ public sealed partial class MarkRenderer
         return (
             "Nothing needs you this month.",
             approved.Length == 0 && withdrawn.Length > 0
-                ? Formatted($"The approval recorded on {day} was withdrawn on your word of {LongDay(withdrawn.Max(word => word.Withdrawal!.On))}: at the next restart of the rules the earlier rule runs again.")
+                ? Formatted($"An approval recorded on {day} was not yours, and it was undone on your word of {LongDay(withdrawn.Max(word => word.Withdrawal!.On))}.")
             : approved.Length == 0
                 ? Formatted($"You declined {what} on {day}, so every strategy stays as it is.")
                 : approved.Any(word => word.Outcome is null)
@@ -83,13 +104,27 @@ public sealed partial class MarkRenderer
     }
 
     // What the operator's word on a change has become, as a short state for its heading and its row.
-    // From the second 23.10 correction of 2026-11-13 an approval the operator withdrew reads as withdrawn, never as approved.
-    // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
+    // An approval the operator did not give reads as not approved by them, wherever it is drawn.
+    // see: An approval the operator did not give is never counted as theirs and its entry says so
+    public const string NotApproved = "Not approved by you";
+
+    // An approval the operator did not give, said whole: when it was recorded, that it was not theirs, the day they had it undone
+    // and what their strategy runs now.
+    public static string NotYours(LoopDecisionRow word, EquityBrief.Core.Paper.RevisionView? trading)
+    {
+        var undone = word.Withdrawal!.On;
+        var said = $"Recorded as approved on {DaySaid(word.DecidedAt)}, though you did not approve it. Undone on your word of {ShortDay(undone)}";
+
+        return trading is not { } now ? said + "."
+            : now.From >= undone ? said + $" and reversed at the next restart of the rules; {FamilyName(word.Family)} runs {now.Name.ToLowerInvariant()}, trading since {EquityBrief.Core.Paper.RevisionView.Day(now.From)}, without it."
+            : said + $"; {FamilyName(word.Family)} still runs it in {now.Name.ToLowerInvariant()} until the rules next restart, when the earlier rule runs again.";
+    }
+
     static (string Words, string Kind) WordState(LoopDecisionRow? word) => word switch
     {
         null => ("Waiting for you", "waiting"),
         { Decision: LoopDecisions.Declined } => ("Declined", "declined"),
-        { Withdrawal: not null } => ("Approval withdrawn", "withdrawn"),
+        { Withdrawal: not null } => (NotApproved, "withdrawn"),
         { Outcome: LoopDecisions.Applied } => ("Approved and running", "applied"),
         { Outcome: LoopDecisions.Refused } => ("Approved, not applied", "refused"),
         _ => ("Approved, runs from the next night", "approved"),
@@ -100,19 +135,28 @@ public sealed partial class MarkRenderer
     public string CheckUpChangeBlock(CheckUpChange change)
     {
         var proposal = change.Proposal;
-        var (state, kind) = WordState(change.Word);
+        var (state, kind) = change.Need is { } need ? NeedState(need, change.Word) : WordState(change.Word);
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"cu-change\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-state=\"{kind}\">"));
+        html.Append(NeedLine(change.Need, change.NeedHref));
         html.Append(Formatted($"<div class=\"cu-change-head\">{FamilyMark(proposal.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\">{Escaped(state)}</span></div>"));
         html.Append($"<p class=\"cu-what\">{Escaped(LoopPlain.Explained(proposal))}</p>");
-        html.Append(ScoreReadsOfChange(proposal.Change));
-        html.Append("<div class=\"cu-grid\"><div class=\"cu-years\"><h4>How it would have done, year by year</h4>");
-        html.Append(CheckUpYears(proposal, change.Years));
-        html.Append("</div><div class=\"cu-checks\"><h4>The four checks every change must pass</h4>");
-        html.Append(CheckUpChecks(proposal));
-        html.Append(LeftOutLine(proposal.LeftOut));
-        html.Append("</div></div>");
+        html.Append(change.Need is not null && change.Word?.Withdrawal is not null ? $"<p class=\"cu-beside\" data-not-yours>{Escaped(NotYours(change.Word, change.Trading))}</p>" : string.Empty);
+        html.Append(ScoreReadsOfChange((change.Later.Count > 0 ? change.Later[0].Proposal : proposal).Change));
+
+        // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+        for (var at = 0; at < change.Later.Count; at++)
+        {
+            var (later, before) = (change.Later[at], at + 1 < change.Later.Count ? (change.Later[at + 1].Run.Month, change.Later[at + 1].Proposal) : (change.Month ?? string.Empty, proposal));
+
+            html.Append(TestHeading(later.Run.Month, later.Proposal));
+            html.Append(TestParts(later.Proposal, later.Years, change.Account, change.Notes && at == 0, newest: at == 0));
+            html.Append($"<p class=\"cu-between\" data-between=\"{Escaped(before.Item1)}|{Escaped(later.Run.Month)}\"><b>What changed since the {Escaped(FittedMonth(before.Item1))} run.</b> {Between(before.Item1, before.Item2, later.Run.Month, later.Proposal)}</p>");
+        }
+
+        html.Append(change.Month is { } putIn ? TestHeading(putIn, proposal) : string.Empty);
+        html.Append(TestParts(proposal, change.Years, change.Account, change.Notes && change.Later.Count == 0, newest: change.Later.Count == 0));
         html.Append(change.Sums);
         html.Append(change.Paper);
 
@@ -121,7 +165,7 @@ public sealed partial class MarkRenderer
             html.Append($"<p class=\"cu-weigh\" data-pooled=\"did not pass\"><b>One thing to weigh.</b> Today's rules for this strategy, added up across {Escaped(IndicesSaid(pooled.Indices))} together, did not beat luck: {ChanceWords.Said(pooled.Adjusted, LoopGate.Bar)}, better in {pooled.Better} of {Counted(pooled.Counted, "year", "years")}. That is a test of today's rules, not of this change, and it cannot stop a change, so it is shown here for you to judge.</p>");
         }
 
-        html.Append("<p class=\"cu-beside\">Today's rule was picked on these same years, so it had a head start in this comparison.</p>");
+        html.Append(change.Notes ? $"<p class=\"cu-beside\">{HeadStart}</p>" : string.Empty);
 
         if (change.RunsBeside)
         {
@@ -134,15 +178,76 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
+    // The line a change's card opens on, and for one asking for the operator's word the place it is given.
+    public static string NeedLine(ChangeNeed? need, string href) => need is not { } held ? string.Empty
+        : $"<p class=\"cu-need\" data-need=\"{held.State}\">{(held.Asks ? $"<a href=\"{href}\">{Escaped(held.Words)}</a>" : Escaped(held.Words))}</p>";
+
+    // A change running on paper by what it needs today, and one whose approval was not the operator's as that.
+    static (string Words, string Kind) NeedState(ChangeNeed need, LoopDecisionRow? word) =>
+        word?.Withdrawal is not null ? (NotApproved, "withdrawn")
+        : need.State switch
+        {
+            ChangeNeeds.Word => ("Waiting for you", "waiting"),
+            ChangeNeeds.Passed => ("Passed", "approved"),
+            _ => ("On paper", "paper"),
+        };
+
+    // One run's test of a change under its own month: whether it passed, and for a run that counted them, that it counted trades
+    // the paper accounts would refuse.
+    static string TestHeading(string month, LoopProposalRow test) =>
+        $"<h4 class=\"cu-test\" data-test=\"{Escaped(month)}\" data-passed=\"{(test.Passed ? 1 : 0)}\">{(test.Passed ? "Passed" : "Did not pass")} the {Escaped(FittedMonth(month))} run{(test.LeftOut is null ? ", counting trades the paper accounts would refuse" : string.Empty)}</h4>";
+
+    public const string HeadStart = "Today's rule was picked on these same years, so it had a head start in this comparison.";
+
+    // What the years' figures of every change in a list are, said once above it: a book's and any other strategy's apart.
+    public static string YearsNotes(IReadOnlyList<LoopProposalRow> changes, AccountSettings account) =>
+        $"<p class=\"cu-note\" data-years-notes>{string.Join(" ", new[] { true, false }.Where(book => changes.Any(one => one.Unit == LoopPoints == book)).Select(book => Escaped(YearsSaid(book, account))))} A year still running does not count. {HeadStart}</p>";
+
+    static string TestParts(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, AccountSettings account, bool notes, bool newest) =>
+        "<div class=\"cu-grid\"><div class=\"cu-years\"><h4>How it would have done, year by year</h4>"
+        + CheckUpYears(proposal, years, account, notes)
+        + "</div><div class=\"cu-checks\"><h4>The four checks every change must pass</h4>"
+        + CheckUpChecks(proposal)
+        + (newest || proposal.LeftOut is not null ? LeftOutLine(proposal.LeftOut) : string.Empty)
+        + "</div></div>";
+
+    // What changed from one run's test of a change to the next's, each figure the two runs': its chance of luck, its better years,
+    // its total without its biggest results and how much history stood behind it, and whether the runs counted the same trades.
+    static string Between(string month, LoopProposalRow before, string laterMonth, LoopProposalRow later)
+    {
+        static string Luck(LoopProposalRow test) => test.Adjusted is { } chance ? ChanceWords.Odds(chance, LoopGate.Bar) : ChanceWords.Unread;
+        static string Total(LoopProposalRow test) => test.Trimmed is { } trimmed ? LoopAmount(test.Unit, trimmed) + (test.Unit == LoopPoints ? " points" : string.Empty) : "none";
+
+        var parts = new List<string>();
+
+        void Moved(string what, string from, string to) => parts.Add(from == to ? $"{what} stayed at {to}" : $"{what} went from {from} to {to}");
+
+        Moved("the chance it is luck", Luck(before), Luck(later));
+        Moved("its better years", Formatted($"{before.Better} of {before.Counted}"), Formatted($"{later.Better} of {later.Counted}"));
+        Moved("its lead without its biggest results", Total(before), Total(later));
+        Moved("the history behind it", before.Units.ToString("#,##0", Invariant), LoopCount(later.Unit, later.Units));
+
+        var counted = (before.LeftOut, later.LeftOut) switch
+        {
+            (null, not null) => $" The {FittedMonth(laterMonth)} run leaves out the trades the paper accounts would refuse, which the {FittedMonth(month)} run counted.",
+            (not null, null) => $" The {FittedMonth(laterMonth)} run counts trades the paper accounts would refuse, which the {FittedMonth(month)} run left out.",
+            _ => string.Empty,
+        };
+
+        return Escaped(Capitalised(string.Join(", ", parts[..^1]) + " and " + parts[^1]) + "." + counted);
+    }
+
     // A change's four checks, each ticked or crossed with its figure against what it needed, each figure the tester's.
     static string CheckUpChecks(LoopProposalRow proposal)
     {
         var book = proposal.Unit == LoopPoints;
         var ahead = proposal.Trimmed is { } trimmed ? LoopTotal(proposal.Unit, trimmed) + ", ahead of today's rule with" : "No total is held against today's rule with";
+        // The years' line stands as a label, without its full stop, since two changes can read the same figures.
+        // see: A fact many cards state alike stays on each card as a label without its full stop
         var checks = new (string Part, bool Met, string Title, string Said)[]
         {
             ("gate", proposal.Gate, RuleVerdict.UnlikelyLuck, ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)),
-            ("stable", proposal.Stable, RuleVerdict.MostYears, Formatted($"Better in {proposal.Better} of {Counted(proposal.Counted, "full year", "full years")}. It needed {LoopScreens.StableOf} of {LoopScreens.StableIn}, with the latest one better.")),
+            ("stable", proposal.Stable, RuleVerdict.MostYears, Formatted($"Better in {proposal.Better} of {Counted(proposal.Counted, "full year", "full years")}, where it needed {LoopScreens.StableOf} of {LoopScreens.StableIn} with the latest one better")),
             ("trimmed", proposal.Trimmed > 0, RuleVerdict.NotAFew, Formatted($"{ahead} the {LoopScreens.LeftOut} biggest results on each side taken out.")),
             ("counts", proposal.Counts, RuleVerdict.EnoughHistory, book
                 ? Formatted($"{Counted(proposal.Units, "month", "months")} of results. It needed {LoopScreens.BookMonths}.")
@@ -160,16 +265,27 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
+    // What a year's difference in points, or in gain for each $1 risked, comes to on an account: the difference times what the
+    // account risks on one trade.
+    // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+    public static decimal YearMoney(LoopProposalRow proposal, LoopTestRow year, AccountSettings account) =>
+        decimal.Round(Core.Prices.Statistic.ToPrice((year.ProposedTotal - year.CurrentTotal) * (proposal.Unit == LoopPoints ? 100 : 1)) * RiskedATrade(account), 0, MidpointRounding.AwayFromZero);
+
+    static decimal RiskedATrade(AccountSettings account) => account.Size * account.RiskPercent / 100m;
+
+    static string WholeDollars(decimal amount) => (amount < 0m ? "-$" : amount > 0m ? "+$" : "$") + Math.Abs(amount).ToString("#,##0", Invariant);
+
     // Each test year as a pair of bars from one line, today's rule above and the change beneath with both figures beside
-    // them, the year still running marked as not counted.
-    static string CheckUpYears(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years)
+    // them and what the change adds in dollars, the year still running marked as not counted.
+    static string CheckUpYears(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, AccountSettings account, bool notes)
     {
         if (years.Count == 0)
         {
             return "<p class=\"degraded\">No test year is stored for this change.</p>";
         }
 
-        const int Width = 420;
+        const int Width = 510;
+        const int Dollared = 90;
         const int Label = 86;
         const int Figures = 78;
         const int Row = 34;
@@ -178,7 +294,7 @@ public sealed partial class MarkRenderer
         var low = Math.Min(0, years.Min(year => Math.Min(Shown(year.CurrentTotal), Shown(year.ProposedTotal))));
         var high = Math.Max(0, years.Max(year => Math.Max(Shown(year.CurrentTotal), Shown(year.ProposedTotal))));
         var span = high - low > 0 ? high - low : 1;
-        var track = Width - Label - Figures - 8;
+        var track = Width - Dollared - Label - Figures - 8;
         double X(double value) => Label + ((value - low) / span * track);
         var zero = X(0);
         var height = years.Count * Row;
@@ -199,16 +315,25 @@ public sealed partial class MarkRenderer
             html.Append(Formatted($"<text class=\"cu-year\" x=\"0\" y=\"{y + 20}\">{year.Year}{(year.Complete ? string.Empty : " so far")}</text>"));
             html.Append(Bar(Shown(year.CurrentTotal), y + 4, "cu-rule"));
             html.Append(Bar(Shown(year.ProposedTotal), y + 17, "cu-new"));
-            html.Append(Formatted($"<text class=\"cu-fig\" x=\"{Width}\" y=\"{y + 13}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.CurrentTotal)}</text>"));
-            html.Append(Formatted($"<text class=\"cu-fig cu-fig-new\" x=\"{Width}\" y=\"{y + 27}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.ProposedTotal)}</text>"));
+            html.Append(Formatted($"<text class=\"cu-fig\" x=\"{Width - Dollared}\" y=\"{y + 13}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.CurrentTotal)}</text>"));
+            html.Append(Formatted($"<text class=\"cu-fig cu-fig-new\" x=\"{Width - Dollared}\" y=\"{y + 27}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.ProposedTotal)}</text>"));
+
+            var money = YearMoney(proposal, year, account);
+
+            html.Append(Formatted($"<text class=\"cu-money {(money < 0m ? "loss" : money > 0m ? "gain" : string.Empty)}\" data-dollars=\"{money.ToString(Invariant)}\" x=\"{Width}\" y=\"{y + 20}\" text-anchor=\"end\">{WholeDollars(money)}</text>"));
             html.Append("</g>");
         }
 
         html.Append("</svg>");
-        html.Append($"<p class=\"cu-note\">{(book ? "Each year's total points ahead of the easy alternative." : "Each year's total gain over the easy alternative, risking $1 on each trade.")}{(years.Any(year => !year.Complete) ? " A year still running does not count." : string.Empty)}</p>");
+        html.Append(notes ? $"<p class=\"cu-note\">{Escaped(YearsSaid(book, account))}{(years.Any(year => !year.Complete) ? " A year still running does not count." : string.Empty)}</p>" : string.Empty);
 
         return html.ToString();
     }
+
+    // What a year's figures are, what a point is, and what the dollars beside them are worked from.
+    static string YearsSaid(bool book, AccountSettings account) =>
+        (book ? "Each year's total points ahead of the easy alternative, one point being 1% of the money put into a holding. " : "Each year's total gain over the easy alternative, risking $1 on each trade. ")
+        + $"The dollars are what the change adds to a year, {(book ? "each point" : "each $1")} counted as the ${RiskedATrade(account).ToString("#,##0.##", Invariant)} one trade puts at risk on your account of ${account.Size.ToString("#,##0", Invariant)}.";
 
     // The changes tried for a strategy, under each kind of change, every row its own plain words and the tester's figures; and
     // beneath them one line naming every search that found nothing to change, as the month's page names them.
@@ -273,7 +398,7 @@ public sealed partial class MarkRenderer
             {
                 null => "Passed, waiting for you",
                 { Decision: LoopDecisions.Declined } => "Passed, declined",
-                { Withdrawal: not null } => "Passed, approval withdrawn",
+                { Withdrawal: not null } => "Passed, not approved by you",
                 _ => "Passed, approved",
             };
         }
@@ -296,6 +421,7 @@ public sealed partial class MarkRenderer
         {
             null => ("Waiting for you", "waiting"),
             { Decision: LoopDecisions.Declined } => ("No change, you declined", "none"),
+            { Withdrawal: not null } => ("No change, not approved by you", "none"),
             { Outcome: LoopDecisions.Refused } => ("No change, not applied", "none"),
             _ => ("Changed", "changed"),
         };

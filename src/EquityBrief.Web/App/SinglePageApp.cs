@@ -4222,7 +4222,8 @@ public sealed partial class SinglePageApp : IComponent
         string survivors = "",
         string longTests = "",
         string? monthChanges = null,
-        IReadOnlyList<MonthTest>? monthTests = null)
+        IReadOnlyList<MonthTest>? monthTests = null,
+        EquityBrief.Core.Cards.AccountSettings? account = null)
     {
         var region = new StringBuilder();
         var shown = strategy is not null && LoopFamilies.Contains(strategy, StringComparer.Ordinal) ? strategy : null;
@@ -4256,7 +4257,7 @@ public sealed partial class SinglePageApp : IComponent
             : "<div class=\"lp-pair\">"
                 + Cards.Computed(
                     MarkRenderer.CheckUpName,
-                    MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
+                    MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings, (still ?? []).GroupBy(one => PaperSinceKey(one.Proposal.Family, one.Proposal.Proposal), StringComparer.Ordinal).ToDictionary(group => group.Key, group => (group.First().Need, Escaped(group.First().NeedHref(reading))), StringComparer.Ordinal)),
                     title: DecisionsEntry,
                     stamp: Cards.Night(night),
                     region: "loop-decisions")
@@ -4299,6 +4300,7 @@ public sealed partial class SinglePageApp : IComponent
         // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
         var summary = new List<LoopSummaryRow>();
         var changes = new StringBuilder();
+        var putUp = new List<EquityBrief.Core.Loop.LoopProposalRow>();
         var words = decided is null ? [] : decided.Decisions.Where(one => one.Run == run.RunId).ToArray();
 
         foreach (var family in LoopFamilies)
@@ -4312,7 +4314,7 @@ public sealed partial class SinglePageApp : IComponent
             // The strongest search first and one that found no change after them, so the full workings open on what came nearest.
             foreach (var proposal in own.OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Words is null).ThenBy(proposal => proposal.Adjusted ?? 1))
             {
-                var decision = decided is null ? string.Empty : marks.LoopDecision(reading.Code, run, proposal, decided, put);
+                var decision = decided is null ? string.Empty : marks.LoopDecision(reading.Code, run, proposal, decided, put, standings?.GetValueOrDefault(family)?.Trading);
 
                 if (put is not null && proposal.Proposal == put.Proposal)
                 {
@@ -4340,11 +4342,15 @@ public sealed partial class SinglePageApp : IComponent
             {
                 var replaced = (reading == Universes.Large && family != EquityBrief.Core.Families.SetupFamilies.Pullback) || decided?.Registered?.Contains(family) == true;
 
+                putUp.Add(put);
+
                 // see: Each change the monthly run puts to the operator draws what it has done on paper beside today's rule since it started
                 changes.Append(marks.CheckUpChangeBlock(new CheckUpChange(put, [.. tests.Where(test => test.Family == family && test.Proposal == put.Proposal)], presses, word, row.Pooled, replaced)
                 {
                     Paper = paper is null ? string.Empty : SinceOnPaper(marks, reading, paper.GetValueOrDefault(PaperSinceKey(family, put.Proposal))),
                     Sums = sumsRead ? MarkRenderer.LoopSumsTable(sums, family, run.RunId, put.Proposal) : string.Empty,
+                    Account = account ?? EquityBrief.Core.Cards.AccountSettings.Example,
+                    Notes = false,
                 }));
             }
 
@@ -4388,7 +4394,7 @@ public sealed partial class SinglePageApp : IComponent
                 "The nearest change, year by year",
                 nearest is null
                     ? "<p class=\"empty\" data-summary>No change was tested for this strategy this month, so there are no years to draw.</p>"
-                    : marks.LoopNearestYears(nearest, [.. tests.Where(test => test.Family == family && test.Proposal == nearest.Proposal)]),
+                    : marks.LoopNearestYears(nearest, [.. tests.Where(test => test.Family == family && test.Proposal == nearest.Proposal)], account ?? EquityBrief.Core.Cards.AccountSettings.Example),
                 title: "Against today's rule on each test year",
                 stamp: Cards.Night(night),
                 region: "loop-years"));
@@ -4455,7 +4461,8 @@ public sealed partial class SinglePageApp : IComponent
             {
                 region.Append(Cards.Computed(
                     MarkRenderer.CheckUpName,
-                    MarkRenderer.CardSummary(state.Put == 1 ? "This change passed all four checks." : "These changes passed all four checks.") + changes,
+                    MarkRenderer.CardSummary(state.Put == 1 ? "This change passed all four checks." : "These changes passed all four checks.")
+                        + MarkRenderer.YearsNotes([.. putUp.Concat((still ?? []).Select(one => one.Proposal))], account ?? EquityBrief.Core.Cards.AccountSettings.Example) + changes,
                     title: state.Put == 1 ? "The change that passed" : "The changes that passed",
                     stamp: Cards.Night(night),
                     region: "loop-passed"));
@@ -4482,7 +4489,7 @@ public sealed partial class SinglePageApp : IComponent
             // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
             if (still is not null)
             {
-                region.Append(StillJudgedCard(marks, reading, still, night, sumsRead, sums));
+                region.Append(StillJudgedCard(marks, reading, [.. still.Where(one => string.CompareOrdinal(one.Month, run.Month) < 0)], night, sumsRead, sums, account, noted: changes.Length > 0));
             }
 
             region.Append(Cards.Computed(
@@ -4512,7 +4519,7 @@ public sealed partial class SinglePageApp : IComponent
             ("Stop", "A price set under the buy price. A stock that falls below it is sold, to limit the loss."),
             ("Target", "A price set above the buy price. A stock that reaches it is sold, to take the gain."),
             ("A typical day's move", "How far a stock usually moves in one day."),
-            ("Reshuffle", "The day a book's monthly holdings are chosen again. A company that no longer qualifies is sold and new ones are bought."),
+            ("Reshuffle", "The day a strategy's monthly holdings are chosen again. A company that no longer qualifies is sold and new ones are bought."),
             ("The index's own fund", "A single fund that tracks the whole index. Holding it for the same days is a second, simpler comparison."))
         + "</details>";
 

@@ -5415,7 +5415,7 @@ static async Task<LoopFrame> LoopFrameAsync(ReadApi read, UniverseChoice reading
         TakeProfitWord = await read.TakeProfitWordAsync(),
     };
 
-app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) =>
+app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page) =>
 {
     var night = await read.NewestNightAsync();
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
@@ -5563,25 +5563,52 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     // see: Each change the monthly run puts to the operator draws what it has done on paper beside today's rule since it started
     Dictionary<string, PaperSince>? paperSince = null;
 
-    // The changes earlier months' runs passed on the index, each with its test years, for those still running as a variant.
+    // The changes each month's newest run passed on the index, each with its test years and the later runs' tests of the same change,
+    // for those still running as a variant.
+    // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
     // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
-    var earlier = new List<(EquityBrief.Core.Loop.LoopRunRow Run, EquityBrief.Core.Loop.LoopProposalRow Proposal, IReadOnlyList<EquityBrief.Core.Loop.LoopTestRow> Years)>();
+    var earlier = new List<(EquityBrief.Core.Loop.LoopRunRow Run, EquityBrief.Core.Loop.LoopProposalRow Proposal, IReadOnlyList<EquityBrief.Core.Loop.LoopTestRow> Years, IReadOnlyList<EquityBrief.Core.Loop.ChangeTest> Later)>();
+    var since = new List<(EquityBrief.Core.Loop.LoopRunRow Run, IReadOnlyList<EquityBrief.Core.Loop.LoopProposalRow> Proposals)>();
 
-    foreach (var other in months.Where(other => run is not null && string.CompareOrdinal(other, run.Month) < 0))
+    foreach (var other in run is null ? [] : months)
     {
-        if (await read.LoopRunAsync(reading.Code, other) is { } past && (await read.LoopProposalsAsync(past)).Where(one => one.Passed).ToArray() is { Length: > 0 } passedThen)
+        if (await read.LoopRunAsync(reading.Code, other) is not { } past)
+        {
+            continue;
+        }
+
+        var triedThen = await read.LoopProposalsAsync(past);
+
+        if (triedThen.Where(one => one.Passed).ToArray() is { Length: > 0 } passedThen)
         {
             var years = await read.LoopTestsAsync(past);
 
-            earlier.AddRange(passedThen.Select(one => (past, one, (IReadOnlyList<EquityBrief.Core.Loop.LoopTestRow>)[.. years.Where(year => year.Family == one.Family && year.Proposal == one.Proposal)])));
+            foreach (var one in passedThen)
+            {
+                var later = new List<EquityBrief.Core.Loop.ChangeTest>();
+
+                foreach (var (laterRun, laterTried) in since)
+                {
+                    if (EquityBrief.Core.Loop.ChangeNeeds.SameIn(laterTried, one) is { } same)
+                    {
+                        later.Add(new EquityBrief.Core.Loop.ChangeTest(laterRun, same, [.. (await read.LoopTestsAsync(laterRun)).Where(year => year.Family == same.Family && year.Proposal == same.Proposal)]));
+                    }
+                }
+
+                earlier.Add((past, one, [.. years.Where(year => year.Family == one.Family && year.Proposal == one.Proposal)], later));
+            }
         }
+
+        since.Add((past, triedThen));
     }
 
     List<StillJudged>? still = run is null ? null : [];
 
+    var sizedOn = StatusSettings();
+
     if (night is { } walked && (survivors.Any(one => one.Candidate is not null) || proposals.Any(one => one.Passed) || earlier.Count > 0))
     {
-        var accounts = await PaperAccountsAsync(read, reading, walked, EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot) ?? EquityBrief.Core.Cards.AccountSettings.Example);
+        var accounts = await PaperAccountsAsync(read, reading, walked, sizedOn);
         var variants = EquityBrief.Core.Loop.PromotionCases.Rows(reading.Code, reading.Name, accounts.Sources, accounts.Views, accounts.Sessions, [], walked)
             .SelectMany(row => row.Variants)
             .ToDictionary(variant => variant.Variant, StringComparer.Ordinal);
@@ -5609,15 +5636,21 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
                 }
             }
 
-            foreach (var (past, passed, years) in earlier)
+            foreach (var (past, passed, years, later) in earlier)
             {
                 if (accounts.Views.FirstOrDefault(view => view.Standing == EquityBrief.Core.Paper.PaperAccountView.Variant && view.Passed is { } pass && pass.Run == past.RunId && pass.Proposal == passed.Proposal) is { } variant)
                 {
-                    var since = variants.TryGetValue(variant.Key, out var shownCase) && accounts.Views.FirstOrDefault(view => view.Family == variant.Family && view.Head) is { } today
+                    var onPaper = variants.TryGetValue(variant.Key, out var shownCase) && accounts.Views.FirstOrDefault(view => view.Family == variant.Family && view.Head) is { } today
                         ? new PaperSince(shownCase, variant, today, fundCloses, EquityBrief.Core.Paper.PaperBooks.Fund(reading.Code), read.FrozenUntil())
                         : null;
 
-                    still!.Add(new StillJudged(passed, years, past.Month, decisions.FirstOrDefault(one => one.Run == past.RunId && one.Family == passed.Family && one.Proposal == passed.Proposal), since, past.RunId));
+                    still!.Add(new StillJudged(passed, years, past.Month, decisions.FirstOrDefault(one => one.Run == past.RunId && one.Family == passed.Family && one.Proposal == passed.Proposal), onPaper, past.RunId)
+                    {
+                        Later = later,
+                        NextRun = SinglePageApp.NextMonthlyRun(months[0]),
+                        FrozenUntil = read.FrozenUntil(),
+                        Trading = standings.GetValueOrDefault(passed.Family)?.Trading,
+                    });
                 }
             }
         }
@@ -5626,7 +5659,7 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     var onMonth = loopPart != SinglePageApp.LoopLongPart;
     var sums = run is null || !onMonth ? null : await read.VerdictSumsAsync(reading.Code);
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests, request.Query[SinglePageApp.MonthChangesKey].FirstOrDefault(), await read.MonthTestsAsync(monthRuns)), "text/html; charset=utf-8");
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests, request.Query[SinglePageApp.MonthChangesKey].FirstOrDefault(), await read.MonthTestsAsync(monthRuns), sizedOn), "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.

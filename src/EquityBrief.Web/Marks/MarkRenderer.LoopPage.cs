@@ -226,8 +226,8 @@ public sealed partial class MarkRenderer
     }
 
     // A change's test years beside today's rule, the same marks its card draws where it passed.
-    public string LoopNearestYears(LoopProposalRow nearest, IReadOnlyList<LoopTestRow> years) =>
-        $"<p class=\"lm-small\" data-summary>{Escaped(LoopPlain.Tried(nearest))}, against today's rule on each test year.</p>" + CheckUpYears(nearest, years);
+    public string LoopNearestYears(LoopProposalRow nearest, IReadOnlyList<LoopTestRow> years, Core.Cards.AccountSettings account) =>
+        $"<p class=\"lm-small\" data-summary>{Escaped(LoopPlain.Tried(nearest))}, against today's rule on each test year.</p>" + CheckUpYears(nearest, years, account, notes: true);
 
     // The mean gain of each tenth of a reading's picks as ten small bars from one zero line, lowest tenth first.
     static string TenthBars(IReadOnlyList<double?> tenths)

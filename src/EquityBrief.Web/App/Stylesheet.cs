@@ -905,7 +905,8 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .cu-workings>summary{cursor:pointer;font-size:15px;color:var(--ink-2)}
 .cu-strongest{margin:10px 0}
 .loop-proposal h5{font:600 14px var(--sans);margin:18px 0 8px} .loop-proposal .loop-verdict{max-width:760px} .loop-row .lr-verdict[data-passed='1']{background:var(--up-fill);color:var(--up)}
-.cu-stills{list-style:none;margin:0;padding:0} .cu-still+.cu-still{border-top:1px solid var(--hair);margin-top:18px;padding-top:18px}
+.cu-need{margin:0;font:600 15px/1.45 var(--sans)} .cu-need[data-need='word']{background:var(--warn-fill);border-radius:8px;padding:10px 14px} .cu-test{margin:0;font:600 17px/1.3 var(--serif)} .cu-between{margin:0;font-size:14px;color:var(--ink-2);border-left:3px solid var(--hair-2);padding-left:12px} .cu-money{font:600 12px var(--sans);fill:var(--soft);font-variant-numeric:tabular-nums} .cu-money.gain{fill:var(--up)} .cu-money.loss{fill:var(--down)}
+.cu-stills{list-style:none;margin:16px 0 0;padding:0} .cu-still+.cu-still{border-top:1px solid var(--hair);margin-top:18px;padding-top:18px}
 .readings-list{margin:8px 0 0;padding-left:18px;columns:220px 4;column-gap:24px;font-size:13.5px;color:var(--ink-2)} .readings-list li{break-inside:avoid;margin:0 0 3px}
 .loop-decisions{list-style:none;margin:12px 0 0;padding:0} .loop-decisions>li{border-top:1px solid var(--hair);padding:12px 0} .ld-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 8px}
 .loop-decisions dl,.lp-parts{margin:0;font-size:14px} .loop-decisions dt,.lp-parts dt{font-size:12.5px;color:var(--soft);margin:8px 0 2px} .loop-decisions dd,.lp-parts dd{margin:0;overflow-wrap:anywhere}

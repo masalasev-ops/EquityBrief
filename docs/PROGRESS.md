@@ -17827,3 +17827,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.20a - Every change on the Improvement loop says first whether anything is needed from the operator, its newest test first   2026-12-20
+
+Ordered:    the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`.
+Built:      - Each card in "Still being judged" and "Your decisions" opens on one line read from the stored state: running on paper and
+              not passed, with the run it is tested again at; passed while the rules are frozen, with the review it waits for; or
+              "Needs your word" with the link to where it is given (see: Each change on the Improvement loop says first whether
+              anything is needed from the operator, and draws its newest run first).
+            - A card draws its newest monthly run first and every earlier month's beneath it, one line saying what changed between.
+            - Each year's bar states its points and what they come to in dollars at the account's risk per trade, and one line says
+              what a point is.
+            - The entry of 9 Nov reads, wherever it is drawn, that it was recorded as approved though the operator did not approve
+              it, undone on their word of 13 Nov; the count reads that no change is approved by them on the index.
+            - Wording on the same cards read as written: "the rule fixing", "the months holdings needs", "holdings' monthly
+              holdings" and "holdings' change" each said in plain words.
+            The case for a promotion asks a book's change for 12 months and 50 trades, so a book's card says both that it comes to
+            the operator if it passes and how many of the 12 months it has. A month's card draws that month's newest run alone.
+Tests:      5321, 9 more than 26.20.
+Mutated:    34, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. 25 went red.
+            Of the 9 that passed, one, a learned score matched by its name only where the change itself is a learned score, could
+            not change what the code returns, so that condition was taken out. The other 8 went red once tests were added: a change
+            three runs tested, an approval not given on the month's line and with its revision named, a loss's colour, a book's
+            points in dollars and a change the page's own month passed.
+Measured:   - The sweep of every page over the C: copy read 4,911 screens and made 114,399 assertions, and found nothing.
+            - A change in each state, one with two runs, the entry of 9 Nov and the check-up, on the index that holds each, at 1440
+              and a true 390 in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1917, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5321 of 5321 tests ran with none failed, migrations
+            0 to 218 with none pending, schema version 218, against `data-ci` and never `data`; the phase report 73 tables,
+            1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

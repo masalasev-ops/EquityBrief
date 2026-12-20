@@ -68,10 +68,11 @@ public partial class ReadSurface
 
         Assert.Equal(["gate", "stable", "trimmed", "counts"], Regex.Matches(change, "<li data-part=\"([a-z]+)\" data-met=\"true\"").Select(match => match.Groups[1].Value));
         Assert.Matches("<li data-part=\"gate\" data-met=\"true\".*?<circle class=\"ch-dot met\"[^>]*></circle></svg><span class=\"chance-said\">about 1 in [0-9,]+, needs about 1 in 240</span>", change);
-        Assert.Contains("It needed 3 of 5, with the latest one better.", change, StringComparison.Ordinal);
+        Assert.Contains("full years, where it needed 3 of 5 with the latest one better", change, StringComparison.Ordinal);
         Assert.Contains("It needed 300.", change, StringComparison.Ordinal);
         Assert.Contains("<g data-year=\"2024\" data-complete=\"1\">", change, StringComparison.Ordinal);
-        Assert.Contains("A year still running does not count.", change, StringComparison.Ordinal);
+        Assert.DoesNotContain("A year still running does not count.", change, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(opening, "A year still running does not count\\."));
         Assert.Contains("name=\"decision\" value=\"approve\"", change, StringComparison.Ordinal);
         Assert.Contains("name=\"decision\" value=\"decline\"", change, StringComparison.Ordinal);
 
@@ -159,7 +160,11 @@ public partial class ReadSurface
         Assert.Contains("58 months of results. It needed 36.", opening, StringComparison.Ordinal);
         Assert.Contains(">+15.15</text>", opening, StringComparison.Ordinal);
         Assert.Contains(">-8.13</text>", opening, StringComparison.Ordinal);
-        Assert.Contains("Each year's total points ahead of the easy alternative.", opening, StringComparison.Ordinal);
+        Assert.Contains("Each year's total points ahead of the easy alternative, one point being 1% of the money put into a holding.", opening, StringComparison.Ordinal);
+
+        // 15.15 less -8.13 is 23.28 points, each counted as the $1,000 an account of $100,000 risks on a trade at 1%.
+        Assert.Matches("<text class=\"cu-money gain\" data-dollars=\"23280\"[^>]*>\\+\\$23,280</text>", opening);
+        Assert.Contains("each point counted as the $1,000 one trade puts at risk on your account of $100,000.", opening, StringComparison.Ordinal);
     }
 
     [Fact]

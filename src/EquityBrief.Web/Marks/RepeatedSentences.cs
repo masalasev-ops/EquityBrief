@@ -19,7 +19,13 @@ public static class RepeatedSentences
     // And as each strategy's record says it at the head of its picks, over them all and on no card.
     public const string OverEachRecord = "not any one stock's chance.";
 
+    // And the line each change on the Improvement loop opens on, whether anything is needed from the operator and when, which each
+    // card says of its own change.
+    // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+    static readonly string[] OnEachChange = [.. EquityBrief.Core.Loop.ChangeNeeds.Openings];
+
     public static bool SaidOnEach(string sentence) =>
+        OnEachChange.Any(opening => sentence.StartsWith(opening, StringComparison.Ordinal)) ||
         sentence.EndsWith(OnEachCard, StringComparison.Ordinal) || sentence.EndsWith(OverEachRecord, StringComparison.Ordinal);
 
     // Each sentence a page draws past the limit, with how many times.

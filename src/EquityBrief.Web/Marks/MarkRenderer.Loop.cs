@@ -242,7 +242,7 @@ public sealed partial class MarkRenderer
     // a proposal declined before over fewer blocks put again with the line that says so.
     // see: An approved change is applied by the night's own build on the index it was approved on alone
     // see: A declined proposal is put again once a new complete block has been added since the decline and it passes with that block
-    public string LoopDecision(string index, LoopRunRow run, LoopProposalRow proposal, LoopDecided decided, LoopProposalRow? put = null)
+    public string LoopDecision(string index, LoopRunRow run, LoopProposalRow proposal, LoopDecided decided, LoopProposalRow? put = null, EquityBrief.Core.Paper.RevisionView? trading = null)
     {
         var key = proposal.Family + "|" + proposal.Proposal;
         var mine = decided.Decisions.FirstOrDefault(one => one.Run == run.RunId && one.Family == proposal.Family && one.Proposal == proposal.Proposal);
@@ -256,11 +256,10 @@ public sealed partial class MarkRenderer
 
         html.Append(Invariant, $"<div class=\"loop-decision\" data-loop-key=\"{Escaped(key)}\">");
 
-        // From the second 23.10 correction of 2026-11-13 an approval the operator withdrew says so on their word, never approved.
-        // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
-        if (mine?.Withdrawal is { } withdrawn)
+        // see: An approval the operator did not give is never counted as theirs and its entry says so
+        if (mine?.Withdrawal is not null)
         {
-            html.Append($"<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of {LongDay(withdrawn.On)}. {Escaped(withdrawn.Said)}</p>");
+            html.Append($"<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>{NotApproved}.</b> {Escaped(NotYours(mine, trading))}</p>");
         }
         else if (mine is not null)
         {
@@ -367,18 +366,9 @@ public sealed partial class MarkRenderer
     static IEnumerable<(int Year, int Units, double Proposed, double Current)> YearsOf(LoopProposalRow proposal, IEnumerable<LoopTestRow> years) =>
         years.Where(year => year.Family == proposal.Family && year.Proposal == proposal.Proposal).Select(year => (year.Year, year.ProposedUnits, year.ProposedTotal, year.CurrentTotal));
 
-    // What stands now where an approval was applied and then withdrawn: the revision trading today where it began on or after
-    // the withdrawal, which put the earlier rule back, and otherwise that the approved change still runs until the next restart.
-    // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
-    // see: A withdrawn approval's row says what stands now
-    static string StandsNow(LoopDecisionRow one, DateOnly withdrawn, EquityBrief.Core.Paper.RevisionView? trading) =>
-        trading is not { } now ? "Not in force: the approval was withdrawn."
-        : now.From >= withdrawn ? $"Not in force. {FamilyName(one.Family)} runs {now.Name.ToLowerInvariant()}, trading since {EquityBrief.Core.Paper.RevisionView.Day(now.From)}, without this change."
-        : $"Withdrawn, and still running in {now.Name.ToLowerInvariant()} until the rules next restart, when the earlier rule runs again.";
-
     // Every decision on the index, newest first, with what the apply step did, and every setting approvals stored, each
     // family's newest first; none where neither holds a row.
-    public string LoopHistory(LoopDecided decided, IReadOnlyDictionary<string, LoopStanding>? standings = null)
+    public string LoopHistory(LoopDecided decided, IReadOnlyDictionary<string, LoopStanding>? standings = null, IReadOnlyDictionary<string, (ChangeNeed Need, string Href)>? needs = null)
     {
         if (decided.Decisions.Count == 0 && decided.Settings.Count == 0)
         {
@@ -406,22 +396,23 @@ public sealed partial class MarkRenderer
             foreach (var one in decided.Decisions)
             {
                 var (word, kind) = one.Decision == LoopDecisions.Declined ? ("Declined", "declined")
-                    : one.Withdrawal is not null ? ("Approval withdrawn", "withdrawn")
+                    : one.Withdrawal is not null ? (NotApproved, "withdrawn")
                     : ("Approved", "approved");
+                var (need, href) = one.Withdrawal is not null && needs is not null && needs.TryGetValue(App.SinglePageApp.PaperSinceKey(one.Family, one.Proposal), out var waits) ? waits : (ChangeNeeds.Given(one), string.Empty);
                 var came = one.Decision == LoopDecisions.Declined ? "Nothing, as declined"
                     : one.Outcome switch
                     {
-                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DaySaid(one.AppliedAt ?? string.Empty)}, when the store recorded: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Applied when one.Withdrawal is not null => NotYours(one, standings?.GetValueOrDefault(one.Family)?.Trading),
                         LoopDecisions.Applied => $"Applied on {DaySaid(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
                         LoopDecisions.Refused => $"Not applied: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
                         _ => "Waiting for the next night",
                     };
 
                 html.Append($"<li data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
+                html.Append(NeedLine(need, href));
                 html.Append($"<p class=\"ld-head\"><span class=\"num\" data-part=\"decided\">{Escaped(DaySaid(one.DecidedAt))}</span>{FamilyMark(one.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\" data-part=\"word\">{word}</span></p><dl>");
                 html.Append($"<dt>Change tried</dt><dd data-part=\"change\">{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</dd>");
                 html.Append(one.Decision == LoopDecisions.Declined ? $"<dt>Why you declined it</dt><dd data-part=\"reason\">{Escaped(one.Reason ?? "no reason was recorded")}</dd>"
-                    : one.Withdrawal is { } withdrawn ? $"<dt>Withdrawn</dt><dd data-part=\"reason\">on your word of {LongDay(withdrawn.On)}</dd>"
                     : string.Empty);
                 html.Append($"<dt>What came of it</dt><dd data-part=\"came\">{ListedReadings(came)}</dd></dl></li>");
             }

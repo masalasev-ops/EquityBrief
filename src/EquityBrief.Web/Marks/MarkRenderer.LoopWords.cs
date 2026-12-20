@@ -65,20 +65,17 @@ public sealed partial class MarkRenderer
             : Formatted($"The run for {month} tried {tried} changes across {rows.Count(row => row.Tested > 0)} strategies; {(put == 0 ? "none beat luck" : waiting == 0 ? (put == 1 ? "one beat luck and you have decided on it" : Formatted($"{put} beat luck and you have decided on them")) : waiting == 1 ? "one beat luck and waits for your word" : Formatted($"{waiting} beat luck and wait for your word"))}.");
     }
 
-    // From the second 23.10 correction of 2026-11-13 an approval the operator withdrew is counted as withdrawn and not approved.
-    // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
+    // The words given on the index counted, an approval the operator did not give among none of them.
+    // see: An approval the operator did not give is never counted as theirs and its entry says so
     public static string LoopDecisionsSaid(LoopDecided decided)
     {
-        var withdrawn = decided.Decisions.Count(one => one.Withdrawal is not null);
-        var approved = decided.Decisions.Count(one => one.Decision != LoopDecisions.Declined && one.Withdrawal is null);
-        var declined = decided.Decisions.Count(one => one.Decision == LoopDecisions.Declined);
-        var changes = decided.Decisions.Count == 1 ? "1 change" : Formatted($"{decided.Decisions.Count} changes");
+        var theirs = decided.Decisions.Where(one => one.Withdrawal is null).ToArray();
+        var approved = theirs.Count(one => one.Decision != LoopDecisions.Declined);
+        var changes = theirs.Length == 1 ? "1 change" : Formatted($"{theirs.Length} changes");
 
-        return decided.Decisions.Count == 0
-            ? "You have not yet given your word on any change on this index."
-            : withdrawn == 0
-                ? Formatted($"You gave your word on {changes} on this index: {approved} approved and {declined} declined.")
-                : Formatted($"You gave your word on {changes} on this index: {approved} approved, {declined} declined and {withdrawn} {(withdrawn == 1 ? "approval" : "approvals")} withdrawn.");
+        return decided.Decisions.Count == 0 ? "You have not yet given your word on any change on this index."
+            : theirs.Length == 0 ? "No change approved by you on this index."
+            : Formatted($"You gave your word on {changes} on this index: {approved} approved and {theirs.Length - approved} declined.");
     }
 
     public static string LoopAlarmSaid(LoopDecided decided)

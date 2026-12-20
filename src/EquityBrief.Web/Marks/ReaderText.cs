@@ -136,6 +136,7 @@ public static class ReaderText
         (@"trails", "rising stops"),
         (@"a trail", "a rising stop"),
         (@"trail", "rising stop"),
+        (@"a book's change", "a change to monthly holdings"),
         (@"a book's", "the holdings'"),
         (@"a book is", "holdings are"),
         (@"a book", "holdings"),

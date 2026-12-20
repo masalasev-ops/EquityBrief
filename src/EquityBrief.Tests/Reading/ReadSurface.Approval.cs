@@ -153,13 +153,13 @@ public partial class ReadSurface
             rows);
     }
 
-    // From the second 23.10 correction of 2026-11-13, item (d) of the operator's order: the S&P 500 Quality learned score's
-    // approval recorded at 19:46:39 UTC on 2026-11-09, which the operator did not give, is drawn as withdrawn on their word of
-    // 2026-11-13 on the Monthly check-up and never as approved: its decision line, its row among the decisions, the count of
-    // their word, the check-up's opening and its state; an approval on another index the operator gave reads as approved.
-    // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
+    // The S&P 500 Quality learned score's approval recorded at 19:46:39 UTC on 2026-11-09, which the operator did not give, is
+    // drawn as not approved by them and undone on their word of 2026-11-13 wherever it stands: its decision line, its entry among
+    // the decisions, the count of their words, the check-up's opening and its state; an approval on another index the operator
+    // gave reads as approved.
+    // see: An approval the operator did not give is never counted as theirs and its entry says so
     [Fact]
-    public async Task AnApprovalTheOperatorWithdrewIsDrawnAsWithdrawnOnTheirWordAndNeverAsApproved()
+    public async Task AnApprovalTheOperatorDidNotGiveIsDrawnAsNotApprovedByThemAndCountedAmongNoneOfTheirWords()
     {
         using var store = new TemporaryStore().Migrated();
         const string Learned = "loop-test-GSPC-20261107T192031Z";
@@ -182,10 +182,12 @@ public partial class ReadSurface
 
         var large = await LoopWhole(client, "universe=500");
 
-        // The page reads the stored words through the reader's plain phrases, the learned score and a variant among them.
-        Assert.Contains("<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of 13 Nov 2026. It was recorded as approved on 9 Nov 2026 and applied on 10 Nov 2026, and you did not approve it. At the next restart of the rules the earlier rule runs again, and the score fitted to past setups keeps running beside it as a variant on each index.</p>", large, StringComparison.Ordinal);
-        Assert.Contains("data-state=\"withdrawn\" data-part=\"word\">Approval withdrawn</span></p>", large, StringComparison.Ordinal);
-        Assert.Contains("You gave your word on 1 change on this index: 0 approved, 0 declined and 1 approval withdrawn.", large, StringComparison.Ordinal);
+        // It is said whole on the change and in its entry, and is counted among no word of theirs.
+        Assert.Contains("<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Not approved by you.</b> Recorded as approved on 9 Nov 2026, though you did not approve it. Undone on your word of 13 Nov.</p>", large, StringComparison.Ordinal);
+        Assert.Contains("data-state=\"withdrawn\" data-part=\"word\">Not approved by you</span></p>", large, StringComparison.Ordinal);
+        Assert.Contains("No change approved by you on this index.", large, StringComparison.Ordinal);
+        Assert.DoesNotContain("You gave your word", large, StringComparison.Ordinal);
+        Assert.DoesNotContain("Approval withdrawn", large, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("data-decision=\"approved\"", large, StringComparison.Ordinal);
         Assert.DoesNotContain("Approved and running", large, StringComparison.Ordinal);
         Assert.DoesNotContain("Passed, approved", large, StringComparison.Ordinal);
@@ -202,9 +204,9 @@ public partial class ReadSurface
 
         var block = WebUtility.HtmlDecode(new MarkRenderer().CheckUpChangeBlock(new CheckUpChange(new LoopProposalRow("quality", Proposal, "the change", "today", "risks", 400, 19, 0.002, true, true, 4, 3, 1.5, true, 0.1, 3, true, null, null), [], string.Empty, withdrawn, null, true)));
 
-        Assert.Contains("<span class=\"pill cu-state\" data-state=\"withdrawn\">Approval withdrawn</span>", block, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"pill cu-state\" data-state=\"withdrawn\">Not approved by you</span>", block, StringComparison.Ordinal);
         Assert.DoesNotContain("Approved", block, StringComparison.Ordinal);
-        Assert.Equal("The approval recorded on 9 Nov 2026 was withdrawn on your word of 13 Nov 2026: at the next restart of the rules the earlier rule runs again.", MarkRenderer.CheckUpOpening(new CheckUpState(119, 7, 1, 0, [withdrawn], new DateOnly(2026, 12, 5))).Beneath);
+        Assert.Equal("An approval recorded on 9 Nov 2026 was not yours, and it was undone on your word of 13 Nov 2026.", MarkRenderer.CheckUpOpening(new CheckUpState(119, 7, 1, 0, [withdrawn], new DateOnly(2026, 12, 5))).Beneath);
     }
 
     [Fact]
