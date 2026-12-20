@@ -279,6 +279,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `take_profit_trade` | TakeProfitPaper | none | none |
 | `take_profit_decision` | ReadApi | none | none |
 | `stop_day` | VerdictSums | none | none |
+| `verdict_basis` | VerdictSums | none | none |
 | `stop_variant` | TakeProfitPaper | none | none |
 | `stop_trade` | TakeProfitPaper | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
@@ -1653,6 +1654,23 @@ Grain: one row per sums run, index, family and revision of the family's live rul
 Primary key: `run_id`, `index_code`, `family`, `number`.
 
 **Each revision of each live rule a sums run lined, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: A revision changed no trade where the revision before it lists the same trades over its sessions) (see: A revision's reason is a committed line citing the decision, entry or approval it came from). A change to the plan alone is walked: each setup of the revision's nights is worked under the plan the revision before stated and under its own, through the plan test's walker unchanged, and the change altered no trade where each was bought under both or neither. A book, a change in which stocks the rule lists and a rule no walk of its plan reads are not walked, and say so (see: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked). Triggers refuse an update and a delete.
+
+### verdict_basis
+Grain: one row per sums run and line, from 26.14a: each half and live account, each rule's revisions, each of the AI stock picker's accounts, and the changes the monthly run passed on an index.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run the line stands under |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family, the picker's account, or `changes` |
+| `half` | TEXT | `long`, `recent` or `live`, or `revisions` for a rule's revisions |
+| `through` | TEXT | the last session the line was worked over; null where what it stands on names the newest session itself |
+| `basis` | TEXT | what it was worked from, part by part, each a name and what it read: the sums' own sources, the rule's registration with its code version, its plan or exit, the account, the stocks' closes as they traded, the members, the rule's setups, the fund, the market series, the bills and, for a book, the filings' facts |
+| `worked_run` | TEXT | the run that worked the line's figures, this one's own or an earlier one's they were kept from |
+
+Primary key: `run_id`, `index_code`, `family`, `half`.
+
+**What each line of a sums run was worked from, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand). A run says each line's basis over the store as it stands, through the session the newest finished run worked the line to; where it reads the same, the line's rows are written again under the run as they were, and otherwise the line is worked. Where every line a run holds on an index was worked by one earlier run, the pages name that run and its day, so they read as they did. A close restated for a dividend or a split paid since is the same close as it traded and moves nothing. Triggers refuse an update and a delete.
 
 ### take_profit_day
 Grain: one row per sums run, index, family, half and take-profit level, from 24.61.

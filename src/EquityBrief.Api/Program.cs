@@ -88,6 +88,13 @@ var proving = args.Length > 0 && args[0] == PicksProof.Verb;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 var sweeping = args.Length > 0 && args[0] == SiteSweep.Verb;
 
+// The sweep runs below the operator's own work, and says first what it runs at.
+// see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
+if (sweeping && EquityBrief.Core.Configuration.JobLimits.Hold(SiteSweep.Verb) is { } heldAt)
+{
+    Console.WriteLine(heldAt);
+}
+
 // The sweep after the night draws the main pages alone; the job of its own on Sunday, and one by hand, every page of the newest
 // night and of each of the twenty nights before it.
 // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own

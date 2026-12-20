@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-20 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the sums working only what moved and every long job below the operator's own work, at 26.14a
+Authorised by: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+Authorised by: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
+Was, the catalogue's row Verdict sums: its reads ending "Treasury bills, Treasury yield feed" and its writes ending "stop long tests, run log", with no word of a line kept from the run before or of the priority it runs at
+Added: 13.17's second paragraph; section 16's row Verdict bases; SCHEMA's table and its one writer; the runbook's paragraph on what a run keeps and on what every long job runs at.
+Why: the sums of 19 Dec worked every figure again in 8 hours and 51 minutes though no rule had moved, and slowed the machine while they ran.
+
 ### 2026-12-20 - docs/ARCHITECTURE.html - each change on the Improvement loop opening on whether anything is needed from the operator, at 26.20a
 Authorised by: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
 Authorised by: An approval the operator did not give is never counted as theirs and its entry says so

@@ -839,7 +839,29 @@ public static class SchemaMigrations
         new Migration(216, "rebuild order_change so a trade that rose past its take-profit during the day stands in its list; every row copied across", OrderChangeTakesRoseOver),
         new Migration(217, "create stop_day, stop_variant and stop_trade: each way a stop and a trailing price sell tested beside today's, on the long test and on paper", CreateStops),
         new Migration(218, "create trade_story: the local model's account in words of each finished trade, or why none could be written", CreateTradeStories),
+        new Migration(219, "create verdict_basis: what each line of a sums run was worked from, so the next run keeps each line whose inputs stand", CreateVerdictBases),
     ];
+
+    // What each line of a sums run was worked from, through the last session it was worked over, and the run that worked its
+    // figures. One row a run and line, inserted by the verdict sums alone in its run's one transaction and never changed.
+    // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+    const string CreateVerdictBases = @"
+        CREATE TABLE verdict_basis (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL,
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL,
+            through     TEXT,
+            basis       TEXT NOT NULL,
+            worked_run  TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, family, half)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_basis_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_basis
+        BEGIN SELECT RAISE(ABORT, 'verdict_basis takes inserts alone.'); END;
+        CREATE TRIGGER verdict_basis_takes_inserts_alone_on_removal BEFORE DELETE ON verdict_basis
+        BEGIN SELECT RAISE(ABORT, 'verdict_basis takes inserts alone.'); END;
+    ";
 
     // A finished trade's account in words: the numbered facts code handed the local model, the words every sentence of which was
     // held to them, or the cause its last try was refused for. One row a trade, inserted once by the story writer alone and never
