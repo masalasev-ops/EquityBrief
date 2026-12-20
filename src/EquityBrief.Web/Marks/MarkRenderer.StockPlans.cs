@@ -38,6 +38,9 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
 
     public string? PlanHref { get; init; }
 
+    // The address its trade is replayed day by day at, for one sold.
+    public string? ReplayHref { get; init; }
+
     // The page of the night that picked it: its index's Plans that night, or for one of the AI stock picker's its own night there.
     public string? NightHref { get; init; }
 
@@ -197,7 +200,7 @@ public sealed partial class MarkRenderer
         html.Append(plan.Held is { } held ? Formatted($"<dt>Held</dt><dd data-held>{Escaped(held)}</dd>") : string.Empty);
         html.Append(Formatted($"<dt>{(sold ? ExitsItHad : StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family)))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\"{(plan.TakeProfit is null && taken is not null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact))}>{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(taken ?? "sells by its rule"))}</span></dd>"));
         html.Append("</dl>");
-        html.Append(plan.Row is { } row ? Formatted($"<p class=\"sk-row\"><span data-on-index>{Escaped(plan.Index)}</span> · {RowLink(row)}</p>") : string.Empty);
+        html.Append(plan.Row is { } row ? Formatted($"<p class=\"sk-row\"><span data-on-index>{Escaped(plan.Index)}</span> · {RowLink(row)}{(plan.ReplayHref is { } replay ? " · " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}</p>") : string.Empty);
         html.Append(string.Concat(plan.Also.Select(other => Formatted($"<p class=\"sk-note sk-also\" data-state=\"{Escaped(other.Kind)}\" data-key=\"{Escaped(other.StatusKey)}\">{Escaped(other.Account)}: <span{(other.Money is null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact))}>{Escaped(other.Money is { } theirs ? App.SinglePageApp.MoneySaid(theirs, other.Kind) : "its own account")}</span>{(other.Row is { } its ? " · " + RowLink(its) : string.Empty)}</p>"))));
         html.Append(string.Concat(plan.Notes.Select(note => Formatted($"<p class=\"sk-note\" data-note{ReaderText.AsWordedMark}>{Escaped(note)}</p>"))));
         html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);

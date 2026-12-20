@@ -3910,6 +3910,14 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        [CheckReach.Key(CatalogueTable, "Trade story writer")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the membership and pins it reads and the stories and run log it writes, each reconciled against the row, and over a constructed store two finished trades are asked the newest sale first, one written, one refused four times and stored as not written, and a second run asks nothing",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Trade story writer")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
         [CheckReach.Key(StoresTable, "Judge pins")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md",
@@ -3993,6 +4001,14 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Trade stories")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, and an update and a delete are each refused",
+            ByMigration),
+        [CheckReach.Key(FailureTable, "A finished trade's account the local model writes stating what its facts do not hold")] = new Scoped(
+            Verdict.Pass,
+            "recorded answers stating a price, a date, a share and a count the facts they name do not hold, a move the other way, a cause and another company each refused with its cause, the next ask naming what was refused, and a fourth refusal stored as not written",
+            ByExpectations),
         [CheckReach.Key(FailureTable, "A case's words the local model answers holding a number, a ticker or a company's name")] = new Scoped(
             Verdict.Pass,
             "recorded answers holding a number, a ticker of the members and a company's name each refused with its cause and asked once more, a second refusal kept with its cause, a kept case asked nothing again, and the page drawing code's sentences where no answer was kept",

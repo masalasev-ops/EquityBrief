@@ -1318,6 +1318,7 @@ public static partial class SiteSweep
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
+            _ when path.StartsWith(SinglePageApp.ReplayRoute, StringComparison.Ordinal) => "A finished trade's replay",
             _ when path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal) => "Paper trading, a rule",
             SinglePageApp.ResearchedRoute => "Researched",
             SinglePageApp.UniverseRoute => "Universe",

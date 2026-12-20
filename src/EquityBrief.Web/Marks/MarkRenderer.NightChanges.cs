@@ -164,7 +164,7 @@ public sealed partial class MarkRenderer
         var (figure, said) = ChangeFigure(line.Change);
         var (row, href) = state.Who == YourOwnTrade ? ("Your trades", App.SinglePageApp.PaperMineRoute) : App.SinglePageApp.TradeRow(state);
         var account = state.Family is { } family ? FamilyMark(family) : Escaped(line.Account) + (OnPaperOnly(line) ? "<small data-paper-only>Paper only</small>" : string.Empty);
-        var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>");
+        var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>{(App.SinglePageApp.ReplayHref(state) is { } replay ? " \u00b7 " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}");
         var company = line.Company is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
 
         return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\" data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");

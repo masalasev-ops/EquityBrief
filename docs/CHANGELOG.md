@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-20 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a finished trade replayed day by day and its account in words, at 26.20
+Authorised by: A finished trade is replayed day by day from the stored prices and the stops its nights stored; A finished trade's account is written by the local model from figures code supplies
+Was, the catalogue's row Paper reads: reading no plan states, trade stories, companies, calendar or news articles, its words ending at the changes the monthly runs passed
+Was, its row of the read and write matrix: no read of the calendar or of the news
+Was, section 17's row A table's repeated rows: its tables of records ending at the reactions to a stock's reports
+Added: 15.21's paragraph From 26.20; the catalogue's and the matrix's row of the story writer; section 16's row of its store; section 18's row of an account refused; SCHEMA's table and its one writer; and the runbook's paragraph of the late slot's accounts with the verb by hand.
+Why: nothing drew a finished trade's days or said in words what happened to it.
+
 ### 2026-12-20 - docs/ARCHITECTURE.html - what changed since yesterday on two pages, the picker's accounts named for what they test and a stock's page drawing the running version alone, at 26.19a
 Authorised by: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 Authorised by: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper

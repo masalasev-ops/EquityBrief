@@ -285,6 +285,13 @@ public class PriceStorageForm
         // `TradeWords.Moved` joined it at 26.11: a trade's record and its stock's last close in, how far its price moved from
         // its buy to its sale or to that close out, through `Statistic.FromRatio`. It is the move a trade's card draws.
         // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
+        //
+        // `MarkRenderer.Replay`'s `Y` joined it at 26.20: a price in, where it stands on a finished trade's chart out, through
+        // `Statistic.FromPrice`, as the level chart's `Y` is. It is a place on a drawing and never a price.
+        // Its sessions come through `TradeReplays.Price`, a stored price at the shares of the day the trade was bought out, through
+        // `Statistic.ToPrice`; and `TradeStoryFacts.OnDay` and `Over` read a fund's move in a day and over the trade's days off its
+        // closes, through `Statistic.FromRatio`.
+        // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -294,6 +301,7 @@ public class PriceStorageForm
                 "JudgeFacts.cs: HighRatio",
                 "JudgeFacts.cs: ReturnTwelveLessOne",
                 "JudgeFacts.cs: RewardToRisk",
+                "MarkRenderer.Replay.cs: Y",
                 "MarkRenderer.cs: PlotValue",
                 "MarkRenderer.cs: Y",
                 "OneValue.cs: Multiple",
@@ -314,6 +322,9 @@ public class PriceStorageForm
                 "TradeCost.cs: InPercent",
                 "TradeCost.cs: InRisk",
                 "TradeGroups.cs: ReturnOf",
+                "TradeReplay.cs: Price",
+                "TradeStory.cs: OnDay",
+                "TradeStory.cs: Over",
                 "TradeWords.cs: Moved",
                 "TrailingExit.cs: RiskPct",
                 "UniverseScreen.cs: Distance",
@@ -445,7 +456,8 @@ public class PriceStorageForm
         // From 21.4 the business's state off the SEC's facts types three nulls in
         // the statistics world, a filed quarter with no quarter a year before
         // reading none of its growth and its two margins, and crosses nothing, as
-        // the version record's two do.
+        // the version record's two do. From 26.20 a finished trade's chart divides
+        // its width by the days it draws, a count over a count.
         Assert.Equal(
             [
                 "CandidateRecord.cs: (double)inside.Length",
@@ -463,6 +475,7 @@ public class PriceStorageForm
                 "LongFirstYears.cs: (double)Read",
                 "Looks.cs: (double)(",
                 "Looks.cs: (double)At[look]",
+                "MarkRenderer.Replay.cs: (double)(",
                 "MarkRenderer.cs: (double)(",
                 "MarkRenderer.cs: (double)(",
                 "MarkRenderer.cs: (double)(",

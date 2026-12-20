@@ -330,6 +330,8 @@ public enum Store
     StopTrade,
     // Every plan's and trade's state on each index as the night's order changes worked it, one row a plan.
     PlanState,
+    // The local model's account in words of each finished trade, one row a trade, which no rule reads.
+    TradeStory,
     RunLog,
 }
 

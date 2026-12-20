@@ -172,77 +172,10 @@ public sealed partial class ReadApi
         return [.. nights.Skip(1)];
     }
 
-    // The newest run of the newest night at or before the day that stored the index's plan states under the settings, its
-    // states in the order the run stored them; none where no night did.
-    const string StoredStates = @"
-        SELECT session_date, who, ticker, listed, kind, family, price, ranged, last_day, on_day, bought_on, paid, shares, sold_at, reason,
-               raw_reason, untaken, bought_again, revision, replaced, close_stop, stop, take_profit, money, words
-        FROM plan_state
-        WHERE run_id = (SELECT run_id FROM plan_state
-                        WHERE session_date = (SELECT MAX(session_date) FROM plan_state
-                                              WHERE session_date <= $day AND index_code = $index
-                                                AND account_size = $size AND risk_percent = $risk AND position_cap = $cap)
-                          AND index_code = $index AND account_size = $size AND risk_percent = $risk AND position_cap = $cap
-                        ORDER BY written_at DESC, run_id DESC LIMIT 1)
-          AND index_code = $index AND account_size = $size AND risk_percent = $risk AND position_cap = $cap
-        ORDER BY place;";
-
-    internal async Task<(DateOnly Night, IReadOnlyList<OrderStatus> States)?> StoredStatesAsync(string index, DateOnly day, AccountSettings settings)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = StoredStates;
-        command.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$size", PlanStateSettings.Text(settings.Size));
-        command.Parameters.AddWithValue("$risk", PlanStateSettings.Text(settings.RiskPercent));
-        command.Parameters.AddWithValue("$cap", PlanStateSettings.Text(settings.PositionCap));
-
-        var states = new List<OrderStatus>();
-        DateOnly? night = null;
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-        while (await reader.ReadAsync())
-        {
-            string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
-            decimal? Price(int column) => reader.IsDBNull(column) ? null : EquityBrief.Data.Money.FromStorage(reader.GetString(column));
-            DateOnly? On(int column) => reader.IsDBNull(column) ? null : Day(reader.GetString(column));
-
-            night ??= Day(reader.GetString(0));
-            states.Add(new OrderStatus(index, reader.GetString(1), reader.GetString(2), Day(reader.GetString(3)), reader.GetString(4))
-            {
-                Family = Text(5),
-                Price = Price(6),
-                Ranged = reader.GetInt64(7) == 1,
-                LastDay = On(8),
-                On = On(9),
-                BoughtOn = On(10),
-                Paid = Price(11),
-                Shares = reader.IsDBNull(12) ? null : reader.GetInt64(12),
-                SoldAt = Price(13),
-                Reason = Text(14),
-                RawReason = Text(15),
-                Untaken = Text(16),
-                BoughtAgain = reader.GetInt64(17) == 1,
-                Revision = Text(18),
-                Replaced = reader.GetInt64(19) == 1,
-                CloseStop = Price(20),
-                Stop = Price(21),
-                TakeProfit = Price(22),
-                Money = Text(23),
-                StoredWords = reader.GetString(24),
-                // The night's words name the session a rule's order reached its price unbought, which the record keeps no column for.
-                // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
-                ReachedOn = reader.GetString(4) == OrderStatus.NotBought && !reader.IsDBNull(16) && reader.GetString(24).StartsWith(OrderStatuses.ReachedWords, StringComparison.Ordinal) ? On(9) : null,
-            });
-        }
-
-        return night is { } stored ? (stored, await AsTradedAsync(states)) : null;
-    }
+    // The states the newest night at or before the day stored, read by the one reader the local run's story writer reads them by.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    internal Task<(DateOnly Night, IReadOnlyList<OrderStatus> States)?> StoredStatesAsync(string index, DateOnly day, AccountSettings settings) =>
+        Paper.StoredStatesAsync(index, day, settings);
 
     // The states a night stored with every buy and sale at the price it traded at, a record written before the accounts read them
     // so among them.

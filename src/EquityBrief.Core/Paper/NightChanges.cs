@@ -7,7 +7,7 @@ namespace EquityBrief.Core.Paper;
 public sealed record NightChange(string Kind, OrderStatus State, OrderStatus? Before)
 {
     // What a sold trade made or lost in its account, in the words its account gives the sale; none where it gives no money.
-    public string? Made => State is { Kind: OrderStatus.Sold, Money: { } money } && money.LastIndexOf(", ", StringComparison.Ordinal) is >= 0 and var at ? money[(at + 2)..] : null;
+    public string? Made => TradeWords.Made(State);
 
     // What a raised stop holds over the buy across the shares, under nothing where it still stands below it.
     public decimal? HeldOverBuy => State is { Stop: { } stop, Paid: { } paid, Shares: { } shares } ? (stop - paid) * shares : null;
