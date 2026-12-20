@@ -37,6 +37,15 @@ public sealed partial class SinglePageApp
         var accounts = page.Accounts;
         var walked = settings ?? example;
 
+        // Where every open trade stands, first on the page where the accounts are walked.
+        // see: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+        region.Append(walked is null ? string.Empty : Cards.Computed(
+            "Open trades",
+            MarkRenderer.OpenOutlook(page),
+            title: MarkRenderer.OpenOutlookTitle(page),
+            stamp: Cards.Night(night),
+            region: "open-outlook"));
+
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary("Each rule buys its picks on paper in its own copy of an account of your size, so you can see what it bought, how each trade stands and how it has done.") + line

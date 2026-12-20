@@ -68,6 +68,29 @@ public sealed partial class ReadApi
         JOIN entry_reading AS entry ON entry.ticker = card.ticker AND entry.session_date = card.session_date
         WHERE entry.typical_day IS NOT NULL AND entry.typical_day > 0;";
 
+    // What the past cases like each pick of an index made on average per $1 risked after costs and how many they were, as the step
+    // last worked them, by the family, the night and the stock.
+    // see: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+    public async Task<IReadOnlyDictionary<(string Family, DateOnly Listed, string Ticker), (double? Mean, int Cases)>> OddsOnAsync(string index)
+    {
+        var odds = new Dictionary<(string, DateOnly, string), (double?, int)>();
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT family, session_date, ticker, mean, cases FROM plan_odds WHERE index_code = $index ORDER BY pass;";
+        command.Parameters.AddWithValue("$index", index);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            odds[(reader.GetString(0), Day(reader.GetString(1)), reader.GetString(2))] = (reader.IsDBNull(3) ? null : reader.GetDouble(3), reader.GetInt32(4));
+        }
+
+        return odds;
+    }
+
     // Every card's odds the step wrote, and each card stock's typical daily move on its night.
     public async Task<PlanOddsHeld> PlanOddsAsync()
     {

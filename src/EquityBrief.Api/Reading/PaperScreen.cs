@@ -8,7 +8,11 @@ namespace EquityBrief.Api.Reading;
 // A monthly setup's holdings as what the system bought draws them: how its rule sells a holding, in words with its next
 // reshuffle where one falls, and each open holding's state tonight by its own rule.
 // see: A holding with no price stop draws how its rule sells it and whether it still qualifies tonight by its own rule
-public sealed record PaperBookLine(string Sells, IReadOnlyDictionary<string, string> Tonight);
+public sealed record PaperBookLine(string Sells, IReadOnlyDictionary<string, string> Tonight)
+{
+    // The day it next reshuffles on; none for a setup selling on no day of its own.
+    public DateOnly? Next { get; init; }
+}
 
 // An index's paper accounts as a page reads them: each before its walk, each drawn, the closes they were marked by, the
 // sessions they were walked over, each stock's company and readings on the night, the index's fund's closes, and each

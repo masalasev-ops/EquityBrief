@@ -697,7 +697,7 @@ public static partial class SiteSweep
 
         made += CountMarks(page.Html);
 
-        foreach (var row in NotAddingUp(page.Html))
+        foreach (var row in NotAddingUp(page.Html).Concat(OutlookAdds(page.Html)))
         {
             Say(SiteSweepResult.Money, row);
         }

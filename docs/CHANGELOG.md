@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - Accounts opens on where the open trades stand, at 26.18
+Authorised by: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+Was: nothing is taken out. Accounts opened on the accounts' own card, and how far each open trade stood from its stop and its take-profit had to be read row by row.
+Now: 15.21 gains a paragraph, From 26.18, saying what the card draws, what its three figures count and how the sweep holds it.
+Why: nothing drew what the open trades come to together at their stops, as their odds point to and at their take-profits.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - a stock's levels join the tables of records, at the 26.16 correction
 Authorised by: A table of records is named in section 17 and passes over the repeated-rows check alone
 Was: section 17's row A table's repeated rows listed 21 tables of records, the older bands among them and the newer levels above them on the same page not.

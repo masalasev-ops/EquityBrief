@@ -35,7 +35,7 @@ public sealed partial class MarkRenderer
 
     public string NightChangesCard(NightChangesView view)
     {
-        var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card night-changes\" id=\"changed\" data-card=\"night-changes\" data-index=\"{Escaped(view.Index)}\" data-night=\"{view.Night.ToString("yyyy-MM-dd", Invariant)}\" data-previous=\"{view.Previous.ToString("yyyy-MM-dd", Invariant)}\" data-lines=\"{view.Lines.Count}\"><div class=\"card-h\"><div><div class=\"lbl\">Since the night before</div><h2>{Escaped(NightChangesHeading(view))}</h2></div><span class=\"stamp\">Night of {Escaped(WeekDay(view.Night))}</span></div>"));
+        var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card night-changes\" data-choices id=\"changed\" data-card=\"night-changes\" data-index=\"{Escaped(view.Index)}\" data-night=\"{view.Night.ToString("yyyy-MM-dd", Invariant)}\" data-previous=\"{view.Previous.ToString("yyyy-MM-dd", Invariant)}\" data-lines=\"{view.Lines.Count}\"><div class=\"card-h\"><div><div class=\"lbl\">Since the night before</div><h2>{Escaped(NightChangesHeading(view))}</h2></div><span class=\"stamp\">Night of {Escaped(WeekDay(view.Night))}</span></div>"));
 
         if (view.Lines.Count == 0)
         {

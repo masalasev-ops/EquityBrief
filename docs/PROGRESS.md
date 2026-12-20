@@ -17620,3 +17620,34 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.18 - Accounts opens on where the open trades stand   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15, their mockup of that day, and their answer of 18 Dec that a
+            trade with no stored odds counts at its price now.
+Built:      - Accounts opens on every open trade of the rules' accounts, each on a track from its stop to its take-profit with where
+              it was bought and its price now, grouped by strategy (see: The open trades are drawn between their stops and
+              take-profits, and one with no stored odds counts at its price now).
+            - Three figures stand together: what the open trades come to at their stops, as their stored odds point to, and at their
+              take-profits, each after trading costs. The likely one says how many trades it covers and which strategies hold the
+              rest, and is read only where at least 30 past cases stand behind it.
+            - Each strategy has its own three figures, one holding nothing saying so, with choices showing one strategy or all.
+            - Each line also says how many shares it holds, which the mockup did not.
+            - The sweep holds the card to the open trades drawn beneath it and each figure to the sum of its own trades.
+            The sector the mockup's plan named is not drawn, since the mockup itself draws none. The read-only copy holds no odds
+            and draws no card. No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's
+            version pins is edited.
+Tests:      5241, 11 more than 26.17.
+Mutated:    24, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. All
+            red. Two survived their first run, and the tests now hold each.
+Measured:   - The sweep of every page over the C: copy drew 4,585 screens, made 102,600 assertions and found nothing. Two figures'
+              types changed after it, and Accounts on each index is byte for byte the page it read.
+            - The card on each index at 1440 and a true 390, in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1913, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5241 of 5241 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

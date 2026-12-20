@@ -9,7 +9,13 @@ namespace EquityBrief.Core.Cards;
 // An open trade on the night: tonight's close as the store holds it, the trade's price at its own scale, its stop tonight,
 // its result so far in multiples of the risk its own plan put up, its buy less its stop, and as a fraction of its buy, the
 // sessions since the night that listed it, and its standing in words.
-public sealed record PaperPosition(decimal? Close, decimal? Now, decimal? Stop, double? Risks, double? Fraction, int? Held, string Standing);
+public sealed record PaperPosition(decimal? Close, decimal? Now, decimal? Stop, double? Risks, double? Fraction, int? Held, string Standing)
+{
+    // Which end of its way from its stop to its take-profit it stands near tonight, read alike for a plan's trade and a book's
+    // holding, whose standing is its rule's own words.
+    // see: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+    public string Near { get; init; } = HeavyweightStandings.NotRead;
+}
 
 // A trade that ended: the price it was sold at, its result in risks and as a fraction of its buy, how it ended in words,
 // the sessions from its listing night to its end, its edge as its fill stored it, and for one sold on its trailing stop the
@@ -242,8 +248,19 @@ public static partial class PaperAccount
             : stop is { } under && price < under ? ClosedUnder(trade.Trail is not null && trade.Stop is { } own && price >= own ? UnderTrail : UnderStop, night)
             : Standing(price, stop, trade.Target, typicalMove is { } move ? move * Statistic.FromRatio(scale) : null);
 
-        return new PaperPosition(now, price, stop, risks, Statistic.FromRatio((blended == price ? now / then : blended / trade.Buy) - 1m), held, standing);
+        return new PaperPosition(now, price, stop, risks, Statistic.FromRatio((blended == price ? now / then : blended / trade.Buy) - 1m), held, standing)
+        {
+            Near = Near(price, stop, trade.Target, typicalMove is { } daily ? daily * Statistic.FromRatio(scale) : null),
+        };
     }
+
+    // Near its stop or its take-profit within one typical day's move of it, or past it by any; on track between the two; not read
+    // where no typical move is.
+    public static string Near(decimal price, decimal? stop, decimal? target, double? move) =>
+        move is not > 0 ? HeavyweightStandings.NotRead
+        : stop is { } under && price <= under ? NearStop
+        : target is { } over && price >= over ? NearTarget
+        : Standing(price, stop, target, move);
 
     // A trade's result per $1 risked at a price, the one figure every page draws for it open or sold: its move from its buy over
     // the risk its own plan put up, its buy less its stop; none for a holding or a stop at or over its buy.

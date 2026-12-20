@@ -48,7 +48,7 @@ public partial class PlainWords
         (BriefPage, "22.5", ["chart-page-brief"], false),
         (TonightPage, "22.6", ["market-strip", "one-minute", "plans", "close-to-buy", "setups", "on-test", "family", "heavyweights", "quality", "improving", "words"], true),
         (FundamentalsPage, "22.8", ["chart-page-fundamentals", "fundamentals"], false),
-        (PaperPage, "21.13", ["order-changes", "account", "account-size", "paper-chart", "paper-statement", "closed-every", "closed-together", "closed-own", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours", "paper-history", "paper-sums-account", "paper-sums-years", "paper-sums-sources"], true),
+        (PaperPage, "21.13", ["order-changes", "open-outlook", "account", "account-size", "paper-chart", "paper-statement", "closed-every", "closed-together", "closed-own", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours", "paper-history", "paper-sums-account", "paper-sums-years", "paper-sums-sources"], true),
         (LoopPage, "21.13", ["loop-none", "loop-headline", "loop-passed", "loop-summary", "loop-pullback", "loop-breakout", "loop-drift", "loop-dip", "loop-heavyweight", "loop-quality", "loop-improving", "loop-decisions", "loop-alarm", "loop-long", "loop-survivors", "loop-research", "loop-notebook", "loop-recipes", "loop-ranges", "loop-pullbacks", "loop-idea-box", "loop-stuck", "loop-still", "loop-month", "loop-scatter", "loop-rule", "loop-years", "loop-runs", "loop-workings", "loop-misses", "loop-losers", "loop-plans"], true),
         (LedgerPage, "21.13", ["ledger-none", "ledger-summary"], true),
         (JudgePage, "24.6", ["judge-lede", "judge-score", "judge-chart", "judge-picks", "judge-looked", "judge-replayed"], true),

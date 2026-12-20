@@ -161,6 +161,13 @@ public sealed record PaperPageView(
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> NotTaken { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
 
+    // What the past cases like each trade made on average per $1 risked after costs and how many they were, by its strategy, the
+    // night that picked it and its stock, and the day each strategy selling at a reshuffle next holds one.
+    // see: The open trades are drawn between their stops and take-profits, and one with no stored odds counts at its price now
+    public IReadOnlyDictionary<(string Family, DateOnly Listed, string Ticker), (double? Mean, int Cases)> Odds { get; init; } = new Dictionary<(string, DateOnly, string), (double?, int)>();
+
+    public IReadOnlyDictionary<string, DateOnly> Reshuffles { get; init; } = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+
     public IReadOnlyDictionary<string, IReadOnlyList<WaitingRowView>> Waiting { get; init; } = new Dictionary<string, IReadOnlyList<WaitingRowView>>(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, IReadOnlyList<LeftOrderView>> Left { get; init; } = new Dictionary<string, IReadOnlyList<LeftOrderView>>(StringComparer.Ordinal);

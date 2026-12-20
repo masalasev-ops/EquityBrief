@@ -49,7 +49,7 @@ public partial class ReadSurface
     {
         // At 117, three under its target of 120 on a move of 4: three quarters of a move, near its target; its result 17 on
         // the 10 its plan put at risk, 1.7 risks and 17 per cent, held four sessions after its Monday listing.
-        Assert.Equal(new PaperPosition(117m, 117m, 90m, 1.7, 0.17, 4, PaperAccount.NearTarget), Tonight(117m));
+        Assert.Equal(new PaperPosition(117m, 117m, 90m, 1.7, 0.17, 4, PaperAccount.NearTarget) { Near = PaperAccount.NearTarget }, Tonight(117m));
 
         // One move exactly is near and a hundredth past it is not, at either end.
         Assert.Equal(PaperAccount.NearTarget, Tonight(116m).Standing);
@@ -89,7 +89,7 @@ public partial class ReadSurface
         // before; the close drawn is the store's.
         var split = PaperAccount.Position(Planned with { MarkedFrom = 50m }, OnTheNight, Week, (_, session) => session == OnTheNight ? 58.5m : null, 2);
 
-        Assert.Equal(new PaperPosition(58.5m, 117m, 90m, 1.7, 0.17, 4, PaperAccount.NearTarget), split);
+        Assert.Equal(new PaperPosition(58.5m, 117m, 90m, 1.7, 0.17, 4, PaperAccount.NearTarget) { Near = PaperAccount.NearTarget }, split);
 
         // A trailing plan's stop tonight is its plan's raised to the highest close since its listing less the distance it
         // trails, never lowered: closes of 100, 106 and 113 after its Monday raise 90 to 103. At 108 that is a move and a
