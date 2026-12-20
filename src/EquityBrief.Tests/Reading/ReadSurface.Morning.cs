@@ -260,7 +260,11 @@ public partial class ReadSurface
         // would state as a value.
         Assert.All(rows, row => Assert.Equal(row.Warns, row.Marked));
 
-        Assert.StartsWith($"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\" data-card=\"{MarkRenderer.StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{rows.Count(row => row.Warns)}\">", run, StringComparison.Ordinal);
+        // The page's title alone stands above the board.
+        var (titled, beneath) = Cards.MastheadOf(run);
+
+        Assert.StartsWith(titled, run, StringComparison.Ordinal);
+        Assert.StartsWith($"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\" data-card=\"{MarkRenderer.StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{rows.Count(row => row.Warns)}\">", beneath.TrimStart(), StringComparison.Ordinal);
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);

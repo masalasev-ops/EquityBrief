@@ -26,6 +26,9 @@ public interface IPaperReads
     // Each stock's close as it traded on each session from a day, where the store holds one, which a split is read from.
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from);
 
+    // The stored opens of the stocks and sessions given alone.
+    Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> OpensAsync(IReadOnlyList<(string Ticker, DateOnly Session)> sessions);
+
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), (double? Cost, decimal? Value)>> MemberCostsAsync(string index, IReadOnlyList<(string Ticker, DateOnly Session)> bought);
 
     Task<IReadOnlyDictionary<DateOnly, (double? Breadth, double? VixOverMedian)>> ExposureNightsAsync(string index, IReadOnlyList<DateOnly> nights);

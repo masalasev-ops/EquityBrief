@@ -74,18 +74,21 @@ public sealed partial class MarkRenderer
 
         html.Append("<div class=\"rule-links on-chips\" role=\"group\" aria-label=\"The strategies shown\">");
         html.Append(ChangeChoice(string.Empty, "Every strategy", trades.Length));
-        html.Append(string.Concat(families.Select(family => (Family: family, Open: trades.Count(one => one.Row.Family == family))).Where(one => one.Open > 0).Select(one => ChangeChoice(one.Family, FamilyName(one.Family), one.Open))));
-        html.Append("</div>");
+        html.Append(string.Concat(families.Select(family => ChangeChoice(family, FamilyName(family), trades.Count(one => one.Row.Family == family)))));
+        html.Append("</div><div data-strategy-list>");
 
         foreach (var family in families)
         {
             Standing[] held = [.. trades.Where(one => one.Row.Family == family).OrderByDescending(one => one.Trade.Trade.Bought).ThenBy(one => one.Trade.Trade.Ticker, StringComparer.Ordinal)];
 
-            html.Append(FormattableString.Invariant($"<section class=\"ot-group\" data-nc-of=\"{Escaped(family)}\"{(held.Length == 0 ? string.Empty : Sums(held))}><div class=\"ot-head\"><h3>{FamilyMark(family)}</h3> "));
+            var why = held.Length == 0 ? NoneOpen(page, family) : null;
+            var marks = why is null ? Sums(held) : $" data-empty=\"true\" data-empty-why=\"{Escaped(why)}\"";
 
-            if (held.Length == 0)
+            html.Append(FormattableString.Invariant($"<section class=\"ot-group\" data-nc-of=\"{Escaped(family)}\" data-strategy=\"{Escaped(family)}\"{marks}><div class=\"ot-head\"><h3>{FamilyMark(family)}</h3> "));
+
+            if (why is not null)
             {
-                html.Append("<small>No open trades</small></div></section>");
+                html.Append($"<small>No open trades</small></div><p class=\"ot-why\">{Escaped(why)}</p></section>");
 
                 continue;
             }
@@ -94,11 +97,12 @@ public sealed partial class MarkRenderer
             var likely = odds == 0 ? "at their price now" : odds == held.Length ? "likely" : FormattableString.Invariant($"likely, {odds} of {held.Length} by their odds");
 
             html.Append(FormattableString.Invariant($"<small data-count-of=\"ot-{Escaped(family)}\" data-count=\"{held.Length}\">{held.Length:#,0} open</small> <small>at their stops <b>{SignedMoney(held.Sum(one => one.Ends.AtStop))}</b></small> <small>{likely} <b>{SignedMoney(held.Sum(one => one.Ends.Likely))}</b></small> <small>at their take-profits <b>{SignedMoney(held.Sum(one => one.Ends.AtTakeProfit))}</b></small></div>"));
+            html.Append(WithoutOdds(page, family, held) is { } without ? $"<p class=\"ot-why\" data-without-odds=\"{held.Length - odds}\">{Escaped(without)}</p>" : string.Empty);
             html.Append(string.Concat(held.Select(one => StandingLine(one, page.Reshuffles.TryGetValue(family, out var next) ? next : null))));
             html.Append("</section>");
         }
 
-        html.Append("</div><p class=\"ot-legend\"><span><i class=\"ot-buy\"></i>where it was bought</span> <span><i class=\"ot-now\"></i>its price now</span>");
+        html.Append("</div>" + StrategyListEnd + "</div><p class=\"ot-legend\"><span><i class=\"ot-buy\"></i>where it was bought</span> <span><i class=\"ot-now\"></i>its price now</span>");
         html.Append(trades.Any(one => one.Drawn is { Trails: true }) ? " <span>A rising stop is named \"give-up price\" and moves only up.</span>" : string.Empty);
 
         return html.Append("</p><p class=\"card-note\">" + Escaped(OutlookFoot) + "</p>").ToString();
@@ -113,14 +117,64 @@ public sealed partial class MarkRenderer
     static string Near(string kind, int count, string words) =>
         FormattableString.Invariant($"<span data-near=\"{kind}\" data-count=\"{count}\"><i class=\"ot-{kind}\"></i>{count:#,0} {words}</span> ");
 
-    // How many trades the likely figure covers, and the strategies holding the rest, each of which counts at its price now.
+    // How many trades the likely figure covers. The rest count at their price now, and each strategy's group names its own and why,
+    // since a strategy may hold odds for some of its trades and not for others.
     static string Covered(IReadOnlyList<Standing> trades)
     {
-        Standing[] without = [.. trades.Where(one => !one.Ends.HoldsOdds)];
+        var without = trades.Count(one => !one.Ends.HoldsOdds);
 
-        return without.Length == 0
+        return without == 0
             ? trades.Count == 1 ? "covers the one open trade" : FormattableString.Invariant($"covers all {trades.Count:#,0} trades")
-            : FormattableString.Invariant($"covers {trades.Count - without.Length:#,0} of {trades.Count:#,0} trades; the other {without.Length:#,0}, in {Joined([.. without.Select(one => FamilyName(one.Row.Family)).Distinct(StringComparer.Ordinal)])}, {(without.Length == 1 ? "has no stored odds and counts at its price now" : "have no stored odds and count at their price now")}");
+            : FormattableString.Invariant($"covers {trades.Count - without:#,0} of {trades.Count:#,0} trades; the other {(without == 1 ? "one counts at its price now, and its strategy below says why" : FormattableString.Invariant($"{without:#,0} count at their price now, and each strategy below names its own and why"))}");
+    }
+
+    // The trades of a strategy with no stored odds to read, by name and by why: too few past cases like it, picked before the first
+    // night the strategy's odds were stored, or a strategy selling at its reshuffle, for which none are worked.
+    // see: The open trades card keeps a tab for every strategy, and a trade counted at its price now is named with its own reason
+    static string? WithoutOdds(PaperPageView page, string family, IReadOnlyList<Standing> held)
+    {
+        Standing[] without = [.. held.Where(one => !one.Ends.HoldsOdds)];
+
+        if (without.Length == 0)
+        {
+            return null;
+        }
+
+        var opens = without.Length == 1 ? "Counted at its price now: " : "Counted at their price now: ";
+        DateOnly[] stored = [.. page.Odds.Keys.Where(one => one.Family == family).Select(one => one.Listed)];
+
+        if (stored.Length == 0)
+        {
+            return opens + (page.Reshuffles.ContainsKey(family) ? "the strategy sells at its reshuffle, and no odds are worked for that." : "no odds are stored for the strategy yet.");
+        }
+
+        var first = stored.Min();
+
+        string Why(Standing one) =>
+            page.Odds.TryGetValue((family, one.Trade.Trade.ListedOn, one.Trade.Trade.Ticker), out var odds)
+                ? odds.Cases < EquityBrief.Core.Loop.PlanOdds.Fewest ? FormattableString.Invariant($"with fewer than {EquityBrief.Core.Loop.PlanOdds.Fewest} past cases like it") : "with no stop under its buy to read them by"
+                : one.Trade.Trade.ListedOn < first ? $"picked before {ShortDay(first)}, the first night the strategy's odds were stored" : "with no odds stored for it";
+
+        return opens + string.Join("; ", without.GroupBy(Why, StringComparer.Ordinal).Select(group => Joined([.. group.Select(one => one.Trade.Trade.Ticker)]) + ", " + group.Key)) + ".";
+    }
+
+    // Why a strategy holds no trade tonight: every one it bought has closed, its market check or the rest of its rule let nothing
+    // through, or it trades no account here.
+    // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
+    static string NoneOpen(PaperPageView page, string family)
+    {
+        var head = page.Accounts.FirstOrDefault(account => account.Head && account.Family == family);
+
+        if (head is null)
+        {
+            return "It trades no account on this index.";
+        }
+
+        var closed = page.Statement.Where(row => row.Family == family).Sum(row => row.Statement.ClosedCount);
+        var waiting = (page.Waiting.GetValueOrDefault(head.Key) ?? []).Count;
+
+        return QuietWords(head, 0, closed, waiting, page.MarketNights.GetValueOrDefault(family))
+            ?? (closed > 0 ? "Every trade it bought has closed" : "It has bought nothing since its revision began") + (waiting > 0 ? ", and what it picked since is still waiting to buy." : ".");
     }
 
     // The trades holding no price for a case, each counted at its price now; nothing where every one holds one.

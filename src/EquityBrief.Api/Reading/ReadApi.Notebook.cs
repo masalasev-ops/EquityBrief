@@ -19,7 +19,7 @@ public sealed partial class ReadApi
             WHERE n.index_code IS NULL OR n.index_code = $index)";
 
     const string NotebookAsked = @"
-        WHERE ($verdict IS NULL OR verdict = $verdict)
+        WHERE ($verdict IS NULL OR (verdict = $verdict AND why <> $nothing))
           AND ($strategy IS NULL OR family = $strategy)
           AND ($source IS NULL OR source = $source)
           AND ($words IS NULL OR instr(lower(words || ' ' || COALESCE(line, '') || ' ' || why), $words) > 0)";
@@ -54,6 +54,7 @@ public sealed partial class ReadApi
 
             command.CommandText = sql;
             command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$nothing", IdeaTester.ChoseNothing);
 
             if (narrowed)
             {
@@ -70,8 +71,6 @@ public sealed partial class ReadApi
 
         await using (var command = Command(NotebookCounts, narrowed: false))
         {
-            command.Parameters.AddWithValue("$nothing", IdeaTester.ChoseNothing);
-
             await using var reader = await command.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())

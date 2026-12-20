@@ -72,6 +72,10 @@ public partial class ReadSurface
         Assert.Equal(["CHYM", "KEYS", "AAPL", "SPGI", "INCY", "MSFT"], settled);
         Assert.Equal([(ResearchRequests.Written + "\n", 3, 3), (ResearchRequests.Withdrawn + "\ntaken out of the queue before it was written", 2, 2)], GroupsDrawn(page));
         Assert.Contains("withdrawn: taken out of the queue before it was written <span class=\"group-count\">2 stocks and days</span>", page, StringComparison.Ordinal);
+
+        // Why is said once, by the group: each row keeps its stock, its day and its time, and the one row alone in its outcome says its own.
+        Assert.Single(Regex.Matches(Regex.Replace(page, "<[^>]+>", " "), "taken out of the queue before it was written"));
+        Assert.Contains("<td>the pass came to unavailable</td></tr>", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,6 +128,23 @@ public partial class ReadSurface
 
         Assert.Equal((2, 3, 2), (ideas, searches, tab));
         Assert.Equal(stored, ideas + searches);
+
+        // A search that tested no change stands under no verdict: two of one strategy's are a group of searches, and the page narrowed
+        // to the failed ideas holds the two real ones alone.
+        store.Execute(
+            "INSERT INTO notebook (entered_at, source, index_code, family, words, line, early_picks, early_edge, late_picks, late_edge, blocks, adjusted, bar, verdict, why, tested_on, run_id) VALUES "
+            + $"('2026-11-15T10:00:00Z', 'the monthly run', 'SML', 'breakout', 'the exits menu, against the rule today.', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'failed', '{nothing}', '2026-11-07', 'fill-1');");
+
+        page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook"));
+
+        Assert.Contains("The monthly run, Breakout: " + SinglePageApp.SearchesFoundNothing + " <span class=\"group-count\">2 searches</span>", page, StringComparison.Ordinal);
+        Assert.Equal(4, Regex.Matches(page, "<td data-h=\"Verdict and why\"><b>Tested no change</b>").Count);
+        Assert.Equal(2, Regex.Matches(page, "<td data-h=\"Verdict and why\"><b>Failed</b>").Count);
+
+        var failed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook&verdict=failed"));
+
+        Assert.Equal(2, Regex.Matches(failed, "<td data-h=\"Verdict and why\">").Count);
+        Assert.DoesNotContain("Tested no change", failed, StringComparison.Ordinal);
     }
 
     // see: A table of records is named in section 17 and passes over the repeated-rows check alone

@@ -39,9 +39,7 @@ public sealed partial class MarkRenderer
 
             if (reviewed.MatchedOn.Count > 0)
             {
-                var defined = reviewed.MatchedOn.Select(column => EquityBrief.Core.Ledger.LedgerReadings.All.FirstOrDefault(reading => reading.Column == column)?.Definition ?? column);
-
-                body.Append(Formatted($"<details class=\"fold card-push\"><summary>The readings the past holdings were matched on</summary><div class=\"fold-b\"><p class=\"card-note\">Matched on {Counted(reviewed.MatchedOn.Count, "reading", "readings")}: {Escaped(ReaderWords.Plain(string.Join("; ", defined)))}.</p></div></details>"));
+                body.Append(Formatted($"<details class=\"fold card-push\"><summary>The readings the past holdings were matched on</summary><div class=\"fold-b\"><p class=\"card-note\">Matched on {Counted(reviewed.MatchedOn.Count, "reading", "readings")}: {Escaped(ReadingWords.Of(reviewed.MatchedOn))}.</p></div></details>"));
             }
 
             return body.Append(Formatted($"<p class=\"card-caution\">These are past holdings like this one on the {Escaped(named)}, not this stock's chance.</p>")).ToString();
@@ -62,9 +60,7 @@ public sealed partial class MarkRenderer
 
         if (reviewed.MatchedOn.Count > 0)
         {
-            var defined = reviewed.MatchedOn.Select(column => EquityBrief.Core.Ledger.LedgerReadings.All.FirstOrDefault(reading => reading.Column == column)?.Definition ?? column);
-
-            body.Append(Formatted($"<details class=\"fold card-push\"><summary>The readings the past cases were matched on</summary><div class=\"fold-b\"><p class=\"card-note\">Matched on {Counted(reviewed.MatchedOn.Count, "reading", "readings")}: {Escaped(ReaderWords.Plain(string.Join("; ", defined)))}.</p></div></details>"));
+            body.Append(Formatted($"<details class=\"fold card-push\"><summary>The readings the past cases were matched on</summary><div class=\"fold-b\"><p class=\"card-note\">Matched on {Counted(reviewed.MatchedOn.Count, "reading", "readings")}: {Escaped(ReadingWords.Of(reviewed.MatchedOn))}.</p></div></details>"));
         }
 
         body.Append(Formatted($"<p class=\"card-caution\">These are past cases like this one on the {Escaped(named)}, not this stock's chance.</p>"));

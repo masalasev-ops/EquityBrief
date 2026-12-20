@@ -110,7 +110,7 @@ public sealed partial class ReadApi
             }
         }
 
-        return written ? new OrderSummary(night, changes, checkedOn) : null;
+        return written ? new OrderSummary(night, await AsTradedAsync(night, changes), checkedOn) : null;
     }
 
     // Each live rule's fill odds on an index, by its family, from the newest run; none where no run wrote them.

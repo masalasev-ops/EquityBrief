@@ -8,14 +8,32 @@ namespace EquityBrief.Web.App;
 public sealed partial class SinglePageApp
 {
     public const string GroupChoicesScript = """
+        const showChosen = (card) => {
+          const pressed = card.querySelector('[data-nc-choice][aria-pressed="true"]');
+          const kind = pressed ? pressed.getAttribute('data-nc-choice') : '';
+          const whose = card.getAttribute('data-whose-shown');
+          for (const part of card.querySelectorAll('[data-nc-of],[data-whose]')) {
+            const of = part.getAttribute('data-nc-of');
+            const held = part.getAttribute('data-whose');
+            part.hidden = (of !== null && kind !== '' && of !== kind) || (held !== null && !held.split(' ').includes(whose));
+          }
+        };
         screen.addEventListener('click', (event) => {
           const choice = event.target.closest ? event.target.closest('[data-nc-choice]') : null;
           const card = choice ? choice.closest('[data-choices]') : null;
           if (!card) { return; }
           const kind = choice.getAttribute('data-nc-choice');
           for (const one of card.querySelectorAll('[data-nc-choice]')) { one.setAttribute('aria-pressed', one === choice ? 'true' : 'false'); }
-          for (const group of card.querySelectorAll('[data-nc-of]')) { group.hidden = kind !== '' && group.getAttribute('data-nc-of') !== kind; }
+          showChosen(card);
           if (kind !== '') { for (const fold of card.querySelectorAll('details[data-opens]')) { fold.open = true; } }
+        });
+        screen.addEventListener('click', (event) => {
+          const choice = event.target.closest ? event.target.closest('[data-whose-choice]') : null;
+          const card = choice ? choice.closest('[data-choices]') : null;
+          if (!card) { return; }
+          card.setAttribute('data-whose-shown', choice.getAttribute('data-whose-choice'));
+          for (const one of card.querySelectorAll('[data-whose-choice]')) { one.setAttribute('aria-pressed', one === choice ? 'true' : 'false'); }
+          showChosen(card);
         });
         screen.addEventListener('click', (event) => {
           const cell = event.target.closest ? event.target.closest('[data-coming-day]') : null;

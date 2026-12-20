@@ -714,6 +714,7 @@ nav.rule-links{margin-top:14px}
 .ot-group[hidden]{display:none}
 .ot-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:20px 0 0;padding-bottom:6px;border-bottom:1px solid var(--ink);font:inherit}
 .ot-head h3{margin:0;font-size:inherit}
+.ot-why{margin:6px 0 0;font-size:13px;color:var(--soft)}
 .ot-head small{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
 .ot-line{display:grid;grid-template-columns:270px minmax(220px,1fr) 180px;gap:4px 18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--hair);font-size:14px}
 .ot-line small{display:block;font-size:12.5px;color:var(--soft);font-weight:400}
@@ -735,6 +736,8 @@ nav.rule-links{margin-top:14px}
 .cg-cell b{display:block}
 .cg-cell span{display:block;font-size:12.5px;color:var(--soft)}
 .cg-cell .cg-dots{display:flex;gap:4px;margin-top:6px;min-height:8px}
+.cg-cell span[hidden],.cg-cell .cg-dots[hidden]{display:none}
+.cg-whose{margin:14px 0 0}
 .cg-dots i,.cg-keys i,.cg-line>i,.cg-own i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--stat)}
 .cg-keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--soft);margin:0 0 10px}
 .cg-keys i{margin-right:5px}
@@ -1365,30 +1368,31 @@ main .stock-page .name{max-width:none}
 .range-bar .rb-track{stroke:var(--s2);stroke-width:4;stroke-linecap:round}
 .range-bar .rb-dot{fill:var(--ink);stroke:var(--surface);stroke-width:2}
 .lead-tile .v.gain{color:var(--up)} .lead-tile .v.loss{color:var(--down)}
-.name .card{border-top-width:1px;border-top-color:var(--hair);border-left:4px solid var(--accent)}
-.name .card.spined{border-left-color:var(--research)}
-.name .card.spined.fund{border-left-color:var(--s3)}
-.name .card[data-role='buy']{border-left-color:var(--sup)}
-.name .card[data-role='caution']{border-left-color:var(--warn)}
-.name .role-word{display:block;margin:0 0 4px;font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
-.name .exit-table td:first-child{box-shadow:inset 3px 0 0 var(--res);padding-left:10px}
-.name .tranche-table td:first-child{box-shadow:inset 3px 0 0 var(--sup);padding-left:10px}
+.name .card,.stock-page .card{border-top-width:1px;border-top-color:var(--hair);border-left:4px solid var(--accent)}
+.name .card.spined,.stock-page .card.spined{border-left-color:var(--research)}
+.name .card.spined.fund,.stock-page .card.spined.fund{border-left-color:var(--s3)}
+.name .card[data-role='buy'],.stock-page .card[data-role='buy']{border-left-color:var(--sup)}
+.name .card[data-role='caution'],.stock-page .card[data-role='caution']{border-left-color:var(--warn)}
+.name .role-word,.stock-page .role-word{display:block;margin:0 0 4px;font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
+.name .exit-table td:first-child,.stock-page .exit-table td:first-child{box-shadow:inset 3px 0 0 var(--res);padding-left:10px}
+.name .tranche-table td:first-child,.stock-page .tranche-table td:first-child{box-shadow:inset 3px 0 0 var(--sup);padding-left:10px}
 .read-fold>summary,.rule-part>summary{cursor:pointer;font:600 14px var(--sans);color:var(--ink);padding:6px 0}
 .rule-part{border-top:1px solid var(--hair);padding:4px 0}
 .rule-part[open]>summary{margin-bottom:8px}
 .technicals{margin-top:6px}
 /* tables on the name page: numbers right-aligned in tabular figures, the key row marked, group rows, and bands as pills */
-.name td.num,.name th.num{text-align:right;font-variant-numeric:tabular-nums}
-.name tr.key-row td{background:var(--plot);font-weight:600}
-.name tr.group-row td{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);background:var(--page)}
+.name td.num,.name th.num,.stock-page td.num,.stock-page th.num{text-align:right;font-variant-numeric:tabular-nums}
+.stock-page th.r,.stock-page .exit-table th:first-child,.stock-page .tranche-table th:first-child{text-align:right}
+.name tr.key-row td,.stock-page tr.key-row td{background:var(--plot);font-weight:600}
+.name tr.group-row td,.stock-page tr.group-row td{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);background:var(--page)}
 .band-pill{border-width:1.5px}
 .band-pill.sup{background:var(--sup-fill);border-color:var(--sup);color:var(--sup-ink)}
 .band-pill.res{background:var(--res-fill);border-color:var(--res);color:var(--res-ink)}
 /* two columns read side by side: what is working beside what is not, and what would turn it up beside what would make it worse */
 .two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .two-col>div{border:1px solid var(--hair);border-radius:8px;padding:12px 14px;background:var(--surface)}
-.name .two-col>.col-up{border-top:3px solid var(--up)}
-.name .two-col>.col-down{border-top:3px solid var(--down)}
+.name .two-col>.col-up,.stock-page .two-col>.col-up{border-top:3px solid var(--up)}
+.name .two-col>.col-down,.stock-page .two-col>.col-down{border-top:3px solid var(--down)}
 .two-col h4{margin:0 0 6px;font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 /* the quarter's, the margins', the analysts', the dividend's and the valuation's pictures: one axis each, a row above
    naming each series, a change by its sign in the rise or the fall hue, and every other series a step of one neutral */

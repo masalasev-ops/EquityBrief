@@ -48,7 +48,7 @@ public sealed partial class SinglePageApp
         var name = OrderChanges.RuleOf(who);
         var version = System.Text.RegularExpressions.Regex.Match(name, "^Version (\\d+) of the AI stock picker$");
 
-        name = version.Success ? "AI picker version " + version.Groups[1].Value
+        name = version.Success ? Core.Judge.PickerNames.OnPaper(int.Parse(version.Groups[1].Value, CultureInfo.InvariantCulture))
             : name.Contains("AI stock picker", StringComparison.Ordinal) ? "AI picker " + name.Replace("of the AI stock picker", string.Empty, StringComparison.Ordinal).Replace("the AI stock picker", string.Empty, StringComparison.Ordinal).Trim()
             : name;
 

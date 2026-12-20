@@ -1403,7 +1403,6 @@ public sealed partial class MarkRenderer
         else
         {
             var readings = similar.Readings ?? [];
-            var defined = readings.Select(column => EquityBrief.Core.Ledger.LedgerReadings.All.FirstOrDefault(reading => reading.Column == column)?.Definition ?? column);
             var verdict = !similar.Distinguishable
                 ? "did about the same as the setup's usual"
                 : mean > ruleMean ? "did better than the setup's usual" : "did worse than the setup's usual";
@@ -1411,7 +1410,7 @@ public sealed partial class MarkRenderer
             body.Append(Invariant, $"<p class=\"card-similar\" data-similar=\"{count}\" data-distance=\"{(similar.Distance ?? 0).ToString("R", Invariant)}\" data-readings=\"{Escaped(string.Join(",", readings))}\" data-mean=\"{mean.ToString("R", Invariant)}\" data-low=\"{low.ToString("R", Invariant)}\" data-high=\"{high.ToString("R", Invariant)}\" data-rule-mean=\"{ruleMean.ToString("R", Invariant)}\">");
             body.Append(Invariant, $"The {count:N0} past {Escaped(setup)} setups on the {Escaped(named)} most like this one {verdict}: they came to {PerHundred(mean)} for every $100 risked beyond the same plan on every stock that day, before costs, against {PerHundred(ruleMean)} for all {similar.RuleSetups ?? 0:N0} of its finished setups. Nine times in ten the figure for setups like these falls between {PerHundred(low)} and {PerHundred(high)}.</p>");
             body.Append(Invariant, $"<p class=\"card-verdict\" data-distinguishable=\"{(similar.Distinguishable ? "true" : "false")}\">{(similar.Distinguishable ? "That range leaves out the setup's usual, so these setups are told apart from its record." : "That range holds the setup's usual, so nothing here says this pick is better or worse than an average one.")}</p>");
-            body.Append(Invariant, $"<p class=\"card-note\">Matched on {Counted(readings.Count, "reading", "readings")}: {Escaped(ReaderWords.Plain(string.Join("; ", defined)))}.</p>");
+            body.Append(Invariant, $"<p class=\"card-note\">Matched on {Counted(readings.Count, "reading", "readings")}: {Escaped(ReadingWords.Of(readings))}.</p>");
         }
 
         body.Append(score.Rank is { } rank

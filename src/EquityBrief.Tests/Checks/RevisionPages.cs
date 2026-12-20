@@ -24,8 +24,10 @@ public class RevisionPages
     // The words no page names a rule's revision, its variants or its trades by: a version or a numbered variant, a provisional
     // rule, a live setup or a live rule, and a rule's list, the waiting list standing as the orders' own name and the watch list
     // as the operator's; "The short version" is a report's section in ordinary English and stands outside the check, as does a
-    // release reading's version.
-    static readonly Regex Version = new(@"(?<![\w'’-])(?:(?<!reading )versions?|V[1-9]|provisional|live|(?<!waiting |watch )lists?)(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // release reading's version. The AI stock picker's versions are versions on every page, so the choice showing what is coming
+    // up on its paper-only versions reads as the operator named it.
+    // see: The picker's versions read as versions on every page, each account of the picker's by its one name
+    static readonly Regex Version = new(@"(?<![\w'’-])(?:(?<!reading |paper-only )versions?|V[1-9]|provisional|live|(?<!waiting |watch )lists?)(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     static readonly Regex ShortVersion = new(@"The short version", RegexOptions.CultureInvariant);
 
@@ -112,6 +114,8 @@ public class RevisionPages
         Assert.Single(Faults("<tr class=\"vrow open\" data-account=\"a\" data-changes=\"2\"></tr>"));
         Assert.Single(Faults("<p>This version since 16 Nov 2026</p>"));
         Assert.Single(Faults("<option>V3 · best 3 a night</option>"));
+        Assert.Empty(Faults("<button data-as-worded>Paper-only versions 2</button>"));
+        Assert.Single(Faults("<button>Its paper versions 2</button>"));
         Assert.Empty(Faults("<p data-version=\"v\" title=\"the live swing filter, version 5\">Revision 7</p>"));
     }
 

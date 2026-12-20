@@ -39,6 +39,13 @@ public static class ReaderText
 
     public const string AsWordedMark = " " + AsWorded;
 
+    // Where a version is the AI stock picker's, which is a version on every page: "The AI stock picker, version 2", "AI picker
+    // version 1", "Version 2's fixed-5 variant" and an earlier prompt's "Version 1 (paper only)".
+    // see: The picker's versions read as versions on every page, each account of the picker's by its one name
+    const string NotThePickers = @"(?<!picker |picker, |picker's |picker’s )";
+
+    const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, (?:across )?all 1,500)|, version 1, across)";
+
     // Each phrase and what the reader reads in its place. A replacement keeps a capital the phrase opened on.
     public static IReadOnlyList<(string Phrase, string Words)> Phrases { get; } =
     [
@@ -98,9 +105,9 @@ public static class ReaderText
         (@"live setups", "running revisions"),
         (@"live setup's", "running revision's"),
         (@"live setup", "running revision"),
-        (@"versions", "revisions"),
-        (@"version's", "revision's"),
-        (@"version", "revision"),
+        (NotThePickers + "versions", "revisions"),
+        (NotThePickers + "version's(?! fixed-5)", "revision's"),
+        (NotThePickers + "version" + NorNumbered, "revision"),
         (@"held back", "set aside"),
         (@"not held", "not met"),
         (@"held on closes to", "kept on closes up to"),
@@ -220,9 +227,9 @@ public static class ReaderText
         (@"live rule's", "running revision's"),
         (@"live rule", "running revision"),
         (@"live (pullback|breakout|drift|dip|heavyweights|quality|Fundamentals) rule", "running $1 revision"),
-        (@"(?<!reading |short )versions", "revisions"),
-        (@"(?<!reading |short )version's", "revision's"),
-        (@"(?<!reading |short )version", "revision"),
+        (NotThePickers + "(?<!reading |short )versions", "revisions"),
+        (NotThePickers + "(?<!reading |short )version's(?! fixed-5)", "revision's"),
+        (NotThePickers + "(?<!reading |short )version" + NorNumbered, "revision"),
     ];
 
     static readonly (Regex Pattern, string Words)[] RevisionRules =

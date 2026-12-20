@@ -16,11 +16,17 @@ public static class RepeatedSentences
     // like the pick alike; it stands once on each card, however many cards a page holds.
     public const string OnEachCard = "not this stock's chance.";
 
+    // And as each strategy's record says it at the head of its picks, over them all and on no card.
+    public const string OverEachRecord = "not any one stock's chance.";
+
+    public static bool SaidOnEach(string sentence) =>
+        sentence.EndsWith(OnEachCard, StringComparison.Ordinal) || sentence.EndsWith(OverEachRecord, StringComparison.Ordinal);
+
     // Each sentence a page draws past the limit, with how many times.
     public static IEnumerable<(string Sentence, int Times)> Past(string markup) =>
         PageSentences.Of(markup)
             .Select(sentence => sentence.Text)
-            .Where(sentence => sentence.Length >= Length && !sentence.EndsWith(OnEachCard, StringComparison.Ordinal))
+            .Where(sentence => sentence.Length >= Length && !SaidOnEach(sentence))
             .GroupBy(sentence => sentence, StringComparer.Ordinal)
             .Where(said => said.Count() >= Times)
             .Select(said => (said.Key, said.Count()));

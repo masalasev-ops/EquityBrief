@@ -27,7 +27,7 @@ public partial class ReadSurface
         Order("DDD", OrderStatus.Bought, Dec(1), "drift") with { BoughtOn = Dec(2), Paid = 20m, Shares = 50, Stop = 18m, TakeProfit = 24m },
         Order("EEE", OrderStatus.Bought, Dec(1), "heavyweight") with { BoughtOn = Dec(2), Paid = 200m, Shares = 3, Stop = 180m, TakeProfit = 260m },
         Order("PPP", OrderStatus.Bought, Dec(10), who: "the AI stock picker on the S&P 500") with { BoughtOn = Dec(11), Paid = 10m, Shares = 9, Stop = 9m },
-        Order("PPP", OrderStatus.Bought, Dec(10), who: "the AI stock picker (paper only) on the S&P 500, a fixed 5") with { BoughtOn = Dec(11), Paid = 10m, Shares = 9, Stop = 9m },
+        Order("PPP", OrderStatus.Bought, Dec(10), who: OrderChanges.FixedFiveWho("p4", "S&P 500")) with { BoughtOn = Dec(11), Paid = 10m, Shares = 9, Stop = 9m },
         Order("SSS", OrderStatus.Sold, Dec(1)) with { BoughtOn = Dec(2), Paid = 10m, Shares = 9, On = Dec(14), SoldAt = 12m },
         Order("NNN", OrderStatus.NotBought, Dec(1)) with { On = Dec(2) },
     ];
@@ -57,6 +57,9 @@ public partial class ReadSurface
         new Dictionary<string, string?>(StringComparer.Ordinal) { ["AAA"] = "Anvil Industries", ["BBB"] = "Bolt & Co" },
         ticker => ticker switch { "AAA" => 52.1m, "BBB" => 110m, _ => null });
 
+    // What the card shows before a choice is pressed: what it hides is left out.
+    static string ShownFirst(string html) => Regex.Replace(html, "<(span|p)\\b[^>]* hidden>.*?</\\1>", string.Empty, RegexOptions.Singleline);
+
     [Fact]
     public void EachKindOfDateFallsOnItsOwnDayWithTheHolidayBetweenThem()
     {
@@ -82,7 +85,7 @@ public partial class ReadSurface
     [Fact]
     public void TheCardSaysWhatIsDueOnEachDayAndThatNothingIs()
     {
-        var html = WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingView()));
+        var html = ShownFirst(WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingView())));
         var said = Regex.Replace(WordsOf(html), @"\s+", " ");
 
         string Day(int day) => Regex.Replace(WordsOf(Regex.Match(html, $"<section class=\"cg-day\" data-day=\"2026-12-{day}\">.*?</section>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
@@ -99,7 +102,7 @@ public partial class ReadSurface
         Assert.Contains("1 holding Sector heavyweights Its reshuffle, at this close", Day(28), StringComparison.Ordinal);
 
         // Five days holding something stand open, to the 22nd, and the six after them fold with their count.
-        Assert.Contains("<summary>The other 6 days, 4 due</summary>", html, StringComparison.Ordinal);
+        Assert.Contains("<summary>The other 6 days, <span data-whose=\"yours\">4</span> due</summary>", html, StringComparison.Ordinal);
         Assert.True(html.IndexOf("data-day=\"2026-12-22\"", StringComparison.Ordinal) < html.IndexOf("<details", StringComparison.Ordinal) && html.IndexOf("data-day=\"2026-12-23\"", StringComparison.Ordinal) > html.IndexOf("<details", StringComparison.Ordinal));
 
         // Several accounts' trades and orders are said in words, and the card draws no count the sweep cannot hold to its rows.
@@ -114,7 +117,66 @@ public partial class ReadSurface
         Assert.Contains("Thu 17 Dec 2 due", said, StringComparison.Ordinal);
         Assert.Contains("Fri 18 Dec nothing due", said, StringComparison.Ordinal);
         Assert.Contains("Fri 25 Dec market closed", said, StringComparison.Ordinal);
-        Assert.Contains("Everything 10 Earnings 3 Ex-dividend 1 Time limits 4 Orders' last days 1 Reshuffles 1", said, StringComparison.Ordinal);
+        Assert.Contains("Every kind 10 Earnings 3 Ex-dividend 1 Time limits 4 Orders' last days 1 Reshuffles 1", said, StringComparison.Ordinal);
+    }
+
+    // A version's order on paper alone, at the open up to $400.50 with its last day on the 17th and the price now $391.05, beside the
+    // ten things the rules' and the picker's accounts have due, one of which a paper-only account holds too.
+    static OrderStatus[] ComingStatesWithAPaperOrder() =>
+        [.. ComingStates(), Order("QQQ", OrderStatus.Waiting, Dec(14), who: OrderChanges.VersionWho(1, "S&P 500")) with { Price = 400.5m, Ranged = true, Shares = 4, LastDay = Dec(17) }];
+
+    static ComingUpView ComingPaperView(decimal now = 391.05m) => ComingView(ComingDays(ComingStatesWithAPaperOrder())) with { Close = ticker => ticker == "QQQ" ? now : 52.1m };
+
+    [Fact]
+    public void TheCardShowsTheRulesAndThePickersItemsFirstAndEachChoiceCountsItsOwn()
+    {
+        var html = WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingPaperView()));
+
+        Assert.Equal(
+            ["yours 10 true Your rules and the picker 10", "paper 2 false Paper-only versions 2", "all 11 false Everything 11"],
+            Regex.Matches(html, "data-whose-choice=\"([a-z]+)\" data-due=\"(\\d+)\" aria-pressed=\"([a-z]+)\">([^<]+)</button>").Select(one => string.Join(' ', one.Groups.Values.Skip(1).Select(group => group.Value))));
+
+        // Accounts puts a rule's version into its word, revision, and leaves the choice as the operator worded it.
+        Assert.Contains(">Paper-only versions 2</button>", WebUtility.HtmlDecode(ReaderText.Page(MarkRenderer.ComingUpCard(ComingPaperView()))), StringComparison.Ordinal);
+
+        // The 17th holds the dividend and the two accounts' time limit; the version's order is its third and stands under its own choice.
+        Assert.Contains("data-coming-day=\"2026-12-17\" data-due-yours=\"2\" data-due-paper=\"2\" data-due-all=\"3\"", html, StringComparison.Ordinal);
+        Assert.Contains("<span data-whose=\"yours\">2 due</span><span data-whose=\"paper\" hidden>2 due</span><span data-whose=\"all\" hidden>3 due</span>", html, StringComparison.Ordinal);
+        Assert.Contains("Orders' last days <span data-whose=\"yours\">1</span><span data-whose=\"paper\" hidden>1</span><span data-whose=\"all\" hidden>2</span>", html, StringComparison.Ordinal);
+
+        string Line(string ticker, string kind) => Regex.Match(html, $"<div class=\"cg-line\" data-nc-of=\"{kind}\" data-on=\"[0-9-]+\" data-keys=\"[^\"]*\\|{ticker}\\|.*?>").Value;
+
+        Assert.EndsWith("data-whose=\"paper all\" hidden>", Line("QQQ", ComingUp.LastDay), StringComparison.Ordinal);
+        Assert.EndsWith("data-whose=\"yours paper all\">", Line("PPP", ComingUp.Limit), StringComparison.Ordinal);
+        Assert.EndsWith("data-whose=\"yours all\">", Line("AAA", ComingUp.LastDay), StringComparison.Ordinal);
+
+        // A day with nothing for a choice says so under that choice alone.
+        Assert.Contains($"<p class=\"cg-nothing\" data-nc-of=\"none\" data-whose=\"paper\" hidden>{MarkRenderer.NothingDue}</p>", Regex.Match(html, "<section class=\"cg-day\" data-day=\"2026-12-16\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+
+        // The days that stand open are the first five holding something of the choice shown first: a version's order on paper ending
+        // on the 18th, which holds nothing else, leaves the 22nd the fifth.
+        var paper = MarkRenderer.ComingUpCard(ComingView(ComingDays([.. ComingStates(), Order("QQQ", OrderStatus.Waiting, Dec(14), who: OrderChanges.VersionWho(1, "S&P 500")) with { LastDay = Dec(18) }])));
+
+        Assert.True(paper.IndexOf("data-day=\"2026-12-22\"", StringComparison.Ordinal) < paper.IndexOf("<details", StringComparison.Ordinal));
+
+        // A reshuffle is its strategy's own, so it stands under the first choice whoever holds its stocks.
+        Assert.True(ComingUp.Is(new ComingEvent(ComingUp.Reshuffle, Dec(17), null, []) { Family = "quality" }, ComingUp.Yours));
+        Assert.False(ComingUp.Is(new ComingEvent(ComingUp.LastDay, Dec(17), "QQQ", []), ComingUp.Yours));
+
+        // The page's own script shows each choice's items and counts.
+        Assert.Contains("event.target.closest('[data-whose-choice]')", EquityBrief.Web.App.SinglePageApp.GroupChoicesScript, StringComparison.Ordinal);
+    }
+
+    // An order buying at the open up to a price its stock is already at or under says it buys next, not that it is about to lapse.
+    [Fact]
+    public void AnOrderAlreadyUnderItsLimitSaysItBuysAtTheNextOpen()
+    {
+        string Said(decimal now) => Regex.Replace(WordsOf(Regex.Match(WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingPaperView(now))), "<div class=\"cg-line\" data-nc-of=\"last-day\" data-on=\"2026-12-17\".*?</div></div>", RegexOptions.Singleline).Value), @"\s+", " ");
+
+        Assert.Contains("Buys at the next open if it opens at or under $400.50; its price now is $391.05", Said(391.05m), StringComparison.Ordinal);
+        Assert.DoesNotContain("Last day of its order", Said(391.05m), StringComparison.Ordinal);
+        Assert.Contains("Buys at the next open if it opens at or under $400.50; its price now is $400.50", Said(400.5m), StringComparison.Ordinal);
+        Assert.Contains("Last day of its order to buy up to $400.50 Its price now is $400.51", Said(400.51m), StringComparison.Ordinal);
     }
 
     // A stock's own page draws its own days from the same, and says none is due where none is.
@@ -129,7 +191,7 @@ public partial class ReadSurface
             WordsOf(MarkRenderer.ComingUpOwn(ComingView([.. ComingDays([]).Select(day => day with { Events = [] })]))).Trim());
 
         // An account its versions do not number is named as the page's own trade cards name it.
-        Assert.Equal("Version 1 of the AI stock picker (paper only)", StockPlans.AccountNamed(Order("PPP", OrderStatus.Waiting, who: "version 1 of the AI stock picker (paper only) on the S&P 500"), _ => null));
+        Assert.Equal("AI picker version 1 (paper only)", StrategyNames.Read(StockPlans.AccountNamed(Order("PPP", OrderStatus.Waiting, who: "version 1 of the AI stock picker (paper only) on the S&P 500"), _ => null)));
     }
 
     // The sweep holds the card to its own counts and to the night's record, each way it can differ planted.
@@ -143,7 +205,15 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.ComingHeld("<p>nothing</p>", book));
 
         Assert.Equal(["What is coming up says 11 due and draws 10"], SiteSweep.ComingHeld(html.Replace("data-coming=\"10\"", "data-coming=\"11\"", StringComparison.Ordinal), book));
-        Assert.Equal(["What is coming up says 3 due on 2026-12-17 and draws 2"], SiteSweep.ComingHeld(html.Replace("data-coming-day=\"2026-12-17\" data-due=\"2\"", "data-coming-day=\"2026-12-17\" data-due=\"3\"", StringComparison.Ordinal), book));
+        Assert.Equal(["What is coming up says 3 due for yours on 2026-12-17 and shows 2"], SiteSweep.ComingHeld(html.Replace("data-coming-day=\"2026-12-17\" data-due-yours=\"2\"", "data-coming-day=\"2026-12-17\" data-due-yours=\"3\"", StringComparison.Ordinal), book));
+        Assert.Equal(["What is coming up says 4 due for paper and shows 1"], SiteSweep.ComingHeld(html.Replace("data-whose-choice=\"paper\" data-due=\"1\"", "data-whose-choice=\"paper\" data-due=\"4\"", StringComparison.Ordinal), book));
+
+        // A paper-only version's order shown among the rules' and the picker's.
+        var paper = MarkRenderer.ComingUpCard(ComingPaperView());
+        var held = new OrderStatusBook(LaterNight, true, ComingStatesWithAPaperOrder());
+
+        Assert.Empty(SiteSweep.ComingHeld(paper, held));
+        Assert.Contains(SiteSweep.ComingHeld(paper.Replace("data-whose=\"paper all\" hidden", "data-whose=\"yours all\"", StringComparison.Ordinal), held), line => line.Contains("QQQ", StringComparison.Ordinal) && line.EndsWith("under \"yours all\", and it is a paper-only account's", StringComparison.Ordinal));
         Assert.Equal(["What is coming up draws 9 trading days, not 10"], SiteSweep.ComingHeld(html.Replace("class=\"cg-cell\" data-coming-day=\"2026-12-18\"", "class=\"cg-cell closed\" data-coming-day=\"2026-12-18\"", StringComparison.Ordinal), book));
 
         // An order the record no longer holds waiting, one waiting to another day, and one the card leaves out.

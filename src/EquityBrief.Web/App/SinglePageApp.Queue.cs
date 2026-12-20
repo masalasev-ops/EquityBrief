@@ -48,7 +48,7 @@ public sealed partial class SinglePageApp
             // see: A repeated explanation is said once and a grouped row opens to every row it holds
             var rows = new List<(string Key, string Row)>();
 
-            foreach (var day in days.Settled.GroupBy(day => (day.State, day.Reason)).SelectMany(outcome => outcome))
+            foreach (var (day, alone) in days.Settled.GroupBy(day => (day.State, day.Reason)).SelectMany(outcome => outcome.Select(day => (day, outcome.Count() == 1))))
             {
                 var row = new StringBuilder();
 
@@ -57,7 +57,8 @@ public sealed partial class SinglePageApp
                 row.Append(Invariant($"<td class=\"q-day\">{Escaped(day.Day)}</td><td class=\"q-asked\">{(day.Asked == 1 ? "once" : Invariant($"{day.Asked} times"))}</td>"));
                 row.Append(Invariant($"<td class=\"q-state\">{Escaped(day.State)}</td>"));
                 row.Append(Invariant($"<td class=\"q-when\">{day.Settled ?? "<span class=\"degraded\">no time stored</span>"}</td>"));
-                row.Append(Invariant($"<td>{Escaped(day.Reason ?? string.Empty)}</td></tr>"));
+                // Why is the group's own heading's to say, once for every row under it.
+                row.Append(Invariant($"<td>{Escaped(alone ? day.Reason ?? string.Empty : string.Empty)}</td></tr>"));
                 rows.Add((day.State + "\n" + day.Reason, row.ToString()));
             }
 

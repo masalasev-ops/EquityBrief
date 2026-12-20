@@ -212,7 +212,7 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"card-rank degraded\" data-rank=\"none\">The score fitted to past setups by code has not passed its test on this index yet, so it ranks nothing here.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-similar\" data-similar=\"40\"", part, StringComparison.Ordinal);
         Assert.Contains(">The 40 past breakout setups on the S&P 500 most like this one did about the same as the setup's usual: they came to $0.00 for every $100 risked beyond the same plan on every stock that day, before costs, against $0.00 for all 40 of its finished setups.", part, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"card-note\">Matched on 1 reading: the close over its 20-day average.</p>", part, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-note\">Matched on 1 reading: its price against its average price over 20 days.</p>", part, StringComparison.Ordinal);
         Assert.DoesNotContain("close_over_twenty, ", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-verdict\" data-distinguishable=\"false\">That range holds the setup's usual, so nothing here says this pick is better or worse than an average one.</p>", part, StringComparison.Ordinal);
         Assert.DoesNotContain("ranks it", part, StringComparison.Ordinal);
@@ -360,7 +360,7 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"card-rank\" data-rank=\"83\">The score fitted to past setups by code, which passed its test on this index, ranks it 83 of 100 among the setups it learned from here.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-similar\" data-similar=\"250\" data-distance=\"0.125\" data-readings=\"close_over_twenty,liquidity\" data-mean=\"0.2\" data-low=\"0.1\" data-high=\"0.3\" data-rule-mean=\"0.05\">The 250 past breakout setups on the S&P 500 most like this one did better than the setup's usual: they came to $20.00 for every $100 risked beyond the same plan on every stock that day, before costs, against $5.00 for all 3,120 of its finished setups. Nine times in ten the figure for setups like these falls between $10.00 and $30.00.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-verdict\" data-distinguishable=\"true\">That range leaves out the setup's usual, so these setups are told apart from its record.</p>", part, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"card-note\">Matched on 2 readings: the close over its 20-day average; the base-10 logarithm of the mean of close times volume over the 50 trading days to the trading day.</p>", part, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-note\">Matched on 2 readings: its price against its average price over 20 days; how many dollars of it trade in a usual day over the last 50.</p>", part, StringComparison.Ordinal);
         Assert.DoesNotContain("card-rank degraded", part, StringComparison.Ordinal);
     }
 }

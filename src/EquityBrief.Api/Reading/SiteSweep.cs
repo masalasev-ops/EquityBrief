@@ -391,7 +391,10 @@ public static partial class SiteSweep
                 Found(shut.Select(words => Finding(page, SiteSweepResult.Links, words)));
                 Found(OpenedParts.Endless(body).Select(words => Finding(page, SiteSweepResult.Links, words)));
                 Found(OpenedParts.Past(opens).Select(words => Finding(page, SiteSweepResult.Weight, words)));
-                assertions += 2;
+
+                // The browser tab's title is read off the page as it opens, so one its first drawing names none of is the tool's alone.
+                Found(Untitled(opens) is { } untitled ? [Finding(page, SiteSweepResult.Names, untitled)] : []);
+                assertions += 3;
             }
 
             if (lastJobEnded is { } ended)

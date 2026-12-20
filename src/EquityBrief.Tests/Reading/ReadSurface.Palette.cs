@@ -385,10 +385,10 @@ public partial class ReadSurface
         // The page and its file in a column of a thousand pixels, and each role's rule in its hue: a buy in the support
         // green, a caution in amber, the plan's entries ruled in the support green and its exits in the resistance orange.
         Assert.Contains("main .name,.exported .name{max-width:1000px;margin-inline:auto}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".name .card[data-role='buy']{border-left-color:var(--sup)}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".name .card[data-role='caution']{border-left-color:var(--warn)}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".name .tranche-table td:first-child{box-shadow:inset 3px 0 0 var(--sup);", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".name .exit-table td:first-child{box-shadow:inset 3px 0 0 var(--res);", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .card[data-role='buy'],.stock-page .card[data-role='buy']{border-left-color:var(--sup)}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .card[data-role='caution'],.stock-page .card[data-role='caution']{border-left-color:var(--warn)}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .tranche-table td:first-child,.stock-page .tranche-table td:first-child{box-shadow:inset 3px 0 0 var(--sup);", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .exit-table td:first-child,.stock-page .exit-table td:first-child{box-shadow:inset 3px 0 0 var(--res);", Stylesheet.Css, StringComparison.Ordinal);
 
         // On a rendered page the plan carries the buy role and the risks the caution role with the word written above them.
         using var store = await FixtureExpectations.WithListings();

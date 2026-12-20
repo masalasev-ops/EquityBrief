@@ -325,13 +325,16 @@ public partial class ReadSurface
             "/screens/paper/orders?universe=600" => body + "<p>What the partner bought</p>",
             "/screens/paper/accounts?universe=600" => body + "<section class=\"written-section\"><p>The deal ended because the partner failed to raise the money, and on Tonight its host said so.</p></section>",
             "/screens/judge-trades?universe=400" => body + "<p>Version 1, all 1,500 stocks</p>",
+            "/screens/judge-trades?universe=600" => body + "<p>Bought by version 1 of the AI stock picker (paper only)</p><p>Revision 2's fixed-5 variant</p>",
             "/screens/queue" => body.Replace(SinglePageApp.QueueEntry, "Report list", StringComparison.Ordinal),
             _ => body,
         })));
 
         var names = sweep.Findings.Where(finding => finding.Kind == SiteSweepResult.Names).ToArray();
 
-        Assert.Equal(5, names.Length);
+        Assert.Equal(7, names.Length);
+        Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=600)", StringComparison.Ordinal) && finding.Words == "it draws \"Bought by version 1 of the AI stock picker (paper only)\", which every other page says as \"Bought by AI picker version 1 (paper only)\"");
+        Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=600)", StringComparison.Ordinal) && finding.Words.Contains("Revision 2's fixed-5", StringComparison.Ordinal) && finding.Words.EndsWith("each of the AI stock picker's accounts has one name, its versions never revisions", StringComparison.Ordinal));
         Assert.Contains(names, finding => finding.Page.Contains("(#/picker/trades?universe=400)", StringComparison.Ordinal) && finding.Words == "it draws \"Version 1, all 1,500 stocks\", which every other page says as \"The first picker, all 1,500 stocks\"");
         Assert.Contains(names, finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=400)" && finding.Words == "it draws \"Placed by New high\", which every other page says as \"Placed by Breakout\"");
         Assert.Contains(names, finding => finding.Page == "Paper trading's accounts (#/paper/accounts?universe=400)" && finding.Words == "a link or a heading calls a page Tonight, and no page is called so");

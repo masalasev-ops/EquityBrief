@@ -109,7 +109,8 @@ public static class PaperWork
             ];
         }
 
-        return new PaperSources(accounts, planned, register, rows, provisional);
+        // see: A closed trade is drawn at the prices it traded at and its result is worked from them
+        return new PaperSources(await TradedSales.OfAsync(reads, accounts), planned, register, rows, provisional);
     }
 
     // An index's accounts worked as of a night: costed, halved where a graded exposure held one switch, toned before the

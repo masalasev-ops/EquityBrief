@@ -379,8 +379,8 @@ public partial class ReadSurface
         var routed = WrittenOnThePage(await client.GetStringAsync("/screens/name/KEYS"), MarkRenderer.TheRisks).Value;
 
         // Turning it up ruled across its top in the rise hue and making it worse in the fall hue, by the stylesheet's rules.
-        Assert.Contains(".name .two-col>.col-up{border-top:3px solid var(--up)}", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".name .two-col>.col-down{border-top:3px solid var(--down)}", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .two-col>.col-up,.stock-page .two-col>.col-up{border-top:3px solid var(--up)}", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".name .two-col>.col-down,.stock-page .two-col>.col-down{border-top:3px solid var(--down)}", EquityBrief.Web.App.Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains("<div class=\"two-col risk-cols\"><div class=\"col-up\" data-risk-column=\"up\">", routed, StringComparison.Ordinal);
         var risksAt = routed.IndexOf("<table class=\"risks-table\"", StringComparison.Ordinal);
 

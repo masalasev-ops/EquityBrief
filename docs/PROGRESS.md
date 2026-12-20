@@ -17685,3 +17685,65 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.19 - correction: traded prices, the picker's names, the open trades' tabs, whose items are coming up and seven wordings   2026-12-20
+
+Ordered:    the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.19-answers-and-corrections-before-26.20-order.md` and
+            `prompts/2026-12-19-26.19-addendum-seven-wording-faults-order.md`, with their answers of 2026-12-18 on the stock page's
+            styles and the suite's shell, `prompts/2026-12-18-26.9-three-answers-of-18-dec.md`.
+Found:      - A closed trade's sale was worked back from a result that counts every dividend paid since its listing, so AFG, sold at
+              $143.14, was drawn at $146.32 and its loss of $375.55 as $283.32. A buy on an ex-dividend day, and one read off bars a
+              later dividend had lowered, stood off what was paid too.
+            - Strong earnings' odds are stored, and the likely figure already read them. The card named whole strategies where only
+              some of their trades had none.
+            - 26.2's check of names held no rule for the picker's other accounts, so it passed a version called a revision.
+            - The check of units needed a figure before the word, and the form's label has none. The check of repeated sentences ran
+              two elements of a line together, so it read no sentence in the variants' table. Read apart, the sweep found what each variant
+              reaches against the running revision said as a sentence on every row of the rules' pages.
+Built:      - Every account's trades, every state a night stored and every line of a sale are brought to the prices they traded at as
+              they are read, and their money worked again (see: A closed trade is drawn at the prices it traded at and its result
+              is worked from them). The dividend itself is still counted in no account.
+            - Each account of the picker's has one name on every page, its versions never revisions (see: The picker's versions read
+              as versions on every page, each account of the picker's by its one name).
+            - Where the open trades stand keeps a tab for every strategy, and names each trade counted at its price now with why
+              (see: The open trades card keeps a tab for every strategy, and a trade counted at its price now is named with its own
+              reason).
+            - What changed says whose sales its money counts. Coming up opens on the rules' and the picker's items with two more
+              choices, and an order its stock is already under says it buys next (see: What is coming up opens on the rules' and
+              the picker's items, and the paper-only versions' stand under a choice of their own).
+            - The seven wordings: the researcher's week says once where no losers gather, the survivors' line stands once above the
+              variants, the queue's reason stands on its group, the account form reads "Risk a trade, %", the readings past cases
+              are matched on are in plain words, a search that tested no change is no failed idea, and Run's tab has its title.
+            - Every style of the old stock page reaches the stock page as it is now, and a stock's nearest miss names its strategy.
+            - The suite's shell starts a build that leaves no worker running, whose open output kept a test waiting.
+            - The sweep finds a page with no title of its own, a strategy with no tab, an item under the wrong choice, the picker
+              under an old name and a unit named with no figure beside it. From here a stage's sweep covers what it changed (see: A
+              stage of phase 26 that changes a shared piece sweeps every page, and any other its own pages and the main pages).
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Trades:     each of a running rule's whose price moved. S&P 500: AES, CVX, DOC, EQT, MPC, PSX in Fundamentals; BLK, CAT, FCX, GEV, MU
+            in Sector heavyweights; EXPE in Short-term dip; BDX, BNY, BX, EVRG, FAST, GWW, IP, NDAQ, STZ, UNP, WEC in Strong
+            earnings. S&P 400: AFG, BC, CBSH, CNO, COLB, ORA in Fundamentals; FAF, PRI in Quality at a fair price; EQH, PNFP in
+            Sector heavyweights. S&P 600: DK in Fundamentals; AUB, BOH, FBK, PIPR in Quality at a fair price; MATX, SEI, VCTR in
+            Sector heavyweights; EVTC in Strong earnings. With the variants' they are 119 rows. No count of shares moved, and no
+            trade was bought or left out that was not before.
+Tests:      5279, 33 more than 26.19.
+Mutated:    53, chosen before the run as one for each branch or figure the correction wrote, in the order the files list them.
+            47 were red at once. Five survived, and five tests now hold them: a sale at an open that equals its day's close with
+            the dividend in it, the accounts' own read of the traded prices, the opens read for the stocks asked alone, a
+            reshuffle under the first choice, and the days that stand open counted over that choice. One did not build and was
+            put another way. All six were then red.
+Measured:   - The sweep of every page over the C: copy, since shared pieces changed, drew 4,585 screens and found one fault six times:
+              what each variant reaches was said as a sentence on every row of its table. It is a label now, and the 42 rule pages
+              read again off the corrected build hold no such sentence.
+            - Each page named above at 1440 and a true 390, in both palettes, looked at. They found "Paper-only versions" drawn as
+              revisions, a nearest miss under an old name and two headers off their figures, each put right.
+            - The copy's rule, order and account rows count the same before and after.
+            - The first run of the whole suite was red once: the check that no Paper trading page says "version" met the choice's
+              name, "Paper-only versions". It lets that one name stand now, the picker's versions being versions on every page.
+Claims:     1913, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5279 of 5279 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried. A dividend is counted as cash in no account.

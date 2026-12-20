@@ -184,7 +184,7 @@ public sealed partial class SinglePageApp
 
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");
             html.Append($"<td data-h=\"Chance it is luck\">{(waiting ? "not yet" : row.Bar is { } bar ? EquityBrief.Web.Marks.ChanceMark.Draw(row.Adjusted, bar) : row.Adjusted is { } alone ? EquityBrief.Core.Cards.ChanceWords.Odds(alone) : "-")}</td>");
-            html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.Why(row.Why)))}</td></tr>");
+            html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(TestedNothing(row) ? "Tested no change" : VerdictWords(row.Verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.Why(row.Why)))}</td></tr>");
             rows.Add((GroupWords(row), html.ToString()));
         }
 
@@ -192,7 +192,7 @@ public sealed partial class SinglePageApp
         // in the order the page is sorted by.
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
         html = all;
-        html.Append(EquityBrief.Web.Marks.RepeatedRows.Grouped(rows, 8, (words, count) => Escaped(words) + string.Create(CultureInfo.InvariantCulture, $" <span class=\"group-count\">{count:N0} ideas</span>")));
+        html.Append(EquityBrief.Web.Marks.RepeatedRows.Grouped(rows, 8, (words, count) => Escaped(words) + string.Create(CultureInfo.InvariantCulture, $" <span class=\"group-count\">{count:N0} {(words.EndsWith(SearchesFoundNothing, StringComparison.Ordinal) ? "searches" : "ideas")}</span>")));
         html.Append("</table></div>");
         html.Append(NotebookPager(chosen, view.Ask, view.Page, pages));
         html.Append($"<p class=\"lm-small\">{Escaped(NotebookFigures)}</p>{NotebookColumns}");
@@ -208,8 +208,15 @@ public sealed partial class SinglePageApp
             : family == BookFamily ? "a ranked group of stocks"
             : EquityBrief.Web.Marks.MarkRenderer.FamilyName(family);
 
-        return char.ToUpperInvariant(from[0]) + from[1..] + ", " + strategy + ": " + VerdictWords(row.Verdict);
+        return char.ToUpperInvariant(from[0]) + from[1..] + ", " + strategy + ": " + (TestedNothing(row) ? SearchesFoundNothing : VerdictWords(row.Verdict));
     }
+
+    // A search of the monthly run that found nothing better than today's rule and so tested no change, which is no idea and stands
+    // under no verdict.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    static bool TestedNothing(NotebookRow row) => row.Why == EquityBrief.Core.Loop.IdeaTester.ChoseNothing;
+
+    public const string SearchesFoundNothing = "searches that found nothing better than today's rule";
 
     static string NotebookAddress(UniverseChoice chosen, NotebookAsk ask, int page = 1) =>
         $"{LoopRoute}?universe={chosen.Word}&amp;part={LoopNotebookPart}{ask.Query(page)}";
