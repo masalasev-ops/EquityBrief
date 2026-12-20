@@ -172,7 +172,7 @@ public sealed partial class MarkRenderer
         string At(decimal price) => ((OpenTradeEnds.Along(price, from, to) ?? 0) * 100).ToString("0.#", Invariant);
 
         var along = OpenTradeEnds.Along(buy, from, to) ?? 0;
-        var side = along < 0.2 ? " at-left" : along > 0.8 ? " at-right" : string.Empty;
+        var side = along < 0.2m ? " at-left" : along > 0.8m ? " at-right" : string.Empty;
         var left = drawn?.Stop is { } stop ? $"{stopSaid} <b class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{DollarsOf(stop)}</b>" : "no stop price";
         var right = drawn?.Target is { } take ? $"take-profit <b class=\"gain\"{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>{DollarsOf(take)}</b>" : "no take-profit price";
 
