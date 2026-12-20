@@ -818,7 +818,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         {
             Stock = stock,
             Coming = isLive
-                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => named.Select(name => name(state.Who)).FirstOrDefault(one => one is not null) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who))
+                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null)))
                 : null,
             From = from,
             Plans = stock.Live.Count == 0

@@ -161,7 +161,10 @@ public static class StockPlans
     // The account a card or a line names: the picker's by its version, any other by its rule, "(paper only)" where it is, and its
     // index last on a page of more than one.
     static string AccountOn(OrderStatus state, IReadOnlyList<OrderStatus> states, Func<string, string?>? named) =>
-        (named?.Invoke(state.Who) ?? OrderChanges.RuleOf(state.Who) + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)) + OnIndex(state.Index, states);
+        AccountNamed(state, named) + OnIndex(state.Index, states);
+
+    public static string AccountNamed(OrderStatus state, Func<string, string?>? named) =>
+        named?.Invoke(state.Who) ?? OrderChanges.RuleOf(state.Who) + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty);
 
     // The line a card names the revision or the account that placed it by and where it stands: "Bought 27 Nov by Pullback
     // revision 7 · still held", "Bought 25 Sep by Pullback revision 3 · sold 2 Dec", "Waiting since 3 Dec · placed by

@@ -119,6 +119,9 @@ public partial class ReadSurface
         Assert.Equal(
             "Nothing is due for its trades and orders by 30 Dec, 10 trading days on.",
             WordsOf(MarkRenderer.ComingUpOwn(ComingView([.. ComingDays([]).Select(day => day with { Events = [] })]))).Trim());
+
+        // An account its versions do not number is named as the page's own trade cards name it.
+        Assert.Equal("Version 1 of the AI stock picker (paper only)", StockPlans.AccountNamed(Order("PPP", OrderStatus.Waiting, who: "version 1 of the AI stock picker (paper only) on the S&P 500"), _ => null));
     }
 
     // The sweep holds the card to its own counts and to the night's record, each way it can differ planted.
