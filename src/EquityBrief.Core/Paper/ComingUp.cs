@@ -76,7 +76,7 @@ public static class ComingUp
             events.AddRange(exDividends(stock.Key).Select(on => new ComingEvent(ExDividend, on, stock.Key, [.. stock])));
         }
 
-        foreach (var same in held.Where(state => state.Kind == OrderStatus.Bought).GroupBy(state => (state.Ticker, Account(state), state.BoughtOn, Days: limit(state))))
+        foreach (var same in held.GroupBy(state => (state.Ticker, Account(state), state.BoughtOn, Days: limit(state))))
         {
             if (same.Key is { Days: { } counted, BoughtOn: { } bought })
             {
@@ -86,7 +86,7 @@ public static class ComingUp
             }
         }
 
-        foreach (var same in held.Where(state => state is { Kind: OrderStatus.Waiting, LastDay: not null }).GroupBy(state => (state.Ticker, Account(state), state.LastDay, state.Price)))
+        foreach (var same in held.Where(state => state.LastDay is not null).GroupBy(state => (state.Ticker, Account(state), state.LastDay, state.Price)))
         {
             events.Add(new ComingEvent(LastDay, same.Key.LastDay!.Value, same.Key.Ticker, [.. same]));
         }

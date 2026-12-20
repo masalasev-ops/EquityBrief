@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.Marks;
 
@@ -173,6 +174,8 @@ public partial class ReadSurface
 
         Assert.Equal(["O1 2026-10-07"], Lines(ComingUp.Earnings));
         Assert.Equal(["O2 2026-10-06"], Lines(ComingUp.ExDividend));
+
+        Assert.Equal(["O2"], (await new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 10, 2, 22, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)).ExDividendsAfterAsync(new DateOnly(2026, 10, 2))).Select(one => one.Key));
 
         var own = await client.GetStringAsync("/screens/chart/O1");
 
