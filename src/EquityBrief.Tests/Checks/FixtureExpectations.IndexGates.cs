@@ -89,6 +89,10 @@ public partial class FixtureExpectations
         var line = TonightScreen.IndexLine(Universes.Mid, (await read.IndexNightAsync("MID", night))!, [], results, 0, close);
         var card = new MarkRenderer().CloseToBuy(TonightScreen.IndexCloseToBuy(close, new Dictionary<string, DateOnly>(StringComparer.Ordinal), night), false, false, Universes.Mid.Word);
 
+        // Closed, its table is sent when it is opened; kept open by the link, it stands in the page.
+        Assert.Contains("<div data-sent=\"close-to-buy\"><div class=\"tbl-wrap\">", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-sent=", new MarkRenderer().CloseToBuy(TonightScreen.IndexCloseToBuy(close, new Dictionary<string, DateOnly>(StringComparer.Ordinal), night), true, false, Universes.Mid.Word), StringComparison.Ordinal);
+
         Assert.Equal((true, 4, false), (line.CloseRead, line.Close, line.Open));
         Assert.Contains("data-count=\"4\"", card, StringComparison.Ordinal);
         Assert.Equal(4, card.Split("data-gate=\"market\"").Length - 1);

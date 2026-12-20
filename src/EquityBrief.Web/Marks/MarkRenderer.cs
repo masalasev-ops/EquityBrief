@@ -7795,7 +7795,7 @@ public sealed partial class MarkRenderer : IComponent
             NightStates.Finished => Formatted($"Started {started} and closed its arithmetic in {Span(night.Seconds ?? 0)}, inside its {night.DeadlineMinutes:0}-minute deadline."),
             NightStates.Running => Formatted($"Started {started}; the last step written was {StageWords.Within(night.StoppedAt ?? string.Empty)} at {written}. Until it finishes, tonight's list is the one before it."),
             NightStates.Waiting => Formatted($"Try {night.TriesMade.Count} stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)}, and try {night.TriesMade.Count + 1} starts from that step at {next}. Until it finishes, tonight's list is the one before it."),
-            NightStates.Unfinished when night.Reason is { } reason => Formatted($"It stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)}: {StageWords.InReason(reason)}"),
+            NightStates.Unfinished when night.Reason is { } reason => Formatted($"It stopped at {StageWords.Within(night.StoppedAt ?? string.Empty)}: {StageWords.InReason(reason)}{(reason.Contains(StageWords.OldBars, StringComparison.Ordinal) ? StageWords.OldBars : string.Empty)}"),
             NightStates.Unfinished => Formatted($"Its last step written was {StageWords.Within(night.StoppedAt ?? string.Empty)} at {written}, and no step recorded a stop, so the night ended without saying why, a machine asleep or a task ended among the causes."),
             NightStates.NotYet => Formatted($"No night has run for {day} yet."),
             NightStates.NeverRan => Formatted($"No night ran for {day}: the run log holds none of its steps."),

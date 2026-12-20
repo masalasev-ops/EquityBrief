@@ -106,6 +106,11 @@ public partial class ReadSurface
         Assert.Equal(sent, Headings.Parted(composed));
         Assert.Equal(sent, Headings.Parted(sent));
         Assert.Empty(Headings.Past(sent).Pages);
+
+        // A stock's own page opens on its company's name as a sentence reads it, so the longest one the indices hold stands inside the limit.
+        var longest = EquityBrief.Api.Reading.NameScreen.Headline("Westinghouse Air Brake Technologies Corp", null, null, new EquityBrief.Core.Filter.MissedGate("trade", "reward", 0.1), null, null).Sentence;
+        Assert.StartsWith("Westinghouse Air Brake Technologies is one step from qualifying tonight: ", longest, StringComparison.Ordinal);
+        Assert.Empty(Headings.Past(Headings.Parted($"<h2>{longest}</h2>")).Pages);
     }
 
     // A long column heading and a long page heading planted in what the surface answers, each found where it was planted, at one
