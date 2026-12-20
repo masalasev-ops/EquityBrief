@@ -17738,6 +17738,8 @@ Measured:   - The sweep of every page over the C: copy, since shared pieces chan
             - Each page named above at 1440 and a true 390, in both palettes, looked at. They found "Paper-only versions" drawn as
               revisions, a nearest miss under an old name and two headers off their figures, each put right.
             - The copy's rule, order and account rows count the same before and after.
+            - The first run of the whole suite was red once: the check that no Paper trading page says "version" met the choice's
+              name, "Paper-only versions". It lets that one name stand now, the picker's versions being versions on every page.
 Claims:     1913, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
             stated before that run: all seven steps, 0 warnings, 0 errors, 5279 of 5279 tests ran with none failed, migrations
