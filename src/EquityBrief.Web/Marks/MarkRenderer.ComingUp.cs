@@ -25,9 +25,10 @@ public sealed partial class MarkRenderer
 
     public const int ComingDots = 6;
 
-    public const string NothingDue = "Nothing due for an open trade or a waiting order.";
+    // Labels of a day and no sentences, since as many days say one as hold nothing.
+    public const string NothingDue = "Nothing due for an open trade or a waiting order";
 
-    public const string MarketClosedDay = "The market is closed. No trade can buy or sell, and a time limit does not count the day.";
+    public const string MarketClosedDay = "No trade can buy or sell, and a time limit does not count the day";
 
     public static string ComingUpCard(ComingUpView view)
     {
