@@ -7,6 +7,30 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - a stock's levels join the tables of records, at the 26.16 correction
+Authorised by: A table of records is named in section 17 and passes over the repeated-rows check alone
+Was: section 17's row A table's repeated rows listed 21 tables of records, the older bands among them and the newer levels above them on the same page not.
+Now: it lists 22, a stock's levels after the older bands.
+Why: the sweep found a stock of the S&P 600 with five levels each turned once at a swing high, five rows reading alike, each of them a different stored level.
+
+### 2026-12-19 - docs/ARCHITECTURE.html - Plans' list of stocks one step from qualifying is sent when it is unfolded, at the 26.16 correction
+Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
+Was: 15.23's paragraph From 26.16 named "a plan of Plans when it is chosen" and nothing of the list.
+Now: it names the list beside it.
+Why: on the night of 18 Dec the list held 179 stocks of the S&P 500 and Plans opened with 21,318 words, past its limit of 20,000.
+
+### 2026-12-19 - docs/BUILD_PLAN.md - 26.20a added between 26.20 and 26.21
+Authorised by: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
+Was: no stage between 26.20 and 26.21
+Added: 26.20a Every change on the Improvement loop says what is needed from you, what it builds and its done condition
+Why: the operator's order of 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`.
+
+### 2026-12-19 - docs/ARCHITECTURE.html - what changed since the night before stands second on Home, at 26.17
+Authorised by: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+Was: 15.24 said "No word of Home is breadth, stop, setup, variant, edge, R, typical days' moves or risk units, and every number sits inside a sentence saying what it means." Home said what the market did and what the rules would buy, and nothing of what the accounts did that day.
+Now: the sentence adds that the card of what changed uses the words of the operator's mockup, stop among them; and a paragraph beneath 15.24's table, From 26.17, says what the card lists, what the day's money counts and how the sweep holds it.
+Why: what was bought, sold, placed, ended and raised on a night stood on four pages, and a reader had to open each and compare it with the night before.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - what a reader opens is sent when they open it, at 26.16
 Authorised by: A fold past a page's limit is drawn when it is opened, and the sweep opens it
 Was: nothing is taken out. Plans, the picker's nights, the Ledger, the Run page and a stock's page were each sent whole, closed parts and all, and no limit held a page's size.

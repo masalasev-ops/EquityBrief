@@ -65,6 +65,7 @@ public static partial class Explained
         // What a strategy looks for, and what its part of the page holds.
         new("What Bounce in an uptrend looks for", "A strong stock dips to a price where it has bounced before."),
         new("What Strong earnings looks for", "A stock jumps after beating earnings."),
+        new("Why it can keep rising", "Stocks like this often keep rising for a few weeks."),
         new("What Breakout looks for", "A stock breaks above its recent high on heavy volume."),
         new("What Short-term dip looks for", "A rising stock falls hard for a few days; bought for the bounce."),
         new("What Sector heavyweights holds", "Holds the biggest companies beating their sector; reshuffled monthly."),
@@ -150,10 +151,10 @@ public static partial class Explained
         "Its price is cheaper than in", "Its price over earnings is not read", "Market and sector", "results release of", "comes first in its own order", " rules tonight.",
 
         // Where an order or a trade stands.
-        "Reached its price on", "Nothing was bought, and the order waits no longer", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought at the next open", "Placed ",
+        "Reached its price on", "Nothing was bought, and the order waits no longer", "and that trade is still open, so paper trading", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought at the next open", "Placed ",
         "Not bought: ", "Still waiting for its price", "placed its order on", "No price to buy at from its levels", "No buy tonight: ", "No picks: the market check", "No picks tonight", "No stock got past the first step",
         "The account had no cash left for it", "Buy orders to put in before the open", "Bought during the trading day", "The day's low came down to the buy price", "An order placed before the open would have filled",
-        "Fell under its stop during the day", "Buy orders you may have placed earlier", "Cancel them at your broker",
+        "Fell under its stop during the day", "and the night's run sold it", "Buy orders you may have placed earlier", "Cancel them at your broker",
 
         // What the AI stock picker's cards state of a stock.
         "Not bought in your account: ", "as your local model wrote it", "It saw: ", "No name, ticker or date", "Code worked it; no model was asked", "Statistics only, no AI scored it", "picks closed, each measured on its own", "In version 2's own account",
@@ -165,10 +166,10 @@ public static partial class Explained
         "Left out, as your paper accounts would refuse them", "The score weighs most", "The only difference is which ones get bought first", "fifth are skipped", "fifths are skipped", "Loosen the strategy's other steps", "Take more or fewer picks",
         "No full year kept", "No change was tested", "Chose no change on the years", "Fell short", "Made nothing over the easy alternative", "Passed the early years", "the traded plan from 2019", "The chance its result is luck", "Cleared the bar: ",
         " buy and sell points: ", " searched over the long history: ", "Bought at the next open, a stop", "typical daily moves under the close, waiting", "Waits for next week's tests", "no reading holds", "the researcher reads",
-        "no trade has ended yet", "not tested yet", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the statistics ranked", " each night, only where ",
+        "no trade has ended yet", "not tested yet", "Chosen by its own years", "Chosen by its index's rules together", "Sells at its stop at the ", "Adds a stop that follows the highest price", "met the stop and the take-profit on one day", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the statistics ranked", " each night, only where ",
 
         // What a run's steps wrote.
-        "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
+        "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "section checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
         "One mark covers this session and its jump", "It was registered before revision", "No variant is registered on",
     ];
 

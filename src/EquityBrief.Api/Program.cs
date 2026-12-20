@@ -4031,6 +4031,8 @@ async Task<IResult> HomeAsync(
     string[] heldAgainOn = [.. heldAgain.Select(card => card.Ticker).Distinct(StringComparer.Ordinal)];
     var heldNamed = heldAgainOn.Length == 0 ? null : await read.PaperStocksAsync(heldAgainOn, dated);
 
+    var picker = copying ? null : await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: pastNight is null ? null : dated);
+
     var view = new HomeView(
         reading,
         dated,
@@ -4059,7 +4061,8 @@ async Task<IResult> HomeAsync(
         BoughtToday = paper.BoughtToday,
         LeftOrders = paper.Groups?.LeftOrders ?? [],
         Revisions = RevisionTags.Of(paper.Views),
-        Judge = copying ? null : await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: pastNight is null ? null : dated),
+        Judge = picker,
+        Changed = running ? null : await ChangedAsync(read, reading, dated, paper, picker, Moved(SeriesOf(reading))),
         Newest = pastNight,
         Held = copying ? [] : await read.NightsAsync(),
         Since = since,
@@ -4079,6 +4082,55 @@ async Task<IResult> HomeAsync(
     return Results.Content(
         page.HomeRegion(marks, view, Cards.Universe(reading, await read.MembersByIndexAsync(dated), SinglePageApp.HomeRoute)),
         "text/html; charset=utf-8");
+}
+
+// What changed on an index between a night and the one stored before it: the lines off the orders and trades each night stored,
+// and the day's money off the walks of the rules' accounts, each earlier revision's among them, and the picker's running one's.
+// None where either night stored nothing.
+// see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+async Task<NightChangesView?> ChangedAsync(ReadApi read, UniverseChoice reading, DateOnly night, PaperAccounts paper, EquityBrief.Web.App.JudgeView? picker, double? moved)
+{
+    var settings = StatusSettings();
+
+    if (await read.NightBeforeAsync(reading.Code, night, settings) is not { } previous)
+    {
+        return null;
+    }
+
+    var yours = copying ? [] : await read.TakenTradesAsync();
+    var before = await read.OrderStatusesAsync(reading.Code, previous, settings);
+    var now = await read.OrderStatusesAsync(reading.Code, night, settings);
+
+    // The read-only copy draws the rules' accounts alone, as its Accounts does.
+    EquityBrief.Core.Paper.OrderStatus[] Drawn(EquityBrief.Core.Paper.OrderStatusBook book, DateOnly on) =>
+        [.. book.States.Where(state => !copying || state.Family is not null), .. NightChangesScreen.Yours(yours, reading.Code, on)];
+
+    var changes = EquityBrief.Core.Paper.NightChanges.Between(Drawn(before, previous), Drawn(now, night), previous);
+    string[] tickers = [.. changes.Select(change => change.State.Ticker).Distinct(StringComparer.Ordinal)];
+    var companies = (await read.PaperStocksAsync(tickers, night)).ToDictionary(one => one.Key, one => one.Value.Company, StringComparer.Ordinal);
+    var (numbers, prompt) = copying ? (new Dictionary<string, int>(), null) : JudgeScreen.VersionNumbers(reading.Code, await read.JudgeRunsAsync(), await read.JudgePicksAsync());
+
+    string Account(EquityBrief.Core.Paper.OrderStatus state) =>
+        state.Family is { } family ? MarkRenderer.FamilyName(family)
+        : NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, numbers, prompt) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name);
+
+    var sources = paper.Sources.ToDictionary(source => source.Key, StringComparer.Ordinal);
+    EquityBrief.Core.Cards.PaperWalk[] walks =
+    [
+        .. paper.Views.Where(view => view.Head).Select(view => view.Walk).OfType<EquityBrief.Core.Cards.PaperWalk>(),
+        .. paper.Views.Where(view => view.Head && sources.ContainsKey(view.Key)).SelectMany(view => EquityBrief.Core.Paper.PaperBooks.EarlierWalks(sources[view.Key], settings, paper.Sessions ?? [], night, paper.Close)).Select(one => one.Walk),
+        .. picker?.Record?.Walk is { } running ? [running] : Array.Empty<EquityBrief.Core.Cards.PaperWalk>(),
+    ];
+    string[] held = [.. walks.SelectMany(walk => walk.Trades).Select(taken => taken.Trade.Ticker).Distinct(StringComparer.Ordinal)];
+    var closes = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>> { [previous] = await read.ClosesOnAsync(held, previous), [night] = await read.ClosesOnAsync(held, night) };
+
+    return new NightChangesView(
+        reading.Code,
+        night,
+        previous,
+        NightChangesScreen.Lines(changes, Account, companies),
+        walks.Length == 0 ? null : EquityBrief.Core.Paper.NightChanges.Day(walks, (ticker, on) => closes.TryGetValue(on, out var day) && day.TryGetValue(ticker, out var close) ? close : null, previous, night),
+        moved / 100);
 }
 
 // Each family's live or provisional rule's record so far on an index as of a night, as Paper trading counts it off the

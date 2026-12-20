@@ -61,6 +61,8 @@ public static partial class RepeatedRows
 
     public const string OlderBands = "the older bands";
 
+    public const string Levels = "a stock's levels";
+
     public const string Years = "a rule's years";
 
     public const string PickerTrades = "an AI stock picker account's trades and orders";
@@ -71,7 +73,7 @@ public static partial class RepeatedRows
     public static readonly IReadOnlyList<string> RecordTables =
     [
         FilingSegments, FiledQuarters, QuarterLines, QuartersRead, PeerValues, LedgerSettled, Statement, OpenTrades, ClosedTrades, RevisionTrades,
-        Forming, Readings, Survivors, BeforeTheCap, Reports, Margins, Estimates, OlderBands, Years, PickerTrades, Reactions,
+        Forming, Readings, Survivors, BeforeTheCap, Reports, Margins, Estimates, OlderBands, Levels, Years, PickerTrades, Reactions,
     ];
 
     // The mark a table of records opens with, a space before it; no name holds a quote, an ampersand or a bracket.

@@ -17546,3 +17546,77 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.0 ruling - 26.20a added to phase 26, each change on the loop saying what is needed from the operator   2026-12-19
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    by the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.20a-loop-cards-say-what-is-needed-order.md`.
+Ruled:      - Phase 26 gains 26.20a, Every change on the Improvement loop says what is needed from you, its newest test first, after
+              26.20 and before 26.21 (see: Each change on the Improvement loop says first whether anything is needed from the
+              operator, and draws its newest run first).
+            - The entry of 9 Nov is never counted as the operator's approval (see: An approval the operator did not give is never
+              counted as theirs and its entry says so). Its stored row stands.
+            - The stages merge up to 26.19 and then wait for the operator's word, in their words of the same evening: "ok keep
+              going but pause after you have merged 26.19." So 26.20, 26.20a, 26.14a and 26.21 are not started.
+Changed:    `BUILD_PLAN.md` gains 26.20a, named in the changelog. Nothing of it is built.
+Verified:   with 26.17, whose entry follows: `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying both,
+            5230 of 5230 tests and 1913 of 1913 claims.
+Carried:    26.20a, waiting on the operator's word.
+
+### 26.16 - correction: what the newest nights draw past the pages' limits   2026-12-19
+
+Found:      by 26.17's sweeps over a copy of the store the operator renewed on 19 Dec, which holds the nights of 16, 17 and 18 Dec.
+            Pages merged with 26.8 to 26.16 drew more on those nights than on the nights they were built over.
+Built:      - Plans' list of stocks one step from qualifying held 179 stocks of the S&P 500 and opened Plans with 21,318 words. It
+              is sent when its reader unfolds it (see: A fold past a page's limit is drawn when it is opened, and the sweep opens
+              it).
+            - The local model's runs on the Run page are grouped by their slot, so a run of late ones is one row that opens to all.
+            - Eight facts of a card that read as sentences are labels, and why a pick can keep rising is said once at the top of
+              its list.
+            - "Last night's bars are kept and every name is stale." stood beside a step after the close that had failed, where it
+              is untrue. It stays on a night left unfinished alone.
+            - A stock's heading carries the company's short name, so a long name keeps it inside 80 characters.
+            - The sweep reads a stock's page against the accounts of all three indexes at both its addresses. It had called two
+              trades wrong, in stocks the S&P 500 took from the S&P 400.
+            - A stock's levels join the tables of records section 17 names, beside its older bands: five levels each turned once
+              read alike, and each is a different stored level (see: A table of records is named in section 17 and passes over
+              the repeated-rows check alone).
+            No rule, order, account, pin or stored row moves, and no migration is added.
+Tests:      none new: eight tests hold the changes.
+Mutated:    the rule, stated before the run: for each change, the one edit that takes it away. Eight, all red.
+Measured:   with 26.17, whose entry follows.
+Claims:     1913, none new.
+Verified:   with 26.17: `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying both, 5230 of 5230 tests and
+            1913 of 1913 claims.
+Carried:    as 26.8 carried.
+
+### 26.17 - Home says what changed since the night before   2026-12-19
+
+Ordered:    the operator's approval of phase 26's plan on 2026-12-15 and their mockup of that day, and their order of 2026-12-19 to
+            keep building and opening each stage's pull request while the verdict sums hold the merges.
+Built:      - Home's second card lists what the accounts bought, sold, ordered, gave up on and raised a stop for since the night
+              before, in five groups with choices above them, each line with its prices, its money and a link to its own row (see:
+              What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks).
+            - One line gives the day's money, the trades sold and the trades open apart and together, beside the index's move. It
+              counts the rules' accounts and the picker's running one. The paper-only accounts and the operator's own trades are
+              listed and not counted.
+            - A night with nothing to report says so. An earlier night's Home draws that night's card, the read-only copy the
+              rules' accounts alone, and no card stands while a night is running.
+            - The sweep holds each line to the order the night stored, and finds one left out.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5230, 6 more than 26.16.
+Mutated:    23, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. All
+            red. A 24th changed nothing a page draws, since its check was one another already made, and that check is removed.
+Measured:   - The sweep of every page over the C: copy drew 4,585 screens and made 102,552 assertions. Its 2 findings, one
+              fact said three times and one stock's levels read as repeats, are corrected above, and the page of the first was
+              drawn again and read clean.
+            - The card on each index at 1440 and a true 390, in both palettes, looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1913, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5230 of 5230 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

@@ -1496,6 +1496,7 @@ public sealed partial class SinglePageApp : IComponent
         {{{PlansScript}}}
         {{{OpenNowScript}}}
         {{{ClosedTradesScript}}}
+        {{{NightChangesScript}}}
         {{{OffPeakScript}}}
         {{{StockScript}}}
         // The Loop's badge: the proposals put to the operator that hold no decision, read off the surface on every screen

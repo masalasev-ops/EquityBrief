@@ -129,6 +129,9 @@ public partial class ReadSurface
         Assert.Equal("A step nobody named", StageWords.Of("a-step-nobody-named"));
         Assert.Equal(("support and resistance", "Quality at a fair price"), (StageWords.Within("levels"), StageWords.Within("quality")));
         Assert.Equal("the step 'Support and resistance' failed", StageWords.InReason("step 'levels' failed"));
+
+        // What the log writes after a step its deadline stopped is said of a night that stopped there, and of no step after the close.
+        Assert.Equal("the step 'Support and resistance' was stopped.", StageWords.InReason("step 'levels' was stopped." + StageWords.OldBars));
         Assert.Equal(("Done", "Partly done", "Left out"), (StageWords.Outcome("ok"), StageWords.Outcome("partial"), StageWords.Outcome("left-out")));
 
         // A paid call refused at each of a night's four tries is named at each with what it said, and no sentence stands four times.

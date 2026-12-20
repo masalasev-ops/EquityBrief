@@ -685,6 +685,20 @@ nav.rule-links{margin-top:14px}
 .yt-years{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:640px){.yt-row{grid-template-columns:1fr auto;row-gap:4px}.yt-track{grid-column:1/-1;grid-row:2}.year-bars .yb-cell{width:110px;padding-left:8px;padding-right:8px}.yb{min-width:80px}}
 .ct-tabs{margin-bottom:10px}
+.nc-day{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;padding:9px 12px;background:var(--plot);border:1px solid var(--hair);border-radius:6px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.nc-kinds{margin-bottom:6px}
+.nc-group{padding:0}
+.nc-group[hidden]{display:none}
+.nc-group h3{font-size:16px;margin:16px 0 4px}
+.nc-count{color:var(--soft);font-weight:400}
+.nc-line{display:grid;grid-template-columns:minmax(120px,1fr) minmax(130px,1fr) minmax(0,3fr) 210px;gap:2px 16px;padding:9px 0;border-top:1px solid var(--hair);font-size:14.5px;align-items:baseline}
+.nc-line small{display:block;font-size:12.5px;color:var(--soft);font-weight:400}
+.nc-stock>a{font-weight:700}
+.nc-tally{font:400 13px var(--sans);color:var(--soft);margin-left:6px}
+.nc-figure{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.nc-more>summary{padding:9px 0;border-top:1px solid var(--hair);cursor:pointer;font-weight:600}
+.nc-empty{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
+@media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) auto}.nc-figure{grid-column:2;grid-row:1}.nc-account,.nc-what{grid-column:1/-1}}
 .ct-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 8px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .ct-sum[hidden],[data-ct-of][hidden],[data-ct-pager][hidden],[data-ct-table][hidden],[data-ct-total][hidden]{display:none}
 button.ap-arrow{cursor:pointer;padding:0}

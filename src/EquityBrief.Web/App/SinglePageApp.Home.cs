@@ -112,6 +112,10 @@ public sealed record HomeView(
 
     public IReadOnlyDictionary<string, string> Since { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    // What changed since the night before, drawn second on the page; none while the night runs and where a night stored nothing.
+    // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    public NightChangesView? Changed { get; init; }
+
     // What the session's checks saw reach its price today, which one line under the night's summary counts.
     // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
     public ReachedView? Reached { get; init; }
@@ -522,6 +526,8 @@ public sealed partial class SinglePageApp
             ? Signal("today", "Today", Math.Round(today, 1) >= 0 ? "good" : "bad", Moved(view.Reading.Name, today), others.Length > 0 ? string.Join(" and ", others) + "." : NoFigure, plainWord: true)
             : Signal("today", "Today", "care", "No figure", NoFigure));
         region.Append("</div></div></section>");
+
+        region.Append(view.Changed is { } changed ? marks.NightChangesCard(changed) : null);
 
         // Tonight's ideas, those bought at the next session's open and those bought only on a dip counted apart.
         var title = IdeasTitle(view);

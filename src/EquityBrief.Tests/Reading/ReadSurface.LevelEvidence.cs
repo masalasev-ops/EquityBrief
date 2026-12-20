@@ -75,6 +75,9 @@ public partial class ReadSurface
         // With no close to draw, no close row and the same order.
         var closeless = new MarkRenderer().LevelSummary("HUM", bands);
 
+        // Each row is a stored level, so the table is one of records however alike its rows read.
+        Assert.Contains("<table class=\"level-summary\"" + RepeatedRows.Records(RepeatedRows.Levels) + " ", closeless, StringComparison.Ordinal);
+
         Assert.DoesNotContain("close-row", closeless, StringComparison.Ordinal);
 
         // Every band a resistance: the close row is drawn last, beneath them all.

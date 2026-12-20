@@ -116,6 +116,8 @@ public partial class ReadSurface
             Assert.Equal(ListOf(2, says), Explained.Once(ListOf(2, says)));
         });
 
+        Assert.Empty(RepeatedSentences.Past(Explained.Once(ListOf(3, "Closed under its stop, and the night's run sold it."))));
+
         // What follows one in its line is set apart, and the line reads as a label to its end.
         Assert.All(
             CardsOf(Explained.Once(ListOf(3, "Buys at the next open, at whatever price it opens. Tonight's close was $50.00."))),
