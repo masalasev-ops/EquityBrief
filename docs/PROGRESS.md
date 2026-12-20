@@ -17726,15 +17726,21 @@ Trades:     each of a running rule's whose price moved. S&P 500: AES, CVX, DOC, 
             Sector heavyweights. S&P 600: DK in Fundamentals; AUB, BOH, FBK, PIPR in Quality at a fair price; MATX, SEI, VCTR in
             Sector heavyweights; EVTC in Strong earnings. With the variants' they are 119 rows. No count of shares moved, and no
             trade was bought or left out that was not before.
-Tests:      TESTCOUNT, TESTMORE more than 26.19.
-Mutated:    46, chosen before the run as one for each branch or figure the correction wrote, in the order the files list them. MUTRESULT
-Measured:   - The sweep of every page over the C: copy, since shared pieces changed, SWEEPRESULT
+Tests:      5279, 33 more than 26.19.
+Mutated:    53, chosen before the run as one for each branch or figure the correction wrote, in the order the files list them.
+            47 were red at once. Five survived, and five tests now hold them: a sale at an open that equals its day's close with
+            the dividend in it, the accounts' own read of the traded prices, the opens read for the stocks asked alone, a
+            reshuffle under the first choice, and the days that stand open counted over that choice. One did not build and was
+            put another way. All six were then red.
+Measured:   - The sweep of every page over the C: copy, since shared pieces changed, drew 4,585 screens and found one fault six times:
+              what each variant reaches was said as a sentence on every row of its table. It is a label now, and the 42 rule pages
+              read again off the corrected build hold no such sentence.
             - Each page named above at 1440 and a true 390, in both palettes, looked at. They found "Paper-only versions" drawn as
               revisions, a nearest miss under an old name and two headers off their figures, each put right.
             - The copy's rule, order and account rows count the same before and after.
 Claims:     1913, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, TESTCOUNT of TESTCOUNT tests ran with none failed, migrations
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5279 of 5279 tests ran with none failed, migrations
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.

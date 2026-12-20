@@ -79,6 +79,11 @@ public partial class ReadSurface
             Assert.Equal((trade, 0.5), sales.Of(trade, 0.5));
         }
 
+        // Sold at an open of $90.82 that is also the day's close of $89 with the dividend in it: it stands at what traded.
+        var both = DividendSales(bar => bar.Day == 5 ? (90.82m, 89m, 89m) : (bar.Open, bar.Close, bar.Traded));
+
+        Assert.Equal((DividendTrade(100m, 29, 90.82m, 5), 0.5), both.Of(DividendTrade(100m, 29, 90.82m, 5), 0.5));
+
         // A split is no dividend: two shares for one from 1 Oct, the store holding the closes before it at half what they traded at.
         var split = DividendSales(bar => bar.Day > 20 ? (50m, 50m, 100m) : (bar.Open / 2m, bar.Close / 2m, bar.Traded / 2m));
 
@@ -136,6 +141,30 @@ public partial class ReadSurface
         }
     }
 
+    // The accounts every page works read them so: the S&P 400's quality rule chose M1 at $41 on 1 Oct, bought it at $40 on 5 Oct and
+    // sold it at the close of $43 on 12 Oct, a 2% dividend between the two, which its stored sale of $43.8776 carries.
+    [Fact]
+    public async Task TheAccountsEveryPageWorksStandAtThePricesTheirSalesTradedAt()
+    {
+        using var store = await FrozenQualityStore();
+
+        foreach (var (day, traded) in new[] { (1, 41m), (2, 41m), (5, 40m), (6, 41m), (7, 42m), (8, 42m), (9, 42m), (12, 43m) })
+        {
+            var stored = traded * (day < 8 ? 0.98m : 1m);
+
+            store.Execute(FormattableString.Invariant($"INSERT OR REPLACE INTO bar (ticker, session_date, open, high, low, close, raw_close, volume, source, observed_at) VALUES ('M1', '2026-10-{day:00}', '{stored}', '{stored + 1}', '{stored - 1}', '{stored}', '{traded}', 1000, 'eod', '2026-10-12T22:00:00Z');"));
+        }
+
+        store.Execute("UPDATE quality_holding SET buy_close = '41', fill = '40', bought_on = '2026-10-05', ended_on = '2026-10-12', sale = '43.8776', result = 0.094576 WHERE ticker = 'M1' AND index_code = 'MID';");
+
+        var (trade, result) = (await PaperWork.SourcesAsync(new PaperReads(store.DatabaseFile), "MID", "S&P 400", false, new DateOnly(2026, 10, 13))).Accounts
+            .Single(account => account is { Family: EquityBrief.Core.Families.QualityRule.Name, Standing: PaperAccountView.Live })
+            .Trades.Single(one => one.Trade.Ticker == "M1");
+
+        Assert.Equal((40m, 43m), (trade.Buy, trade.Sale));
+        Assert.Equal(3 / 41.0, result!.Value, 4);
+    }
+
     // Read off a store, each account's trades are brought back and the operator's own are left as they were typed in; the pages'
     // one read of the states and the night's lines say the same prices, and no stored row is written.
     [Fact]
@@ -157,7 +186,11 @@ public partial class ReadSurface
         Assert.Equal((91.8367m, 100m), (read[1].Trades[0].Trade.Sale, read[1].Same[0].Trade.Buy));
 
         // The opens asked for and no other.
-        Assert.Equal([(("DVD", DividendDay(5)), 90m)], (await reads.OpensAsync([("DVD", DividendDay(5))])).Select(one => (one.Key, one.Value)));
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, raw_close, volume, source, observed_at) VALUES ('DV2', '2026-10-05', '31', '33', '30', '32', '32', 1000, 'eod', '2026-10-05T22:00:00Z'), ('DV2', '2026-10-02', '30', '33', '29', '32', '32', 1000, 'eod', '2026-10-05T22:00:00Z');");
+
+        Assert.Equal(
+            [("DV2", DividendDay(2), 30m), ("DVD", DividendDay(5), 90m)],
+            (await reads.OpensAsync([("DVD", DividendDay(5)), ("DV2", DividendDay(2))])).Select(one => (one.Key.Item1, one.Key.Item2, one.Value)).OrderBy(one => one.Item1, StringComparer.Ordinal));
 
         var who = SetupNames.WhoOf("breakout", "S&P 400");
 

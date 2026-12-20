@@ -153,6 +153,16 @@ public partial class ReadSurface
         // A day with nothing for a choice says so under that choice alone.
         Assert.Contains($"<p class=\"cg-nothing\" data-nc-of=\"none\" data-whose=\"paper\" hidden>{MarkRenderer.NothingDue}</p>", Regex.Match(html, "<section class=\"cg-day\" data-day=\"2026-12-16\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
+        // The days that stand open are the first five holding something of the choice shown first: a version's order on paper ending
+        // on the 18th, which holds nothing else, leaves the 22nd the fifth.
+        var paper = MarkRenderer.ComingUpCard(ComingView(ComingDays([.. ComingStates(), Order("QQQ", OrderStatus.Waiting, Dec(14), who: OrderChanges.VersionWho(1, "S&P 500")) with { LastDay = Dec(18) }])));
+
+        Assert.True(paper.IndexOf("data-day=\"2026-12-22\"", StringComparison.Ordinal) < paper.IndexOf("<details", StringComparison.Ordinal));
+
+        // A reshuffle is its strategy's own, so it stands under the first choice whoever holds its stocks.
+        Assert.True(ComingUp.Is(new ComingEvent(ComingUp.Reshuffle, Dec(17), null, []) { Family = "quality" }, ComingUp.Yours));
+        Assert.False(ComingUp.Is(new ComingEvent(ComingUp.LastDay, Dec(17), "QQQ", []), ComingUp.Yours));
+
         // The page's own script shows each choice's items and counts.
         Assert.Contains("event.target.closest('[data-whose-choice]')", EquityBrief.Web.App.SinglePageApp.GroupChoicesScript, StringComparison.Ordinal);
     }
