@@ -17698,7 +17698,8 @@ Found:      - A closed trade's sale was worked back from a result that counts ev
               some of their trades had none.
             - 26.2's check of names held no rule for the picker's other accounts, so it passed a version called a revision.
             - The check of units needed a figure before the word, and the form's label has none. The check of repeated sentences ran
-              two elements of a line together, so it read no sentence in the variants' table.
+              two elements of a line together, so it read no sentence in the variants' table. Read apart, the sweep found what each variant
+              reaches against the running revision said as a sentence on every row of the rules' pages.
 Built:      - Every account's trades, every state a night stored and every line of a sale are brought to the prices they traded at as
               they are read, and their money worked again (see: A closed trade is drawn at the prices it traded at and its result
               is worked from them). The dividend itself is still counted in no account.

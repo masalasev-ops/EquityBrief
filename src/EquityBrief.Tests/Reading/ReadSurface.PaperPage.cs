@@ -590,6 +590,9 @@ public partial class ReadSurface
         Assert.Matches($"<span class=\"pill\"[^>]*>{RuleVerdict.WithinLuck}</span>", variant);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);
 
+        // What it reaches against the running revision is a label many variants share, so it ends in no full stop.
+        Assert.Matches("<span class=\"pv-reach\" data-reach=\"[a-z]+\">[^<]*[^.<]</span>", variant);
+
         // Its row opens a page of its own, its trades on it, each row saying what the running revision did with the same stock: T6
         // open at 103 by its closes' ratio through its split, which the running revision did not take.
         Assert.Contains($"href=\"#/paper/rule/breakout/{Uri.EscapeDataString(variantKey)}?universe=500\"", variant, StringComparison.Ordinal);
