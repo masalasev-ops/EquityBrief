@@ -100,6 +100,39 @@ public static class Cards
     // A page's glossary: its words and their meanings, which the page's own words open.
     public static string Words(params (string Word, string Meaning)[] pairs) => Marks.Meanings.List("dg", pairs);
 
+    // A page's masthead taken out of it, where its list opens with the part holding it shut: the shell reads the browser tab's title
+    // and the head's words off it, which a part not opened yet gives it none of.
+    // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+    public static (string Mast, string Beneath) MastheadOf(string page)
+    {
+        var from = page.IndexOf("<div class=\"screen-mast\"", StringComparison.Ordinal);
+
+        if (from < 0)
+        {
+            return (string.Empty, page);
+        }
+
+        for (var (at, deep) = (from, 0); at >= 0;)
+        {
+            var opens = page.IndexOf("<div", at, StringComparison.Ordinal);
+            var closes = page.IndexOf("</div>", at, StringComparison.Ordinal);
+
+            if (closes < 0)
+            {
+                break;
+            }
+
+            (at, deep) = opens >= 0 && opens < closes ? (opens + 4, deep + 1) : (closes + 6, deep - 1);
+
+            if (deep == 0)
+            {
+                return (page[from..at], page[..from] + page[at..]);
+            }
+        }
+
+        return (string.Empty, page);
+    }
+
     // The line naming what a screen is and as of when, which the shell moves into its
     // masthead and an exported report draws at its head.
     public static string Masthead(string title, string identity, string asOf, string attributes = "") =>

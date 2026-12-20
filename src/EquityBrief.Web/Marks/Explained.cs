@@ -68,9 +68,11 @@ public static partial class Explained
         new("Why it can keep rising", "Stocks like this often keep rising for a few weeks."),
         new("What Breakout looks for", "A stock breaks above its recent high on heavy volume."),
         new("What Short-term dip looks for", "A rising stock falls hard for a few days; bought for the bounce."),
+        new("When it buys and sells", "Bought at the next open, it is sold at the next open after "),
         new("What Sector heavyweights holds", "Holds the biggest companies beating their sector; reshuffled monthly."),
         new("What Quality at a fair price holds", "Holds companies with strong fundamentals at a fair price; reshuffled monthly."),
         new("Why most signals are never bought", "It is bought only if it pulls back to the buy price within"),
+        new("Why it was chosen", "Chosen at the reshuffle: a strong business at a price below its own usual one."),
         new("What its filing must do", "Bought only if its filing lifts it to at least"),
         new("How the steps work", "Each step keeps only the stocks that passed the step above it."),
         new("What a variant is", "Each runs every night beside the revision running now", 2),
@@ -82,6 +84,8 @@ public static partial class Explained
         new("Advice only", "These advise and never remove a pick."),
         new("Why it matters", "Market-wide moves are common on these days."),
         new("How to read the bars", "Each bar is where the stock ranks among", 2),
+        new("What a report can do", "Reports can move a stock past its stop in a day."),
+        new("Why this figure reads high", "The buy price and stop were set partly from these same years"),
 
         // The AI stock picker's cards.
         new("How to read the bars", "Each bar: where the stock sits among", 2),
@@ -117,6 +121,7 @@ public static partial class Explained
         new("What this history is", "No long history: these are its own ended trades since its first night"),
         new("When it can be decided", "Refused until the monthly run of"),
         new("What this record is", "It is a record kept beside the account, not a variant"),
+        new("Every year mostly survivors", "Every year mostly survivors: "),
 
         // The Run page.
         new("What the press does", "Press it once you have switched the task off yourself.", 3),
@@ -142,7 +147,7 @@ public static partial class Explained
 
         // What its strategy's record and settings are.
         "and on average it made about", "and on average each returned", "A trade was usually over in", "more for every $1 risked, over", "less for every $1 risked, over", "The strategy's settings: ", "Its settings were fixed on",
-        "Beside it, the same rule replayed", "Followed forward from", "started running on", "Since then it has finished", "Its trades are on Paper trading", "Its strategy's record: ", "Its rule, ",
+        "Beside it, the same rule replayed", "Followed forward from", "started running on", "Since then it has finished", "Its trades are on Paper trading", "Its strategy's record: ", "Its rule, ", ", this account made ", ", this account lost ", "Chosen at the reshuffle as one of the largest companies leading",
 
         // What its checks and its dates say.
         "The rule's checks at tonight's close", "The rule's checks on the night of", "The market check", "Price and trading high enough: ", "In a long uptrend: ", "In a strong enough uptrend: ",
@@ -165,12 +170,15 @@ public static partial class Explained
         "Proposed, run on all finished data", "The chance it is luck", "Could this be luck: ", "it needed odds under", "needs about 1 in ", "It reads ", " rule at ", "Stability: better in", "largest results by size left out", "detects a difference of about", "The count: ", "had enough finished cases", "it had never seen chose",
         "Left out, as your paper accounts would refuse them", "The score weighs most", "The only difference is which ones get bought first", "fifth are skipped", "fifths are skipped", "Loosen the strategy's other steps", "Take more or fewer picks",
         "No full year kept", "No change was tested", "Chose no change on the years", "Fell short", "Made nothing over the easy alternative", "Passed the early years", "the traded plan from 2019", "The chance its result is luck", "Cleared the bar: ",
-        " buy and sell points: ", " searched over the long history: ", "Bought at the next open, a stop", "typical daily moves under the close, waiting", "Waits for next week's tests", "no reading holds", "the researcher reads",
+        " buy and sell points: ", " searched over the long history: ", "Bought at the next open, a stop", "typical daily moves under the close, waiting", "Waits for next week's tests", "the researcher reads",
         "no trade has ended yet", "not tested yet", "Chosen by its own years", "Chosen by its index's rules together", "Sells at its stop at the ", "Adds a stop that follows the highest price", "met the stop and the take-profit on one day", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the statistics ranked", " each night, only where ",
 
         // What a run's steps wrote.
         "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "section checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
         "One mark covers this session and its jump", "It was registered before revision", "No variant is registered on",
+
+        // Why a strategy holds no open trade.
+        "It has bought nothing since its revision began", "Every trade it bought has closed", "It trades no account on this index",
     ];
 
     static readonly SearchValues<string> AnyOpening = SearchValues.Create([.. Explanations.Select(one => one.Opens).Distinct(StringComparer.Ordinal)], StringComparison.Ordinal);
@@ -262,7 +270,7 @@ public static partial class Explained
             .Select(sentence => (sentence.End - 1, sentence.End, sentence.Followed ? " ·" : string.Empty));
     }
 
-    static bool OnEachCard(PageSentences.Read sentence) => sentence.Text.EndsWith(RepeatedSentences.OnEachCard, StringComparison.Ordinal);
+    static bool OnEachCard(PageSentences.Read sentence) => RepeatedSentences.SaidOnEach(sentence.Text);
 
     // Each element of a page in the order it opens, with how far it reaches.
     static List<Element> Elements(string markup)

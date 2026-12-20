@@ -73,8 +73,21 @@ public sealed partial class SinglePageApp
         // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
         var books = EquityBrief.Core.Paper.SetupNames.Short.Keys.Where(one => EquityBrief.Core.Ledger.BookSetups.IsBook(one) && (week.Failures.Any(row => row.Family == one) || LoopFamilies.Contains(one, StringComparer.Ordinal)));
 
-        foreach (var family in IdeaGrammar.Families.Concat(books).Distinct(StringComparer.Ordinal))
+        var families = IdeaGrammar.Families.Concat(books).Distinct(StringComparer.Ordinal).ToArray();
+        var gathered = families.Select(family => (Family: family, Early: Holds(family, "early"), Live: Holds(family, "live"))).ToArray();
+
+        bool Holds(string family, string population) => week.Failures.Any(row => row.Family == family && row.Population == population);
+        bool Stored(string family) => Holds(family, "early") || Holds(family, "live") || !EquityBrief.Core.Ledger.BookSetups.IsBook(family);
+
+        html.Append(NoneGather([.. gathered.Where(one => Stored(one.Family))]));
+
+        foreach (var family in families)
         {
+            if (Stored(family) && !Holds(family, "early") && !Holds(family, "live"))
+            {
+                continue;
+            }
+
             if (!week.Failures.Any(row => row.Family == family) && EquityBrief.Core.Ledger.BookSetups.IsBook(family))
             {
                 const string None = "This week's run stored no reading of where its losers gather";
@@ -94,7 +107,7 @@ public sealed partial class SinglePageApp
 
                 if (rows.Length == 0)
                 {
-                    html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\" data-failures=\"{population}\">{words}: no reading holds {FailureList.LeastInBand} of its closed picks in a band where its losers gather.</p></div>");
+                    html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\" data-failures=\"{population}\">{words}: none, as the list's first line says</p></div>");
 
                     continue;
                 }
@@ -116,6 +129,30 @@ public sealed partial class SinglePageApp
         html.Append("</div>").Append(MarkRenderer.StrategyListEnd);
 
         return Cards.Computed("Where each strategy's losers gather", html.ToString(), title: "The readings its losing trades share", region: "loop-losers");
+    }
+
+    // The strategies and the years in which no reading holds enough closed picks where the losers gather, said once over the list; a
+    // strategy with none in either has no part of its own and stands in this line alone.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    static string NoneGather(IReadOnlyList<(string Family, bool Early, bool Live)> read)
+    {
+        const string Why = "No reading holds enough of its closed picks in a band where its losers gather";
+
+        static string Names(IReadOnlyList<string> named) => named.Count == 1 ? named[0] : string.Join(", ", named.SkipLast(1)) + " and " + named[^1];
+
+        string? Of(string years, Func<(string Family, bool Early, bool Live), bool> held, bool own) =>
+            read.Where(held).Select(one => own ? $"<span data-strategy=\"{Escaped(one.Family)}\" data-empty=\"true\" data-empty-why=\"{Why}\">{FamilyTag(one.Family)}</span>" : FamilyTag(one.Family)).ToArray() is { Length: > 0 } named
+                ? Names(named) + " " + years
+                : null;
+
+        var parts = new[]
+        {
+            Of("over 2005 to 2018 and since the rules restarted", one => !one.Early && !one.Live, true),
+            Of("over 2005 to 2018 alone", one => !one.Early && one.Live, false),
+            Of("since the rules restarted alone", one => one.Early && !one.Live, false),
+        }.OfType<string>().ToArray();
+
+        return parts.Length == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"<p class=\"lm-small\" data-none-gather>No reading holds {FailureList.LeastInBand} of its closed picks in a band where its losers gather: {string.Join("; ", parts)}.</p>");
     }
 
     static string DayOf(string day) =>

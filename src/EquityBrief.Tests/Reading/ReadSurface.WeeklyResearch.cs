@@ -63,7 +63,17 @@ public partial class ReadSurface
         // 210 of its 500 losers, 42%; its live list and every other setup's say none is listed.
         Assert.Contains("Over 2005 to 2018, of 1,000 closed picks, 500 losers:", losers, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Reading\">Momentum (RSI)</td><td data-h=\"Band\">its lowest three tenths</td><td data-h=\"Share of its losers\" class=\"r num\">42%</td><td data-h=\"Share of its picks\" class=\"r num\">30%</td><td data-h=\"Picks in the band\" class=\"r num\">300</td>", losers, StringComparison.Ordinal);
-        Assert.Equal(7, Regex.Matches(losers, "data-failures=\"(early|live)\">[^<]*: no reading holds 30 of its closed picks").Count);
+
+        // Said once, over the list, naming each strategy and the years it has none in; a strategy with none in either has no part of
+        // its own, and the pullback's part says its live years hold none.
+        Assert.Contains(
+            "No reading holds 30 of its closed picks in a band where its losers gather: Breakout, Strong earnings and Short-term dip over 2005 to 2018 and since the rules restarted; Bounce in an uptrend since the rules restarted alone.",
+            Regex.Replace(losers, "<[^>]+>", string.Empty),
+            StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(losers, "[Nn]o reading holds 30"));
+        Assert.Equal(["pullback"], Regex.Matches(losers, "data-losers=\"(pullback|breakout|drift|dip)\"").Select(match => match.Groups[1].Value));
+        Assert.Contains("<p class=\"lm-small\" data-failures=\"live\">Since the rules restarted: none, as the list's first line says</p>", losers, StringComparison.Ordinal);
+        Assert.Empty(EquityBrief.Api.Reading.SiteSweep.StatusApart(week));
 
         // A week counted failed says so, and a store holding no week says the researcher has not run.
         store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('local-run-research-3', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed: no answer');");

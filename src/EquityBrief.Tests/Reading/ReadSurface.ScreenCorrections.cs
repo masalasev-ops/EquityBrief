@@ -182,7 +182,7 @@ public partial class ReadSurface
         var form = SinglePageApp.AccountForm(null, null, null, 0.2m);
 
         Assert.Equal(
-            ["Account size", "Risk a trade, per cent", "Your limit on one stock, share of the account"],
+            ["Account size", "Risk a trade, %", "Your limit on one stock, share of the account"],
             Regex.Matches(form, "<label>([^<]+) <input name=\"(?:size|risk|cap)\"").Select(match => match.Groups[1].Value));
 
         // The form says what the limit it asks for is used for, and that a rule's account keeps to its own.

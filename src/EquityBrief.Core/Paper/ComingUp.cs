@@ -51,6 +51,32 @@ public static class ComingUp
         (Reshuffle, "Reshuffles", "reshuffle"),
     ];
 
+    public const string Yours = "yours";
+
+    public const string PaperOnly = "paper";
+
+    public const string All = "all";
+
+    // Whose items the card shows, the first until another is pressed.
+    // see: What is coming up opens on the rules' and the picker's items, and the paper-only versions' stand under a choice of their own
+    public static IReadOnlyList<(string Whose, string Choice)> Whose { get; } =
+    [
+        (Yours, "Your rules and the picker"),
+        (PaperOnly, "Paper-only versions"),
+        (All, "Everything"),
+    ];
+
+    // Whether an account is one trading on paper alone beside the rules' and the picker's running ones, as its name ends.
+    public static bool OnPaperOnly(string who) => who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal);
+
+    // Whether a thing due belongs to a choice: a reshuffle is its strategy's, and one several accounts hold is of each kind of them.
+    public static bool Is(ComingEvent one, string whose) => whose switch
+    {
+        Yours => one.Family is not null || one.Held.Any(state => !OnPaperOnly(state.Who)),
+        PaperOnly => one.Held.Any(state => OnPaperOnly(state.Who)),
+        _ => true,
+    };
+
     // The last session of a time limit counted in trading days from the buy, the day it was bought the first.
     public static DateOnly LimitEnds(DateOnly bought, int days) => CardHitsReading.HoldThrough(bought, days - 1);
 

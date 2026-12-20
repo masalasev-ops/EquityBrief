@@ -119,14 +119,20 @@ public partial class ReadSurface
         Assert.Equal("Where the 4 open trades stand tonight", Regex.Replace(MarkRenderer.OpenOutlookTitle(page), "<[^>]+>", string.Empty));
         Assert.Contains("data-outlook=\"4\" data-at-stop=\"-102.00\" data-likely=\"130.00\" data-at-take-profit=\"838.00\"", html, StringComparison.Ordinal);
         Assert.Contains("If every open trade sold at its stop -$102 the most the open trades can lose under their plans, before any gap past a stop", said, StringComparison.Ordinal);
-        Assert.Contains("Likely, from each strategy's own record +$130 covers 2 of 4 trades; the other 2, in Strong earnings and Sector heavyweights, have no stored odds and count at their price now", said, StringComparison.Ordinal);
+        Assert.Contains("Likely, from each strategy's own record +$130 covers 2 of 4 trades; the other 2 count at their price now, and each strategy below names its own and why", said, StringComparison.Ordinal);
         Assert.Contains("If every open trade reached its take-profit +$838 the most they can make under their plans; BBB has no take-profit price and counts at its price now", said, StringComparison.Ordinal);
         Assert.Contains("1 near their take-profit 2 on track 1 near their stop", said, StringComparison.Ordinal);
 
-        // Every strategy has its group, in the one list's order, and one holding nothing says so; a choice for each that holds one.
+        // Every strategy has its choice and its group, in the one list's order, and one holding nothing says so and why.
         Assert.Equal(LoopDecisions.LoopFamilies, Regex.Matches(html, "<section class=\"ot-group\" data-nc-of=\"([a-z-]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Equal(4, Regex.Matches(html, "No open trades").Count);
-        Assert.Equal([string.Empty, "pullback", "drift", "heavyweight"], Regex.Matches(html, "data-nc-choice=\"([a-z-]*)\"").Select(match => match.Groups[1].Value));
+        Assert.Equal([string.Empty, .. LoopDecisions.LoopFamilies], Regex.Matches(html, "data-nc-choice=\"([a-z-]*)\"").Select(match => match.Groups[1].Value));
+        Assert.Equal(4, Regex.Matches(html, "<small>No open trades</small></div><p class=\"ot-why\">It trades no account on this index.</p>").Count);
+        Assert.Empty(SiteSweep.StatusApart(html));
+
+        // A trade counted at its price now is named with why under its own strategy.
+        Assert.Contains("Counted at its price now: no odds are stored for the strategy yet.", OutlookGroupOf(html, "drift"), StringComparison.Ordinal);
+        Assert.Contains("Counted at its price now: the strategy sells at its reshuffle, and no odds are worked for that.", OutlookGroupOf(html, "heavyweight"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-without-odds", OutlookGroupOf(html, "pullback"), StringComparison.Ordinal);
         Assert.Contains("Bounce in an uptrend 2 open at their stops +$18 likely +$145 at their take-profits +$498", said, StringComparison.Ordinal);
         Assert.Contains("Sector heavyweights 1 open at their stops -$100 at their price now -$50 at their take-profits +$300", said, StringComparison.Ordinal);
 
@@ -158,6 +164,61 @@ public partial class ReadSurface
         Assert.Equal("<p class=\"degraded\" data-outlook=\"none\">No rule's account holds a trade tonight.</p>", MarkRenderer.OpenOutlook(nothing));
     }
 
+    static string OutlookGroupOf(string html, string family) => Regex.Match(html, $"<section class=\"ot-group\" data-nc-of=\"{family}\".*?</section>", RegexOptions.Singleline).Value;
+
+    // The bounce's odds were first stored on 1 December. Of its four trades one is read by 250 past cases, one has 5, one was picked
+    // the day before the first night and one after it with none stored: the likely figure covers the one, and the line beneath names
+    // the other three, each by its own reason.
+    [Fact]
+    public void EachTradeCountedAtItsPriceNowIsNamedWithItsOwnReason()
+    {
+        var first = new DateOnly(2026, 12, 1);
+        PaperTaken[] held =
+        [
+            new(OutlookTrade("AAA", 100m, 90m, 130m), 10, null),
+            new(OutlookTrade("FEW", 100m, 90m, 130m), 10, null),
+            new(OutlookTrade("OLD", 100m, 90m, 130m) with { Listed = first.AddDays(-1) }, 10, null),
+            new(OutlookTrade("NON", 100m, 90m, 130m) with { Listed = first.AddDays(1), Bought = first.AddDays(2) }, 10, null),
+        ];
+        var page = OutlookPage() with
+        {
+            Statement = [new("pullback", "list-pullback", "revision 1", false, PaperStatement.Of(new PaperWalk([(OutlookNight, 100_000m)], held, held.Length, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 110m))],
+            Odds = new Dictionary<(string, DateOnly, string), (double?, int)> { [("pullback", first, "AAA")] = (0.25, 250), [("pullback", first, "FEW")] = (0.4, 5) },
+        };
+        var html = WebUtility.HtmlDecode(MarkRenderer.OpenOutlook(page));
+
+        Assert.Contains("covers 1 of 4 trades; the other 3 count at their price now, and each strategy below names its own and why", html, StringComparison.Ordinal);
+        Assert.Contains(
+            "<p class=\"ot-why\" data-without-odds=\"3\">Counted at their price now: NON, with no odds stored for it; FEW, with fewer than 30 past cases like it; OLD, picked before 1 Dec, the first night the strategy's odds were stored.</p>",
+            OutlookGroupOf(html, "pullback"),
+            StringComparison.Ordinal);
+    }
+
+    // A strategy holding nothing says which way: its market check kept it out, every trade it bought has closed, its picks still
+    // wait, or it has bought nothing.
+    [Fact]
+    public void AStrategyHoldingNoOpenTradeSaysWhyUnderItsOwnName()
+    {
+        var since = new DateOnly(2026, 11, 16);
+        PaperAccountView Head(string family) => new("list-" + family, family, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, since);
+        var sold = new PaperTaken(OutlookTrade("SLD", 40m, 36m, 50m) with { Ended = new DateOnly(2026, 12, 10), Sale = 50m }, 10, null);
+        var page = OutlookPage();
+
+        page = page with
+        {
+            Accounts = [Head("breakout"), Head("dip"), Head("improving"), Head("quality")],
+            Statement = [.. page.Statement, new("dip", "list-dip", "revision 1", false, PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 12, 10), 100_000m), (OutlookNight, 100_000m)], [sold], 1, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 50m))],
+            MarketNights = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal) { ["breakout"] = [(since, false), (since.AddDays(1), false), (since.AddDays(2), true)] },
+        };
+
+        var html = WebUtility.HtmlDecode(MarkRenderer.OpenOutlook(page));
+
+        Assert.Contains("No pick since 16 Nov: its market check let it buy on 1 of 3 nights, and no stock met the rest of its rule.", OutlookGroupOf(html, "breakout"), StringComparison.Ordinal);
+        Assert.Contains("Every trade it bought has closed.", OutlookGroupOf(html, "dip"), StringComparison.Ordinal);
+        Assert.Contains("It has bought nothing since its revision began.", OutlookGroupOf(html, "quality"), StringComparison.Ordinal);
+        Assert.Contains("data-empty=\"true\" data-empty-why=\"", OutlookGroupOf(html, "quality"), StringComparison.Ordinal);
+    }
+
     // The sweep holds the card to the open trades beneath it and to its own sums, each way it can differ planted.
     [Fact]
     public void TheSweepHoldsTheCardToTheOpenTradesBeneathItAndToItsOwnSums()
@@ -173,13 +234,16 @@ public partial class ReadSurface
             SiteSweep.OutlookAdds(html.Replace("data-outlook=\"4\" data-at-stop=\"-102.00\"", "data-outlook=\"4\" data-at-stop=\"-103.00\"", StringComparison.Ordinal)));
         Assert.Equal(
             ["Where the open trades stand says for drift 36.00 likely and its trades add to 35.00"],
-            SiteSweep.OutlookAdds(Regex.Replace(html, "(data-nc-of=\"drift\" data-at-stop=\"-20.00\" data-likely=\")35.00", "${1}36.00")));
+            SiteSweep.OutlookAdds(Regex.Replace(html, "(data-nc-of=\"drift\" data-strategy=\"drift\" data-at-stop=\"-20.00\" data-likely=\")35.00", "${1}36.00")));
         Assert.Equal(
             [
                 "Where the open trades stand leaves out AAA of 2026-12-01 (pullback) at 99.00, which the open trades beneath draw",
                 "Where the open trades stand draws AAA of 2026-12-01 (pullback) at 98.00, which the open trades beneath do not",
             ],
             SiteSweep.OutlookAdds(Regex.Replace(html, "(<div class=\"ot-line\" data-row-of=\"[^\"]*\" data-ticker=\"AAA\"[^>]* data-result=\")99.00", "${1}98.00")));
+        Assert.Equal(
+            ["Where the open trades stand draws no tab for Breakout"],
+            SiteSweep.OutlookAdds(html.Replace("data-nc-choice=\"breakout\"", "data-nc-choice=\"\"", StringComparison.Ordinal)));
         Assert.Contains(
             "Where the open trades stand says 4 trades and draws 3",
             SiteSweep.OutlookAdds(Regex.Replace(html, "<div class=\"ot-line\" data-row-of=\"[^\"]*\" data-ticker=\"DDD\".*?</div>", string.Empty, RegexOptions.Singleline)));

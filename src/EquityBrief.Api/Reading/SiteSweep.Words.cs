@@ -29,6 +29,11 @@ public static partial class SiteSweep
             yield return (SiteSweepResult.Names, words);
         }
 
+        foreach (Match label in UnitLabelled().Matches(html))
+        {
+            yield return (SiteSweepResult.Prices, $"it draws \"{Shortened(WebUtility.HtmlDecode(label.Groups["said"].Value).Trim())}\" beside a box, a unit written out");
+        }
+
         foreach (var text in texts.Select(text => text.Trim()).Distinct(StringComparer.Ordinal))
         {
             if (StoredForm().Match(text) is { Success: true } stored && !apart.Any(one => one.Of == PageWords.Of.Date && one.Was == text))
@@ -93,8 +98,14 @@ public static partial class SiteSweep
     [GeneratedRegex(@"(?<![\w./-])(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?(?![\w/-]|\.\w)|\bUTC\b|\b[AP]M ET\b|(?<![\d:.])(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:]| ?[ap]m\b)", RegexOptions.CultureInvariant)]
     private static partial Regex StoredForm();
 
+    // A figure with its unit written after it.
     [GeneratedRegex(@"\d(?: (?:million|billion|thousand))? (?:dollars|per cent|percent)\b", RegexOptions.CultureInvariant)]
     private static partial Regex UnitWritten();
+
+    // A form's label naming the unit of the figure typed in beside it: "Risk a trade, per cent". A filer's own words and a
+    // reading's definition end on a unit too, and label no figure.
+    [GeneratedRegex("<label\\b[^>]*>\\s*(?:<span\\b[^>]*>\\s*)?(?<said>[^<]*\\b(?:dollars|per cent|percent)\\s*:?)\\s*<", RegexOptions.CultureInvariant)]
+    private static partial Regex UnitLabelled();
 
     // A p-value by its name or its letter, a chance or a level said as a share of one, and what either is read against. A result in
     // points or a count of passes beside the word luck is none of these.

@@ -223,6 +223,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     const string TradedClosesFrom = "SELECT ticker, session_date, raw_close FROM bar WHERE raw_close IS NOT NULL AND session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
 
+    const string OpensFrom = "SELECT ticker, session_date, open FROM bar WHERE session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
+
     const string SessionsFrom = "SELECT DISTINCT session_date FROM bar WHERE session_date >= $from ORDER BY session_date;";
 
     const string FundClosesFrom = "SELECT session_date, close FROM market_bar WHERE series = $series AND session_date >= $from;";
@@ -578,6 +580,21 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // Each stock's close as it traded on the bar store's sessions from a day on, where the store holds one.
     // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
     public Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from) => ClosesOfAsync(TradedClosesFrom, tickers, from);
+
+    // The stored opens of the stocks and sessions given, read by their earliest session and the stocks named.
+    // see: A closed trade is drawn at the prices it traded at and its result is worked from them
+    public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> OpensAsync(IReadOnlyList<(string Ticker, DateOnly Session)> sessions)
+    {
+        if (sessions.Count == 0)
+        {
+            return new Dictionary<(string, DateOnly), decimal>();
+        }
+
+        var asked = sessions.ToHashSet();
+        var opens = await ClosesOfAsync(OpensFrom, [.. sessions.Select(one => one.Ticker).Distinct(StringComparer.Ordinal)], sessions.Min(one => one.Session));
+
+        return opens.Where(pair => asked.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
+    }
 
     async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> ClosesOfAsync(string query, IReadOnlyList<string> tickers, DateOnly from)
     {

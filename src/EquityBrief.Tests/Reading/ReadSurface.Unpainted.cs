@@ -80,6 +80,25 @@ public partial class ReadSurface
         Assert.All(Unpainted.Of(StockCharts, old), found => Assert.EndsWith("in the browser's own black, in both palettes", found, StringComparison.Ordinal));
     }
 
+    // The old stock page's own rules, each reaching the stock page as it is now beside it, so none is lost to the page that took its
+    // place: its cards' edges by their role, its tables' figures to the right, their key and group rows, and its two columns' rules.
+    static IReadOnlyList<string> ReachingTheOldPageAlone(string css) =>
+    [
+        .. System.Text.RegularExpressions.Regex.Matches(css, @"(?:^|\})\s*(?<selectors>[^{}@/]*)\{", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(rule => rule.Groups["selectors"].Value.Split(','))
+            .SelectMany(selectors => selectors.Where(one => one.Trim().StartsWith(".name ", StringComparison.Ordinal) && !selectors.Contains(".stock-page " + one.Trim()[6..], StringComparer.Ordinal)))
+            .Select(one => one.Trim()),
+    ];
+
+    [Fact]
+    public void EveryRuleOfTheOldStockPageReachesTheStockPageAsItIsNow()
+    {
+        Assert.Empty(ReachingTheOldPageAlone(Stylesheet.Css));
+        Assert.Contains(".name .card,.stock-page .card{border-top-width:1px;border-top-color:var(--hair);border-left:4px solid var(--accent)}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Equal([".name td.num", ".name th.num"], ReachingTheOldPageAlone(Stylesheet.Css.Replace(",.stock-page td.num,.stock-page th.num{", "{", StringComparison.Ordinal)));
+        Assert.True(Stylesheet.Css.Split(".stock-page ").Length > 30);
+    }
+
     [Fact]
     public async Task TheSweepFindsAChartMarkNoRuleFillsWhereAPageDrawsItAndNoneElsewhere()
     {

@@ -6048,7 +6048,10 @@ async Task<object?> ListedAsync(object? drawn, HttpContext http)
             ? MarkRenderer.PaperVersionEnded(EquityBrief.Core.Judge.PickerMorning.PaperEnded(paper.Night, paper.Ended, app.Services.GetRequiredService<IClock>().SessionZone))
             : string.Empty;
 
-        content = paperEnded + MarkRenderer.StatusBoard(await BoardAsync(read, http, content));
+        // The page's own head stands above the list, which the night's row would keep shut with the rest of the night.
+        var (mast, night) = Cards.MastheadOf(content);
+
+        content = mast + paperEnded + MarkRenderer.StatusBoard(await BoardAsync(read, http, night));
     }
 
     return Results.Content(CopyFields.Drawn(content), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);

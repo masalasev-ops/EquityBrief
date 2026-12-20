@@ -36,24 +36,32 @@ public sealed partial class MarkRenderer
         var next = view.Days.FirstOrDefault(day => day.Trades)?.On;
         var html = new StringBuilder(CardSummary("Earnings reports, ex-dividend dates, time limits ending, orders reaching their last day and reshuffles, for every stock an account holds or is waiting to buy. Press a day to go to it."));
 
-        html.Append(FormattableString.Invariant($"<div data-choices data-coming=\"{due.Length}\" data-night=\"{view.Night:yyyy-MM-dd}\"><div class=\"cg-strip\">"));
+        html.Append(FormattableString.Invariant($"<div data-choices data-coming=\"{due.Length}\" data-night=\"{view.Night:yyyy-MM-dd}\" data-whose-shown=\"{ComingUp.Yours}\"><div class=\"rule-links on-chips cg-whose\" role=\"group\" aria-label=\"Whose items to show\"{ReaderText.AsWordedMark}>"));
+        html.Append(string.Concat(ComingUp.Whose.Select(one => FormattableString.Invariant($"<button type=\"button\" class=\"rule-link\" data-whose-choice=\"{one.Whose}\" data-due=\"{due.Count(each => ComingUp.Is(each, one.Whose))}\" aria-pressed=\"{Flag(one.Whose == ComingUp.Yours)}\">{Escaped(one.Choice)} {due.Count(each => ComingUp.Is(each, one.Whose)):#,0}</button>"))));
+        html.Append("</div><div class=\"cg-strip\">");
 
         foreach (var day in view.Days)
         {
-            var said = !day.Trades ? "market closed" : day.Events.Count == 0 ? "nothing due" : FormattableString.Invariant($"{day.Events.Count:#,0} due");
-            var dots = string.Concat(day.Events.Take(ComingDots).Select(one => $"<i class=\"cg-{one.Kind}\"></i>"));
+            ComingEvent[] Of(string whose) => [.. day.Events.Where(one => ComingUp.Is(one, whose))];
 
-            html.Append(FormattableString.Invariant($"<button type=\"button\" class=\"cg-cell{(day.Trades ? string.Empty : " closed")}\" data-coming-day=\"{day.On:yyyy-MM-dd}\" data-due=\"{day.Events.Count}\"><b>{WeekDay(day.On)}</b><span>{said}</span><span class=\"cg-dots\" aria-hidden=\"true\">{dots}</span></button>"));
+            var counts = string.Concat(ComingUp.Whose.Select(one => FormattableString.Invariant($" data-due-{one.Whose}=\"{Of(one.Whose).Length}\"")));
+            var said = day.Trades
+                ? ComingEach(whose => $"<span{ComingFor(whose)}>{(Of(whose).Length is > 0 and var count ? FormattableString.Invariant($"{count:#,0} due") : "nothing due")}</span>")
+                : "<span>market closed</span>";
+            var dots = ComingEach(whose => $"<span class=\"cg-dots\" aria-hidden=\"true\"{ComingFor(whose)}>{string.Concat(Of(whose).Take(ComingDots).Select(one => $"<i class=\"cg-{one.Kind}\"></i>"))}</span>");
+
+            html.Append(FormattableString.Invariant($"<button type=\"button\" class=\"cg-cell{(day.Trades ? string.Empty : " closed")}\" data-coming-day=\"{day.On:yyyy-MM-dd}\"{counts}><b>{WeekDay(day.On)}</b>{said}{dots}</button>"));
         }
 
         html.Append("</div><p class=\"cg-keys\">");
         html.Append(string.Concat(ComingUp.Kinds.Select(kind => $"<span><i class=\"cg-{kind.Kind}\"></i>{Escaped(kind.Key)}</span> ")));
         html.Append("</p><div class=\"rule-links on-chips\" role=\"group\" aria-label=\"Show\">");
-        html.Append(ChangeChoice(string.Empty, ChangesEverything, due.Length));
-        html.Append(string.Concat(ComingUp.Kinds.Select(kind => ChangeChoice(kind.Kind, kind.Choice, due.Count(one => one.Kind == kind.Kind)))));
+        html.Append(ComingChoice(string.Empty, ComingEveryKind, due));
+        html.Append(string.Concat(ComingUp.Kinds.Select(kind => ComingChoice(kind.Kind, kind.Choice, [.. due.Where(one => one.Kind == kind.Kind)]))));
         html.Append("</div>");
 
-        var fifth = view.Days.Where(day => day.Events.Count > 0).Select(day => (DateOnly?)day.On).Skip(ComingDaysOpen - 1).FirstOrDefault();
+        // The days that stand open are counted over the items shown first.
+        var fifth = view.Days.Where(day => day.Events.Any(one => ComingUp.Is(one, ComingUp.Yours))).Select(day => (DateOnly?)day.On).Skip(ComingDaysOpen - 1).FirstOrDefault();
         ComingDay[] open = [.. view.Days.Where(day => fifth is not { } last || day.On <= last)];
         ComingDay[] folded = [.. view.Days.Skip(open.Length)];
 
@@ -61,18 +69,28 @@ public sealed partial class MarkRenderer
 
         if (folded.Length > 0)
         {
-            html.Append(FormattableString.Invariant($"<details class=\"cg-more\" data-opens><summary>The other {(folded.Length == 1 ? "day" : folded.Length + " days")}, {folded.Sum(day => day.Events.Count):#,0} due</summary>{string.Concat(folded.Select(day => ComingDayOf(view, day, next)))}</details>"));
+            html.Append(FormattableString.Invariant($"<details class=\"cg-more\" data-opens><summary>The other {(folded.Length == 1 ? "day" : folded.Length + " days")}, {ComingEach(whose => $"<span{ComingFor(whose)}>{folded.Sum(day => day.Events.Count(one => ComingUp.Is(one, whose))).ToString("#,0", Invariant)}</span>")} due</summary>{string.Concat(folded.Select(day => ComingDayOf(view, day, next)))}</details>"));
         }
 
         return html.Append("</div><p class=\"card-note\">" + Escaped(ComingUpFoot) + "</p>").ToString();
     }
+
+    public const string ComingEveryKind = "Every kind";
+
+    // A part drawn once for each choice of whose items to show, the one shown first drawn and the others hidden until pressed.
+    static string ComingEach(Func<string, string> part) => string.Concat(ComingUp.Whose.Select(one => part(one.Whose)));
+
+    static string ComingFor(string whose) => $" data-whose=\"{whose}\"{(whose == ComingUp.Yours ? string.Empty : " hidden")}";
+
+    static string ComingChoice(string kind, string words, ComingEvent[] due) =>
+        $"<button type=\"button\" class=\"rule-link\" data-nc-choice=\"{kind}\" aria-pressed=\"{Flag(kind.Length == 0)}\">{Escaped(words)} {ComingEach(whose => $"<span{ComingFor(whose)}>{due.Count(one => ComingUp.Is(one, whose)).ToString("#,0", Invariant)}</span>")}</button>";
 
     public const string ComingUpFoot = "Report dates are the earnings calendar's, and one it does not hold is estimated from the company's report a year before and says so. Ex-dividend dates are the declared ones, and a stock opens lower that day by about its dividend. A trade whose time limit ends sells at the next open, unless its stop or take-profit sells it first. An order that has not bought by the close of its last day ends unfilled.";
 
     static string ComingDayOf(ComingUpView view, ComingDay day, DateOnly? next)
     {
         var aside = !day.Trades ? " <small>market closed</small>" : day.On == next ? " <small>the next trading day</small>" : string.Empty;
-        var nothing = !day.Trades ? $"<p class=\"cg-nothing\" data-nc-of=\"none\">{MarketClosedDay}</p>" : day.Events.Count == 0 ? $"<p class=\"cg-nothing\" data-nc-of=\"none\">{NothingDue}</p>" : string.Empty;
+        var nothing = !day.Trades ? $"<p class=\"cg-nothing\" data-nc-of=\"none\">{MarketClosedDay}</p>" : ComingEach(whose => day.Events.Any(one => ComingUp.Is(one, whose)) ? string.Empty : $"<p class=\"cg-nothing\" data-nc-of=\"none\"{ComingFor(whose)}>{NothingDue}</p>");
 
         return FormattableString.Invariant($"<section class=\"cg-day\" data-day=\"{day.On:yyyy-MM-dd}\"><h3>{WeekDay(day.On)}{aside}</h3>{nothing}{string.Concat(day.Events.Select(one => ComingLine(view, one)))}</section>");
     }
@@ -83,7 +101,7 @@ public sealed partial class MarkRenderer
         var stands = one.Kind switch
         {
             ComingUp.Limit => ComingStands(view, one.Held),
-            ComingUp.LastDay => view.Close(one.Ticker!) is { } now ? "Its price now is " + DollarsOf(now) : string.Empty,
+            ComingUp.LastDay => BuysNext(view, one) ? string.Empty : view.Close(one.Ticker!) is { } now ? "Its price now is " + DollarsOf(now) : string.Empty,
             _ => beneath,
         };
         var company = one.Ticker is { } ticker && view.Companies.GetValueOrDefault(ticker) is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
@@ -91,7 +109,9 @@ public sealed partial class MarkRenderer
         var accounts = one.Family is { } family ? FamilyMark(family) : ComingAccounts(view, one.Held);
         var keys = string.Join('\n', one.Held.Select(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed)));
 
-        return FormattableString.Invariant($"<div class=\"cg-line\" data-nc-of=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\" data-keys=\"{Escaped(keys)}\"><i class=\"cg-{one.Kind}\"></i><div class=\"cg-stock\">{stock}</div><div class=\"cg-account\">{accounts}</div><div class=\"cg-said\">{Escaped(what)}{(stands.Length == 0 ? string.Empty : $"<small>{Escaped(stands)}</small>")}</div></div>");
+        var whose = string.Join(' ', ComingUp.Whose.Where(each => ComingUp.Is(one, each.Whose)).Select(each => each.Whose));
+
+        return FormattableString.Invariant($"<div class=\"cg-line\" data-nc-of=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\" data-keys=\"{Escaped(keys)}\" data-whose=\"{whose}\"{(ComingUp.Is(one, ComingUp.Yours) ? string.Empty : " hidden")}><i class=\"cg-{one.Kind}\"></i><div class=\"cg-stock\">{stock}</div><div class=\"cg-account\">{accounts}</div><div class=\"cg-said\">{Escaped(what)}{(stands.Length == 0 ? string.Empty : $"<small>{Escaped(stands)}</small>")}</div></div>");
     }
 
     static string Holdings(int count) => count switch { 0 => "No holding", 1 => "1 holding", _ => FormattableString.Invariant($"{count:#,0} holdings") };
@@ -119,6 +139,9 @@ public sealed partial class MarkRenderer
         ComingUp.Limit => (
             FormattableString.Invariant($"Its time limit of {one.Days:#,0} trading days ends at this close"),
             "It sells at the next open, unless its stop or take-profit sells it first"),
+        ComingUp.LastDay when BuysNext(view, one) => (
+            $"Buys at the next open if it opens at or under {DollarsOf(one.Held[0].Price!.Value)}; its price now is {DollarsOf(view.Close(one.Ticker!)!.Value)}",
+            "If it has not bought by the close of its last day, the order ends unfilled"),
         ComingUp.LastDay => (
             one.Held[0] is { Price: { } price, Ranged: var ranged } ? $"Last day of its order to buy {(ranged ? "up to" : "at")} {DollarsOf(price)}" : "Last day of its order to buy",
             "If it has not bought by the close, the order ends unfilled"),
@@ -126,6 +149,11 @@ public sealed partial class MarkRenderer
             "Its reshuffle, at this close",
             "A holding its rule no longer keeps is sold, and a stock its rule now picks is bought"),
     };
+
+    // Whether an order reaching its last day stands to buy at the next open: one buying at the open up to a price its stock is
+    // already at or under, which is no order about to lapse.
+    static bool BuysNext(ComingUpView view, ComingEvent one) =>
+        one is { Kind: ComingUp.LastDay, Ticker: { } ticker } && one.Held[0] is { Ranged: true, Price: { } top } && view.Close(ticker) is { } now && now <= top;
 
     // How what an account holds or waits on stands: one trade's move and prices, one order's price, and several in words.
     static string ComingStands(ComingUpView view, IReadOnlyList<OrderStatus> held)

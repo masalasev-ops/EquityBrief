@@ -16,7 +16,7 @@ public sealed partial class SinglePageApp
     // see: A version of the picker is named AI picker version n on its tab, as worded
     // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
     public static string PaperVersionName(int made, string indexName) =>
-        PickerNames.Skips(indexName, made) ? PickerNames.Skipping : string.Create(CultureInfo.InvariantCulture, $"AI picker version {made}");
+        PickerNames.Skips(indexName, made) ? PickerNames.Skipping : PickerNames.OnPaper(made);
 
     // "Version 2, running since 23 Nov"
     public static string RunningWords((string Name, DateOnly Since) running) =>

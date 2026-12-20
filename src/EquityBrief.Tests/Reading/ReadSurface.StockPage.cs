@@ -229,7 +229,7 @@ public partial class ReadSurface
         var near = StockPlans.Of("COP", empty, 121m, [], new NearestNight("breakout", new(2026, 11, 14), 1, Core.Families.BreakoutRule.Volume, "volume 0.8 times its average, under 1.5"), null, _ => null, "500");
         var missed = ReaderWords.Missed("breakout", Core.Families.BreakoutRule.Volume)!;
 
-        Assert.Equal($"Closest it came in the last 60 nights: one check short of new high on 14 Nov. {char.ToUpperInvariant(missed[0])}{missed[1..]}.", near.Closest);
+        Assert.Equal($"Closest it came in the last 60 nights: one check short of Breakout on 14 Nov. {char.ToUpperInvariant(missed[0])}{missed[1..]}.", near.Closest);
         Assert.Contains("data-live=\"0\"><b>No plan or trade on any account.</b> Closest it came", new MarkRenderer().StockPlans(near), StringComparison.Ordinal);
         Assert.Contains("2 checks short of", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);
         Assert.EndsWith("Its own reason.", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);

@@ -154,6 +154,9 @@ internal static class Shell
             start.ArgumentList.Add(argument);
         }
 
+        // A build's worker left running holds this child's output open, so the suite waited on a program that had ended.
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+
         foreach (var (key, value) in environment ?? new Dictionary<string, string>())
         {
             start.Environment[key] = value;

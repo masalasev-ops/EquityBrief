@@ -206,6 +206,64 @@ public sealed partial class ReadApi
             });
         }
 
-        return night is { } stored ? (stored, states) : null;
+        return night is { } stored ? (stored, await AsTradedAsync(states)) : null;
+    }
+
+    // The states a night stored with every buy and sale at the price it traded at, a record written before the accounts read them
+    // so among them.
+    // see: A closed trade is drawn at the prices it traded at and its result is worked from them
+    async Task<IReadOnlyList<OrderStatus>> AsTradedAsync(IReadOnlyList<OrderStatus> states) =>
+        await TradedSales.ReadAsync(Paper, [.. states.Select(TradedSales.TradeOf).OfType<PaperTrade>()]) is { } sales ? [.. states.Select(sales.Of)] : states;
+
+    // Every trade the newest night recorded as sold on a night.
+    const string SoldStates = @"
+        SELECT index_code, who, ticker, listed, family, bought_on, paid, shares, sold_at, reason, money
+        FROM plan_state
+        WHERE session_date = (SELECT MAX(session_date) FROM plan_state) AND kind = $sold AND on_day = $night;";
+
+    // A night's lines of the trades it sold, each at the price its trade traded at.
+    // see: A closed trade is drawn at the prices it traded at and its result is worked from them
+    async Task<IReadOnlyList<OrderChange>> AsTradedAsync(DateOnly night, IReadOnlyList<OrderChange> changes)
+    {
+        if (!changes.Any(change => change.List == OrderChanges.Sold))
+        {
+            return changes;
+        }
+
+        var stored = new List<OrderStatus>();
+
+        await using (var connection = Open())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = SoldStates;
+            command.Parameters.AddWithValue("$sold", OrderStatus.Sold);
+            command.Parameters.AddWithValue("$night", Stamp(night));
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                stored.Add(new OrderStatus(reader.GetString(0), reader.GetString(1), reader.GetString(2), DateOnly.ParseExact(reader.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture), OrderStatus.Sold)
+                {
+                    Family = reader.IsDBNull(4) ? null : reader.GetString(4),
+                    BoughtOn = DateOnly.ParseExact(reader.GetString(5), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Paid = EquityBrief.Data.Money.FromStorage(reader.GetString(6)),
+                    Shares = reader.IsDBNull(7) ? null : reader.GetInt64(7),
+                    On = night,
+                    SoldAt = EquityBrief.Data.Money.FromStorage(reader.GetString(8)),
+                    Reason = reader.IsDBNull(9) ? null : reader.GetString(9),
+                    Money = reader.IsDBNull(10) ? null : reader.GetString(10),
+                });
+            }
+        }
+
+        var now = await AsTradedAsync(stored);
+
+        return
+        [
+            .. changes.Select(change => change.List != OrderChanges.Sold ? change : stored.Zip(now)
+                .Where(pair => (pair.First.Index, pair.First.Who, pair.First.Ticker) == (change.Index, change.Who, change.Ticker))
+                .Aggregate(change, (line, pair) => TradedSales.Line(line, pair.First, pair.Second))),
+        ];
     }
 }

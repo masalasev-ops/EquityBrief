@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace EquityBrief.Api.Reading;
@@ -39,6 +40,15 @@ public static partial class SiteSweep
         foreach (var extra in drawn.Except(beneath, StringComparer.Ordinal))
         {
             yield return $"Where the open trades stand draws {extra}, which the open trades beneath do not";
+        }
+
+        // Each strategy keeps its choice, one holding no open trade too.
+        foreach (Match group in OutlookGroup.Matches(html))
+        {
+            if (!html.Contains($"data-nc-choice=\"{group.Groups["family"].Value}\"", StringComparison.Ordinal))
+            {
+                yield return $"Where the open trades stand draws no tab for {Core.Paper.StrategyNames.Of(WebUtility.HtmlDecode(group.Groups["family"].Value))}";
+            }
         }
 
         if (lines.Length != int.Parse(card.Groups["open"].Value, CultureInfo.InvariantCulture))

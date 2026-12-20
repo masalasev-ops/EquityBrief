@@ -114,7 +114,37 @@ public sealed partial class MarkRenderer
 
         var index = view.IndexMoved is { } moved ? FormattableString.Invariant($"<span class=\"soft\">the index, same day <b>{ChangedPercent(moved)}</b></span>") : string.Empty;
 
-        return FormattableString.Invariant($"<p class=\"nc-day\" data-closed=\"{day.Closed.ToString("0.00", Invariant)}\" data-open=\"{day.Open.ToString("0.00", Invariant)}\"><span>On the day, the rules' and the AI stock picker's accounts:</span> <span>trades sold <b>{SignedMoney(day.Closed)}</b></span> <span>open trades <b>{SignedMoney(day.Open)}</b></span> <span>together <b>{SignedMoney(day.Closed + day.Open)}</b></span> {index}</p>");
+        return FormattableString.Invariant($"<p class=\"nc-day\" data-closed=\"{day.Closed.ToString("0.00", Invariant)}\" data-open=\"{day.Open.ToString("0.00", Invariant)}\"><span>On the day:</span> <span>trades sold in the rules' and the picker's accounts: <b>{SignedMoney(day.Closed)}</b>{SoldElsewhere(view.Lines)}</span> <span>their open trades <b>{SignedMoney(day.Open)}</b></span> <span>together <b>{SignedMoney(day.Closed + day.Open)}</b></span> {index}</p>");
+    }
+
+    // Whether a line's money is none of the day's: every account it happened in is paper only, or it is the operator's own trade.
+    static bool NotCounted(NightChangeLine line) =>
+        line.AlsoKeys.Select(key => key.Split('|')[0]).Prepend(line.Change.State.Who).All(who => who == YourOwnTrade || who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal));
+
+    // The sales drawn beneath that the day's figure leaves out, and whose they were; nothing where it counts every one.
+    static string SoldElsewhere(IReadOnlyList<NightChangeLine> lines)
+    {
+        NightChangeLine[] sold = [.. lines.Where(line => line.Change.Kind == NightChanges.Sold)];
+        NightChangeLine[] apart = [.. sold.Where(NotCounted)];
+
+        if (apart.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var yours = apart.Count(line => line.Change.State.Who == YourOwnTrade);
+        var all = FormattableString.Invariant($"<span data-count-of=\"nc-{NightChanges.Sold}\" data-count=\"{sold.Length}\">{sold.Length:#,0} {(sold.Length == 1 ? "sale" : "sales")}</span> below");
+        var which = apart.Length == sold.Length ? "the " + all : FormattableString.Invariant($"<span data-count-of=\"nc-{NightChanges.Sold}-apart\" data-count=\"{apart.Length}\">{apart.Length:#,0}</span> of the {all}");
+        var whose = (yours, apart.Length) switch
+        {
+            (0, 1) => "was a paper-only account's",
+            (0, _) => "were paper-only accounts",
+            (1, 1) => "was your own",
+            var (own, every) when own == every => "were your own",
+            _ => "were paper-only accounts or your own",
+        };
+
+        return $" ({which} {whose}, not counted)";
     }
 
     static string ChangeChoice(string kind, string words, int count) =>
@@ -131,7 +161,7 @@ public sealed partial class MarkRenderer
         var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>");
         var company = line.Company is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
 
-        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\"{(line.AlsoKeys.Count == 0 ? string.Empty : $" data-also=\"{Escaped(string.Join('\n', line.AlsoKeys))}\"")} data-row-of=\"nc-{line.Change.Kind}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\" title=\"{Escaped(accounts)}\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");
+        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\"{(line.AlsoKeys.Count == 0 ? string.Empty : $" data-also=\"{Escaped(string.Join('\n', line.AlsoKeys))}\"")} data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\" title=\"{Escaped(accounts)}\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");
     }
 
     // What happened and the line beneath it, the trade's own words where the trade's one record words it.

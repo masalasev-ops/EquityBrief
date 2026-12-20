@@ -42,7 +42,7 @@ public partial class ReadSurface
 
             // Another version of the index, and the same number on another index, keep their own.
             Assert.Equal(("ai-picker-version-1", "AI picker version 1", true), SinglePageApp.OrderTabFor(one));
-            Assert.Equal("version 2 of the AI stock picker (paper only) on the S&P 600", OrderChanges.AsDrawn(small));
+            Assert.Equal("AI picker version 2 (paper only) on the S&P 600", OrderChanges.AsDrawn(small));
 
             // The phone message names it and the row it is written from keeps the name it is compared by.
             var night = new DateOnly(2026, 12, 15);
@@ -55,8 +55,8 @@ public partial class ReadSurface
             Assert.Equal(two, change.Who);
         }
 
-        // Out of the request that named it, every version is drawn by its number.
-        Assert.Equal("Version 2 of the AI stock picker", OrderChanges.RuleOf(two));
+        // Out of the request that named it, every version is drawn by its number, and the words a row is written with stand as they were.
+        Assert.Equal(("Version 2 of the AI stock picker", "AI picker version 2"), (OrderChanges.RuleOf(two), StrategyNames.Read(OrderChanges.RuleOf(two))));
     }
 
     // The picker's page and the orders' page, each drawn over a store holding the version, name it and never its number.

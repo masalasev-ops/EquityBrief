@@ -1748,7 +1748,7 @@ New findings, each built by the stage named:
 
 **What every stage's "the phase's conditions" means,** beside CLAUDE.md's nine:
 1. `tools/ci.ps1` and `tools/verify-phase.ps1` are green over its exact tree.
-2. A sweep of every page over the copy, with nothing else running, is clean under every check standing at that stage: figures, links, wording and size. The times it prints are not counted, since the copy stands on a faster disk than the live store (see: A page's drawing time is held to 3 seconds on the live surface alone and never over a copy).
+2. A sweep over the copy, with nothing else running, is clean under every check standing at that stage: figures, links, wording and size. A stage that changes a shared piece sweeps every page, and any other its own pages and the main pages (see: A stage of phase 26 that changes a shared piece sweeps every page, and any other its own pages and the main pages). The times it prints are not counted, since the copy stands on a faster disk than the live store (see: A page's drawing time is held to 3 seconds on the live surface alone and never over a copy).
 3. Screenshots of its pages at 1440 and a true 390 in both palettes are taken and looked at.
 4. Each check it adds has a planted failure in the suite that turns it red.
 5. No pinned file is edited, asserted by a test, and the copy's rule, order and account rows count the same before and after.

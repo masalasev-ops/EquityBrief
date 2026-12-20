@@ -7,6 +7,25 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-19 - docs/ARCHITECTURE.html - traded prices, the picker's names, the open trades' tabs and whose items are coming up, at the 26.19 correction
+Authorised by: A closed trade is drawn at the prices it traded at and its result is worked from them
+Authorised by: The picker's versions read as versions on every page, each account of the picker's by its one name
+Authorised by: The open trades card keeps a tab for every strategy, and a trade counted at its price now is named with its own reason
+Authorised by: What is coming up opens on the rules' and the picker's items, and the paper-only versions' stand under a choice of their own
+Was:
+> 15.21, From 26.18: "what their stored odds point to, with how many trades that covers and which strategies' count at their price now, and what they come to at their take-profits"; "and choices showing one strategy or every one. Each strategy has a group with its own three figures, one holding nothing saying so, and each trade a line:".
+> 15.21, From 26.19: the card named no choice of whose items it shows, and its sweep held it "to the counts of its days and its choices, to orders still waiting".
+> 15.24, From 26.17: the day's line ended "beside the index's move."
+> 15.23, the paragraph of the strategies' names: the picker's early account "is drawn by no number, version 1 being a paper version's.", nothing after it on the picker's versions, and "The sweep holds every page to the names and every heading to its entry".
+Now: the card of the open trades keeps a choice for every strategy, names each trade counted at its price now with why, and says why a strategy holds nothing; the card of what is coming up opens on the rules' and the picker's items under a choice of whose to show, and says of an order its stock is already at or under that it buys at the next open; the day's line says whose sales it counts and how many it does not; a version of the picker on paper has one name and is never a revision; the sweep holds every browser tab to a title of its own; and 15.21's paragraph on Closed trades says every account's trade stands at the prices its stock traded at.
+Why: the operator's corrections of 2026-12-19 to 26.17, 26.18 and 26.19 and their addendum of the same night.
+
+### 2026-12-19 - docs/BUILD_PLAN.md - what a stage's sweep covers
+Authorised by: A stage of phase 26 that changes a shared piece sweeps every page, and any other its own pages and the main pages
+Was: the second of phase 26's conditions read "A sweep of every page over the copy, with nothing else running, is clean under every check standing at that stage: figures, links, wording and size."
+Now: "A sweep over the copy", and a sentence saying which pages it covers.
+Why: the operator's answer of 2026-12-19, each sweep of every page taking about 45 minutes.
+
 ### 2026-12-19 - docs/ARCHITECTURE.html - what is coming up stands second on Accounts and on a stock's page, at 26.19
 Authorised by: What is coming up for the open trades and waiting orders is worked by one function that Accounts and a stock's page both draw
 Was: nothing is taken out. A trade's next report, its ex-dividend date and its days left each had to be found on its own stock's page, and no page listed an order's last day beside them.

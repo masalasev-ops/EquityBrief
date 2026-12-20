@@ -88,7 +88,7 @@ public static partial class StrategyNames
         ("fundamentals", ImprovingRule.Name),
     ];
 
-    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a|s's\\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a|s's\\b|(?:ersion|evision) \\d+ of the AI", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     [GeneratedRegex("pullback|breakout|drift|dip", RegexOptions.CultureInvariant)]
@@ -121,6 +121,10 @@ public static partial class StrategyNames
         yield return Put(
             Before + @"(?:[Tt]he )?(?:(?:pullback|breakout|drift|dip), )+(?:pullback|breakout|drift|dip) and (?:the )?(?:pullback|breakout|drift|dip)" + After,
             match => SwingWord().Replace(Regex.Replace(match.Value, @"\b[Tt]he ", string.Empty, RegexOptions.CultureInvariant), word => Of(word.Value)));
+
+        // One of the AI stock picker's versions trading on paper, whose rows keep "version 1 of the AI stock picker".
+        // see: The picker's versions read as versions on every page, each account of the picker's by its one name
+        yield return Judge.PickerNames.Drawn;
 
         foreach (var (words, family) in Labels)
         {

@@ -29,6 +29,14 @@ public static partial class SiteSweep
         {
             yield return $"it draws \"{Around(text, partner)}\", and the model without AI is named {Core.Paper.StrategyNames.Of(Core.Paper.StrategyNames.Partner)} on every page";
         }
+
+        // One the names' own list puts right is found with the name it takes, so what is left here has none in that list.
+        var named = Core.Paper.StrategyNames.Read(text);
+
+        if (OldPicker().Match(named) is { Success: true } picker)
+        {
+            yield return $"it draws \"{Around(named, picker)}\", and each of the AI stock picker's accounts has one name, its versions never revisions";
+        }
     }
 
     // The menu's entries as the shell draws them: the address each opens, as the sweep names a page, and its words.
@@ -52,6 +60,13 @@ public static partial class SiteSweep
             : $"the menu opens it as \"{words}\", and it is headed \"{(headings.Length == 0 ? "nothing" : Shortened(headings[0]))}\"";
     }
 
+    // A page whose first drawing names no title, which the browser's tab then reads the tool's name alone for.
+    public static string? Untitled(string opens) =>
+        Titled().IsMatch(opens) ? null : "its browser tab reads EquityBrief alone, since the page as it opens names no title";
+
+    [GeneratedRegex("<div class=\"screen-mast\" data-title=\"[^\"]+\"", RegexOptions.CultureInvariant)]
+    private static partial Regex Titled();
+
     // Whether an address is the one an entry opens, as it stands or on an index chosen.
     static bool Opens(string entry, string address) =>
         address == entry || Universes.Offered.Any(index => address == OnIndex(entry, index));
@@ -66,6 +81,12 @@ public static partial class SiteSweep
 
     [GeneratedRegex(@"\b[Tt]he partner\b|\b[Tt]rained partner\b", RegexOptions.CultureInvariant)]
     private static partial Regex OldPartner();
+
+    // A version of the picker under the words its orders are stored by, a version called a revision, and the early account under
+    // a version's number: "Version 1 of the AI stock picker", "The AI stock picker, revision 2", "Revision 2's fixed-5 variant".
+    // see: The picker's versions read as versions on every page, each account of the picker's by its one name
+    [GeneratedRegex(@"\b(?:[Vv]er|[Rr]evi)sion \d+ of the AI stock picker|\bpicker(?:,|['’]s)? revisions?\b|\b[Rr]evision \d+['’]s fixed-5|\b(?:[Vv]er|[Rr]evi)sion 1, (?:across )?all 1,500", RegexOptions.CultureInvariant)]
+    private static partial Regex OldPicker();
 
     [GeneratedRegex("<nav class=\"m-nav\".*?</nav>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex MenuOf();

@@ -232,7 +232,7 @@ public static class StockPlans
     static string OnIndex(string index, IReadOnlyList<OrderStatus> states) =>
         states.Select(one => one.Index).Append(index).Distinct(StringComparer.Ordinal).Skip(1).Any() ? " on the " + (EquityBrief.Web.App.Universes.ByCode(index)?.Name ?? index) : string.Empty;
 
-    // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
+    // "Closest it came: one check short of Bounce in an uptrend on 14 Nov, its dip too shallow."
     public static string Closest(NearestNight? nearest)
     {
         if (nearest is not { } near)
@@ -240,11 +240,11 @@ public static class StockPlans
             return "No night of the last 60 stored how close it came to a setup.";
         }
 
-        var setup = SetupNames.ShortOf(near.Family);
+        var strategy = StrategyNames.Of(near.Family);
         var short_ = near.Missed == 1 ? "one check short" : near.Missed.ToString(CultureInfo.InvariantCulture) + " checks short";
         var why = ReaderWords.MissedBy(near.Family, near.Step, near.Reason) ?? (near.Reason is { Length: > 0 } ? near.Reason : near.Step);
 
-        return $"Closest it came in the last 60 nights: {short_} of {char.ToLowerInvariant(setup[0])}{setup[1..]} on {Day(near.Night)}. {char.ToUpperInvariant(why[0])}{why[1..].TrimEnd('.')}.";
+        return $"Closest it came in the last 60 nights: {short_} of {strategy} on {Day(near.Night)}. {char.ToUpperInvariant(why[0])}{why[1..].TrimEnd('.')}.";
     }
 
     // What stood on the night a rule met the stock again: its order where no trade had bought by that night, else the trade held.

@@ -185,6 +185,7 @@ public partial class ReadSurface
             Regex.Matches(card, "data-nc-choice=\"[a-z]*\"[^>]*>([^<]+)</button>").Select(found => found.Groups[1].Value));
         Assert.Equal(11, Regex.Matches(card, "<div class=\"nc-line\"").Count);
         Assert.Contains("data-closed=\"-81.00\" data-open=\"58.00\"", card, StringComparison.Ordinal);
+        Assert.Contains("trades sold in the rules' and the picker's accounts: <b><span class=\"loss\">-$81</span></b></span>", card, StringComparison.Ordinal);
         Assert.Contains("together <b><span class=\"loss\">-$23</span></b>", card, StringComparison.Ordinal);
         Assert.Contains("the index, same day <b><span class=\"loss\">-0.4%</span></b>", card, StringComparison.Ordinal);
         Assert.Contains("Its stop rose from $95.00 to $103.00", card, StringComparison.Ordinal);
@@ -198,7 +199,7 @@ public partial class ReadSurface
             "<small class=\"nc-tally\">0 gains, 1 loss</small>",
             marks.NightChangesCard(ChangesView([.. NightChanges.Between(EarlierStates(), LaterStates(), NightOfBefore).Where(change => change.State.Ticker == "S")], null)),
             StringComparison.Ordinal);
-        Assert.Equal("Revision 1 of the AI stock picker (paper only)", NightChangesScreen.Named("revision 1 of the AI stock picker (paper only) on the S&P 500", "S&P 500"));
+        Assert.Equal("AI picker version 1 (paper only)", StrategyNames.Read(NightChangesScreen.Named("revision 1 of the AI stock picker (paper only) on the S&P 500", "S&P 500")));
         Assert.Contains("locked in above its buy", card, StringComparison.Ordinal);
         Assert.Contains("still below its buy", card, StringComparison.Ordinal);
         Assert.Contains("Buys at $25.00, last day 30 Dec", card, StringComparison.Ordinal);
@@ -220,6 +221,35 @@ public partial class ReadSurface
         Assert.Contains("Nothing changed: no account bought or sold, no order was placed or ended, and no stop was raised.", quiet, StringComparison.Ordinal);
         Assert.Contains("+$1,234", quiet, StringComparison.Ordinal);
         Assert.DoesNotContain("nc-line", quiet, StringComparison.Ordinal);
+    }
+
+    // The day's line names whose sales it counts and how many beneath it leaves out: three on paper alone, one of three, the
+    // operator's own, both, and none where a paper-only account sold beside a rule's.
+    // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    [Fact]
+    public void TheDaysLineSaysWhichSalesBeneathItItsFigureLeavesOut()
+    {
+        NightChangeLine Sale(string ticker, string who, params string[] also) =>
+            new(new NightChange(NightChanges.Sold, Order(ticker, OrderStatus.Sold, who: who) with { BoughtOn = LaterNight, Paid = 40m, Shares = 10, On = LaterNight, SoldAt = 44m, Reason = "its take-profit", Stop = 38m }, null), who, null, also) { AlsoKeys = [.. also.Select(one => OrderStatuses.Key(one, ticker, LaterNight))] };
+
+        string Line(decimal closed, params NightChangeLine[] sales)
+        {
+            var html = WebUtility.HtmlDecode(new MarkRenderer().NightChangesCard(new NightChangesView("GSPC", LaterNight, NightOfBefore, sales, (closed, 10m), null)));
+
+            Assert.Empty(SiteSweep.Counted(html, "#/", new Dictionary<string, SiteSweep.Drawn>()));
+
+            return Regex.Replace(WordsOf(Regex.Match(html, "<p class=\"nc-day\".*?</p>", RegexOptions.Singleline).Value), @"\s+", " ").Replace("( ", "(", StringComparison.Ordinal);
+        }
+
+        var (paper, rule, own) = (OrderChanges.VersionWho(1, "S&P 500"), SetupNames.WhoOf("breakout", "S&P 500"), MarkRenderer.YourOwnTrade);
+        const string Opens = "trades sold in the rules' and the picker's accounts: ";
+
+        Assert.Contains(Opens + "$0 (the 3 sales below were paper-only accounts, not counted) their open trades", Line(0m, Sale("AA", paper), Sale("BB", paper), Sale("CC", paper)), StringComparison.Ordinal);
+        Assert.Contains(Opens + "+$40 (1 of the 3 sales below was a paper-only account's, not counted)", Line(40m, Sale("AA", rule), Sale("BB", paper), Sale("CC", rule)), StringComparison.Ordinal);
+        Assert.Contains(Opens + "$0 (the 1 sale below was your own, not counted)", Line(0m, Sale("AA", own)), StringComparison.Ordinal);
+        Assert.Contains(Opens + "$0 (the 2 sales below were paper-only accounts or your own, not counted)", Line(0m, Sale("AA", own), Sale("BB", paper)), StringComparison.Ordinal);
+        Assert.Contains(Opens + "+$40 their open trades", Line(40m, Sale("AA", rule, paper)), StringComparison.Ordinal);
+        Assert.Contains(Opens + "+$40 their open trades", Line(40m, Sale("AA", paper, rule)), StringComparison.Ordinal);
     }
 
     // Two nights' records on the S&P 400: on the first M1 waits to buy and M3 is held at a stop of $46; on the second M1 is bought at

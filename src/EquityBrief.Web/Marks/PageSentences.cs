@@ -86,6 +86,13 @@ public static partial class PageSentences
     // The text between two tags as it is read, each run of spaces as one, with where each character stands.
     static void Take(string markup, int from, int to, StringBuilder text, List<int> at)
     {
+        // Two elements of one line stand apart as they are drawn, so a sentence one ends is not run into the next one's first word.
+        if (from < to && char.IsAsciiLetterUpper(markup[from]) && text.Length > 0 && text[^1] == '.')
+        {
+            text.Append(' ');
+            at.Add(from);
+        }
+
         for (var next = from; next < to; next++)
         {
             var read = markup[next].ToString();
