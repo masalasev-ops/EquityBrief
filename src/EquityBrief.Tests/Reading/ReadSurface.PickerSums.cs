@@ -93,13 +93,13 @@ public partial class ReadSurface
         Assert.Contains("Worked out on 5 Dec 2026 from the store as it stood that day.", record, StringComparison.Ordinal);
 
         // The earlier version, keyed by its prompt, past the wait: its Sharpe ratio and worst fall beside SPY's.
-        Assert.Contains("<h2>The AI stock picker, version 2: where its result came from</h2>", earlier, StringComparison.Ordinal);
+        Assert.Contains("<h2>Version 2, replaced by version 3: where its result came from</h2>", earlier, StringComparison.Ordinal);
         Assert.Contains("data-family=\"" + EarlierFamily + "\"", earlier, StringComparison.Ordinal);
         Assert.Contains("since its first night, 18 Nov 2026,", earlier, StringComparison.Ordinal);
         Assert.Contains("Over its 30 weeks: Sharpe ratio 0.90 against Treasury bills (SPY: 0.70); worst fall -4.0% (SPY: -3.0%).", earlier, StringComparison.Ordinal);
 
         // The fixed 5, no pick of it holding a reading, and the trained partner a dollar a pick behind.
-        Assert.Contains("<h2>A fixed 5, its variant: where its result came from</h2>", five, StringComparison.Ordinal);
+        Assert.Contains("<h2>Version 3's fixed-5 variant, a test on paper: where its result came from</h2>", five, StringComparison.Ordinal);
         Assert.Contains("<td>No pick holds a beta reading</td>", five, StringComparison.Ordinal);
         Assert.Contains("2 picks hold no beta reading and are left out of the beta lines.", five, StringComparison.Ordinal);
         Assert.Contains("data-family=\"" + PickerWalked.PartnerKey + "\"", partner, StringComparison.Ordinal);

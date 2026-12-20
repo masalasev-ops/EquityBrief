@@ -4,43 +4,52 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// Home's card of what changed on a night, from what that night and the one stored before it hold: its lines with the account each
-// happened in, an order several of the picker's accounts placed alike a line once with the others named, the operator's own trades
-// beside them, and the day's money off the rules' and the picker's own walks.
+// The card of what changed on a night, from what that night and the one stored before it hold: its lines with the account each
+// happened in, the operator's own trades beside the rules', and the AI stock picker's accounts on a page of their own.
 // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+// see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 public static class NightChangesScreen
 {
-    // An account's name on a page of one index: that index, which the page names, left off it, and a capital where it opens.
+    const string InASentence = "the version ";
+
+    // An account's name on a page of one index: that index, which the page names, left off it, and a capital where it opens. The
+    // version named for what it does is called a version inside a sentence alone, and here its name stands by itself.
     public static string Named(string account, string index)
     {
-        var name = account.Replace(" on the " + index, string.Empty, StringComparison.Ordinal);
+        var name = account.Replace(", on the " + index, string.Empty, StringComparison.Ordinal).Replace(" on the " + index, string.Empty, StringComparison.Ordinal);
+
+        name = name.StartsWith(InASentence, StringComparison.Ordinal) ? name[InASentence.Length..] : name;
 
         return name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..];
     }
 
+    // Whether an order or trade stands on the picker's page: one of its accounts', and neither a rule's nor the operator's own.
+    public static bool OfThePickers(OrderStatus state) => state.Family is null && state.Who != MarkRenderer.YourOwnTrade;
+
+    // The rules' accounts walked to a night, each rule's running one and each of its earlier revisions' own, which the day's money
+    // of their page adds up.
+    public static PaperWalk[] RulesWalks(PaperAccounts paper, AccountSettings settings, DateOnly night)
+    {
+        var sources = paper.Sources.ToDictionary(source => source.Key, StringComparer.Ordinal);
+
+        return
+        [
+            .. paper.Views.Where(view => view.Head).Select(view => view.Walk).OfType<PaperWalk>(),
+            .. paper.Views.Where(view => view.Head && sources.ContainsKey(view.Key)).SelectMany(view => PaperBooks.EarlierWalks(sources[view.Key], settings, paper.Sessions ?? [], night, paper.Close)).Select(one => one.Walk),
+        ];
+    }
+
+    // The lines, the picker's live account's before those of each version kept on paper, which stand account by account; the
+    // rules' in the order the night stored them.
     public static IReadOnlyList<NightChangeLine> Lines(
         IReadOnlyList<NightChange> changes,
         Func<OrderStatus, string> account,
-        IReadOnlyDictionary<string, string?> companies)
-    {
-        var lines = new List<NightChangeLine>();
-
-        foreach (var group in changes.GroupBy(AsOne))
-        {
-            var first = group.First();
-
-            lines.Add(new NightChangeLine(first, account(first.State), companies.GetValueOrDefault(first.State.Ticker), [.. group.Skip(1).Select(same => account(same.State))])
-            {
-                AlsoKeys = [.. group.Skip(1).Select(same => OrderStatuses.Key(same.State.Who, same.State.Ticker, same.State.Listed))],
-            });
-        }
-
-        return lines;
-    }
-
-    // What makes two of the picker's accounts' lines one: the same thing on the same order at the same prices. A rule's is its own.
-    static (string, string, DateOnly, string, decimal?, decimal?, decimal?, decimal?, string?) AsOne(NightChange change) =>
-        (change.Kind, change.State.Ticker, change.State.Listed, change.State.Family is null && change.State.Who != MarkRenderer.YourOwnTrade ? string.Empty : change.State.Who, change.State.Price, change.State.Paid, change.State.SoldAt, change.State.Stop, change.State.Reason);
+        IReadOnlyDictionary<string, string?> companies) =>
+    [
+        .. changes.Select(change => new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker)))
+            .OrderBy(line => ComingUp.OnPaperOnly(line.Change.State.Who))
+            .ThenBy(line => ComingUp.OnPaperOnly(line.Change.State.Who) ? line.Account : string.Empty, StringComparer.Ordinal),
+    ];
 
     // The operator's own trades on an index as of a night, each as an order the card's one function reads beside the accounts'.
     public static IReadOnlyList<OrderStatus> Yours(IReadOnlyList<TakenTradeRow> taken, string index, DateOnly night) =>

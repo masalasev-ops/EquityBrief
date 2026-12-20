@@ -63,13 +63,17 @@ public sealed partial class SinglePageApp
         _ => "on paper",
     };
 
+    // A version's name and how it stands: one trading on paper by its one name, which says so, and any other by its number.
+    static string StandingAs(PickerVersionView version, string indexName) =>
+        StandingWords(version.Standing) is "on paper" ? PaperVersionName(version.Made, indexName) : PickerNames.Short(indexName, version.Made) + ", " + StandingWords(version.Standing);
+
     static string OwnRuleRow(PickerVersionView version, UniverseChoice chosen)
     {
         var made = version.Made.ToString(CultureInfo.InvariantCulture);
         var id = $"own-{chosen.Word}-{made}";
         var html = new StringBuilder();
 
-        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\" data-row-of=\"own-rules\"><details><summary><span class=\"own-rule-h\">{(PickerNames.Skips(chosen.Name, version.Made) ? PickerNames.Skipping : "Version " + made)}, {Escaped(StandingWords(version.Standing))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
+        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\" data-row-of=\"own-rules\"><details><summary><span class=\"own-rule-h\">{Escaped(StandingAs(version, chosen.Name))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
 
         if (version.Failing is { } failing)
         {

@@ -258,6 +258,11 @@ public partial class ReadSurface
         Assert.Empty(copied.Faults ?? []);
         Assert.Equal(before, StoreBytesHash(store.DatabaseFile));
 
+        // What changed since yesterday stands under each of its two menus, the rules' accounts' and the picker's.
+        Assert.Equal(
+            [("#/paper/changed", "What changed since yesterday", "Paper trading"), ("#/picker/changed", "What changed since yesterday", "AI stock picker")],
+            SiteCopy.Menu.Where(entry => SiteCopyCommand.IndexScreens.Contains(entry.Route) && entry.View.EndsWith("-changed", StringComparison.Ordinal)).Select(entry => (entry.Route, entry.Words, entry.Menu)));
+
         // Home, Tonight, Past picks, Paper trading, the reports index and the universe list on each index, and the
         // researched stock's own page.
         foreach (var index in new[] { string.Empty, "?universe=400", "?universe=600" })

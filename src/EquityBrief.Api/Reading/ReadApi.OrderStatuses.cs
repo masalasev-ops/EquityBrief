@@ -137,6 +137,41 @@ public sealed partial class ReadApi
             ? before.Night
             : null;
 
+    // Every night whose own plan states and an earlier night's are stored on an index under the settings, oldest first, which the
+    // two pages of what changed can be opened at.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+    public async Task<IReadOnlyList<DateOnly>> ComparedNightsAsync(string index, AccountSettings settings)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = @"
+            WITH RECURSIVE night (day) AS (
+                SELECT MIN(session_date) FROM plan_state
+                UNION ALL
+                SELECT (SELECT MIN(session_date) FROM plan_state WHERE session_date > day) FROM night WHERE day IS NOT NULL)
+            SELECT day FROM night
+            WHERE day IS NOT NULL AND EXISTS (
+                SELECT 1 FROM plan_state
+                WHERE session_date = day AND index_code = $index AND account_size = $size AND risk_percent = $risk AND position_cap = $cap)
+            ORDER BY day;";
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$size", PlanStateSettings.Text(settings.Size));
+        command.Parameters.AddWithValue("$risk", PlanStateSettings.Text(settings.RiskPercent));
+        command.Parameters.AddWithValue("$cap", PlanStateSettings.Text(settings.PositionCap));
+
+        var nights = new List<DateOnly>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            nights.Add(DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        return [.. nights.Skip(1)];
+    }
+
     // The newest run of the newest night at or before the day that stored the index's plan states under the settings, its
     // states in the order the run stored them; none where no night did.
     const string StoredStates = @"

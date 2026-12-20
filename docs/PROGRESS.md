@@ -17747,3 +17747,47 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried. A dividend is counted as cash in no account.
+
+### 26.19a - What changed since yesterday leaves Home for a page under Paper trading and one under the AI stock picker, and a stock's page draws the running version alone   2026-12-20
+
+Ordered:    the operator on 2026-12-20, word for word in `prompts/2026-12-20-26.19a-what-changed-moves-off-home-order.md` and
+            `prompts/2026-12-20-26.19-picker-cards-on-a-stocks-page-order.md`, the second replacing the addendum before it.
+Built:      - Home draws no card of what changed, and Latest ideas stands under the market's line. Paper trading's menu holds "What
+              changed since yesterday" after Orders, over the rules' accounts and the operator's own trades, and the AI stock
+              picker's holds it after Its trades, over the picker's accounts: the live one first, then each version kept on paper
+              under its own name and marked paper only (see: What changed since yesterday stands on a page under Paper trading and
+              one under the AI stock picker and on Home no more).
+            - Each page's line of the day's money counts the accounts it names and says which, and a night with nothing to report
+              says so in one line. Both pages follow the bar's index menu, and the read-only copy holds both.
+            - One list names each of the picker's accounts for what it is there for: "The AI stock picker, version 2, running since
+              23 Nov", "Version 1, kept on paper to compare", "Skipping stocks it holds, a test on paper" and "Version 2's fixed-5
+              variant, a test on paper" (see: Each of the picker's accounts says what it is there for, the running version since
+              when and each other what it tests on paper).
+            - A stock's page draws the rules' trades and the running version alone, its chart's flags, its plans and its days off
+              the same rule; every version's trades stand on the picker's trades page (see: A stock's page draws the rules' trades
+              and the AI stock picker's running version alone).
+            - The sweep holds each of the two pages to its own accounts, and finds a line on neither or on both.
+            - Two faults the stage's own tests found, corrected here: the sweep held no page of what changed to the record once the
+              card left Home, since it opened that check for a page with another mark; and a page drawn ahead took the first
+              address pattern that fitted it, so the rules' page was drawn ahead as Accounts.
+            The operator's own trades store a price and no number of shares, so the rules' page lists them and says its money does
+            not count them. No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version
+            pins is edited.
+Tests:      5293, 14 more than the correction.
+Mutated:    33, chosen before the run as one for each branch or figure the stage wrote, in the order the files list them. Every one
+            is red in the end. Two did not build and were put another way, and seven passed at first, each with a test of its own
+            now: a stock page's items coming up from a version kept on paper, an earlier revision's account in the day's money, a
+            night asked for, the nights offered, another account size's nights, the night a version took the running one's place,
+            and an old name with no mark beside it.
+Measured:   - The sweep of every page over the C: copy, since the picker's names are drawn everywhere: 4,621 screens and 106,858
+              assertions, no finding.
+            - The two pages on each index, Home, a stock's page and the picker's trades, at 1440 and a true 390 in both palettes,
+              looked at.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1913, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5293 of 5293 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 73 tables,
+            1913 claims, 1913 passing, none out of scope and none unexamined, 1931 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried.

@@ -151,19 +151,19 @@ public sealed partial class SinglePageApp
 
         if (view.Record is { } record)
         {
-            accounts.Add(new TradesAccount(RecordKey, string.Create(CultureInfo.InvariantCulture, $"Version {record.Number}"), record, true, false));
+            accounts.Add(new TradesAccount(RecordKey, RunningName(view), record, true, false));
         }
 
-        accounts.AddRange(view.Earlier.Select(earlier => new TradesAccount(string.Create(CultureInfo.InvariantCulture, $"version-{earlier.Number}"), string.Create(CultureInfo.InvariantCulture, $"Version {earlier.Number}"), earlier, false, false)));
+        accounts.AddRange(view.Earlier.Select(earlier => new TradesAccount(string.Create(CultureInfo.InvariantCulture, $"version-{earlier.Number}"), ReplacedName(view, earlier.Number), earlier, false, false)));
 
         if (view.FixedFive is { } five)
         {
-            accounts.Add(new TradesAccount(FixedFiveKey, "A fixed 5, its variant", five, false, false));
+            accounts.Add(new TradesAccount(FixedFiveKey, Core.Judge.PickerNames.FixedFive(five.Number), five, false, false));
         }
 
         if (view.Partner is { } partner)
         {
-            accounts.Add(new TradesAccount(PartnerKey, Core.Judge.PartnerPicks.AccountName, partner, false, false));
+            accounts.Add(new TradesAccount(PartnerKey, Core.Judge.PickerNames.Partner, partner, false, false));
         }
 
         if (view.Across is { } across)
@@ -177,7 +177,7 @@ public sealed partial class SinglePageApp
     // The accounts of the index's versions on paper only, offered beside the others where an address opens one.
     static IEnumerable<TradesAccount> OnPaperAccounts(JudgeView view, string indexName) =>
         view.OnPaper.Where(paper => paper.Account is not null).Select(paper => new TradesAccount(
-            string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"), PaperVersionName(paper.Made, indexName) + Core.Paper.OrderChanges.PaperOnly, paper.Account!, false, false));
+            string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"), PaperVersionName(paper.Made, indexName), paper.Account!, false, false));
 
     static bool Holds(TradesAccount account, string? trade) => account.Version.Picks.Any(pick => IsTrade(pick.Status, trade));
 
@@ -252,7 +252,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append(PickerStatement(view, accounts, account, link));
-        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
+        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Words, account.Version.First));
         html.Append(VersusLine(view, account));
         html.Append(CorrectedLine(view, account));
         html.Append(TradesChart(view, account));
@@ -287,8 +287,8 @@ public sealed partial class SinglePageApp
             var statement = one.Version.Statement!;
             var random = view.Lines.Count > 2 ? SameDays(view.Lines[2].Values, one.Version) : [];
             var against = random.Count > 1 && random[0].Value > 0m ? MarkRenderer.PaperPercent(ReturnFrom(random[^1].Value, random[0].Value)) : null;
-            var named = one.Record ? "The AI stock picker" : one.Words;
-            var note = (one.Record ? one.Words.ToLowerInvariant() + " · " : string.Empty) + string.Create(CultureInfo.InvariantCulture, $"<span data-record-count>{statement.OpenCount} open, {statement.ClosedCount} closed</span>");
+            var named = one.Words;
+            var note = string.Create(CultureInfo.InvariantCulture, $"<span data-record-count>{statement.OpenCount} open, {statement.ClosedCount} closed</span>");
             var first = $"<td><a class=\"st-rule\" href=\"{(link with { Account = one.Key, Open = 1, Waiting = 1, Closed = 1, Nights = 1, Night = null }).Href()}\"{(one == chosen ? " aria-current=\"true\"" : string.Empty)}>{Escaped(named)}</a><span class=\"row-note\">{note}</span>";
 
             html.Append(MarkRenderer.StatementTr(named, statement, first, against, null, $" data-account=\"{Escaped(one.Key)}\""));

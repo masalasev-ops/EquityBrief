@@ -13,10 +13,17 @@ public sealed partial class SinglePageApp
     public static string NumberedVersion(int number) => string.Create(CultureInfo.InvariantCulture, $"Version {number}");
 
     // A version on paper is named as its tab of the order changes names it, its number counted apart from the running version's.
-    // see: A version of the picker is named AI picker version n on its tab, as worded
+    // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
     // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
     public static string PaperVersionName(int made, string indexName) =>
         PickerNames.Skips(indexName, made) ? PickerNames.Skipping : PickerNames.OnPaper(made);
+
+    // A version the running one took the place of, by its number and the running one's.
+    public static string ReplacedName(JudgeView view, int number) => PickerNames.Replaced(number, view.Record?.Number);
+
+    // The running version as each of the picker's pages names its account.
+    public static string RunningName(JudgeView view) =>
+        PickerNames.RunningAs(view.RunningVersion?.Name ?? (view.Record is { } record ? NumberedVersion(record.Number) : null), view.RunningVersion?.Since);
 
     // "Version 2, running since 23 Nov"
     public static string RunningWords((string Name, DateOnly Since) running) =>
@@ -41,19 +48,19 @@ public sealed partial class SinglePageApp
 
         if (view.FixedFive is { } five)
         {
-            rows.Add(("fixed-five", "A fixed 5", $"Takes the first {JudgePrompt.MostPicks} stocks {NumberedVersion(five.Number).ToLowerInvariant()} ranked each night, where {NumberedVersion(five.Number).ToLowerInvariant()} takes the best quarter of those it marked.", Account(five, "fixed-five")));
+            rows.Add(("fixed-five", PickerNames.FixedFive(five.Number), $"Takes the first {JudgePrompt.MostPicks} stocks {NumberedVersion(five.Number).ToLowerInvariant()} ranked each night, where {NumberedVersion(five.Number).ToLowerInvariant()} takes the best quarter of those it marked.", Account(five, "fixed-five")));
         }
 
         if (view.Partner is { } partner)
         {
-            rows.Add((PartnerKey, PartnerPicks.AccountName, $"No language model: a score fitted to the index's own past ranks every stock, and it buys the top {PartnerPicks.Count} under one plan.", Account(partner, PartnerKey)));
+            rows.Add((PartnerKey, PickerNames.Partner, $"No language model: a score fitted to the index's own past ranks every stock, and it buys the top {PartnerPicks.Count} under one plan.", Account(partner, PartnerKey)));
         }
 
         foreach (var paper in view.OnPaper)
         {
             rows.Add((
                 string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"),
-                PaperVersionName(paper.Made, chosen.Name) + " (paper only)",
+                PaperVersionName(paper.Made, chosen.Name),
                 paper.How,
                 paper.Account is { } account ? PaperAccountWords(account) : string.Create(CultureInfo.InvariantCulture, $"Made on {paper.MadeOn:d MMM}; it has not run a night yet.")));
         }
@@ -62,7 +69,7 @@ public sealed partial class SinglePageApp
         {
             var key = string.Create(CultureInfo.InvariantCulture, $"version-{earlier.Number}");
 
-            rows.Add((key, NumberedVersion(earlier.Number), string.Create(CultureInfo.InvariantCulture, $"{running} took its place after the night of {earlier.Last:d MMM}. It picks no more, and its trades run to their ends."), Account(earlier, key)));
+            rows.Add((key, ReplacedName(view, earlier.Number), string.Create(CultureInfo.InvariantCulture, $"{running} took its place after the night of {earlier.Last:d MMM}. It picks no more, and its trades run to their ends."), Account(earlier, key)));
         }
 
         if (view.Across is { } across)

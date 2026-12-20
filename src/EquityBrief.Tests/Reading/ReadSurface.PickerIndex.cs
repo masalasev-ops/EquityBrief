@@ -117,7 +117,7 @@ public partial class ReadSurface
 
         Assert.Contains(SinglePageApp.HowAVersionChanges, others, StringComparison.Ordinal);
         Assert.Equal(["fixed-five", "across"], System.Text.RegularExpressions.Regex.Matches(others, "<li data-other=\"([a-z0-9-]+)\">").Select(match => match.Groups[1].Value));
-        Assert.Contains("<b>A fixed 5.</b> Takes the first 5 stocks version 2 ranked each night, where version 2 takes the best quarter of those it marked.", others, StringComparison.Ordinal);
+        Assert.Contains("<b>Version 2's fixed-5 variant, a test on paper.</b> Takes the first 5 stocks version 2 ranked each night, where version 2 takes the best quarter of those it marked.", others, StringComparison.Ordinal);
         Assert.Contains("<b>The first picker, all 1,500 stocks.</b> Picked from all 1,500 stocks at once on the night of 18 Nov, before each index had a version of its own. It picks no more, and its trades run to their ends.", others, StringComparison.Ordinal);
 
         // A version made from the past cases and not run yet, on paper beside them, named as its tab of the order changes names it.
@@ -126,7 +126,7 @@ public partial class ReadSurface
 
         var withPaper = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=500")), "<section class=\"card\" data-card=\"judge-versions\">.*?</section>").Single();
 
-        Assert.Contains($"<li data-other=\"paper-1\"><b>AI picker version 1 (paper only).</b> {PickerVersions.PastCasesWords} <span class=\"judge-others-r\">Made on 20 Nov; it has not run a night yet.</span></li>", withPaper, StringComparison.Ordinal);
+        Assert.Contains($"<li data-other=\"paper-1\"><b>Version 1, kept on paper to compare.</b> {PickerVersions.PastCasesWords} <span class=\"judge-others-r\">Made on 20 Nov; it has not run a night yet.</span></li>", withPaper, StringComparison.Ordinal);
         Assert.Contains("data-other-versions=\"3\"", withPaper, StringComparison.Ordinal);
 
         // An index whose version has not run still names how a version changes, and the first picker beneath it.

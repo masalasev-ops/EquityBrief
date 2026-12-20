@@ -13,52 +13,56 @@ public partial class ReadSurface
 {
     static readonly DateOnly ExitsNight = new(2026, 11, 26);
 
-    // The running picker on the S&P 500 under prompt "p2", its version 2 after version 1 under "p1", and its fixed 5 buying MO
-    // alike on 27 Nov: one card, headed by both, the fixed 5's state, shares and money in a line of its own.
+    // A rule and the running picker on the S&P 500 buying MO alike on 27 Nov: one card, headed by both, the picker's state, shares
+    // and money in a line of its own, and its fixed 5's the same buy in none.
     // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
+    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
     [Fact]
     public void TheSameBuyTwoAccountsHoldIsOneCardNamingBoth()
     {
         const string Running = "the AI stock picker on the S&P 500";
-        var five = OrderChanges.FixedFiveWho("p2", "S&P 500");
+        var rule = SetupNames.WhoOf("breakout", "S&P 500");
         var bought = new DateOnly(2026, 11, 27);
-        OrderStatus Held(string who) => new("GSPC", who, "MO", ExitsNight, OrderStatus.Bought) { BoughtOn = bought, Paid = 74.95m, Shares = 133, Stop = 71.2m, TakeProfit = 82.45m, Money = "133 shares, $9,968, risking $499" };
-        var numbers = new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 1, ["p2"] = 2 };
+        OrderStatus Held(string who, string? family = null) => new("GSPC", who, "MO", ExitsNight, OrderStatus.Bought) { Family = family, BoughtOn = bought, Paid = 74.95m, Shares = 133, Stop = 71.2m, TakeProfit = 82.45m, Money = "133 shares, $9,968, risking $499" };
+        var names = new PickerAccountNames(new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 1, ["p2"] = 2 }, "p2", "The AI stock picker, version 2, running since 23 Nov");
 
-        var plans = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(five)]), 76m, [], null, null, _ => null, "500", who => StockPlans.AccountName(who, "S&P 500", numbers, "p2"));
+        var plans = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(rule, "breakout"), Held(OrderChanges.FixedFiveWho("p2", "S&P 500"))]), 76m, [], null, null, _ => null, "500", who => StockPlans.AccountName(who, "S&P 500", names));
         var card = Assert.Single(plans.Live);
 
-        Assert.Equal("The AI stock picker, version 2, and its fixed-5 variant (paper only): the same trade", card.Rule);
+        Assert.Equal("New high, and The AI stock picker, version 2, running since 23 Nov: the same trade", card.Rule);
         var other = Assert.Single(card.Also);
-        Assert.Equal("Version 2's fixed-5 variant (paper only)", other.Account);
-        Assert.Equal(OrderStatuses.Key(five, "MO", ExitsNight), other.StatusKey);
+        Assert.Equal("The AI stock picker, version 2, running since 23 Nov", other.Account);
+        Assert.Equal(OrderStatuses.Key(Running, "MO", ExitsNight), other.StatusKey);
         Assert.Equal(OrderStatus.Bought, other.Kind);
 
         var drawn = new EquityBrief.Web.Marks.MarkRenderer().StockPlans(plans);
 
-        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(five, "MO", ExitsNight))}\">Version 2's fixed-5 variant (paper only): <span data-fact=\"money\">133 shares, $9,968, risking $499, before trading costs</span> · <a href=\"{System.Net.WebUtility.HtmlEncode(SinglePageApp.TradeRow(Held(five)).Href)}\" data-its-row>{SinglePageApp.RowOfThePickers}</a></p>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(Running, "MO", ExitsNight))}\">The AI stock picker, version 2, running since 23 Nov: <span data-fact=\"money\">133 shares, $9,968, risking $499, before trading costs</span> · <a href=\"{System.Net.WebUtility.HtmlEncode(SinglePageApp.TradeRow(Held(Running)).Href)}\" data-its-row>{SinglePageApp.RowOfThePickers}</a></p>", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain("fixed-5", drawn, StringComparison.Ordinal);
 
         // A different number of shares is a different buy, each on its own card.
-        var apart = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(five) with { Shares = 120 }]), 76m, [], null, null, _ => null, "500");
+        var apart = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(rule, "breakout") with { Shares = 120 }]), 76m, [], null, null, _ => null, "500");
 
         Assert.Equal(2, apart.Live.Count);
     }
 
-    // Each picker account by its own name: the running version by its number, an earlier version and the fixed 5 on paper, and
-    // the trained partner; a rule's keeps its own.
+    // Each picker account by its one name: the running version by its number and since when, never marked paper only; the fixed 5
+    // by the version it is of, a version it replaced by both numbers, and the trained partner by what it is kept for; and a rule's
+    // keeps its own. With no number known, each says what it is without one.
+    // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
     [Fact]
     public void EveryPickerAccountIsNamedByItsVersion()
     {
-        var numbers = new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 2, ["p2"] = 3 };
+        var names = new PickerAccountNames(new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 2, ["p2"] = 3 }, "p2", EquityBrief.Core.Judge.PickerNames.RunningAs("Version 3", new DateOnly(2026, 11, 23)));
+        string[] accounts = ["the AI stock picker on the S&P 400", OrderChanges.FixedFiveWho("p2", "S&P 400"), OrderChanges.EarlierWho("p1", "S&P 400"), OrderChanges.PartnerWhoOn("S&P 400"), SetupNames.WhoOf("breakout", "S&P 400")];
 
-        string? Name(string who) => StockPlans.AccountName(who, "S&P 400", numbers, "p2");
-
-        Assert.Equal("The AI stock picker, version 3", Name("the AI stock picker on the S&P 400"));
-        Assert.Equal("Version 3's fixed-5 variant (paper only)", Name(OrderChanges.FixedFiveWho("p2", "S&P 400")));
-        Assert.Equal("Version 2 (paper only)", Name(OrderChanges.EarlierWho("p1", "S&P 400")));
-        Assert.Equal("The trained partner (paper only)", Name(OrderChanges.PartnerWhoOn("S&P 400")));
-        Assert.Null(Name(SetupNames.WhoOf("breakout", "S&P 400")));
-        Assert.DoesNotContain(new[] { Name(OrderChanges.FixedFiveWho("p2", "S&P 400")), Name(OrderChanges.EarlierWho("p1", "S&P 400")) }, name => name == "The AI stock picker (paper only)");
+        Assert.Equal(
+            ["The AI stock picker, version 3, running since 23 Nov", "Version 3's fixed-5 variant, a test on paper", "Version 2, replaced by version 3", "The trained partner, kept on paper to compare", null],
+            accounts.Select(who => StockPlans.AccountName(who, "S&P 400", names)));
+        Assert.Equal(
+            ["The AI stock picker", "The running version's fixed-5 variant, a test on paper", "An earlier version, replaced", "The trained partner, kept on paper to compare", null],
+            accounts.Select(who => StockPlans.AccountName(who, "S&P 400", PickerAccountNames.None)));
+        Assert.Equal(("The AI stock picker, version 2", "The AI stock picker, running since 23 Nov"), (EquityBrief.Core.Judge.PickerNames.RunningAs("Version 2", null), EquityBrief.Core.Judge.PickerNames.RunningAs(null, new DateOnly(2026, 11, 23))));
     }
 
     // MO's second trade as its page drew it before the correction, the listing card's stop of 67.56 and no take-profit, against

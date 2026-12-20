@@ -32,15 +32,18 @@ public static partial class SiteCopy
     static readonly string[] StockScreens = ["#/chart/", "#/name/"];
 
     // The routes each menu entry opens, in the bar's order, with the menu each sits in where it sits in one; from 22.17 no
-    // Loop and no Ledger, which are the method.
+    // Loop and no Ledger, which are the method. Of the AI stock picker's pages it holds the one of what changed alone.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
     public static readonly IReadOnlyList<(string Route, string Words, string View, string? Menu)> Menu =
     [
         (SinglePageApp.HomeRoute, "Home", "home", null),
         (SinglePageApp.TonightRoute, SinglePageApp.PlansEntry, "tonight", SinglePageApp.LatestMenu),
         (SinglePageApp.ReachedRoute, SinglePageApp.ReachedEntry, "reached", SinglePageApp.LatestMenu),
         (SinglePageApp.UniverseRoute, "Universe", "universe", null),
+        (SinglePageApp.PaperChangedRoute, SinglePageApp.ChangedEntry, "paper-changed", SinglePageApp.PaperMenu),
         (SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperAccountsEntry, "paper-accounts", SinglePageApp.PaperMenu),
         (SinglePageApp.PaperClosedRoute, SinglePageApp.PaperClosedEntry, "paper-closed", SinglePageApp.PaperMenu),
+        (SinglePageApp.PickerChangedRoute, SinglePageApp.ChangedEntry, "picker-changed", SinglePageApp.PickerMenu),
         (SinglePageApp.ResearchedRoute, "Reports", "researched", null),
     ];
 
@@ -184,6 +187,11 @@ public static partial class SiteCopy
         if (path == SinglePageApp.ReachedRoute)
         {
             return "/screens/reached" + query;
+        }
+
+        if (path is SinglePageApp.PaperChangedRoute or SinglePageApp.PickerChangedRoute)
+        {
+            return (path == SinglePageApp.PickerChangedRoute ? SinglePageApp.PickerChangedScreen : SinglePageApp.PaperChangedScreen) + query;
         }
 
         // One of tonight's plans at its own address, read as the live shell reads it: tonight's page with the plan named.

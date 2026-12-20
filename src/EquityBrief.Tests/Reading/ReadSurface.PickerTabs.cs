@@ -181,9 +181,9 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
 
-        Assert.Contains("data-account=\"partner\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner</a>", page, StringComparison.Ordinal);
+        Assert.Contains("data-account=\"partner\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner, kept on paper to compare</a>", page, StringComparison.Ordinal);
         // The partner is a row of the accounts' statement, set against the picker's beside it.
-        Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">", page);
+        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">", page);
         // The partner stays as the yardstick, labelled as what it found.
         // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
         Assert.Contains("It stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
@@ -210,9 +210,9 @@ public partial class ReadSurface
         string[] its = [.. TabNights.Select((_, night) => TabTicker(night, 1)).Concat(TabNights.Select((_, night) => TabTicker(Math.Max(0, night - 1), 2))).Distinct()];
 
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
-        Assert.Matches("<tr data-statement=\"The trained partner\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
+        Assert.Matches("<tr data-statement=\"The trained partner, kept on paper to compare\" data-adds=\"yes\" data-account=\"partner\">.*?aria-current=\"true\"", partner);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
-        Assert.Contains("The trained partner, its picks on their own:", partner, StringComparison.Ordinal);
+        Assert.Contains("The trained partner, kept on paper to compare, its picks on their own:", partner, StringComparison.Ordinal);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,
@@ -267,7 +267,7 @@ public partial class ReadSurface
         Assert.Equal(("#/picker", "#/picker/trades", "#/picker/nights", "#/picker/learns"), (SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute));
         Assert.Contains(
             $"<a href=\"{SinglePageApp.PaperMineRoute}\" data-view=\"paper-mine\">Your trades</a><a href=\"{SinglePageApp.PaperSizeRoute}\" data-view=\"paper-size\">Account size and risk</a></div></div><div class=\"m-group\" data-group=\"picker\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">AI stock picker</button><div class=\"m-drop\">"
-            + $"<a href=\"#/picker\" data-view=\"picker\">Latest picks</a><a href=\"#/picker/trades\" data-view=\"picker-trades\">Its trades</a><a href=\"#/picker/nights\" data-view=\"picker-nights\">Night by night</a><a href=\"#/picker/learns\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\">",
+            + $"<a href=\"#/picker\" data-view=\"picker\">Latest picks</a><a href=\"#/picker/trades\" data-view=\"picker-trades\">Its trades</a><a href=\"#/picker/changed\" data-view=\"picker-changed\">What changed since yesterday</a><a href=\"#/picker/nights\" data-view=\"picker-nights\">Night by night</a><a href=\"#/picker/learns\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\">",
             shell,
             StringComparison.Ordinal);
 
@@ -280,7 +280,7 @@ public partial class ReadSurface
 
         Assert.Contains("if (path === '#/judge' || path === '#/tonight/ai') { path = '#/picker'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", script, StringComparison.Ordinal);
         Assert.Contains("} else if (path === '#/paper/ai') { path = '#/picker/trades'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", script, StringComparison.Ordinal);
-        Assert.Contains($"}} else if (path.startsWith('#/picker/') && path !== '#/picker/trades' && path !== '#/picker/learns' && path !== '#/picker/nights') {{ query = (query ? query + '&' : '') + '{JudgeTradesLink.NightKey}=' + encodeURIComponent(path.slice('#/picker/'.length)); path = '#/picker/nights'; history.replaceState(null, '', path + '?' + query); }}", script, StringComparison.Ordinal);
+        Assert.Contains($"}} else if (path.startsWith('#/picker/') && path !== '#/picker/trades' && path !== '#/picker/learns' && path !== '#/picker/nights' && path !== '#/picker/changed') {{ query = (query ? query + '&' : '') + '{JudgeTradesLink.NightKey}=' + encodeURIComponent(path.slice('#/picker/'.length)); path = '#/picker/nights'; history.replaceState(null, '', path + '?' + query); }}", script, StringComparison.Ordinal);
         Assert.Contains("} else if (path === '#/picker/nights') { view = 'picker-nights'; const nights = await fetch('/screens/judge-nights' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
         Assert.Contains("if (path === '#/picker') { view = 'picker'; const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
         Assert.Contains("} else if (path === '#/picker/trades') { view = 'picker-trades'; const trades = await fetch('/screens/judge-trades' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);

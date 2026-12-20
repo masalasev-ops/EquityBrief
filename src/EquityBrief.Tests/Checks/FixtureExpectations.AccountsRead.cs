@@ -182,14 +182,15 @@ public partial class FixtureExpectations
         // Each paper version a tab of its own, out of the running picker's, which holds its own orders alone; the partner's tab
         // always drawn; every new order sized; and no line above the tabs counting the night.
         // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
-        Assert.Equal([Ranged("APP")], Copied("ai-picker-version-1", "GSPC"));
-        Assert.Equal([Ranged("SIRI")], Copied("ai-picker-version-2", "MID"));
+        Assert.Equal([Ranged("APP")], Copied("version-1-kept-on-paper-to-compare", "GSPC"));
+        Assert.Equal([Ranged("SIRI")], Copied("version-2-kept-on-paper-to-compare", "MID"));
         Assert.Equal(
-            ["rules", "picker", "partner", "ai-picker-version-1", "ai-picker-version-2"],
+            ["rules", "picker", "partner", "version-1-kept-on-paper-to-compare", "version-2-kept-on-paper-to-compare"],
             Regex.Matches(html, "data-oc-tab=\"([a-z0-9-]+)\"").Select(match => match.Groups[1].Value));
 
-        // Each version's tab reads "AI picker version n (paper only)", the page's plain words leaving it as worded.
-        Assert.Contains("<span class=\"oc-tab-n\" data-as-worded>AI picker version 1<span class=\"oc-paper\">(paper only)</span></span>", ReaderText.Page(html), StringComparison.Ordinal);
+        // Each version's tab reads its one name, which says it is on paper, the page's plain words leaving it as worded.
+        // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+        Assert.Contains("<span class=\"oc-tab-n\" data-as-worded>Version 1, kept on paper to compare</span>", ReaderText.Page(html), StringComparison.Ordinal);
         Assert.DoesNotContain("Revision 1", ReaderText.Page(html), StringComparison.Ordinal);
         Assert.All(summary.Of(OrderChanges.NewOrders), line => Assert.NotNull(line.Row?.Shares));
         Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);

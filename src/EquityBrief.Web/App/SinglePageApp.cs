@@ -478,8 +478,8 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">{UniverseEntry}</a>"
-        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperClosedRoute}\" data-view=\"paper-closed\">{PaperClosedEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a><a href=\"{PaperSizeRoute}\" data-view=\"paper-size\">{PaperSizeEntry}</a>")
-        + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
+        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperChangedRoute}\" data-view=\"paper-changed\">{ChangedEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperClosedRoute}\" data-view=\"paper-closed\">{PaperClosedEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a><a href=\"{PaperSizeRoute}\" data-view=\"paper-size\">{PaperSizeEntry}</a>")
+        + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerChangedRoute}\" data-view=\"picker-changed\">{ChangedEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
         + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">{MonthEntry}<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">{StrategyEntry}</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">{DecisionsEntry}</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">{AlarmEntry}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">{QueueEntry}</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
         + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">{RunEntry}</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">{LedgerEntry}</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
@@ -563,7 +563,7 @@ public sealed partial class SinglePageApp : IComponent
           } else if (path === '{{{OldPickerTradesRoute}}}') {
             path = '{{{PickerTradesRoute}}}';
             history.replaceState(null, '', path + (query ? '?' + query : ''));
-          } else if (path.startsWith('{{{JudgeNightRoute}}}') && path !== '{{{PickerTradesRoute}}}' && path !== '{{{PickerLearnsRoute}}}' && path !== '{{{PickerNightsRoute}}}') {
+          } else if (path.startsWith('{{{JudgeNightRoute}}}') && path !== '{{{PickerTradesRoute}}}' && path !== '{{{PickerLearnsRoute}}}' && path !== '{{{PickerNightsRoute}}}' && path !== '{{{PickerChangedRoute}}}') {
             query = (query ? query + '&' : '') + '{{{JudgeTradesLink.NightKey}}}=' + encodeURIComponent(path.slice('{{{JudgeNightRoute}}}'.length));
             path = '{{{PickerNightsRoute}}}';
             history.replaceState(null, '', path + '?' + query);
@@ -592,6 +592,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'reached';
             const reached = await fetch('/screens/reached' + (query ? '?' + query : ''));
             screen.innerHTML = await reached.text();
+          } else if (path === '{{{PaperChangedRoute}}}' || path === '{{{PickerChangedRoute}}}') {
+            view = path === '{{{PickerChangedRoute}}}' ? 'picker-changed' : 'paper-changed';
+            const changed = await fetch((path === '{{{PickerChangedRoute}}}' ? '{{{PickerChangedScreen}}}' : '{{{PaperChangedScreen}}}') + (query ? '?' + query : ''));
+            screen.innerHTML = await changed.text();
           } else if (path === '{{{PickerTabRoute}}}') {
             view = 'picker';
             const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));

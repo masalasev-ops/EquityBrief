@@ -28,7 +28,7 @@ public sealed partial class SinglePageApp
         {
             path = PickerTradesRoute;
         }
-        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute && path != PickerNightsRoute)
+        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute && path != PickerNightsRoute && path != PickerChangedRoute)
         {
             query = (query.Length > 0 ? query + "&" : string.Empty) + JudgeTradesLink.NightKey + "=" + Uri.EscapeDataString(path[JudgeNightRoute.Length..]);
             path = PickerNightsRoute;
@@ -58,6 +58,8 @@ public sealed partial class SinglePageApp
         return PaperServerRoute(path, asked) ?? path switch
         {
             ReachedRoute => "/screens/reached" + asked,
+            PaperChangedRoute => PaperChangedScreen + asked,
+            PickerChangedRoute => PickerChangedScreen + asked,
             PickerTabRoute => "/screens/judge" + asked,
             PickerTradesRoute => "/screens/judge-trades" + asked,
             PickerNightsRoute => "/screens/judge-nights" + asked,

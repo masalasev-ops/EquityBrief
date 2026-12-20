@@ -198,8 +198,18 @@ public partial class ReadSurface
                 var stock = await Page("#/chart/" + state.Ticker);
                 var index = Universes.ByCode(state.Index)!;
 
-                // On its own card, or on the card of the same buy another account holds.
-                Assert.Contains($"<a href=\"{href}\" data-its-row>{words}</a>", stock, StringComparison.Ordinal);
+                // On its own card, or on the card of the same buy another account holds; a version of the picker's kept on paper on
+                // none, its page there.
+                if (StockPlans.KeptBeside(state))
+                {
+                    Assert.DoesNotContain($"<a href=\"{href}\" data-its-row>", stock, StringComparison.Ordinal);
+                    Assert.DoesNotContain("data-key=\"" + key + "\"", stock, StringComparison.Ordinal);
+                }
+                else
+                {
+                    Assert.Contains($"<a href=\"{href}\" data-its-row>{words}</a>", stock, StringComparison.Ordinal);
+                }
+
                 Assert.Contains("universe=" + index.Word + "&", href, StringComparison.Ordinal);
 
                 var target = await Page(href);
@@ -227,7 +237,11 @@ public partial class ReadSurface
                 if (state.Kind == OrderStatus.Sold)
                 {
                     Assert.Contains($"<td data-why-sold data-as-worded>{TradeWords.Why(state)}<span class=\"row-note\" data-held>held ", row, StringComparison.Ordinal);
-                    Assert.Contains($"<dt>Sold</dt><dd data-words>{TradeWords.Sold(state)}</dd>", stock, StringComparison.Ordinal);
+
+                    if (!StockPlans.KeptBeside(state))
+                    {
+                        Assert.Contains($"<dt>Sold</dt><dd data-words>{TradeWords.Sold(state)}</dd>", stock, StringComparison.Ordinal);
+                    }
                 }
 
                 opened++;
@@ -244,6 +258,58 @@ public partial class ReadSurface
 
             Assert.Contains("data-account=\"paper-1\"", await Page(SinglePageApp.TradeRow(state).Href), StringComparison.Ordinal);
             Assert.DoesNotContain("data-account=\"paper-1\"", await Page("#/picker/trades?universe=500"), StringComparison.Ordinal);
+        }
+    }
+
+    // BBB, bought on 20 Nov by the running version, by its fixed 5 and by the version on paper, all three holding it on the night of
+    // 25 Nov: its page draws one card of the picker's, named as running, and the picker's trades page still draws all three trades,
+    // each under its account's one name.
+    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
+    // see: Each of the picker's accounts says what it is there for, the running version since when and each other what it tests on paper
+    [Fact]
+    public async Task AStockThreeOfThePickersVersionsHoldHasOneCardOnItsPageAndAllThreeTradesOnThePickers()
+    {
+        using var store = PaperOnlyStore();
+
+        store.Execute("UPDATE listing SET session_date = '2026-11-25' WHERE session_date = '2026-11-27';");
+        store.Execute("UPDATE bar SET raw_close = close WHERE raw_close IS NULL;");
+
+        using var host = new Host(store.Root, asSent: true);
+        using var client = host.CreateClient();
+
+        async Task<string> Page(string address) => WebUtility.HtmlDecode(await client.GetStringAsync(SinglePageApp.ServerRouteOf(address)!));
+
+        const string Running = "The AI stock picker, version 3, running since 19 Nov";
+        var night = new DateOnly(2026, 11, 25);
+        var book = await new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions()).OrderStatusesAsync("GSPC", night, AccountFile.Read(store.Root)!);
+        OrderStatus[] held = [.. book.States.Where(state => state.Ticker == "BBB")];
+
+        Assert.Equal(
+            [OrderChanges.Picker + " on the S&P 500", OrderChanges.FixedFiveWho(JudgePrompt.Version, "S&P 500"), OrderChanges.VersionWho(1, "S&P 500")],
+            held.Select(state => state.Who).Order(StringComparer.Ordinal));
+        Assert.All(held, state => Assert.Equal(OrderStatus.Bought, state.Kind));
+
+        var stock = await Page("#/chart/BBB");
+        var cards = Blocks(stock, "<article class=\"sk-plan.*?</article>");
+
+        Assert.Contains(Running, Assert.Single(cards), StringComparison.Ordinal);
+        Assert.DoesNotContain("paper only", stock, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(" on paper", stock, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.PlansDrawn("BBB", await client.GetStringAsync(SinglePageApp.ServerRouteOf("#/chart/BBB")!), book));
+
+        foreach (var (who, name) in new[]
+        {
+            (OrderChanges.Picker + " on the S&P 500", Running),
+            (OrderChanges.FixedFiveWho(JudgePrompt.Version, "S&P 500"), "Version 3's fixed-5 variant, a test on paper"),
+            (OrderChanges.VersionWho(1, "S&P 500"), "Version 1, kept on paper to compare"),
+        })
+        {
+            var state = held.Single(one => one.Who == who);
+            var trades = await Page(SinglePageApp.TradeRow(state).Href);
+
+            Assert.Contains("data-key=\"" + OrderStatuses.Key(who, "BBB", state.Listed) + "\"", trades, StringComparison.Ordinal);
+            Assert.Contains("aria-current=\"true\">" + name + "</a>", trades, StringComparison.Ordinal);
+            Assert.DoesNotContain(Running + " (paper only)", trades, StringComparison.Ordinal);
         }
     }
 

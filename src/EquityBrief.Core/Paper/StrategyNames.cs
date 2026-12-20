@@ -88,7 +88,7 @@ public static partial class StrategyNames
         ("fundamentals", ImprovingRule.Name),
     ];
 
-    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a|s's\\b|(?:ersion|evision) \\d+ of the AI", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("New high|Improving businesses|Short dips|Growing and|Getting stronger|Leader of|Strong business|[Pp]ullback|[Bb]reakout|[Dd]rift|[Dd]ip\\b|[Hh]eavyweight|improving|[Qq]uality|[Ff]undamentals|[Ss]hort-term|Sector leader|trained partner|ersion 1, a|s's\\b|(?:ersion|evision) \\d+ of the AI|under prompt", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     [GeneratedRegex("pullback|breakout|drift|dip", RegexOptions.CultureInvariant)]

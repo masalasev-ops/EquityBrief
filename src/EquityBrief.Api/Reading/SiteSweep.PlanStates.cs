@@ -33,10 +33,20 @@ public static partial class SiteSweep
     }
 
     // Each plan inside its window the record holds of the stock that its chart page does not draw with the record's state and
-    // words, and the page's line saying it has none where the record holds one.
+    // words, and the page's line saying it has none where the record holds one; and each card it draws of a version of the picker
+    // kept on paper, which the picker's own pages alone draw.
+    // see: A stock's page draws the rules' trades and the AI stock picker's running version alone
     public static IEnumerable<string> PlansDrawn(string ticker, string html, OrderStatusBook book)
     {
-        OrderStatus[] live = [.. book.States.Where(state => state.Ticker == ticker && InWindow(state))];
+        foreach (var kept in book.States.Where(state => state.Ticker == ticker && StockPlans.KeptBeside(state)))
+        {
+            if (CardOf(html, WebUtility.HtmlEncode(OrderStatuses.Key(kept.Who, kept.Ticker, kept.Listed))) is not null)
+            {
+                yield return $"{ticker}: it draws a card of {kept.Who}'s plan placed {kept.Listed.ToString("d MMM", CultureInfo.InvariantCulture)}, a version kept on paper that the picker's own pages alone draw";
+            }
+        }
+
+        OrderStatus[] live = [.. StockPlans.OnAStocksPage(book).States.Where(state => state.Ticker == ticker && InWindow(state))];
 
         if (live.Length == 0)
         {

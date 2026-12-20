@@ -6,6 +6,13 @@ using EquityBrief.Web.App;
 
 namespace EquityBrief.Api.Reading;
 
+// What names an index's picker accounts: each prompt version's number, the prompt of the version it runs now, and that version's
+// own name with the night it began.
+public sealed record PickerAccountNames(IReadOnlyDictionary<string, int> Numbers, string? Prompt, string Running)
+{
+    public static PickerAccountNames None { get; } = new(new Dictionary<string, int>(), null, Core.Judge.PickerNames.Running);
+}
+
 // The AI stock picker's page as the store holds it, worked when the page is read: the judge's live picks walked into its account,
 // the random accounts drawn from one seed over the same nights and members, the rules' accounts on the three indices given
 // an equal share, the three indices' funds held, the scoreboard, whether it beats random so far, where it looked against the
@@ -458,8 +465,8 @@ public static class JudgeScreen
         // version trading on paper beside it, whatever it was made from, in an account walked as every picker account is.
         // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
         (string Name, DateOnly Since)? runningVersion = !started ? null
-            : runningNow > 0 && own.Standings.Where(one => one.Index == within && one.Made == runningNow && one.Standing == "running" && one.From <= today).Select(one => (DateOnly?)one.From).Max() is { } promoted
-                ? (SinglePageApp.PaperVersionName(runningNow, indexName), promoted)
+            : runningNow > 0 && RunningFrom(own, within, runningNow, today) is { } promoted
+                ? (PickerNames.Short(indexName, runningNow), promoted)
                 : (SinglePageApp.NumberedVersion(numbered.Where(pair => pair.One.Key == version).Select(pair => pair.Number).DefaultIfEmpty(before + 1).First()), first);
 
         JudgePaperVersion[] onPaper =
@@ -700,7 +707,7 @@ public static class JudgeScreen
     // Each prompt version's number on an index as its picker page numbers it, and the prompt of the version it runs now: the
     // versions in the order each first ran, after the one that picked across the three indices.
     // see: Each index's card names its running version and the night it began, and the picker's early account is The first picker
-    public static (IReadOnlyDictionary<string, int> Numbers, string? Running) VersionNumbers(string within, IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks)
+    public static PickerAccountNames VersionNumbers(string within, string indexName, IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks, PickerVersionsRead? made = null)
     {
         var apartRuns = runs.Where(run => run.Standing is not (null or "running")).Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);
         JudgePickRow[] kept = [.. picks.Where(pick => !apartRuns.Contains(pick.RunId))];
@@ -717,10 +724,18 @@ public static class JudgeScreen
             numbers.TryAdd(PromptOf(one.Key), before + at + 1);
         }
 
-        var running = versions.Length == 0 ? null : PromptOf(versions.OrderByDescending(one => one.Last).ThenByDescending(one => one.First).First().Key);
+        var newest = versions.OrderByDescending(one => one.Last).ThenByDescending(one => one.First).Select(one => ((string Key, DateOnly First)?)(one.Key, one.First)).FirstOrDefault();
+        var prompt = newest is { } ran ? PromptOf(ran.Key) : null;
+        var running = made is { Today: var today } && made.RunningOn(within, today) is > 0 and var promoted
+            ? PickerNames.RunningAs(PickerNames.Short(indexName, promoted), RunningFrom(made, within, promoted, today))
+            : PickerNames.RunningAs(prompt is { } now && numbers.TryGetValue(now, out var number) ? SinglePageApp.NumberedVersion(number) : null, newest?.First);
 
-        return (numbers, running);
+        return new PickerAccountNames(numbers, prompt, running);
     }
+
+    // The night a version that took the running one's place began to run on its index.
+    static DateOnly? RunningFrom(PickerVersionsRead own, string within, int made, DateOnly today) =>
+        own.Standings.Where(one => one.Index == within && one.Made == made && one.Standing == "running" && one.From <= today).Select(one => (DateOnly?)one.From).Max();
 
     // One pick's card: its rank of its night's picks, what it saw and the plan code set from its last close.
     static JudgeCardView Card(JudgePickRow pick, int of) =>

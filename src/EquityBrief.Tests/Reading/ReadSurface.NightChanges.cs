@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
 using Xunit;
@@ -132,30 +133,35 @@ public partial class ReadSurface
         Assert.True(closed < 0m && open > 0m);
     }
 
-    // The picker's accounts that placed one order at one price are a line once with the others named, one at another stop a line of
-    // its own, and two rules' orders on one stock two lines. The operator's own trades come from the index asked for, one filled
-    // after the night left out and one ended since still held on it.
+    // The picker's live account stands before its versions on paper, which stand account by account under their own names, one order
+    // several of them placed alike a line for each; the rules' keep the order the night stored. The operator's own trades come from
+    // the index asked for, one filled after the night left out and one ended since still held on it.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
     [Fact]
-    public void AnOrderSeveralOfThePickersAccountsPlacedAlikeIsOneLineAndYourOwnTradesAreTheIndexs()
+    public void ThePickersLiveAccountIsFirstThenEachVersionOnPaperAndYourOwnTradesAreTheIndexs()
     {
-        static NightChange Placed(string who, string? family, decimal stop) =>
-            new(NightChanges.Placed, Order("N", OrderStatus.Waiting, LaterNight, family, who) with { Family = family, Price = 25m, Shares = 12, Stop = stop }, null);
+        static NightChange Placed(string ticker, string who, string? family = null) =>
+            new(NightChanges.Placed, Order(ticker, OrderStatus.Waiting, LaterNight, family, who) with { Family = family, Price = 25m, Shares = 12, Stop = 22m }, null);
 
-        NightChange[] changes =
-        [
-            Placed("the AI stock picker on the S&P 500", null, 22m),
-            Placed("the AI stock picker on the S&P 500, the record", null, 22m),
-            Placed("the AI stock picker on the S&P 500, a fixed five", null, 21m),
-            Placed("Pullback on the S&P 500", "pullback", 22m),
-            Placed("Breakout on the S&P 500", "breakout", 22m),
-        ];
+        IReadOnlyList<NightChangeLine> Lines(params NightChange[] changes) =>
+            NightChangesScreen.Lines(changes, state => NightChangesScreen.Named(OrderChanges.AsDrawn(state.Who), "S&P 500"), new Dictionary<string, string?> { ["N"] = "Northwind" });
 
-        var lines = NightChangesScreen.Lines(changes, state => NightChangesScreen.Named(state.Who, "S&P 500"), new Dictionary<string, string?> { ["N"] = "Northwind" });
+        var pickers = Lines(
+            Placed("N", OrderChanges.VersionWho(2, "S&P 500")), Placed("O", OrderChanges.PartnerWhoOn("S&P 500")), Placed("N", OrderChanges.Picker + " on the S&P 500"), Placed("N", OrderChanges.VersionWho(1, "S&P 500")),
+            Placed("O", OrderChanges.VersionWho(2, "S&P 500")), Placed("P", OrderChanges.Picker + " on the S&P 500"));
 
-        Assert.Equal(["The AI stock picker", "The AI stock picker, a fixed five", "Pullback", "Breakout"], lines.Select(line => line.Account));
-        Assert.Equal([["The AI stock picker, the record"], [], [], []], lines.Select(line => line.Also.ToArray()));
-        Assert.Equal([OrderStatuses.Key("the AI stock picker on the S&P 500, the record", "N", LaterNight)], lines[0].AlsoKeys);
-        Assert.All(lines, line => Assert.Equal("Northwind", line.Company));
+        Assert.Equal(
+            ["N The AI stock picker", "P The AI stock picker", "O The trained partner, kept on paper to compare", "N Version 1, kept on paper to compare", "N Version 2, kept on paper to compare", "O Version 2, kept on paper to compare"],
+            pickers.Select(line => line.Change.State.Ticker + " " + line.Account));
+        Assert.Equal("Northwind", pickers[0].Company);
+        Assert.Null(pickers[1].Company);
+
+        Assert.Equal(["Pullback", "Breakout"], Lines(Placed("N", "Pullback on the S&P 500", "pullback"), Placed("N", "Breakout on the S&P 500", "breakout")).Select(line => line.Account));
+
+        // Whose page a state stands on: the picker's accounts', each kept on paper among them, and neither a rule's nor the operator's.
+        Assert.All(pickers, line => Assert.True(NightChangesScreen.OfThePickers(line.Change.State)));
+        Assert.False(NightChangesScreen.OfThePickers(Order("N", OrderStatus.Waiting)));
+        Assert.False(NightChangesScreen.OfThePickers(Order("N", OrderStatus.Bought, family: null, who: MarkRenderer.YourOwnTrade)));
 
         static TakenTradeRow Taken(string ticker, string index, DateOnly filled, DateOnly? ended = null) =>
             new(ticker, "2026-12-10T14:00:00Z", index, "pullback", new(2026, 12, 9), null, 50m, filled, false, true, 45m, 60m, null, null, ended is null ? null : 55m, ended, null);
@@ -170,8 +176,8 @@ public partial class ReadSurface
         Assert.Equal((null, LaterNight.AddDays(-1)), (yours[2].SoldAt, yours[2].On));
     }
 
-    static NightChangesView ChangesView(IReadOnlyList<NightChange> changes, (decimal, decimal)? day) =>
-        new("GSPC", LaterNight, NightOfBefore, [.. changes.Select(change => new NightChangeLine(change, "Bounce in an uptrend", change.State.Ticker + " Inc", []))], day, -0.004);
+    static NightChangesView ChangesView(IReadOnlyList<NightChange> changes, (decimal, decimal)? day, bool pickers = false) =>
+        new("GSPC", LaterNight, NightOfBefore, [.. changes.Select(change => new NightChangeLine(change, "Bounce in an uptrend", change.State.Ticker + " Inc"))], day, -0.004, pickers);
 
     [Fact]
     public void TheCardCountsEachKindFoldsPastTenAndSaysWhenNothingChanged()
@@ -185,7 +191,7 @@ public partial class ReadSurface
             Regex.Matches(card, "data-nc-choice=\"[a-z]*\"[^>]*>([^<]+)</button>").Select(found => found.Groups[1].Value));
         Assert.Equal(11, Regex.Matches(card, "<div class=\"nc-line\"").Count);
         Assert.Contains("data-closed=\"-81.00\" data-open=\"58.00\"", card, StringComparison.Ordinal);
-        Assert.Contains("trades sold in the rules' and the picker's accounts: <b><span class=\"loss\">-$81</span></b></span>", card, StringComparison.Ordinal);
+        Assert.Contains("trades sold in the rules' accounts: <b><span class=\"loss\">-$81</span></b></span>", card, StringComparison.Ordinal);
         Assert.Contains("together <b><span class=\"loss\">-$23</span></b>", card, StringComparison.Ordinal);
         Assert.Contains("the index, same day <b><span class=\"loss\">-0.4%</span></b>", card, StringComparison.Ordinal);
         Assert.Contains("Its stop rose from $95.00 to $103.00", card, StringComparison.Ordinal);
@@ -199,7 +205,8 @@ public partial class ReadSurface
             "<small class=\"nc-tally\">0 gains, 1 loss</small>",
             marks.NightChangesCard(ChangesView([.. NightChanges.Between(EarlierStates(), LaterStates(), NightOfBefore).Where(change => change.State.Ticker == "S")], null)),
             StringComparison.Ordinal);
-        Assert.Equal("AI picker version 1 (paper only)", StrategyNames.Read(NightChangesScreen.Named("revision 1 of the AI stock picker (paper only) on the S&P 500", "S&P 500")));
+        Assert.Equal("Version 1, kept on paper to compare", StrategyNames.Read(NightChangesScreen.Named("revision 1 of the AI stock picker (paper only) on the S&P 500", "S&P 500")));
+        Assert.Contains("<p class=\"card-note\">" + MarkRenderer.ChangesCounted + "</p>", card, StringComparison.Ordinal);
         Assert.Contains("locked in above its buy", card, StringComparison.Ordinal);
         Assert.Contains("still below its buy", card, StringComparison.Ordinal);
         Assert.Contains("Buys at $25.00, last day 30 Dec", card, StringComparison.Ordinal);
@@ -215,92 +222,298 @@ public partial class ReadSurface
         Assert.Equal(4, Regex.Matches(folded, "<p class=\"degraded\">None.</p>").Count);
         Assert.DoesNotContain("nc-day", folded, StringComparison.Ordinal);
 
-        // A night with nothing to report says so in one line with the open trades' move.
-        var quiet = marks.NightChangesCard(ChangesView([], (0m, 1234m)));
+        // A night with nothing to report says so in one line on each page with the open trades' move, the read-only copy's naming no
+        // trades of the operator's.
+        foreach (var (pickers, copying, nothing, moved) in new[]
+        {
+            (false, false, "Nothing changed: no rule's account and none of your own trades bought or sold, no order was placed or ended, and no stop was raised.", "The open trades in the rules' accounts moved"),
+            (false, true, "Nothing changed: no rule's account bought or sold, no order was placed or ended, and no stop was raised.", "The open trades in the rules' accounts moved"),
+            (true, false, "Nothing changed: none of the AI stock picker's accounts bought or sold, no order was placed or ended, and no stop was raised.", "The open trades in its live account moved"),
+        })
+        {
+            var quiet = new MarkRenderer { Copying = copying }.NightChangesCard(ChangesView([], (0m, 1234m), pickers));
 
-        Assert.Contains("Nothing changed: no account bought or sold, no order was placed or ended, and no stop was raised.", quiet, StringComparison.Ordinal);
-        Assert.Contains("+$1,234", quiet, StringComparison.Ordinal);
-        Assert.DoesNotContain("nc-line", quiet, StringComparison.Ordinal);
+            Assert.Contains(nothing + " " + moved, quiet, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(quiet, "<p[ >]"));
+            Assert.Contains("+$1,234", quiet, StringComparison.Ordinal);
+            Assert.DoesNotContain("nc-line", quiet, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("<p class=\"card-note\">" + MarkRenderer.ChangesCountedCopy + "</p>", new MarkRenderer { Copying = true }.NightChangesCard(ChangesView(NightChanges.Between(EarlierStates(), LaterStates(), NightOfBefore), null)), StringComparison.Ordinal);
     }
 
-    // The day's line names whose sales it counts and how many beneath it leaves out: three on paper alone, one of three, the
-    // operator's own, both, and none where a paper-only account sold beside a rule's.
+    // The day's line names whose sales it counts and how many beneath it leaves out: the rules' page the operator's own, and the
+    // picker's each version's on paper, which it says are shown and not counted, each such line marked paper only.
     // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
     [Fact]
     public void TheDaysLineSaysWhichSalesBeneathItItsFigureLeavesOut()
     {
-        NightChangeLine Sale(string ticker, string who, params string[] also) =>
-            new(new NightChange(NightChanges.Sold, Order(ticker, OrderStatus.Sold, who: who) with { BoughtOn = LaterNight, Paid = 40m, Shares = 10, On = LaterNight, SoldAt = 44m, Reason = "its take-profit", Stop = 38m }, null), who, null, also) { AlsoKeys = [.. also.Select(one => OrderStatuses.Key(one, ticker, LaterNight))] };
+        NightChangeLine Sale(string ticker, string who) =>
+            new(new NightChange(NightChanges.Sold, Order(ticker, OrderStatus.Sold, who: who) with { BoughtOn = LaterNight, Paid = 40m, Shares = 10, On = LaterNight, SoldAt = 44m, Reason = "its take-profit", Stop = 38m }, null), who, null);
 
-        string Line(decimal closed, params NightChangeLine[] sales)
+        string Card(bool pickers, decimal closed, params NightChangeLine[] sales) =>
+            WebUtility.HtmlDecode(new MarkRenderer().NightChangesCard(new NightChangesView("GSPC", LaterNight, NightOfBefore, sales, (closed, 10m), null, pickers)));
+
+        string Line(bool pickers, decimal closed, params NightChangeLine[] sales)
         {
-            var html = WebUtility.HtmlDecode(new MarkRenderer().NightChangesCard(new NightChangesView("GSPC", LaterNight, NightOfBefore, sales, (closed, 10m), null)));
+            var html = Card(pickers, closed, sales);
 
             Assert.Empty(SiteSweep.Counted(html, "#/", new Dictionary<string, SiteSweep.Drawn>()));
 
             return Regex.Replace(WordsOf(Regex.Match(html, "<p class=\"nc-day\".*?</p>", RegexOptions.Singleline).Value), @"\s+", " ").Replace("( ", "(", StringComparison.Ordinal);
         }
 
-        var (paper, rule, own) = (OrderChanges.VersionWho(1, "S&P 500"), SetupNames.WhoOf("breakout", "S&P 500"), MarkRenderer.YourOwnTrade);
-        const string Opens = "trades sold in the rules' and the picker's accounts: ";
+        var (live, paper, rule, own) = (OrderChanges.Picker + " on the S&P 500", OrderChanges.VersionWho(1, "S&P 500"), SetupNames.WhoOf("breakout", "S&P 500"), MarkRenderer.YourOwnTrade);
+        const string Rules = "trades sold in the rules' accounts: ";
+        const string Picker = "trades sold in the picker's live account: ";
+        const string Shown = " together";
 
-        Assert.Contains(Opens + "$0 (the 3 sales below were paper-only accounts, not counted) their open trades", Line(0m, Sale("AA", paper), Sale("BB", paper), Sale("CC", paper)), StringComparison.Ordinal);
-        Assert.Contains(Opens + "+$40 (1 of the 3 sales below was a paper-only account's, not counted)", Line(40m, Sale("AA", rule), Sale("BB", paper), Sale("CC", rule)), StringComparison.Ordinal);
-        Assert.Contains(Opens + "$0 (the 1 sale below was your own, not counted)", Line(0m, Sale("AA", own)), StringComparison.Ordinal);
-        Assert.Contains(Opens + "$0 (the 2 sales below were paper-only accounts or your own, not counted)", Line(0m, Sale("AA", own), Sale("BB", paper)), StringComparison.Ordinal);
-        Assert.Contains(Opens + "+$40 their open trades", Line(40m, Sale("AA", rule, paper)), StringComparison.Ordinal);
-        Assert.Contains(Opens + "+$40 their open trades", Line(40m, Sale("AA", paper, rule)), StringComparison.Ordinal);
+        Assert.Contains(Rules + "+$40 their open trades", Line(false, 40m, Sale("AA", rule)), StringComparison.Ordinal);
+        Assert.Contains(Rules + "$0 (the 1 sale below was your own, not counted) their open trades", Line(false, 0m, Sale("AA", own)), StringComparison.Ordinal);
+        Assert.Contains(Rules + "+$40 (2 of the 3 sales below were your own, not counted) their open trades", Line(false, 40m, Sale("AA", rule), Sale("BB", own), Sale("CC", own)), StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.PaperShownNotCounted, Line(false, 40m, Sale("AA", rule)), StringComparison.Ordinal);
+        Assert.Contains(Picker + "$0 (the 3 sales below were paper-only accounts, not counted) its open trades +$10" + Shown, Line(true, 0m, Sale("AA", paper), Sale("BB", paper), Sale("CC", paper)), StringComparison.Ordinal);
+        Assert.Contains(Picker + "+$40 (1 of the 2 sales below was a paper-only account's, not counted) its open trades", Line(true, 40m, Sale("AA", live), Sale("BB", paper)), StringComparison.Ordinal);
+        Assert.EndsWith(MarkRenderer.PaperShownNotCounted, Line(true, 40m, Sale("AA", live)).Trim(), StringComparison.Ordinal);
+
+        // Each line of a version's on paper is marked so, the live account's never.
+        var marked = Card(true, 40m, Sale("AA", live), Sale("BB", paper));
+
+        Assert.Equal(
+            ["AA ", "BB Paper only"],
+            Regex.Matches(marked, "<div class=\"nc-line\".*?</div><div class=\"nc-account\">.*?</div>", RegexOptions.Singleline).Select(line => Regex.Match(line.Value, "#/name/([A-Z]+)").Groups[1].Value + " " + Regex.Match(line.Value, "<small data-paper-only>([^<]+)</small>").Groups[1].Value));
+        Assert.Contains("<p class=\"card-note\">" + MarkRenderer.ChangesCountedPicker + "</p>", marked, StringComparison.Ordinal);
     }
 
     // Two nights' records on the S&P 400: on the first M1 waits to buy and M3 is held at a stop of $46; on the second M1 is bought at
     // $48, M3's stop stands at $47.50 and M2 is a new order.
     static void TwoNightsStored(TemporaryStore store)
     {
-        void Night(string run, string day, string at, params string[] rows)
-        {
-            store.Execute(
-                "INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, price, ranged, last_day, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, untaken, bought_again, revision, replaced, close_stop, stop, take_profit, money, words, written_at) VALUES "
-                + string.Join(", ", rows.Select(row => $"('{run}', '{day}', '{PlanStateSettings.Text(AccountSettings.Example.Size)}', '{PlanStateSettings.Text(AccountSettings.Example.RiskPercent)}', '{PlanStateSettings.Text(AccountSettings.Example.PositionCap)}', 'MID', {row}, '{at}')")) + ";");
-            store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('{run}', 'planted', '{at}', '{at}', 'ok', 1, 0, 0, '0', 'planted');");
-        }
-
         var who = SetupNames.WhoOf("breakout", "S&P 400");
-        string Waits(int place, string ticker, string listed, string price) =>
-            $"{place}, '{who}', '{ticker}', '{listed}', 'waiting', 'breakout', '{price}', 0, '2026-10-16', NULL, NULL, NULL, 100, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL, '46', '55', NULL, 'Waiting: buys at ${price}, last day 16 Oct'";
-        string Holds(int place, string ticker, string listed, string on, string paid, string stop) =>
-            $"{place}, '{who}', '{ticker}', '{listed}', 'bought', 'breakout', NULL, 0, NULL, '{on}', '{on}', '{paid}', 100, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL, '{stop}', '55', NULL, 'Bought on {on} at ${paid}, 100 shares'";
 
-        Night("states-first", IndexNight, "2099-01-01T00:00:00Z", Waits(0, "M1", IndexNight, "48.00"), Holds(1, "M3", "2026-09-28", "2026-09-29", "49.00", "46"));
-        Night("states-second", StatesDay, "2099-01-02T00:00:00Z", Holds(0, "M1", IndexNight, StatesDay, "48.00", "46"), Holds(1, "M3", "2026-09-28", "2026-09-29", "49.00", "47.50"), Waits(2, "M2", StatesDay, "30.00"));
+        NightStored(store, "MID", "states-first", IndexNight, AccountSettings.Example, StateWaits(0, who, "M1", IndexNight, "48.00"), StateHolds(1, who, "M3", "2026-09-28", "2026-09-29", "49.00", "46"));
+        NightStored(store, "MID", "states-second", StatesDay, AccountSettings.Example, StateHolds(0, who, "M1", IndexNight, StatesDay, "48.00", "46"), StateHolds(1, who, "M3", "2026-09-28", "2026-09-29", "49.00", "47.50"), StateWaits(2, who, "M2", StatesDay, "30.00"));
     }
 
-    // Home draws the card off the two nights the store holds, and the sweep names a line no stored row holds and a buy left out.
+    // One night's plan states of an index as the night's run stores them, its rows each from the place on.
+    static void NightStored(TemporaryStore store, string index, string run, string day, AccountSettings settings, params string[] rows)
+    {
+        var at = "2099" + day[4..] + "T00:00:00Z";
+
+        store.Execute(
+            "INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, price, ranged, last_day, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, untaken, bought_again, revision, replaced, close_stop, stop, take_profit, money, words, written_at) VALUES "
+            + string.Join(", ", rows.Select(row => $"('{run}', '{day}', '{PlanStateSettings.Text(settings.Size)}', '{PlanStateSettings.Text(settings.RiskPercent)}', '{PlanStateSettings.Text(settings.PositionCap)}', '{index}', {row}, '{at}')")) + ";");
+        store.Execute($"INSERT OR IGNORE INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('{run}', 'planted', '{at}', '{at}', 'ok', 1, 0, 0, '0', 'planted');");
+    }
+
+    static string StateWaits(int place, string who, string ticker, string listed, string price, string? family = "breakout") =>
+        $"{place}, '{who}', '{ticker}', '{listed}', 'waiting', {Quoted(family)}, '{price}', 0, '2026-10-16', NULL, NULL, NULL, 100, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL, '46', '55', NULL, 'Waiting: buys at ${price}, last day 16 Oct'";
+
+    static string StateHolds(int place, string who, string ticker, string listed, string on, string paid, string stop, string? family = "breakout") =>
+        $"{place}, '{who}', '{ticker}', '{listed}', 'bought', {Quoted(family)}, NULL, 0, NULL, '{on}', '{on}', '{paid}', 100, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL, '{stop}', '55', NULL, 'Bought on {on} at ${paid}, 100 shares'";
+
+    static string StateSold(int place, string who, string ticker, string listed, string bought, string paid, string on, string price, string? family = null) =>
+        $"{place}, '{who}', '{ticker}', '{listed}', 'sold', {Quoted(family)}, NULL, 0, NULL, '{on}', '{bought}', '{paid}', 100, '{price}', 'its stop', 'stop', NULL, 0, NULL, 0, NULL, '46', '55', NULL, 'Sold on {on} at ${price}: its stop'";
+
+    // The two nights with the AI stock picker's accounts in them and a trade of the operator's: its live account buys P1, its
+    // version 1 on paper sells P4 and its version 2 on paper places P2; and the operator bought YT on the second night's day.
+    static void TwoNightsOfBoth(TemporaryStore store)
+    {
+        TwoNightsStored(store);
+
+        var (live, one, two) = (OrderChanges.Picker + " on the S&P 400", OrderChanges.VersionWho(1, "S&P 400"), OrderChanges.VersionWho(2, "S&P 400"));
+
+        NightStored(store, "MID", "states-first", IndexNight, AccountSettings.Example, StateWaits(10, live, "P1", IndexNight, "20.00", null), StateHolds(11, one, "P4", "2026-09-28", "2026-09-29", "49.00", "46", null));
+        NightStored(store, "MID", "states-second", StatesDay, AccountSettings.Example, StateHolds(10, live, "P1", IndexNight, StatesDay, "20.00", "18", null), StateSold(11, one, "P4", "2026-09-28", "2026-09-29", "49.00", StatesDay, "45.50"), StateWaits(12, two, "P2", StatesDay, "30.00", null));
+        store.Execute(
+            "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap) VALUES "
+            + $"('YT', '2026-10-05T15:00:00Z', 'MID', 'breakout', '{IndexNight}', NULL, '50', '{StatesDay}', 0, 1, '45', '60', NULL, 20);");
+    }
+
+    static string[] ChangesOn(string html) =>
+        [.. Regex.Matches(html, "data-change=\"([a-z]+)\" data-key=\"([^\"]+)\"").Select(line => line.Groups[1].Value + " " + WebUtility.HtmlDecode(line.Groups[2].Value))];
+
+    // Each line Home's card drew, by the account, the order and what it did, stands on exactly one of the two pages, the rules'
+    // and the operator's own trades on Paper trading's and every account of the picker's on its own; and Home draws no such card
+    // on any index.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+    [Fact]
+    public async Task EveryLineHomesCardDrewStandsOnExactlyOneOfTheTwoPagesAndHomeDrawsNone()
+    {
+        using var store = SweptNight(TwoNightsOfBoth);
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var rules = await client.GetStringAsync(SinglePageApp.ServerRouteOf(SinglePageApp.PaperChangedRoute + "?universe=400")!);
+        var pickers = await client.GetStringAsync(SinglePageApp.ServerRouteOf(SinglePageApp.PickerChangedRoute + "?universe=400")!);
+        var rule = SetupNames.WhoOf("breakout", "S&P 400");
+
+        foreach (var (line, own) in new[]
+        {
+            ($"bought {rule}|M1|{IndexNight}", rules),
+            ($"bought {MarkRenderer.YourOwnTrade}|YT|{IndexNight}", rules),
+            ($"placed {rule}|M2|{StatesDay}", rules),
+            ($"stops {rule}|M3|2026-09-28", rules),
+            ($"bought {OrderChanges.Picker} on the S&P 400|P1|{IndexNight}", pickers),
+            ($"sold {OrderChanges.VersionWho(1, "S&P 400")}|P4|2026-09-28", pickers),
+            ($"placed {OrderChanges.VersionWho(2, "S&P 400")}|P2|{StatesDay}", pickers),
+        })
+        {
+            Assert.Single(ChangesOn(own), drawn => drawn == line);
+            Assert.DoesNotContain(line, ChangesOn(own == rules ? pickers : rules));
+        }
+
+        Assert.Equal((4, 3), (ChangesOn(rules).Length, ChangesOn(pickers).Length));
+
+        // Each page is headed with its menu entry's words, holds the night and the one before it, and names each account of its own.
+        foreach (var page in new[] { rules, pickers })
+        {
+            Assert.Contains($"<span class=\"m-screen\">{SinglePageApp.ChangedEntry}: S&amp;P 400", page, StringComparison.Ordinal);
+            Assert.Contains("data-previous=\"2026-10-02\"", page, StringComparison.Ordinal);
+            Assert.Contains($"<h2>What changed since Fri 2 Oct</h2>", page, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(
+            ["The AI stock picker", "Version 2, kept on paper to compare Paper only", "Version 1, kept on paper to compare Paper only"],
+            Regex.Matches(pickers, "<div class=\"nc-account\">(.*?)</div>").Select(account => WordsOf(account.Groups[1].Value)).OrderBy(words => words.Contains("2,", StringComparison.Ordinal) ? 1 : words.Contains("1,", StringComparison.Ordinal) ? 2 : 0));
+
+        foreach (var universe in Universes.Offered)
+        {
+            var home = await client.GetStringAsync("/screens/home?universe=" + universe.Word);
+
+            Assert.DoesNotContain("night-changes", home, StringComparison.Ordinal);
+            Assert.DoesNotContain("What changed since", home, StringComparison.Ordinal);
+        }
+
+        // A stock's page says what is coming up for a trade of the running version and nothing for one only a version on paper holds.
+        async Task<bool> SaysWhatIsComing(string ticker) =>
+            (await client.GetStringAsync(SinglePageApp.ServerRouteOf("#/chart/" + ticker)!)).Contains("What is coming up for it", StringComparison.Ordinal);
+
+        Assert.Equal((true, false), (await SaysWhatIsComing("P1"), await SaysWhatIsComing("P2")));
+
+        // An index holding no two nights says so in one line on each page.
+        foreach (var route in new[] { SinglePageApp.PaperChangedRoute, SinglePageApp.PickerChangedRoute })
+        {
+            Assert.Contains("<p class=\"nc-empty\" data-no-nights>No two nights of the S&amp;P 600 have stored their orders and trades yet, so there is nothing to compare.</p>", await client.GetStringAsync(SinglePageApp.ServerRouteOf(route + "?universe=600")!), StringComparison.Ordinal);
+        }
+    }
+
+    // The picker's page's day line is its live account's alone, and Paper trading's the rules'. On 23 Nov the picker's 9 AAA
+    // shares bought at $101, a tenth of its $10,000, rose from $103 to $106, $27, and nothing was sold; no rule holds a trade
+    // there, so its page states no money. On the S&P 400 on 5 Oct the rules' 199 M1 shares, bought at $48 that day, closed at $49.20, $238.80 less half the
+    // 0.129% a share there costs to buy and sell, $6.16, and M3 stood at $50.
     // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
     [Fact]
-    public async Task HomeDrawsWhatChangedAndTheSweepFindsALineNoStoredRowHolds()
+    public async Task EachPagesDayLineAddsUpTheAccountsItNames()
     {
-        using var store = SweptNight(TwoNightsStored);
-        string? home = null;
+        static (string Closed, string Open)? DayOf(string html) =>
+            Regex.Match(html, "<p class=\"nc-day\" data-closed=\"([^\"]+)\" data-open=\"([^\"]+)\">") is { Success: true } day ? (day.Groups[1].Value, day.Groups[2].Value) : null;
+
+        using var store = PickerIndexStore();
+        var settings = AccountFile.Read(store.Root)!;
+        var live = OrderChanges.Picker + " on the S&P 500";
+
+        store.Execute("INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('AAA', '2026-11-23', '[]', 0, '{}', '[]');");
+        NightStored(store, "GSPC", "states-first", "2026-11-20", settings, StateHolds(0, live, "AAA", "2026-11-19", "2026-11-20", "101", "98", null), StateHolds(1, OrderChanges.VersionWho(1, "S&P 500"), "BBB", "2026-11-19", "2026-11-20", "100", "98", null));
+        NightStored(store, "GSPC", "states-second", "2026-11-23", settings, StateHolds(0, live, "AAA", "2026-11-19", "2026-11-20", "101", "99", null), StateSold(1, OrderChanges.VersionWho(1, "S&P 500"), "BBB", "2026-11-19", "2026-11-20", "100", "2026-11-23", "97"));
+
+        using (var host = new Host(store.Root))
+        {
+            using var client = host.CreateClient();
+            var pickers = await client.GetStringAsync(SinglePageApp.PickerChangedScreen + "?universe=500");
+
+            Assert.Equal(("0.00", "27.00"), DayOf(pickers));
+            Assert.Contains("(the <span data-count-of=\"nc-sold\" data-count=\"1\">1 sale</span> below was a paper-only account's, not counted)", pickers, StringComparison.Ordinal);
+            Assert.Null(DayOf(await client.GetStringAsync(SinglePageApp.PaperChangedScreen + "?universe=500")));
+        }
+
+        using var ruled = SweptNight(TwoNightsOfBoth);
+        using var surface = new Host(ruled.Root);
+        using var reader = surface.CreateClient();
+        var (closed, open) = DayOf(await reader.GetStringAsync(SinglePageApp.PaperChangedScreen + "?universe=400"))!.Value;
+
+        Assert.Equal("0.00", closed);
+        Assert.Equal("232.64", open);
+        Assert.Null(DayOf(await reader.GetStringAsync(SinglePageApp.PickerChangedScreen + "?universe=400")));
+    }
+
+    // The rules' day adds each earlier revision's own account to the running one's: revision 1 holds TGT from its own walk, which
+    // the running revision's holds no share of, and an account kept beside a rule to compare is none of them.
+    // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    [Fact]
+    public void TheRulesDayCountsEachEarlierRevisionsOwnAccountToo()
+    {
+        var days = Enumerable.Range(2, 20).Select(day => new DateOnly(2026, 11, day)).ToArray();
+        var earlier = new PaperTrade("TGT", days[3], 100m, 90m, null, null, null, 1, Listed: days[2]);
+        var running = new PaperTrade("RUN", days[15], 100m, 90m, null, null, null, 1, Listed: days[14]);
+        var source = new PaperAccountSource("list-improving", "improving", PaperAccountView.Live, "Live", "words", null, true, [(running, null)], days[14]) { Earlier = [(earlier, null, "Revision 1")] };
+        var walk = PaperAccount.Walk(AccountSettings.Example, [running], days, (_, _) => 100m);
+
+        PaperAccountView View(string key, string standing) => new(key, "improving", standing, "Live", "words", "not tested", null, "risks", [], walk, 1, 0, null, days[14]);
+
+        var paper = new PaperAccounts([source, source with { Key = "kept", Earlier = [(earlier with { Ticker = "KPT" }, null, "Revision 1")] }], [View("list-improving", PaperAccountView.Live), View("kept", PaperAccountView.Variant)], (_, _) => 100m, days);
+
+        Assert.Equal([["RUN"], ["TGT"]], NightChangesScreen.RulesWalks(paper, AccountSettings.Example, days[^1]).Select(one => one.Trades.Select(taken => taken.Trade.Ticker).ToArray()));
+    }
+
+    // The nights the pages offer are those holding their own orders and an earlier night's under the account's own settings, a night
+    // asked for opens on it, and one with none before it opens the newest.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+    [Fact]
+    public async Task TheTwoPagesOpenAtEachNightWithANightStoredBeforeItAndAtTheNewestOtherwise()
+    {
+        using var store = SweptNight(one =>
+        {
+            TwoNightsOfBoth(one);
+            NightStored(one, "MID", "states-third", "2026-10-06", AccountSettings.Example, StateWaits(12, OrderChanges.VersionWho(2, "S&P 400"), "P2", StatesDay, "20.00", null));
+            NightStored(one, "MID", "states-other", "2026-10-07", AccountSettings.Example with { Size = 50_000m }, StateWaits(12, OrderChanges.VersionWho(2, "S&P 400"), "P2", StatesDay, "20.00", null));
+        });
+
+        Assert.Equal(
+            [new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6)],
+            await new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions()).ComparedNightsAsync("MID", AccountSettings.Example));
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        async Task<string> Opened(string screen, string asked) =>
+            Regex.Match(await client.GetStringAsync(screen + "?universe=400" + asked), "data-night=\"([0-9-]+)\" data-previous=\"([0-9-]+)\"") is { Success: true } card ? card.Groups[1].Value + " after " + card.Groups[2].Value : "no card";
+
+        foreach (var screen in new[] { SinglePageApp.PaperChangedScreen, SinglePageApp.PickerChangedScreen })
+        {
+            Assert.Equal("2026-10-06 after 2026-10-05", await Opened(screen, string.Empty));
+            Assert.Equal("2026-10-05 after 2026-10-02", await Opened(screen, "&night=2026-10-05"));
+            Assert.Equal("2026-10-06 after 2026-10-05", await Opened(screen, "&night=2026-10-02"));
+        }
+    }
+
+    // The sweep opens both pages on each index and names a line no stored row holds, a buy left out, and a line of the other page's.
+    // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
+    [Fact]
+    public async Task TheSweepFindsALineNoStoredRowHoldsAndOneTheOtherPageOfWhatChangedHolds()
+    {
+        using var store = SweptNight(TwoNightsOfBoth);
 
         static string[] OfTheCard(SiteSweep.Sweep sweep) => [.. sweep.Findings.Where(finding => finding.Words.StartsWith("What changed ", StringComparison.Ordinal)).Select(finding => finding.Page + " " + finding.Words).Distinct()];
 
-        var clean = await SweepAsync(store, (route, status, body) =>
-        {
-            home ??= route == "/screens/home?universe=400" ? body : null;
+        var clean = await SweepAsync(store, mainPages: true);
 
-            return Task.FromResult((status, body));
-        }, mainPages: true);
-
-        Assert.NotNull(home);
-        Assert.Equal(["bought M1", "placed M2", "stops M3"], Regex.Matches(home, "data-change=\"([a-z]+)\" data-key=\"[^|]+\\|([A-Z0-9]+)\\|").Select(line => line.Groups[1].Value + " " + line.Groups[2].Value));
-        Assert.Contains("data-previous=\"2026-10-02\"", home, StringComparison.Ordinal);
         Assert.Empty(OfTheCard(clean));
+        Assert.Equal(6, clean.Pages.Count(page => page.Status == 200 && page.Html.Contains("class=\"changed-page\"", StringComparison.Ordinal)));
 
-        var planted = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route == "/screens/home?universe=400" ? body.Replace("data-change=\"bought\" data-key=\"" + WebUtility.HtmlEncode(SetupNames.WhoOf("breakout", "S&P 400")) + "|M1|", "data-change=\"bought\" data-key=\"Nobody|M1|", StringComparison.Ordinal) : body)), mainPages: true);
+        var rule = WebUtility.HtmlEncode(SetupNames.WhoOf("breakout", "S&P 400"));
+        var planted = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
+        {
+            SinglePageApp.PaperChangedScreen + "?universe=400" => body.Replace($"data-change=\"bought\" data-key=\"{rule}|M1|", "data-change=\"bought\" data-key=\"Nobody|M1|", StringComparison.Ordinal),
+            SinglePageApp.PickerChangedScreen + "?universe=400" => body + $"<div class=\"nc-line\" data-change=\"placed\" data-key=\"{rule}|M2|{StatesDay}\">",
+            _ => body,
+        })), mainPages: true);
         var found = OfTheCard(planted);
 
-        Assert.Equal(2, found.Length);
-        Assert.Contains(found, words => words.Contains("What changed draws Nobody M1 2026-10-02 as bought, which the night's record does not hold", StringComparison.Ordinal));
-        Assert.Contains(found, words => words.Contains("What changed leaves out M1 of 2 Oct", StringComparison.Ordinal));
+        Assert.Equal(3, found.Length);
+        Assert.Contains(found, words => words.Contains(SinglePageApp.PaperChangedRoute, StringComparison.Ordinal) && words.Contains("What changed draws Nobody M1 2026-10-02 as bought, which the night's record does not hold", StringComparison.Ordinal));
+        Assert.Contains(found, words => words.Contains(SinglePageApp.PaperChangedRoute, StringComparison.Ordinal) && words.Contains("What changed leaves out M1 of 2 Oct", StringComparison.Ordinal));
+        Assert.Contains(found, words => words.Contains(SinglePageApp.PickerChangedRoute, StringComparison.Ordinal) && words.Contains("What changed draws M2 of 5 Oct", StringComparison.Ordinal) && words.EndsWith("which the other page of what changed holds", StringComparison.Ordinal));
     }
 }

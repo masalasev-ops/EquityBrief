@@ -4,19 +4,16 @@ using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Web.Marks;
 
-// One line of what changed on a night: the change, the account it happened in, the stock's company, and every other account the
-// same thing happened in on the same order.
-public sealed record NightChangeLine(NightChange Change, string Account, string? Company, IReadOnlyList<string> Also)
-{
-    // The keys the same order stands under in those accounts, which the sweep holds to the night's record too.
-    public IReadOnlyList<string> AlsoKeys { get; init; } = [];
-}
+// One line of what changed on a night: the change, the account it happened in and the stock's company.
+public sealed record NightChangeLine(NightChange Change, string Account, string? Company);
 
 // What changed between two nights on an index: its lines in the order they are drawn, and what the closed and the open trades of
-// the accounts counted made or lost on the day beside the index's own move; the money none where no account was walked.
-public sealed record NightChangesView(string Index, DateOnly Night, DateOnly Previous, IReadOnlyList<NightChangeLine> Lines, (decimal Closed, decimal Open)? Day, double? IndexMoved);
+// the accounts counted made or lost on the day beside the index's own move; the money none where no account was walked. Whether
+// they are the AI stock picker's accounts or the rules' and the operator's own trades, each a page of its own.
+// see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+public sealed record NightChangesView(string Index, DateOnly Night, DateOnly Previous, IReadOnlyList<NightChangeLine> Lines, (decimal Closed, decimal Open)? Day, double? IndexMoved, bool Pickers = false);
 
-// Home's card of what changed since the night before: a line for each thing bought, sold, placed, ended or raised, five choices
+// The card of what changed since the night before: a line for each thing bought, sold, placed, ended or raised, five choices
 // showing one kind or all, the first ten of a kind and the rest beneath them, and the day's money with the index's beside it.
 // see: What changed on a night is read from what two nights stored, and the day's result from the accounts' own walks
 public sealed partial class MarkRenderer
@@ -35,15 +32,15 @@ public sealed partial class MarkRenderer
 
     public string NightChangesCard(NightChangesView view)
     {
-        var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card night-changes\" data-choices id=\"changed\" data-card=\"night-changes\" data-index=\"{Escaped(view.Index)}\" data-night=\"{view.Night.ToString("yyyy-MM-dd", Invariant)}\" data-previous=\"{view.Previous.ToString("yyyy-MM-dd", Invariant)}\" data-lines=\"{view.Lines.Count}\"><div class=\"card-h\"><div><div class=\"lbl\">Since the night before</div><h2>{Escaped(NightChangesHeading(view))}</h2></div><span class=\"stamp\">Night of {Escaped(WeekDay(view.Night))}</span></div>"));
+        var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card night-changes\" data-choices id=\"changed\" data-card=\"night-changes\" data-accounts=\"{(view.Pickers ? ChangesOfThePicker : ChangesOfTheRules)}\" data-index=\"{Escaped(view.Index)}\" data-night=\"{view.Night.ToString("yyyy-MM-dd", Invariant)}\" data-previous=\"{view.Previous.ToString("yyyy-MM-dd", Invariant)}\" data-lines=\"{view.Lines.Count}\"><div class=\"card-h\"><div><div class=\"lbl\">Since the night before</div><h2>{Escaped(NightChangesHeading(view))}</h2></div><span class=\"stamp\">Night of {Escaped(WeekDay(view.Night))}</span></div>"));
 
         if (view.Lines.Count == 0)
         {
-            html.Append("<p class=\"nc-empty\" data-nothing-changed>Nothing changed: no account bought or sold, no order was placed or ended, and no stop was raised.");
+            html.Append($"<p class=\"nc-empty\" data-nothing-changed>Nothing changed: {(view.Pickers ? "none of the AI stock picker's accounts" : Copying ? "no rule's account" : "no rule's account and none of your own trades")} bought or sold, no order was placed or ended, and no stop was raised.");
 
             if (view.Day is { } quiet)
             {
-                html.Append(FormattableString.Invariant($" The open trades moved with the market: together <b>{SignedMoney(quiet.Open)}</b> on the day."));
+                html.Append(FormattableString.Invariant($" The open trades in {(view.Pickers ? "its live account" : "the rules' accounts")} moved with the market: together <b>{SignedMoney(quiet.Open)}</b> on the day."));
             }
 
             return html.Append("</p></section>").ToString();
@@ -84,11 +81,22 @@ public sealed partial class MarkRenderer
             html.Append("</section>");
         }
 
-        return html.Append($"<p class=\"card-note\">{ChangesCounted}</p></section>").ToString();
+        return html.Append($"<p class=\"card-note\">{(view.Pickers ? ChangesCountedPicker : Copying ? ChangesCountedCopy : ChangesCounted)}</p></section>").ToString();
     }
 
-    // Whose lines stand on the card, and whose money its one line of the day is.
-    public const string ChangesCounted = "The rules' accounts, every account of the AI stock picker's and your own trades are listed. The day's money is the rules' accounts and the picker's running one.";
+    public const string ChangesOfTheRules = "rules";
+
+    public const string ChangesOfThePicker = "picker";
+
+    // Whose lines stand on each page's card, and whose money its one line of the day is.
+    // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
+    public const string ChangesCounted = "The rules' accounts and your own trades are listed. The day's money is the rules' accounts alone, since your own trades record a price and no number of shares.";
+
+    public const string ChangesCountedCopy = "The rules' accounts are listed, and the day's money is theirs.";
+
+    public const string ChangesCountedPicker = "The picker's live account is listed first, then each version kept on paper beside it. The day's money is the live account's alone.";
+
+    public const string PaperShownNotCounted = "the paper-only versions are shown below and not counted";
 
     // What a kind's lines come to beside their count: how many sales made money and how many lost it.
     static string ChangeTally(string kind, NightChangeLine[] lines)
@@ -114,12 +122,13 @@ public sealed partial class MarkRenderer
 
         var index = view.IndexMoved is { } moved ? FormattableString.Invariant($"<span class=\"soft\">the index, same day <b>{ChangedPercent(moved)}</b></span>") : string.Empty;
 
-        return FormattableString.Invariant($"<p class=\"nc-day\" data-closed=\"{day.Closed.ToString("0.00", Invariant)}\" data-open=\"{day.Open.ToString("0.00", Invariant)}\"><span>On the day:</span> <span>trades sold in the rules' and the picker's accounts: <b>{SignedMoney(day.Closed)}</b>{SoldElsewhere(view.Lines)}</span> <span>their open trades <b>{SignedMoney(day.Open)}</b></span> <span>together <b>{SignedMoney(day.Closed + day.Open)}</b></span> {index}</p>");
+        return FormattableString.Invariant($"<p class=\"nc-day\" data-closed=\"{day.Closed.ToString("0.00", Invariant)}\" data-open=\"{day.Open.ToString("0.00", Invariant)}\"><span>On the day:</span> <span>trades sold in {(view.Pickers ? "the picker's live account" : "the rules' accounts")}: <b>{SignedMoney(day.Closed)}</b>{SoldElsewhere(view.Lines)}</span> <span>{(view.Pickers ? "its" : "their")} open trades <b>{SignedMoney(day.Open)}</b></span> <span>together <b>{SignedMoney(day.Closed + day.Open)}</b></span> {index}{(view.Pickers ? $" <span class=\"soft\">{PaperShownNotCounted}</span>" : string.Empty)}</p>");
     }
 
-    // Whether a line's money is none of the day's: every account it happened in is paper only, or it is the operator's own trade.
-    static bool NotCounted(NightChangeLine line) =>
-        line.AlsoKeys.Select(key => key.Split('|')[0]).Prepend(line.Change.State.Who).All(who => who == YourOwnTrade || who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal));
+    static bool OnPaperOnly(NightChangeLine line) => line.Change.State.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal);
+
+    // Whether a line's money is none of the day's: its account is paper only, or it is the operator's own trade.
+    static bool NotCounted(NightChangeLine line) => line.Change.State.Who == YourOwnTrade || OnPaperOnly(line);
 
     // The sales drawn beneath that the day's figure leaves out, and whose they were; nothing where it counts every one.
     static string SoldElsewhere(IReadOnlyList<NightChangeLine> lines)
@@ -132,16 +141,14 @@ public sealed partial class MarkRenderer
             return string.Empty;
         }
 
-        var yours = apart.Count(line => line.Change.State.Who == YourOwnTrade);
         var all = FormattableString.Invariant($"<span data-count-of=\"nc-{NightChanges.Sold}\" data-count=\"{sold.Length}\">{sold.Length:#,0} {(sold.Length == 1 ? "sale" : "sales")}</span> below");
         var which = apart.Length == sold.Length ? "the " + all : FormattableString.Invariant($"<span data-count-of=\"nc-{NightChanges.Sold}-apart\" data-count=\"{apart.Length}\">{apart.Length:#,0}</span> of the {all}");
-        var whose = (yours, apart.Length) switch
+        var whose = (OnPaperOnly(apart[0]), apart.Length) switch
         {
-            (0, 1) => "was a paper-only account's",
-            (0, _) => "were paper-only accounts",
-            (1, 1) => "was your own",
-            var (own, every) when own == every => "were your own",
-            _ => "were paper-only accounts or your own",
+            (true, 1) => "was a paper-only account's",
+            (true, _) => "were paper-only accounts",
+            (_, 1) => "was your own",
+            _ => "were your own",
         };
 
         return $" ({which} {whose}, not counted)";
@@ -156,12 +163,11 @@ public sealed partial class MarkRenderer
         var (what, beneath) = ChangeWords(line.Change, night);
         var (figure, said) = ChangeFigure(line.Change);
         var (row, href) = state.Who == YourOwnTrade ? ("Your trades", App.SinglePageApp.PaperMineRoute) : App.SinglePageApp.TradeRow(state);
-        var accounts = line.Also.Count == 0 ? line.Account : line.Account + ", and the same order in " + string.Join(", ", line.Also);
-        var account = state.Family is { } family ? FamilyMark(family) : Escaped(line.Account);
+        var account = state.Family is { } family ? FamilyMark(family) : Escaped(line.Account) + (OnPaperOnly(line) ? "<small data-paper-only>Paper only</small>" : string.Empty);
         var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>");
         var company = line.Company is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
 
-        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\"{(line.AlsoKeys.Count == 0 ? string.Empty : $" data-also=\"{Escaped(string.Join('\n', line.AlsoKeys))}\"")} data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\" title=\"{Escaped(accounts)}\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");
+        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\" data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");
     }
 
     // What happened and the line beneath it, the trade's own words where the trade's one record words it.
