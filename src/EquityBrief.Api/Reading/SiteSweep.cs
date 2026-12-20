@@ -801,10 +801,10 @@ public static partial class SiteSweep
 
         if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html) || SellingMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
-            // A stock's one page draws its plans and trades in every account on every index, whichever index it was opened
+            // A stock's one page, at either of its addresses, draws its plans and trades in every account on every index, whichever index it was opened
             // under, so each is held to the read of its own index's accounts; each account's name carries its index.
             // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
-            if (page.Address.StartsWith(SinglePageApp.ChartRoute, StringComparison.Ordinal))
+            if (page.Address.StartsWith(SinglePageApp.ChartRoute, StringComparison.Ordinal) || page.Address.StartsWith(SinglePageApp.NameRoute, StringComparison.Ordinal))
             {
                 var books = new List<OrderStatusBook>();
 
