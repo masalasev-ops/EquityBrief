@@ -137,7 +137,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("off-peak-control", SinglePageApp.OffPeakRegion(dear), StringComparison.Ordinal);
         Assert.Contains($"<form class=\"off-peak-control\" method=\"post\" action=\"{SinglePageApp.OffPeakStartRoute}\"><button type=\"submit\">Run it now</button></form>", SinglePageApp.OffPeakRegion(Panel(now)), StringComparison.Ordinal);
 
-        Assert.Equal(["0 s", "59 s", "1 min", "59 min", "1 h 0 min", "3 h 20 min"], new[] { 0, 59, 60, 3599, 3600, 12000 }.Select(seconds => OffPeakScreen.Took(TimeSpan.FromSeconds(seconds))));
+        Assert.Equal(["under 1 s", "under 1 s", "1 s", "59 s", "1 min", "59 min", "1 h 0 min", "3 h 20 min"], new[] { 0, 0.9, 1, 59, 60, 3599, 3600, 12000 }.Select(seconds => OffPeakScreen.Took(TimeSpan.FromSeconds(seconds))));
     }
 
     [Fact]
