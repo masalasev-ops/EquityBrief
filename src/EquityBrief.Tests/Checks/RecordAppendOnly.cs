@@ -513,6 +513,24 @@ public class RecordAppendOnly
 
     static HashSet<string> HeadingsOf(IReadOnlyList<string> entries) => [.. entries.Select(entry => entry.Split('\n')[0])];
 
+    // The headings of the second level a live file holds.
+    static HashSet<string> LiveSections(string live) =>
+        [.. Regex.Matches(live, @"^## [^\r\n]*", RegexOptions.Multiline).Select(heading => heading.Value)];
+
+    // An entry up to the first heading of the second level it runs into that stands in the live file.
+    static string CutAt(string entry, HashSet<string> sections)
+    {
+        foreach (Match heading in Regex.Matches(entry, @"^## [^\r\n]*", RegexOptions.Multiline))
+        {
+            if (sections.Contains(heading.Value))
+            {
+                return entry[..heading.Index].TrimEnd('\n');
+            }
+        }
+
+        return entry;
+    }
+
     // Stated in advance: the entries each document held before its move, at least.
     static int EntriesFloor(string record) => record switch
     {
@@ -867,12 +885,17 @@ public class RecordAppendOnly
         var archive = Corpus.ArchiveAt(file);
         var record = archive.Record;
         var before = Show(git, $"{MoveOf(git, archive)}^", record);
-        var all = EntriesOf(record, before);
-        var standing = EntriesOf(record, Corpus.Read(record));
 
         // The plan is a spec and no record: a section still standing in its live file under its heading is edited
         // cleanly as any spec is, its prior text in the changelog, so only what the move took to the archive, and any
-        // section no longer standing under its heading, is held unchanged and in order.
+        // section no longer standing under its heading, is held unchanged and in order. A section standing under a
+        // heading of the second level, as the carried obligations do, ends the archived entry it follows.
+        var sections = record == Plan ? LiveSections(Corpus.ReadAlone(record)) : [];
+        IReadOnlyList<string> all = [.. EntriesOf(record, before).Select(entry => CutAt(entry, sections))];
+        IReadOnlyList<string> standing = [.. EntriesOf(record, Corpus.Read(record)).Select(entry => CutAt(entry, sections))];
+
+        Assert.True(record != Plan || !all.Any(entry => entry.Contains("\n## Carried obligations", StringComparison.Ordinal)), "The plan's carried obligations, a section standing in its live file, are held as part of an archived entry.");
+
         var live = record == Plan ? HeadingsOf(EntriesOf(record, Corpus.ReadAlone(record))) : [];
         IReadOnlyList<string> held = [.. all.Where(entry => !live.Contains(entry.Split('\n')[0]))];
 

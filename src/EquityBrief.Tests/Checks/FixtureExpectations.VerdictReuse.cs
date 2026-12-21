@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -213,19 +214,51 @@ public partial class FixtureExpectations
     [Fact]
     public void TheHashTheSumsHoldIsTheirOwnSourcesSo()
     {
+        // The files are read off what the compiled code of the run reaches, with the folders named below beside them, so a file a
+        // line is worked through is in the hash however the code moves, and no list can leave one out.
+        Assert.All(WhereTheLinesAreWorked, Assert.NotNull);
+
+        string[] reached = [.. SourcesReached.From(WhereTheLinesAreWorked.OfType<MethodBase>()).Where(path => !path.Contains("/obj/", StringComparison.Ordinal))];
+
         var sources = Repository.SourceFiles()
             .Select(file => (Path: Path.GetRelativePath(Repository.Root, file).Replace('\\', '/'), File: file))
-            .Where(one => VerdictCodeOf.Any(part => one.Path.StartsWith(part, StringComparison.Ordinal)) && !one.Path.EndsWith("/VerdictCode.cs", StringComparison.Ordinal))
+            .Where(one => (reached.Contains(one.Path, StringComparer.Ordinal) || VerdictCodeOf.Any(part => one.Path.StartsWith(part, StringComparison.Ordinal))) && !one.Path.EndsWith("/VerdictCode.cs", StringComparison.Ordinal))
             .OrderBy(one => one.Path, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.True(sources.Length >= 40, $"Read {sources.Length} source(s) of the sums, expected at least 40.");
+        string[] unread = [.. reached.Where(path => !path.EndsWith("/VerdictCode.cs", StringComparison.Ordinal) && !sources.Any(one => one.Path == path))];
+
+        Assert.True(unread.Length == 0, "Reached by the sums and read by no hash: " + string.Join(", ", unread));
+        Assert.True(sources.Length >= 200, $"Read {sources.Length} source(s) of the sums, expected at least 200.");
         Assert.All(VerdictCodeOf, part => Assert.Contains(sources, one => one.Path.StartsWith(part, StringComparison.Ordinal)));
+        Assert.All(AccountArithmetic, path => Assert.Contains(sources, one => one.Path == path));
 
         var text = string.Join('\n', sources.Select(one => one.Path + "\n" + string.Join('\n', SourceStatements.WithoutComments(File.ReadAllText(one.File)).ReplaceLineEndings("\n").Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0))));
 
         Assert.Equal(VerdictCode.Sources, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16]);
     }
+
+    // Where the sums are worked: the run, which works the half lines over the early and recent years, the books', the live line
+    // from the rule's account, the picker's lines and the changes', and the account each live line is walked by.
+    static readonly MethodBase?[] WhereTheLinesAreWorked =
+    [
+        typeof(VerdictSums).GetMethod(nameof(VerdictSums.RunAsync)),
+        typeof(VerdictSums).GetMethod(nameof(VerdictSums.RebuiltAsync)),
+        .. new[] { "LongLine", "LiveLine", "BookLinesAsync", "PickersAsync", "PickerLinesAsync", "ChangeLinesAsync" }
+            .Select(name => typeof(VerdictSums).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)),
+        typeof(PaperWork).GetMethod(nameof(PaperWork.WorkAsync)),
+    ];
+
+    // The account's arithmetic every live line and every half line's trades are worked by.
+    static readonly string[] AccountArithmetic =
+    [
+        "src/EquityBrief.Core/Cards/PaperAccount.cs",
+        "src/EquityBrief.Core/Cards/PaperAccount.Figures.cs",
+        "src/EquityBrief.Core/Cards/PartSales.cs",
+        "src/EquityBrief.Core/Cards/TradeEndings.cs",
+        "src/EquityBrief.Core/Cards/AccountPlan.cs",
+        "src/EquityBrief.Core/Readings/TradeCost.cs",
+    ];
 
     static readonly string[] VerdictCodeOf =
     [
@@ -248,6 +281,11 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Paper/",
         "src/EquityBrief.Data/PaperReads",
         "src/EquityBrief.Core/Prices/",
+        "src/EquityBrief.Core/Cards/PaperAccount",
+        "src/EquityBrief.Core/Cards/PartSales",
+        "src/EquityBrief.Core/Cards/TradeEndings",
+        "src/EquityBrief.Core/Cards/AccountPlan",
+        "src/EquityBrief.Core/Readings/TradeCost",
     ];
 
     // Every long job by its verb, each held as it starts: each of the worker's, started by hand and waiting for the night, reads

@@ -7,7 +7,7 @@
 # A job is a script beside this one, or a verb of the worker, which runs from the checkout's own Release build.
 #
 #   tools/scheduled offpeak                 run tools/offpeak
-#   tools/scheduled localrun --slot early   run tools/localrun with its own arguments
+#   tools/scheduled localrun --slot late    run tools/localrun with its own arguments
 #   tools/scheduled fill-check --word       run the worker's fill-check verb
 # see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days
 set -uo pipefail

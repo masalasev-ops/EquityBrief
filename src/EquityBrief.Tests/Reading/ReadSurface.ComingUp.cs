@@ -97,7 +97,7 @@ public partial class ReadSurface
         Assert.Equal("Fri 18 Dec " + MarkRenderer.NothingDue, Day(18));
         Assert.Equal("Sat 19 Dec market closed " + MarkRenderer.MarketClosedDay + " CCC Breakout Reports earnings after the close Open trade \u00b7 stop $36.00", Day(19));
         Assert.Contains("AAA Anvil Industries Bounce in an uptrend Reports earnings before the open Waiting to buy at $50.00 \u00b7 now $52.10", Day(21), StringComparison.Ordinal);
-        Assert.Contains("BBB Bolt & Co Bounce in an uptrend Reports earnings about this day, estimated from its report of 24 Dec 2025 a year on Open trade, +10.0% so far \u00b7 stop $90.00 \u00b7 take-profit $130.00", Day(23), StringComparison.Ordinal);
+        Assert.Contains("BBB Bolt & Co Bounce in an uptrend Reports earnings about this day, estimated from its report of 24 Dec 2025 a year on Open trade, +10.0% in price, so far \u00b7 stop $90.00 \u00b7 take-profit $130.00", Day(23), StringComparison.Ordinal);
         Assert.Contains("Last day of its order to buy at $50.00 Its price now is $52.10", Day(24), StringComparison.Ordinal);
         Assert.Equal("Fri 25 Dec market closed " + MarkRenderer.MarketClosedDay, Day(25));
         Assert.Contains("1 holding Sector heavyweights Its reshuffle, at this close", Day(28), StringComparison.Ordinal);

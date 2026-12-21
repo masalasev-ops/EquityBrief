@@ -36,17 +36,31 @@ public static partial class CodeWords
         ("history-pull-20261025T101500Z", "the run of 25 Oct 2026"),
         ("base-10 logarithm", "a scale where each step is ten times the one before"),
         ("null", "what is missing, or why"),
+        ("a build stage a stored line quotes, as 23.10", "what that stage changed, as the second restart"),
     ];
 
     // Whether a text may hold one of the words, read once before any phrase is.
-    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn|\bentry ""\d|registered (?:again )?at \d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Any();
+
+    // A build stage a stored line names inside a sentence, by what that stage changed in the entry that landed it.
+    static readonly IReadOnlyDictionary<string, string> Stages = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["21.4"] = "the one move of the pins",
+        ["23.10"] = "the second restart",
+    };
 
     // The words that follow a setup where the sentence means an example the rule found before and not the rule.
     const string OfACase = @"like|most like|that ended|ended|entered|whose whole|whose edge|the reason|a year|at the ledger's|in the ledger|had it|had lost|kept \d|have ended|have come|have finished|have closed|a bar|that set a bar|that came|read over|read alike|since \d";
 
     static readonly (Regex Words, MatchEvaluator Put)[] Phrases =
     [
+        // A build stage a stored line quotes: an entry's heading by the words after its number, which say what the stage changed,
+        // and a stage a sentence names by what it changed.
+        // see: The build's own words are put into the reader's words from one list as a page is sent
+        Of(@"\b(?<entry>[Tt]he entry "")\d{1,2}\.\d{1,2}[a-z]? - ", found => found.Groups["entry"].Value),
+        Of(@"\b(?<said>registered (?:again )?at) (?<stage>\d{1,2}\.\d{1,2}[a-z]?)\b(?!\.\d)", found => Stages.TryGetValue(found.Groups["stage"].Value, out var words) ? found.Groups["said"].Value + " " + words : found.Value),
+
         // The stored reason of the one approval the operator did not give.
         // see: An approval the operator did not give is never counted as theirs and its entry says so
         Of(@"the approval withdrawn on (?:the operator's|your) word", _ => "an approval you had not given undone on your word"),
@@ -219,11 +233,11 @@ public static partial class CodeWords
         static string Put(string part) => Phrases.Aggregate(part, (done, phrase) => phrase.Words.Replace(done, phrase.Put));
     }
 
-    // A word of the build's a text still draws, which no phrase here put, with the word as it stands, a web address passed over.
-    public static string? Left(string text) => Still().Match(Address().Replace(text, " ")) is { Success: true } found ? found.Value : null;
+    // A word of the build's a text still draws, which no phrase here put, with the word as it stands, a web address passed over:
+    // read by the one reader the sweep and a written account's check read it by.
+    public static string? Left(string text) => Core.StoredWords.Left(text);
 
-    [GeneratedRegex(@"https?://[^\s""<>]+", RegexOptions.CultureInvariant)]
-    private static partial Regex Address();
+    static Regex Address() => Core.StoredWords.Address();
 
     static (Regex, MatchEvaluator) Of(string pattern, MatchEvaluator put) => (new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.Compiled), put);
 
@@ -268,8 +282,4 @@ public static partial class CodeWords
 
     static string Day(string digits) =>
         DateOnly.TryParseExact(digits, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) ? DateWords.Of(on) : digits;
-
-    // What is left of the list in small letters or at a sentence's start, as a word of its own.
-    [GeneratedRegex(@"(?<![\w’-])(?:[Ss]etups?|famil(?:y|ies)|[Ww]alk(?:s|ed|ing)?|[Ss]wing filter|[Tt]ester|books?(?! value)|[Gg]rammar|[Hh]undredths?|(?:member|stock|name)-sessions?|lanes?|null|logarithm)(?![\w-])|\w\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|\b[A-Z]+_old\d*\b|\b[\w-]+\.html?\b|\b[a-z]+-(?:[A-Za-z]+-)*\d{8}T\d{6}(?:\.\d+)?Z(?!\.db)", RegexOptions.CultureInvariant)]
-    private static partial Regex Still();
 }

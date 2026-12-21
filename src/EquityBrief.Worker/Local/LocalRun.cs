@@ -217,7 +217,7 @@ public static class LocalLocks
     }
 }
 
-// The local run. A process of its own, never inside the night, started by tools/localrun at its two slots and by hand:
+// The local run. A process of its own, never inside the night, run at its late slot, started there by its task and by hand:
 // before it reads anything it checks the newest pin, the model the profile names, the model's file by its whole hash
 // or by its size and modified time as the pin's rule says, and the instruction's version, and refuses naming the part
 // that differs; it loads the model where it is not loaded and unloads it at its end only where it loaded it; it asks

@@ -36,7 +36,7 @@ public static partial class SiteSweep
 
         foreach (var text in texts.Select(text => text.Trim()).Distinct(StringComparer.Ordinal))
         {
-            if (StoredForm().Match(text) is { Success: true } stored && !apart.Any(one => one.Of == PageWords.Of.Date && one.Was == text))
+            if (Core.StoredWords.StoredForm(text) is { Success: true } stored && !apart.Any(one => one.Of == PageWords.Of.Date && one.Was == text))
             {
                 yield return (SiteSweepResult.Dates, $"it draws \"{Around(text, stored)}\", a date as the store holds it or a time that is not New York's");
             }
@@ -94,9 +94,6 @@ public static partial class SiteSweep
         PageWords.Of.Date => SiteSweepResult.Dates,
         _ => SiteSweepResult.Prices,
     };
-
-    [GeneratedRegex(@"(?<![\w./-])(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?(?![\w/-]|\.\w)|\bUTC\b|\b[AP]M ET\b|(?<![\d:.])(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:]| ?[ap]m\b)", RegexOptions.CultureInvariant)]
-    private static partial Regex StoredForm();
 
     // A figure with its unit written after it.
     [GeneratedRegex(@"\d(?: (?:million|billion|thousand))? (?:dollars|per cent|percent)\b", RegexOptions.CultureInvariant)]

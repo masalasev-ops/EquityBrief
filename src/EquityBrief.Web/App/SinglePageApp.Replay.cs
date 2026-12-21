@@ -71,6 +71,7 @@ public sealed partial class SinglePageApp
           const chart = page.querySelector('.rpl-chart');
           const drawing = chart.querySelector('svg');
           chart.scrollLeft = Number(row.getAttribute('data-x')) * drawing.clientWidth / drawing.viewBox.baseVal.width - chart.clientWidth / 2;
+          replayLabels(chart);
           page.querySelector('[data-rpl-place]').textContent = row.getAttribute('data-rpl-day');
           const said = (name) => row.querySelector('[data-rpl-cell="' + name + '"]').textContent;
           const box = page.querySelector('[data-rpl-box]');
@@ -91,6 +92,13 @@ public sealed partial class SinglePageApp
           put('events', said('events')).hidden = said('events') === '';
           return at < rows.length - 1;
         }
+        // The stop's and the take-profit's names stand at the left of what the chart has in view, however far it is scrolled.
+        function replayLabels(chart) {
+          chart.style.setProperty('--rpl-scroll', chart.scrollLeft + 'px');
+        }
+        screen.addEventListener('scroll', (event) => {
+          if (event.target.classList && event.target.classList.contains('rpl-chart')) { replayLabels(event.target); }
+        }, true);
         // A narrow screen's chart scrolls, so it opens on the day it is stepped to.
         function replayOpen() {
           const page = screen.querySelector('[data-replay]');

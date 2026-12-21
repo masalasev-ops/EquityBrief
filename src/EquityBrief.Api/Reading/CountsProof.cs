@@ -30,7 +30,7 @@ public static partial class CountsProof
     const string TonightOpen = @"(\d+) trades? (?:is|are) open on the";
     const string NextOpen = @"(?:tomorrow's|the next trading day's|[A-Z][a-z]+day's)";
 
-    // From the 26.21 correction of 2026-12-20 Home's two rows read its line on every revision of every running rule, held to the
+    // Home's two rows read its line on every revision of every running rule, held to the
     // closed trades of the accounts' statements Closed trades lists, as Home works them; a caller working no statement holds them
     // to the system's closed trades, which a constructed group sets alike.
     public static IReadOnlyList<ProofVerdict> Check(TradeGroupsView groups, string home, string tonight, string paper, (int Closed, int MadeMoney)? statement = null)

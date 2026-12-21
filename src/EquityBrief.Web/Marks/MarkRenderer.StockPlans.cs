@@ -34,6 +34,10 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
 
     public double? SoFar { get; init; }
 
+    // The trade as its account's statement holds it, whose money and per cent of cost the card draws as every page does.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public Core.Paper.StatementTrade? Stated { get; init; }
+
     public string? Odds { get; init; }
 
     public string? PlanHref { get; init; }
@@ -188,11 +192,12 @@ public sealed partial class MarkRenderer
             : Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
         html.Append(plan.Sold is { } sale ? TradeRow(SoldRow, sale, wordsIn) : string.Empty);
         html.Append(plan.Now is { } now ? Formatted($"<dt>Price now</dt><dd data-now>{Escaped(now)}</dd>") : string.Empty);
+        html.Append(plan.Stated is { Open: true } open && !sold ? Formatted($"<dt>So far</dt><dd class=\"{(open.Result < 0m ? "loss" : "gain")}\" data-so-far>{SignedMoney(open.Result)}{OfCost(open, plan.StatusKey, "sk-made")}</dd>") : string.Empty);
         // Its shares and money are its own account's, a rule's paper account or the picker's, and never the operator's; a sale's
         // say what it made, its price's move and its result per $1 risked beneath.
         // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
         html.Append(sold
-            ? Formatted($"<dt>{(plan.Picker ? ResultOnItsAccount : ResultOnTheRules)}</dt><dd class=\"{plan.Hue ?? string.Empty}\" data-result>{(plan.Money is { } made ? Formatted($"<span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(made, plan.Kind))}</span>") : string.Empty)}{(plan.Made is { } moved ? Formatted($"<span class=\"sk-made\">{Escaped(moved)}</span>") : string.Empty)}</dd>")
+            ? Formatted($"<dt>{(plan.Picker ? ResultOnItsAccount : ResultOnTheRules)}</dt><dd class=\"{plan.Hue ?? string.Empty}\" data-result>{(plan.Money is { } made ? Formatted($"<span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(made, plan.Kind))}</span>") : string.Empty)}{(plan.Stated is { Open: false } ended ? OfCost(ended, plan.StatusKey, "sk-made") : string.Empty)}{(plan.Made is { } moved ? Formatted($"<span class=\"sk-made\">{Escaped(moved)}</span>") : string.Empty)}</dd>")
             : plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? App.SinglePageApp.OwnAccountLabel : App.SinglePageApp.RuleAccountLabel)}</dt><dd{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(money, plan.Kind))}</dd>") : string.Empty);
 
         var taken = Core.Paper.OrderStatuses.HalfTaken(plan.Words);

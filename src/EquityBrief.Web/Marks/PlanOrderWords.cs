@@ -68,7 +68,7 @@ public static class RuleFreeze
         EquityBrief.Core.Candidates.RuleFreezeDates.Holds(since) ? "; rules frozen until " + Until.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
 }
 
-// From the operator's order of 2026-11-14 a company's name as a sentence and a search result read it: the legal words at its end,
+// A company's name as a sentence and a search result read it, as the operator ordered: the legal words at its end,
 // its share class and the words naming a share left off, and a leading "The" with them. A legal word joined by an "and" is part of
 // the name, "Eli Lilly and Company", and stays.
 // see: The search puts the exact ticker first and shows at most eight

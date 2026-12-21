@@ -6,7 +6,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// What the sweep of every page found after 26.3's forms were put, each worked by hand: a price of a thousand dollars or more that
+// What the sweep of every page found after the one form of each figure was put, each worked by hand: a price of a thousand dollars or more that
 // a sentence says bare is given its sign and its thousands commas, "7 shares at 1305.96" read "7 shares at $1,305.96"; an
 // index's level is in points and keeps no dollar sign; a figure of nought keeps no loss's sign, "-$0.00" and "-0%" read "$0.00"
 // and "0%", where "-$0.001" and "-0.5%" stand; an insider's price is drawn with its sign; a print missing its estimate by less

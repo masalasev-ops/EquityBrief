@@ -276,6 +276,7 @@ public class PageReadIndexTests
     {
         using var store = new TemporaryStore().Migrated();
         using var connection = store.Open();
+        EquityBrief.Api.Reading.ReadApi.Functions(connection);
         using var command = connection.CreateCommand();
         command.CommandText = "EXPLAIN QUERY PLAN " + sql;
 

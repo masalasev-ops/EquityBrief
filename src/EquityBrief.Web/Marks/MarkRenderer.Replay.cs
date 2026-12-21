@@ -14,6 +14,10 @@ public sealed record ReplayView(TradeReplay Replay, string? Company, string Acco
     public decimal? Result { get; init; }
 
     public decimal? Cost { get; init; }
+
+    // The trade as its account's statement holds it, whose per cent of cost the result is drawn with.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public StatementTrade? Stated { get; init; }
 }
 
 // A finished trade's three cards: how it ended with its chart stepped day by day, every day in a table, and its account in words.
@@ -43,12 +47,12 @@ public sealed partial class MarkRenderer
 
         return App.Cards.Computed(
                 "A finished trade",
-                ReplayTiles(view) + ReplayWhy(view) + ReplayChart(view.Replay),
+                ReplayTiles(view) + ReplayWhy(view) + ReplayChart(view.Replay, view.Stated?.Cost),
                 title: FormattableString.Invariant($"Bought {ShortDay(state.BoughtOn!.Value)} at {Dollars(state.Paid!.Value)}, sold {ShortDay(state.On!.Value)} at {Dollars(state.SoldAt!.Value)}"),
                 lede: "The trade day by day: where it was bought, where its stop and take-profit stood each day, and how it ended. Move the slider, or press play, to step through it.",
                 stamp: FormattableString.Invariant($"<span class=\"pill\">Closed {ShortDay(state.On!.Value)}</span>"),
                 region: "replay-days")
-            + App.Cards.Computed("Day by day", ReplayTable(view.Replay), title: "Each day of the trade", region: "replay-table")
+            + App.Cards.Computed("Day by day", ReplayTable(view.Replay, view.Stated?.Cost), title: "Each day of the trade", region: "replay-table")
             + App.Cards.Computed(
                 "In words",
                 ReplayStory(view.Story),
@@ -86,16 +90,22 @@ public sealed partial class MarkRenderer
             FormattableString.Invariant($"<div><span>{label}</span><b{(hue is null ? string.Empty : FormattableString.Invariant($" class=\"{hue}\""))}>{figure}</b><span>{beneath}</span></div>");
 
         var risk = state is { Shares: { } shares, Paid: { } paid, Stop: { } stop } && DrawnPrices.Risk(shares, paid, stop) is { } atRisk ? Money(atRisk) : null;
+        // The stock's move in price stands beside the index's over the same days, apart from the result, whose per cent is of its cost.
+        // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+        var stock = FormattableString.Invariant($"; the stock moved {ChangedPercent(moved)} in price");
         var index = view.IndexMoved is { } over
-            ? Tile("The index, same days", ChangedPercent(over), null, FormattableString.Invariant($"buying the {Escaped(view.IndexName)} fund instead"))
-            : Tile("The index, same days", "not read", "soft", FormattableString.Invariant($"the {Escaped(view.IndexName)} fund's closes are not held for these days"));
+            ? Tile("The index, same days", ChangedPercent(over), null, FormattableString.Invariant($"buying the {Escaped(view.IndexName)} fund instead") + (view.Stated is null ? string.Empty : stock))
+            : Tile("The index, same days", "not read", "soft", FormattableString.Invariant($"the {Escaped(view.IndexName)} fund's closes are not held for these days") + (view.Stated is null ? string.Empty : stock));
+        var spent = CostOf(view) is { } atItsPrice ? FormattableString.Invariant($"on {Money(atItsPrice)}") : string.Empty;
 
         return FormattableString.Invariant($"<div class=\"rpl-tiles\"{App.SinglePageApp.StateMarks(OrderStatus.Sold, state)}>")
             + Tile(
                 "Result",
                 ResultOf(view) is { } result ? Core.SignedFigure.Of(Math.Round(result, 0, MidpointRounding.AwayFromZero), Core.SignedFigure.Whole) : ChangedPercent(moved),
                 lost ? "loss" : "gain",
-                ChangedPercent(moved) + " in price" + (CostOf(view) is { } spent ? FormattableString.Invariant($", on {Money(spent)}") : string.Empty))
+                view.Stated is { Fraction: not null } stated
+                    ? OfCost(stated, OfCostKey(state), string.Empty) + (spent.Length == 0 ? string.Empty : ", " + spent + (stated.ToTrade > 0m ? FormattableString.Invariant($" and {(stated.ToTrade < 0.5m ? "under $1" : Money(stated.ToTrade))} to trade") : string.Empty))
+                    : ChangedPercent(moved) + " in price" + (spent.Length == 0 ? string.Empty : ", " + spent))
             + (each is { } one
                 ? Tile("Per $1 it put at risk", Core.SignedFigure.Of(one, Core.SignedFigure.Cents), one < 0 ? "loss" : "gain", "at risk if sold at its stop" + (risk is null ? string.Empty : ": " + risk))
                 : Tile("Per $1 it put at risk", "none", "soft", "its strategy sets no amount at risk"))
@@ -117,7 +127,7 @@ public sealed partial class MarkRenderer
 
     // The days' candles with the stop and the take-profit as each day stood, the buy, the close that decided the sale and the sale,
     // a line on the day stepped to, the steps beneath it and that day beside it, opened on the day it sold.
-    static string ReplayChart(TradeReplay replay)
+    static string ReplayChart(TradeReplay replay, decimal? cost)
     {
         var days = replay.Days;
         var opened = days.TakeWhile(day => day.Part != ReplayDay.Held).Count() + days.Count(day => day.Part == ReplayDay.Held) - 1;
@@ -151,7 +161,10 @@ public sealed partial class MarkRenderer
             svg.Append(at % named == 0 ? FormattableString.Invariant($"<text class=\"rpl-axis\" x=\"{Number(x)}\" y=\"{ReplayTall - 8}\" text-anchor=\"middle\">{(days.Count <= ReplayDatesNamed && at > 0 && session.Day.Month == days[at - 1].Prices.Day.Month ? session.Day.Day.ToString(Invariant) : ShortDay(session.Day))}</text>") : string.Empty);
         }
 
-        svg.Append(LevelSteps(days, day => day.Stop, "its stop", "rpl-stop", slot, X, Y) + LevelSteps(days, day => day.TakeProfit, "its take-profit", "rpl-take", slot, X, Y));
+        var (stops, stopSaid) = LevelSteps(days, day => day.Stop, "its stop", "rpl-stop", slot, X, Y);
+        var (takes, takeSaid) = LevelSteps(days, day => day.TakeProfit, "its take-profit", "rpl-take", slot, X, Y);
+
+        svg.Append(stops + takes);
 
         var (state, bought, sold) = (replay.State, Place(days, replay.State.BoughtOn), Place(days, replay.State.On));
 
@@ -160,17 +173,19 @@ public sealed partial class MarkRenderer
         svg.Append(string.Concat(replay.Parts.Select(part => SoldMark(X(Place(days, part.On)), Y(part.Price)))) + SoldMark(X(sold), Y(replay.RestAt)));
         svg.Append(FormattableString.Invariant($"<line class=\"rpl-cursor\" data-rpl-cursor x1=\"{Number(X(opened))}\" x2=\"{Number(X(opened))}\" y1=\"{ReplayTop}\" y2=\"{ReplayFoot}\"/></svg>"));
 
-        return FormattableString.Invariant($"<div class=\"rpl\"><div><div class=\"rpl-chart\">{svg}</div>{ReplayLegend(replay)}<div class=\"rpl-steps\"><button type=\"button\" class=\"btn\" data-rpl-play>Play</button><button type=\"button\" class=\"btn\" data-rpl-step=\"-1\" aria-label=\"One day back\">&#8249;</button><input type=\"range\" data-rpl-slide min=\"0\" max=\"{days.Count - 1}\" value=\"{opened}\" aria-label=\"Day\"><button type=\"button\" class=\"btn\" data-rpl-step=\"1\" aria-label=\"One day on\">&#8250;</button><span class=\"soft\" data-rpl-place aria-live=\"polite\">{DayLabel(days[opened])}</span></div></div>{ReplayBox(days[opened])}</div>");
+        return FormattableString.Invariant($"<div class=\"rpl\"><div><div class=\"rpl-chart\"><div class=\"rpl-plot\">{svg}{stopSaid}{takeSaid}</div></div>{ReplayLegend(replay)}<div class=\"rpl-steps\"><button type=\"button\" class=\"btn\" data-rpl-play>Play</button><button type=\"button\" class=\"btn\" data-rpl-step=\"-1\" aria-label=\"One day back\">&#8249;</button><input type=\"range\" data-rpl-slide min=\"0\" max=\"{days.Count - 1}\" value=\"{opened}\" aria-label=\"Day\"><button type=\"button\" class=\"btn\" data-rpl-step=\"1\" aria-label=\"One day on\">&#8250;</button><span class=\"soft\" data-rpl-place aria-live=\"polite\">{DayLabel(days[opened])}</span></div></div>{ReplayBox(days[opened], cost)}</div>");
     }
 
     static string SoldMark(double x, double y) => FormattableString.Invariant($"<path class=\"rpl-sold\" d=\"M{Number(x)} {Number(y)} l6 -10 h-12Z\"/>");
 
     static int Place(IReadOnlyList<ReplayDay> days, DateOnly? on) => Math.Max(0, days.ToList().FindIndex(day => day.Prices.Day == on));
 
-    // A level over the days it stood, a line a run of days it stood at one price, the first named on the chart.
-    static string LevelSteps(IReadOnlyList<ReplayDay> days, Func<ReplayDay, decimal?> of, string name, string mark, double slot, Func<int, double> x, Func<decimal, double> y)
+    // A level over the days it stood, a line a run of days it stood at one price, and the first named beside the drawing at its
+    // height: a label of the page's over the chart, held at the left of what is in view however a narrow screen's chart is scrolled.
+    static (string Lines, string Said) LevelSteps(IReadOnlyList<ReplayDay> days, Func<ReplayDay, decimal?> of, string name, string mark, double slot, Func<int, double> x, Func<decimal, double> y)
     {
         var html = new StringBuilder();
+        var said = string.Empty;
 
         for (var at = 0; at < days.Count; at++)
         {
@@ -189,11 +204,19 @@ public sealed partial class MarkRenderer
             var height = Number(y(price));
 
             html.Append(FormattableString.Invariant($"<line class=\"{mark}\" data-level=\"{price.ToString(Invariant)}\" x1=\"{Number(x(first) - (slot / 2))}\" x2=\"{Number(x(last) + (slot / 2))}\" y1=\"{height}\" y2=\"{height}\"/>"));
-            html.Append(html.ToString().Contains("<text", StringComparison.Ordinal) ? string.Empty : FormattableString.Invariant($"<text class=\"{mark}-said\" x=\"{Number(Math.Min(x(first) - (slot / 2), ReplayWide - 170))}\" y=\"{height}\" dy=\"{(mark == "rpl-stop" ? 15 : -7)}\">{name} {Dollars(price)}</text>"));
+
+            // The stop's name stands under its line and the take-profit's over it, each as a share of the drawing's height.
+            if (said.Length == 0)
+            {
+                var top = (y(price) + (mark == "rpl-stop" ? 3 : -16)) / ReplayTall * 100;
+
+                said = FormattableString.Invariant($"<span class=\"rpl-said {mark}-said\" data-rpl-said=\"{mark}\" style=\"top:{Number(top)}%;left:calc(var(--rpl-scroll, 0px) + {Number(ReplayLeft * 100.0 / ReplayWide)}% + 6px)\">{name} {Dollars(price)}</span>");
+            }
+
             at = last;
         }
 
-        return html.ToString();
+        return (html.ToString(), said);
     }
 
     // What each mark of the chart is, those it draws alone.
@@ -215,15 +238,20 @@ public sealed partial class MarkRenderer
 
     static string OnDay(DateOnly day) => day.ToString("ddd d MMM", Invariant);
 
-    static string? Then(ReplayDay day) =>
-        day.Share is not { } share ? null : (day.Money is { } money ? Core.SignedFigure.Of(money, Core.SignedFigure.Money) + " · " : string.Empty) + Core.SignedFigure.Of(share * 100, "0.0") + "%";
+    // A day's money before trading costs and that money over the trade's cost with trading costs where its account's statement
+    // holds it, else over its cost at the price paid, the two tallying; its price's move alone where no money is worked.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string? Then(ReplayDay day, decimal? cost) =>
+        day.Share is not { } share ? null
+        : day.Money is { } money ? Core.SignedFigure.Of(money, Core.SignedFigure.Money) + " · " + Core.SignedFigure.Of(cost is > 0m ? Core.Prices.Statistic.FromRatio(money / cost.Value) * 100 : share * 100, "0.0") + "% of cost"
+        : Core.SignedFigure.Of(share * 100, "0.0") + "% in price";
 
     static string? ThenHue(ReplayDay day) => day.Share is not { } share ? null : share < 0 ? "loss" : "gain";
 
     // The day the steps stand on, which the script fills from the table's row of each day after it.
-    static string ReplayBox(ReplayDay day)
+    static string ReplayBox(ReplayDay day, decimal? cost)
     {
-        var then = Then(day) ?? string.Empty;
+        var then = Then(day, cost) ?? string.Empty;
         var events = string.Join(" · ", day.Events);
 
         return FormattableString.Invariant($"<aside class=\"rpl-box\" data-rpl-box><h3 data-rpl-said=\"head\">{DayLabel(day)} · {OnDay(day.Prices.Day)}</h3><dl><dt>Opened</dt><dd data-rpl-said=\"open\">{Dollars(day.Prices.Open)}</dd><dt>Low · high</dt><dd data-rpl-said=\"range\">{Dollars(day.Prices.Low)} · {Dollars(day.Prices.High)}</dd><dt>Closed</dt><dd data-rpl-said=\"close\">{Dollars(day.Prices.Close)}</dd>")
@@ -233,7 +261,7 @@ public sealed partial class MarkRenderer
 
     static string LevelSaid(decimal? price) => price is { } at ? Dollars(at) : "none";
 
-    static string ReplayTable(TradeReplay replay)
+    static string ReplayTable(TradeReplay replay, decimal? cost)
     {
         var days = replay.Days;
         var slot = DayWide(days.Count);
@@ -247,7 +275,7 @@ public sealed partial class MarkRenderer
 
             static string Cell(string name, string words) => $"<td class=\"r num\" data-rpl-cell=\"{name}\">{words}</td>";
 
-            html.Append(FormattableString.Invariant($"<tr data-rpl-day=\"{DayLabel(day)}\" data-on=\"{day.Prices.Day:yyyy-MM-dd}\" data-x=\"{Number(ReplayLeft + (slot * at) + (slot / 2))}\"{(Then(day) is { } then ? FormattableString.Invariant($" data-rpl-then=\"{then}\" data-rpl-hue=\"{ThenHue(day)}\"") : string.Empty)}{(day.Prices.Day == sold ? " class=\"cur\"" : string.Empty)}>"));
+            html.Append(FormattableString.Invariant($"<tr data-rpl-day=\"{DayLabel(day)}\" data-on=\"{day.Prices.Day:yyyy-MM-dd}\" data-x=\"{Number(ReplayLeft + (slot * at) + (slot / 2))}\"{(Then(day, cost) is { } then ?FormattableString.Invariant($" data-rpl-then=\"{then}\" data-rpl-hue=\"{ThenHue(day)}\"") : string.Empty)}{(day.Prices.Day == sold ? " class=\"cur\"" : string.Empty)}>"));
             html.Append(FormattableString.Invariant($"<td>{part} · <span data-rpl-cell=\"on\">{OnDay(day.Prices.Day)}</span></td>"));
             html.Append(Cell("open", Dollars(day.Prices.Open)) + Cell("low", Dollars(day.Prices.Low)) + Cell("high", Dollars(day.Prices.High)) + Cell("close", Dollars(day.Prices.Close)));
             html.Append(Cell("stop", day.Number is null ? "-" : LevelSaid(day.Stop)) + Cell("take-profit", day.Number is null ? "-" : LevelSaid(day.TakeProfit)));
@@ -272,8 +300,10 @@ public sealed partial class MarkRenderer
             return FormattableString.Invariant($"<p class=\"rpl-empty\" data-story=\"not-written\">No account could be written for this trade. The local model was asked {story.Tries} {(story.Tries == 1 ? "time" : "times")}, and its last answer was refused for {Escaped(story.Cause ?? "no reason kept")}, so none is shown. The chart and the day-by-day table above are complete without it.</p>");
         }
 
+        // The model's sentences stand as the check passed them, never put into the reader's words after it; the facts beneath are
+        // the page's own and are read as every page's words are.
         static string Sentences(IEnumerable<TradeStorySentence> held) =>
-            "<p>" + string.Join(" ", held.Select(one => Escaped(one.Text) + "&nbsp;<sup>" +string.Concat(one.Facts.Select(fact => FormattableString.Invariant($"[{fact}]"))) + "</sup>")) + "</p>";
+            "<p" + ReaderText.AsFiledMark + ">" + string.Join(" ", held.Select(one => Escaped(one.Text) + "&nbsp;<sup>" +string.Concat(one.Facts.Select(fact => FormattableString.Invariant($"[{fact}]"))) + "</sup>")) + "</p>";
 
         var figures = words.All.Sum(one => TradeStoryPrompt.Figures(one.Text).Count);
 

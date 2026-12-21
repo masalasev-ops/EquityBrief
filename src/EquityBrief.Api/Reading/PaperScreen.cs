@@ -341,6 +341,14 @@ public static class PaperScreen
         return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
     }
 
+    // Each running revision's closed and open trades as its own row of the statement counts them on Accounts, by its account's key:
+    // a stock bought again while the account held it is one more trade, closed or open, as every row of the statement holds it.
+    // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+    public static IReadOnlyDictionary<string, (int Closed, int Open)> RevisionCounts(PaperAccounts paper, AccountSettings settings) =>
+        Statement(paper.Views, new Dictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>>(StringComparer.Ordinal), settings, paper.Close)
+            .Where(row => !row.Earlier)
+            .ToDictionary(row => row.Key, row => (row.Statement.ClosedCount, row.Statement.OpenCount), StringComparer.Ordinal);
+
     // Each closed trade of the statement Closed trades lists, under the rule whose account holds it.
     public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
     {
@@ -352,7 +360,18 @@ public static class PaperScreen
         return [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => !trade.Open).Select(trade => (row.Family, trade)))];
     }
 
-    // The closed trade the account holds for a rule's sold trade, its result and its cost at the price paid the ones every page
+    // Each open trade of the running revisions' statements, under the rule whose account holds it: the money Accounts draws for it.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> OpenStatementTrades(PaperAccounts paper, AccountSettings settings) =>
+        [.. Statement(paper.Views, new Dictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>>(StringComparer.Ordinal), settings, paper.Close)
+            .Where(row => !row.Earlier)
+            .SelectMany(row => row.Statement.Trades.Where(trade => trade.Open).Select(trade => (row.Family, trade)))];
+
+    // The picker's trade its statement holds for one of its orders: the same stock bought on the same day.
+    public static EquityBrief.Core.Paper.StatementTrade? PickerTrade(EquityBrief.Core.Paper.PaperStatement? statement, EquityBrief.Core.Paper.OrderStatus state) =>
+        statement?.Trades.FirstOrDefault(trade => trade.Trade.Ticker == state.Ticker && trade.Trade.Bought == state.BoughtOn && trade.Open == (state.Kind != EquityBrief.Core.Paper.OrderStatus.Sold));
+
+    // The trade the account holds for a rule's sold or held trade, its result and its cost at the price paid the ones every page
     // draws for it; none for a trade no rule's statement holds, as the AI stock picker's.
     // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
     public static EquityBrief.Core.Paper.StatementTrade? HeldTrade(IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> closed, EquityBrief.Core.Paper.OrderStatus state)

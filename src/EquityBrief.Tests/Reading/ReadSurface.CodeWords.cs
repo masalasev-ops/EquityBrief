@@ -5,7 +5,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.6 no page draws a word the build uses of its own parts: each row of the list worked by hand from a sentence a page or a
+// No page draws a word the build uses of its own parts: each row of the list worked by hand from a sentence a page or a
 // writer says it in, the words that only look like one left alone, what someone else wrote left as they wrote it, and the sweep's
 // check shown to find each word where it is planted.
 // see: The build's own words are put into the reader's words from one list as a page is sent
@@ -55,11 +55,44 @@ public partial class ReadSurface
     [InlineData(
         "the base-10 logarithm of the mean of close times volume over the 21 sessions to the session",
         "the dollars traded in it a day, averaged over the 21 trading days to the day and read on a scale where each step is ten times the one before")]
+    // A build stage a stored line quotes, as the rule pages draw them from the register: an entry's heading by the words after its
+    // number, and a stage inside a sentence by what it changed; a figure at the same place is no stage.
+    [InlineData(
+        "From: the entry \"23.10 - the second restart: the parts tabled for phase 24\"",
+        "From: the entry \"the second restart: the parts tabled for phase 24\"")]
+    [InlineData(
+        "From: the entry \"21.4 - the one move of the pins: the exit menu's two new exits\"",
+        "From: the entry \"the one move of the pins: the exit menu's two new exits\"")]
+    [InlineData(
+        "and the nine are registered again at 21.4 with the eight unchanged revisions keeping their records",
+        "and the nine are registered again at the one move of the pins with the eight unchanged revisions keeping their records")]
+    [InlineData("its price at 21.4 and its stop at 20.1", "its price at 21.4 and its stop at 20.1")]
     // What only looks like one: a company's name, a price limit and a word that holds one.
     [InlineData("Family Dollar Stores", "Family Dollar Stores")]
     [InlineData("a limit of 10% a stock", "a limit of 10% a stock")]
     [InlineData("The walkway opened", "The walkway opened")]
     public void AWordOfTheBuildsIsDrawnInTheReadersWords(string stored, string reads)
+    {
+        AWordOfTheBuildReads(stored, reads);
+    }
+
+    // A rule page's line naming where a revision came from, as the register stores it, comes out of the step every page is sent
+    // through with no stage in it.
+    [Fact]
+    public void ARulePagesQuotedStagesAreSentAsWhatEachChanged()
+    {
+        const string Stored = "<p class=\"why\"><span class=\"why-from\">From: the entry &quot;23.10 - the second restart: each rule taking profit in the shape its test chose&quot;</span></p>"
+            + "<p class=\"why\"><span class=\"why-from\">From: the decision &quot;the nine are registered again at 21.4 with the eight unchanged revisions keeping their records&quot;</span></p>";
+
+        var sent = PageWords.Sent(Stored);
+
+        Assert.Contains("From: the entry &quot;the second restart: each rule taking profit", sent, StringComparison.Ordinal);
+        Assert.Contains("registered again at the one move of the pins with", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("23.10", sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("21.4", sent, StringComparison.Ordinal);
+    }
+
+    static void AWordOfTheBuildReads(string stored, string reads)
     {
         Assert.Equal(reads, CodeWords.Read(stored));
         Assert.Equal(reads, CodeWords.Read(reads));

@@ -32,11 +32,11 @@ public static class StockPlans
         Func<string, string?>? named = null,
         Func<OrderStatus, string>? wordOf = null,
         Func<OrderStatus, int?>? limitOf = null,
-        Func<OrderStatus, decimal?>? resultOf = null)
+        Func<OrderStatus, StatementTrade?>? statedOf = null)
     {
         var states = OnAStocksPage(book).States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal)
-            .Select(state => state.Kind == OrderStatus.Sold ? state with { Money = SoldMoney(state, resultOf?.Invoke(state)) } : state).ToArray();
-        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named, book.Day, limitOf?.Invoke(state))).ToList();
+            .Select(state => state.Kind == OrderStatus.Sold ? state with { Money = SoldMoney(state, statedOf?.Invoke(state)?.Result) } : state).ToArray();
+        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named, book.Day, limitOf?.Invoke(state), state.Kind is OrderStatus.Bought or OrderStatus.Sold ? statedOf?.Invoke(state) : null)).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing,
         // each read off that rule on its own index and named as its other rows are.
@@ -247,14 +247,14 @@ public static class StockPlans
         _ => "Met the rules again; no second order was placed",
     };
 
-    static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named, DateOnly night, int? limit)
+    static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named, DateOnly night, int? limit, StatementTrade? stated)
     {
         var own = named?.Invoke(state.Who);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(met => met.Index == state.Index && met.Family == state.Family && met.Night > state.Listed).Select(met => (DateOnly?)met.Night).DefaultIfEmpty().Max();
         var soFar = state.Kind == OrderStatus.Bought ? TradeWords.Moved(state, close) : null;
-        var (what, result, hue) = Happened(state, states, soFar);
+        var (what, result, hue) = Happened(state, states, soFar, stated);
 
         return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), AccountOn(state, states, named), state.Kind, state.Listed)
         {
@@ -288,6 +288,7 @@ public static class StockPlans
             Stop = state.Stop,
             TakeProfit = state.TakeProfit,
             SoFar = soFar,
+            Stated = stated,
             Odds = state.Kind == OrderStatus.Waiting ? odds(state) : null,
             PlanHref = state is { Kind: OrderStatus.Waiting, Family: not null } ? MarkRenderer.PlanHref(state.Ticker, universeWord) : null,
             What = state.AgainNote is { } twice ? what + ". " + twice : what,
@@ -300,7 +301,7 @@ public static class StockPlans
             // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
             Bought = TradeWords.Bought(state),
             Sold = TradeWords.Sold(state),
-            Now = NowWords(state, close, soFar),
+            Now = NowWords(state, close, soFar, stated),
             Made = MadeWords(state),
             Held = TradeWords.Held(state, night, limit),
             Index = EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index,
@@ -333,13 +334,15 @@ public static class StockPlans
         : picks.Where(pick => pick.Index == state.Index && pick.Ticker == state.Ticker && pick.Session == state.Listed).Select(pick => JudgeMenu.HoldOf(pick.Hold)?.Sessions).Distinct().ToArray() is [{ } one] ? one
         : null;
 
-    // How an open trade stands at the last close: the price, its move since the buy and what that comes to before any trading cost,
-    // each part it has sold counted at its own price.
-    static string? NowWords(OrderStatus state, decimal? close, double? soFar) =>
+    // How an open trade stands at the last close: the price and its move since the buy, and where no account's statement holds the
+    // trade what that comes to before any trading cost, each part it has sold counted at its own price; the statement's money is
+    // drawn beside it on a line of its own.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string? NowWords(OrderStatus state, decimal? close, double? soFar, StatementTrade? stated) =>
         state.Kind != OrderStatus.Bought || close is not { } now ? null
         : "$" + Dollars(now)
-            + (soFar is { } moved ? " · " + Signed(moved) + " since it was bought" : string.Empty)
-            + (TradeWords.SoFar(state, close) is { } made ? " · " + Core.SignedFigure.Of(made, Core.SignedFigure.Whole) + " " + EquityBrief.Web.App.SinglePageApp.BeforeCosts : string.Empty);
+            + (soFar is { } moved ? " · " + Signed(moved) + " in price since it was bought" : string.Empty)
+            + (stated is null && TradeWords.SoFar(state, close) is { } made ? " · " + Core.SignedFigure.Of(made, Core.SignedFigure.Whole) + " " + EquityBrief.Web.App.SinglePageApp.BeforeCosts : string.Empty);
 
     // What a sale's price came to beside its money: its move from the buy, and its result for each dollar its plan risked.
     static string? MadeWords(OrderStatus state) =>
@@ -364,7 +367,7 @@ public static class StockPlans
     }
 
     // What became of one plan in words, what it came to, and that figure's hue.
-    static (string What, string Result, string? Hue) Happened(OrderStatus state, IReadOnlyList<OrderStatus> states, double? soFar)
+    static (string What, string Result, string? Hue) Happened(OrderStatus state, IReadOnlyList<OrderStatus> states, double? soFar, StatementTrade? stated)
     {
         switch (state.Kind)
         {
@@ -375,7 +378,9 @@ public static class StockPlans
                 return (state.BoughtOn is { } held ? $"Bought {Day(held)} at ${Dollars(state.Paid!.Value)}" : "Not recorded yet", "open", null);
 
             case OrderStatus.Bought:
-                return ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", soFar is { } far ? Signed(far) + " so far" : "open", soFar is { } at ? at >= 0 ? "gain" : "loss" : null);
+                return stated?.Fraction is { } share
+                    ? ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", Signed(share) + " " + MarkRenderer.OfCostWords + MarkRenderer.SoFarWords, stated.Result >= 0m ? "gain" : "loss")
+                    : ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", soFar is { } far ? Signed(far) + " in price, so far" : "open", soFar is { } at ? at >= 0 ? "gain" : "loss" : null);
 
             case OrderStatus.Sold:
                 var made = TradeWords.Moved(state, null) ?? 0;
@@ -384,7 +389,7 @@ public static class StockPlans
 
                 return (
                     $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.SoldOn is { } why ? " " + why : string.Empty)}",
-                    risked is { } each ? Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : Signed(made),
+                    risked is { } each ? Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : stated?.Fraction is { } ofCost ? Signed(ofCost) + " " + MarkRenderer.OfCostWords : Signed(made) + " in price",
                     // Coloured by the money it made after its trading costs where its account's is kept, and by its price's move otherwise.
                     (state.Money is { Length: > 0 } money ? !money.Contains(", -$", StringComparison.Ordinal) : made >= 0) ? "gain" : "loss");
 

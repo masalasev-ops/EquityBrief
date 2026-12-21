@@ -242,7 +242,7 @@ public partial class ReadSurface
             // Reached today, Home's line and Paper trading's mark of a buy not in the order changes.
             .. ReachedScreenRows,
 
-            // The Run page's list of the picks proofs, and from 24.56 of the site sweeps.
+            // The Run page's list of the picks proofs, and of the site sweeps.
             .. PicksProofScreenRows.Except(RetiredWarningRows),
             .. SiteSweepScreenRows.Except(RetiredWarningRows),
 
@@ -266,6 +266,9 @@ public partial class ReadSurface
 
             // What a page may weigh as it opens, and what opens in it making the page as it was drawn whole.
             CheckReach.Key(Scope.LimitsTable, "A page as it opens"),
+
+            // A trade's per cent beside its money, that money over its cost, and its money drawn one way on every page.
+            CheckReach.Key(Scope.LimitsTable, "A trade's per cent of cost"),
 
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,

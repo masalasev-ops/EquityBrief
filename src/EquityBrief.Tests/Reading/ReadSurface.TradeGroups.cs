@@ -134,7 +134,7 @@ public partial class ReadSurface
         Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "NEW1", RestartNight));
     }
 
-    // Home's line on the closed trades of every revision of every running rule, as the 26.15a correction draws it.
+    // Home's line on the closed trades of every revision of every running rule, as Home draws it.
     const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 2 closed, 1 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>";
     const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from Strong earnings.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
     const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall.</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";

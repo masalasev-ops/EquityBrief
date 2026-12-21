@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-21 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the phase 26 sign-off review's fixes: one measure for a trade's per cent, a stage a stored line quotes, the line at a record's head and the pinned release file's comment, at the 26.21 correction
+Authorised by: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page; The build's own words are put into the reader's words from one list as a page is sent; A repeated explanation is said once and a grouped row opens to every row it holds
+Was, section 15's paragraph on a trade's card: "A trade still open has its price now in the sale's place, with the move since it was bought and what that comes to before trading costs, and its days beside the limit its account holds it to."
+Was, BUILD_PLAN's phase 26 section on repeated sentences: "One exception is stated. CLAUDE.md's hard rule asks each pick's card to say its record is the rule's and not the stock's chance, so that sentence is allowed once on each card."
+Was: section 15's row Its plans and trades now, its paragraph on a finished trade's replay and section 17's row A page's repeated sentences as they stood before the clause each now carries; no wording was removed from any of them. Section 15.23's table of the build's own words, section 17's table and BUILD_PLAN's carried obligations had no row of what each now gains.
+Now: a trade's card and the replay say the per cent beside a trade's money is that money over its cost, reading "of cost, with trading costs", an open trade's money being its statement's with "so far", and its price's move reading "in price"; section 17 gains the row A trade's per cent of cost, held by the sweep; section 17's repeated sentences row and BUILD_PLAN's section both allow the line at the head of a strategy's record that ends "not any one stock's chance." once at each record's head; section 15.23's table gains the row of a build stage a stored line quotes, said as what that stage changed; and BUILD_PLAN's carried obligations gain the operating row of the pinned release file's opening comment, corrected in the first pin move after the 2027-02-06 run, which a paragraph of 26.21's section cites back.
+Why: the phase 26 sign-off review, items W2, W3, W4, Q1 and Q3, and the operator's answers to W3 of 2026-12-21, word for word in `prompts/2026-12-21-26.21-w3-one-measure-answers.md`.
+
 ### 2026-12-21 - docs/ARCHITECTURE.html and docs/DECISIONS.md - one cost and one result for a trade on every page, at the 26.21 correction
 Authorised by: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
 

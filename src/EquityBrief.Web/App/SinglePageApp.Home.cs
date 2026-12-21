@@ -614,7 +614,7 @@ public sealed partial class SinglePageApp
 
         if (view.Past is { } past)
         {
-            // On the operator's order of 2026-12-20 each running rule's revision on a row of its own and no average.
+            // Each running rule's revision on a row of its own and no average, as the operator ordered.
             // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
             region.Append(RulesTable(past, view.Reading.Word));
             region.Append(past.Early ? Invariant($"<p class=\"home-early\">{Escaped(EarlyLine)}</p>") : string.Empty);
@@ -1077,12 +1077,12 @@ public sealed partial class SinglePageApp
     // The line beneath the rules' table while a rule holds fewer finished trades than a verdict needs.
     public static readonly string EarlyLine = Invariant($"Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict. Each rule's page compares it with the same plan bought on every stock that night.");
 
-    // The closed trades Closed trades lists for the index, in the operator's words of 2026-12-20; the link to the page follows.
+    // The closed trades Closed trades lists for the index, in the operator's words; the link to the page follows.
     public static string SystemLine(HomePast past) =>
         Invariant($"Every revision since {past.Since.ToString("d MMM", CultureInfo.InvariantCulture)}, all rules: {past.Closed:#,0} closed, {past.Won:#,0} made money, {past.Lost:#,0} lost, {EquityBrief.Core.SignedFigure.Of(Math.Round(past.Together, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)} together.");
 
     // Each running rule's revision a row, as Accounts draws its account; the fund's column names the index's own fund and the
-    // index it is the fund of, SPY on the S&P 500, IJH on the 400 and IJR on the 600, on the operator's answer of 2026-12-20, its
+    // index it is the fund of, SPY on the S&P 500, IJH on the 400 and IJR on the 600, as the operator answered, its
     // heading drawn to the column's limit with its whole wording on its meaning.
     // see: Home's fund column names the fund and the index it is the fund of
     public static string RulesTable(HomePast past, string universeWord)

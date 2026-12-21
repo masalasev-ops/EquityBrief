@@ -183,7 +183,7 @@ public sealed class ReleaseFetch(
     ";
 
     // A slot's fetch, asking nothing after the instant given: the early slot reads the archive's index, the late slot
-    // the current filings of its own day. From the correction of 2026-12-20 no task starts the early slot, so the late
+    // the current filings of its own day. No task starts the early slot, so the late
     // slot then reads the archive's index of each day the early slot would have, as it would have, catching what the
     // current feed's pages do not reach back to; the current feed first, since the night reads its releases.
     // see: The local run runs at its late slot alone, and no task or script starts its early slot

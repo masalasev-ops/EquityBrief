@@ -47,9 +47,8 @@ public partial class ReadSurface
 
         // Twenty-three, stated in advance: the passes, the quote, the analysts, the ratings, the night's resume, the withdraw, the
         // write now, the off-peak run's start, the watch and unwatch, the account, the taken, not taken and exit presses, the Loop page's decide and restore,
-        // the marking page's confirm, from 24.17 the case for promotion's Promote and Keep, from 24.39 the idea box's ask and
-        // confirm, from 24.33 a picker version's Promote and Stop, and from 24.61 the word on selling at the take-profit during the day,
-        // and from 26.1 a task the operator paused.
+        // the marking page's confirm, the case for promotion's Promote and Keep, the idea box's ask and confirm, a picker
+        // version's Promote and Stop, the word on selling at the take-profit during the day, and a task the operator paused.
         Assert.Equal(23, writes.Length);
 
         using var bare = host.Server.CreateClient();

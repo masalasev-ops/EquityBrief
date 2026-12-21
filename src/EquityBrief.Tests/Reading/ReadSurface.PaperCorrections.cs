@@ -219,7 +219,7 @@ public partial class ReadSurface
     }
 
     // On 2026-11-06 the S&P 500's Home read "Our paper account counts the rules as they stand now from 2 Oct, the day their
-    // first trade counts: its earlier trades replay the same under this version." From the operator's order of 2026-12-20 Home
+    // first trade counts: its earlier trades replay the same under this version." On the operator's order Home
     // draws no account at all, each running rule's revision standing on its own row, and every closed trade since the rules
     // first went live counted on a line of its own.
     // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average

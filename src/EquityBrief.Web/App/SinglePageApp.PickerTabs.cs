@@ -304,6 +304,27 @@ public sealed partial class SinglePageApp
     static Core.Paper.StatementTrade? StatedOf(JudgeVersionView version, JudgeCardView pick) =>
         version.Statement?.Trades.FirstOrDefault(trade => trade.Trade.Ticker == pick.Ticker && pick.Held is { } held && trade.Trade.Bought == held.Bought);
 
+    // Each picker account's trade its statement holds, by the order it stands for, as the picker's trades draw it, so every other
+    // page draws the same money for it; none for an order no account's statement holds.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public static Func<Core.Paper.OrderStatus, Core.Paper.StatementTrade?> PickerStatedTrades(JudgeView view)
+    {
+        var byKey = new Dictionary<string, Core.Paper.StatementTrade>(StringComparer.Ordinal);
+
+        foreach (var account in TradesAccounts(view))
+        {
+            foreach (var pick in account.Version.Picks)
+            {
+                if (pick.Status is { } status && StatedOf(account.Version, pick) is { } stated)
+                {
+                    byKey.TryAdd(Core.Paper.OrderStatuses.Key(status.Who, status.Ticker, status.Listed), stated);
+                }
+            }
+        }
+
+        return state => byKey.GetValueOrDefault(Core.Paper.OrderStatuses.Key(state.Who, state.Ticker, state.Listed));
+    }
+
     // The facts the picker named as deciding a pick, each with its value in the class its sign gives, in full; its reason where
     // it named none.
     static string NamedCell(JudgeCardView pick)
@@ -474,12 +495,12 @@ public sealed partial class SinglePageApp
         + "</div></section>";
 
     // The statement's money of a trade on its row: what it is worth now or sold for, and its profit or loss in dollars and per
-    // cent of its cost, none where the statement holds no trade of it.
-    static string StatedCells(Core.Paper.StatementTrade? trade, string worth) =>
+    // cent of its cost with trading costs, none where the statement holds no trade of it.
+    static string StatedCells(Core.Paper.StatementTrade? trade, string worth, Core.Paper.OrderStatus? status) =>
         trade is null
             ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
             : MarkRenderer.StatementMoney(trade.Worth, worth)
-                + string.Create(CultureInfo.InvariantCulture, $"<td class=\"r num\" data-result=\"{trade.Result:0.00}\">{MarkRenderer.SignedMoney(trade.Result)}{(trade.Fraction is { } made ? $"<span class=\"row-note\">{MarkRenderer.PaperPercent(made)}</span>" : string.Empty)}</td>");
+                + string.Create(CultureInfo.InvariantCulture, $"<td class=\"r num\" data-result=\"{trade.Result:0.00}\">{MarkRenderer.SignedMoney(trade.Result)}{MarkRenderer.OfCost(trade, MarkRenderer.OfCostKey(status))}</td>");
 
     // A bought trade's buy, and beside it the mark where no night's order changes listed it before the open it was bought at.
     // see: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do
@@ -511,7 +532,7 @@ public sealed partial class SinglePageApp
                 + $"<td class=\"dn\" data-stands-at{FactMark(StopFact)}>{Dollars(held.StandsAt ?? held.Stop ?? pick.Stop)}{(whole ? string.Empty : "<span class=\"row-note\">trails its highest close</span>")}</td>"
                 + $"<td class=\"up\"{(!whole && held.HalfSoldOn is not null ? string.Empty : FactMark(TakeProfitFact))}>{(whole ? Dollars(target) : held is { HalfSoldOn: { } sold, HalfSale: { } at } ? $"half sold on {DayOf(sold)} at {Dollars(at)}" : "half at " + Dollars(target))}</td>"
                 + $"<td>{(held.Now is { } close ? Dollars(close) : "none yet")}</td>"
-                + StatedCells(stated, "value")
+                + StatedCells(stated, "value", pick.Status)
                 + string.Create(CultureInfo.InvariantCulture, $"<td>{held.Days ?? 0} of {(limit is { } sessions ? sessions.ToString(CultureInfo.InvariantCulture) : "its")} days</td>")
                 + NamedCell(pick)
                 + $"<td><a class=\"why\" href=\"{(link with { Night = pick.Night, ByNight = true }).Href()}\">{Escaped(WhyTab)}</a></td>"
@@ -656,7 +677,7 @@ public sealed partial class SinglePageApp
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
                 + WhyCell(pick.Status, WhySold(held))
                 + (stated is not null
-                    ? StatedCells(stated, "proceeds")
+                    ? StatedCells(stated, "proceeds", pick.Status)
                     : $"<td class=\"r\">-</td><td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? Core.SignedFigure.Of(dollars, Core.SignedFigure.Money) : string.Empty)}</td>")
                 + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? Dollars(per) : string.Empty)}</td>"
                 + NamedCell(pick)

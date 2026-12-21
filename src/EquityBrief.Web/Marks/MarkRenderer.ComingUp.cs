@@ -9,7 +9,12 @@ public sealed record ComingUpView(
     IReadOnlyList<ComingDay> Days,
     Func<OrderStatus, string> Account,
     IReadOnlyDictionary<string, string?> Companies,
-    Func<string, decimal?> Close);
+    Func<string, decimal?> Close)
+{
+    // The trade an open order stands for as its account's statement holds it, whose money the line draws.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public Func<OrderStatus, StatementTrade?>? Stated { get; init; }
+}
 
 // Accounts' card of what is coming up: the ten trading days in a strip, a choice for each kind, and each day's lines beneath with a
 // day holding none saying so; and a stock's own page drawing its own days from the same.
@@ -115,7 +120,7 @@ public sealed partial class MarkRenderer
         var stands = one.Kind switch
         {
             ComingUp.Limit => ComingStands(view, one.Held),
-            ComingUp.LastDay => BuysNext(view, one) ? string.Empty : view.Close(one.Ticker!) is { } now ? "Its price now is " + DollarsOf(now) : string.Empty,
+            ComingUp.LastDay => BuysNext(view, one) ? string.Empty : view.Close(one.Ticker!) is { } now ? Escaped("Its price now is " + DollarsOf(now)) : string.Empty,
             _ => beneath,
         };
         var company = one.Ticker is { } ticker && view.Companies.GetValueOrDefault(ticker) is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
@@ -125,7 +130,7 @@ public sealed partial class MarkRenderer
 
         var whose = string.Join(' ', ComingUp.Whose.Where(each => ComingUp.Is(one, each.Whose)).Select(each => each.Whose));
 
-        return FormattableString.Invariant($"<div class=\"cg-line\" data-nc-of=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\" data-keys=\"{Escaped(keys)}\" data-whose=\"{whose}\"{(ComingUp.Is(one, ComingUp.Yours) ? string.Empty : " hidden")}><i class=\"cg-{one.Kind}\"></i><div class=\"cg-stock\">{stock}</div><div class=\"cg-account\">{accounts}</div><div class=\"cg-said\">{Escaped(what)}{(stands.Length == 0 ? string.Empty : $"<small>{Escaped(stands)}</small>")}</div></div>");
+        return FormattableString.Invariant($"<div class=\"cg-line\" data-nc-of=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\" data-keys=\"{Escaped(keys)}\" data-whose=\"{whose}\"{(ComingUp.Is(one, ComingUp.Yours) ? string.Empty : " hidden")}><i class=\"cg-{one.Kind}\"></i><div class=\"cg-stock\">{stock}</div><div class=\"cg-account\">{accounts}</div><div class=\"cg-said\">{Escaped(what)}{(stands.Length == 0 ? string.Empty : $"<small>{stands}</small>")}</div></div>");
     }
 
     static string Holdings(int count) => count switch { 0 => "No holding", 1 => "1 holding", _ => FormattableString.Invariant($"{count:#,0} holdings") };
@@ -134,7 +139,8 @@ public sealed partial class MarkRenderer
     static string ComingAccounts(ComingUpView view, IReadOnlyList<OrderStatus> held) =>
         string.Join("<br>", held.Select(state => state.Family is { } family ? FamilyMark(family) : Escaped(view.Account(state))).Distinct(StringComparer.Ordinal));
 
-    // What is due and the line beneath it. A trade sells as its plan says it does, and nothing here says more than its plan holds.
+    // What is due and the line beneath it, that line as markup. A trade sells as its plan says it does, and nothing here says more
+    // than its plan holds.
     static (string What, string Beneath) ComingWords(ComingUpView view, ComingEvent one) => one.Kind switch
     {
         ComingUp.Earnings => (
@@ -152,16 +158,16 @@ public sealed partial class MarkRenderer
             ComingStands(view, one.Held)),
         ComingUp.Limit => (
             FormattableString.Invariant($"Its time limit of {one.Days:#,0} trading days ends at this close"),
-            "It sells at the next open, unless its stop or take-profit sells it first"),
+            Escaped("It sells at the next open, unless its stop or take-profit sells it first")),
         ComingUp.LastDay when BuysNext(view, one) => (
             $"Buys at the next open if it opens at or under {DollarsOf(one.Held[0].Price!.Value)}; its price now is {DollarsOf(view.Close(one.Ticker!)!.Value)}",
-            "If it has not bought by the close of its last day, the order ends unfilled"),
+            Escaped("If it has not bought by the close of its last day, the order ends unfilled")),
         ComingUp.LastDay => (
             one.Held[0] is { Price: { } price, Ranged: var ranged } ? $"Last day of its order to buy {(ranged ? "up to" : "at")} {DollarsOf(price)}" : "Last day of its order to buy",
-            "If it has not bought by the close, the order ends unfilled"),
+            Escaped("If it has not bought by the close, the order ends unfilled")),
         _ => (
             "Its reshuffle, at this close",
-            "A holding its rule no longer keeps is sold, and a stock its rule now picks is bought"),
+            Escaped("A holding its rule no longer keeps is sold, and a stock its rule now picks is bought")),
     };
 
     // Whether an order reaching its last day stands to buy at the next open: one buying at the open up to a price its stock is
@@ -169,19 +175,28 @@ public sealed partial class MarkRenderer
     static bool BuysNext(ComingUpView view, ComingEvent one) =>
         one is { Kind: ComingUp.LastDay, Ticker: { } ticker } && one.Held[0] is { Ranged: true, Price: { } top } && view.Close(ticker) is { } now && now <= top;
 
-    // How what an account holds or waits on stands: one trade's move and prices, one order's price, and several in words.
+    // How what an account holds or waits on stands, as markup: one trade's money and per cent of cost as its account's statement
+    // holds them, or its price's move where none does, and its prices; one order's price; and several in words.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     static string ComingStands(ComingUpView view, IReadOnlyList<OrderStatus> held)
     {
         if (held is [var state])
         {
-            return state.Kind == OrderStatus.Waiting
-                ? state.Price is { } at ? $"Waiting to buy {(state.Ranged ? "up to" : "at")} {DollarsOf(at)}" + (view.Close(state.Ticker) is { } now ? " \u00b7 now " + DollarsOf(now) : string.Empty) : "Waiting to buy at the next open"
-                : string.Join(" \u00b7 ", new[]
-                {
-                    TradeWords.Moved(state, view.Close(state.Ticker)) is { } moved ? "Open trade, " + Core.SignedFigure.Of(moved * 100, "0.0") + "% so far" : "Open trade",
-                    state.Stop is { } stop ? "stop " + DollarsOf(stop) : null,
-                    state.TakeProfit is { } take ? "take-profit " + DollarsOf(take) : null,
-                }.OfType<string>());
+            if (state.Kind == OrderStatus.Waiting)
+            {
+                return Escaped(state.Price is { } at ? $"Waiting to buy {(state.Ranged ? "up to" : "at")} {DollarsOf(at)}" + (view.Close(state.Ticker) is { } now ? " \u00b7 now " + DollarsOf(now) : string.Empty) : "Waiting to buy at the next open");
+            }
+
+            var open = view.Stated?.Invoke(state) is { Open: true, Fraction: not null } stated
+                ? "Open trade, " + SignedMoney(stated.Result) + " " + OfCost(stated, OfCostKey(state), string.Empty)
+                : Escaped(TradeWords.Moved(state, view.Close(state.Ticker)) is { } moved ? "Open trade, " + Core.SignedFigure.Of(moved * 100, "0.0") + "% in price, so far" : "Open trade");
+
+            return string.Join(" \u00b7 ", new[]
+            {
+                open,
+                state.Stop is { } stop ? Escaped("stop " + DollarsOf(stop)) : null,
+                state.TakeProfit is { } take ? Escaped("take-profit " + DollarsOf(take)) : null,
+            }.OfType<string>());
         }
 
         return held.All(one => one.Kind == OrderStatus.Bought) ? "An open trade in each account"
@@ -213,7 +228,7 @@ public sealed partial class MarkRenderer
             {
                 var (what, beneath) = ComingWords(view, one);
 
-                return FormattableString.Invariant($"<li data-due-kind=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\"><i class=\"cg-{one.Kind}\"></i><b>{WeekDay(one.On)}</b> <span>{Escaped(what)}<small>{Escaped(string.Join(" \u00b7 ", ComingWhose(view, one).Append(one.Kind == ComingUp.ExDividend ? "It opens lower that day by about its dividend" : beneath)))}</small></span></li>");
+                return FormattableString.Invariant($"<li data-due-kind=\"{one.Kind}\" data-on=\"{one.On:yyyy-MM-dd}\"><i class=\"cg-{one.Kind}\"></i><b>{WeekDay(one.On)}</b> <span>{Escaped(what)}<small>{string.Join(" \u00b7 ", ComingWhose(view, one).Select(Escaped).Append(one.Kind == ComingUp.ExDividend ? Escaped("It opens lower that day by about its dividend") : beneath))}</small></span></li>");
             }))
             + "</ul>";
     }

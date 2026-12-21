@@ -13,7 +13,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.8 rows sharing a key stand in one group with its count, every row inside as it stood before, the groups in the order
+// Rows sharing a key stand in one group with its count, every row inside as it stood before, the groups in the order
 // of each one's newest row and each group's rows newest first: a stock's firm actions by firm, the queue's settled days by
 // what they came to, and the picker's picks not bought by why. Every idea tested counts the monthly run's searches that tested
 // nothing apart from its ideas, the two adding to the rows the notebook stores on the index.

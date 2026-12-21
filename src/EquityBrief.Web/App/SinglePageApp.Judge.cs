@@ -527,7 +527,7 @@ public sealed partial class SinglePageApp
         : view.Picks.Count == 0 ? $"The AI stock picker chose no stock {(view.Past ? "that night" : "tonight")}."
         : string.Create(CultureInfo.InvariantCulture, $"The AI stock picker chose {view.Picks.Count} stock{(view.Picks.Count == 1 ? string.Empty : "s")} {(view.Past ? "that night" : "tonight")}, best first.");
 
-    // An earlier version's name: its number and the nights it picked on; from 24.24 a variant's, as its version's variant; and
+    // An earlier version's name: its number and the nights it picked on; a variant's, as its version's variant; and
     // the early account's, by its name.
     public static string VersionWords(JudgeVersionView version) =>
         (version.Across ? AcrossName + ", picked "

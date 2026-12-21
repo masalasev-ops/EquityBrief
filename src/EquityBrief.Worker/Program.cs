@@ -5381,9 +5381,9 @@ static IConfiguration Configuration() => WorkerConfiguration.Build();
 // on this run's own rows. A refusal at the settings or a model that does not answer stops it before any call,
 // written as its own row where the store is there to hold it.
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
-// The local run, as tools/localrun starts it at its two slots and by hand: '--slot early' or '--slot late', '--pin',
-// '--twice' or '--research', the researcher's week, with '--measure' its model time over constructed inputs and nothing
-// written, one form a run. A profile the settings cannot read refuses before the store is opened.
+// The local run, run at its late slot, started there by its task and by hand through tools/localrun, which refuses the early
+// slot, so no task or script starts it: '--slot late' or '--slot early', '--pin', '--twice' or '--research', the researcher's
+// week, with '--measure' its model time over constructed inputs and nothing written, one form a run. A profile the settings cannot read refuses before the store is opened.
 // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
 // see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word
 static async Task<int> LocalRunVerb(string[] args)

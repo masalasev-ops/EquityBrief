@@ -97,6 +97,22 @@ public sealed partial class MarkRenderer
     static string CostCell(decimal atItsPrice, decimal toTrade, string fact) =>
         FormattableString.Invariant($"<td class=\"r num\" data-cost=\"{(atItsPrice + toTrade).ToString("0.00", Invariant)}\"{fact}>{Money(atItsPrice)}{(toTrade > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-to-trade>+ {(toTrade < 0.5m ? "under $1" : Money(toTrade))} to trade</span>") : string.Empty)}</td>");
 
+    // What a trade's per cent is of: its profit or loss over its cost with the trading costs in, the one per cent drawn beside a
+    // trade's money on every page.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public const string OfCostWords = "of cost, with trading costs";
+
+    public const string SoFarWords = ", so far";
+
+    // A trade's per cent of its cost, "so far" while it is held, marked with the money, cost, buy and sale it is worked from and
+    // the key of the trade, so the sweep holds the per cent to its money and each figure to every other page drawing the trade.
+    public static string OfCost(StatementTrade trade, string? key, string classes = "row-note") =>
+        trade.Fraction is not { } share ? string.Empty
+        : FormattableString.Invariant($"<span{(classes.Length == 0 ? string.Empty : FormattableString.Invariant($" class=\"{classes}\""))} data-oc{(key is null ? string.Empty : FormattableString.Invariant($" data-oc-key=\"{Escaped(key)}\""))} data-oc-result=\"{trade.Result.ToString("0.00", Invariant)}\" data-oc-cost=\"{trade.Cost.ToString("0.00", Invariant)}\" data-oc-buy=\"{trade.Trade.Buy.ToString("0.00", Invariant)}\"{(trade.Open ? string.Empty : FormattableString.Invariant($" data-oc-sale=\"{trade.Price.ToString("0.00", Invariant)}\""))}>{PaperPercent(share)} {OfCostWords}{(trade.Open ? SoFarWords : string.Empty)}</span>");
+
+    // The key one trade's figures are held under on every page: its account's, its stock's and its listing night's.
+    public static string? OfCostKey(OrderStatus? state) => state is null ? null : OrderStatuses.Key(state.Who, state.Ticker, state.Listed);
+
     public static string CostHead(string? classes = null) => Meanings.Short("Cost", App.SinglePageApp.CostMeaning, classes);
 
     public static string StatementResult(decimal money, string mark) => ResultCell(money, mark);
@@ -256,7 +272,7 @@ public sealed partial class MarkRenderer
                 html.Append(CostCell(trade));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
                 html.Append(MoneyCell(trade.Worth, "value").Replace("</td>", PaidNote(trade) + "</td>", StringComparison.Ordinal));
-                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}</td>"));
+                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, row.Earlier ? null : OfCostKey(drawn?.Status))}</td>"));
                 html.Append(drawn is null ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
                     : drawn.Stop is null && drawn.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>")
                     : MoneyTd(drawn.Stop, fact: App.SinglePageApp.StopFact) + TakesProfitTd(drawn));
@@ -319,7 +335,7 @@ public sealed partial class MarkRenderer
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));
             html.Append(CostCell(trade) + MoneyCell(trade.Worth, "proceeds"));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{(trade.Fraction is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)}</span>") : string.Empty)}{CutNote(row, trade)}</td>"));
+            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, row.Earlier ? null : OfCostKey(drawn?.Status))}{CutNote(row, trade)}</td>"));
             // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
             html.Append(App.SinglePageApp.WhyCell(drawn?.Status, drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold") + "</tr>");
             rows.Add(new TabbedRow(row.Family, trade, false, html.ToString()));

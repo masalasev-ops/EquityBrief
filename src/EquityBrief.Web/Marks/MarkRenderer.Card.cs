@@ -767,7 +767,7 @@ public sealed partial class MarkRenderer
             : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of {Escaped(strategy)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
     }
 
-    // A trade's own exits in words: from 21.14 at the next open after a close at its target or below its stop, a book's at that
+    // A trade's own exits in words: at the next open after a close at its target or below its stop, a book's at that
     // close, and after its limit, as many as it has.
     // see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it
     static string SoldBy(DecisionCardView card)
