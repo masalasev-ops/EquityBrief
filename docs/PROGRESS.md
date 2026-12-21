@@ -17943,3 +17943,40 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 813b0eb
             which have conflict do not do a full CI", the merged tree is built and its record checks run filtered, and 26.21's
             run of both gates covers it whole.
 Carried:    the times after each job's next run; phase 25's sign-off, which reads the sums of 19 Dec as they stand stored.
+
+### 26.21 - Phase 26 closed: both gates, the sweep over the copy, the screenshots and every audit finding checked off   2026-12-20
+
+Built:      - A step that took under a second says "under 1 s" on Queue and the off-peak run, where it said "0 s"; found by
+              reading the audit's old words over every page on 5152 for this check-off.
+            - Every finding of the audit, against its stage (BUILD_PLAN, 26.21's mapping), each read again on the pages on
+              5152 over the live store with the audit's own words looked for on every index: ticked, built at its stage and
+              merged, 26.1 to 26.20a in PRs 976 to 1004 with their corrections; MET's order, the fingerprints, MO's and
+              MSCI's lines and the picker's repeat picks done before the phase as the mapping says; "0 in common" a true count,
+              drawn as it was. Plans' six findings ticked at 26.2, 26.6, 26.9, 26.10 and 26.16. "per cent" stands only where
+              a glossary names the unit in words, which 26.3's check holds apart from a figure written out.
+            - Not built in phase 26, as the mapping says: winners nothing picked, to phase 27 with its sums; the two caps made
+              one, which would change an account; MO's and MSCI's second trades, kept as ruled.
+            - 26.14a reaches main through this pull request, on the operator's word of 20 Dec, its own pull request (1003)
+              closed unmerged: `tools/merge` merges code only over a head both gates ran over, and one run over this tree
+              covers both stages.
+            This stage amends its own done condition, in two places. Its sweep is the one of 7:25 pm ET on 20 Dec over the
+            26.9 correction (73be987a), and no second sweep ran, on the operator's word of 20 Dec, "We dont need to do a sweep
+            before merging and after merging": this stage changes one wording on Queue and 26.14a which run the sums' pages
+            name, each held by its tests. The copy on C: is kept, on the operator's word of 20 Dec, and not deleted.
+Tests:      5329, as 26.14a: the one test this stage touches states the new wording.
+Mutated:    1, chosen before the run as the one line this stage changed: a step under a second said as "0 s" again. It went
+            red.
+Measured:   - The sweep of 7:25 pm ET on 20 Dec over the copy, with nothing else running: 4,911 screens, 114,398 assertions,
+              nothing found.
+            - 136 screenshots over the copy, every main page, the search, the hover and each new screen at 1440 and a true 390
+              in both palettes: all 136 fit their width, and Queue, a replay at 390 and What changed at 390 looked at.
+            - The copy's rule, order and account rows, 45 tables, count the same before and after. The copy holds 30.3 GB.
+Claims:     1918, as 26.14a.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5329 of 5329 tests ran with none failed, migrations
+            0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
+            1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    every main page and each new screen timed on 5152 once this merges; the copy on C:, the operator's to delete;
+            26.14a's times after each job's next run; Marking's time on the spinning disk, which is older than the phase; the
+            sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
