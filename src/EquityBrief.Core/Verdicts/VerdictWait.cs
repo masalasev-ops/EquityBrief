@@ -7,7 +7,7 @@ namespace EquityBrief.Core.Verdicts;
 // point between two rules, saying so under the waiting folder and naming itself as running only once none of them is going, so
 // a run under way stops at its next safe point when one appears. A second sums run started while one waits or runs ends at once,
 // naming it.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
 public sealed class VerdictWait : IDisposable
 {

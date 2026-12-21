@@ -26,7 +26,7 @@ namespace EquityBrief.Tests.Checks;
 // run, a year the Treasury refuses or answers unreadably is named, a proof run writes its page and no row, and the walk's mean
 // over every pick is the record box's own figure. A run waits for each run it waits for, stands under the waiting folder while
 // it does, stops at a safe point when one appears, and a second run ends at once.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
 // see: Sharpe is read off an account's weekly results above the week's Treasury bill
 // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own

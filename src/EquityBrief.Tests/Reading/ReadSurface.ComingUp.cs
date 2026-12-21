@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
@@ -135,6 +136,12 @@ public partial class ReadSurface
         Assert.Equal(
             ["yours 10 true Your rules and the picker 10", "paper 2 false Paper-only versions 2", "all 11 false Everything 11"],
             Regex.Matches(html, "data-whose-choice=\"([a-z]+)\" data-due=\"(\\d+)\" aria-pressed=\"([a-z]+)\">([^<]+)</button>").Select(one => string.Join(' ', one.Groups.Values.Skip(1).Select(group => group.Value))));
+
+        // PPP's time limit is held by a running account and a paper-only one, so it is in both choices and once in Everything, and the
+        // line beside the choices says so: 10 and 2 less the 1 in both make the 11, as drawn.
+        Assert.Contains("<p class=\"cg-both\" data-both=\"1\">1 item is in both, so Everything counts it once.</p>", html, StringComparison.Ordinal);
+        Assert.Equal(11, 10 + 2 - int.Parse(Regex.Match(html, "data-both=\"(\\d+)\"").Groups[1].Value, CultureInfo.InvariantCulture));
+        Assert.DoesNotContain("cg-both", WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(ComingView(ComingDays([.. ComingStates().Where(state => !ComingUp.OnPaperOnly(state.Who))])))), StringComparison.Ordinal);
 
         // Accounts puts a rule's version into its word, revision, and leaves the choice as the operator worded it.
         Assert.Contains(">Paper-only versions 2</button>", WebUtility.HtmlDecode(ReaderText.Page(MarkRenderer.ComingUpCard(ComingPaperView()))), StringComparison.Ordinal);

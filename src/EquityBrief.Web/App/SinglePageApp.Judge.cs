@@ -96,7 +96,7 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
     // half sold before the rest at its own price.
     public decimal? Cost => Shares is { } held ? held * Paid : null;
 
-    public decimal? Risk => (Left ?? Shares) is { } held && (StandsAt ?? Stop) is { } stop && stop < Paid ? held * (Paid - stop) : null;
+    public decimal? Risk => (Left ?? Shares) is { } held && (StandsAt ?? Stop) is { } stop ? Core.Paper.DrawnPrices.Risk(held, Paid, stop) : null;
 
     public decimal? Dollars => Shares is { } held && Sold is { } sale
         ? Core.Cards.PartSales.Made(new Core.Cards.PaperTrade(string.Empty, Bought, Paid, Stop, Ended, sale, RoundTrip, 0) { HalfSoldOn = HalfSoldOn, HalfSale = HalfSale, RestSale = RestSale }, held)

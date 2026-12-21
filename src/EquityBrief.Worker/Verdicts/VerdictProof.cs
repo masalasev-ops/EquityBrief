@@ -9,7 +9,7 @@ namespace EquityBrief.Worker.Verdicts;
 // The page a sums run writes in its proof mode: each line's figures with what each was worked from, each week's value beside
 // the bill read for it and the fund's, and every pick with what the account did with it, for the operator to open in a
 // browser. A new file each run under the data root, none replaced and none removed; no row of the store is written.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Sharpe is read off an account's weekly results above the week's Treasury bill
 public static class VerdictProof
 {

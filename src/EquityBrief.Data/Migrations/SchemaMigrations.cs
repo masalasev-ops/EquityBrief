@@ -1296,7 +1296,7 @@ public static class SchemaMigrations
 
     // The verdict sums: each session's 3-month Treasury bill, and each run's figures, picks and weeks for each rule's half or live
     // account, every row standing under the run that wrote it. No row is updated or deleted, each table's triggers refusing both.
-    // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+    // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
     // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
     const string CreateVerdictSums = @"
         CREATE TABLE treasury_bill (

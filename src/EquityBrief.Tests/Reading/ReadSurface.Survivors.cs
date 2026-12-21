@@ -86,6 +86,22 @@ public partial class ReadSurface
         Assert.DoesNotContain("An S&P 500 survivor", survivors, StringComparison.Ordinal);
         Assert.Contains("None yet.", survivors, StringComparison.Ordinal);
 
+        // The plan the three ideas share is said once above them, and no row says it again.
+        var plan = Regex.Match(survivors, "<p class=\"lm-p\" data-survivors-share>([^<]+)</p>").Groups[1].Value;
+
+        var words = IdeaWords.Plain(Core.Loop.IdeaGrammar.Parse(WaitingLine).Line!.Words);
+
+        Assert.Equal(SinglePageApp.SharedPlanOpening + " " + words[(words.IndexOf(". ", StringComparison.Ordinal) + 2)..], plan);
+        Assert.Contains("sold after 20 sessions", plan, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(survivors, "sold after 20 sessions"));
+        Assert.All(Regex.Matches(survivors, "data-plain>([^<]+)</span>").Select(match => match.Groups[1].Value), own => Assert.EndsWith(".", own, StringComparison.Ordinal));
+
+        // Each strategy's page lists its own ideas alone: Breakout's the three, the dip's none, saying so in one line.
+        async Task<string> Region(string strategy) => Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/loop?universe=600&strategy={strategy}")), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
+
+        Assert.Equal(3, Regex.Matches(await Region(Core.Families.BreakoutRule.Name), "<tr data-survivor=").Count);
+        Assert.Contains($"<p class=\"empty\" data-survivors=\"none\" data-strategy=\"dip\" data-summary>No idea for {EquityBrief.Web.Marks.MarkRenderer.FamilyName(Core.Families.DipRule.Name)} has passed the tester on the S&P 600 yet, so none runs by itself.</p>", await Region(Core.Families.DipRule.Name), StringComparison.Ordinal);
+
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();

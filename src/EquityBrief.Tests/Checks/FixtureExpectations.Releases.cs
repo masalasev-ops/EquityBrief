@@ -187,12 +187,15 @@ public partial class FixtureExpectations
             submissions: LateFilers);
         var clock = FixedClock.At(Utc(2026, 10, 16, 21, 40, 0), SessionZones.UnitedStates);
 
+        // The archive's index read through the day before, so the late slot's reading of the days before its own asks none.
+        store.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-15', 'daily index', 1, 1, 0, 0, 0, '2026-10-16T12:05:00Z', 'constructed');");
+
         var outcome = await new ReleaseFetch(feed, clock, store.DatabaseFile, store.Root, NoWait).SlotAsync(LocalSlots.Late, "late-constructed", Utc(2026, 10, 16, 22, 50, 0));
 
         Assert.Equal(
             ["0", "0001500435-26-000064", "0001500435-26-000064/" + KeysExhibit, "0001500435", "0001539497-26-002705", "0001539497-26-002705/" + KeysExhibit, "0001512228", "100"],
             feed.Asked);
-        Assert.Equal((1, 5, 2, 2), (outcome.Pages, outcome.Announcements, outcome.Results, outcome.Stored));
+        Assert.Equal((0, 1, 5, 2, 2), (outcome.Days, outcome.Pages, outcome.Announcements, outcome.Results, outcome.Stored));
         Assert.Equal(["0001500435|[\"GoPro, Inc.\"]", "0001512228|[\"NioCorp Developments Ltd.\"]"], Query(store, "SELECT cik, names FROM release_filer ORDER BY cik;"));
 
         // Each kept under the instant the feed stated, with its offset taken off, and the day's row under the instant the
@@ -200,12 +203,10 @@ public partial class FixtureExpectations
         Assert.Equal(
             ["0001500435-26-000064|2026-10-16T21:30:16Z", "0001539497-26-002705|2026-10-16T21:15:39Z"],
             Query(store, "SELECT accession, accepted_at FROM release_document ORDER BY accepted_at DESC;"));
-        Assert.Equal(["2026-10-16|current filings|1|8|5|2|2|2026-10-16T21:40:00Z"], Query(store, "SELECT day, source, posted, requests, announcements, results, stored, read_at FROM release_day;"));
+        Assert.Equal(["2026-10-16|current filings|1|8|5|2|2|2026-10-16T21:40:00Z"], Query(store, "SELECT day, source, posted, requests, announcements, results, stored, read_at FROM release_day WHERE source = 'current filings';"));
 
         // The next morning's early slot, reading 2026-10-16's index alone, finds GoPro's results the late slot stored and
         // asks nothing past the index: counted among the day's results, stored by none.
-        store.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-15', 'daily index', 1, 1, 0, 0, 0, '2026-10-16T12:05:00Z', 'constructed');");
-
         var morning = RecordedReleaseArchiveFeed.Of(
             days: new Dictionary<DateOnly, string> { [new DateOnly(2026, 10, 16)] = DayIndex("1500435|GoPro, Inc.|8-K|20261016|edgar/data/1500435/0001500435-26-000064.txt") });
         var early = await new ReleaseFetch(morning, FixedClock.At(Utc(2026, 10, 17, 12, 5, 0), SessionZones.UnitedStates), store.DatabaseFile, store.Root, NoWait)
@@ -222,15 +223,25 @@ public partial class FixtureExpectations
 
         again.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-16', 'current filings', 1, 1, 0, 0, 0, '2026-10-16T21:10:00Z', 'constructed');");
 
+        // From the correction of 2026-12-20, with the archive's index read through 2026-10-14 alone, the late slot then
+        // reads 2026-10-15's index as the early slot would have, and stores Keysight's results there, which the current
+        // feed's page does not reach back to. Keysight's page and exhibit are August's, constructed answers standing for its own.
+        again.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-14', 'daily index', 1, 1, 0, 0, 0, '2026-10-15T12:05:00Z', 'constructed');");
+
         var since = RecordedReleaseArchiveFeed.Of(
             current: [Captured("current-8k-2026-10-16.atom")],
-            pages: new Dictionary<string, string> { ["0001500435-26-000064"] = Captured("filing-types-KEYS-8k.htm"), ["0001539497-26-002705"] = Captured("filing-types-KEYS-8k.htm") },
-            exhibits: new Dictionary<string, string> { ["0001500435-26-000064"] = Captured("release-KEYS.htm"), ["0001539497-26-002705"] = Captured("release-KEYS.htm") },
-            submissions: LateFilers);
+            days: new Dictionary<DateOnly, string> { [new DateOnly(2026, 10, 15)] = DayIndex("1601046|KEYSIGHT TECHNOLOGIES, INC.|8-K|20261015|edgar/data/1601046/" + KeysAugust + ".txt") },
+            pages: new Dictionary<string, string> { ["0001500435-26-000064"] = Captured("filing-types-KEYS-8k.htm"), ["0001539497-26-002705"] = Captured("filing-types-KEYS-8k.htm"), [KeysAugust] = Captured("filing-types-KEYS-8k.htm") },
+            exhibits: new Dictionary<string, string> { ["0001500435-26-000064"] = Captured("release-KEYS.htm"), ["0001539497-26-002705"] = Captured("release-KEYS.htm"), [KeysAugust] = Captured("release-KEYS.htm") },
+            submissions: new Dictionary<string, string>(LateFilers, StringComparer.Ordinal) { [KeysCik] = Captured("filings-KEYS.json") });
         var read = await new ReleaseFetch(since, clock, again.DatabaseFile, again.Root, NoWait).SlotAsync(LocalSlots.Late, "late-again", Utc(2026, 10, 16, 22, 50, 0));
 
-        Assert.Equal(["0", "0001500435-26-000064", "0001500435-26-000064/" + KeysExhibit, "0001500435", "0001539497-26-002705", "0001539497-26-002705/" + KeysExhibit, "0001512228"], since.Asked);
-        Assert.Equal((1, 2, 2, 2), (read.Pages, read.Announcements, read.Results, read.Stored));
+        Assert.Equal(
+            ["0", "0001500435-26-000064", "0001500435-26-000064/" + KeysExhibit, "0001500435", "0001539497-26-002705", "0001539497-26-002705/" + KeysExhibit, "0001512228", "2026-10-15", KeysAugust, KeysAugust + "/" + KeysExhibit, KeysCik],
+            since.Asked);
+        Assert.Equal((1, 1, 3, 3, 3), (read.Days, read.Pages, read.Announcements, read.Results, read.Stored));
+        Assert.Equal(["2026-10-15|1|4|1|1|1|late-again"], Query(again, "SELECT day, posted, requests, announcements, results, stored, run_id FROM release_day WHERE source = 'daily index' AND day = '2026-10-15';"));
+        Assert.Equal(1L, Scalar(again, $"SELECT COUNT(*) FROM release_document WHERE accession = '{KeysAugust}';"));
     }
 
     [Fact]

@@ -3159,7 +3159,7 @@ app.MapGet(ChartProof.Route, async (ReadApi read) => Results.Content(ChartProof.
 
 // Each page's count of trades read back off its rendered markup against the one function, an index at a time.
 // see: Every count of trades names its group and one function works the four groups
-app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, EndpointDataSource routes) =>
+app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, EndpointDataSource routes, StoreLocation store) =>
 {
     var indexes = new List<(string, IReadOnlyList<ProofVerdict>)>();
     var night = await read.NewestNightAsync();
@@ -3184,11 +3184,16 @@ app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, Endpoint
         {
             var query = FormattableString.Invariant($"?{Universes.Query}={universe.Word}");
             var accounts = await PaperAccountsAsync(read, universe, newest, null);
+
+            // Home's line counts the closed trades of the accounts' statements under the account's settings, as Home works them.
+            var settings = EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+            var (closedTrades, madeMoney, _, _) = PaperScreen.ClosedTrades(await PaperAccountsAsync(read, universe, newest, settings), settings, newest);
             var verdicts = CountsProof.Check(
                 accounts.Groups!,
                 await Drawn("/screens/home/{night?}", query),
                 await Drawn("/screens/tonight/{night?}", query),
-                await Drawn(SinglePageApp.PaperServerPattern, query)).ToList();
+                await Drawn(SinglePageApp.PaperServerPattern, query),
+                (closedTrades, madeMoney)).ToList();
 
             // The S&P 500's three swing setups, which the Run page's counts are held to.
             var register = await read.RegisteredCandidatesAsync();
@@ -5662,7 +5667,7 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     var onMonth = loopPart != SinglePageApp.LoopLongPart;
     var sums = run is null || !onMonth ? null : await read.VerdictSumsAsync(reading.Code);
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests, request.Query[SinglePageApp.MonthChangesKey].FirstOrDefault(), await read.MonthTestsAsync(monthRuns), sizedOn), "text/html; charset=utf-8");
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors, request.Query["strategy"].FirstOrDefault() is { } strategy && SinglePageApp.LoopFamilies.Contains(strategy, StringComparer.Ordinal) ? strategy : null), longTests, request.Query[SinglePageApp.MonthChangesKey].FirstOrDefault(), await read.MonthTestsAsync(monthRuns), sizedOn), "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.

@@ -1081,14 +1081,17 @@ public sealed partial class SinglePageApp
     public static string SystemLine(HomePast past) =>
         Invariant($"Every revision since {past.Since.ToString("d MMM", CultureInfo.InvariantCulture)}, all rules: {past.Closed:#,0} closed, {past.Won:#,0} made money, {past.Lost:#,0} lost, {EquityBrief.Core.SignedFigure.Of(Math.Round(past.Together, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)} together.");
 
-    // Each running rule's revision a row, as Accounts draws its account; the fund's column names the index's own fund, which is
-    // SPY on the S&P 500.
+    // Each running rule's revision a row, as Accounts draws its account; the fund's column names the index's own fund and the
+    // index it is the fund of, SPY on the S&P 500, IJH on the 400 and IJR on the 600, on the operator's answer of 2026-12-20, its
+    // heading drawn to the column's limit with its whole wording on its meaning.
+    // see: Home's fund column names the fund and the index it is the fund of
     public static string RulesTable(HomePast past, string universeWord)
     {
         var html = new StringBuilder();
-        var fund = Invariant($"{past.Fund} over the same days");
+        var named = Invariant($"{past.Fund}, the S&P {universeWord}'s fund");
+        var fund = named + ", over the same days";
 
-        html.Append(Invariant($"<div class=\"home-rules-wrap\"><table class=\"list-table home-rules\" data-rules=\"{past.Rules.Count}\"><thead><tr><th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th><th class=\"r\">{Escaped(fund)}</th></tr></thead><tbody>"));
+        html.Append(Invariant($"<div class=\"home-rules-wrap\"><table class=\"list-table home-rules\" data-rules=\"{past.Rules.Count}\"><thead><tr><th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th>{Meanings.Short(named, fund, "r")}</tr></thead><tbody>"));
 
         foreach (var rule in past.Rules)
         {

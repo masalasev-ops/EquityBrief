@@ -47,14 +47,22 @@ public partial class NightlyRun
         var none = checkout.CheckWith("localrun", null);
 
         Assert.Equal(1, none.ExitCode);
-        Assert.Contains("localrun: name a form, --slot early, --slot late, --pin, --twice or --research", none.StandardError, StringComparison.Ordinal);
+        Assert.Contains("localrun: name a form, --slot late, --pin, --twice or --research", none.StandardError, StringComparison.Ordinal);
+
+        // The early slot named: refused before anything is read, since no task or script starts it.
+        // see: The local run runs at its late slot alone, and no task or script starts its early slot
+        var early = checkout.CheckWith("localrun", null, "--slot", "early");
+
+        Assert.Equal(1, early.ExitCode);
+        Assert.Contains("localrun: the early slot is not run; the late slot reads every release filed since the last day read", early.StandardError, StringComparison.Ordinal);
+        Assert.DoesNotContain("would run", early.StandardOutput, StringComparison.Ordinal);
 
         // On a branch holding a commit of its own: main's commit is built and the branch's is not, the line naming the
         // branch.
         checkout.Run("checkout", "-q", "-b", "other");
         var branchCommit = checkout.Commit("branch");
 
-        var onBranch = checkout.CheckWith("localrun", null, "--slot", "early");
+        var onBranch = checkout.CheckWith("localrun", null, "--slot", "late");
 
         Assert.True(onBranch.ExitCode == 0, onBranch.Output);
         Assert.Contains($"localrun: would run {checkout.First}, built from {Short(checkout.First)}, main's own commit while the checkout is on 'other'", onBranch.StandardOutput, StringComparison.Ordinal);

@@ -30,14 +30,18 @@ public static partial class CountsProof
     const string TonightOpen = @"(\d+) trades? (?:is|are) open on the";
     const string NextOpen = @"(?:tomorrow's|the next trading day's|[A-Z][a-z]+day's)";
 
-    public static IReadOnlyList<ProofVerdict> Check(TradeGroupsView groups, string home, string tonight, string paper)
+    // From the 26.21 correction of 2026-12-20 Home's two rows read its line on every revision of every running rule, held to the
+    // closed trades of the accounts' statements Closed trades lists, as Home works them; a caller working no statement holds them
+    // to the system's closed trades, which a constructed group sets alike.
+    public static IReadOnlyList<ProofVerdict> Check(TradeGroupsView groups, string home, string tonight, string paper, (int Closed, int MadeMoney)? statement = null)
     {
         var (onHome, onTonight, onPaper) = (Text(home), Text(tonight), Text(paper));
+        var (closed, madeMoney) = statement ?? (groups.System.Closed, groups.System.MadeMoney);
 
         return
         [
-            Same("Home's ideas bought and sold are the system's closed", Read(onHome, @"All versions since [^:]+: (\d+) ideas? bought and sold"), groups.System.Closed),
-            Same("Home's ideas that made money are the system's", Read(onHome, @"bought and sold on paper, (\d+) made money"), groups.System.MadeMoney),
+            Same("Home's closed trades are those Closed trades lists", Read(onHome, HomeClosed), closed),
+            Same("Home's closed trades that made money are those Closed trades lists", Read(onHome, @"Every revision since [^:]+, all rules: \d+ closed, (\d+) made money"), madeMoney),
             Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Latest ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
             Same("Tonight's open trades are the system's", Read(onTonight, TonightOpen), groups.System.Open),
             Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords), groups.ThisVersion.Open),
@@ -65,6 +69,9 @@ public static partial class CountsProof
             Same("Tonight's orders still waiting are those earlier nights placed", Read(onTonight, @"(\d+) waiting to buy, (\d+) bought today", NoPlans) is { } waiting ? waiting + (Read(onTonight, @"\d+ waiting to buy, (\d+) bought today") ?? 0) : null, groups.StillWaiting),
         ];
     }
+
+    // Home's line on the closed trades of every revision of every running rule, its count of them.
+    const string HomeClosed = @"Every revision since [^:]+, all rules: (\d+)";
 
     // What the list of every plan says where it holds none.
     const string NoPlans = "No stock holds a plan tonight";

@@ -102,7 +102,20 @@ public partial class FixtureExpectations
         Assert.Equal(string.Empty, PickerRules.Findings(rule, ["volume_ratio"], [("volume_ratio", "return_month")]));
         Assert.Equal("It reads none of the statistics' findings.", SinglePageApp.FindingsWords(string.Empty));
         Assert.StartsWith("Written before", SinglePageApp.FindingsWords(null), StringComparison.Ordinal);
-        Assert.Contains("which the statistics ranked 4th of the readings that mattered most", SinglePageApp.FindingsWords("ranked:rsi:4"), StringComparison.Ordinal);
+        Assert.EndsWith(", ranked 4th.", SinglePageApp.FindingsWords("ranked:rsi:4"), StringComparison.Ordinal);
+
+        // What each reading is and what a rank means are said once above the rules: two rules reading the same market-wide
+        // reading draw its explanation once, and neither rule's own line says it again.
+        var wide = EquityBrief.Core.Ledger.ReadingNames.MarketWide.Order(StringComparer.Ordinal).First();
+        string[] findings = [$"ranked:{wide}:2;ranked:rsi:4", $"ranked:{wide}:2;grid:rsi:{wide}"];
+        var once = SinglePageApp.ReadingsOnce(findings);
+
+        Assert.Contains("data-readings=\"2\"", once, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(once, Regex.Escape("(the same for every stock that day)")));
+        Assert.Single(Regex.Matches(once, Regex.Escape(SinglePageApp.ReadingsOpening)));
+        Assert.All(findings, one => Assert.DoesNotContain("the same for every stock", SinglePageApp.FindingsWords(one), StringComparison.Ordinal));
+        Assert.Contains(", ranked 2nd", SinglePageApp.FindingsWords(findings[0]), StringComparison.Ordinal);
+        Assert.Equal(string.Empty, SinglePageApp.ReadingsOnce([null, string.Empty]));
     }
 
     // One tree over rsi: 0 at or under 30, 1 to 50, 2 to 70 and 3 over 70.

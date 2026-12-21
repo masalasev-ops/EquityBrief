@@ -104,10 +104,14 @@ public class ScheduledTests
         Assert.DoesNotContain("*>>", runbook, StringComparison.Ordinal);
         Assert.DoesNotContain("&gt;&gt;", runbook, StringComparison.Ordinal);
 
-        foreach (var job in new[] { "publish-site --upload", "monthly", "offpeak", "localrun --slot early", "localrun --slot late", "localrun --research", "backup", "fill-check --word", "verdict-sums", "site-sweep --nights" })
+        foreach (var job in new[] { "publish-site --upload", "monthly", "offpeak", "localrun --slot late", "localrun --research", "backup", "fill-check --word", "site-sweep --nights" })
         {
             Assert.Contains($"tools\\scheduled.ps1' {job}", runbook, StringComparison.Ordinal);
         }
+
+        // The verdict sums have no task of their own: the monthly script starts them through the same script.
+        Assert.DoesNotContain("tools\\scheduled.ps1' verdict-sums", runbook, StringComparison.Ordinal);
+        Assert.Contains("\"$root/tools/scheduled\" verdict-sums", File.ReadAllText(Repository.Tool("monthly")), StringComparison.Ordinal);
     }
 
     // Bash reads a script a piece at a time as it runs it, so a script edited while its job ran went on into the edit where the old
@@ -129,7 +133,7 @@ public class ScheduledTests
             read++;
         }
 
-        Assert.Equal(19, read);
+        Assert.Equal(20, read);
     }
 
     [Fact]

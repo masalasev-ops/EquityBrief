@@ -130,7 +130,7 @@ public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly T
 // beside its index's fund over the same sessions; and stores every figure in one transaction with its row on the run log. The
 // proof mode reads the store and the Treasury, writes no row, and writes the page under the data root that lists each figure
 // with what it was worked from.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
 // see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild
 public sealed partial class VerdictSums(IClock clock, string databaseFile, string dataRoot, ITreasuryYieldFeed feed) : IComponent

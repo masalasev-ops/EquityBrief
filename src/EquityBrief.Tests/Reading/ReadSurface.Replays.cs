@@ -78,9 +78,12 @@ public partial class ReadSurface
             "It closed at $49.20 on 22 Sep, under its stop of $49.50, and sold at the next open, $48.40. It lost $110.00 more than it would have at its stop.",
             TradeReplays.Of(ReplayedSale with { Stop = 49.5m }, ReplayedSessions, [])!.Why);
 
-        // A close a fraction of a cent under its stop reads as the same price, so it is said to be under it by less than a cent.
+        // A close a fraction of a cent under its stop reads as the same price, so it is said to be under it by less than a cent; and
+        // what it lost against the stop is worked from the two prices as the sentence draws them, 100 shares of $49.20 less $48.40,
+        // $80.00, and never from the stop's stored $49.204, which would say $80.40.
+        // see: A sum of money a page states beside the prices it draws is worked from those prices to the cent
         Assert.Equal(
-            "It closed at $49.20 on 22 Sep, less than a cent under its stop of $49.20, and sold at the next open, $48.40. It lost $80.40 more than it would have at its stop.",
+            "It closed at $49.20 on 22 Sep, less than a cent under its stop of $49.20, and sold at the next open, $48.40. It lost $80.00 more than it would have at its stop.",
             TradeReplays.Of(ReplayedSale with { Stop = 49.204m }, ReplayedSessions, [])!.Why);
         Assert.Equal(
             "It closed at $54.40 on 18 Sep, at or over its take-profit of $54.00, and sold at that close, $54.40. It made $40.00 more than it would have at its take-profit.",
@@ -152,6 +155,23 @@ public partial class ReadSurface
         Assert.Equal(2, marks.Length);
         Assert.True(marks[0].X < marks[1].X && marks[0].Y < marks[1].Y, "the half's sale is not drawn before the rest's and over it");
         Assert.Contains("sold, half of it first</span>", page, StringComparison.Ordinal);
+    }
+
+    // PFE's kind of trade: a buy and a stop stored to more places than a page draws. 357 shares bought at $50.004, drawn $50.00,
+    // with a stop of $46.006, drawn $46.01: at risk 357 times $3.99, $1,424.43, drawn $1,424, where the stored prices make $1,427;
+    // and the cost 357 times $50.00, $17,850, where the stored price makes $17,851.
+    // see: A sum of money a page states beside the prices it draws is worked from those prices to the cent
+    [Fact]
+    public void AReplaysMoneyIsWorkedFromThePricesItDrawsToTheCent()
+    {
+        var sale = ReplayedSale with { Shares = 357, Paid = 50.004m, Stop = 46.006m, Reason = "its time limit", Money = null };
+        var page = WebUtility.HtmlDecode(new MarkRenderer().ReplayCards(new ReplayView(TradeReplays.Of(sale, ReplayedSessions, [])!, null, string.Empty, "S&P 400", null, null, null)));
+
+        Assert.Contains("Bought 16 Sep at $50.00", page, StringComparison.Ordinal);
+        Assert.Contains("at risk if sold at its stop: $1,424</span>", page, StringComparison.Ordinal);
+        Assert.Contains(", on $17,850</span>", page, StringComparison.Ordinal);
+        Assert.Equal(1424.43m, Core.Paper.DrawnPrices.Risk(357, 50.004m, 46.006m));
+        Assert.Null(Core.Paper.DrawnPrices.Risk(10, 46.004m, 46.001m));
     }
 
     // Held a day past its limit, a trade says it sold at the open after it and never that it was held seven days of six.

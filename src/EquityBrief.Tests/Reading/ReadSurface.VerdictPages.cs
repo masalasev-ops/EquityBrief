@@ -13,7 +13,7 @@ namespace EquityBrief.Tests.Reading;
 
 // A rule's own page draws the newest finished sums run's rows on four cards, works none of them, and says before any run
 // that none is worked out yet; the sweep holds each card to its stored row and finds each planted fault of its kinds.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
 public partial class ReadSurface
 {
@@ -271,13 +271,14 @@ public partial class ReadSurface
     // What a fragment says with its markup taken out.
     static string Words(string html) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), "\\s+", " ");
 
-    // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
-    // two hours after its 9 am start on Saturday 5 December, each a row of the Run page's list that needs a look and neither said
-    // on Home.
+    // From the correction of 2026-12-20 the sums have no task of their own and run after each monthly run alone: the Run page draws
+    // their row with the start the monthly script wrote down and the monthly run's next time, saying nothing of a week or a
+    // Saturday and needing no look; with the monthly task switched off on the Friday morning, the monthly run's row needs one and
+    // the sums' row says why it waits, and Home says neither.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
-    // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+    // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
     [Fact]
-    public async Task TheSumsTaskOffOrPastItsRunIsARowOfTheRunPagesListAndHomeSaysNeither()
+    public async Task TheSumsRowFollowsTheMonthlyRunOnTheRunPageAndHomeSaysNeither()
     {
         using var store = SweptNight();
 
@@ -289,28 +290,28 @@ public partial class ReadSurface
             return (WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home")), WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run")));
         }
 
-        string[] Tasks(string state) =>
-        [
-            .. Tools.ScheduledTasksTests.Tasks.Where(line => !line.Contains("verdict sums", StringComparison.Ordinal)),
-            $"task\tEquityBrief verdict sums\t{state}\t2026-11-28T14:00:02Z\t0\tweekly|2026-11-28T14:00:00Z|64",
-        ];
+        static string SumsRow(string run) => Blocks(run, "<details class=\"sb-row[^\"]*\" id=\"status-task-equitybrief-verdict-sums\".*?</details>").Single();
 
-        static string SumsRow(string run) => Blocks(run, "<details class=\"sb-row sb-warns\" id=\"status-task-equitybrief-verdict-sums\".*?</details>").Single();
-
-        Tools.ScheduledTasksTests.Written(store.Root, Tasks("off"), [.. Tools.ScheduledTasksTests.Changes, "2026-12-04T09:00:00Z\tEquityBrief verdict sums\toff"], Tools.ScheduledTasksTests.Starts);
+        Tools.ScheduledTasksTests.Written(store.Root, Tools.ScheduledTasksTests.Tasks, Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
 
         var (home, run) = await Pages("2026-12-04T13:00:00Z");
 
-        Assert.Contains("<tr data-task=\"EquityBrief verdict sums\" data-state=\"off\" data-warns=\"true\"><td>The verdict sums job, on Saturdays</td><td><b class=\"schedule-warns\">Switched off, found so at 4:00 am ET</b>", run, StringComparison.Ordinal);
-        Assert.Contains("<b>Switched off, found so at 4:00 am ET</b>", SumsRow(run), StringComparison.Ordinal);
+        Assert.Contains("<tr data-task=\"EquityBrief verdict sums\" data-state=\"on\" data-warns=\"false\"><td>The verdict sums, after each monthly run</td><td>Starts as each monthly run ends</td>", run, StringComparison.Ordinal);
+        Assert.Contains("<td>After the monthly run at 7:00 am ET on 5 Dec</td></tr>", Regex.Match(run, "<tr data-task=\"EquityBrief verdict sums\".*?</tr>").Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("sb-warns", SumsRow(run)[..SumsRow(run).IndexOf('>', StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.DoesNotMatch("(?i)saturday|weekly|each week", Words(SumsRow(run)));
         Assert.DoesNotContain("verdict sums", home, StringComparison.Ordinal);
 
-        Tools.ScheduledTasksTests.Written(store.Root, Tasks("on"), Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
+        Tools.ScheduledTasksTests.Written(
+            store.Root,
+            [.. Tools.ScheduledTasksTests.Tasks.Select(line => line.Replace("EquityBrief monthly\ton", "EquityBrief monthly\toff", StringComparison.Ordinal))],
+            [.. Tools.ScheduledTasksTests.Changes, "2026-12-04T09:00:00Z\tEquityBrief monthly\toff"],
+            Tools.ScheduledTasksTests.Starts);
 
-        (home, run) = await Pages("2026-12-05T16:30:00Z");
+        (home, run) = await Pages("2026-12-04T13:05:00Z");
 
-        Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 9:00 am ET on Sat 5 Dec</b>", Regex.Match(run, "<tr data-task=\"EquityBrief verdict sums\".*?</tr>").Value, StringComparison.Ordinal);
-        Assert.Contains("<b>On, but did not start at 9:00 am ET on Sat 5 Dec</b>", SumsRow(run), StringComparison.Ordinal);
+        Assert.Contains("<tr data-task=\"EquityBrief monthly\" data-state=\"off\" data-warns=\"true\">", run, StringComparison.Ordinal);
+        Assert.Contains("<tr data-task=\"EquityBrief verdict sums\" data-state=\"off\" data-warns=\"false\"><td>The verdict sums, after each monthly run</td><td>Waits on the monthly run, whose task is switched off</td>", run, StringComparison.Ordinal);
         Assert.DoesNotContain("verdict sums", home, StringComparison.Ordinal);
     }
 

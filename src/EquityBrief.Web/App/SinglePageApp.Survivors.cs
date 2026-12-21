@@ -35,6 +35,11 @@ public sealed record SurvivorRow(
     public IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)>? BookDays { get; init; }
 
     public IReadOnlyList<string> Leaders { get; init; } = [];
+
+    // The strategy whose page lists it: a ranked group of stocks registers on the Quality step, every other idea on its own setup.
+    public string Family { get; init; } = string.Empty;
+
+    public string Strategy => BookDays is not null ? EquityBrief.Core.Families.QualityRule.Name : Family;
 }
 
 // The survivors on the Improvement loop page for the index it reads: those running in the background as their setup's
@@ -51,8 +56,20 @@ public sealed partial class SinglePageApp
 
     public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first. A ranked group of stocks that passed runs on an account of its own here, its stocks bought and sold on paper alone, and is judged in points a month against the same money spread equally over the index's stocks.";
 
-    public string SurvivorsRegion(UniverseChoice chosen, IReadOnlyList<SurvivorRow> survivors)
+    // A strategy's own page lists its own ideas alone, and says in one line where it has none; This month lists every one.
+    // see: Each strategy's page lists its own ideas that passed, and the plan they all share is said once above them
+    public string SurvivorsRegion(UniverseChoice chosen, IReadOnlyList<SurvivorRow> survivors, string? strategy = null)
     {
+        if (strategy is not null)
+        {
+            survivors = [.. survivors.Where(one => one.Strategy == strategy)];
+
+            if (survivors.Count == 0)
+            {
+                return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-strategy=\"{Escaped(strategy)}\" data-summary>No idea for {Escaped(EquityBrief.Web.Marks.MarkRenderer.FamilyName(strategy))} has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself.</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
+            }
+        }
+
         if (survivors.Count == 0)
         {
             return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-summary>No idea from the researcher, the searches over the long history or your own has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself. {Escaped(SurvivorsCounted)}</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
@@ -63,12 +80,23 @@ public sealed partial class SinglePageApp
         var retired = survivors.Where(one => one.State == Survivors.Retired).ToArray();
         var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-survivors=\"count\">On the {Escaped(chosen.Name)}: {running.Length} running in the background, {waiting.Length} waiting for a slot, {retired.Length} retired.</p>"));
 
+        // The plan every rule idea listed shares is said once above them, and each row keeps what is its own.
+        string?[] plans = [.. survivors.Where(one => one.BookDays is null).Select(one => PlanOf(IdeaWords.Plain(one.Words)))];
+        var shared = plans.Length > 1 && plans.All(plan => plan is not null && plan == plans[0]) ? plans[0] : null;
+
+        string Own(SurvivorRow one) => shared is null || one.BookDays is not null ? IdeaWords.Plain(one.Words) : WithoutPlan(IdeaWords.Plain(one.Words));
+
+        if (shared is not null)
+        {
+            html.Append($"<p class=\"lm-p\" data-survivors-share>{Escaped(SharedPlanOpening)} {Escaped(shared)}</p>");
+        }
+
         html.Append("<p class=\"lm-h\">Running in the background</p>");
         html.Append(running.Length == 0 ? "<p class=\"empty\">None yet.</p>" : Table(["Variant", "Passed", "Nights walked", $"Closed trades, of the {PromotionRule.Trades} a case needs", "Per $1 risked"], running.Select(one =>
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<span class=\"lm-small\" data-plain>{Escaped(IdeaWords.Plain(one.Words))}</span>{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
         })));
 
         html.Append("<p class=\"lm-h\">Waiting for a slot</p>");
@@ -83,7 +111,7 @@ public sealed partial class SinglePageApp
                 return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
             }
 
-            return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
+            return (one.State, new[] { Number(at + 1), $"{Escaped(Own(one))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
         })));
         html.Append($"<p class=\"lm-p\" data-survivor-expected>{Escaped(ExpectedNote)}</p>");
 
@@ -92,11 +120,18 @@ public sealed partial class SinglePageApp
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? IdeaWords.Plain(one.Words))}{(one.Candidate is null ? string.Empty : $"<span class=\"lm-small\" data-plain>{Escaped(IdeaWords.Plain(one.Words))}</span>")}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), RecordWords(closed, made), Escaped(one.Why) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? Own(one))}{(one.Candidate is null ? string.Empty : $"<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>")}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), RecordWords(closed, made), Escaped(one.Why) });
         })));
 
         return Cards.Computed("Survivors and the queue", html.ToString(), title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
     }
+
+    public const string SharedPlanOpening = "Every idea listed here is bought and sold the same way:";
+
+    // An idea's words are what it reads, then its plan as a sentence of its own.
+    static string? PlanOf(string words) => words.IndexOf(". ", StringComparison.Ordinal) is var at and >= 0 ? words[(at + 2)..] : null;
+
+    static string WithoutPlan(string words) => words.IndexOf(". ", StringComparison.Ordinal) is var at and >= 0 ? words[..(at + 1)] : words;
 
     public const string ExpectedHeading = "What history expected";
 

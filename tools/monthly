@@ -125,7 +125,7 @@ dotnet "$built" loop-month "${pass[@]}" || ended=$?
 
 # Once the monthly run has ended, the verdict sums start as a process of their own, kept as any scheduled job's run is, which
 # waits as any sums run does; the monthly run ends with what its worker ended with.
-# see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+# see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 EquityBrief__DataRoot="$data" bash "$root/tools/scheduled" verdict-sums > /dev/null 2>&1 < /dev/null &
 
 exit "$ended"

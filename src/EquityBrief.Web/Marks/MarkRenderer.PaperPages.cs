@@ -97,7 +97,7 @@ public sealed partial class MarkRenderer
 
     // What the shares a trade still holds would lose were they sold at its stop from the price it paid.
     static string AtRiskTd(long? shares, decimal paid, decimal? stop) =>
-        shares is { } held && stop is { } under && paid > under ? FormattableString.Invariant($"<td class=\"r num\">${held * (paid - under):#,0}</td>") : "<td class=\"r\">-</td>";
+        shares is { } held && stop is { } under && EquityBrief.Core.Paper.DrawnPrices.Risk(held, paid, under) is { } risk ? FormattableString.Invariant($"<td class=\"r num\">${risk:#,0}</td>") : "<td class=\"r\">-</td>";
 
     // The name a rule's picks its account never bought are counted under, a reason at a time.
     static string UntakenCounted(string family, int at) => FormattableString.Invariant($"paper-not-taken-{family}-{at + 1}");

@@ -46,7 +46,12 @@ public partial class ReadSurface
                 continue;
             }
 
-            Assert.Contains($"<th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th><th class=\"r\">{fund} over the same days</th>", past, StringComparison.Ordinal);
+            // The fund's column names the index's own fund and the index it is the fund of, short to the column's limit with its
+            // whole wording on its meaning.
+            var named = $"{fund}, the S&P {word}'s fund";
+
+            Assert.Contains($"<th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th><th class=\"r tipped\" tabindex=\"0\" data-heading=\"{named}, over the same days\"><span class=\"th-t\">{named}</span><span class=\"head-tip\" role=\"tooltip\">{named}, over the same days.</span></th>", past, StringComparison.Ordinal);
+            Assert.True(named.Length <= 30, named);
             Assert.Equal(tiles.Select(tile => AttributeOf(tile, "data-family")), rows.Select(row => AttributeOf(row, "data-family")));
 
             foreach (var row in rows)
@@ -79,7 +84,7 @@ public partial class ReadSurface
                 // The fund over the rule's own days, as Accounts draws it in the head of the rule chosen.
                 var chosen = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?universe={word}&rule={family}"));
                 var fundTile = Regex.Match(chosen, "<div data-tile=\"fund\"><b>(.*?)</b>").Groups[1].Value;
-                var fundCell = Regex.Match(row, $"<td class=\"r num\" data-h=\"{fund} over the same days\">(.*?)</td>").Groups[1].Value;
+                var fundCell = Regex.Match(row, $"<td class=\"r num\" data-h=\"{fund}, the S&P {word}'s fund, over the same days\">(.*?)</td>").Groups[1].Value;
 
                 traded++;
                 Assert.NotEmpty(fundTile);

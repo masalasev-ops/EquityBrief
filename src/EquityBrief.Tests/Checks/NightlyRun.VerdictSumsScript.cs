@@ -6,7 +6,7 @@ namespace EquityBrief.Tests.Checks;
 // of nights, reusing a copy a night built, building main's commit and not the branch's where the checkout is on a branch, and
 // refusing a main holding a commit origin/main lacks before any worker exists; it names no secrets file, since the sums ask
 // nothing a key opens. Read in its check mode over temporary repositories as the off-peak run's script is.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
 public partial class NightlyRun
 {

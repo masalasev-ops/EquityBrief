@@ -24,7 +24,7 @@ public partial class ReadSurface
     static string RunRow(string run, string key) => Blocks(run, $"<details class=\"sb-row(?: sb-warns)?\" id=\"status-{key}\".*?</details>").Single();
 
     // Friday 4 December 2026 at 8 am in New York over the machine worked by hand: the public copy's upload ended in an error, the
-    // store's copy was switched off on the 2nd, the local model's morning run is in no scheduler, and the afternoon's fill check,
+    // store's copy was switched off on the 2nd, the Sunday research is in no scheduler, and the afternoon's fill check,
     // off over its time on the 3rd, is on again. The list holds three needing a look and the light counts three. The store's copy
     // pressed as paused reads so since the 2nd and leaves both, as does the copy it did not make; the off-peak run pressed while the
     // newest reading still finds it on reads so since that day. Saturday's reading finds the store's copy on again with no start at
@@ -75,16 +75,16 @@ public partial class ReadSurface
 
         const string Upload = "task-equitybrief-publish";
         const string Copy = "task-equitybrief-backup";
-        const string Morning = "task-equitybrief-localrun-early";
+        const string Research = "task-equitybrief-research";
         const string OffPeak = "task-equitybrief-offpeak";
-        string[] changes = [.. Tools.ScheduledTasksTests.Changes, "2026-12-03T18:30:00Z\tEquityBrief fill check afternoon\toff", "2026-12-03T19:30:00Z\tEquityBrief fill check afternoon\ton"];
+        string[] changes = [.. Tools.ScheduledTasksTests.Changes, "2026-12-03T18:30:00Z\tEquityBrief fill check\toff", "2026-12-03T19:30:00Z\tEquityBrief fill check\ton"];
 
         FinishTheNight(store);
         Tools.ScheduledTasksTests.Written(store.Root, Tools.ScheduledTasksTests.Tasks, changes, Tools.ScheduledTasksTests.Starts);
 
         var (looked, run) = await ListAsync();
 
-        Assert.Equal([Copy, Morning, Upload], looked);
+        Assert.Equal([Copy, Upload, Research], looked);
         Assert.Contains("On again since 2:30 pm ET on Thu 3 Dec", RunRow(run, "task-equitybrief-fill-check-afternoon"), StringComparison.Ordinal);
         Assert.Contains("data-warns=\"false\"", RunRow(run, "task-equitybrief-fill-check-afternoon"), StringComparison.Ordinal);
         Assert.Contains("name=\"task\" value=\"EquityBrief backup\"><button type=\"submit\" class=\"btn\">I paused this</button>", RunRow(run, Copy), StringComparison.Ordinal);
@@ -96,14 +96,14 @@ public partial class ReadSurface
         Assert.StartsWith("<p class=\"card-refused\" data-refused=\"header\">nothing was marked", refused.Said, StringComparison.Ordinal);
         Assert.Contains("data-written=\"false\">Nothing was marked: the system needs no scheduled task of that name.", (await PressAsync("EquityBrief none such")).Said, StringComparison.Ordinal);
         Assert.False(File.Exists(marked));
-        Assert.Equal([Copy, Morning, Upload], (await ListAsync()).Looked);
+        Assert.Equal([Copy, Upload, Research], (await ListAsync()).Looked);
 
         // The store's copy pressed as paused: its row says since when and offers no press, and the light counts one fewer.
         Assert.Contains("data-written=\"true\">Marked. Its row needs no look until the task is switched on again.", (await PressAsync("EquityBrief backup")).Said, StringComparison.Ordinal);
 
         (looked, run) = await ListAsync();
 
-        Assert.Equal([Morning, Upload], looked);
+        Assert.Equal([Upload, Research], looked);
         Assert.Contains("<span role=\"cell\">Paused by you since 2 Dec</span>", RunRow(run, Copy), StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Paused by you\"", RunRow(run, Copy), StringComparison.Ordinal);
         Assert.Contains("This task is paused by you since 2 Dec, so its row needs no look.", RunRow(run, Copy), StringComparison.Ordinal);
@@ -113,14 +113,14 @@ public partial class ReadSurface
         CopyRow(store, "2026-11-21T07:04:00Z");
         (looked, run) = await ListAsync();
 
-        Assert.Equal([Morning, Upload], looked);
+        Assert.Equal([Upload, Research], looked);
         Assert.Contains("<span role=\"cell\">Its task is paused by you since 2 Dec, so this needs no look. Its copy was due at 2:00 am ET. ", RunRow(run, MorningNotices.StoreNotCopied), StringComparison.Ordinal);
 
         Assert.Equal(HttpStatusCode.OK, (await PressAsync("EquityBrief offpeak")).Status);
 
         (looked, run) = await ListAsync();
 
-        Assert.Equal([Morning, Upload], looked);
+        Assert.Equal([Upload, Research], looked);
         Assert.Contains("<span role=\"cell\">Paused by you since 4 Dec</span>", RunRow(run, OffPeak), StringComparison.Ordinal);
 
         now = UtcAt("2026-12-05T13:00:00Z");
@@ -145,7 +145,7 @@ public partial class ReadSurface
             ]);
         (looked, run) = await ListAsync();
 
-        Assert.Equal([MorningNotices.StoreNotCopied, Copy, Morning], looked);
+        Assert.Equal([MorningNotices.StoreNotCopied, Copy, Research], looked);
         Assert.Contains("On, but did not start at 2:00 am ET", RunRow(run, Copy), StringComparison.Ordinal);
         Assert.DoesNotContain("aused by you", run, StringComparison.Ordinal);
     }
@@ -193,7 +193,7 @@ public partial class ReadSurface
             ["task-equitybrief-publish"] = "failed: Cloudflare could not be reached.",
             ["task-equitybrief-backup"] = "Switched off, found so at 3:11 pm ET on 2 Dec",
             ["task-equitybrief-fill-check-afternoon"] = "On, but did not start at 2:00 pm ET on Thu 3 Dec",
-            ["task-equitybrief-localrun-early"] = "Not in the scheduler, found so at 4:30 pm ET on 3 Dec",
+            ["task-equitybrief-research"] = "Not in the scheduler, found so at 4:30 pm ET on 3 Dec",
             [StatusScreen.PickerKey] = "The AI stock picker did not run this morning: the local model did not answer.",
             [StatusScreen.ProofKey] = proof.Lead.TrimEnd(':'),
             [StatusScreen.MainSweepKey] = main.Opening,

@@ -183,7 +183,10 @@ public sealed class ReleaseFetch(
     ";
 
     // A slot's fetch, asking nothing after the instant given: the early slot reads the archive's index, the late slot
-    // the current filings of its own day.
+    // the current filings of its own day. From the correction of 2026-12-20 no task starts the early slot, so the late
+    // slot then reads the archive's index of each day the early slot would have, as it would have, catching what the
+    // current feed's pages do not reach back to; the current feed first, since the night reads its releases.
+    // see: The local run runs at its late slot alone, and no task or script starts its early slot
     public async Task<ReleaseFetchOutcome> SlotAsync(string slot, string runId, DateTimeOffset asksNothingAfter, CancellationToken cancellation = default)
     {
         var today = clock.SessionDateAt(clock.UtcNow);
@@ -194,9 +197,31 @@ public sealed class ReleaseFetch(
         var stored = await StoredAsync(connection, cancellation);
         var named = new HashSet<string>(StringComparer.Ordinal);
 
-        return slot == LocalSlots.Late
-            ? await CurrentAsync(connection, filers, stored, named, today, runId, asksNothingAfter, cancellation)
-            : await DaysAsync(connection, filers, stored, named, today, runId, asksNothingAfter, cancellation);
+        if (slot != LocalSlots.Late)
+        {
+            return await DaysAsync(connection, filers, stored, named, today, runId, asksNothingAfter, cancellation);
+        }
+
+        var current = await CurrentAsync(connection, filers, stored, named, today, runId, asksNothingAfter, cancellation);
+
+        if (current.Refusal is not null)
+        {
+            return current;
+        }
+
+        var days = await DaysAsync(connection, filers, stored, named, today, runId, asksNothingAfter, cancellation);
+        string[] stopped = [.. new[] { current.Stopped, days.Stopped }.OfType<string>()];
+
+        return new ReleaseFetchOutcome(
+            days.Days,
+            current.Pages,
+            current.Announcements + days.Announcements,
+            current.Results + days.Results,
+            current.Stored + days.Stored,
+            days.Documents,
+            stopped.Length == 0 ? null : string.Join("; ", stopped),
+            days.Refusal,
+            []);
     }
 
     // The weekdays an early slot reads: from the day after the newest it read, or the week before its own day where it

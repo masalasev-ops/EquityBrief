@@ -28,7 +28,7 @@ public sealed partial class MarkRenderer
     {
         if (runs.Count == 0)
         {
-            return "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs in the morning Monday to Friday, in the afternoon Monday to Saturday, and by hand.</p>";
+            return "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs in the afternoon Monday to Saturday, and by hand.</p>";
         }
 
         // The runs of one slot stand together with their count, each run inside.

@@ -11,7 +11,7 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string SurvivorRows = @"
-        SELECT s.id, s.line, s.passed_on, t.state, t.candidate, t.why, t.at
+        SELECT s.id, s.line, s.passed_on, t.state, t.candidate, t.why, s.family
         FROM survivor s
         JOIN survivor_state t ON t.survivor_id = s.id
         WHERE s.index_code = $index
@@ -39,7 +39,7 @@ public sealed partial class ReadApi
 
         await using var connection = Open();
 
-        var read = new List<(long Id, string Line, DateOnly Passed, string State, string? Candidate, string Why)>();
+        var read = new List<(long Id, string Line, DateOnly Passed, string State, string? Candidate, string Why, string Family)>();
 
         await using (var command = connection.CreateCommand())
         {
@@ -50,17 +50,17 @@ public sealed partial class ReadApi
 
             while (await reader.ReadAsync())
             {
-                read.Add((reader.GetInt64(0), reader.GetString(1), Day(reader.GetString(2)), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetString(5)));
+                read.Add((reader.GetInt64(0), reader.GetString(1), Day(reader.GetString(2)), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetString(5), reader.GetString(6)));
             }
         }
 
-        foreach (var (id, text, passed, state, candidate, why) in read)
+        foreach (var (id, text, passed, state, candidate, why, family) in read)
         {
             if (BookGrammar.Parse(text).Line is { } book)
             {
                 var (days, leaders) = await BookDaysAsync(connection, id);
 
-                rows.Add(new SurvivorRow(id, book.Words, book.Canonical, passed, state, candidate, why, [], null, days.Count) { BookDays = days, Leaders = leaders });
+                rows.Add(new SurvivorRow(id, book.Words, book.Canonical, passed, state, candidate, why, [], null, days.Count) { BookDays = days, Leaders = leaders, Family = family });
 
                 continue;
             }
@@ -140,7 +140,7 @@ public sealed partial class ReadApi
             }
 
             rows.Add(new SurvivorRow(id, line.Words, line.Canonical, passed, state, candidate, why, results, registeredOn,
-                night is { } through ? NightsFrom(passed, through) : 0) { Reviewed = reviewed, Figured = figured, Expected = expected });
+                night is { } through ? NightsFrom(passed, through) : 0) { Reviewed = reviewed, Figured = figured, Expected = expected, Family = family });
         }
 
         return rows;

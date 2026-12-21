@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# What the scheduler calls at the local run's two slots, as shipped 12:05Z Monday to Friday and 21:40Z Monday to
-# Saturday, and what runs the local run by hand. Runs it from a clean copy of the committed code, as tools/offpeak does: main's own commit, read
+# What the scheduler calls at the local run's late slot, as shipped 21:40Z Monday to Saturday, and what runs the local
+# run by hand. The early slot is not run: it read no document on any of its runs of 15 to 18 Dec 2026, and the late slot
+# reads every release filed since the last day read.
+# see: The local run runs at its late slot alone, and no task or script starts its early slot Runs it from a clean copy of the committed code, as tools/offpeak does: main's own commit, read
 # from the main branch with no fetch whatever branch the checkout is on, exported whole with `git archive` into the
 # data root's folder of nights, one folder a commit, built once in Release and reused where a night built that commit
 # already; the data root and the secrets file are the checkout's, each named by absolute path, so the copy never
@@ -10,7 +12,6 @@
 # The worker's local-run verb then does what the arguments name, a process of its own whose model calls stand on its
 # own run log rows and never on a night's.
 #
-#   tools/localrun --slot early     the early slot, after the second off-peak run
 #   tools/localrun --slot late      the late slot, ending before the night's window
 #   tools/localrun --pin            write a new reading version from the model's file, the runtime and the prompt
 #   tools/localrun --twice          read every stored results release twice and state how many were answered alike
@@ -43,7 +44,12 @@ for argument in "$@"; do
 done
 
 if [ "${#pass[@]}" = 0 ]; then
-    echo "localrun: name a form, --slot early, --slot late, --pin, --twice or --research" >&2
+    echo "localrun: name a form, --slot late, --pin, --twice or --research" >&2
+    exit 1
+fi
+
+if [ "${pass[*]}" = "--slot early" ]; then
+    echo "localrun: the early slot is not run; the late slot reads every release filed since the last day read" >&2
     exit 1
 fi
 

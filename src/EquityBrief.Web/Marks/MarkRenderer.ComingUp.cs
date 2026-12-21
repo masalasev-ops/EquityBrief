@@ -38,7 +38,9 @@ public sealed partial class MarkRenderer
 
         html.Append(FormattableString.Invariant($"<div data-choices data-coming=\"{due.Length}\" data-night=\"{view.Night:yyyy-MM-dd}\" data-whose-shown=\"{ComingUp.Yours}\"><div class=\"rule-links on-chips cg-whose\" role=\"group\" aria-label=\"Whose items to show\"{ReaderText.AsWordedMark}>"));
         html.Append(string.Concat(ComingUp.Whose.Select(one => FormattableString.Invariant($"<button type=\"button\" class=\"rule-link\" data-whose-choice=\"{one.Whose}\" data-due=\"{due.Count(each => ComingUp.Is(each, one.Whose))}\" aria-pressed=\"{Flag(one.Whose == ComingUp.Yours)}\">{Escaped(one.Choice)} {due.Count(each => ComingUp.Is(each, one.Whose)):#,0}</button>"))));
-        html.Append("</div><div class=\"cg-strip\">");
+        html.Append("</div>");
+        html.Append(ComingBoth(due));
+        html.Append("<div class=\"cg-strip\">");
 
         foreach (var day in view.Days)
         {
@@ -78,6 +80,18 @@ public sealed partial class MarkRenderer
     public const string ComingEveryKind = "Every kind";
 
     // A part drawn once for each choice of whose items to show, the one shown first drawn and the others hidden until pressed.
+    // An item held under both the running accounts and the paper-only ones is in each choice and counted once in Everything, so
+    // the three counts tally only with how many are in both said beside them.
+    // see: What is coming up says how many items both choices hold, so the counts tally as drawn
+    public static string ComingBoth(IReadOnlyCollection<ComingEvent> due)
+    {
+        var both = due.Count(one => ComingUp.Is(one, ComingUp.Yours) && ComingUp.Is(one, ComingUp.PaperOnly));
+
+        return both == 0
+            ? string.Empty
+            : FormattableString.Invariant($"<p class=\"cg-both\" data-both=\"{both}\">{(both == 1 ? "1 item is" : $"{both:#,0} items are")} in both, so Everything counts {(both == 1 ? "it" : "each")} once.</p>");
+    }
+
     static string ComingEach(Func<string, string> part) => string.Concat(ComingUp.Whose.Select(one => part(one.Whose)));
 
     static string ComingFor(string whose) => $" data-whose=\"{whose}\"{(whose == ComingUp.Yours ? string.Empty : " hidden")}";

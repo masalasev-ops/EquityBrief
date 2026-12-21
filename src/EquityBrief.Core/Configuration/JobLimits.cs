@@ -9,7 +9,7 @@ namespace EquityBrief.Core.Configuration;
 // see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
 public static class JobLimits
 {
-    // The long jobs by the verb each runs under: the weekly sums, the AI stock picker, the off-peak run, the local runs with the
+    // The long jobs by the verb each runs under: the verdict sums, the AI stock picker, the off-peak run, the local run with the
     // research run, the monthly run and the site sweep.
     public static readonly IReadOnlyList<string> Verbs = ["verdict-sums", RunningWork.Picker, "off-peak", "local-run", "loop-month", "site-sweep"];
 
