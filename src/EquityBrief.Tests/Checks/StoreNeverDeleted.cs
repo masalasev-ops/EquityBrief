@@ -394,9 +394,8 @@ public class StoreNeverDeleted
         // runs ends by starting the store's copy, which put the suite's store into the operator's folder on
         // 2026-10-02. Every suite source that starts the worker's own build hands it its store's worker
         // environment, which names a copies' folder under that store's root; five such sources, stated in advance, the third
-        // from 24.56 starting the worker's site sweep over a constructed night, and the fourth from 24.56's correction of
-        // 2026-12-04 starting a night on the clock over a store whose night has finished, and the fifth from 26.14a starting the weekly sums to
-        // read back what its process runs at.
+        // starting the worker's site sweep over a constructed night, the fourth starting a night on the clock over a store whose
+        // night has finished, and the fifth starting the weekly sums to read back what its process runs at.
         var starts = "BuildOutput(\"EquityBrief." + "Worker\"";
         var starting = Repository.SourceFiles()
             .Where(IsTheSuite)

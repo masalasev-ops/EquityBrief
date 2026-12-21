@@ -6,7 +6,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.8 a table draws no more than four rows reading alike, its figures, dates and stocks set aside, and rows sharing a key
+// A table draws no more than four rows reading alike, its figures, dates and stocks set aside, and rows sharing a key
 // stand in a group with its count, every row of it inside. The sweep finds five planted where they were planted, four pass, and
 // the same five inside a group pass.
 // see: A repeated explanation is said once and a grouped row opens to every row it holds

@@ -68,7 +68,7 @@ public sealed partial class ReadApi
 
     // The instant the stock's first estimate fetch on or before the page's night was made, from which its estimates are
     // kept as the store stood that night.
-    const string EstimatesKeptFromOf = "SELECT MIN(fetched_at) FROM estimate_trend WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on;";
+    const string EstimatesKeptFromOf = "SELECT MIN(fetched_at) FROM estimate_trend WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on;";
 
     const string TrendOf = @"
         SELECT period, period_end, eps_average, eps_low, eps_high, eps_year_ago, eps_analysts,
@@ -77,7 +77,7 @@ public sealed partial class ReadApi
                up_last_seven_days, up_last_thirty_days, down_last_seven_days, down_last_thirty_days, fetched_at
         FROM estimate_trend
         WHERE ticker = $ticker
-          AND fetched_at = (SELECT MAX(fetched_at) FROM estimate_trend WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on)
+          AND fetched_at = (SELECT MAX(fetched_at) FROM estimate_trend WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on)
         ORDER BY CASE period WHEN '0q' THEN 0 WHEN '+1q' THEN 1 WHEN '0y' THEN 2 ELSE 3 END;
     ";
 
@@ -91,14 +91,14 @@ public sealed partial class ReadApi
 
     const string RatingFetchesOf = @"
         SELECT fetched_at, strong_buy, buy, hold, sell, strong_sell, rating_mean, target_price
-        FROM company WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on
+        FROM company WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on
         ORDER BY fetched_at;
     ";
 
     // The GICS sector the stock's newest company fetch on or before the page's night files, which says whether its revenue
     // is read against the analysts' estimate.
     // see: The latest quarter is read line by line against the estimates kept before its release and the quarter a year earlier, a financial company's revenue against none and a fiscal fourth quarter's against its year's estimate less three quarters
-    const string SectorOf = "SELECT sector FROM company WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on ORDER BY fetched_at DESC, rowid DESC LIMIT 1;";
+    const string SectorOf = "SELECT sector FROM company WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on ORDER BY fetched_at DESC, rowid DESC LIMIT 1;";
 
     const string KeptDividendsOf = "SELECT ex_date, amount FROM dividend_event WHERE ticker = $ticker ORDER BY ex_date;";
 
@@ -117,7 +117,7 @@ public sealed partial class ReadApi
     // see: Each concept a page draws holds one value worked at the stored close beside the provider's own marked stale where struck far from it, and a check flags any concept drawn twice
     const string PeerValuesOf = @"
         SELECT m.ticker, m.close, f.readings,
-               (SELECT d.forward_rate FROM dividend_reading d WHERE d.ticker = m.ticker AND substr(d.fetched_at, 1, 10) <= $night ORDER BY d.fetched_at DESC LIMIT 1),
+               (SELECT d.forward_rate FROM dividend_reading d WHERE d.ticker = m.ticker AND new_york_day(d.fetched_at) <= $night ORDER BY d.fetched_at DESC LIMIT 1),
                (SELECT s.multiple FROM fundamental_score s WHERE s.ticker = m.ticker AND s.session_date = m.session_date AND s.index_code = m.index_code)
         FROM member_reading m
         LEFT JOIN fundamental_reading f ON f.ticker = m.ticker AND f.session_date = m.session_date
@@ -163,7 +163,7 @@ public sealed partial class ReadApi
                     MoneyAt(reader, 11),
                     MoneyAt(reader, 12),
                     reader.GetInt64(13) == 1));
-                fetchedOn = Parse(reader.GetString(14)[..10]);
+                fetchedOn = DateThere(reader.GetString(14));
             }
         }
 
@@ -219,7 +219,7 @@ public sealed partial class ReadApi
                         }
 
                         var average = Money.FromStorage(reader.GetString(2));
-                        var keptOn = Parse(reader.GetString(3)[..10]);
+                        var keptOn = DateThere(reader.GetString(3));
 
                         if (reader.GetString(0) is EstimatePeriod.CurrentQuarter or EstimatePeriod.NextQuarter)
                         {

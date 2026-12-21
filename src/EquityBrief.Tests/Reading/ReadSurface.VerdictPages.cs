@@ -271,7 +271,7 @@ public partial class ReadSurface
     // What a fragment says with its markup taken out.
     static string Words(string html) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), "\\s+", " ");
 
-    // From the correction of 2026-12-20 the sums have no task of their own and run after each monthly run alone: the Run page draws
+    // The sums have no task of their own and run after each monthly run alone: the Run page draws
     // their row with the start the monthly script wrote down and the monthly run's next time, saying nothing of a week or a
     // Saturday and needing no look; with the monthly task switched off on the Friday morning, the monthly run's row needs one and
     // the sums' row says why it waits, and Home says neither.

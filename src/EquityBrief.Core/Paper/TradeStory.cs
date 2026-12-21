@@ -245,11 +245,12 @@ public static partial class TradeStoryPrompt
     public const string GivesACause = "a cause no fact states";
     public const string AnotherStock = "another stock's name";
     public const string Unfit = "words the pages do not use";
+    public const string StoredWording = "a date or a word as the store keeps it";
 
     // The causes read off the answer, each asked again with what it was refused for.
     public static IReadOnlyList<string> AnswerCauses { get; } =
     [
-        ReleaseAnswers.Empty, ReleaseAnswers.CutOff, ReleaseAnswers.NotOneObject, NoAccount, TooLong, NoFact, FigureNotHeld, TheWrongWay, GivesACause, AnotherStock, Unfit,
+        ReleaseAnswers.Empty, ReleaseAnswers.CutOff, ReleaseAnswers.NotOneObject, NoAccount, TooLong, NoFact, FigureNotHeld, TheWrongWay, GivesACause, AnotherStock, Unfit, StoredWording,
     ];
 
     public static IReadOnlyList<string> Causes { get; } = [.. AnswerCauses, ReleaseAnswers.RuntimeRefused, ReleaseAnswers.NotAnsweredInTime];
@@ -323,7 +324,8 @@ public static partial class TradeStoryPrompt
     }
 
     // An answer read into its words, or the cause it cannot be with each thing refused: every sentence names a fact listed, states
-    // no figure its facts do not hold, says no move the other way and no cause, and names no other stock.
+    // no figure its facts do not hold, says no move the other way and no cause, names no other stock, and writes no date or word
+    // as the store keeps it.
     public static TradeStoryRead Read(string? content, string? finishReason, IReadOnlyList<string> facts, string ticker, IReadOnlySet<string> tickers, IReadOnlyCollection<string> companies)
     {
         static TradeStoryRead No(string cause, string said) => new(null, cause, [said]);
@@ -457,6 +459,19 @@ public static partial class TradeStoryPrompt
         if (Research.ClaimRules.UnfitWords(sentence.Text))
         {
             yield return (Unfit, $"\"{sentence.Text}\" carries an em dash or calls something candid. Write it plainly.");
+        }
+
+        // The page draws an account as it was checked and puts none of its words into the reader's, so a date, a time or a word the
+        // page would have put is sent back here, read by the one reader the pages and the sweep read them by.
+        // see: The build's own words are put into the reader's words from one list as a page is sent
+        if (StoredWords.StoredForm(sentence.Text) is { Success: true } stored)
+        {
+            yield return (StoredWording, $"\"{sentence.Text}\" writes \"{stored.Value}\" as the store keeps it. Write a date as the facts write it, such as 16 Sep.");
+        }
+
+        if (StoredWords.Left(sentence.Text) is { } word)
+        {
+            yield return (StoredWording, $"\"{sentence.Text}\" says \"{word}\", a word the pages do not use. Use the facts' own words.");
         }
     }
 

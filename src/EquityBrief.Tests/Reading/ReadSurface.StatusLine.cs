@@ -11,7 +11,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.7 a page of the Improvement loop stands under one status line, a list of the strategies names all seven with why one
+// A page of the Improvement loop stands under one status line, a list of the strategies names all seven with why one
 // holds nothing, and on a night the market check closed Home and Plans say what still buys and what does not. Each of the sweep's
 // two checks is shown to find what is planted.
 // see: A loop page stands under one status line, and a list of strategies says why one holds nothing

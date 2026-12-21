@@ -8,7 +8,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.3 each date, time, price and amount reads in one form on every page: each form worked by hand from what the store and its
+// Each date, time, price and amount reads in one form on every page: each form worked by hand from what the store and its
 // sentences hold, the places that say a figure is a price worked by hand over one page, and the sweep's two checks shown to find a
 // stored date, a time in UTC, a price with no sign and a unit written out. The pages of a constructed night hold none of them, which
 // the test of the names asserts over the same pages.

@@ -493,8 +493,8 @@ public partial class ReadSurface
 
             // The page asks for nothing but the delayed quote and from 20.13 the analysts: no picture or script it loads,
             // and no route on it but Yahoo's and TipRanks', each asked through a worker job, and the quote's, which the
-            // page names only on a day the exchange trades and the shell's script asks inside the session alone, from the
-            // 20.13 correction of 2026-10-24 read under a clock fixed on either side by a test of its own. The page the bar's index
+            // page names only on a day the exchange trades and the shell's script asks inside the session alone, each read under a
+            // clock fixed on either side by a test of its own. The page the bar's index
             // menu opens from here is named beside them and asked for by no script.
             Assert.DoesNotContain(" src=\"", daily, StringComparison.Ordinal);
             Assert.DoesNotContain("<script", daily, StringComparison.Ordinal);

@@ -3,9 +3,8 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
-// Paper trading's pages, each at an address of its own from 24.57: Orders, Accounts, Closed trades from 26.14, a rule, and Your
-// trades. The page was
-// one until then, and each address it answered opens the page that holds what it named: one naming a rule, what of it to draw,
+// Paper trading's pages, each at an address of its own: Orders, Accounts, Closed trades, a rule, and Your trades. The page was
+// once one, and each address it answered opens the page that holds what it named: one naming a rule, what of it to draw,
 // a tab or a page of one opens the rule's page; one naming the chart's span or the trades of every rule opens Accounts; the
 // account's own address opens Accounts; and the bare address opens Orders, which stood at the top of it. The shell's script
 // and the map the sweep and the read-only copy read both move an address by the lists here.

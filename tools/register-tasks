@@ -8,7 +8,7 @@
 #
 # What it changes, each only where the task it changes from is there:
 #   EquityBrief localrun              made from EquityBrief localrun late, which is removed once it stands
-#   EquityBrief localrun early        removed: the early slot read no document on any of its runs of 15 to 18 Dec 2026
+#   EquityBrief localrun early        removed: the early slot read no document on any of the runs it made
 #   EquityBrief verdict sums          removed: the monthly scripts start the sums once the monthly run ends
 #   EquityBrief fill check            given the times of EquityBrief fill check morning and EquityBrief fill check afternoon,
 #                                     which are removed once it holds them

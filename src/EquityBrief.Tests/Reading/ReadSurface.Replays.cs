@@ -182,6 +182,13 @@ public partial class ReadSurface
         Assert.Equal(1424.43m, Core.Paper.DrawnPrices.Risk(357, 50.004m, 46.006m));
         Assert.Null(Core.Paper.DrawnPrices.Risk(10, 46.004m, 46.001m));
 
+        // A day's worth is worked from the price paid as stored: on 17 Sep the close of $52.80 stands $2.796 over the $50.004 paid,
+        // 357 times $2.796 is $998.172 and 52.80 / 50.004 - 1 is 5.5916%, where the $50.00 drawn would make $999.60 and 5.6%.
+        var day = replay.Days.Single(one => one.Prices.Day == Sep(17));
+
+        Assert.Equal(998.172m, day.Money);
+        Assert.Equal(0.055916, day.Share!.Value, 5);
+
         // The account's own figures stand in place of the night's: a result of -$899.49 is drawn -$899, and a cost of $10,009.29
         // $10,009.
         var held = Drawn(-899.49m, 10009.29m);
@@ -507,8 +514,8 @@ public partial class ReadSurface
 
         Assert.Equal(
             [
-                "1 | 2026-09-23 | true | Day 6 of the trade | Day 6 of the trade · Wed 23 Sep Opened $48.40 Low · high $47.50 · $49.00 Closed $47.90 Its stop $50.50 Its take-profit $60.00 The trade then before trading costs -$160.00 · -3.2% Sold at the open, $48.40",
-                "1 | 2026-09-22 | true | Day 5 of the trade | Day 5 of the trade · Tue 22 Sep Opened $51.00 Low · high $49.00 · $51.20 Closed $49.20 Its stop $50.50 Its take-profit $60.00 The trade then before trading costs -$80.00 · -1.6% Closed under its stop",
+                "1 | 2026-09-23 | true | Day 6 of the trade | Day 6 of the trade · Wed 23 Sep Opened $48.40 Low · high $47.50 · $49.00 Closed $47.90 Its stop $50.50 Its take-profit $60.00 The trade then before trading costs -$160.00 · -3.2% of cost Sold at the open, $48.40",
+                "1 | 2026-09-22 | true | Day 5 of the trade | Day 5 of the trade · Tue 22 Sep Opened $51.00 Low · high $49.00 · $51.20 Closed $49.20 Its stop $50.50 Its take-profit $60.00 The trade then before trading costs -$80.00 · -1.6% of cost Closed under its stop",
                 "1 | 2026-09-09 | true | Before the buy | Before the buy · Wed 9 Sep Opened $46.50 Low · high $46.00 · $47.50 Closed $47.00",
                 "1 | 2026-09-09 | true | Before the buy | Before the buy · Wed 9 Sep Opened $46.50 Low · high $46.00 · $47.50 Closed $47.00",
                 "Pause then Play at 13",
@@ -540,10 +547,50 @@ public partial class ReadSurface
             null, 1, "a-model", at));
 
         // Two sentences, three figures: a date, a price and a percentage; written at 4:52 pm in New York.
-        Assert.Contains("<p>It bought RPL on 16 Sep at $50.00.\u00A0<sup>[1]</sup></p><p>It sold 3.2% below what it paid.\u00A0<sup>[1][2]</sup></p>", written, StringComparison.Ordinal);
+        Assert.Contains("<p data-as-filed>It bought RPL on 16 Sep at $50.00.\u00A0<sup>[1]</sup></p><p data-as-filed>It sold 3.2% below what it paid.\u00A0<sup>[1][2]</sup></p>", written, StringComparison.Ordinal);
         Assert.Contains("<ol class=\"rpl-facts\"><li>Bought RPL on 16 Sep at $50.00</li><li>Sold RPL on 23 Sep at $48.40, 3.2% below</li></ol>", written, StringComparison.Ordinal);
         Assert.Contains("data-figures=\"3\"", written, StringComparison.Ordinal);
         Assert.Contains("Written 23 Sep 2026, 4:52 pm ET by the local model · 3 figures, each checked.", written, StringComparison.Ordinal);
+    }
+
+    // The stop's and the take-profit's names are the page's own labels over the chart rather than words inside the drawing, each at
+    // its line's height and at the left of what the chart has in view: a narrow screen's chart scrolls and opens on the day of the
+    // sale, and the script moves the labels with it, so neither is cut off at its left edge at any width.
+    [Fact]
+    public void AReplaysLevelsAreNamedInViewHoweverItsChartIsScrolled()
+    {
+        var cards = WebUtility.HtmlDecode(new MarkRenderer().ReplayCards(new ReplayView(TradeReplays.Of(ReplayedSale, ReplayedSessions, ReplayedStops)!, null, string.Empty, "S&P 400", null, null, null)));
+        var plot = Regex.Match(cards, "<div class=\"rpl-plot\"><svg .*?</svg>(?<said>.*?)</div></div>", RegexOptions.Singleline);
+
+        Assert.True(plot.Success, "the chart draws no plot holding its labels beside the drawing");
+        Assert.DoesNotContain("-said", Regex.Match(cards, "<svg viewBox.*?</svg>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Equal(
+            [("rpl-stop", "its stop $46.00"), ("rpl-take", "its take-profit $60.00")],
+            Regex.Matches(plot.Groups["said"].Value, "<span class=\"rpl-said [^\"]+\" data-rpl-said=\"(?<mark>[^\"]+)\" style=\"top:[\\d.]+%;left:calc\\(var\\(--rpl-scroll, 0px\\) \\+ [\\d.]+% \\+ 6px\\)\">(?<words>[^<]+)</span>").Select(one => (one.Groups["mark"].Value, one.Groups["words"].Value)));
+
+        Assert.Contains(".rpl-plot{position:relative}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".rpl-said{position:absolute;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains(".rpl-chart{overflow-x:auto}.rpl-plot{min-width:620px}", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains("chart.style.setProperty('--rpl-scroll', chart.scrollLeft + 'px');", SinglePageApp.ReplayScript, StringComparison.Ordinal);
+        Assert.Contains("screen.addEventListener('scroll', (event) => {", SinglePageApp.ReplayScript, StringComparison.Ordinal);
+    }
+
+    // The account stands as the check passed it: a sentence the page would otherwise put into the reader's words, a setup, a book and
+    // a date as the store keeps it, comes through the step every page is sent by unchanged, on its own and in the whole replay,
+    // where the same sentence in the page's own words is put into the reader's.
+    // see: The build's own words are put into the reader's words from one list as a page is sent
+    // see: A finished trade's account is written by the local model from figures code supplies
+    [Fact]
+    public void AReplaysWrittenAccountIsSentAsTheCheckPassedIt()
+    {
+        const string Planted = "The setup bought 357 shares on 2026-12-10 at $28.04 and the book sold them at $25.53, a loss of $900.53.";
+        var replay = TradeReplays.Of(ReplayedSale, ReplayedSessions, ReplayedStops)!;
+        var story = new StoredTradeStory(["Bought RPL on 16 Sep at $50.00"], new([new(Planted, [1])], [new("It sold.", [1])]), null, 1, "a-model", new DateTimeOffset(2026, 9, 23, 20, 52, 0, TimeSpan.Zero));
+        var cards = new MarkRenderer().ReplayCards(new ReplayView(replay, "Replay Holdings", string.Empty, "S&P 400", -0.02, 63, story));
+
+        Assert.Contains(Planted, WebUtility.HtmlDecode(PageWords.Sent(cards)), StringComparison.Ordinal);
+        Assert.Contains(Planted, WebUtility.HtmlDecode(PageWords.Sent("<div class=\"rpl-story\" data-story=\"written\"><p" + ReaderText.AsFiledMark + ">" + Planted + "</p></div>")), StringComparison.Ordinal);
+        Assert.DoesNotContain(Planted, WebUtility.HtmlDecode(PageWords.Sent("<div><p>" + Planted + "</p></div>")), StringComparison.Ordinal);
     }
 
     // The read-only copy holds no replay, and the link to one is not shown there rather than left as words that open nothing.

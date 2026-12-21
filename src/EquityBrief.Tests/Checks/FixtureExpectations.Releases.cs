@@ -223,7 +223,7 @@ public partial class FixtureExpectations
 
         again.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-16', 'current filings', 1, 1, 0, 0, 0, '2026-10-16T21:10:00Z', 'constructed');");
 
-        // From the correction of 2026-12-20, with the archive's index read through 2026-10-14 alone, the late slot then
+        // With the archive's index read through 2026-10-14 alone, the late slot then
         // reads 2026-10-15's index as the early slot would have, and stores Keysight's results there, which the current
         // feed's page does not reach back to. Keysight's page and exhibit are August's, constructed answers standing for its own.
         again.Execute("INSERT INTO release_day (day, source, posted, requests, announcements, results, stored, read_at, run_id) VALUES ('2026-10-14', 'daily index', 1, 1, 0, 0, 0, '2026-10-15T12:05:00Z', 'constructed');");

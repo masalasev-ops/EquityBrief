@@ -350,7 +350,7 @@ public partial class ReadSurface
         // and from the 19.2 correction of 2026-10-13 the bar's index menu, four, and from the 19.4 correction of 2026-10-22
         // paper trading's two pickers of a family, which share one, five, and from 22.6 the setup cards' Showing list, six,
         // and the Rule and Show bar Paper trading and Past picks share, seven, and the Improvement loop's monthly run, its
-        // month's strategy and the notebook's choices, which share one, eight, and from 26.1 the universe's picker taken out
+        // month's strategy and the notebook's choices, which share one, eight, and with the universe's picker taken out
         // of every page for the bar's menu, seven.
         Assert.Equal(7, rules.Length);
         Assert.True(widened.Length == 0, $"A rule gives a select a width of its own: {string.Join("; ", widened)}.");

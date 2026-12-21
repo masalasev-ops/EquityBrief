@@ -282,11 +282,11 @@ public class PriceStorageForm
         // is the one result per $1 risked every page reads.
         // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
         //
-        // `TradeWords.Moved` joined it at 26.11: a trade's record and its stock's last close in, how far its price moved from
+        // `TradeWords.Moved` joined it: a trade's record and its stock's last close in, how far its price moved from
         // its buy to its sale or to that close out, through `Statistic.FromRatio`. It is the move a trade's card draws.
         // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
         //
-        // `MarkRenderer.Replay`'s `Y` joined it at 26.20: a price in, where it stands on a finished trade's chart out, through
+        // `MarkRenderer.Replay`'s `Y` joined it: a price in, where it stands on a finished trade's chart out, through
         // `Statistic.FromPrice`, as the level chart's `Y` is. It is a place on a drawing and never a price.
         // Its sessions come through `TradeReplays.Price`, a stored price at the shares of the day the trade was bought out, through
         // `Statistic.ToPrice`; and `TradeStoryFacts.OnDay` and `Over` read a fund's move in a day and over the trade's days off its
@@ -456,7 +456,7 @@ public class PriceStorageForm
         // From 21.4 the business's state off the SEC's facts types three nulls in
         // the statistics world, a filed quarter with no quarter a year before
         // reading none of its growth and its two margins, and crosses nothing, as
-        // the version record's two do. From 26.20 a finished trade's chart divides
+        // the version record's two do. A finished trade's chart divides
         // its width by the days it draws, a count over a count.
         Assert.Equal(
             [

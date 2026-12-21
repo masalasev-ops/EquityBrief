@@ -18127,3 +18127,73 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    every finished trade's replay read against its Closed trades or picker trades row on 5152 once it restarts; the
             sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.21 - correction: the phase 26 sign-off review's findings   2026-12-21
+
+Ordered:    the operator's build handoff of 2026-12-21 on the phase 26 sign-off review, and their answers to W3 of the same
+            day, word for word in `prompts/2026-12-21-26.21-signoff-review-fixes-handoff.md`,
+            `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-21-26.21-w3-one-measure-answers.md`.
+Built:      - D1: the sums' source hash reads the six account files the sums call, and its test reads the files the sums
+              reach off what they call rather than a list of its own.
+            - D2: a replay's written account is sent as the check passed it, marked as filed; the claim check sends back a
+              date in its stored form and the build's own words, with a planted test.
+            - D4: the three places saying a task or a script starts the local run's early slot say its late slot, held by a
+              check.
+            - D5: Home draws the counts the statement draws, tested with a stock bought again while held.
+            - M1: one day's worth is asserted worked from the stored price paid.
+            - W1: 38 of the review's 66 comment lines say no stage or date; the 28 left are checkpoint-keyed tables, claim
+              headers, worked arithmetic, test data and keyed remedy data.
+            - W2: section 17's row and the plan's section allow the line at a strategy's record's head ending "not any one
+              stock's chance." once there.
+            - W3: one measure for a trade's per cent (see: A per cent beside a trade's money is that money over its cost
+              with trading costs, and one trade draws one money on every page). The drawn figures that change, page by page:
+              Closed trades, the picker's trades and Accounts' open trades name the per cent beside the money "of cost, with
+              trading costs", with "so far" for an open trade, the figure unchanged. A stock's trade card: an open trade's
+              "+X% since it was bought · +$N before trading costs" reads "+X% in price since it was bought", and a So far
+              row draws the statement's money and per cent of cost with the buy's trading cost in (SPGI on the C: copy,
+              "+$155 before trading costs" became "+$151" and "+1.6% of cost, with trading costs, so far"); a sold card adds
+              the result's per cent of cost before its move in price; its history's "+X% so far" reads the statement's per
+              cent of cost, or "+X% in price, so far" where no statement holds the trade. Where the open trades stand names
+              each per cent. Coming up's "Open trade, +X% so far" draws the statement's money and per cent of cost, or
+              "+X% in price, so far". What changed since yesterday adds a sale's per cent of cost beside its move in price.
+              A replay's result tile drew the stock's move, "-8.9% in price, on $10,009" for PFE, and draws its result over
+              its cost, "-9.0% of cost, with trading costs, on $10,009 and $3 to trade", the stock's move standing beside
+              the index's; the day stepped to reads "-$894.93 · -8.9% of cost" where it read "-$894.93 · -8.9%", over the
+              statement's cost; a picker's replay draws the result its account's statement holds.
+            - Q3: the sweep holds each per cent beside a trade's money to that money over its cost within 0.05 of a point,
+              and each trade's money and cost, its buy and sale and its per cent alike on every page of the newest night,
+              each replay against its Closed trades row and the picker's against its trades row: the fault class "trade
+              money", section 17's row A trade's per cent of cost, planted failures, and a constructed night of the rules'
+              four sales and the picker's two accounts.
+            - W4: a rule's page sends a build stage a stored line quotes as what that stage changed, the entry "23.10 - the
+              second restart" as the entry "the second restart", section 15.23's table gaining the row.
+            - W5: a replay's stop and take-profit labels stand outside the chart's scroll, in view at every width, read at a
+              true 390 and at 1440 in both palettes over the phase's C: copy.
+            - Q1: BUILD_PLAN carries the pinned release file's opening comment to the first pin move after the 2027-02-06
+              run, cited back from 26.21's section. The plan's archive check held its carried obligations, a section standing
+              in the live file, as part of the archived 20.13; it now ends an archived entry at a second-level heading
+              standing in the live file, as its comment says, and asserts the table is no longer held.
+            - Q2: a fetch is named and selected by New York's day, tested across the clock change of 1 Nov; an estimate
+              fetched at 9:27 pm in New York on 10 Oct is named 10 Oct where it was named 11 Oct.
+            No rule's pin moves; no rule, order or account row changes and no migration is added. What moves is Q2's day, the
+            per cents and the open trades' money W3 orders, and the sums' source hash.
+Answered:   Q4: none on the live store, 171 rule keys unique. The site sweep's 0x1 was the 6 pm Sunday sweep of 20 Dec,
+            29 findings: 27 fixed by PR 1004, and the two times are older than the phase.
+Tests:      5346, 12 more than the 26.21 correction before it.
+Mutated:    9, each chosen before the run as the one edit that takes its fix away, made on the branch and restored. D1 alone,
+            the half round trip over 3 in the account: the hash test red, d778dfd23ce23cfc for 0b95cca35930678f. The other
+            eight together, each test red on its own fault: D2 the account marked as worded, the planted account not sent;
+            D4 the early slot back in `tools/scheduled`, the comment check naming it; D5 Home counting the head row, "2" for
+            "3"; M1 the day's worth from the price paid to the cent, 999.60 for 998.172; W5 the labels inside the chart,
+            found there; Q2 the ratings read by the stored day, no rating read on 18 Dec; W4 the entry phrase taken out,
+            the quoted stage drawn as stored; and Q3 the per cent of cost drawn as the move in price, green at first since
+            the constructed trades paid nothing to trade, so T1 was given a trading cost and the check found its "+2.5% of
+            cost" on Closed trades, its replay and its stock page.
+Claims:     1919, 1 more than the 26.21 correction before it, for section 17's row A trade's per cent of cost.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5346 of 5346 tests ran with none failed,
+            migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    the stored accounts the 4:40 pm local run writes, read on 5152 for a date in its stored form or a word from the
+            lists, reported and never rewritten; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.

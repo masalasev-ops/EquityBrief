@@ -591,7 +591,7 @@ public static class BriefScreen
             ];
         }
 
-        // From 22.13 a stock the Fundamentals family or Quality at a fair price bought tonight: its buy as its plan states it, the
+        // A stock the Fundamentals family or Quality at a fair price bought tonight: its buy as its plan states it, the
         // stop and the take-profit its card placed, moved with the price it buys at as its plan's are, and its rule's own sale.
         // see: A Fundamentals trade is held while its score stays at seven in nine, and judged against an equal-weighted hold of its index's members after its round trip
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at

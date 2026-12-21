@@ -542,7 +542,7 @@ public sealed partial class MarkRenderer
 
     // One search in full, in the one layout every search has: what it proposed, run on all finished data, and why; its four checks
     // ticked or crossed, each with its figures against what it needed; its test years as bars and a table, each with the setting
-    // chosen on the years before it; what its test can find and how steady its choice was; and from 20.8, where its change reads a
+    // chosen on the years before it; what its test can find and how steady its choice was; and, where its change reads a
     // release reading, its test years before the local model's cutoff and after it, side by side, the years after it the ones
     // relied on.
     // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill

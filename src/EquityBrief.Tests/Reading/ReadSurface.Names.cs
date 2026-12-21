@@ -13,7 +13,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.2 each strategy has one name on every page: the names and every word a writer stores for one worked by hand, the step
+// Each strategy has one name on every page: the names and every word a writer stores for one worked by hand, the step
 // that puts them as a page leaves, every page of a constructed night drawn with them, and the sweep's two checks shown to find
 // an old name and a heading apart from its menu entry.
 // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds

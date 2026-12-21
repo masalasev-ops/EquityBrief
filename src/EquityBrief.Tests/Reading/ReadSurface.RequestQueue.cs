@@ -380,7 +380,7 @@ public partial class ReadSurface
     {
         // The region says "Newest first" on itself, because it is read to find out what
         // came of the one just asked for. The read hands it oldest first, so the order is
-        // the page's own and is asserted off the page's own markup. From 26.8 the rows of one outcome stand together, each
+        // the page's own and is asserted off the page's own markup. The rows of one outcome stand together, each
         // outcome in the order of its newest row, so the two written requests stand first, INCY above AAPL.
         QueuedCell[] held =
         [

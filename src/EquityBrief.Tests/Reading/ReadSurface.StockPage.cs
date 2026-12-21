@@ -90,7 +90,7 @@ public partial class ReadSurface
         Assert.Contains("data-kind=\"bought\">Still held</p><h3>The AI stock picker</h3><p class=\"sk-placed\" data-placed>Bought 27 Nov in its own account · still held</p>", pick, StringComparison.Ordinal);
 
         // 121 over 110 is a tenth up, and 45 shares at $11.00 each $495; held 27 and 30 Nov and 1 and 2 Dec.
-        Assert.Contains("<dt>Price now</dt><dd data-now>$121.00 · +10.0% since it was bought · +$495 before trading costs</dd><dt>On its account</dt><dd data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</dd><dt>Held</dt><dd data-held>4 trading days</dd>", pick, StringComparison.Ordinal);
+        Assert.Contains("<dt>Price now</dt><dd data-now>$121.00 · +10.0% in price since it was bought · +$495 before trading costs</dd><dt>On its account</dt><dd data-fact=\"money\">45 shares, $4,950, risking $270, before trading costs</dd><dt>Held</dt><dd data-held>4 trading days</dd>", pick, StringComparison.Ordinal);
         Assert.Contains("Press to show it on the chart", pick, StringComparison.Ordinal);
 
         // Every time it was picked, the newest first, the rest than five folded: (112 - 100) / (100 - 95) is 2.40 for each $1 risked.
@@ -99,7 +99,7 @@ public partial class ReadSurface
                 "2 Dec | Bounce in an uptrend | Met the rules again; its order of 27 Nov still waiting | open",
                 "1 Dec | Bounce in an uptrend | Met the rules again; its order of 27 Nov still waiting | open",
                 "27 Nov | Bounce in an uptrend | Waiting to buy at $117.27 | open",
-                "25 Nov | The AI stock picker | Bought 27 Nov at $110.00 | +10.0% so far",
+                "25 Nov | The AI stock picker | Bought 27 Nov at $110.00 | +10.0% in price, so far",
                 "12 Nov | Bounce in an uptrend | Not bought by 20 Nov: its price never came down to it | no trade",
                 "10 Nov | Strong earnings | Not placed: its stop was too close to its buy price | no trade",
                 "3 Nov | Bounce in an uptrend | Bought 4 Nov at $100.00, sold 9 Nov at $112.00 on its take-profit | +$2.40 per $1 risked",

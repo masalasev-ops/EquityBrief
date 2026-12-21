@@ -115,6 +115,11 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A repeated explanation is said once and a grouped row opens to every row it holds
     public const string Repeats = "repeat";
 
+    // A trade's money, cost, buy, sale or per cent drawn otherwise on one page than on another, or a per cent beside its money
+    // other than that money over its cost.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public const string TradeMoney = "trade money";
+
     // A mark of a chart no rule fills in a palette, which the browser fills in its own black.
     // see: Every mark of a chart is filled by a rule its palette reaches, and the sweep fails a mark the browser fills black
     public const string Colours = "colour";
@@ -145,7 +150,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Status, Repeats, Colours, Said, Weight, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Words, Dates, Prices, Chances, Headings, Status, Repeats, TradeMoney, Colours, Said, Weight, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -308,6 +313,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Headings, "A heading that runs long", "A table's column heading or a page's heading says more than a heading should, whose detail belongs in its meaning or on the line beneath it."),
         (Status, "A page with more than one status line, or a strategy left out", "A page of the Improvement loop says what it reads in more than one line above its cards, or a list of the strategies leaves one out without saying why it holds nothing."),
         (Repeats, "A table repeating one row", "A table draws five rows or more that read the same once their figures, dates and stocks are set aside, where a group with its count would hold them once and open to every row."),
+        (TradeMoney, "A trade's money drawn two ways", "A page draws a trade's profit or loss, its cost, its buy, its sale or its per cent otherwise than another page draws the same trade, or a per cent beside its money that is not that money over its cost."),
         (Colours, "A chart mark drawn in black", "A chart draws a bar, a dot or a line that no colour of the page reaches in the light or the dark palette, so the browser draws it in its own black."),
         (Said, "A sentence said again and again", "A page says one sentence three times or more, where its list says it once at the top with the same words behind a hover at each card."),
         (Weight, "A page too big as it opens", "A page is past 600 KB or 20,000 words as it opens, the parts you open left out, so it is slow to load and long to read."),

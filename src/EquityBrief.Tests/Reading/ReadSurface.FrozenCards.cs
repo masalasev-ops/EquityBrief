@@ -146,7 +146,7 @@ public partial class ReadSurface
 
         // By hand: the setting its sweep would run, 335 holdings at 2.17 points and -0.08 without its five largest, 0.03,
         // 0.02, 0.04, 0.01, 0.05 and 0.0911 above nothing, six of the eight, 2025 at 9.11 points and 2026 at -2.81, then the
-        // count against luck and the p as one in 3.83, from 22.6 in the reader's words in its fold. No line: both designs
+        // count against luck and the p as one in 3.83, in the reader's words in its fold. No line: both designs
         // passed.
         Assert.Equal(
             "<p class=\"family-frozen\" data-frozen=\"2026-10-02\" data-run=\"20261001T120000Z\" data-answer=\"passed\" data-setting=\"size=10|look-back=251|leaders=2|beta=on|exit=drop\" " +

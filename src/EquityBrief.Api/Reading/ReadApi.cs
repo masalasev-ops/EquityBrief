@@ -1982,7 +1982,7 @@ public sealed partial class ReadApi : IComponent
     {
         var connection = new SqliteConnection($"Data Source={databaseFile}");
         connection.Open();
-        connection.CreateFunction("titled", (string? name) => Titled(name), isDeterministic: true);
+        Functions(connection);
 
         using var waits = connection.CreateCommand();
 
@@ -2000,6 +2000,16 @@ public sealed partial class ReadApi : IComponent
     // A name held in capitals alone in title case, each word's first letter a capital and the rest small; a name holding a
     // small letter as it stands.
     public static string? Titled(string? name) => PaperReads.Titled(name);
+
+    // The functions the read surface's statements call, on each connection it opens.
+    public static void Functions(SqliteConnection connection)
+    {
+        connection.CreateFunction("titled", (string? name) => Titled(name), isDeterministic: true);
+
+        // The New York day a stored fetch instant fell on, by which a night selects the fetches made on or before it.
+        // see: An analyst figure is dated by the New York day it was fetched on, and its revisions by that day against the newest report
+        connection.CreateFunction("new_york_day", (string? stored) => stored is null ? null : DayThere(stored), isDeterministic: true);
+    }
 
     public Task<IReadOnlyList<BarRow>> BarsAsync(string ticker, DateOnly from, DateOnly to) =>
         OnceAsync("bars", [ticker, from, to], () => ReadBarsAsync(ticker, from, to));
@@ -3180,7 +3190,7 @@ public sealed partial class ReadApi : IComponent
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT substr(MAX(fetched_at), 1, 10) FROM fundamentals_snapshot WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on;";
+        command.CommandText = "SELECT new_york_day(MAX(fetched_at)) FROM fundamentals_snapshot WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on;";
         command.Parameters.AddWithValue("$ticker", ticker);
         command.Parameters.AddWithValue("$on", On(asOf));
 
@@ -3565,7 +3575,7 @@ public sealed partial class ReadApi : IComponent
                     ELSE IFNULL(c.strong_buy, 0) + IFNULL(c.buy, 0) + IFNULL(c.hold, 0) + IFNULL(c.sell, 0) + IFNULL(c.strong_sell, 0) END,
                EXISTS (SELECT 1 FROM reported_quarter q WHERE q.ticker = c.ticker AND q.fetched_at = c.fetched_at AND q.interest_read = 0)
         FROM company c
-        WHERE c.ticker = $ticker AND substr(c.fetched_at, 1, 10) <= $on
+        WHERE c.ticker = $ticker AND new_york_day(c.fetched_at) <= $on
         ORDER BY c.fetched_at DESC
         LIMIT 1;
     ";
@@ -3591,7 +3601,7 @@ public sealed partial class ReadApi : IComponent
         int? Count(int column) => reader.IsDBNull(column) ? null : reader.GetInt32(column);
 
         return new RatingsRow(
-            DateOnly.ParseExact(reader.GetString(0)[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DateThere(reader.GetString(0)),
             Count(1),
             Count(2),
             Count(3),
@@ -7642,11 +7652,11 @@ public sealed partial class ReadApi : IComponent
 
     const string KeptRateOf = @"
         SELECT forward_rate FROM dividend_reading
-        WHERE ticker = $ticker AND fetched_at = (SELECT MAX(fetched_at) FROM dividend_reading WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on);
+        WHERE ticker = $ticker AND fetched_at = (SELECT MAX(fetched_at) FROM dividend_reading WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on);
     ";
 
     const string FetchedDividendOf = @"
-        SELECT (SELECT payload FROM fundamentals_snapshot WHERE ticker = $ticker AND substr(fetched_at, 1, 10) <= $on ORDER BY fetched_at DESC LIMIT 1),
+        SELECT (SELECT payload FROM fundamentals_snapshot WHERE ticker = $ticker AND new_york_day(fetched_at) <= $on ORDER BY fetched_at DESC LIMIT 1),
                (SELECT payload FROM fundamentals WHERE ticker = $ticker AND filing_date <= $on ORDER BY filing_date DESC LIMIT 1);
     ";
 

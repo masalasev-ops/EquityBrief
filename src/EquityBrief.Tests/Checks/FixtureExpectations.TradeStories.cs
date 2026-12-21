@@ -81,6 +81,13 @@ public partial class FixtureExpectations
 
         Assert.Contains("It sold RPL on 23 Sep at $48.40, at the open, almost exactly what it paid, after 6 trading days", level);
         Assert.Contains("A fund holding the S&P 400 barely moved in the same days", level);
+
+        // Every fact is in the page's own words: no word of the build's list and no date, time or zone as the store keeps them,
+        // whichever strategy picked it, a monthly one's among them.
+        string[] every = [.. TradeStoryFacts.Of(ToldFrom()), .. half, .. limit, .. level, .. TradeStoryFacts.Of(Told(Reading.ReadSurface.ReplayedSale, Core.Families.HeavyweightRule.Name)), .. TradeStoryFacts.Of(Told(Reading.ReadSurface.ReplayedSale, Core.Families.SetupFamilies.Pullback))];
+
+        Assert.All(every, fact => Assert.Null(Core.StoredWords.Left(fact)));
+        Assert.All(every, fact => Assert.False(Core.StoredWords.StoredForm(fact).Success, fact));
     }
 
     static string StoryAnswer(params (string Text, int[] Facts)[] happened) => StoryAnswerOf(happened, ("Most of it was lost on one day, 21 Sep.", [6]));
@@ -145,14 +152,20 @@ public partial class FixtureExpectations
             (TradeStoryPrompt.AnotherStock, StoryAnswer(("It fell with ABCD.", [6]))),
             (TradeStoryPrompt.AnotherStock, StoryAnswer(("It fell with Abcdefg Holdings.", [6]))),
             (TradeStoryPrompt.Unfit, StoryAnswer(("It sold " + (char)0x2014 + " below its stop.", [7]))),
+            // A word of the build's and a zone as the store keeps it, which the page draws as the check passed them.
+            (TradeStoryPrompt.StoredWording, StoryAnswer(("The setup sold RPL at $48.40 after six trading days.", [8]))),
+            (TradeStoryPrompt.StoredWording, StoryAnswer(("The book sold RPL at $48.40.", [8]))),
+            (TradeStoryPrompt.StoredWording, StoryAnswer(("It bought RPL on 16 Sep at $50.00, at the open UTC.", [2]))),
         ];
 
         Assert.Equal(refused.Select(one => one.Cause), refused.Select(one => ReadStory(one.Answer).Cause));
         Assert.All(refused, one => Assert.NotEmpty(ReadStory(one.Answer).Refused));
         Assert.Equal(ReleaseAnswers.CutOff, ReadStory(StoryAnswer(("It bought RPL.", [2])), ReleaseAnswers.BudgetReached).Cause);
 
-        // A retry names each thing the answer was refused for.
+        // A retry names each thing the answer was refused for, a date as the store keeps it among them.
         Assert.Contains("- \"It bought RPL on 16 Sep at $51.00.\" states $51.00, which the facts it names do not hold.", TradeStoryPrompt.For(["a fact"], ReadStory(refused[6].Answer).Refused), StringComparison.Ordinal);
+        Assert.Contains(ReadStory(StoryAnswer(("It bought RPL on 2026-09-16 at $50.00.", [2]))).Refused, said => said.Contains("writes \"2026-09-16\" as the store keeps it", StringComparison.Ordinal));
+        Assert.Contains(TradeStoryPrompt.StoredWording, TradeStoryPrompt.AnswerCauses);
     }
 
     // The account's prompt holds a pin of its own, and the readings' prompt is the one it was before this one was written.

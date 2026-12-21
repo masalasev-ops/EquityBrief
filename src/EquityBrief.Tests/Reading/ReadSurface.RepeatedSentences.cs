@@ -9,7 +9,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 26.9 an explanation the cards of a list share stands once, whole at the list's top, and each card keeps a few words that open
+// An explanation the cards of a list share stands once, whole at the list's top, and each card keeps a few words that open
 // it on a hover; a fact many cards state alike stays on each as a label; and the sentence the hard rule asks of a pick's card
 // stands on every card as it did. The sweep finds a sentence said three times where it was planted.
 // see: A repeated explanation is said once and a grouped row opens to every row it holds

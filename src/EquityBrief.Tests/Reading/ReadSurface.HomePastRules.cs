@@ -10,10 +10,27 @@ namespace EquityBrief.Tests.Reading;
 // read-surface: Home's past ideas, a row for each running rule's revision. Over the constructed S&P 400 store, on each of the three
 // indexes, every row of Home's table reads the figures Accounts draws for the same revision: its first day, its closed and open
 // trades, its result and the index's fund over its own days; a rule with nothing bought reads No trades yet; Home draws no average
-// while Accounts keeps its averaged tile; and the line on every revision counts what Closed trades adds up for the index.
+// while Accounts keeps its averaged tile; and the line on every revision counts what Closed trades adds up for the index. The
+// pullback's account bought two stocks again while it held them, as MO and MSCI on the S&P 500 were: C1 a second time, sold, and
+// O1 a second time, still held, so its statement counts C1 twice and C2 closed and O1 twice, S1 and O2 open: 3 closed and 4 open,
+// where the account's own count of what it holds leaves C1's second trade out of the closed and keeps O1's among the open.
 // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+// see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
 public partial class ReadSurface
 {
+    // The two second trades, each bought at its own close on the night it was listed while the first was held.
+    static void BoughtAgainWhileHeld(TemporaryStore store)
+    {
+        store.Execute(
+            "INSERT INTO index_family_trade (index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, ended_on, result, cost, benchmark, members) VALUES " +
+            "('MID', 'pullback', 'C1', '2026-09-30', 2, '22', '21', '24', NULL, 20, '2026-10-01', 2.0, 0, NULL, NULL), " +
+            "('MID', 'pullback', 'O1', '2026-09-30', 3, '105', '100', '125', NULL, 20, NULL, NULL, 0, NULL, NULL);");
+        store.Execute(
+            "INSERT INTO trade_fill (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at) " +
+            "SELECT 'index_family_trade', index_code, family, ticker, session_date, session_date, entry, NULL, result, benchmark, members, result - benchmark, NULL, '2026-01-01T00:00:00Z' " +
+            "FROM index_family_trade WHERE family = 'pullback' AND session_date = '2026-09-30' AND ticker IN ('C1', 'O1');");
+    }
+
     static string PastCardOf(string home) =>
         Assert.Single(Regex.Matches(home, "<section class=\"card\" id=\"past\">.*?</section>", RegexOptions.Singleline).Select(match => match.Value));
 
@@ -24,9 +41,13 @@ public partial class ReadSurface
     public async Task HomesPastIdeasDrawEachRunningRulesRevisionAsAccountsDrawsItAndNoAverage()
     {
         using var store = await PaperIndexStore();
+
+        BoughtAgainWhileHeld(store);
+
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
         var traded = 0;
+        var twice = false;
 
         foreach (var (word, fund) in new[] { ("500", "SPY"), ("400", "IJH"), ("600", "IJR") })
         {
@@ -61,13 +82,14 @@ public partial class ReadSurface
 
                 Assert.Contains($"<a href=\"#/paper/rule/{family}?universe={word}\">{MarkRenderer.FamilyName(family)}</a>", row, StringComparison.Ordinal);
 
-                foreach (var (held, drawn) in new[] { ("data-return", "data-return"), ("data-closed", "data-closed"), ("data-since", "data-running-since") })
+                foreach (var (held, drawn) in new[] { ("data-return", "data-return"), ("data-since", "data-running-since") })
                 {
                     Assert.Equal(AttributeOf(tile, held), AttributeOf(row, drawn));
                 }
 
                 // The revision's own open and closed trades as Accounts writes them on its row, the earlier revisions' holdings on
-                // a row of their own; a count Accounts leaves out is none.
+                // a row of their own, a stock bought again while held among them; a count Accounts leaves out is none.
+                twice |= Regex.IsMatch(accounts, $"data-held-twice[^>]*>[^<]*</span>") && family == "pullback" && word == "400";
                 foreach (var (count, held) in new[] { ("open", "data-open"), ("closed", "data-closed") })
                 {
                     var written = Regex.Match(accounts, $"data-count-of=\"statement-{count}-{Regex.Escape(AttributeOf(tile, "data-account"))}\" data-count=\"(\\d+)\"");
@@ -113,11 +135,18 @@ public partial class ReadSurface
             Assert.Matches($"Every revision since \\d+ [A-Z][a-z]{{2}}, all rules: \\d+ closed, \\d+ made money, \\d+ lost, [^ ]+ together\\. <a href=\"#/paper/closed\\?universe={word}\">Closed trades</a> lists each\\.</p>$", line);
         }
 
-        // At least one rule on the S&P 400 traded, so a row's figures were read and not only its absence.
+        // At least one rule on the S&P 400 traded, so a row's figures were read and not only its absence, and its account holds a
+        // stock bought again while held, so the counts were read where the rule's results and the statement count apart.
         Assert.True(traded > 0);
+        Assert.True(twice, "no account on the S&P 400 held a stock bought again while held");
+
+        using var counted = new Host(store.Root);
+        var pullback = Regex.Match(PastCardOf(WebUtility.HtmlDecode(await counted.CreateClient().GetStringAsync("/screens/home?universe=400"))), "<tr data-family=\"pullback\"[^>]*>").Value;
+
+        Assert.Equal(("3", "4"), (AttributeOf(pullback, "data-closed"), AttributeOf(pullback, "data-open")));
     }
 
-    // The line beneath the table and the line on every revision, in the operator's words of 2026-12-20.
+    // The line beneath the table and the line on every revision, in the operator's words.
     [Fact]
     public void HomesPastIdeasSayItIsStillEarlyAndCountEveryClosedTradeWithItsResult()
     {

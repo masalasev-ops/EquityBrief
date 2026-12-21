@@ -7,7 +7,12 @@ namespace EquityBrief.Web.Marks;
 // One line of what changed on a night: the change, the account it happened in and the stock's company.
 // A rule's sale carries its result as its account holds it, which the line draws in place of the night's own figure.
 // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
-public sealed record NightChangeLine(NightChange Change, string Account, string? Company, decimal? Result = null);
+public sealed record NightChangeLine(NightChange Change, string Account, string? Company, decimal? Result = null)
+{
+    // The sale as its account's statement holds it, whose per cent of cost the line draws beside its money.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public StatementTrade? Stated { get; init; }
+}
 
 // What changed between two nights on an index: its lines in the order they are drawn, and what the closed and the open trades of
 // the accounts counted made or lost on the day beside the index's own move; the money none where no account was walked. Whether
@@ -169,7 +174,7 @@ public sealed partial class MarkRenderer
         var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>{(App.SinglePageApp.ReplayHref(state) is { } replay ? " \u00b7 " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}");
         var company = line.Company is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
 
-        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\" data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{Escaped(said)}</small></div></div>");
+        return FormattableString.Invariant($"<div class=\"nc-line\" data-change=\"{line.Change.Kind}\" data-key=\"{Escaped(OrderStatuses.Key(state.Who, state.Ticker, state.Listed))}\" data-row-of=\"nc-{line.Change.Kind}{(line.Change.Kind == NightChanges.Sold && NotCounted(line) ? $" nc-{line.Change.Kind}-apart" : string.Empty)}\"><div class=\"nc-stock\"><a href=\"#/name/{Escaped(state.Ticker)}\">{Escaped(state.Ticker)}</a>{company}</div><div class=\"nc-account\">{account}</div><div class=\"nc-what\" data-as-worded>{Escaped(what)}<small>{Escaped(beneath)}{link}</small></div><div class=\"nc-figure\">{figure}<small>{said}</small></div></div>");
     }
 
     // What happened and the line beneath it, the trade's own words where the trade's one record words it.
@@ -195,7 +200,8 @@ public sealed partial class MarkRenderer
         };
     }
 
-    // The figure a line ends on and what it is.
+    // The figure a line ends on and what it is, as markup: a sale's money with its per cent of cost, where its account's statement
+    // holds it, and its price's move apart.
     static (string Figure, string Said) ChangeFigure(NightChangeLine line)
     {
         var change = line.Change;
@@ -204,16 +210,18 @@ public sealed partial class MarkRenderer
         switch (change.Kind)
         {
             case NightChanges.Bought when state is { Paid: { } paid, Shares: { } shares }:
-                return (Money(paid * shares), "cost, before trading costs");
+                return (Money(paid * shares), Escaped("cost, before trading costs"));
             case NightChanges.Placed when state is { Price: { } price, Shares: { } wanted }:
-                return (Money(price * wanted), "if it fills");
+                return (Money(price * wanted), Escaped("if it fills"));
             case NightChanges.Sold when TradeWords.Moved(state, null) is { } moved:
                 var inPrice = Core.SignedFigure.Of(moved * 100, "0.0") + "% in price";
-                var beside = TradeWords.PerDollar(state) is { } each ? inPrice + " \u00b7 " + Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : inPrice;
+                var beside = Escaped(TradeWords.PerDollar(state) is { } each ? inPrice + " \u00b7 " + Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : inPrice);
 
-                return (line.Result ?? NightsResult(state)) is { } made ? (SignedMoney(made), beside) : (ChangedPercent(moved), beside);
+                return line.Stated is { Open: false, Fraction: not null } stated ? (SignedMoney(stated.Result), OfCost(stated, OfCostKey(state), string.Empty) + " \u00b7 " + beside)
+                    : (line.Result ?? NightsResult(state)) is { } made ? (SignedMoney(made), beside)
+                    : (ChangedPercent(moved), beside);
             case NightChanges.Stops when change.HeldOverBuy is { } held:
-                return (SignedMoney(held), held > 0m ? "locked in above its buy" : held < 0m ? "still below its buy" : "at its buy");
+                return (SignedMoney(held), Escaped(held > 0m ? "locked in above its buy" : held < 0m ? "still below its buy" : "at its buy"));
             default:
                 return (string.Empty, string.Empty);
         }

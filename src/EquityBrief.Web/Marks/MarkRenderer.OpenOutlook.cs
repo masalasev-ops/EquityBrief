@@ -206,7 +206,7 @@ public sealed partial class MarkRenderer
             trade.Version is { } version ? version == PaperBooks.BeforeRegistration ? version : version.ToLowerInvariant() : null,
         }.OfType<string>());
         var made = trade.Marked
-            ? SignedMoney(trade.Result) + $"<small>{(trade.Fraction is { } share ? PaperPercent(share) + " so far" : string.Empty)}{(reshuffle is { } next ? " \u00b7 reshuffle " + ShortDay(next) : string.Empty)}</small>"
+            ? SignedMoney(trade.Result) + $"<small>{OfCost(trade, OfCostKey(status), string.Empty)}{(reshuffle is { } next ? " \u00b7 reshuffle " + ShortDay(next) : string.Empty)}</small>"
             : $"{Money(trade.Cost)}<small>cost, its price not read</small>";
 
         return FormattableString.Invariant($"<div class=\"ot-line\" data-row-of=\"ot-lines ot-{Escaped(one.Row.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\" data-family=\"{Escaped(one.Row.Family)}\" data-listed=\"{own.ListedOn:yyyy-MM-dd}\" data-result=\"{trade.Result:0.00}\"{Sums([one])}{App.SinglePageApp.StateMarks(status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, status)} title=\"{Escaped(own.Ticker + ": " + hover)}\"><span class=\"ot-stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(own.Ticker)}\">{Escaped(own.Ticker)}</a>{(tag is null ? string.Empty : $" <span class=\"pb-standing {tag}\">{tagged}</span>")}<small>{Escaped(beneath)}</small></span>{Track(trade, drawn, stopSaid)}<span class=\"ot-figure\">{made}</span></div>");

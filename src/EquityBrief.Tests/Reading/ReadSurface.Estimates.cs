@@ -66,7 +66,7 @@ public partial class ReadSurface
         }
 
         // FY4's quarter to 2026-08-31 ends its fiscal year, so the answer files the year's estimate in the quarter's place:
-        // the year's 10,000 kept on 2026-10-11, less 2,300 + 2,400 + 2,500 reported, implies 2,800 against 2,940 reported.
+        // the year's 10,000 kept on the evening of 10 Oct in New York, less 2,300 + 2,400 + 2,500 reported, implies 2,800 against 2,940 reported.
         store.Execute(
             "INSERT INTO reported_quarter (ticker, fetched_at, session_date, period_end, report_date, revenue) VALUES "
             + "('FY4', '2026-10-15T23:00:00.000Z', '2026-10-15', '2025-11-30', '2025-12-18', '2300'), "
@@ -82,9 +82,10 @@ public partial class ReadSurface
         var fiscal = await Timed("FY4", new DateOnly(2026, 10, 15), "before");
 
         Assert.Null(fiscal.Estimates!.Quarter);
-        Assert.Equal(new YearEstimate(10_000m, new DateOnly(2026, 9, 7), new DateOnly(2026, 10, 11)), fiscal.Estimates.Year);
+        // Fetched at 9:27 pm in New York on 10 Oct, so named by that day.
+        Assert.Equal(new YearEstimate(10_000m, new DateOnly(2026, 9, 7), new DateOnly(2026, 10, 10)), fiscal.Estimates.Year);
         Assert.Equal(
-            (2800m, new ImpliedEstimate(10_000m, new DateOnly(2026, 9, 7), new DateOnly(2026, 10, 11), 7200m)),
+            (2800m, new ImpliedEstimate(10_000m, new DateOnly(2026, 9, 7), new DateOnly(2026, 10, 10), 7200m)),
             QuarterLines.Latest(fiscal.Quarters, fiscal.Estimates)!.Lines[0] is { Estimate: { } estimate, Implied: { } implied } ? (estimate, implied) : default);
 
         // A year ending a week after the quarter's end is read and one ending eight days after it is not.

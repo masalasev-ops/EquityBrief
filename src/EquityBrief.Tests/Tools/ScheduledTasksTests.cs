@@ -8,7 +8,7 @@ namespace EquityBrief.Tests.Tools;
 
 // The 24.56 correction of 2026-12-04: every task the system needs, read off what tools/schedule wrote, worked by hand at 8 am in New
 // York on Friday 4 December 2026 over a machine whose copy of the store was switched off, whose afternoon fill check did not start
-// the day before, and whose Sunday research is in no scheduler. From the correction of 2026-12-20 the fill checks are one task of
+// the day before, and whose Sunday research is in no scheduler. The fill checks are one task of
 // three times, each drawn as a row of its own, the local run one task, and the verdict sums a row that follows the monthly run.
 // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
 // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
@@ -384,6 +384,39 @@ public class ScheduledTasksTests
 
         Assert.Contains("--slot late", ScheduledTasks.Needed.Single(one => one.Name == "EquityBrief localrun").Job, StringComparison.Ordinal);
     }
+
+    // No comment says a script or a task starts the local run's early slot, which tools/localrun refuses and no task runs: the
+    // local run's class, the worker's verb, the scripts that start it and the scheduled job's own examples, each read whole, and a
+    // planted line saying so is found.
+    // see: The local run runs at its late slot alone, and no task or script starts its early slot
+    [Fact]
+    public void NoCommentSaysAScriptOrATaskStartsTheEarlySlot()
+    {
+        string[] places =
+        [
+            Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Local", "LocalRun.cs"),
+            Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Program.cs"),
+            Repository.Tool("scheduled"),
+            Repository.Tool("localrun"),
+            Repository.Tool("register-tasks"),
+        ];
+
+        Assert.All(places, place => Assert.Empty(EarlySlotStarted(File.ReadAllText(place))));
+        Assert.Equal(
+            ["#   tools/scheduled localrun --slot early   run tools/localrun with its own arguments", "// The local run, as tools/localrun starts it at its two slots and by hand:"],
+            EarlySlotStarted("#!/usr/bin/env bash\n#   tools/scheduled localrun --slot early   run tools/localrun with its own arguments\n// The local run, as tools/localrun starts it at its two slots and by hand:\n// no task or script starts the early slot\n"));
+    }
+
+    // A comment line naming the early slot as something a script or a task runs: started at two slots, or the early slot's form
+    // given as a job to run. A line citing a decision by its name says nothing of its own and is passed over.
+    internal static string[] EarlySlotStarted(string text) =>
+    [
+        .. text.ReplaceLineEndings("\n").Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith("//", StringComparison.Ordinal) || (line.StartsWith('#') && !line.StartsWith("#!", StringComparison.Ordinal)))
+            .Where(line => !line.TrimStart('/', '#', ' ').StartsWith("see:", StringComparison.Ordinal))
+            .Where(line => System.Text.RegularExpressions.Regex.IsMatch(line, @"\btwo slots\b|localrun --slot early|starts? (it )?at (its|the) early slot")),
+    ];
 
     // The verdict sums have no task of their own: their row reads the monthly task's state and next time, its last run off the start
     // written down as the monthly script started them, and says it starts as each monthly run ends. It needs no look of its own, the

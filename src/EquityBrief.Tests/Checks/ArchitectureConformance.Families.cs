@@ -484,9 +484,9 @@ public partial class ArchitectureConformance
         // chart's mark drawn in black, and 1911 with the bar's line saying a newer version is running, and 1912 with
         // how many times a page may say one sentence, and 1913 with what a page may weigh as it opens, and 1917
         // with the story writer's catalogue and matrix rows, its store and section 18's row of its answer refused, and 1918 with
-        // what each line of a sums run was worked from.
+        // what each line of a sums run was worked from, and 1919 with a trade's per cent of its cost.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1918),
+            (789, 853, 6, 4, 855, 876, 1919),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

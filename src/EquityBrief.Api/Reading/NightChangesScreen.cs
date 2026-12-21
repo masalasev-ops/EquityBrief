@@ -45,9 +45,11 @@ public static class NightChangesScreen
         IReadOnlyList<NightChange> changes,
         Func<OrderStatus, string> account,
         IReadOnlyDictionary<string, string?> companies,
-        Func<OrderStatus, decimal?>? result = null) =>
+        Func<OrderStatus, StatementTrade?>? stated = null) =>
     [
-        .. changes.Select(change => new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker), change.Kind == NightChanges.Sold ? result?.Invoke(change.State) : null))
+        .. changes.Select(change => change.Kind == NightChanges.Sold && stated?.Invoke(change.State) is { } held
+                ? new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker), held.Result) { Stated = held }
+                : new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker)))
             .OrderBy(line => ComingUp.OnPaperOnly(line.Change.State.Who))
             .ThenBy(line => ComingUp.OnPaperOnly(line.Change.State.Who) ? line.Account : string.Empty, StringComparer.Ordinal),
     ];

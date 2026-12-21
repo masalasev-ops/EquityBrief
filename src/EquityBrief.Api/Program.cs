@@ -808,13 +808,31 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         }
 
         // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+        // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
         var closedOf = new Dictionary<string, IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)>>(StringComparer.Ordinal);
+        var openOf = new Dictionary<string, IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)>>(StringComparer.Ordinal);
+        var pickersOf = new Dictionary<string, Func<EquityBrief.Core.Paper.OrderStatus, EquityBrief.Core.Paper.StatementTrade?>>(StringComparer.Ordinal);
         var resultSettings = StatusSettings();
 
-        foreach (var (code, heldIndex, _) in plansBooks.Where(one => statuses.States.Any(state => state.Index == one.Code && state.Kind == EquityBrief.Core.Paper.OrderStatus.Sold && state.Family is not null)))
+        bool Traded(string code, bool rule) =>
+            statuses.States.Any(state => state.Index == code && state.Ticker == ticker && state.Kind is EquityBrief.Core.Paper.OrderStatus.Sold or EquityBrief.Core.Paper.OrderStatus.Bought && (state.Family is not null) == rule);
+
+        foreach (var (code, heldIndex, _) in plansBooks.Where(one => Traded(one.Code, true)))
         {
-            closedOf[code] = PaperScreen.ClosedStatementTrades(await PaperAccountsAsync(read, heldIndex, plansOn, resultSettings), resultSettings, plansOn);
+            var accounts = await PaperAccountsAsync(read, heldIndex, plansOn, resultSettings);
+
+            closedOf[code] = PaperScreen.ClosedStatementTrades(accounts, resultSettings, plansOn);
+            openOf[code] = PaperScreen.OpenStatementTrades(accounts, resultSettings);
         }
+
+        foreach (var (code, heldIndex, _) in plansBooks.Where(one => !copying && Traded(one.Code, false)))
+        {
+            pickersOf[code] = SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, heldIndex, withRules: false));
+        }
+
+        EquityBrief.Core.Paper.StatementTrade? StatedOf(EquityBrief.Core.Paper.OrderStatus state) =>
+            state.Family is null ? pickersOf.TryGetValue(state.Index, out var picker) ? picker(state) : null
+            : (state.Kind == EquityBrief.Core.Paper.OrderStatus.Sold ? closedOf : openOf).TryGetValue(state.Index, out var held) ? PaperScreen.HeldTrade(held, state) : null;
 
         var isLive = statuses.States.Any(state => state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
         var stock = StockPlans.Of(
@@ -829,13 +847,13 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             who => named.Select(name => name(who)).FirstOrDefault(one => one is not null),
             state => Universes.ByCode(state.Index)?.Word ?? plansIndex.Word,
             state => StockPlans.LimitOf(state, plannedOf, picksOf),
-            state => state.Family is not null && closedOf.TryGetValue(state.Index, out var closed) ? PaperScreen.HeldTrade(closed, state)?.Result : null);
+            StatedOf);
 
         view = view with
         {
             Stock = stock,
             Coming = isLive
-                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null)))
+                ? await ComingAsync(read, plansOn, [.. plansBooks.Select(one => (one.Index, one.Book))], ticker, state => StockPlans.LimitOf(state, plannedOf, picksOf), state => StockPlans.AccountNamed(state, who => named.Select(name => name(who)).FirstOrDefault(one => one is not null))) with { Stated = StatedOf }
                 : null,
             From = from,
             Plans = stock.Live.Count == 0
@@ -3442,7 +3460,7 @@ app.MapGet("/screens/account", (SinglePageApp page, StoreLocation store) =>
 // core's one function as the page is read, and every figure each part draws beside the walk worked in the core with it,
 // each part's choice kept in the link.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-// From 24.57 each of the pages at its own route, a rule's naming the rule and, where the address does, the variant or the
+// Each of the pages at its own route, a rule's naming the rule and, where the address does, the variant or the
 // earlier revision drawn; the route naming none draws them one after another, which the pages' proofs read in one.
 // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
 app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled, string? shown, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store, IClock clock) =>
@@ -3574,9 +3592,13 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         var picksDue = await read.JudgePicksAsync();
         var dueNames = JudgeScreen.VersionNumbers(reading.Code, reading.Name, await read.JudgeRunsAsync(), picksDue, await read.PickerVersionsAsync());
 
+        // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] heldOpen = [.. drawn.Statement.Where(row => !row.Earlier).SelectMany(row => row.Statement.Trades.Where(trade => trade.Open).Select(trade => (row.Family, trade)))];
+
         drawn = drawn with
         {
-            Due = await ComingAsync(read, dueFrom, [(reading, dueOf)], null, state => StockPlans.LimitOf(state, paper.Planned, picksDue), state => NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, dueNames) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name), drawn.Reshuffles),
+            Due = await ComingAsync(read, dueFrom, [(reading, dueOf)], null, state => StockPlans.LimitOf(state, paper.Planned, picksDue), state => NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, dueNames) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name), drawn.Reshuffles)
+                with { Stated = state => state.Family is null ? null : PaperScreen.HeldTrade(heldOpen, state) },
         };
     }
 
@@ -4043,6 +4065,9 @@ async Task<IResult> HomeAsync(
         var (closedTrades, won, lost, together) = PaperScreen.ClosedTrades(paper, settings, dated);
         var progress = await PaperProgressAsync(read, reading, dated);
 
+        // Each revision's closed and open trades as its statement on Accounts counts them, a stock bought again while held among them.
+        var counted = PaperScreen.RevisionCounts(paper, settings);
+
         past = new HomePast(
             groups.FirstLive ?? heads.Select(head => head.Since).Min() ?? dated,
             closedTrades,
@@ -4051,7 +4076,7 @@ async Task<IResult> HomeAsync(
             together,
             progress.Values.Any(one => one.Progress.Counted < one.Progress.Needed),
             PaperBooks.Fund(reading.Code),
-            [.. heads.Select(head => new HomeRuleRow(head.Family, head.Revision?.Name ?? "its starting settings", head.Since, head.Closed, head.Open, head.Walk?.Return, head.Walk?.FundReturn))]);
+            [.. heads.Select(head => new HomeRuleRow(head.Family, head.Revision?.Name ?? "its starting settings", head.Since, counted[head.Key].Closed, counted[head.Key].Open, head.Walk?.Return, head.Walk?.FundReturn))]);
     }
 
     // On the S&P 400 and 600 each rule checks its own market level, a rule reading none counted open.
@@ -4199,7 +4224,7 @@ async Task<IResult> ChangedPageAsync(HttpRequest request, ReadApi read, MarkRend
 // A finished trade replayed: the trade the address names as the newest night recorded it sold, its days, what its index's fund made
 // over them, the days its plan let it be held and its account in words where one was asked for.
 // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
-async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page)
+async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store)
 {
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var night = await read.NewestNightAsync();
@@ -4221,7 +4246,10 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
     var settings = StatusSettings();
 
     // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
-    var held = picker ? null : PaperScreen.HeldTrade(PaperScreen.ClosedStatementTrades(await PaperAccountsAsync(read, reading, newest, settings), settings, newest), state!);
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    var held = picker
+        ? copying ? null : SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, reading, withRules: false))(state!) is { Open: false } sold ? sold : null
+        : PaperScreen.HeldTrade(PaperScreen.ClosedStatementTrades(await PaperAccountsAsync(read, reading, newest, settings), settings, newest), state!);
 
     return Results.Content(
         page.ReplayRegion(
@@ -4233,7 +4261,7 @@ async Task<IResult> ReplayPageAsync(HttpRequest request, ReadApi read, MarkRende
                 reading.Name,
                 await read.IndexOverAsync(replay),
                 StockPlans.LimitOf(state with { Kind = EquityBrief.Core.Paper.OrderStatus.Bought }, picker ? [] : await read.PlannedTradesAsync(reading.Code, newest), picks),
-                await read.StoryAsync(state)) { Result = held?.Result, Cost = held?.AtItsPrice },
+                await read.StoryAsync(state)) { Result = held?.Result, Cost = held?.AtItsPrice, Stated = held },
             reading,
             selector),
         "text/html; charset=utf-8");
@@ -4268,18 +4296,22 @@ async Task<NightChangesView?> ChangedAsync(ReadApi read, StoreLocation store, Un
         state.Family is { } family ? MarkRenderer.FamilyName(family)
         : NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, pickerNames) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name);
 
-    async Task<EquityBrief.Core.Cards.PaperWalk[]> LiveWalkAsync() =>
-        (await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: past ? night : null)).Record?.Walk is { } running ? [running] : [];
-
+    var judged = pickers ? await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: past ? night : null) : null;
     var accounts = pickers ? null : await PaperAccountsAsync(read, reading, night, settings);
-    var walks = accounts is null ? await LiveWalkAsync() : NightChangesScreen.RulesWalks(accounts, settings, night);
+    EquityBrief.Core.Cards.PaperWalk[] walks = judged is not null ? judged.Record?.Walk is { } running ? [running] : [] : [.. NightChangesScreen.RulesWalks(accounts!, settings, night)];
 
     // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
     var closed = accounts is null || !changes.Any(change => change.Kind == EquityBrief.Core.Paper.NightChanges.Sold && change.State.Family is not null)
         ? []
         : PaperScreen.ClosedStatementTrades(accounts, settings, night);
 
-    decimal? Result(EquityBrief.Core.Paper.OrderStatus state) => state.Family is null ? null : PaperScreen.HeldTrade(closed, state)?.Result;
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    var pickerStated = judged is not null && changes.Any(change => change.Kind == EquityBrief.Core.Paper.NightChanges.Sold && change.State.Family is null)
+        ? SinglePageApp.PickerStatedTrades(judged)
+        : null;
+
+    EquityBrief.Core.Paper.StatementTrade? Result(EquityBrief.Core.Paper.OrderStatus state) =>
+        state.Family is null ? pickerStated?.Invoke(state) is { Open: false } sold ? sold : null : PaperScreen.HeldTrade(closed, state);
     double? moves = EquityBrief.Core.Quotes.MarketStrip.Tiles[Universes.Offered.ToList().IndexOf(reading)].Series is { } series
         && (await read.StripAsync(night, MarketStripScreen.Series, MarketStripScreen.VixSessions)).Closes.GetValueOrDefault(series) is { Before: > 0 } index
             ? EquityBrief.Core.Prices.Statistic.FromRatio((index.Close - index.Before!.Value) / index.Before.Value)
@@ -5139,7 +5171,7 @@ app.MapGet(SinglePageApp.PaperChangedScreen, (HttpRequest request, ReadApi read,
 
 // A finished trade's replay, opened from its row, its card and the night it sold on.
 // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
-app.MapGet(SinglePageApp.ReplayScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page) => ReplayPageAsync(request, read, marks, page));
+app.MapGet(SinglePageApp.ReplayScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ReplayPageAsync(request, read, marks, page, store));
 
 app.MapGet(SinglePageApp.PickerChangedScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ChangedPageAsync(request, read, marks, page, store, pickers: true));
 

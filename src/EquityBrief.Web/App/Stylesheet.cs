@@ -722,8 +722,10 @@ td .rpl-link{display:block;font-size:12.5px}
 .rpl-candle.fell rect{fill:var(--ink-2)}
 .rpl-stop{stroke:var(--down);stroke-width:2}
 .rpl-take{stroke:var(--up);stroke-width:2;stroke-dasharray:5 4}
-.rpl-stop-said{font:11px var(--sans);fill:var(--down)}
-.rpl-take-said{font:11px var(--sans);fill:var(--up)}
+.rpl-plot{position:relative}
+.rpl-said{position:absolute;font:11px/1.2 var(--sans);white-space:nowrap;pointer-events:none}
+.rpl-stop-said{color:var(--down)}
+.rpl-take-said{color:var(--up)}
 .rpl-bought{fill:var(--stat)}
 .rpl-sold{fill:var(--down)}
 .rpl-decided{fill:none;stroke:var(--down);stroke-width:2}
@@ -747,7 +749,7 @@ td .rpl-link{display:block;font-size:12.5px}
 .rpl-story sup{font-size:11px;color:var(--stat)}
 .rpl-facts{font-size:13px;color:var(--ink-2);padding-left:20px}
 .rpl-empty{background:var(--plot);border-radius:8px;padding:12px 14px;color:var(--ink-2);font-size:14px;margin:12px 0 0}
-@media (max-width:900px){.rpl{grid-template-columns:minmax(0,1fr)}.rpl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.rpl-tiles b{font-size:20px}.rpl-chart{overflow-x:auto}.rpl-chart svg{min-width:620px}}
+@media (max-width:900px){.rpl{grid-template-columns:minmax(0,1fr)}.rpl-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.rpl-tiles b{font-size:20px}.rpl-chart{overflow-x:auto}.rpl-plot{min-width:620px}}
 .ot-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .ot-three>div{background:var(--plot);border-radius:8px;padding:12px 14px}
 .ot-three span{display:block;font-size:13px;color:var(--ink-2)}
