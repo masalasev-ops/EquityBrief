@@ -32,6 +32,13 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
+// A long job runs below the operator's own work, and says first what it runs at.
+// see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
+if (args.Length > 0 && JobLimits.Hold(args[0]) is { } heldAt)
+{
+    Console.WriteLine(heldAt);
+}
+
 // A run started by hand waits until the night, the picker, the proof, the sweep and a fill check have finished.
 // see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
 if (DataRootNow(args) is { } over)

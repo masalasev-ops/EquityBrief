@@ -47,6 +47,8 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Verdicts/VerdictFigures.cs",
         "src/EquityBrief.Core/Verdicts/VerdictWait.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSums.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictSums.Reuse.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictInputs.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.TakeProfitDay.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.Stops.cs",
@@ -475,7 +477,7 @@ public partial class FixtureExpectations
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half <> 'recent';"));
         Assert.Equal(["account|53", "fund|53"], Query(store, $"SELECT line, COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}' GROUP BY line ORDER BY line;"));
         Assert.Equal(
-            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM take_profit_day WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM stop_day WHERE run_id = '{firstRun}');"),
+            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM take_profit_day WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM stop_day WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_basis WHERE run_id = '{firstRun}');"),
             Scalar(store, $"SELECT rows_written FROM run_log WHERE run_id = '{firstRun}';"));
 
         // The half walked again selling at the take-profit during the day is stored beside it, its figure after a close the record
@@ -543,7 +545,7 @@ public partial class FixtureExpectations
         Assert.Equal(1L, Scalar(store, $"SELECT COUNT(*) FROM verdict_account WHERE run_id = '{thirdRun}' AND half = 'recent' AND sharpe IS NOT NULL;"));
 
         // Every table of the sums refuses an update and a delete.
-        foreach (var table in new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "take_profit_day", "stop_day" })
+        foreach (var table in new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "take_profit_day", "stop_day", "verdict_basis" })
         {
             Assert.ThrowsAny<SqliteException>(() => store.Execute($"UPDATE {table} SET run_id = 'moved';"));
             Assert.ThrowsAny<SqliteException>(() => store.Execute($"DELETE FROM {table};"));
@@ -552,7 +554,7 @@ public partial class FixtureExpectations
         // A proof run writes its page under the data root and no row of the store.
         string Counts() => string.Join(
             "|",
-            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "verdict_revision", "take_profit_day", "stop_day", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
+            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "verdict_revision", "take_profit_day", "stop_day", "verdict_basis", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
 
         var before = Counts();
         var proof = new StringWriter();

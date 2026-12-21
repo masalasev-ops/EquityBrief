@@ -17895,3 +17895,51 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried. Marking's time on the spinning disk, which is older than the phase.
+
+### 26.14a - The machine kept usable: the weekly sums work only what changed, and every long job runs below your own work   2026-12-20
+
+Ordered:    the operator on 2026-12-19, word for word in `prompts/2026-12-19-26.14a-machine-kept-usable-order.md`.
+Built:      - Beside each line of a sums run, a store of its own holds what the line was worked from, part by part, through the
+              session it was worked to: the sums' own sources as one hash, the rule's registration with its code version, its plan
+              or exit, the account, each stock's closes as they traded, the members, the rule's setups, the fund, the market series,
+              the bills and, for a book, the filings' facts. A run says the same again over the store as it stands and keeps each
+              line whose words read the same, its rows written again under the run as they were; the rest it works (see: The
+              verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand).
+            - A run's row and its last line say how many lines it kept and worked, with their rows, its time, and which part moved
+              each line it worked again. A proof run works every line. The AI stock picker's accounts on an index are kept or
+              worked as one.
+            - Where every line a run holds on an index was worked by one earlier run, the pages name that run and its day.
+            - The weekly sums, the AI stock picker, the off-peak run, the local runs with the research run, the monthly run and the
+              site sweep each put their own process at below-normal priority on half the machine's processors as they start, and
+              print what they run at, read back off the process (see: Every long job runs below the operator's own work, at
+              below-normal priority on at most half the machine's cores). The night is not among them.
+            A half from 2019 stands at the session it was worked to until something it read up to that session moves, so while the
+            rules stand its figures end there. A close restated for a dividend or a split is the same close as it traded and moves
+            nothing. A change to the sums' own sources moves every line, so the first run after this merges works every line.
+            This stage amends its own done condition: it merges ahead of phase 25's sign-off, on the operator's word of 20 Dec,
+            "yes merge leftover PRs". The sums of 19 Dec stand stored as that run wrote them, so phase 25's sign-off still reads
+            them, and the next weekly sums work every line.
+Tests:      5327 over the stage's own tree, 6 more than 26.20a; 5329 with the 26.9 correction merged in.
+Mutated:    10, chosen before the run as one for each way a line is judged to stand or not, each place a kept line's rows are
+            copied, the pages' choice of run and each part of the hold. All ten went red. Three, a line kept whatever moved, no line
+            kept and the pages naming the newest run, first did not build, since a condition the compiler folds is unreachable
+            code under warnings as errors, and were written again as conditions it cannot fold before they ran. One, a group of the
+            AI stock picker's accounts kept in part, first passed, since no test held the picker's accounts with one of them moved;
+            it went red once that test was added.
+Measured:   - Task Scheduler reads priority 7, below normal, on all fourteen EquityBrief tasks. Over a constructed store each long
+              job's own process, the worker's five verbs started by hand and waiting for the night and the site sweep's, read back
+              below-normal priority on 8 of the machine's 16 processors.
+            - Each job's time before, read off its newest log: the sums of 19 Dec 8 hours 51 minutes, the picker of 19 Dec 70
+              minutes, the off-peak run of 20 Dec 6 minutes, the local run of 20 Dec 140 minutes, December's monthly run 46
+              hours from its first start on 5 Dec to its last line on 7 Dec, over several starts, the Sunday sweep of 6 Dec 49
+              minutes. The times after are read once each job has next run.
+Claims:     1918, 1 more than the 26.9 correction: the store of what each line was worked from.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 813b0ebd, the stage's tree before main was merged
+            in, the figures below stated before that run: all seven steps, 0 warnings, 0 errors, 5327 of 5327 tests ran with
+            none failed, migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the
+            phase report 73 tables, 1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and
+            verdicts reconciled against a floor of 34, 57 checks on the roster run and passed. Merging main in, with the 26.9
+            correction, met a conflict in this file alone, and on the operator's word of 20 Dec, "If its just the docs files
+            which have conflict do not do a full CI", the merged tree is built and its record checks run filtered, and 26.21's
+            run of both gates covers it whole.
+Carried:    the times after each job's next run; phase 25's sign-off, which reads the sums of 19 Dec as they stand stored.
