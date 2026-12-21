@@ -18040,3 +18040,51 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             tonight must not carry. The row's mark is data-running-since.
 Carried:    Home timed on 5152 once this merges; the counts proof's two rows that read Home's old line, which find nothing on
             Home now and are left unexamined; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.21 - correction: ten scheduled tasks, and the pages' wording after 26.21   2026-12-20
+
+Ordered:    the operator on 2026-12-20, about 10:40 pm ET, word for word in
+            `prompts/2026-12-20-26.21-corrections-after-26.21-order.md`. The phase 26 sign-off reviews 81d93671 as written,
+            and this pull request comes after it.
+Built:      - The schedule: ten tasks. The verdict sums have no task of their own and run after each monthly run alone, started
+              by the monthly scripts as before (see: The verdict sums run after each monthly run alone as a job of their own,
+              and store every figure the pages draw), the old decision moved whole to the archive. The local run keeps its late
+              slot alone as the one task `EquityBrief localrun`, and `tools/localrun` refuses `--slot early` (see: The local run
+              runs at its late slot alone, and no task or script starts its early slot). The late slot now reads the archive's
+              daily index after the current filings, which the early slot did, so a day the current feed missed is still read.
+              The three fill checks are one task of three triggers (see: Ten scheduled tasks do the system's work, the fill
+              checks one task of three times and the local run one of its late slot).
+            - Run draws thirteen rows over the ten tasks: each fill check a row of its own by the hours its run started in, the
+              local run one row, and the sums' row saying it starts as each monthly run ends.
+            - `tools/register-tasks` and `tools/register-tasks.ps1` register the ten and remove the four old names, with
+              `--check` printing what would change and changing nothing. Backup and publish stay registered and off.
+            - The local run's decision is narrowed and not superseded as ordered: `ReleaseAvailability.cs`, which two live
+              rules' pins read whole, cites it, and a superseded decision's citations must all move.
+            - Home's fund column reads "IJH, the S&P 400's fund", its meaning "IJH, the S&P 400's fund, over the same days",
+              the whole wording past a heading's 30 characters (see: Home's fund column names the fund and the index it is
+              the fund of). The counts proof's two rows read Home's new line.
+            - By strategy lists only its own strategy's ideas that passed, with one line where it has none, and the plan they
+              share said once above them (see: Each strategy's page lists its own ideas that passed, and the plan they all share
+              is said once above them).
+            - Coming up says how many items are in both choices: 27 and 28 made 47 on the S&P 500 because 8 stand under both
+              (see: What is coming up says how many items both choices hold, so the counts tally as drawn).
+            - What the picker learns says once above its rules what each reading is, and each rule keeps its readings and ranks
+              (see: Each reading the picker's rules read is explained once above them, and each rule keeps its own readings
+              and ranks).
+            - A replay's money, Closed trades' money at risk and a trade card's are worked from the prices as drawn, to the
+              cent: PFE's stop is stored near $25.583 (see: A sum of money a page states beside the prices it draws is worked
+              from those prices to the cent). The sums' source hash moves with `Core/Paper`, so the first sums run after this
+              merges works every line again.
+            No rule, order, account, pin or stored row moves, and no migration is added.
+Tests:      5333, 3 more than 26.15a.
+Mutated:    1, chosen before the run as the one new function every money figure of item 8 goes through: `DrawnPrices.Cent`
+            returning the price as stored. The replay's money test went red, and the function was restored.
+Claims:     1918, as 26.15a.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5333 of 5333 tests ran with none failed, migrations
+            0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
+            1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    the ten tasks registered and read back once this merges, by `tools/register-tasks` from the main checkout; items 5
+            to 8 read on all three indexes on 5152 once it restarts; the sign-offs of phases 23, 24, 25 and 26, each a fresh
+            session's.
