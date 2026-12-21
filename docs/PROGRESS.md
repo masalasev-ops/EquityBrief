@@ -17919,7 +17919,7 @@ Built:      - Beside each line of a sums run, a store of its own holds what the 
             This stage amends its own done condition: it merges ahead of phase 25's sign-off, on the operator's word of 20 Dec,
             "yes merge leftover PRs". The sums of 19 Dec stand stored as that run wrote them, so phase 25's sign-off still reads
             them, and the next weekly sums work every line.
-Tests:      5329, 6 more than the 26.9 correction.
+Tests:      5327 over the stage's own tree, 6 more than 26.20a; 5329 with the 26.9 correction merged in.
 Mutated:    10, chosen before the run as one for each way a line is judged to stand or not, each place a kept line's rows are
             copied, the pages' choice of run and each part of the hold. All ten went red. Three, a line kept whatever moved, no line
             kept and the pages naming the newest run, first did not build, since a condition the compiler folds is unreachable
@@ -17934,9 +17934,12 @@ Measured:   - Task Scheduler reads priority 7, below normal, on all fourteen Equ
               hours from its first start on 5 Dec to its last line on 7 Dec, over several starts, the Sunday sweep of 6 Dec 49
               minutes. The times after are read once each job has next run.
 Claims:     1918, 1 more than the 26.9 correction: the store of what each line was worked from.
-Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 5329 of 5329 tests ran with none failed, migrations
-            0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
-            1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
-            against a floor of 34, 57 checks on the roster run and passed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 813b0ebd, the stage's tree before main was merged
+            in, the figures below stated before that run: all seven steps, 0 warnings, 0 errors, 5327 of 5327 tests ran with
+            none failed, migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the
+            phase report 73 tables, 1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and
+            verdicts reconciled against a floor of 34, 57 checks on the roster run and passed. Merging main in, with the 26.9
+            correction, met a conflict in this file alone, and on the operator's word of 20 Dec, "If its just the docs files
+            which have conflict do not do a full CI", the merged tree is built and its record checks run filtered, and 26.21's
+            run of both gates covers it whole.
 Carried:    the times after each job's next run; phase 25's sign-off, which reads the sums of 19 Dec as they stand stored.
