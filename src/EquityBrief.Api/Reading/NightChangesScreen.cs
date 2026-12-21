@@ -40,13 +40,14 @@ public static class NightChangesScreen
     }
 
     // The lines, the picker's live account's before those of each version kept on paper, which stand account by account; the
-    // rules' in the order the night stored them.
+    // rules' in the order the night stored them. A rule's sale carries the result its account holds, where one is given.
     public static IReadOnlyList<NightChangeLine> Lines(
         IReadOnlyList<NightChange> changes,
         Func<OrderStatus, string> account,
-        IReadOnlyDictionary<string, string?> companies) =>
+        IReadOnlyDictionary<string, string?> companies,
+        Func<OrderStatus, decimal?>? result = null) =>
     [
-        .. changes.Select(change => new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker)))
+        .. changes.Select(change => new NightChangeLine(change, account(change.State), companies.GetValueOrDefault(change.State.Ticker), change.Kind == NightChanges.Sold ? result?.Invoke(change.State) : null))
             .OrderBy(line => ComingUp.OnPaperOnly(line.Change.State.Who))
             .ThenBy(line => ComingUp.OnPaperOnly(line.Change.State.Who) ? line.Account : string.Empty, StringComparer.Ordinal),
     ];

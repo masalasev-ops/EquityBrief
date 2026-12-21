@@ -6,7 +6,15 @@ namespace EquityBrief.Web.Marks;
 // A finished trade as its replay's page draws it: its days, the company, the account that held it, what the index's fund made over
 // the same days, the trading days its plan let it be held, none where its plan set none, and its account in words, none where none
 // was asked for yet.
-public sealed record ReplayView(TradeReplay Replay, string? Company, string Account, string IndexName, double? IndexMoved, int? Limit, StoredTradeStory? Story);
+public sealed record ReplayView(TradeReplay Replay, string? Company, string Account, string IndexName, double? IndexMoved, int? Limit, StoredTradeStory? Story)
+{
+    // The result and the cost at the price paid as the rule's account holds them, which Closed trades draws; none for a trade no
+    // rule's statement holds, which draws its night's own figure.
+    // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+    public decimal? Result { get; init; }
+
+    public decimal? Cost { get; init; }
+}
 
 // A finished trade's three cards: how it ended with its chart stepped day by day, every day in a table, and its account in words.
 // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
@@ -49,12 +57,28 @@ public sealed partial class MarkRenderer
                 region: "replay-story");
     }
 
-    // The four figures, the result the trade's own record states on every page.
+    // What the line beneath the four figures says of the money they state.
+    public const string PricesNote = "Prices are drawn to the cent; costs, proceeds and results are worked from the exact prices the trade was bought and sold at.";
+
+    // The trade's result as every page draws it: the account's, or the night's own figure where no rule's statement holds it.
+    static decimal? ResultOf(ReplayView view) => view.Result ?? NightsResult(view.Replay.State);
+
+    // The money the night's own words say a sold trade made, as a sum.
+    static decimal? NightsResult(OrderStatus state) =>
+        TradeWords.Made(state) is { } said && decimal.TryParse(said.Replace("$", string.Empty, StringComparison.Ordinal), System.Globalization.NumberStyles.Number | System.Globalization.NumberStyles.AllowLeadingSign, Invariant, out var made) ? made : null;
+
+    // Its shares at the price paid, as its account holds them.
+    static decimal? CostOf(ReplayView view) =>
+        view.Cost ?? (view.Replay.State is { Shares: { } held, Paid: { } paid } ? held * paid : null);
+
+    static bool Lost(ReplayView view) => ResultOf(view) is { } result ? result < 0m : (TradeWords.Moved(view.Replay.State, null) ?? 0) < 0;
+
+    // The four figures, the result the trade's own account states on every page.
     static string ReplayTiles(ReplayView view)
     {
         var state = view.Replay.State;
         var moved = TradeWords.Moved(state, null) ?? 0;
-        var lost = TradeWords.Made(state) is { } made ? made.StartsWith('-') : moved < 0;
+        var lost = Lost(view);
         var each = TradeWords.PerDollar(state);
         var days = TradeWords.Days(state, state.On!.Value) ?? 0;
 
@@ -69,20 +93,21 @@ public sealed partial class MarkRenderer
         return FormattableString.Invariant($"<div class=\"rpl-tiles\"{App.SinglePageApp.StateMarks(OrderStatus.Sold, state)}>")
             + Tile(
                 "Result",
-                TradeWords.Made(state) is { } result ? Escaped(result) : ChangedPercent(moved),
+                ResultOf(view) is { } result ? Core.SignedFigure.Of(Math.Round(result, 0, MidpointRounding.AwayFromZero), Core.SignedFigure.Whole) : ChangedPercent(moved),
                 lost ? "loss" : "gain",
-                ChangedPercent(moved) + " in price" + (state is { Shares: { } held, Paid: { } cost } ? FormattableString.Invariant($", on {Money(held * DrawnPrices.Cent(cost))}") : string.Empty))
+                ChangedPercent(moved) + " in price" + (CostOf(view) is { } spent ? FormattableString.Invariant($", on {Money(spent)}") : string.Empty))
             + (each is { } one
                 ? Tile("Per $1 it put at risk", Core.SignedFigure.Of(one, Core.SignedFigure.Cents), one < 0 ? "loss" : "gain", "at risk if sold at its stop" + (risk is null ? string.Empty : ": " + risk))
                 : Tile("Per $1 it put at risk", "none", "soft", "its strategy sets no amount at risk"))
             + Tile("Held", days.ToString("#,0", Invariant), null, "trading " + (days == 1 ? "day" : "days") + (view.Limit is not { } most ? string.Empty : days <= most ? FormattableString.Invariant($" of its {most:#,0}") : FormattableString.Invariant($", sold at the open after its limit of {most:#,0}")))
             + index
-            + "</div>";
+            + "</div>"
+            + FormattableString.Invariant($"<p class=\"rpl-note\" data-prices-note>{PricesNote}</p>");
     }
 
     static string ReplayWhy(ReplayView view)
     {
-        var lost = TradeWords.Made(view.Replay.State) is { } made ? made.StartsWith('-') : (TradeWords.Moved(view.Replay.State, null) ?? 0) < 0;
+        var lost = Lost(view);
 
         return FormattableString.Invariant($"<p class=\"rpl-why {(lost ? "lost" : "made")}\" data-why-sold{ReaderText.AsWordedMark}><b>Why it sold:</b> {Escaped(view.Replay.Why)}</p>");
     }

@@ -115,16 +115,16 @@ public partial class ReadSurface
         foreach (var (ticker, who, listed, rows, why, held) in new[]
         {
             ("C2", pullback, new DateOnly(2026, 9, 28),
-                "Bought: on 28 Sep at $30.00 | Sold: on 30 Sep at $26.40, 33 shares, at the next open after closing under its stop of $27.00 | Result on the rule's account: 33 shares, -$118.80, after trading costs / -12.0% in price · -$1.20 per $1 risked | Held: 3 trading days | Its stop · take-profit were: $27.00 · $36.00",
+                "Bought: on 28 Sep at $30.00 | Sold: on 30 Sep at $26.40, 33 shares, at the next open after closing under its stop of $27.00 | Result on the rule's account: 33 shares, -$119, after trading costs / -12.0% in price · -$1.20 per $1 risked | Held: 3 trading days | Its stop · take-profit were: $27.00 · $36.00",
                 "At the next open after closing under its stop of $27.00", "3 trading days"),
             ("C1", pullback, new DateOnly(2026, 9, 28),
-                "Bought: on 28 Sep at $20.00 | Sold: on 1 Oct at $24.00, 50 shares, on its take-profit | Result on the rule's account: 50 shares, +$200.00, after trading costs / +20.0% in price · +$2.00 per $1 risked | Held: 4 trading days | Its stop · take-profit were: $18.00 · $24.00",
+                "Bought: on 28 Sep at $20.00 | Sold: on 1 Oct at $24.00, 50 shares, on its take-profit | Result on the rule's account: 50 shares, +$200, after trading costs / +20.0% in price · +$2.00 per $1 risked | Held: 4 trading days | Its stop · take-profit were: $18.00 · $24.00",
                 "On its take-profit", "4 trading days"),
             ("T1", pullback, new DateOnly(2026, 9, 28),
-                "Bought: on 28 Sep at $40.00 | Sold: on 1 Oct at $41.00, 25 shares, on its time limit | Result on the rule's account: 25 shares, +$25.00, after trading costs / +2.5% in price · +$0.25 per $1 risked | Held: 4 trading days | Its stop · take-profit were: $36.00 · $52.00",
+                "Bought: on 28 Sep at $40.00 | Sold: on 1 Oct at $41.00, 25 shares, on its time limit | Result on the rule's account: 25 shares, +$25, after trading costs / +2.5% in price · +$0.25 per $1 risked | Held: 4 trading days | Its stop · take-profit were: $36.00 · $52.00",
                 "On its time limit", "4 trading days"),
             ("B1", heavyweight, new DateOnly(2026, 9, 1),
-                "Bought: on 1 Sep at $50.00 | Sold: on 1 Oct at $55.00, 9 shares, as it was no longer the leader | Result on the rule's account: 9 shares, +$45.00, after trading costs / +10.0% in price | Held: 22 trading days | Its stop · take-profit were: no price stop · sells by its rule",
+                "Bought: on 1 Sep at $50.00 | Sold: on 1 Oct at $55.00, 9 shares, as it was no longer the leader | Result on the rule's account: 9 shares, +$45, after trading costs / +10.0% in price | Held: 22 trading days | Its stop · take-profit were: no price stop · sells by its rule",
                 "As it was no longer the leader", "22 trading days"),
         })
         {
