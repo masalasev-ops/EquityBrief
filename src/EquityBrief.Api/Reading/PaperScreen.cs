@@ -331,6 +331,20 @@ public static class PaperScreen
         };
     }
 
+    // The closed trades Closed trades lists for an index, the running revisions' accounts and the replaced revisions' together,
+    // read off the same statement: how many, how many made money, how many lost and their result together.
+    // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+    public static (int Closed, int Won, int Lost, decimal Together) ClosedTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
+    {
+        var source = paper.Sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
+        var earlier = paper.Views
+            .Where(view => view.Head && source.ContainsKey(view.Key))
+            .ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, paper.Sessions ?? [], night, paper.Close), StringComparer.Ordinal);
+        EquityBrief.Core.Paper.StatementTrade[] closed = [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => !trade.Open))];
+
+        return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
+    }
+
     // Every running rule's account as a statement in the menu's order of rules, and beneath it its earlier revisions' accounts
     // together where any bought a trade; none before the account settings are set.
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep

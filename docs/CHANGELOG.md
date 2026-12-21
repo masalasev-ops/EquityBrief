@@ -7,6 +7,19 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-20 - docs/ARCHITECTURE.html - Home's past ideas as a row for each running rule's revision, at 26.15a
+Authorised by: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+Was:
+> 15.24, How past ideas have done: "since the day the combined paper account counts from the ideas bought and sold on paper and how many made money; its return beside an equal-weight hold of the index's stocks over the same days as two bars; the line that each rule needs about 300 finished trades for a fair verdict while any live or provisional rule holds fewer; and the link to Paper trading's Accounts; from 22.52 the account named as counting the rules as they stand now; from the 22.16 correction of 2026-11-07 the account the live setups' accounts averaged from the latest of the live rules' starts on the index; its line opening on the words saying today's rules all took effect that day with the index's fund over the same days; the system's every version on a line of its own labelled All versions since its first day (see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled); from the operator's correction of 2026-11-24 the bar labelled as the running rules' accounts averaged and the line naming how many rules it follows and Paper trading's name for it (see: Home names its account figure as the running rules' accounts averaged, the same trades Paper trading draws)"
+Now: a table of the running rules' revisions, each with its own start, trades, result and fund over its own days, the line on every revision counting Closed trades' closed trades, and no average or bars.
+Why: the operator's order of 2026-12-20, word for word in `prompts/2026-12-20-26.15a-home-past-ideas-per-revision-order.md`.
+
+### 2026-12-20 - docs/BUILD_PLAN.md - 26.15a added after 26.15
+Authorised by: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+Was: no stage between 26.15 and 26.16
+Added: 26.15a Home's past ideas, each running rule's revision on a row of its own, what it builds and its done condition
+Why: the operator's order of 2026-12-20.
+
 ### 2026-12-20 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the sums working only what moved and every long job below the operator's own work, at 26.14a
 Authorised by: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
 Authorised by: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores

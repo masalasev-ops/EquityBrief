@@ -219,25 +219,22 @@ public partial class ReadSurface
     }
 
     // On 2026-11-06 the S&P 500's Home read "Our paper account counts the rules as they stand now from 2 Oct, the day their
-    // first trade counts: its earlier trades replay the same under this version." with "Our paper account, as the rules stand
-    // now, since 2 Oct". It reads the live setups' accounts averaged since the day every live rule had its current version,
-    // 3 Nov, with the index's fund over the same days, and the system's every version apart.
-    // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
+    // first trade counts: its earlier trades replay the same under this version." From the operator's order of 2026-12-20 Home
+    // draws no account at all, each running rule's revision standing on its own row, and every closed trade since the rules
+    // first went live counted on a line of its own.
+    // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
     [Fact]
     public void HomesAccountCountsSinceTodaysRulesAllTookEffectAndTheSystemStandsApart()
     {
-        var past = new HomePast(new DateOnly(2025, 9, 25), 51, 21, -0.012, -0.020, true, "SPY", new DateOnly(2026, 11, 3));
+        var past = new HomePast(new DateOnly(2025, 9, 25), 51, 21, 30, -812m, true, "SPY", [new HomeRuleRow("breakout", "Revision 2", new DateOnly(2026, 11, 3), 0, 0, null, null)]);
         var home = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Past = past }, string.Empty));
 
-        // From the operator's correction of 2026-11-24 the account named as Paper trading names it.
-        Assert.Contains($"data-account-since=\"2026-11-03\">Since today's rules all took effect on 3 Nov, this account has followed every running rule with an equal share each: Paper trading's \"{SinglePageApp.PaperAveragedName}\", from the same trades. A rule with nothing bought holds its share in cash.</p>", home, StringComparison.Ordinal);
-        Assert.Contains("<span>The running rules' accounts averaged, since 3 Nov</span><b", home, StringComparison.Ordinal);
-        Assert.Contains("<span>The index's fund, SPY, over the same days</span>", home, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"home-system\" data-system-closed=\"51\" data-made-money=\"21\">Every revision since 25 Sep: 51 ideas bought and sold on paper, 21 made money.</p>", home, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"home-system\" data-system-closed=\"51\" data-made-money=\"21\" data-lost=\"30\" data-together=\"-812.00\">Every revision since 25 Sep, all rules: 51 closed, 21 made money, 30 lost, -$812 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", home, StringComparison.Ordinal);
         Assert.DoesNotContain("2 Oct", home, StringComparison.Ordinal);
         Assert.DoesNotContain("replay the same", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("averaged", home, StringComparison.Ordinal);
 
-        // Paper trading hands Home the averaged account, whose day is the latest of the live accounts' starts.
+        // Paper trading's Accounts keeps the averaged account, whose day is the latest of the live accounts' starts.
         var settings = new AccountSettings(100_000m, 1m, 0.2m);
         PaperAccountView View(string family, DateOnly since) =>
             new(family, family, PaperAccountView.Live, "Live", family, "within luck", null, "risks", [], PaperAccount.Walk(settings, [], [since], (_, _) => null), 0, 0, null, since);
