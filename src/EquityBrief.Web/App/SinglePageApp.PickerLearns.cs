@@ -312,7 +312,9 @@ public sealed partial class SinglePageApp
             body.ToString());
     }
 
-    // A rule's findings in words: each reading the partner ranked with its rank, and each grid it reads both readings of.
+    // A rule's findings in words: each reading the partner ranked with its rank, and each grid it reads both readings of, each
+    // reading by its name alone, since what each is and what its rank means are said once above the rules.
+    // see: Each reading the picker's rules read is explained once above them, and each rule keeps its own readings and ranks
     public static string FindingsWords(string? findings)
     {
         if (findings is null)
@@ -320,14 +322,28 @@ public sealed partial class SinglePageApp
             return "Written before the rules recorded which of the statistics' findings they read.";
         }
 
-        var parts = findings.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(one => one.Split(':')).Select(one => one[0] switch
+        var parts = Findings(findings).Select(one => one[0] switch
         {
-            PickerRules.RankedFinding when one.Length == 3 => string.Create(CultureInfo.InvariantCulture, $"{Uncapitalised(ReadingWords(one[1]))}, which the statistics ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))} of the readings that mattered most"),
-            PickerRules.GridFinding when one.Length == 3 => $"the statistics' grid of {Uncapitalised(ReadingWords(one[1]))} against {Uncapitalised(ReadingWords(one[2]))}",
-            _ => null,
-        }).OfType<string>().ToArray();
+            PickerRules.RankedFinding => string.Create(CultureInfo.InvariantCulture, $"{Uncapitalised(ReadingNames.Of(one[1]))}, ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))}"),
+            _ => $"the grid of {Uncapitalised(ReadingNames.Of(one[1]))} against {Uncapitalised(ReadingNames.Of(one[2]))}",
+        }).ToArray();
 
         return parts.Length == 0 ? "It reads none of the statistics' findings." : "It reads " + string.Join("; ", parts) + ".";
+    }
+
+    static IEnumerable<string[]> Findings(string findings) =>
+        findings.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(one => one.Split(':')).Where(one => one.Length == 3 && one[0] is PickerRules.RankedFinding or PickerRules.GridFinding);
+
+    public const string ReadingsOpening = "The readings these rules read. A rank is where the statistics placed the reading among those that mattered most to the move over the next 2 weeks, 1st mattering most; a grid is the statistics' table of two readings together.";
+
+    // Each reading any rule reads, said once with what it is, in the order the rules first name them.
+    public static string ReadingsOnce(IEnumerable<string?> findings)
+    {
+        string[] columns = [.. findings.OfType<string>().SelectMany(Findings).SelectMany(one => one[0] == PickerRules.RankedFinding ? [one[1]] : new[] { one[1], one[2] }).Distinct(StringComparer.Ordinal)];
+
+        return columns.Length == 0
+            ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $"<div class=\"pr-readings\" data-readings=\"{columns.Length}\"><p class=\"lm-p\">{Escaped(ReadingsOpening)}</p><ul>{string.Concat(columns.Select(column => $"<li data-reading=\"{Escaped(column)}\">{Escaped(ReadingWords(column))}</li>"))}</ul></div>");
     }
 
     static string Ordinal(int rank) => rank switch
@@ -346,7 +362,9 @@ public sealed partial class SinglePageApp
             return Card("picker-rules", "What the picker took from it", "Its own rules built on what the statistics found", "Filled once the picker writes its first rules. Each rule names the findings it used and how code's test on 2005 to 2018 went.", $"<p class=\"empty\" data-rules=\"none\">No rule of its own yet on the {Escaped(chosen.Name)}.</p>");
         }
 
-        var body = new StringBuilder("<ol class=\"picker-rules\">");
+        var body = new StringBuilder(ReadingsOnce(view.Rules.Select(rule => rule.Findings)));
+
+        body.Append("<ol class=\"picker-rules\">");
 
         foreach (var rule in view.Rules)
         {

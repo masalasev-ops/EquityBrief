@@ -7,7 +7,7 @@ namespace EquityBrief.Api.Reading;
 
 // The newest finished run of the verdict sums on an index, read whole as its rows stand and worked no further: each family's
 // halves, years, sides of the 200-day average and revisions, which the rule pages draw; none before a run has finished.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 public sealed partial class ReadApi
 {
     const string NewestSumsRun = @"

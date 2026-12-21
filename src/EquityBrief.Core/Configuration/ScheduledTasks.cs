@@ -2,9 +2,20 @@ using System.Globalization;
 
 namespace EquityBrief.Core.Configuration;
 
-// One task the system needs: its name in the machine's scheduler, the words a page names it by, the job tools/scheduled or
-// tools/nightly is started with, and whether it works in a month's first week alone, its scheduler starting it every week.
-public sealed record NeededTask(string Name, string Words, string Job, bool FirstWeekAlone = false);
+// One row of the tasks the system needs: the name of its task in the machine's scheduler, the words a page names it by, the job
+// tools/scheduled or tools/nightly is started with, and whether it works in a month's first week alone, its scheduler starting it
+// every week. A task with several times stands as a row a time where From and Until name the part of the day, in the scheduler's
+// wall clock, its time falls in; and a job no task of its own starts, being started as its named task's run ends, stands as a row
+// that follows it.
+// see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
+public sealed record NeededTask(string Name, string Words, string Job, bool FirstWeekAlone = false, TimeOnly? From = null, TimeOnly? Until = null, string? Key = null, bool Follows = false)
+{
+    // Whether the row stands for one time of its task.
+    public bool OneTime => From is not null;
+
+    // What a row is known by on the Run page: its task's name, or for one time of a task, or a job that follows one, its own.
+    public string Id => Key ?? Name;
+}
 
 // One time a task is started at: every day at one UTC time, or on named days of the week at one wall-clock time, as Windows'
 // scheduler keeps each across a change of daylight saving.
@@ -92,16 +103,25 @@ public static class ScheduledTasks
         new("EquityBrief publish", "The public copy's upload", "publish-site --upload"),
         new("EquityBrief backup", "The store's copy", "backup"),
         new("EquityBrief picker", "The AI stock picker", "judge-pick"),
-        new("EquityBrief fill check morning", "The morning's fill check", "fill-check --word"),
-        new("EquityBrief fill check afternoon", "The afternoon's fill check", "fill-check --word"),
-        new("EquityBrief fill check", "The fill check after the close", "fill-check --word"),
-        new("EquityBrief localrun early", "The local model's morning run", "localrun --slot early"),
-        new("EquityBrief localrun late", "The local model's afternoon run", "localrun --slot late"),
+        new(FillCheck, "The morning's fill check", "fill-check --word", From: TimeOnly.MinValue, Until: new(12, 0), Key: FillCheck + " morning"),
+        new(FillCheck, "The afternoon's fill check", "fill-check --word", From: new(12, 0), Until: new(16, 0), Key: FillCheck + " afternoon"),
+        new(FillCheck, "The fill check after the close", "fill-check --word", From: new(16, 0), Until: TimeOnly.MaxValue),
+        new("EquityBrief localrun", "The local model's run", "localrun --slot late"),
         new("EquityBrief research", "The Sunday research", "localrun --research"),
-        new("EquityBrief monthly", "The monthly run", "monthly", FirstWeekAlone: true),
+        new(Monthly, "The monthly run", "monthly", FirstWeekAlone: true),
+        new(Monthly, "The verdict sums, after each monthly run", "verdict-sums", FirstWeekAlone: true, Key: "EquityBrief verdict sums", Follows: true),
         new("EquityBrief site sweep", "The Sunday sweep of the twenty nights", "site-sweep --nights"),
-        new("EquityBrief verdict sums", "The verdict sums job, on Saturdays", "verdict-sums"),
     ];
+
+    public const string FillCheck = "EquityBrief fill check";
+
+    public const string Monthly = "EquityBrief monthly";
+
+    // The tasks the machine's scheduler holds, a name each.
+    public static IReadOnlyList<string> TaskNames { get; } = [.. Needed.Select(one => one.Name).Distinct(StringComparer.Ordinal)];
+
+    // How far back a row standing for one time of a task looks for the start that was its own.
+    static readonly TimeSpan Lookback = TimeSpan.FromDays(8);
 
     public static ScheduleRead? Read(string dataRoot)
     {
@@ -140,7 +160,7 @@ public static class ScheduledTasks
     // see: A task the operator paused reads so on the Run page and leaves the light until it is switched on
     public static bool Pause(string dataRoot, string name, DateTimeOffset at)
     {
-        if (!Needed.Any(one => one.Name == name))
+        if (!TaskNames.Contains(name, StringComparer.Ordinal))
         {
             return false;
         }
@@ -225,7 +245,16 @@ public static class ScheduledTasks
 
         foreach (var needed in Needed)
         {
-            var task = read.Tasks.FirstOrDefault(one => one.Name == needed.Name);
+            var whole = read.Tasks.FirstOrDefault(one => one.Name == needed.Name);
+
+            if (needed.Follows)
+            {
+                rows.Add(Following(read, needed, whole, now, zone));
+                continue;
+            }
+
+            // A row standing for one time of its task reads that time alone, and a task holding no such time is none of its.
+            var task = needed.OneTime && whole is not null ? Within(whole, needed, zone) : whole;
             var state = task is null ? Gone : task.On ? On : Off;
             var found = state == On ? null : read.Changes.Where(one => one.Name == needed.Name).Select(one => ((DateTimeOffset At, string State)?)(one.At, one.State)).LastOrDefault();
 
@@ -238,12 +267,15 @@ public static class ScheduledTasks
             }
 
             // Every time due of the tasks sharing this one's job, so a start is counted to the newest time due before it.
-            DateTimeOffset[] shared =
+            DateTimeOffset[] SharedOver(DateTimeOffset from) =>
             [
-                .. Needed.Where(one => one.Job == needed.Job)
-                    .SelectMany(one => read.Tasks.Where(other => other.Name == one.Name && other.On).SelectMany(other => Due(one, other, now - SaidFor - Late, now, zone)))
+                .. Needed.Where(one => one.Job == needed.Job && !one.Follows).DistinctBy(one => one.Name)
+                    .SelectMany(one => read.Tasks.Where(other => other.Name == one.Name && other.On).SelectMany(other => Due(one, other, from, now, zone)))
+                    .Distinct()
                     .Order(),
             ];
+
+            var shared = SharedOver(now - SaidFor - Late);
 
             var known = read.Starts.Count == 0 ? DateTimeOffset.MaxValue : read.Starts.Min(one => one.At);
             var due = Due(needed, task, now - SaidFor - Late, now, zone);
@@ -253,7 +285,7 @@ public static class ScheduledTasks
                 var until = shared.Where(one => one > at).Select(one => (DateTimeOffset?)one).FirstOrDefault() ?? DateTimeOffset.MaxValue;
 
                 return read.Starts.Where(one => one.Job == needed.Job).Select(one => one.At)
-                    .Concat(task.LastRun is { } last ? [last] : [])
+                    .Concat(task.LastRun is { } last && last <= now ? [last] : [])
                     .Any(one => one >= at - Early && one < until - Early);
             }
 
@@ -285,16 +317,36 @@ public static class ScheduledTasks
             var changes = read.Changes.Where(one => one.Name == needed.Name).ToArray();
             var backOn = changes.Length > 0 && changes[^1].State == On && changes[^1].At >= now - SaidFor - Late ? changes[^1].At : (DateTimeOffset?)null;
             var wentOff = backOn is null ? null : changes.Where(one => one.At < backOn && one.State != On).Select(one => (DateTimeOffset?)one.At).LastOrDefault();
+            var lastRun = newest ?? task.LastRun;
+            var lastResult = newest is null ? task.LastResult : null;
+
+            // A row standing for one time of its task: its last run the newest start whose newest time due before it was this time's,
+            // read from the starts written down and the scheduler's last run, and what that came to only where the run is the
+            // scheduler's last.
+            // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
+            if (needed.OneTime)
+            {
+                var all = SharedOver(now - Lookback);
+                var mine = Due(needed, task, now - Lookback, now, zone).ToHashSet();
+
+                lastRun = read.Starts.Where(one => one.Job == needed.Job).Select(one => one.At)
+                    .Concat(task.LastRun is { } scheduled ? [scheduled] : [])
+                    .Where(at => at <= now && all.Where(due => due <= at + Early).Select(due => (DateTimeOffset?)due).LastOrDefault() is { } before && mine.Contains(before))
+                    .Select(at => (DateTimeOffset?)at)
+                    .Max();
+                lastResult = lastRun is { } own && task.LastRun is { } theirs && (own - theirs).Duration() <= Early ? task.LastResult : null;
+                newest = lastRun == task.LastRun ? null : lastRun;
+            }
 
             rows.Add(new TaskRow(
                 needed, state, null,
-                newest ?? task.LastRun,
-                newest is null ? task.LastResult : null,
+                lastRun,
+                lastResult,
                 Due(needed, task, now, now.AddDays(62), zone).Where(at => at > now).Select(at => (DateTimeOffset?)at).FirstOrDefault(),
                 missed)
             {
                 OffSpell = wentOff is { } off && backOn is { } on ? (off, on) : null,
-                Said = newest is null ? SaidOf(needed, task.LastRun, task.LastResult) : null,
+                Said = SaidOf(needed, lastRun, lastResult),
                 PausedSince = PausedSince(read, needed.Name, state, null),
             });
         }
@@ -302,11 +354,37 @@ public static class ScheduledTasks
         return rows;
     }
 
+    // A task standing with the times alone that fall in a row's part of the day, in the scheduler's wall clock; none where it holds
+    // no such time.
+    static TaskRead? Within(TaskRead task, NeededTask needed, TimeZoneInfo zone)
+    {
+        TaskTime[] times =
+        [
+            .. task.Times.Where(time => TimeOnly.FromTimeSpan(TimeZoneInfo.ConvertTime(time.Start, zone).TimeOfDay) is var wall && wall >= needed.From && wall < needed.Until),
+        ];
+
+        return times.Length == 0 ? null : task with { Times = times };
+    }
+
+    // A job no task of its own starts, started as its named task's run ends: its state its task's, its last run the newest start of
+    // its job written down, ending in an error where the log kept of a failed run is of that start, and its next the task's next
+    // time, after which it starts. It needs no look of its own: its task's row says whatever that task needs.
+    // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
+    static TaskRow Following(ScheduleRead read, NeededTask needed, TaskRead? task, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var state = task is null ? Gone : task.On ? On : Off;
+        var last = read.Starts.Where(one => one.Job == needed.Job && one.At <= now).Select(one => (DateTimeOffset?)one.At).Max();
+        var failed = last is { } started && read.Kept.TryGetValue(JobFolder(needed.Job), out var run) && (run.Started - started).Duration() <= Early ? run.Said : null;
+        var next = task is { On: true } ? Due(needed, task, now, now.AddDays(62), zone).Where(at => at > now).Select(at => (DateTimeOffset?)at).FirstOrDefault() : null;
+
+        return new TaskRow(needed, state, null, last, failed is null ? null : 1, next, null) { Said = failed };
+    }
+
     // What a kept drawing stands on: which tasks are not on, which missed a run, which the operator paused, and whether the reading
     // is stale.
     public static string StandingOn(string dataRoot, DateTimeOffset now, TimeZoneInfo zone) =>
         Read(dataRoot) is not { } read ? "unread"
-            : string.Join(',', Rows(read, now, zone).Where(row => row.State != On || row.Missed is not null || row.PausedSince is not null).Select(row => FormattableString.Invariant($"{row.Task.Name}:{row.State}:{row.Missed?.UtcTicks}:{row.PausedSince?.UtcTicks}")))
+            : string.Join(',', Rows(read, now, zone).Where(row => !row.Task.Follows && (row.State != On || row.Missed is not null || row.PausedSince is not null)).Select(row => FormattableString.Invariant($"{row.Task.Id}:{row.State}:{row.Missed?.UtcTicks}:{row.PausedSince?.UtcTicks}")))
                 + (now - read.ReadAt > Stale ? "|stale" : string.Empty);
 
     // Each time a task is due within a span, both ends in it, oldest first.

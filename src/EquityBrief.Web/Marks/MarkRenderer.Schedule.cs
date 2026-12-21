@@ -11,6 +11,17 @@ public sealed record ScheduledTaskView(string Words, string Name, string State, 
 
     // When its last run started, as the scheduler gave it; none where it has not run.
     public DateTimeOffset? LastRunAt { get; init; }
+
+    // What the row is known by: its task's name, or for one time of a task, or a job started as a task's run ends, its own.
+    public string Key { get => key ?? Name; init => key = value; }
+
+    string? key;
+
+    // Whether it is a job no task of its own starts, started as its task's run ends, which has no press of its own.
+    public bool Follows { get; init; }
+
+    // Whether it stands for one of the times of a task holding several, as each fill check does.
+    public bool OneTime { get; init; }
 }
 
 // The scheduled tasks the system needs, as the machine's scheduler was last read, and the press by which the operator says one
@@ -48,7 +59,7 @@ public sealed partial class MarkRenderer
 
         foreach (var task in tasks)
         {
-            html.Append(Formatted($"<tr data-task=\"{Escaped(task.Name)}\" data-state=\"{Escaped(task.State)}\" data-warns=\"{(task.Warns ? "true" : "false")}\"><td>{Escaped(task.Words)}</td><td>"));
+            html.Append(Formatted($"<tr data-task=\"{Escaped(task.Key)}\" data-state=\"{Escaped(task.State)}\" data-warns=\"{(task.Warns ? "true" : "false")}\"><td>{Escaped(task.Words)}</td><td>"));
             html.Append(task.Warns ? "<b class=\"schedule-warns\">" + Escaped(task.Says) + "</b>" : Escaped(task.Says));
             html.Append(task.Paused is { } paused ? "<br><span class=\"muted\">" + Escaped(char.ToUpperInvariant(paused[0]) + paused[1..]) + "</span>" : string.Empty);
             html.Append(Formatted($"</td><td>{Escaped(task.LastRun)}"));

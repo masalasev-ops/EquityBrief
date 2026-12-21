@@ -158,9 +158,13 @@ public static class StatusScreen
                 _ => ((string?)null, (string?)null),
             };
             var warns = task.Paused is null && (due || stopped || findings || failure is not null);
-            var detail = "<p>" + WebUtility.HtmlEncode($"Its task in the computer's scheduler is {task.Name}. {task.Says}. {(swept is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
+            // A job started as another task's run ends has no task of its own to pause, and the fill checks share one task.
+            var whose = task.Follows ? $"It has no task of its own in the computer's scheduler: {task.Name} starts it as the monthly run ends."
+                : task.OneTime ? $"Its task in the computer's scheduler is {task.Name}, which starts each of the day's fill checks at its own time."
+                : $"Its task in the computer's scheduler is {task.Name}.";
+            var detail = "<p>" + WebUtility.HtmlEncode($"{whose} {task.Says}. {(swept is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
                 + (findings ? $"<p><a href=\"{WebUtility.HtmlEncode(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, SweepKey))}\">See what it found</a></p>" : string.Empty)
-                + MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute);
+                + (task.Follows ? string.Empty : MarkRenderer.PausePress(task, SinglePageApp.TaskPausedRoute));
 
             if (drawn is not null && task.Name == NightTask)
             {
@@ -176,7 +180,7 @@ public static class StatusScreen
                 aside,
             ];
 
-            rows.Add(new StatusRow("task-" + Slug(task.Name), task.Words, task.LastRun, Sentences(found), task.Next, warns, detail) { Paused = task.Paused is not null });
+            rows.Add(new StatusRow("task-" + Slug(task.Key), task.Words, task.LastRun, Sentences(found), task.Next, warns, detail) { Paused = task.Paused is not null });
         }
 
         // Where the scheduler has not been read the picker's failure and the upload stand as rows of their own.
@@ -241,7 +245,7 @@ public static class StatusScreen
             ScheduleScreen.Card(schedule, now, zone)));
 
         // Each other part beneath the row it belongs to: the monthly run's card under its job, the reports under the off-peak
-        // run that writes them, the local model's runs under its morning job and the pages' times under the sweep.
+        // run that writes them, the local model's runs under its job and the pages' times under the sweep.
         // see: The Run page shows its board alone and each section opens in place under the row it belongs to
         foreach (var (key, _, html) in parts.Where(part => part.Key is not (MarkRenderer.PricesPart or MarkRenderer.VariantsPart)))
         {
@@ -249,7 +253,7 @@ public static class StatusScreen
             {
                 MarkRenderer.MonthlyPart => "task-" + Slug("EquityBrief monthly"),
                 MarkRenderer.ReportsPart => "task-" + Slug("EquityBrief offpeak"),
-                MarkRenderer.LocalModelPart => "task-" + Slug("EquityBrief localrun early"),
+                MarkRenderer.LocalModelPart => "task-" + Slug("EquityBrief localrun"),
                 MarkRenderer.PageTimesPart => SweepKey,
                 MarkRenderer.ComparePart => MarkRenderer.VariantsPart,
                 _ => NightKey,

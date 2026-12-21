@@ -10,7 +10,7 @@ namespace EquityBrief.Web.Marks;
 // rule reached its running revision, each revision with why it was made and whether it altered a trade, the earlier
 // revisions' own cells as their table drew them; the rule followed as one account beside its index's fund; its record a year
 // at a time and by its index against its 200-day average; and three ways its record can look like skill when it is not.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
 public sealed partial class MarkRenderer
 {

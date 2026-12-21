@@ -960,11 +960,11 @@ static async Task<int> PaperFiguresVerb(string[] args)
     return 0;
 }
 
-// The verdict sums, by its weekly task, after each monthly run and by hand: it waits by itself for the night, the picker, the
-// proof, the sweep, a fill check and the monthly run, and ends at once where another sums run waits or runs. '--proof' writes
-// the proof page under the data root and no row; '--treasury <folder>' reads the Treasury's yearly files captured there. It
-// asks for nothing needing a key, so it reads no secrets file, whoever started it.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// The verdict sums, after each monthly run and by hand: it waits by itself for the night, the picker, the proof, the sweep, a
+// fill check and the monthly run, and ends at once where another sums run waits or runs. '--proof' writes the proof page under
+// the data root and no row; '--treasury <folder>' reads the Treasury's yearly files captured there. It asks for nothing needing
+// a key, so it reads no secrets file, whoever started it.
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: The secrets file is read by the worker alone, and no script or command or error prints any of it
 static async Task<int> VerdictSumsVerb(string[] args)
 {

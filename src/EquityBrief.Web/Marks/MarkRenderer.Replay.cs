@@ -61,7 +61,7 @@ public sealed partial class MarkRenderer
         static string Tile(string label, string figure, string? hue, string beneath) =>
             FormattableString.Invariant($"<div><span>{label}</span><b{(hue is null ? string.Empty : FormattableString.Invariant($" class=\"{hue}\""))}>{figure}</b><span>{beneath}</span></div>");
 
-        var risk = state is { Shares: { } shares, Paid: { } paid, Stop: { } stop } && paid > stop ? Money(shares * (paid - stop)) : null;
+        var risk = state is { Shares: { } shares, Paid: { } paid, Stop: { } stop } && DrawnPrices.Risk(shares, paid, stop) is { } atRisk ? Money(atRisk) : null;
         var index = view.IndexMoved is { } over
             ? Tile("The index, same days", ChangedPercent(over), null, FormattableString.Invariant($"buying the {Escaped(view.IndexName)} fund instead"))
             : Tile("The index, same days", "not read", "soft", FormattableString.Invariant($"the {Escaped(view.IndexName)} fund's closes are not held for these days"));
@@ -71,7 +71,7 @@ public sealed partial class MarkRenderer
                 "Result",
                 TradeWords.Made(state) is { } result ? Escaped(result) : ChangedPercent(moved),
                 lost ? "loss" : "gain",
-                ChangedPercent(moved) + " in price" + (state is { Shares: { } held, Paid: { } cost } ? FormattableString.Invariant($", on {Money(held * cost)}") : string.Empty))
+                ChangedPercent(moved) + " in price" + (state is { Shares: { } held, Paid: { } cost } ? FormattableString.Invariant($", on {Money(held * DrawnPrices.Cent(cost))}") : string.Empty))
             + (each is { } one
                 ? Tile("Per $1 it put at risk", Core.SignedFigure.Of(one, Core.SignedFigure.Cents), one < 0 ? "loss" : "gain", "at risk if sold at its stop" + (risk is null ? string.Empty : ": " + risk))
                 : Tile("Per $1 it put at risk", "none", "soft", "its strategy sets no amount at risk"))

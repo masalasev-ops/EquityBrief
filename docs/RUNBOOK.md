@@ -218,7 +218,7 @@ The night keeps its own words on the run log. Every other job the scheduler star
 tools/schedule.ps1
 ```
 
-The Run page draws the fourteen tasks the system needs from it, each with whether it is on, its last run and what that came to, and its next. A task's row there needs a look from the first reading that finds it switched off or gone from the scheduler, or that finds it did not start within two hours of its time, and so does the scheduler's own row where nothing scheduled has started for more than a day; the light in the bar of every page counts each (see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run) (see: A status light in the bar stands for the machine's warnings, and no reading page draws one). The tasks, all in the `\EquityBrief\` folder:
+The Run page draws the ten tasks the system needs from it, each with whether it is on, its last run and what that came to, and its next. A task's row there needs a look from the first reading that finds it switched off or gone from the scheduler, or that finds it did not start within two hours of its time, and so does the scheduler's own row where nothing scheduled has started for more than a day; the light in the bar of every page counts each (see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run) (see: A status light in the bar stands for the machine's warnings, and no reading page draws one). The tasks, all in the `\EquityBrief\` folder:
 
 | Task | What it starts |
 |---|---|
@@ -227,15 +227,20 @@ The Run page draws the fourteen tasks the system needs from it, each with whethe
 | `EquityBrief publish` | the public copy's upload |
 | `EquityBrief backup` | the store's copy |
 | `EquityBrief picker` | the AI stock picker, at 2:05 am Tuesday to Saturday, starting as the store's copy ends |
-| `EquityBrief fill check morning` | the 10 am check |
-| `EquityBrief fill check afternoon` | the 3 pm check |
-| `EquityBrief fill check` | the 4:30 pm check |
-| `EquityBrief localrun early` | the local model's morning run |
-| `EquityBrief localrun late` | the local model's afternoon run |
+| `EquityBrief fill check` | the fill checks, at 10 am, 3 pm and 4:30 pm New York time, one trigger each |
+| `EquityBrief localrun` | the local model's run, at 21:40 UTC Monday to Saturday |
 | `EquityBrief research` | the Sunday research |
-| `EquityBrief monthly` | the monthly run, which works on a month's first Saturday alone |
+| `EquityBrief monthly` | the monthly run, which works on a month's first Saturday alone, and the verdict sums its script starts once it has ended |
 | `EquityBrief site sweep` | the Sunday sweep of every page, the newest night's and the twenty nights' before it |
-| `EquityBrief verdict sums` | the verdict sums, on Saturdays at 14:00 UTC |
+
+The Run page draws thirteen rows from these ten (see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot). Each of the day's fill checks is a row of its own, told apart by the time its run started in New York, before noon the morning's, from noon to 4 pm the afternoon's and from 4 pm the one after the close, each with the newest run started in its hours and the next time its own trigger is due; the verdict sums are a row beside the monthly run's. Until the correction of 2026-12-20 the scheduler held fourteen tasks: the morning's and the afternoon's fill checks each a task of its own, the local run's early and late slots each a task, and the verdict sums a weekly task. Bring a machine registered before then to the ten once, with nothing running, from the main checkout:
+
+```powershell
+tools/register-tasks.ps1 --check
+tools/register-tasks.ps1
+```
+
+`--check` says what it would register and remove and changes nothing. The run makes `EquityBrief localrun` from the late slot's task, so it keeps its action, settings, priority and user; gives `EquityBrief fill check` the morning's and the afternoon's triggers from their own tasks; removes those two, the early slot's task and the sums' task once what replaces each stands; and prints every task in the folder with whether it is on, its priority and each time it starts. A task switched off stays switched off. It ends at 1 where one of the ten is missing or a task outside the ten is left.
 
 **To find when a task was switched off** read `data/schedule/changes`, a line each time a reading found a task on, off or gone where the reading before found it otherwise, so it names the hour and not the hand that did it. Windows keeps that only where its scheduler's history is turned on, once, from a PowerShell opened as an administrator:
 
@@ -247,7 +252,7 @@ To switch one on again: `Enable-ScheduledTask -TaskPath '\EquityBrief\' -TaskNam
 
 **To pause a task on purpose** switch it off in the scheduler and then press "I paused this" in its row on the Run page. The press switches nothing. It adds a line, the instant and the task's name, to `data/schedule/paused`, and from then the row reads "Paused by you since" the day a reading first found the task off, or the day of the press where that came first, and needs no look; a report the paused off-peak run left waiting and the copy of the store a paused `EquityBrief backup` did not make read the same. The mark goes by itself once a reading finds the task on again, so nothing is pressed to end it (see: A task the operator paused reads so on the Run page and leaves the light until it is switched on).
 
-**Every long job runs below your own work, from 26.14a.** The verdict sums, the AI stock picker, the off-peak run, the local run with its research run, the monthly run and the site sweep each put their own process at below-normal priority on at most half the machine's processors as they start, and print what they run at, as `verdict-sums: runs at below-normal priority on 8 of 16 processors` (see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores). Task Scheduler starts each at its own priority 7, which is below normal already; read it with `(Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict sums').Settings.Priority`. macOS lets no process be held to some of its processors, so a job there runs on its priority alone. The night is not among them.
+**Every long job runs below your own work, from 26.14a.** The verdict sums, the AI stock picker, the off-peak run, the local run with its research run, the monthly run and the site sweep each put their own process at below-normal priority on at most half the machine's processors as they start, and print what they run at, as `verdict-sums: runs at below-normal priority on 8 of 16 processors` (see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores). Task Scheduler starts each at its own priority 7, which is below normal already; read it with `(Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief monthly').Settings.Priority`. macOS lets no process be held to some of its processors, so a job there runs on its priority alone. The night is not among them.
 
 ### What waits for the night, the picker, the sweep and the fill checks
 
@@ -262,11 +267,13 @@ CLAUDE.md's repository layout gives each script under `tools/` one line. Where i
                                  carries in the same step, then build the worker in Release
                   ledger-build  ledger-build.ps1   build the setup ledger's history by hand from a
                                  clean copy of the main checkout's commit, as a night is built
-                  localrun  localrun.ps1   the local run, what the scheduler calls at its two slots, 12:05
-                                 UTC Monday to Friday and 21:40 UTC Monday to Saturday, and what
-                                 writes a reading version or reads
+                  localrun  localrun.ps1   the local run, what the scheduler calls at its late slot,
+                                 21:40 UTC Monday to Saturday, and what writes a reading version or reads
                                  the stored releases twice by hand, from a clean copy of the main
                                  checkout's commit
+                  register-tasks  register-tasks.ps1   brings Windows' scheduler to the ten tasks the
+                                 system needs from the fourteen registered before 2026-12-20, each made from
+                                 the task it replaces, then reads every task back; --check changes nothing
                   monthly  monthly.ps1   the monthly run, what the scheduler calls on the first Saturday
                                  of the month, from a clean copy of the main checkout's commit
                   offpeak  offpeak.ps1   the off-peak run, what the scheduler calls five minutes after each
@@ -290,10 +297,9 @@ CLAUDE.md's repository layout gives each script under `tools/` one line. Where i
                                  until the job's next starts and a failed one's 30 days
                   schedule  schedule.ps1   reads the machine's own scheduler as each job starts and keeps under the
                                  data root what it says of every task, which the Run page and Home draw
-                  verdict-sums  verdict-sums.ps1   the verdict sums, what the scheduler calls on Saturdays
-                                 at 14:00 UTC and what tools/monthly starts once the monthly run has ended,
-                                 and what writes the proof page by hand with --proof, from a clean copy of
-                                 the main checkout's commit
+                  verdict-sums  verdict-sums.ps1   the verdict sums, what tools/monthly starts once the
+                                 monthly run has ended, with no task of their own, and what writes the proof
+                                 page by hand with --proof, from a clean copy of the main checkout's commit
                   site-sweep  site-sweep.ps1   the sweep of every page, what the scheduler calls on Sundays
                                  at 23:00 UTC and the one command that runs it by hand, from a clean copy
                                  of the main checkout's commit with the read surface built in it
@@ -1677,7 +1683,7 @@ Load it with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.offpeak.plis
 
 ### The verdict sums
 
-The verdict sums work beside a rule's record how bumpy following it would have been, as section 13.17 of the architecture describes: the Treasury's 3-month bills, one request a year; the S&P 500's pullback walked as one account over the long test's years to 2018 and over the plan's test from 2019, and its live account as Accounts walks it; each with its value at each week's last close, its Sharpe ratio against the bills, its worst fall from a high with the weeks back, and SPY held over the same sessions worked the same way (see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw). Run it from the repository root, as the night is run, and it builds and runs a clean copy of main's commit:
+The verdict sums work beside a rule's record how bumpy following it would have been, as section 13.17 of the architecture describes: the Treasury's 3-month bills, one request a year; the S&P 500's pullback walked as one account over the long test's years to 2018 and over the plan's test from 2019, and its live account as Accounts walks it; each with its value at each week's last close, its Sharpe ratio against the bills, its worst fall from a high with the weeks back, and SPY held over the same sessions worked the same way (see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw). Run it from the repository root, as the night is run, and it builds and runs a clean copy of main's commit:
 
 ```powershell
 tools/verdict-sums.ps1
@@ -1698,47 +1704,13 @@ SELECT run_id, index_code, family, half, through, worked_run, basis FROM verdict
 ORDER BY run_id DESC, index_code, family, half;
 ```
 
-**Scheduling it.** Every Saturday at 14:00 UTC, its start boundary pinned in UTC as the night's is, its output kept as every job's is. None of the six it waits for is scheduled at that hour. On a month's first Saturday the monthly run, which starts at 12:00 UTC, is going then, and the task's run waits for it. `tools/monthly` and `tools/monthly.ps1`, which hands its work to it, also start the sums as a process of their own once the monthly run has ended, through `tools/scheduled verdict-sums` so that run's output is kept as a scheduled job's is; where the Saturday's run is still waiting then, the one started second finds the other and ends at once. The task's limit is 24 hours, above the 13 a whole monthly run took in November with the sums' own work after it; at its limit the scheduler ends the shell and its redirect and not the worker, so the job's own file stops while the worker goes on waiting or working. Register it once, after the merge that brings the sums to main:
-
-```powershell
-$root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
-$action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
-             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' verdict-sums`"" `
-             -WorkingDirectory $root
-$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At 9am
-$trigger.StartBoundary = '2026-12-12T14:00:00Z'
-$settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
-             -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
-             -ExecutionTimeLimit (New-TimeSpan -Hours 24)
-Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict sums' -Action $action `
-             -Trigger $trigger -Settings $settings
-```
-
-The Run page's table of the tasks the system needs, above, lists it, so until it is registered its row says it is not in the scheduler and the bar's light counts it, and after that where it is off or missed its run; read it by hand with `Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict sums'`. On macOS the job runs every hour and the script runs at 14 UTC on a Saturday alone:
-
-```xml
-<!-- ~/Library/LaunchAgents/dev.equitybrief.verdict-sums.plist -->
-<plist version="1.0"><dict>
-  <key>Label</key><string>dev.equitybrief.verdict-sums</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/bin/bash</string>
-    <string>-lc</string>
-    <string>[ "$(date -u +%u)" = 6 ] &amp;&amp; [ "$(date -u +%H)" = 14 ] &amp;&amp; exec "$HOME/EquityBrief/tools/scheduled" verdict-sums</string>
-  </array>
-  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>0</integer></dict>
-  <key>RunAtLoad</key><false/>
-</dict></plist>
-```
-
-Load it with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.verdict-sums.plist`.
+**Scheduling it.** It has no task of its own. `tools/monthly` and `tools/monthly.ps1`, which hands its work to it, start the sums as a process of their own once the monthly run has ended, through `tools/scheduled verdict-sums` so that run's output is kept as a scheduled job's is, and the monthly task ends without waiting for them. So a figure the pages draw from the sums stands as the newest monthly run's sums worked it until the next. The Run page draws the sums' row beside the monthly run's: on or off as the monthly task is, its last run the newest the monthly script started and what that came to, and its next time "After the monthly run at" the monthly task's next. It needs no look of its own, the monthly run's row saying whatever its task needs; a sums run that ended in an error still says so on its row. Until the correction of 2026-12-20 a task of its own, `EquityBrief verdict sums`, also started them on Saturdays at 14:00 UTC; `tools/register-tasks` removes it, as the scheduled tasks' part above says, and on macOS its agent is removed with `launchctl unload ~/Library/LaunchAgents/dev.equitybrief.verdict-sums.plist` and the file deleted.
 
 ### The local run
 
-From 20.1 the local model reads documents for the rules in a process of its own, never inside the night, at two slots in UTC: the early slot from Monday to Friday at 12:05, after the second off-peak run, asking nothing after 21:30; and the late slot from Monday to Saturday at 21:40, asking nothing after 22:50 and writing its row by 22:55, before the night's window (see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers). It is built from a clean copy of main's own commit as the off-peak run is, and each form runs the worker's `local-run` verb:
+From 20.1 the local model reads documents for the rules in a process of its own, never inside the night (see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers). From the correction of 2026-12-20 it runs at its late slot alone, Monday to Saturday at 21:40 UTC, asking nothing after 22:50 and writing its row by 22:55, before the night's window; the early slot, Monday to Friday at 12:05 UTC, is started by no task, and `--slot early` is refused (see: The local run runs at its late slot alone, and no task or script starts its early slot). It is built from a clean copy of main's own commit as the off-peak run is, and each form runs the worker's `local-run` verb:
 
 ```
-tools/localrun.ps1 --slot early
 tools/localrun.ps1 --slot late
 tools/localrun.ps1 --pin
 tools/localrun.ps1 --twice
@@ -1750,7 +1722,7 @@ A slot checks the newest pin before it reads anything: the model the profile nam
 
 Each run writes one row on the run log under `local-run`, which the Run page's Local model region draws: its kind, start and end, what it fetched and read, its refused answers by cause, its median and slowest seconds a call, the pin it read, how it checked the model's file and what it came to. LM Studio not running, or not holding the model, ends the run and its row says so, and the night is not touched. The local run takes none of the night's, the drain's or the monthly run's locks: it waits to write while one is held, and one local process calls the model at a time by `data/drains/local.lock`. Nothing is merged to main while it is writing, as for a night.
 
-**The members' results releases.** From 20.2 each slot fetches, before it checks the pin, the results releases of the three indices' members (see: A member's results release is the EX-99 exhibit of its 8-K carrying item 2.02, stored compressed with the instant the SEC accepted it). The early slot reads the archive's daily index for each weekday from the day after the newest it read through the day before its own, at most ten, and asks each member's 8-K or 8-K/A on it for its own page, and where the page's items carry 2.02, for its exhibit; the late slot reads the current 8-K feed back to the start of the late slot before it, at most ten pages of a hundred filings, and asks a page only for a member's results. Each release is stored once in `release_document` by its accession, its text compressed beside its hash, under the instant the SEC accepted it, and each day read in `release_day`. The requests are the SEC's, free and keyless, at ten a second under the archive's contact the worker's secrets file names, which the script hands the copy; a slot without the contact is refused before it asks anything. A slot's row counts the releases it stored and the SEC's documents it asked for. A day the archive has not posted yet ends the early slot's fetch there and is read by the next; a refusal ends the fetch, the row saying `fetch refused` with why, and the next slot reads the day again.
+**The members' results releases.** From 20.2 each slot fetches, before it checks the pin, the results releases of the three indices' members (see: A member's results release is the EX-99 exhibit of its 8-K carrying item 2.02, stored compressed with the instant the SEC accepted it). The early slot reads the archive's daily index for each weekday from the day after the newest it read through the day before its own, at most ten, and asks each member's 8-K or 8-K/A on it for its own page, and where the page's items carry 2.02, for its exhibit; the late slot reads the current 8-K feed back to the start of the late slot before it, at most ten pages of a hundred filings, and asks a page only for a member's results. From the correction of 2026-12-20, with no task starting the early slot, the late slot then reads the daily index of each weekday as the early slot would have, so a release the feed's ten pages did not reach back to is still kept. Each release is stored once in `release_document` by its accession, its text compressed beside its hash, under the instant the SEC accepted it, and each day read in `release_day`. The requests are the SEC's, free and keyless, at ten a second under the archive's contact the worker's secrets file names, which the script hands the copy; a slot without the contact is refused before it asks anything. A slot's row counts the releases it stored and the SEC's documents it asked for. A day the archive has not posted yet ends the early slot's fetch there and is read by the next; a refusal ends the fetch, the row saying `fetch refused` with why, and the next slot reads the day again.
 
 The history back over the ledger's years is fetched by hand from main, outside the night, since no slot reaches back past the week before its own:
 
@@ -1837,28 +1809,22 @@ each check and each `loop-links` run for MID and SML as for GSPC. The file migra
 
 The local profile carries three settings for it, under the worker's `LocalModel` profiles: `ModelFile`, the model's file by its path under LM Studio's models folder; `ModelsFolder`, empty for `.lmstudio/models` under the machine's own home folder; and `KnowledgeCutoff`, the model's cutoff from its maker's card as a date, 2025-01-31 for Gemma 4, which every figure split before and after the cutoff reads. From the 20.1 correction of 2026-10-19 it carries a fourth, `StructuredOutput`, `json`: the structured output LM Studio's saved settings for the model held when pin 3's history read started, which LM Studio applies to every request for the model whatever the request asks (see: The local run refuses to start where LM Studio's saved structured output for the model differs from the one its history read started under). Before it reads anything every run reads the setting off the file LM Studio keeps for the model under `.internal` in its home beside the models folder, and comes to `setting differs`, asking nothing, where LM Studio's model settings now hold another: set it back in LM Studio's settings for the model, or write a new pin with this setting changed beside it, before the next run. A run that cannot read the file says so on its row with the setting the read started under and goes on.
 
-**Scheduling it.** From Monday to Friday at 12:05 UTC and from Monday to Saturday at 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is, two tasks since each slot is a form of its own. Neither runs on a Sunday, on the operator's word of 2026-12-13: no night runs to read what it would, the SEC takes in no filing at the weekend, Saturday's late slot reads what was filed late on Friday and Monday's early one reads Friday's whole index again, and Sunday is the research run's:
+**Scheduling it.** From Monday to Saturday at 21:40 UTC, its start boundary pinned in UTC as the night's is, its output kept as every job's is, one task with one trigger (see: The local run runs at its late slot alone, and no task or script starts its early slot). It does not run on a Sunday, on the operator's word of 2026-12-13: no night runs to read what it would, the SEC takes in no filing at the weekend, Saturday's slot reads what was filed late on Friday, and Sunday is the research run's. Until the correction of 2026-12-20 an early slot ran as well, from Monday to Friday at 12:05 UTC, as `EquityBrief localrun early`, and the late slot's task was `EquityBrief localrun late`; `tools/register-tasks` makes `EquityBrief localrun` from the late slot's task and removes both, as the scheduled tasks' part above says. On a machine with neither, register it once:
 
 ```powershell
 $root     = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
               -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
               -ExecutionTimeLimit (New-TimeSpan -Hours 10)
-$early    = New-ScheduledTaskAction -Execute 'powershell.exe' `
-              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot early`"" `
-              -WorkingDirectory $root
-$at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 8:05am
-$at.StartBoundary = '2026-10-19T12:05:00Z'
-Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun early' -Action $early -Trigger $at -Settings $settings
 $late     = New-ScheduledTaskAction -Execute 'powershell.exe' `
               -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot late`"" `
               -WorkingDirectory $root
 $at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday,Saturday -At 5:40pm
 $at.StartBoundary = '2026-10-19T21:40:00Z'
-Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun late' -Action $late -Trigger $at -Settings $settings
+Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun' -Action $late -Trigger $at -Settings $settings
 ```
 
-On macOS the job runs every hour at five past and twenty to, and the script runs a slot at 12 and 21 UTC alone, on its slot's days:
+On macOS the job runs every hour at twenty to, and the script runs the slot at 21 UTC alone, Monday to Saturday:
 
 ```xml
 <!-- ~/Library/LaunchAgents/dev.equitybrief.localrun.plist -->
@@ -1868,11 +1834,10 @@ On macOS the job runs every hour at five past and twenty to, and the script runs
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>h="$(date -u +%H)"; m="$(date -u +%M)"; d="$(date -u +%u)"; if [ "$h" = 12 ] &amp;&amp; [ "$m" -lt 40 ] &amp;&amp; [ "$d" -le 5 ]; then s=early; elif [ "$h" = 21 ] &amp;&amp; [ "$m" -ge 40 ] &amp;&amp; [ "$d" -le 6 ]; then s=late; else exit 0; fi; exec "$HOME/EquityBrief/tools/scheduled" localrun --slot "$s"</string>
+    <string>[ "$(date -u +%H)" = 21 ] &amp;&amp; [ "$(date -u +%u)" -le 6 ] &amp;&amp; exec "$HOME/EquityBrief/tools/scheduled" localrun --slot late</string>
   </array>
   <key>StartCalendarInterval</key>
   <array>
-    <dict><key>Minute</key><integer>5</integer></dict>
     <dict><key>Minute</key><integer>40</integer></dict>
   </array>
   <key>RunAtLoad</key><false/>
@@ -1881,7 +1846,7 @@ On macOS the job runs every hour at five past and twenty to, and the script runs
 
 Load it with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.localrun.plist`. The Run page's Local model region names each run once it has run.
 
-**The researcher's week, from 24.28.** Each Sunday at 13:00 UTC, 8 am Eastern in winter, the local run's weekly form builds each setup's failure list on each index, asks the local model for up to three ideas a setup under the local run's pin and lock, and sends at most 10 of the week's lines to the one tester as one run, the rest waiting a week (see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word). No night runs on a Sunday, so it has the store to itself; it waits for the local model's lock where the early slot still holds it, and starts no test once 8 hours have passed since it started. Before its first week, and after any change to its instruction, measure the model's time over constructed inputs, which asks each setup once and writes nothing:
+**The researcher's week, from 24.28.** Each Sunday at 13:00 UTC, 8 am Eastern in winter, the local run's weekly form builds each setup's failure list on each index, asks the local model for up to three ideas a setup under the local run's pin and lock, and sends at most 10 of the week's lines to the one tester as one run, the rest waiting a week (see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word). No night runs on a Sunday, so it has the store to itself; it waits for the local model's lock where another local run still holds it, and starts no test once 8 hours have passed since it started. Before its first week, and after any change to its instruction, measure the model's time over constructed inputs, which asks each setup once and writes nothing:
 
 ```
 tools/localrun.ps1 --research --measure
@@ -2662,11 +2627,11 @@ dotnet run --project src/EquityBrief.Worker -- fill-odds --index GSPC --word
 
 `fill-check` is the 4:30 pm check, a process of its own outside the night (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols). Register it with the scheduler at half past four in New York on weekdays, its trigger set in New York time so daylight saving cannot move it, after the close all year: it reads at once as the 4:30 pm check, and on a day the exchange is closed it asks nothing (see: The fill check is scheduled at 21:30 UTC on trading days, after the close all year) (see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one). Without `--word` it prints the waiting orders it would read and the requests it would make; `--now`, the same, is still taken. It writes no fill: the night's fill step stays the record, and the night's order changes name each order the two read otherwise.
 
-**The session's checks, from the operator's ruling of 2026-11-30.** `fill-check --word` also runs at 10 am and 3 pm in New York, the 4:30 pm run staying the day's confirmation (see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap). Register three weekday starts with the scheduler, each the same command from the main checkout's Release build, handed to the script that keeps its output, `& '$root\tools\scheduled.ps1' fill-check --word`, their triggers at 10:00, 15:00 and 16:30 New York time, set in New York time so daylight saving cannot move them, on the operator's answer of 2026-12-11 to the sign-off review (see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one). A run reads at once when it starts, whatever second, as the newest of the day's three checks its start has passed, or the first where none has, and never waits for a later check, so the scheduler's start a second or two past its minute reads as its own check; on a day the exchange is closed it asks nothing. It names itself under `running/` from its start until it has published, and its run id is its own start's. Each run reads every waiting order and open trade, asks at most what the day's 1,500 asks leave, says on its log row and on the Run page how many it asked about where that is fewer than it watches (see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so), writes what it read, sends one message for each stock the first check of the day to see it reach its price saw, and draws the read-only copy's Reached today again and uploads it where a whole copy is held (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote). `publish-site --reached --upload` does the copy's part alone, by hand.
+**The session's checks, from the operator's ruling of 2026-11-30.** `fill-check --word` also runs at 10 am and 3 pm in New York, the 4:30 pm run staying the day's confirmation (see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap). Register three weekday triggers on the one task `EquityBrief fill check`, from the correction of 2026-12-20 where each had been a task of its own, each the same command from the main checkout's Release build, handed to the script that keeps its output, `& '$root\tools\scheduled.ps1' fill-check --word`, their triggers at 10:00, 15:00 and 16:30 New York time, set in New York time so daylight saving cannot move them, on the operator's answer of 2026-12-11 to the sign-off review (see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one). A run reads at once when it starts, whatever second, as the newest of the day's three checks its start has passed, or the first where none has, and never waits for a later check, so the scheduler's start a second or two past its minute reads as its own check; on a day the exchange is closed it asks nothing. It names itself under `running/` from its start until it has published, and its run id is its own start's. Each run reads every waiting order and open trade, asks at most what the day's 1,500 asks leave, says on its log row and on the Run page how many it asked about where that is fewer than it watches (see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so), writes what it read, sends one message for each stock the first check of the day to see it reach its price saw, and draws the read-only copy's Reached today again and uploads it where a whole copy is held (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote). `publish-site --reached --upload` does the copy's part alone, by hand.
 
 The off-peak run writes the newest night's order changes where no run wrote any or the last one of that night failed, `order-changes --missing`, as its first step and before the next open (see: The night's order changes are written whatever the picker's process meets, and the off-peak run writes a night no run wrote); by hand it writes nothing where the last run wrote them. A night written before its last run failed is written again with no second phone message.
 
-**Selling at the take-profit during the day, from 24.61.** Nothing is run by hand for it. The work after the night runs the `take-profit-paper` stage straight after the order changes: it enters each live account's variant once, stores each trade of the variants and of their accounts once ended, and writes one row on the run log naming how many of each (see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once). The long test selling during the day is walked by `verdict-sums` beside each rule's own halves, so it is refreshed on Saturdays and after each monthly run. Each rule's two figures on every index, as the case for promotion's entry draws them, are read with:
+**Selling at the take-profit during the day, from 24.61.** Nothing is run by hand for it. The work after the night runs the `take-profit-paper` stage straight after the order changes: it enters each live account's variant once, stores each trade of the variants and of their accounts once ended, and writes one row on the run log naming how many of each (see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once). The long test selling during the day is walked by `verdict-sums` beside each rule's own halves, so it is refreshed after each monthly run. Each rule's two figures on every index, as the case for promotion's entry draws them, are read with:
 
 ```sql
 SELECT index_code, family, half, multiple, counted, close_edge, day_edge, left_out
@@ -2681,7 +2646,7 @@ ORDER BY index_code, family, half;
 
 The operator's press on the case for promotion is refused until 6 Feb 2027 and stored from then; the accounts change with the build made on it (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator).
 
-**Selling at a stop during the day, from 24.66.** Nothing is run by hand for it either. The same `take-profit-paper` stage enters two more paper versions of each live account, one selling at its stop during the day with nothing else changed, entered on the stage's first night, and one at the way of selling its own earlier years rank best, entered on the first night after a sums run has walked them, and stores each of their trades beside its account's once ended; its run log row names how many of each (see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027). `verdict-sums` walks each rule's two halves at 76 ways of selling and each book's at 114, beside its other walks, so the figures are refreshed on Saturdays and after each monthly run, and its row names the first session the store holds a VIX close for. Each account's figure in each half as it sells today, at its stop during the day alone and at the way its earlier half ranks best, with what each is over and how many were read as calm for want of a VIX close, are read with:
+**Selling at a stop during the day, from 24.66.** Nothing is run by hand for it either. The same `take-profit-paper` stage enters two more paper versions of each live account, one selling at its stop during the day with nothing else changed, entered on the stage's first night, and one at the way of selling its own earlier years rank best, entered on the first night after a sums run has walked them, and stores each of their trades beside its account's once ended; its run log row names how many of each (see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027). `verdict-sums` walks each rule's two halves at 76 ways of selling and each book's at 114, beside its other walks, so the figures are refreshed after each monthly run, and its row names the first session the store holds a VIX close for. Each account's figure in each half as it sells today, at its stop during the day alone and at the way its earlier half ranks best, with what each is over and how many were read as calm for want of a VIX close, are read with:
 
 ```sql
 WITH newest AS (

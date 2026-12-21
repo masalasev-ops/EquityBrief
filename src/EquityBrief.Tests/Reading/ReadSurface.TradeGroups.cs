@@ -134,7 +134,8 @@ public partial class ReadSurface
         Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "NEW1", RestartNight));
     }
 
-    const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
+    // Home's line on the closed trades of every revision of every running rule, as the 26.15a correction draws it.
+    const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 2 closed, 1 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>";
     const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from Strong earnings.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
     const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall.</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";
 
@@ -151,7 +152,7 @@ public partial class ReadSurface
 
     // A page counting the wrong group after a restart, each of the operator's findings of 2 November.
     [Theory]
-    [InlineData("2 ideas bought", "0 ideas bought", "home", "Home's ideas bought and sold are the system's closed")]
+    [InlineData("rules: 2 closed", "rules: 0 closed", "home", "Home's ideas bought and sold are the system's closed")]
     [InlineData(", 1 made money", ", 0 made money", "home", "Home's ideas that made money are the system's")]
     [InlineData("ideas: 1 stock", "ideas: 3 stock", "home", "Home's ideas to buy and picks watched are the new picks")]
     [InlineData("2 trades are open", "1 trades are open", "tonight", "Tonight's open trades are the system's")]
@@ -338,7 +339,7 @@ public partial class ReadSurface
             ],
             "GSPC");
 
-    const string HomeWithTheSame = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 3 ideas bought and sold on paper, 1 made money.</p>";
+    const string HomeWithTheSame = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 3 closed, 1 made money, 2 lost, -$40 together.</p>";
 
     static string TonightWithTheSame(TradeGroupsView groups) =>
         $"<p>1 new pick to buy at Thursday's open, all from Strong earnings.</p><p>{groups.OpenLine("S&P 500")} None ended tonight.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
@@ -452,7 +453,7 @@ public partial class ReadSurface
     public void TheProofHoldsHomesIdeasAndWatchedPicksTogetherToTheNewPicks()
     {
         var watched = new HomeIdea(DriftRule.Name, "WTCH", "Watched Co", "A drift.", 100m, 95m, 110m, false, null);
-        var home = $"<h2>Latest ideas: 0 stocks to buy Thursday morning</h2>{SinglePageApp.WatchingLine([watched], Universes.Of("500"))}<p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
+        var home = $"<h2>Latest ideas: 0 stocks to buy Thursday morning</h2>{SinglePageApp.WatchingLine([watched], Universes.Of("500"))}<p>Every revision since 2 Oct, all rules: 2 closed, 1 made money, 1 lost, +$13 together.</p>";
         var rule = "Home's ideas to buy and picks watched are the new picks";
 
         Assert.Equal("pass", CountsProof.Check(RestartGroups(), home, TonightAfterTheRestart, PaperAfterTheRestart).Single(verdict => verdict.Rule == rule).Verdict);

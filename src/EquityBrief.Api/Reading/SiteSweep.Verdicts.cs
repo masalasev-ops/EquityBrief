@@ -12,7 +12,7 @@ namespace EquityBrief.Api.Reading;
 // as its row stores them, its live line's weeks and weeks to go adding to the wait, its year rows summing to its sides and to
 // the stored years, no revision reading that no reason was recorded, and each revision's closed trades compared and still to
 // be as its row counts them.
-// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: A revision's reason is a committed line citing the decision, entry or approval it came from
 public static partial class SiteSweep
 {

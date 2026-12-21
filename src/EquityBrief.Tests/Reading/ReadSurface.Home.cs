@@ -175,7 +175,7 @@ public partial class ReadSurface
         // with its result, and no average.
         Assert.Contains("Every revision since 2 Oct, all rules: 4 closed, 3 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.Contains("Still early: each rule needs about 300 finished trades for a fair verdict.", text, StringComparison.Ordinal);
-        Assert.Matches("<tr data-family=\"pullback\"[^>]*><td><a href=\"#/paper/rule/pullback\\?universe=500\">Bounce in an uptrend</a><span class=\"row-note\">Revision 3</span></td><td data-h=\"Running since\">2 Oct</td><td class=\"r num\" data-h=\"Trades closed / open\">4 / 1</td><td class=\"r num\" data-h=\"Result so far\"><span[^>]*>\\+3\\.1%</span></td><td class=\"r num\" data-h=\"SPY over the same days\"><span[^>]*>\\+1\\.2%</span></td></tr>", page);
+        Assert.Matches("<tr data-family=\"pullback\"[^>]*><td><a href=\"#/paper/rule/pullback\\?universe=500\">Bounce in an uptrend</a><span class=\"row-note\">Revision 3</span></td><td data-h=\"Running since\">2 Oct</td><td class=\"r num\" data-h=\"Trades closed / open\">4 / 1</td><td class=\"r num\" data-h=\"Result so far\"><span[^>]*>\\+3\\.1%</span></td><td class=\"r num\" data-h=\"SPY, the S&amp;P 500's fund, over the same days\"><span[^>]*>\\+1\\.2%</span></td></tr>", page);
         Assert.DoesNotContain("averaged", page, StringComparison.Ordinal);
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.

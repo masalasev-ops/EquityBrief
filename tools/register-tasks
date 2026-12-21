@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Brings Windows' scheduler to the ten tasks the system needs, each made from the task it replaces so its times, its priority and
+# every setting stand as they were, then reads every task back with its times and priority. Each job holds itself at below-normal
+# priority on half the processors as it starts, so no core limit is kept in the scheduler.
+#
+#   tools/register-tasks            register the ten and remove the tasks they replace, then read them back
+#   tools/register-tasks --check    say what it would register and remove, change nothing, and read the tasks back
+#
+# What it changes, each only where the task it changes from is there:
+#   EquityBrief localrun              made from EquityBrief localrun late, which is removed once it stands
+#   EquityBrief localrun early        removed: the early slot read no document on any of its runs of 15 to 18 Dec 2026
+#   EquityBrief verdict sums          removed: the monthly scripts start the sums once the monthly run ends
+#   EquityBrief fill check            given the times of EquityBrief fill check morning and EquityBrief fill check afternoon,
+#                                     which are removed once it holds them
+# A task of the ten that is not there and has none to be made from is named with the runbook's part that registers it, and the
+# script ends at 1. Nothing else in the scheduler is touched, and a task switched off stays switched off.
+# see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+set -uo pipefail
+{
+
+check=0
+
+for argument in "$@"; do
+    case "$argument" in
+        --check) check=1 ;;
+        *)
+            echo "register-tasks: unknown argument '$argument'; it takes --check or nothing" >&2
+            exit 1
+            ;;
+    esac
+done
+
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *)
+        echo "register-tasks: Windows' scheduler alone is registered here; on macOS each job is a launchd agent loaded as the runbook says" >&2
+        exit 1
+        ;;
+esac
+
+# No double quote and no slash anywhere in it, so it reaches PowerShell as it is written here.
+read -r -d '' asked <<'PS' || true
+$ErrorActionPreference = 'Stop'
+$folder = '\EquityBrief\'
+$check = $env:EquityBrief__RegisterCheck -eq '1'
+$ten = @('EquityBrief nightly', 'EquityBrief offpeak', 'EquityBrief publish', 'EquityBrief backup', 'EquityBrief picker', 'EquityBrief fill check', 'EquityBrief localrun', 'EquityBrief research', 'EquityBrief monthly', 'EquityBrief site sweep')
+$failed = $false
+
+function Find-Task($name) { Get-ScheduledTask -TaskPath $folder -TaskName $name -ErrorAction SilentlyContinue }
+function Write-Said($line) { Write-Output ('register-tasks: ' + $line) }
+
+function Remove-Old($name, $why) {
+    if (-not (Find-Task $name)) { return }
+    if ($check) { Write-Said ('would remove ' + $name + ', ' + $why); return }
+    Unregister-ScheduledTask -TaskPath $folder -TaskName $name -Confirm:$false
+    Write-Said ('removed ' + $name + ', ' + $why)
+}
+
+# The local run: one task, its late slot, made from the late slot's task with all it holds.
+if (-not (Find-Task 'EquityBrief localrun') -and (Find-Task 'EquityBrief localrun late')) {
+    if ($check) {
+        Write-Said 'would register EquityBrief localrun from EquityBrief localrun late'
+    } else {
+        $xml = Export-ScheduledTask -TaskPath $folder -TaskName 'EquityBrief localrun late'
+        Register-ScheduledTask -Xml $xml -TaskPath $folder -TaskName 'EquityBrief localrun' | Out-Null
+        Write-Said 'registered EquityBrief localrun from EquityBrief localrun late'
+    }
+}
+if ($check -or (Find-Task 'EquityBrief localrun')) { Remove-Old 'EquityBrief localrun late' 'now EquityBrief localrun' }
+Remove-Old 'EquityBrief localrun early' 'the early slot is not run'
+Remove-Old 'EquityBrief verdict sums' 'the monthly scripts start the sums once the monthly run ends'
+
+# The fill checks: one task holding the three times, each time taken whole from the task that held it.
+$parts = @('EquityBrief fill check morning', 'EquityBrief fill check afternoon') | Where-Object { Find-Task $_ }
+if ($parts -and (Find-Task 'EquityBrief fill check')) {
+    if ($check) {
+        Write-Said ('would give EquityBrief fill check the times of ' + ($parts -join ' and '))
+    } else {
+        $whole = [xml](Export-ScheduledTask -TaskPath $folder -TaskName 'EquityBrief fill check')
+        $held = @($whole.Task.Triggers.ChildNodes | ForEach-Object { $_.StartBoundary })
+        foreach ($part in $parts) {
+            $one = [xml](Export-ScheduledTask -TaskPath $folder -TaskName $part)
+            foreach ($trigger in @($one.Task.Triggers.ChildNodes)) {
+                if ($held -notcontains $trigger.StartBoundary) {
+                    [void]$whole.Task.Triggers.AppendChild($whole.ImportNode($trigger, $true))
+                    $held += $trigger.StartBoundary
+                }
+            }
+        }
+        Register-ScheduledTask -Xml $whole.OuterXml -TaskPath $folder -TaskName 'EquityBrief fill check' -Force | Out-Null
+        Write-Said ('gave EquityBrief fill check the times of ' + ($parts -join ' and '))
+        $count = @((Find-Task 'EquityBrief fill check').Triggers).Count
+        if ($count -ge 3) {
+            foreach ($part in $parts) { Remove-Old $part 'its time is now one of EquityBrief fill check' }
+        } else {
+            Write-Said ('EquityBrief fill check holds ' + $count + ' times after the change, so ' + ($parts -join ' and ') + ' stay')
+            $failed = $true
+        }
+    }
+}
+
+# Every task read back: its state, each time it starts at and its priority.
+$tab = [string][char]9
+Get-ScheduledTask -TaskPath $folder | Sort-Object TaskName | ForEach-Object {
+    $times = @($_.Triggers | ForEach-Object {
+        $kind = $_.CimClass.CimClassName
+        $kind = if ($kind -like '*Weekly*') { 'weekly, days ' + [int]$_.DaysOfWeek } elseif ($kind -like '*Daily*') { 'daily' } else { 'other' }
+        $kind + ' from ' + $_.StartBoundary + $(if ($_.Enabled) { '' } else { ', switched off' })
+    }) -join '; '
+    $state = if ([string]$_.State -eq 'Disabled') { 'off' } else { 'on' }
+    @('task', $_.TaskName, $state, ('priority ' + $_.Settings.Priority), $times) -join $tab
+}
+
+$standing = @(Get-ScheduledTask -TaskPath $folder | ForEach-Object { $_.TaskName })
+foreach ($name in $ten) {
+    if ($check -and $name -eq 'EquityBrief localrun' -and $standing -contains 'EquityBrief localrun late') { continue }
+    if ($standing -notcontains $name) { Write-Said ($name + ' is not in the scheduler: register it as the runbook part naming it says'); $failed = $true }
+}
+foreach ($name in $standing) {
+    if ($ten -notcontains $name) { Write-Said ($name + ' is not one of the ten' + $(if ($check) { ' and would be removed' } else { '' })); if (-not $check) { $failed = $true } }
+}
+Write-Said ('core limit: each long job holds itself at below-normal priority on half the processors as it starts')
+if ($failed) { exit 1 }
+exit 0
+PS
+
+EquityBrief__RegisterCheck="$check" timeout 300 powershell.exe -NoProfile -NonInteractive -Command "$asked" | tr -d '\r'
+exit "${PIPESTATUS[0]}"
+}
