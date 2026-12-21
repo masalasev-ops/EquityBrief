@@ -4014,33 +4014,29 @@ async Task<IResult> HomeAsync(
     }
     var opens = MarkRenderer.OpenDay(dated);
 
-    // The system's trades since the rules first went live, and the live setups' accounts averaged since today's rules all
-    // took effect against the index's fund over the same days.
-    // see: Every count of trades names its group and one function works the four groups
-    // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
+    // Each running rule's revision as Accounts draws its account, and the closed trades Closed trades lists since the rules
+    // first went live.
+    // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
     var held = copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot);
-    var paper = await PaperAccountsAsync(read, reading, dated, held ?? EquityBrief.Core.Cards.AccountSettings.Example);
+    var settings = held ?? EquityBrief.Core.Cards.AccountSettings.Example;
+    var paper = await PaperAccountsAsync(read, reading, dated, settings);
+    var heads = paper.Views.Where(view => view.Head).OrderBy(view => EquityBrief.Core.Families.SetupFamilies.OrderOf(view.Family)).ToArray();
     HomePast? past = null;
 
-    if (paper.Combined is { } combined && paper.Groups is { } groups)
+    if (heads.Length > 0 && paper.Groups is { } groups)
     {
-        var fund = paper.Fund is { } closeOf
-            ? EquityBrief.Core.Cards.PaperAccount.FundOver([.. (paper.Sessions ?? []).Where(session => session >= combined.Since && session <= dated)], closeOf).Return
-            : null;
+        var (closedTrades, won, lost, together) = PaperScreen.ClosedTrades(paper, settings, dated);
         var progress = await PaperProgressAsync(read, reading, dated);
 
         past = new HomePast(
-            groups.FirstLive ?? combined.Since,
-            groups.System.Closed,
-            groups.System.MadeMoney,
-            combined.Walk.Return,
-            fund,
+            groups.FirstLive ?? heads.Select(head => head.Since).Min() ?? dated,
+            closedTrades,
+            won,
+            lost,
+            together,
             progress.Values.Any(one => one.Progress.Counted < one.Progress.Needed),
             PaperBooks.Fund(reading.Code),
-            combined.Since)
-        {
-            Accounts = combined.Accounts,
-        };
+            [.. heads.Select(head => new HomeRuleRow(head.Family, head.Revision?.Name ?? "its starting settings", head.Since, head.Closed, head.Open, head.Walk?.Return, head.Walk?.FundReturn))]);
     }
 
     // On the S&P 400 and 600 each rule checks its own market level, a rule reading none counted open.

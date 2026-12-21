@@ -39,15 +39,15 @@ public sealed record HomeIdea(string Family, string Ticker, string? Company, str
     public decimal? Floor { get; init; }
 }
 
-// How past ideas have done on Home: the day the rules first went live and the system's trades bought and sold since and how
-// many made money; the live setups' accounts averaged, their return, the day every live rule took effect and the index's
-// fund over the same days; and whether a live rule still holds fewer finished trades than a verdict needs.
-// see: Every count of trades names its group and one function works the four groups
-public sealed record HomePast(DateOnly Since, int Closed, int Won, double? Ours, double? Index, bool Early, string Fund = "", DateOnly? AccountSince = null)
-{
-    // From the operator's correction of 2026-11-24 how many running rules' accounts the figure averages.
-    public int? Accounts { get; init; }
-}
+// How past ideas have done on Home: the day the rules first went live and the closed trades Closed trades lists since, how
+// many made money and how many lost and their result together; whether a live rule still holds fewer finished trades than
+// a verdict needs; the index's fund; and each running rule's revision as its own account stands.
+// see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+public sealed record HomePast(DateOnly Since, int Closed, int Won, int Lost, decimal Together, bool Early, string Fund, IReadOnlyList<HomeRuleRow> Rules);
+
+// One running rule's revision as Accounts draws its account: the day it began, its closed and open trades, its result since
+// then, and the index's fund over the same days, none where the fund holds no close on its first day.
+public sealed record HomeRuleRow(string Family, string Revision, DateOnly? Since, int Closed, int Open, double? Result, double? Fund);
 
 // Home as code draws it from the newest night: the index, the night drawn and whether a later night is still running; the
 // share of the index's stocks above their 200-day average with the floor the rules buy at and whether the market check
@@ -614,20 +614,11 @@ public sealed partial class SinglePageApp
 
         if (view.Past is { } past)
         {
-            // The live setups' accounts averaged since today's rules all took effect, with the index's fund over the same days;
-            // the system's every version apart from it and labelled.
-            // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
-            region.Append(Invariant($"<div><p class=\"card-summary\" data-account-since=\"{(past.AccountSince is { } from ? Cards.Day(from) : "none")}\">{Escaped(AccountLine(past))}</p>"));
-            region.Append(past.Early ? Invariant($"<p style=\"margin:0;color:var(--soft);font-size:14px\">Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict.</p>") : string.Empty);
-            region.Append(Invariant($"<p style=\"margin:10px 0 0\">Every rule's account, its open and closed trades, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={view.Reading.Word}\">Paper trading's Accounts</a></p></div>"));
-
-            var widest = Math.Max(Math.Abs(past.Ours ?? 0), Math.Abs(past.Index ?? 0));
-
-            region.Append("<div>");
-            region.Append(Bar("ours", AveragedLabel(past), past.Ours, widest));
-            region.Append(Bar("index", Invariant($"The index's fund, {past.Fund}, over the same days"), past.Index, widest));
-            region.Append("</div>");
-            region.Append(Invariant($"<p class=\"home-system\" data-system-closed=\"{past.Closed}\" data-made-money=\"{past.Won}\">{Escaped(SystemLine(past))}</p>"));
+            // On the operator's order of 2026-12-20 each running rule's revision on a row of its own and no average.
+            // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+            region.Append(RulesTable(past, view.Reading.Word));
+            region.Append(past.Early ? Invariant($"<p class=\"home-early\">{Escaped(EarlyLine)}</p>") : string.Empty);
+            region.Append(Invariant($"<p class=\"home-system\" data-system-closed=\"{past.Closed}\" data-made-money=\"{past.Won}\" data-lost=\"{past.Lost}\" data-together=\"{past.Together.ToString("0.00", CultureInfo.InvariantCulture)}\">{Escaped(SystemLine(past))} <a href=\"{PaperClosedRoute}?{Universes.Query}={view.Reading.Word}\">{PaperClosedEntry}</a> lists each.</p>"));
         }
         else
         {
@@ -1080,38 +1071,44 @@ public sealed partial class SinglePageApp
         return card.ToString();
     }
 
-    // What the paper account counts, as Home says it: the live setups' accounts averaged from the day every live rule on the
-    // index had its current version, the latest of their starts, in the operator's words.
-    // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
-    // From the operator's correction of 2026-11-24, item 6, the line and the bar name the account Paper trading draws the same
-    // trades as: every running rule's own account, an equal share each, averaged.
-    // see: Home names its account figure as the running rules' accounts averaged, the same trades Paper trading draws
-    public static string AccountLine(HomePast past) =>
-        past.AccountSince is not { } from
-            ? "Our paper account holds no trade of the rules as they stand now yet."
-            : Invariant($"Since today's rules all took effect on {from.ToString("d MMM", CultureInfo.InvariantCulture)}, this account has followed {(past.Accounts is { } held ? Invariant($"all {held} running rules") : "every running rule")} with an equal share each: Paper trading's \"{PaperAveragedName}\", from the same trades. A rule with nothing bought holds its share in cash.");
-
-    public const string PaperAveragedName = "The running revisions' accounts, averaged";
-
     // A stock's chart page, where a pick's plan is drawn.
     public static string ChartHref(string ticker) => MarkRenderer.ChartRoute + Uri.EscapeDataString(ticker);
 
-    public static string AveragedLabel(HomePast past) =>
-        past.AccountSince is { } counted
-            ? Invariant($"The running rules' accounts averaged, since {counted.ToString("d MMM", CultureInfo.InvariantCulture)}")
-            : "The running rules' accounts averaged";
+    // The line beneath the rules' table while a rule holds fewer finished trades than a verdict needs.
+    public static readonly string EarlyLine = Invariant($"Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict. Each rule's page compares it with the same plan bought on every stock that night.");
 
-    // The system's every trade, apart from the account and labelled.
+    // The closed trades Closed trades lists for the index, in the operator's words of 2026-12-20; the link to the page follows.
     public static string SystemLine(HomePast past) =>
-        Invariant($"Every revision since {past.Since.ToString("d MMM", CultureInfo.InvariantCulture)}: {past.Closed} {(past.Closed == 1 ? "idea" : "ideas")} bought and sold on paper, {past.Won} made money.");
+        Invariant($"Every revision since {past.Since.ToString("d MMM", CultureInfo.InvariantCulture)}, all rules: {past.Closed:#,0} closed, {past.Won:#,0} made money, {past.Lost:#,0} lost, {EquityBrief.Core.SignedFigure.Of(Math.Round(past.Together, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)} together.");
 
-    // One of the two bars comparing the paper account with holding the index, its length the share of the larger of the two.
-    public static string Bar(string key, string label, double? value, double widest)
+    // Each running rule's revision a row, as Accounts draws its account; the fund's column names the index's own fund, which is
+    // SPY on the S&P 500.
+    public static string RulesTable(HomePast past, string universeWord)
     {
-        var width = value is { } held && widest > 0 ? Math.Abs(held) / widest * 100 : 0;
-        var drawn = value is { } made && Math.Round(made * 100, 1) != 0 ? made * 100 : 0;
-        var shown = value is null ? NoFigure : Invariant($"{drawn:+0.0;-0.0;0.0}%");
+        var html = new StringBuilder();
+        var fund = Invariant($"{past.Fund} over the same days");
 
-        return Invariant($"<div class=\"home-bar\" data-bar=\"{key}\"><div class=\"row\"><span>{Escaped(label)}</span><b{(key == "ours" && drawn != 0 ? Invariant($" style=\"color:var(--{(drawn > 0 ? "up" : "down")})\"") : string.Empty)}>{shown}</b></div><div class=\"track\"><div class=\"fill {key}\" style=\"width:{width.ToString("0.#", CultureInfo.InvariantCulture)}%\"></div></div></div>");
+        html.Append(Invariant($"<div class=\"home-rules-wrap\"><table class=\"list-table home-rules\" data-rules=\"{past.Rules.Count}\"><thead><tr><th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th><th class=\"r\">{Escaped(fund)}</th></tr></thead><tbody>"));
+
+        foreach (var rule in past.Rules)
+        {
+            html.Append(Invariant($"<tr data-family=\"{Escaped(rule.Family)}\" data-running-since=\"{(rule.Since is { } began ? Cards.Day(began) : "none")}\" data-closed=\"{rule.Closed}\" data-open=\"{rule.Open}\" data-return=\"{(rule.Result is { } made ? made.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-fund-return=\"{(rule.Fund is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
+            html.Append(Invariant($"<td><a href=\"{Escaped(new PaperLink(universeWord, Rule: rule.Family).Href)}\">{Escaped(MarkRenderer.FamilyName(rule.Family))}</a><span class=\"row-note\">{Escaped(rule.Revision)}</span></td>"));
+
+            if (rule.Closed + rule.Open == 0)
+            {
+                html.Append("<td colspan=\"4\" data-no-trades>No trades yet</td></tr>");
+                continue;
+            }
+
+            html.Append(Invariant($"<td data-h=\"Running since\">{(rule.Since is { } since ? since.ToString("d MMM", CultureInfo.InvariantCulture) : "-")}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"Trades closed / open\">{rule.Closed:#,0} / {rule.Open:#,0}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"Result so far\">{(rule.Result is { } result ? MarkRenderer.PaperPercent(result) : "none yet")}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"{Escaped(fund)}\">{(rule.Fund is { } held ? MarkRenderer.PaperPercent(held) : "not read")}</td></tr>"));
+        }
+
+        html.Append("</tbody></table></div>");
+
+        return html.ToString();
     }
 }

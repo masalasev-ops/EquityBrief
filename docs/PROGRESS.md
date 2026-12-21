@@ -17980,3 +17980,63 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    every main page and each new screen timed on 5152 once this merges; the copy on C:, the operator's to delete;
             26.14a's times after each job's next run; Marking's time on the spinning disk, which is older than the phase; the
             sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.0 ruling - 26.15a added to phase 26, Home's past ideas a row for each running rule's revision   2026-12-20
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    by the operator on 2026-12-20, about 9 pm ET, word for word in
+            `prompts/2026-12-20-26.15a-home-past-ideas-per-revision-order.md`, given while 26.21's gates ran, with their word
+            after it: "First merge the PR you were running CI on. After that do this as  separate PR."
+Ruled:      - Phase 26 gains 26.15a, Home's past ideas, each running rule's revision on a row of its own, built after 26.21 has
+              merged as a pull request of its own (see: Home's past ideas card draws a row for each running rule's revision
+              with its index's fund over its own days and no average). It replaces the operator's earlier addendum on this card,
+              which never reached this track.
+            - Its sweep is not run, on the operator's word of 20 Dec: "please do not do a full sweep for this. Its a small
+              section of the home page,  i think we can correct if anything goes wrong."
+Changed:    `BUILD_PLAN.md` gains 26.15a, and 22.52's citation of Home's averaged account now cites the decision that
+            superseded it, each named in the changelog.
+Verified:   with 26.15a, whose entry follows: `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying
+            both, 5330 of 5330 tests and 1918 of 1918 claims.
+Carried:    26.15a, built in the entry that follows.
+
+### 26.15a - Home's past ideas, each running rule's revision on a row of its own   2026-12-20
+
+Ordered:    the operator on 2026-12-20, word for word in `prompts/2026-12-20-26.15a-home-past-ideas-per-revision-order.md`.
+Built:      - Home's "How past ideas have done" draws no average and no bars. It draws a table for the index chosen, a row for
+              each running rule in the menu's order, headed Rule and revision, Running since, Trades closed / open, Result so far
+              and the index's fund over the same days. Each figure is the running revision's own as Accounts draws it: its
+              account's result, its own closed and open trades, the earlier revisions' holdings staying on Accounts' row of
+              their own, and its fund from that revision's first day (see: Home's past ideas card draws a row for each running
+              rule's revision with its index's fund over its own days and no average).
+            - A revision that has bought nothing reads "No trades yet" across its row, and each rule's name opens its rule page.
+            - Under the table the operator's line, "Still early: ...", while any rule holds fewer than it needs, and the line on
+              every revision: "Every revision since 25 Sep, all rules: 84 closed, 20 made money, 64 lost, -$23,371 together.
+              Closed trades lists each." on the S&P 500 over the copy, read off the statement Closed trades adds up.
+            - On a phone each rule's row stands as a small grid of its four labelled figures.
+            - Accounts keeps its averaged row and its chart as they were. The two decisions on Home's averaged account move to
+              the archive, superseded.
+            The fund's column names the index's own fund, IJH on the S&P 400 and IJR on the S&P 600, since those are the
+            figures Accounts draws there; on the S&P 500 it reads "SPY over the same days" as ordered.
+            This stage amends its own done condition: no sweep of every page ran, on the operator's word of 20 Dec quoted in
+            the ruling above.
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5330, 1 more than 26.21: two added, one removed with the averaged name it held.
+Mutated:    2, chosen before the run as one for each figure Home now reads from a new place: each row's fund over its own days
+            read as none, and the count of trades lost counting those that made money. Both went red.
+Measured:   - Over the C: copy, migrated to 219 first from this tree's `tools/migrate` with its data root named as the copy:
+              each of the 7 rows on each index reads the result, the closed and open counts and the first day Accounts draws
+              for the revision, and the line's 84, 20, 64 and -$23,370.57 on the S&P 500, 50, 7, 43 and -$20,382.80 on the
+              S&P 400 and 37, 3, 34 and -$23,108.69 on the S&P 600 are Closed trades' own.
+            - Home at 1440 and a true 390 in both palettes, and the card alone on each width: all fit their width, and the
+              card at 1440 light, 390 dark and the S&P 400's at 390 light looked at.
+Claims:     1918, as 26.21.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5330 of 5330 tests ran with none failed, migrations
+            0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
+            1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed. The first run, over 6dfe62bd, failed one test of
+            5330: each row's first day was marked data-since, the mark of a past night's "Since then" line, which Home
+            tonight must not carry. The row's mark is data-running-since.
+Carried:    Home timed on 5152 once this merges; the counts proof's two rows that read Home's old line, which find nothing on
+            Home now and are left unexamined; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.

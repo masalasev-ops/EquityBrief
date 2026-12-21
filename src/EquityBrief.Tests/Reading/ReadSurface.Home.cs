@@ -114,7 +114,7 @@ public partial class ReadSurface
         {
             Ideas = ideas,
             IdeasCount = 7,
-            Past = new HomePast(new DateOnly(2026, 10, 2), 4, 3, 0.031, 0.012, true),
+            Past = new HomePast(new DateOnly(2026, 10, 2), 4, 3, 1, 12.5m, true, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), 4, 1, 0.031, 0.012)]),
         };
         var page = new SinglePageApp().HomeRegion(new MarkRenderer(), view, string.Empty);
         var text = TextOf(page);
@@ -171,12 +171,12 @@ public partial class ReadSurface
         Assert.Contains("<a href=\"#/plans?universe=500\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.IdeasNote, text, StringComparison.Ordinal);
 
-        // The past: the account's day, its ideas and those that made money, and the bars at 3.1% and 1.2%, the larger full.
-        Assert.Contains("Every revision since 2 Oct: 4 ideas bought and sold on paper, 3 made money.", text, StringComparison.Ordinal);
+        // The past: the pullback's revision on its own row at 3.1% beside SPY's 1.2% over its days, every closed trade counted
+        // with its result, and no average.
+        Assert.Contains("Every revision since 2 Oct, all rules: 4 closed, 3 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.Contains("Still early: each rule needs about 300 finished trades for a fair verdict.", text, StringComparison.Ordinal);
-        Assert.Contains("+3.1%</b><div class=\"track\"><div class=\"fill ours\" style=\"width:100%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
-        Assert.Contains("+1.2%</b><div class=\"track\"><div class=\"fill index\" style=\"width:38.7%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
-        Assert.Contains("Every rule's account, its open and closed trades, on <a href=\"#/paper/accounts?universe=500\">Paper trading's Accounts</a>", page, StringComparison.Ordinal);
+        Assert.Matches("<tr data-family=\"pullback\"[^>]*><td><a href=\"#/paper/rule/pullback\\?universe=500\">Bounce in an uptrend</a><span class=\"row-note\">Revision 3</span></td><td data-h=\"Running since\">2 Oct</td><td class=\"r num\" data-h=\"Trades closed / open\">4 / 1</td><td class=\"r num\" data-h=\"Result so far\"><span[^>]*>\\+3\\.1%</span></td><td class=\"r num\" data-h=\"SPY over the same days\"><span[^>]*>\\+1\\.2%</span></td></tr>", page);
+        Assert.DoesNotContain("averaged", page, StringComparison.Ordinal);
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.
         Assert.Equal(
@@ -217,24 +217,19 @@ public partial class ReadSurface
         Assert.Contains("href=\"#/plans?universe=400&amp;setup=drift\"", mid, StringComparison.Ordinal);
     }
 
-    // A figure rounding to nought draws no sign and no hue, either side of nought and at nought, and any other its own.
+    // A rule's result rounding to nought draws no sign, either side of nought and at nought, and any other its own.
     [Theory]
-    [InlineData(0.05, "+5.0%", "up")]
-    [InlineData(-0.05, "-5.0%", "down")]
-    [InlineData(0.0004, "0.0%", null)]
-    [InlineData(-0.0004, "0.0%", null)]
-    [InlineData(0.0, "0.0%", null)]
-    public void AHomeBarDrawsNoSignOnANought(double value, string shown, string? hue)
+    [InlineData(0.05, "+5.0%")]
+    [InlineData(-0.05, "-5.0%")]
+    [InlineData(0.0004, "0.0%")]
+    [InlineData(-0.0004, "0.0%")]
+    [InlineData(0.0, "0.0%")]
+    public void AHomeRulesResultDrawsNoSignOnANought(double value, string shown)
     {
-        var bar = SinglePageApp.Bar("ours", "Ours", value, 1);
+        var table = SinglePageApp.RulesTable(new HomePast(new DateOnly(2026, 10, 2), 1, 0, 0, 0m, false, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), 1, 0, value, null)]), "500");
+        var cell = Regex.Match(table, "<td class=\"r num\" data-h=\"Result so far\">(.*?)</td>").Groups[1].Value;
 
-        Assert.Contains($">{shown}</b>", bar, StringComparison.Ordinal);
-        Assert.Equal(hue is null, !bar.Contains("color:var(--", StringComparison.Ordinal));
-
-        if (hue is not null)
-        {
-            Assert.Contains($"color:var(--{hue})", bar, StringComparison.Ordinal);
-        }
+        Assert.Equal(shown, Regex.Replace(cell, "<[^>]+>", string.Empty));
     }
 
     [Fact]

@@ -185,16 +185,6 @@ public partial class ReadSurface
         Assert.Equal(["pullback EBAY placed 2026-11-19: Home's card met again stands for no order still waiting"], Extras(home + Again("EBAY", "2026-11-19")));
     }
 
-    // Home's account names itself as Paper trading names it, and how many accounts it averages.
-    [Fact]
-    public void HomesAccountFigureIsNamedAsTheRunningRulesAccountsAveraged()
-    {
-        var past = new HomePast(new DateOnly(2026, 11, 16), 3, 1, 0.0004, -0.029, true, "SPY", new DateOnly(2026, 11, 16)) { Accounts = 7 };
-
-        Assert.Equal("The running rules' accounts averaged, since 16 Nov", SinglePageApp.AveragedLabel(past));
-        Assert.Equal($"Since today's rules all took effect on 16 Nov, this account has followed all 7 running rules with an equal share each: Paper trading's \"{SinglePageApp.PaperAveragedName}\", from the same trades. A rule with nothing bought holds its share in cash.", SinglePageApp.AccountLine(past));
-    }
-
     // MRNA's card: its rule's checks read the rule's own stop from tonight's close of $227.38, and the plan it trades buys at
     // $206.71 with its stop at $133.52 and its take-profit at $246.11: $39.40 up for $73.19 down, 0.54 times its risk, worked
     // by hand. The card labels the two apart.
