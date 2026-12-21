@@ -18035,6 +18035,8 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             stated before that run: all seven steps, 0 warnings, 0 errors, 5330 of 5330 tests ran with none failed, migrations
             0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
             1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
-            against a floor of 34, 57 checks on the roster run and passed.
+            against a floor of 34, 57 checks on the roster run and passed. The first run, over 6dfe62bd, failed one test of
+            5330: each row's first day was marked data-since, the mark of a past night's "Since then" line, which Home
+            tonight must not carry. The row's mark is data-running-since.
 Carried:    Home timed on 5152 once this merges; the counts proof's two rows that read Home's old line, which find nothing on
             Home now and are left unexamined; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.

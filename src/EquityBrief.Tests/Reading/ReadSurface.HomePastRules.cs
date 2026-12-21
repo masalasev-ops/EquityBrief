@@ -56,9 +56,9 @@ public partial class ReadSurface
 
                 Assert.Contains($"<a href=\"#/paper/rule/{family}?universe={word}\">{MarkRenderer.FamilyName(family)}</a>", row, StringComparison.Ordinal);
 
-                foreach (var held in new[] { "data-return", "data-closed", "data-since" })
+                foreach (var (held, drawn) in new[] { ("data-return", "data-return"), ("data-closed", "data-closed"), ("data-since", "data-running-since") })
                 {
-                    Assert.Equal(AttributeOf(tile, held), AttributeOf(row, held));
+                    Assert.Equal(AttributeOf(tile, held), AttributeOf(row, drawn));
                 }
 
                 // The revision's own open and closed trades as Accounts writes them on its row, the earlier revisions' holdings on

@@ -1092,7 +1092,7 @@ public sealed partial class SinglePageApp
 
         foreach (var rule in past.Rules)
         {
-            html.Append(Invariant($"<tr data-family=\"{Escaped(rule.Family)}\" data-since=\"{(rule.Since is { } began ? Cards.Day(began) : "none")}\" data-closed=\"{rule.Closed}\" data-open=\"{rule.Open}\" data-return=\"{(rule.Result is { } made ? made.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-fund-return=\"{(rule.Fund is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
+            html.Append(Invariant($"<tr data-family=\"{Escaped(rule.Family)}\" data-running-since=\"{(rule.Since is { } began ? Cards.Day(began) : "none")}\" data-closed=\"{rule.Closed}\" data-open=\"{rule.Open}\" data-return=\"{(rule.Result is { } made ? made.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-fund-return=\"{(rule.Fund is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
             html.Append(Invariant($"<td><a href=\"{Escaped(new PaperLink(universeWord, Rule: rule.Family).Href)}\">{Escaped(MarkRenderer.FamilyName(rule.Family))}</a><span class=\"row-note\">{Escaped(rule.Revision)}</span></td>"));
 
             if (rule.Closed + rule.Open == 0)
