@@ -336,13 +336,33 @@ public static class PaperScreen
     // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
     public static (int Closed, int Won, int Lost, decimal Together) ClosedTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
     {
+        EquityBrief.Core.Paper.StatementTrade[] closed = [.. ClosedStatementTrades(paper, settings, night).Select(one => one.Trade)];
+
+        return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
+    }
+
+    // Each closed trade of the statement Closed trades lists, under the rule whose account holds it.
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
+    {
         var source = paper.Sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
         var earlier = paper.Views
             .Where(view => view.Head && source.ContainsKey(view.Key))
             .ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, paper.Sessions ?? [], night, paper.Close), StringComparer.Ordinal);
-        EquityBrief.Core.Paper.StatementTrade[] closed = [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => !trade.Open))];
 
-        return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
+        return [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => !trade.Open).Select(trade => (row.Family, trade)))];
+    }
+
+    // The closed trade the account holds for a rule's sold trade, its result and its cost at the price paid the ones every page
+    // draws for it; none for a trade no rule's statement holds, as the AI stock picker's.
+    // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+    public static EquityBrief.Core.Paper.StatementTrade? HeldTrade(IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> closed, EquityBrief.Core.Paper.OrderStatus state)
+    {
+        var matched = closed
+            .Where(one => one.Family == state.Family && one.Trade.Trade.Ticker == state.Ticker && one.Trade.Trade.ListedOn == state.Listed)
+            .Select(one => one.Trade)
+            .ToArray();
+
+        return matched.FirstOrDefault(one => one.Shares == state.Shares) ?? matched.FirstOrDefault();
     }
 
     // Every running rule's account as a statement in the menu's order of rules, and beneath it its earlier revisions' accounts

@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-21 - docs/ARCHITECTURE.html and docs/DECISIONS.md - one cost and one result for a trade on every page, at the 26.21 correction
+Authorised by: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+
+Was, section 15's paragraph on a finished trade's replay: "From the 26.21 correction every sum of money it states beside the prices it draws is worked from those prices rounded to the cent as drawn: the money at risk at the stop and the cost; and a day's worth and the gap past the stop. Closed trades and a trade card work theirs the same way (see: A sum of money a page states beside the prices it draws is worked from those prices to the cent)."
+Was, the decision A sum of money a page states beside the prices it draws is worked from those prices to the cent, now in `docs/archive/DECISIONS-previously-decided.md` with the line naming what superseded it: "The money at risk at the stop, the cost, a day's worth and the gap past the stop on a replay, on Closed trades and on a trade card are worked from each price rounded to the cent as it is drawn, and none where the price paid rounds to the stop's cent or under it. A trade's result and its figure per $1 risked stay the account's own, worked from the stored prices, since they are what the account made."
+Why: the operator's answer of 2026-12-21, word for word in `prompts/2026-12-21-26.21-one-cost-one-result-order.md`.
+
 ### 2026-12-20 - docs/ARCHITECTURE.html - the pages of the 26.21 correction: Home's fund heading, the survivors by strategy, Coming up's counts, the picker's readings and a replay's money
 Authorised by: Home's fund column names the fund and the index it is the fund of; Each strategy's page lists its own ideas that passed, and the plan they all share is said once above them; What is coming up says how many items both choices hold, so the counts tally as drawn; Each reading the picker's rules read is explained once above them, and each rule keeps its own readings and ranks; A sum of money a page states beside the prices it draws is worked from those prices to the cent
 Was: section 15's rows How past ideas have done, Survivors and the queue and What it learns, and the paragraphs on what is coming up and on a finished trade's replay, as they stood before the clauses each now ends or carries from the 26.21 correction; no wording was removed from any of them.

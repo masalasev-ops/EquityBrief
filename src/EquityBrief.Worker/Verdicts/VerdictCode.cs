@@ -6,5 +6,5 @@ namespace EquityBrief.Worker.Verdicts;
 // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
 public static class VerdictCode
 {
-    public const string Sources = "2a58e75d870549ad";
+    public const string Sources = "66a49520e8f02af2";
 }

@@ -5,7 +5,9 @@ using EquityBrief.Core.Prices;
 namespace EquityBrief.Web.Marks;
 
 // One line of what changed on a night: the change, the account it happened in and the stock's company.
-public sealed record NightChangeLine(NightChange Change, string Account, string? Company);
+// A rule's sale carries its result as its account holds it, which the line draws in place of the night's own figure.
+// see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+public sealed record NightChangeLine(NightChange Change, string Account, string? Company, decimal? Result = null);
 
 // What changed between two nights on an index: its lines in the order they are drawn, and what the closed and the open trades of
 // the accounts counted made or lost on the day beside the index's own move; the money none where no account was walked. Whether
@@ -161,7 +163,7 @@ public sealed partial class MarkRenderer
     {
         var state = line.Change.State;
         var (what, beneath) = ChangeWords(line.Change, night);
-        var (figure, said) = ChangeFigure(line.Change);
+        var (figure, said) = ChangeFigure(line);
         var (row, href) = state.Who == YourOwnTrade ? ("Your trades", App.SinglePageApp.PaperMineRoute) : App.SinglePageApp.TradeRow(state);
         var account = state.Family is { } family ? FamilyMark(family) : Escaped(line.Account) + (OnPaperOnly(line) ? "<small data-paper-only>Paper only</small>" : string.Empty);
         var link = line.Change.Kind is NightChanges.Ended ? string.Empty : FormattableString.Invariant($" <a href=\"{Escaped(href)}\">{Escaped(row)}</a>{(App.SinglePageApp.ReplayHref(state) is { } replay ? " \u00b7 " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}");
@@ -194,8 +196,9 @@ public sealed partial class MarkRenderer
     }
 
     // The figure a line ends on and what it is.
-    static (string Figure, string Said) ChangeFigure(NightChange change)
+    static (string Figure, string Said) ChangeFigure(NightChangeLine line)
     {
+        var change = line.Change;
         var state = change.State;
 
         switch (change.Kind)
@@ -208,9 +211,7 @@ public sealed partial class MarkRenderer
                 var inPrice = Core.SignedFigure.Of(moved * 100, "0.0") + "% in price";
                 var beside = TradeWords.PerDollar(state) is { } each ? inPrice + " \u00b7 " + Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : inPrice;
 
-                return change.Made is { } made
-                    ? ($"<span class=\"{(made.StartsWith('-') ? "loss" : "gain")}\">{Escaped(made)}</span>", beside)
-                    : (ChangedPercent(moved), beside);
+                return (line.Result ?? NightsResult(state)) is { } made ? (SignedMoney(made), beside) : (ChangedPercent(moved), beside);
             case NightChanges.Stops when change.HeldOverBuy is { } held:
                 return (SignedMoney(held), held > 0m ? "locked in above its buy" : held < 0m ? "still below its buy" : "at its buy");
             default:

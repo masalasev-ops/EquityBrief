@@ -18093,3 +18093,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the ten tasks registered and read back once this merges, by `tools/register-tasks` from the main checkout; items 5
             to 8 read on all three indexes on 5152 once it restarts; the sign-offs of phases 23, 24, 25 and 26, each a fresh
             session's.
+
+### 26.21 - correction: one cost and one result for a trade on every page   2026-12-21
+
+Ordered:    the operator's answer of 2026-12-21, about 12:45 am ET, to the question of PFE's cost, word for word in
+            `prompts/2026-12-21-26.21-one-cost-one-result-order.md`.
+Found:      PFE's replay drew its cost as $10,010, from its price paid rounded to the cent, where Closed trades drew $10,009;
+            and its result as the night's own words state it, -$900.53, where Closed trades draws the account's -$900.53 in
+            whole dollars, -$901. Over every finished trade on the three indexes on 5152, 171 of the rules' and 30 of the
+            picker's, each replay's result equalled its Closed trades or picker trades row to the cent but one: MU under
+            Sector heavyweights on the S&P 500, of 2 Oct, before its first registration, whose night said -$944.37 and whose
+            account holds -$944.36, the night's walk and the statement's walk of the earlier revision carrying it a cent apart.
+Built:      - A trade's cost and a day's worth on its replay are worked from the price paid as stored again, as every other page
+              works them, and one line beneath its figures says the prices are drawn to the cent and the costs, proceeds and
+              results are worked from the exact prices. The money at risk at the stop and the gap past it alone stay worked from
+              the prices as drawn (see: A trade's cost and result are the account's own on every page, its prices drawn to the
+              cent beside them), which supersedes the decision of the 26.21 correction before it, moved whole to the archive.
+            - A rule's sold trade draws the cost and the result its account's statement holds, matched by its rule, stock,
+              night and shares, in whole dollars as Closed trades draws them: on its replay, on What changed since yesterday
+              and on its stock's trade card. A trade of the picker's draws the figure its night stored, which its own trades
+              page draws, in the same whole dollars.
+            - The sums' source hash moves with `Core/Paper` again, so the first sums run after this merges works every line.
+            No rule, order, account, pin or stored row moves, no account's figure changes, and no migration is added.
+Tests:      5334, 1 more than the 26.21 correction before it.
+Mutated:    1, chosen before the run as the one function every page's account result is matched through: `HeldTrade` matching
+            a trade of the stock and night under any rule. The new matching test went red, taking another rule's -$944.36 for
+            -$278.72, and the function was restored.
+Claims:     1918, as the 26.21 correction before it.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5334 of 5334 tests ran with none failed, migrations
+            0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
+            1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    every finished trade's replay read against its Closed trades or picker trades row on 5152 once it restarts; the
+            sign-offs of phases 23, 24, 25 and 26, each a fresh session's.

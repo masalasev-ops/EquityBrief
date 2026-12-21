@@ -708,6 +708,7 @@ td .rpl-link{display:block;font-size:12.5px}
 .rpl-tiles div{background:var(--plot);border-radius:8px;padding:10px 14px}
 .rpl-tiles b{display:block;font:600 24px/1.15 var(--serif);font-variant-numeric:tabular-nums}
 .rpl-tiles span{font-size:12.5px;color:var(--soft)}
+.rpl-note{font-size:12.5px;color:var(--soft);margin:8px 0 0}
 .rpl-tiles b span{font-size:inherit;color:inherit}
 .rpl-why{margin:12px 0 0;border-left:3px solid var(--up);background:var(--up-fill);border-radius:4px;padding:8px 12px;font-size:14px}
 .rpl-why.lost{border-left-color:var(--down);background:var(--down-fill)}

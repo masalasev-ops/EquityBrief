@@ -210,7 +210,7 @@ public static partial class TradeReplays
 
             // The trade then: each part sold by the day at its own price, and what was left at the close.
             var sharesSold = parts.Where(part => part.On <= session.Day).ToArray();
-            var worth = sharesSold.Sum(part => part.Of * DrawnPrices.Cent(part.Price)) + ((1m - sharesSold.Sum(part => part.Of)) * DrawnPrices.Cent(close));
+            var worth = sharesSold.Sum(part => part.Of * part.Price) + ((1m - sharesSold.Sum(part => part.Of)) * close);
 
             days.Add(new ReplayDay(
                 session,
@@ -219,8 +219,8 @@ public static partial class TradeReplays
                 held ? StopOn(session.Day) : null,
                 held && !parts.Any(part => part.On < session.Day) ? state.TakeProfit : null,
                 events,
-                held && state.Shares is { } shares ? shares * (worth - DrawnPrices.Cent(paid)) : null,
-                held ? Statistic.FromRatio((worth / DrawnPrices.Cent(paid)) - 1m) : null));
+                held && state.Shares is { } shares ? shares * (worth - paid) : null,
+                held ? Statistic.FromRatio((worth / paid) - 1m) : null));
         }
 
         return new TradeReplay(state, days, level is null ? null : sessions[decided].Day, level is null ? null : sessions[decided].Close, WhyOf(state, sessions, decided, atOpen, level, at, parts)) { Parts = parts, RestAt = at };
@@ -246,7 +246,7 @@ public static partial class TradeReplays
             + (parts.Count > 0 ? "the rest " : string.Empty) + (atOpen ? $"at the next open, {Dollars(at)}." : $"at that close, {Dollars(at)}.");
 
         // Worked from the sale and the level as the sentence draws them, to the cent.
-        // see: A sum of money a page states beside the prices it draws is worked from those prices to the cent
+        // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
         var gap = decimal.Round((state.Shares ?? 0) * (1m - parts.Sum(part => part.Of)) * (DrawnPrices.Cent(at) - DrawnPrices.Cent(past)), 2);
 
         if (gap == 0m)

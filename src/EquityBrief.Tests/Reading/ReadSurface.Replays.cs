@@ -81,7 +81,7 @@ public partial class ReadSurface
         // A close a fraction of a cent under its stop reads as the same price, so it is said to be under it by less than a cent; and
         // what it lost against the stop is worked from the two prices as the sentence draws them, 100 shares of $49.20 less $48.40,
         // $80.00, and never from the stop's stored $49.204, which would say $80.40.
-        // see: A sum of money a page states beside the prices it draws is worked from those prices to the cent
+        // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
         Assert.Equal(
             "It closed at $49.20 on 22 Sep, less than a cent under its stop of $49.20, and sold at the next open, $48.40. It lost $80.00 more than it would have at its stop.",
             TradeReplays.Of(ReplayedSale with { Stop = 49.204m }, ReplayedSessions, [])!.Why);
@@ -158,20 +158,69 @@ public partial class ReadSurface
     }
 
     // PFE's kind of trade: a buy and a stop stored to more places than a page draws. 357 shares bought at $50.004, drawn $50.00,
-    // with a stop of $46.006, drawn $46.01: at risk 357 times $3.99, $1,424.43, drawn $1,424, where the stored prices make $1,427;
-    // and the cost 357 times $50.00, $17,850, where the stored price makes $17,851.
-    // see: A sum of money a page states beside the prices it draws is worked from those prices to the cent
+    // with a stop of $46.006, drawn $46.01: at risk 357 times $3.99, $1,424.43, drawn $1,424, where the stored prices make $1,427.
+    // The cost is the account's own, 357 times the $50.004 paid, $17,851.43, drawn $17,851 as every other page draws it; and the
+    // result is the one its account holds, PFE's -$900.53 drawn -$901 as Closed trades draws it, never the night's own words to the
+    // cent, and the night's figure only where no account's is given.
+    // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
     [Fact]
-    public void AReplaysMoneyIsWorkedFromThePricesItDrawsToTheCent()
+    public void AReplaysCostAndResultAreTheAccountsOwnAndItsRiskIsWorkedFromThePricesItDraws()
     {
-        var sale = ReplayedSale with { Shares = 357, Paid = 50.004m, Stop = 46.006m, Reason = "its time limit", Money = null };
-        var page = WebUtility.HtmlDecode(new MarkRenderer().ReplayCards(new ReplayView(TradeReplays.Of(sale, ReplayedSessions, [])!, null, string.Empty, "S&P 400", null, null, null)));
+        var sale = ReplayedSale with { Shares = 357, Paid = 50.004m, Stop = 46.006m, Reason = "its time limit", Money = "357 shares, -$900.52" };
+        var replay = TradeReplays.Of(sale, ReplayedSessions, [])!;
+
+        string Drawn(decimal? result, decimal? cost) =>
+            WebUtility.HtmlDecode(new MarkRenderer().ReplayCards(new ReplayView(replay, null, string.Empty, "S&P 400", null, null, null) { Result = result, Cost = cost }));
+
+        var page = Drawn(null, null);
 
         Assert.Contains("Bought 16 Sep at $50.00", page, StringComparison.Ordinal);
         Assert.Contains("at risk if sold at its stop: $1,424</span>", page, StringComparison.Ordinal);
-        Assert.Contains(", on $17,850</span>", page, StringComparison.Ordinal);
+        Assert.Contains(", on $17,851</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Result</span><b class=\"loss\">-$901</b>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"rpl-note\" data-prices-note>{MarkRenderer.PricesNote}</p>", page, StringComparison.Ordinal);
         Assert.Equal(1424.43m, Core.Paper.DrawnPrices.Risk(357, 50.004m, 46.006m));
         Assert.Null(Core.Paper.DrawnPrices.Risk(10, 46.004m, 46.001m));
+
+        // The account's own figures stand in place of the night's: a result of -$899.49 is drawn -$899, and a cost of $10,009.29
+        // $10,009.
+        var held = Drawn(-899.49m, 10009.29m);
+
+        Assert.Contains("<span>Result</span><b class=\"loss\">-$899</b>", held, StringComparison.Ordinal);
+        Assert.Contains(", on $10,009</span>", held, StringComparison.Ordinal);
+    }
+
+    // A sold trade's replay, its line on What changed and its stock's card take the result its account's statement holds, the trade
+    // matched by its rule, stock, night and shares, an earlier revision's trade of the same night beside it; another rule's trade of
+    // the stock, or one of another night, is never taken. MU's kind: the night's words said -$944.37 and the account holds
+    // -$944.36, so the pages draw the account's, -$944, alike. The card's words keep their shares and draw that sum.
+    // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+    [Fact]
+    public void ASoldTradesPagesTakeTheResultItsAccountHolds()
+    {
+        static StatementTrade Held(string ticker, DateOnly listed, long shares, decimal worth) =>
+            new(new PaperTrade(ticker, listed.AddDays(1), 1_069.68m, 1_000m, null, null, null, 1, Listed: listed), shares, 4_278.72m, worth, false, true);
+
+        var listed = new DateOnly(2026, 10, 2);
+        IReadOnlyList<(string Family, StatementTrade Trade)> closed =
+        [
+            ("pullback", Held("MU", listed, 4, 3_334.36m)),
+            ("breakout", Held("MU", listed, 4, 4_000m)),
+            ("breakout", Held("MU", listed, 3, 3_500m)),
+            ("breakout", Held("MU", listed.AddDays(7), 4, 5_000m)),
+        ];
+        var sold = ReplayedSale with { Ticker = "MU", Family = "breakout", Listed = listed, Shares = 3, Money = "3 shares, -$944.37" };
+
+        Assert.Equal(3_500m - 4_278.72m, PaperScreen.HeldTrade(closed, sold)!.Result);
+        Assert.Equal(4_000m - 4_278.72m, PaperScreen.HeldTrade(closed, sold with { Shares = 5 })!.Result);
+        Assert.Equal(-944.36m, PaperScreen.HeldTrade(closed, sold with { Family = "pullback", Shares = 4 })!.Result);
+        Assert.Null(PaperScreen.HeldTrade(closed, sold with { Family = "drift" }));
+        Assert.Null(PaperScreen.HeldTrade(closed, sold with { Listed = listed.AddDays(1) }));
+
+        Assert.Equal("3 shares, -$944", StockPlans.SoldMoney(sold, -944.36m));
+        Assert.Equal("3 shares, -$944", StockPlans.SoldMoney(sold, null));
+        Assert.Equal("3 shares, +$12", StockPlans.SoldMoney(sold, 11.5m));
+        Assert.Null(StockPlans.SoldMoney(sold with { Money = null }, -944.36m));
     }
 
     // Held a day past its limit, a trade says it sold at the open after it and never that it was held seven days of six.
@@ -328,7 +377,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync(SinglePageApp.ServerRouteOf(address)!));
 
         Assert.Contains("Bought 16 Sep at $50.00, sold 23 Sep at $48.40", page, StringComparison.Ordinal);
-        Assert.Contains("<span>Result</span><b class=\"loss\">-$170.00</b><span><span class=\"loss\">-3.2%</span> in price, on $5,000</span>", Plainly(page), StringComparison.Ordinal);
+        Assert.Contains("<span>Result</span><b class=\"loss\">-$170</b><span><span class=\"loss\">-3.2%</span> in price, on $5,000</span>", Plainly(page), StringComparison.Ordinal);
 
         // It lost $1.60 a share of the $4.00 a share its plan risked, $400 over its 100 shares.
         Assert.Contains("<b class=\"loss\">-$0.40</b><span>at risk if sold at its stop: $400</span>", Plainly(page), StringComparison.Ordinal);

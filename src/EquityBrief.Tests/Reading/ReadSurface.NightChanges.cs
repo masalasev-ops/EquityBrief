@@ -198,7 +198,7 @@ public partial class ReadSurface
 
         // S lost $120 in its account, 15% in price and $1.50 for each dollar of its plan's $20 risk; B, with no money stored, says
         // its move alone. One made money and one lost it.
-        Assert.Contains("<div class=\"nc-figure\"><span class=\"loss\">-$120.00</span><small>-15.0% in price \u00b7 -$1.50 per $1 risked</small></div>", card, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"nc-figure\"><span class=\"loss\">-$120</span><small>-15.0% in price \u00b7 -$1.50 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<div class=\"nc-figure\"><span class=\"gain\">+10.0%</span><small>+10.0% in price \u00b7 +$2.00 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<small class=\"nc-tally\">1 gain, 1 loss</small>", card, StringComparison.Ordinal);
         Assert.Contains(

@@ -31,9 +31,11 @@ public static class StockPlans
         string universeWord,
         Func<string, string?>? named = null,
         Func<OrderStatus, string>? wordOf = null,
-        Func<OrderStatus, int?>? limitOf = null)
+        Func<OrderStatus, int?>? limitOf = null,
+        Func<OrderStatus, decimal?>? resultOf = null)
     {
-        var states = OnAStocksPage(book).States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
+        var states = OnAStocksPage(book).States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal)
+            .Select(state => state.Kind == OrderStatus.Sold ? state with { Money = SoldMoney(state, resultOf?.Invoke(state)) } : state).ToArray();
         var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named, book.Day, limitOf?.Invoke(state))).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing,
@@ -306,6 +308,21 @@ public static class StockPlans
             ReplayHref = EquityBrief.Web.App.SinglePageApp.ReplayHref(state),
             NightHref = EquityBrief.Web.App.SinglePageApp.PickedNight(state),
         };
+    }
+
+    // A sold trade's shares and what it made, the sum its account holds where one is given and the night's own figure otherwise,
+    // in whole dollars as Closed trades and the picker's trades draw it.
+    // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
+    public static string? SoldMoney(OrderStatus state, decimal? result)
+    {
+        if (state.Money is not { } money || money.LastIndexOf(", ", StringComparison.Ordinal) is not (>= 0 and var at))
+        {
+            return state.Money;
+        }
+
+        return (result ?? (decimal.TryParse(money[(at + 2)..].Replace("$", string.Empty, StringComparison.Ordinal), NumberStyles.Number | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var said) ? said : null)) is { } made
+            ? money[..(at + 2)] + EquityBrief.Core.SignedFigure.Of(Math.Round(made, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)
+            : money;
     }
 
     // The trading days an open trade may be held: its plan's own for a rule's, and the hold the AI stock picker chose for one of
