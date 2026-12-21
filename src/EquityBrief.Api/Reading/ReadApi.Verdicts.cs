@@ -15,6 +15,15 @@ public sealed partial class ReadApi
         WHERE stage = 'verdict-sums' AND outcome IN ('ok', 'partial')
         ORDER BY rowid DESC LIMIT 1;";
 
+    // The one run that worked every line the newest run holds on the index, and when it started; none where its lines were worked
+    // by more than one run.
+    // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+    const string SumsWorkedBy = @"
+        SELECT worked.run_id, run_log.started_at
+        FROM (SELECT MIN(worked_run) AS run_id FROM verdict_basis WHERE run_id = $run_id AND index_code = $index
+              HAVING COUNT(DISTINCT worked_run) = 1) AS worked
+        JOIN run_log ON run_log.run_id = worked.run_id AND run_log.stage = 'verdict-sums';";
+
     const string SumsAccounts = @"
         SELECT family, half, state, why, first_session, last_session, counted, record_edge, taken, no_cash, weeks, sharpe,
                fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_sharpe, fund_fall, fund_fall_weeks, beta, no_beta,
@@ -58,6 +67,24 @@ public sealed partial class ReadApi
 
             runId = reader.GetString(0);
             started = DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+        }
+
+        // Figures a run kept whole from one run before it are named by the run that worked them, so a page reads the same.
+        var shown = runId;
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = SumsWorkedBy;
+            command.Parameters.AddWithValue("$run_id", runId);
+            command.Parameters.AddWithValue("$index", index);
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            if (await reader.ReadAsync())
+            {
+                shown = reader.GetString(0);
+                started = DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+            }
         }
 
         var accounts = new List<(string Family, VerdictAccountView View)>();
@@ -152,6 +179,6 @@ public sealed partial class ReadApi
                 [.. revisions.Where(one => one.Family == family).Select(one => one.View)]),
             StringComparer.Ordinal);
 
-        return new VerdictSumsView(runId, clock.SessionDateAt(started), families);
+        return new VerdictSumsView(shown, clock.SessionDateAt(started), families);
     }
 }

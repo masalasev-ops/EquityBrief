@@ -62,12 +62,13 @@ public static partial class OffPeakScreen
 
     static string Lower(string words) => char.ToLowerInvariant(words[0]) + words[1..];
 
-    // How long something took: under a minute in seconds, then minutes, then hours and minutes.
+    // How long something took: under a second as such, under a minute in seconds, then minutes, then hours and minutes.
     public static string Took(TimeSpan span)
     {
         var seconds = Math.Max(0, (int)span.TotalSeconds);
 
-        return seconds < 60 ? string.Create(CultureInfo.InvariantCulture, $"{seconds} s")
+        return seconds < 1 ? "under 1 s"
+            : seconds < 60 ? string.Create(CultureInfo.InvariantCulture, $"{seconds} s")
             : seconds < 3600 ? string.Create(CultureInfo.InvariantCulture, $"{seconds / 60} min")
             : string.Create(CultureInfo.InvariantCulture, $"{seconds / 3600} h {seconds / 60 % 60} min");
     }

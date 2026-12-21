@@ -28,6 +28,7 @@ public partial class ArchitectureConformance
         ("26.9", [CheckReach.Key(Scope.LimitsTable, "A page's repeated sentences")], []),
         ("26.16", [CheckReach.Key(Scope.LimitsTable, "A page as it opens")], []),
         ("26.20", [.. ComponentAccess.TradeStoryRows, .. SchemaColumns.TradeStoryStoreRows, .. FixtureExpectations.TradeStoryClaims], []),
+        ("26.14a", [.. SchemaColumns.VerdictBasisStoreRows], []),
     ];
 
     // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.
