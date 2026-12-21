@@ -124,6 +124,20 @@ public partial class ReadSurface
             card => Assert.Contains("<p>Buys at the next open, at whatever price it opens · Tonight's close was $50.00</p>", card, StringComparison.Ordinal));
     }
 
+    // A row's state said alike on many rows reads as a label: the notebook's lines on What the AI stock picker learns and on the
+    // researcher's week, which the Sunday sweep of 20 Dec found said four and five times.
+    [Fact]
+    public void ARowsStateSaidAlikeOnManyRowsReadsAsALabel()
+    {
+        foreach (var says in new[] { "Not tested: the notebook holds this line already.", "Already in the notebook, so not tested again.", "Not tested: past the cap of 3 rules an index a run." })
+        {
+            var page = Explained.Once(ListOf(5, says));
+
+            Assert.Empty(RepeatedSentences.Past(page));
+            Assert.Equal(5, Regex.Count(page, Regex.Escape(says[..^1]) + "</p>"));
+        }
+    }
+
     // The sentence the hard rule asks of a pick's card, in each wording the pages draw, stands whole on every card, beside a fact and
     // an explanation each of them repeats, and is no finding however many cards a page holds.
     [Fact]
