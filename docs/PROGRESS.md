@@ -17994,7 +17994,8 @@ Ruled:      - Phase 26 gains 26.15a, Home's past ideas, each running rule's revi
               which never reached this track.
             - Its sweep is not run, on the operator's word of 20 Dec: "please do not do a full sweep for this. Its a small
               section of the home page,  i think we can correct if anything goes wrong."
-Changed:    `BUILD_PLAN.md` gains 26.15a, named in the changelog.
+Changed:    `BUILD_PLAN.md` gains 26.15a, and 22.52's citation of Home's averaged account now cites the decision that
+            superseded it, each named in the changelog.
 Verified:   with 26.15a, whose entry follows: `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying
             both, 5330 of 5330 tests and 1918 of 1918 claims.
 Carried:    26.15a, built in the entry that follows.
