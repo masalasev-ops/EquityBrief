@@ -178,8 +178,8 @@ public partial class ReadSurface
             "Tonight's orders still waiting are those earlier nights placed",
             "Home's ideas to buy and picks watched are the new picks",
             "Tonight's new picks are those to buy less the reshuffle",
-            "Home's ideas bought and sold are the system's closed",
-            "Home's ideas that made money are the system's",
+            "Home's closed trades are those Closed trades lists",
+            "Home's closed trades that made money are those Closed trades lists",
         })
         {
             Assert.Contains($"<li data-verdict=\"pass\">pass: {WebUtility.HtmlEncode(rule)}</li>", mid, StringComparison.Ordinal);

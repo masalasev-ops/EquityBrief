@@ -152,8 +152,8 @@ public partial class ReadSurface
 
     // A page counting the wrong group after a restart, each of the operator's findings of 2 November.
     [Theory]
-    [InlineData("rules: 2 closed", "rules: 0 closed", "home", "Home's ideas bought and sold are the system's closed")]
-    [InlineData(", 1 made money", ", 0 made money", "home", "Home's ideas that made money are the system's")]
+    [InlineData("rules: 2 closed", "rules: 0 closed", "home", "Home's closed trades are those Closed trades lists")]
+    [InlineData(", 1 made money", ", 0 made money", "home", "Home's closed trades that made money are those Closed trades lists")]
     [InlineData("ideas: 1 stock", "ideas: 3 stock", "home", "Home's ideas to buy and picks watched are the new picks")]
     [InlineData("2 trades are open", "1 trades are open", "tonight", "Tonight's open trades are the system's")]
     [InlineData("1 of them bought", "2 of them bought", "tonight", "Tonight's open trades bought under the current rules are this version's")]

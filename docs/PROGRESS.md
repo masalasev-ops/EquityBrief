@@ -18062,7 +18062,9 @@ Built:      - The schedule: ten tasks. The verdict sums have no task of their ow
               rules' pins read whole, cites it, and a superseded decision's citations must all move.
             - Home's fund column reads "IJH, the S&P 400's fund", its meaning "IJH, the S&P 400's fund, over the same days",
               the whole wording past a heading's 30 characters (see: Home's fund column names the fund and the index it is
-              the fund of). The counts proof's two rows read Home's new line.
+              the fund of). The counts proof's two Home rows read Home's new line and hold it to the closed trades of the
+              accounts' statements, which Closed trades lists and Home counts, under the account's settings; the system's
+              group they held before counts every trade measured on its own, and a constructed group sets the two alike.
             - By strategy lists only its own strategy's ideas that passed, with one line where it has none, and the plan they
               share said once above them (see: Each strategy's page lists its own ideas that passed, and the plan they all share
               is said once above them).
@@ -18084,7 +18086,10 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             stated before that run: all seven steps, 0 warnings, 0 errors, 5333 of 5333 tests ran with none failed, migrations
             0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report 73 tables,
             1918 claims, 1918 passing, none out of scope and none unexamined, 1936 placements and verdicts reconciled
-            against a floor of 34, 57 checks on the roster run and passed.
+            against a floor of 34, 57 checks on the roster run and passed. The first run, over 755347dd, failed three tests
+            of 5333: the Run page's warnings still named the early slot's task; the headings drawn short did not list Home's
+            fund column; and over a constructed S&P 400 the proof's Home rows, held to the system's group, failed against
+            the statements' count Home draws.
 Carried:    the ten tasks registered and read back once this merges, by `tools/register-tasks` from the main checkout; items 5
             to 8 read on all three indexes on 5152 once it restarts; the sign-offs of phases 23, 24, 25 and 26, each a fresh
             session's.

@@ -193,7 +193,7 @@ public partial class ReadSurface
             ["task-equitybrief-publish"] = "failed: Cloudflare could not be reached.",
             ["task-equitybrief-backup"] = "Switched off, found so at 3:11 pm ET on 2 Dec",
             ["task-equitybrief-fill-check-afternoon"] = "On, but did not start at 2:00 pm ET on Thu 3 Dec",
-            ["task-equitybrief-localrun-early"] = "Not in the scheduler, found so at 4:30 pm ET on 3 Dec",
+            ["task-equitybrief-research"] = "Not in the scheduler, found so at 4:30 pm ET on 3 Dec",
             [StatusScreen.PickerKey] = "The AI stock picker did not run this morning: the local model did not answer.",
             [StatusScreen.ProofKey] = proof.Lead.TrimEnd(':'),
             [StatusScreen.MainSweepKey] = main.Opening,
