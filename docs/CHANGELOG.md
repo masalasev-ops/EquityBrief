@@ -14,6 +14,13 @@ Was:
 Now: a table of the running rules' revisions, each with its own start, trades, result and fund over its own days, the line on every revision counting Closed trades' closed trades, and no average or bars.
 Why: the operator's order of 2026-12-20, word for word in `prompts/2026-12-20-26.15a-home-past-ideas-per-revision-order.md`.
 
+### 2026-12-20 - docs/BUILD_PLAN.md - 22.52's citation of Home's averaged account repointed, at 26.15a
+Authorised by: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
+Was:
+> 22.52: "From the 22.16 correction of 2026-11-07 the account is the live setups' accounts averaged since today's rules all took effect (see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled)."
+Now: the account named as what Home drew until 26.15a, citing the decision that superseded the one it cited.
+Why: a citation in a spec resolves to no superseded decision, and the one it cited moved to the archive at 26.15a.
+
 ### 2026-12-20 - docs/BUILD_PLAN.md - 26.15a added after 26.15
 Authorised by: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
 Was: no stage between 26.15 and 26.16
