@@ -17861,3 +17861,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
 Carried:    as 26.8 carried.
+
+### 26.9 - correction: the judge's review and the notebook's lines said once, found by the Sunday sweep of 20 Dec   2026-12-20
+
+Found:      - The Sunday sweep of 20 Dec over the operator's store drew 4,911 screens and found 29 faults. Twenty-seven were one
+              sentence said three to five times: the AI judge's review, now three weeks long, said each week's explanations once a
+              week on all three indices; What the AI stock picker learns said "Not tested: the notebook holds this line already."
+              on four rules; and the researcher's week on the S&P 400 said "Already in the notebook, so not tested again." on five
+              ideas. The C: copy holds the store to the night of 18 Dec, before the third week and those rules, so no sweep of
+              the copy drew them.
+            - The other two were times: Marking took 15.0 seconds and History 3.7 seconds to answer with nothing else running.
+              Neither is phase 26's: in the Sunday sweep of 6 Dec, before the phase's first stage merged, Marking was first drawn
+              in 26.7 seconds and History in 28.5. Marking works every row's evidence, 337 jumps and 288 ends, with two reads into
+              the long history each on the spinning disk, since the mark it proposes for each row needs it.
+Built:      - The review's explanations are said once at the top of its weeks, each week keeping a few words that open them: how
+              the tenths are read, what a pattern needs to count, what the facts' table holds, a picker with no rule of its own and
+              when the judge asks (see: A repeated explanation is said once and a grouped row opens to every row it holds).
+            - Each week's own state, why a rule or an idea was not tested, and what a week read are labels where they repeat
+              (see: A fact many cards state alike stays on each card as a label without its full stop).
+            No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited.
+Tests:      5323, 2 more than 26.20a.
+Mutated:    2, chosen before the run as one for each kind this correction adds: the explanation of how the tenths are read left
+            out, and the state of an idea not tested left out. Both went red.
+Measured:   - The sweep of every page over the C: copy, since a shared piece changed, drew 4,911 screens and made 114,398
+              assertions with nothing found.
+            - The review on each index, What the AI stock picker learns and the researcher's week on the S&P 400 at 1440 and a
+              true 390, in both palettes, looked at: the review opens on what its weeks share, and each week keeps its few words.
+            - The copy's rule, order and account rows count the same before and after.
+Claims:     1917, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5323 of 5323 tests ran with none failed, migrations
+            0 to 218 with none pending, schema version 218, against `data-ci` and never `data`; the phase report 73 tables,
+            1917 claims, 1917 passing, none out of scope and none unexamined, 1935 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+Carried:    as 26.8 carried. Marking's time on the spinning disk, which is older than the phase.

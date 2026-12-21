@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using EquityBrief.Core.Judge;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -20,6 +22,54 @@ public partial class ReadSurface
         CheckReach.Key("15.29 The AI judge's review", "Earlier weeks"),
         CheckReach.Key("15.29 The AI judge's review", "No review yet"),
     ];
+
+    // Three weeks of review on one index say each explanation once at the page's top, each week keeping its few words, and
+    // each week's own state as a label: the Sunday sweep of 20 Dec found each said three times once the store held a third week.
+    // see: A repeated explanation is said once and a grouped row opens to every row it holds
+    [Fact]
+    public async Task ThreeWeeksOfReviewSayEachExplanationOnceAndEachWeeksStateAsALabel()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var field = JudgeFacts.Placed[0];
+        var lean = new ReviewLean(field, JudgeReview.LabelOf(field), 9, 2, 36);
+
+        void Review(long id, string index, string week, ReviewFigures figures) =>
+            store.Execute(
+                "INSERT INTO judge_review (id, run_id, index_code, week, closed, figures, leanings, counted, failing, outcome, sentence, written_at) VALUES "
+                + $"({id}, 'r{id}', '{index}', '{week}', {figures.Closed}, '{JsonSerializer.Serialize(figures).Replace("'", "''")}', '[]', '[]', NULL, '{JudgeReview.NotAsked}', NULL, '{week}T13:00:00Z');");
+
+        string[] weeks = ["2026-12-06", "2026-12-13", "2026-12-20"];
+
+        for (var at = 0; at < weeks.Length; at++)
+        {
+            Review(at + 1, "MID", weeks[at], new ReviewFigures(12, 5, null, [], [], [], null, null));
+            Review(at + 11, "GSPC", weeks[at], new ReviewFigures(36, 14, -0.04, [lean], [new ReviewReason(field, lean.Label, 20, 18, 0.12)], [], null, null));
+        }
+
+        using var host = new Host(store.Root, asSent: true);
+        using var client = host.CreateClient();
+        var mid = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop/review?universe=400"));
+        var large = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop/review?universe=500"));
+
+        Assert.Empty(RepeatedSentences.Past(mid));
+        Assert.Empty(RepeatedSentences.Past(large));
+
+        foreach (var (page, said) in new[]
+        {
+            (mid, "No failure pattern counts yet in the S&P 400: one counts where"),
+            (mid, "The picker has no version running on a rule of its own on this index yet."),
+            (mid, "Nothing this week: it asks only on a reading that counts as a failure pattern"),
+            (large, "Each reading is placed in tenths among the index's stocks that night"),
+            (large, "Each fact the picker named as deciding a pick, and how the picks that named it turned out."),
+        })
+        {
+            Assert.Equal(1, Regex.Count(page, Regex.Escape(said)));
+        }
+
+        Assert.Equal(3, Regex.Count(mid, "data-explains aria-describedby=\"said-[0-9a-f]{10}\">When a pattern counts</span>"));
+        Assert.Equal(3, Regex.Count(mid, "This week reads 12 closed picks, and its longest leaning has held 0 weeks · So the judge was not asked this week</p>"));
+        Assert.Equal(3, Regex.Count(large, "data-explains aria-describedby=\"said-[0-9a-f]{10}\">How the tenths are read</span>"));
+    }
 
     [Fact]
     public async Task TheReviewPageDrawsTheIndexsWeeksNewestFirstEachFailingVersionFirstAndEachAskWithItsReason()

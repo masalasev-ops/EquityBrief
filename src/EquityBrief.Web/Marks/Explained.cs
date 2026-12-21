@@ -123,6 +123,13 @@ public static partial class Explained
         new("What this record is", "It is a record kept beside the account, not a variant"),
         new("Every year mostly survivors", "Every year mostly survivors: "),
 
+        // The AI judge's review, each week under its own fold.
+        new("When a pattern counts", "No failure pattern counts yet in the "),
+        new("How the tenths are read", "Each reading is placed in tenths among the index's stocks that night", 2),
+        new("What this table holds", "Each fact the picker named as deciding a pick"),
+        new("No rule of its own yet", "The picker has no version running on a rule of its own"),
+        new("When the judge asks", "Nothing this week: it asks only on a reading"),
+
         // The Run page.
         new("What the press does", "Press it once you have switched the task off yourself.", 3),
         new("Where this test stands", "Monitoring, not the verdict: no case has had its whole outcome window"),
@@ -172,6 +179,10 @@ public static partial class Explained
         "No full year kept", "No change was tested", "Chose no change on the years", "Fell short", "Made nothing over the easy alternative", "Passed the early years", "the traded plan from 2019", "The chance its result is luck", "Cleared the bar: ",
         " buy and sell points: ", " searched over the long history: ", "Bought at the next open, a stop", "typical daily moves under the close, waiting", "Waits for next week's tests", "the researcher reads",
         "no trade has ended yet", "not tested yet", "Chosen by its own years", "Chosen by its index's rules together", "Sells at its stop at the ", "Adds a stop that follows the highest price", "met the stop and the take-profit on one day", "No long test: ", "Worked out on", "None written by a night", "Worked by the monthly run", "which the statistics ranked", " each night, only where ",
+
+        // What became of an idea or a rule of the picker's, and what a week of the AI judge's review read.
+        "Not tested: ", "Already in the notebook, so not tested again", "Tested; its result was not written", "This week reads ", "None of its picks named a fact yet",
+        "No reading's middle tenth among its losers", "facts are listed, those with closed picks first", "The judge's sentence, as the local model wrote it",
 
         // What a run's steps wrote.
         "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "section checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
