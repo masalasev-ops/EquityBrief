@@ -379,7 +379,7 @@ public static class StockPlans
 
             case OrderStatus.Bought:
                 return stated?.Fraction is { } share
-                    ? ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", Signed(share) + " " + MarkRenderer.OfCostWords + MarkRenderer.SoFarWords, stated.Result >= 0m ? "gain" : "loss")
+                    ? ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", Signed(share) + " " + MarkRenderer.OfCostSaid(stated), stated.Result >= 0m ? "gain" : "loss")
                     : ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", soFar is { } far ? Signed(far) + " in price, so far" : "open", soFar is { } at ? at >= 0 ? "gain" : "loss" : null);
 
             case OrderStatus.Sold:
@@ -389,7 +389,7 @@ public static class StockPlans
 
                 return (
                     $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.SoldOn is { } why ? " " + why : string.Empty)}",
-                    risked is { } each ? Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : stated?.Fraction is { } ofCost ? Signed(ofCost) + " " + MarkRenderer.OfCostWords : Signed(made) + " in price",
+                    risked is { } each ? Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : stated?.Fraction is { } ofCost ? Signed(ofCost) + " " + MarkRenderer.OfCostSaid(stated) : Signed(made) + " in price",
                     // Coloured by the money it made after its trading costs where its account's is kept, and by its price's move otherwise.
                     (state.Money is { Length: > 0 } money ? !money.Contains(", -$", StringComparison.Ordinal) : made >= 0) ? "gain" : "loss");
 

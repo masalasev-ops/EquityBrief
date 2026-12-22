@@ -740,7 +740,7 @@ public sealed partial class MarkRenderer
         // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
         if (page.Earlier.Count > 0)
         {
-            html.Append(Invariant, $"<details class=\"paper-earlier\" data-earlier=\"{page.Earlier.Count}\"><summary>Earlier versions: {page.Earlier.Count} {(page.Earlier.Count == 1 ? "trade" : "trades")} a rule's earlier versions listed, in the line above and left out of every account</summary>");
+            html.Append(Invariant, $"<details class=\"paper-earlier\" data-earlier=\"{page.Earlier.Count}\"><summary>Earlier versions: {page.Earlier.Count} {(page.Earlier.Count == 1 ? "trade" : "trades")} a rule's earlier revisions bought, each run to its exit in that revision's own account</summary>");
             html.Append("<div class=\"tbl-wrap\"><table class=\"paper-bought\"><thead><tr><th>Stock</th><th>Setup</th><th>Listed by</th><th class=\"r\">Bought</th><th>Open or how it ended</th><th class=\"r\">Result</th></tr></thead><tbody>");
 
             foreach (var trade in page.Earlier)
@@ -823,7 +823,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Stop", "its stop tonight: the plan's, or a trailing stop raised to the highest close since its listing less the distance it trails", "r"));
         html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
-        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost with trading costs beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it", "r"));
+        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it", "r"));
         html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and when it sells, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));
         html.Append("</tr></thead><tbody>");
 
@@ -897,7 +897,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Sold", "the price it was sold at, at its target, at a close through its stop, at its cap's close or at its book's sale, and that session", "r"));
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
-        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost with trading costs beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it"
+        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it"
             + (trades.Any(trade => DrawsItsListingsRisk(trade.Buy, trade.Stop, trade.Closed?.Sale, trade.Closed?.Risks)) ? ". " + InItsListingsRisk : string.Empty), "r"));
         html.Append(Meanings.Short("Against every stock", "Against the same plan on every stock", "r", "Its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with."));
 

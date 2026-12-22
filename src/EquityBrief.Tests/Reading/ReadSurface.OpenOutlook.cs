@@ -149,7 +149,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"pb-standing near-target\">near its take-profit</span>", Line("DDD"), StringComparison.Ordinal);
         Assert.Contains("CCC Industries \u00b7 5 shares \u00b7 held 10 days", Line("CCC"), StringComparison.Ordinal);
         Assert.Contains("-$50<", Line("CCC"), StringComparison.Ordinal);
-        Assert.Equal("-5.0% of cost, with trading costs, so far \u00b7 reshuffle 4 Jan", Regex.Replace(Regex.Matches(Line("CCC"), "<small>(.*?)</small>")[^1].Groups[1].Value, "<[^>]+>", string.Empty));
+        Assert.Equal("-5.0% of cost, before trading costs, so far \u00b7 reshuffle 4 Jan", Regex.Replace(Regex.Matches(Line("CCC"), "<small>(.*?)</small>")[^1].Groups[1].Value, "<[^>]+>", string.Empty));
         Assert.Contains("A rising stop is named \"give-up price\" and moves only up.", said, StringComparison.Ordinal);
 
         // With odds for every trade the line says all; with none open the card says so and draws no figure.

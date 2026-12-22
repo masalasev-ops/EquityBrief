@@ -18285,3 +18285,67 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    the review's counts, 65, 61, 9, 13 and 22, read on 5152 after the merge; the stored accounts the 4:40 pm local
             run writes, read on 5152; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.21 - correction: the phase 26 third sign-off review's findings   2026-12-22
+
+Ordered:    the operator's build handoff of 2026-12-22 on the phase 26 third sign-off review and their answers to it, word
+            for word in `prompts/2026-12-22-26.21-third-review-fixes-handoff.md` and
+            `prompts/2026-12-22-26.21-third-review-answers-order.md`.
+Built:      - D1: a trade its own account charged no trading cost reads its per cent "of cost, before trading costs", with
+              ", so far" while it is open, on every page. The field read is the trade's `RoundTrip`, the round trip its own
+              account's walk priced it from the stored cost, a member reading's or the published table's, and none where it
+              priced none: the statement takes the buy's half and the sale's half from it alone, so it is the charge itself
+              and not a sign of it. One priced at nothing is a charge of nothing and reads "with trading costs". The words
+              are chosen in one place, `OfCostSaid` in `Web/Marks/MarkRenderer.Statement.cs`, which `OfCost` and the two
+              results of `Api/Reading/StockPlans.cs` call; the tips of Closed trades' two result columns say the per cent is
+              of cost and leave the costs to the row. The decision narrowing the standing one is written, and the replay's
+              paragraph, the trade card's and section 17's row say so, their prior text in CHANGELOG.md.
+            - D2: Coming up reads the picker's paper versions' statements beside its other accounts', so a paper version's
+              open trade there draws its statement's money and per cent of cost, keyed. The stock page, which draws no paper
+              version, stays as it was.
+            - D3: section 17's row says the cost the sweep holds is the one drawn after the mark in its cell, line or tile,
+              as "on $X" with what it paid to trade, or in its table row's cost cell, which is what the check reads.
+            - D4: Run says the fill checks' shared sentence once, over the rows, and each fill check's detail opens the same
+              words on a hover; each row still names the task it pauses.
+            - D5: Closed trades' fold says "N trades a rule's earlier revisions bought, each run to its exit in that
+              revision's own account", "1 trade" for one. It is written with "Earlier versions" and a page as sent opens it
+              "Earlier revisions", as every page reads a rule's version.
+            - D6: the four mutations the review found surviving, l, g, n and o, each have a test.
+            - The test of the five tables moves the earlier versions' trade to "of cost, before trading costs", and the fill
+              checks' test from the sentence on every row to the sentence once and each row's hover. Two more tests' trades
+              are built with no round trip and move to the same words, the half-sold bounce's on its rule's page and the
+              holding's where the open trades stand; every other trade a test reads these words of stores a cost, a cost of
+              nothing among them, and reads as it did.
+            No file under `Core/Paper` changes, so the sums' fingerprint stays 0b95cca35930678f. No rule's pin moves; no
+            figure, order, account or stored row changes and no migration is added.
+Answered:   N1 to N4 of the correction before this one stay named "in price", as the operator answered on 2026-12-22.
+Recorded:   the correction before this one, pull request 1010, also changed the money on the picker's sold cards from cents
+            to whole dollars, which its entry does not say.
+Read:       `docs/HOW_IT_WORKS.html` for the same words: it holds none of them, so it does not change.
+Found:      neither named by the operator's items, so neither is changed here, and both are in the report to them. A sold
+            trade's card on its stock's page ends its money line ", after trading costs" for every sold trade
+            (`MoneySaid` in `Web/App/SinglePageApp.TradeFacts.cs`), so an uncharged one now says that directly above "of
+            cost, before trading costs": AFG on the S&P 400, "29 shares, -$376, after trading costs". And section 15's
+            paragraph on Paper trading's groups says the earlier versions' trades are "left out of every account", the
+            words D5 takes off the page.
+Tests:      5359, 8 more than the 26.21 correction before it.
+Mutated:    9, each named by the handoff, its prediction written before the code, made on the branch and restored to the
+            same bytes, in two builds whose mutations share no test. Each red as predicted: d1a, the words always "with
+            trading costs", E1's, E2's and R3's read wrong on every page; d1b, the words chosen by the trade being an
+            earlier revision's, R3's alone read wrong and the earlier versions' table still right; d2, the paper versions
+            taken out, the Coming up line unkeyed; g, the cost's tolerance raised by a million, a cost $90 off not found;
+            d4, the explanation taken off the list, the sentence three times in the page's visible text; d5, the old words
+            back; l, the picker's card drawn without its statement, its line unkeyed; n, cents read to half a dollar,
+            "$46.26" over $46.25 not found; o, "under $1" accepted beside any money, not found beside $5.00.
+Claims:     1919, as the 26.21 correction before it: section 17's row carries D1's exception and D3's narrowing in one edit
+            and adds no row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5359 of 5359 tests ran with none failed,
+            migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the trades reading "before trading costs", the paper versions' Coming up lines, Run's
+            sentence and the fold's words; the stored accounts the 4:40 pm local run writes, read on 5152; to phase 27,
+            charging these trades their trading costs as its first correction, with the before and after of every record it
+            moves put to the operator first, and the review's five hard-to-read items and page times; the sign-offs of
+            phases 23, 24, 25 and 26, each a fresh session's.
