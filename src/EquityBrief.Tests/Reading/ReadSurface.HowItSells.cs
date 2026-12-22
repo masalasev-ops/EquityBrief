@@ -145,7 +145,7 @@ public partial class ReadSurface
         Assert.Same(trades, PaperAccount.InResults(trades, null));
         Assert.Equal((2, 2), (view.Closed, PaperAccount.Held(view.Walk, night).Closed));
         Assert.Equal(2, view.Progress!.Counted);
-        Assert.Equal(PaperAccount.Winners([(first, -2.0), (third, 4.0)]), view.Winners);
+        Assert.Equal(PaperAccount.Winners([(first, -2.0), (third, 4.0)], night), view.Winners);
         Assert.Equal(RuleVerdict.CountLine(false, 2, 2, RuleVerdict.MonthsBetween(LeftOutDays[0], night), yours: false), view.CountLine);
 
         // On the rule's page its list draws all three, the tile says one is left out, and what a closed trade made is the mean of

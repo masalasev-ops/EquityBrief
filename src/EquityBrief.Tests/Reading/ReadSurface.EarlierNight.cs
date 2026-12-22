@@ -135,4 +135,18 @@ public partial class ReadSurface
         Assert.Contains($"As of the close of {night}", asked, StringComparison.Ordinal);
         Assert.DoesNotContain("earlier-night", asked, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task APageForTheNightOfAReportAfterTheCloseDrawsNoMoveOfTheSessionAfterIt()
+    {
+        using var store = await FixtureExpectations.WithListings();
+
+        var print = Rows(store, "SELECT ticker, report_date, reaction_session FROM earnings_reaction WHERE timing = 'after' AND reaction_session > report_date ORDER BY report_date DESC, ticker LIMIT 1;").Single();
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        Assert.DoesNotContain($"data-report-date=\"{print[1]}\"", await client.GetStringAsync($"/screens/name/{print[0]}/{print[1]}"), StringComparison.Ordinal);
+        Assert.Contains($"<tr data-report-date=\"{print[1]}\" data-timing=\"after\" data-session=\"{print[2]}\">", await client.GetStringAsync($"/screens/name/{print[0]}/{print[2]}"), StringComparison.Ordinal);
+    }
 }

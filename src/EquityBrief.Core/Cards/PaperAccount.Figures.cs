@@ -524,16 +524,20 @@ public static partial class PaperAccount
     public static PaperLuck Luck(double adjusted) =>
         new(adjusted >= LoopGate.Level ? EasilyLuck : adjusted > LoopGate.Bar ? MaybeLuck : Real, adjusted);
 
-    // A record's progress: a swing rule's decided trades against the count the test judges a family on, a book's months
-    // since its start against its count of months; the share of the count held, never past the whole; and the mean edge of
-    // its decided trades holding one.
+    // Whether a trade had finished by a night: one sold on a later day was open on it, whatever its row says now.
+    public static bool FinishedBy(PaperTrade trade, DateOnly night) => trade.Ended is { } ended && ended <= night;
+
+    // A record's progress: a swing rule's trades decided by the night against the count the test judges a family on, a book's
+    // months since its start against its count of months; the share of the count held, never past the whole; and the mean edge
+    // of its decided trades holding one.
     public static PaperProgress Progress(bool book, IReadOnlyList<PaperTrade> trades, DateOnly? since, DateOnly night)
     {
-        var counted = book ? since is { } from ? RuleVerdict.MonthsBetween(from, night) : 0 : trades.Count(trade => trade.Ended is not null);
+        PaperTrade[] finished = [.. trades.Where(trade => FinishedBy(trade, night))];
+        var counted = book ? since is { } from ? RuleVerdict.MonthsBetween(from, night) : 0 : finished.Length;
         var needed = book ? LoopScreens.BookMonths : LoopScreens.SwingTrades;
-        double[] edges = [.. trades.Where(trade => trade.Ended is not null && trade.Edge is not null).Select(trade => trade.Edge!.Value)];
+        double[] edges = [.. finished.Where(trade => trade.Edge is not null).Select(trade => trade.Edge!.Value)];
 
-        var compared = EquityBrief.Core.Paper.ComparedCount.Of([.. trades.Where(trade => trade.Ended is not null).Select(trade => (trade.Edge, trade.Uncompared))]);
+        var compared = EquityBrief.Core.Paper.ComparedCount.Of([.. finished.Select(trade => (trade.Edge, trade.Uncompared))]);
 
         return new PaperProgress(counted, needed, Math.Min(1.0, counted * 1.0 / needed), edges.Length > 0 ? edges.Average() : null, edges.Length)
         {
@@ -541,12 +545,12 @@ public static partial class PaperAccount
         };
     }
 
-    // From 22.18 a rule's winning trades as its record reads them: its finished trades, counted as its progress counts them,
-    // against the count a verdict needs, and the mean result of those that made money only once it holds that count.
+    // From 22.18 a rule's winning trades as its record reads them: its trades finished by the night, counted as its progress
+    // counts them, against the count a verdict needs, and the mean result of those that made money only once it holds that count.
     // see: A plan selling on a rising give-up price draws that price and the price at which it can no longer lose, and no card says it has no fixed target
-    public static PaperWinners Winners(IReadOnlyList<(PaperTrade Trade, double? Result)> trades)
+    public static PaperWinners Winners(IReadOnlyList<(PaperTrade Trade, double? Result)> trades, DateOnly night)
     {
-        var finished = trades.Where(one => one.Trade.Ended is not null).ToArray();
+        var finished = trades.Where(one => FinishedBy(one.Trade, night)).ToArray();
         double[] won = [.. finished.Where(one => one.Result is > 0).Select(one => one.Result!.Value)];
 
         return new PaperWinners(finished.Length, LoopScreens.SwingTrades, finished.Length >= LoopScreens.SwingTrades && won.Length > 0 ? won.Average() : null);

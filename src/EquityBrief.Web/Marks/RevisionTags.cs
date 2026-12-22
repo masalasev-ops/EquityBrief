@@ -31,11 +31,17 @@ public static class RevisionTags
 
     public static string ForThen(string family) => For(family, Drawn);
 
+    // The first session a family's rule ran, its first revision's, none where no revision of it is handed in. The day handed to a
+    // card is its newest registration's, which registering a rule again moves, and its first registration's may be no session.
+    public static DateOnly? FirstRan(string family) =>
+        Held.Value is { } held && held.Families.TryGetValue(family, out var revisions) && revisions.Count > 0 ? revisions[0].From : null;
+
     // How a live rule's card says since when it runs: the tag of the revision running on the page's night; the day it first ran
     // where that night came before its first; or the day it was registered where no revision is handed in.
     public static string RunningThen(string family, DateOnly registered) =>
         Then(family) is { } revision ? revision.Tag
-        : (Held.Value?.Families.ContainsKey(family) ?? false ? "First ran " : "Running since ") + RevisionView.Day(registered);
+        : FirstRan(family) is { } first ? "First ran " + RevisionView.Day(first)
+        : "Running since " + RevisionView.Day(registered);
 
     // The freeze beside that tag: only on a night inside the freeze, and only beside the revision still running, since one
     // replaced since was not frozen until the freeze's end.
@@ -99,11 +105,12 @@ public static class RevisionTags
     }
 
     // When the revision running on the page's night started, as a record's line says it: "Revision 7 started running on
-    // 16 Nov 2026", or the day its rule was registered where no revision is handed in.
+    // 16 Nov 2026"; the day its rule first ran where that night came before its first; or the day it was registered where no
+    // revision is handed in.
     public static string StartedRunning(string family, DateOnly registered) =>
         Then(family) is { } revision
             ? revision.Name + " started running on " + RevisionView.Day(revision.From)
-            : "It started running on " + RevisionView.Day(registered);
+            : "It started running on " + RevisionView.Day(FirstRan(family) ?? registered);
 
     // The account an order of a family listed on a night buys into: the running revision's, or for an order an earlier
     // revision placed that revision's own, apart from the running revision's; nothing where no revision is read.

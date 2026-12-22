@@ -1064,7 +1064,7 @@ public static class PaperBooks
                 : null;
             // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
             var results = PaperAccount.InResults(account.Trades, walked);
-            var ended = results.Count(one => one.Trade.Ended is not null);
+            var ended = results.Count(one => PaperAccount.FinishedBy(one.Trade, night));
             var months = account.Since is { } first ? RuleVerdict.MonthsBetween(first, night) : 0;
             PaperYearView[] tested = test is null
                 ? []
@@ -1115,7 +1115,7 @@ public static class PaperBooks
                 JudgedFrom = account.JudgedFrom,
                 VersionFrom = account.VersionFrom,
                 Tested = test?.Rule,
-                Winners = PaperAccount.Winners(results),
+                Winners = PaperAccount.Winners(results, night),
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,

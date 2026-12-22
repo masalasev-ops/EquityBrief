@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-22 - docs/ARCHITECTURE.html - a past night's pages count the trades a rule had finished by that night and name the session it first ran on, at the 26.21 correction
+Authorised by: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before; A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+Was, section 15's row A family's card: "and since going live its finished trades against the count a verdict needs as Paper trading counts them with a link there".
+Was, section 15's paragraph on Paper trading: "and Tonight on an earlier night names each rule by the revision that ran that night, saying the rules are frozen only on a night inside the freeze and beside the revision still running".
+Now: the row counts the trades the rule had finished by the night drawn, and the paragraph says a night before a rule's first revision names the session it first ran on.
+Why: two faults the reading of every past night's pages on 5152 found after the correction before it was merged, on the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`: a past night's pages counted every trade finished since, and named a day the rule was registered as the day it first ran.
+
 ### 2026-12-22 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - what was left before phase 26's sign-off: a second account beside a first, a past night's rules by the revision that ran, the stores the verdict sums read, and what the operator ordered onto phase 27, at the 26.21 correction
 Authorised by: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first; A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
 Was, the catalogue's row of the verdict sums, among what they read: "long holdings, companies, pulled companies, run log, Treasury bills"; and the read and write matrix's row Verdict sums with its cells under Research and readings and under Sources empty.

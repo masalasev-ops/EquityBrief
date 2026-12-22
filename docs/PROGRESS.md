@@ -18493,3 +18493,39 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    on 5152 after the merge, the same pages read again, and after the local run's next slot each of the 34 accounts
             beside its first; to phase 27, what its list in the plan now names; the sign-offs of phases 23, 24, 25 and 26, each
             a fresh session's.
+
+### 26.21 - correction: what a past night's pages still drew from later nights   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`:
+            whatever else reading every page and hidden card of the past nights finds wrong is fixed before the sign-off.
+Read:       off 5152 after the correction before this one was merged: Home, Plans and the picker's page of the 55 sessions
+            from 5 October to 21 December on the three indices with every part they send, 2,479 files; and the page of each
+            stock those Plans drew, on its own night, 1,989 pages with 249 parts, of which two had been read before.
+Found:      each against a decision that stands, and fixed here:
+            - a rule's finished trades counted every one sold since the night drawn: on the cards of all four price setups on
+              the S&P 400 and 600 and of the short-term dip on the 500, and on a Breakout pick's card on Home and Plans. The
+              S&P 400's Breakout said 9 on 19 October, when none had finished. Each counts those sold by the night;
+            - a night before a rule's first revision named the day the rule was registered as the day it first ran, a Sunday,
+              or the day it was registered again as the day it started running: 23 October on the three indices. It names the
+              first session that revision ran;
+            - a stock's page for an earlier night drew its industry section as written later, on 91 of the pages; said the
+              provider's quarters were stored on a night still to come, on 78; and drew the next day's move of a report made
+              after that night's close, on 9. Each is read as of the night.
+            No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 1bfbaa37322b1e30, so the run
+            after the monthly run of 2 January works every line once, as it already would have.
+Left:       a stock that stopped trading says above any night's page when the provider last held it, since that is a
+            statement about its stored prices; and the pulled history says the day it was collected.
+Guide:      `docs/HOW_IT_WORKS.html` is unchanged; what it says of the count stays true.
+Tests:      5395, 4 more than the 26.21 correction before it.
+Mutated:    11, by the rule stated before the run: each part of each fix taken away on its own, a trade sold on the night left
+            out, the count taken whatever the night in each of its three places, the day handed in kept in each of the three
+            places that say it, the industry section's bound and the night handed to it, the asks' bound and the report's. Each
+            red in its own test.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5395 of 5395 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again beside the ones read before it; what the correction before this
+            one carried, unchanged.
