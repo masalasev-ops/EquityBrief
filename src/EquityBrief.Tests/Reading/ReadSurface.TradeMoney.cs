@@ -160,6 +160,49 @@ public partial class ReadSurface
         }
     }
 
+    // One line of a page: the money drawn, its per cent of cost with the money and cost its mark states, and what stands after it.
+    static string CostLine(string money, decimal result, decimal cost, string after = "") =>
+        string.Create(CultureInfo.InvariantCulture, $"<p><b>{money}</b> <span data-oc data-oc-result=\"{result:0.00}\" data-oc-cost=\"{cost:0.00}\" data-oc-buy=\"40.00\">+4.6% of cost, with trading costs</span>{after}</p>");
+
+    // A cost drawn after a mark of $1,003.75, in its line as "on $X" with what it paid to trade or in its table row's cost cell,
+    // is found where it stands $90 off and passes where it is the mark's.
+    [Fact]
+    public void ACostDrawnAfterAPerCentOfCostIsHeldToTheCostItsMarkStates()
+    {
+        static string Row(string price) =>
+            $"<tr><td class=\"r num\" data-cost=\"1003.75\">{price}<span class=\"row-note\" data-to-trade>+ $4 to trade</span></td><td>{CostLine("+$46", 46.25m, 1_003.75m)}</td></tr>";
+
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("+$46", 46.25m, 1_003.75m, ", on $1,000 and $4 to trade")));
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("+$46", 46.25m, 1_003.75m, ", on $1,003.75")));
+        Assert.Empty(SiteSweep.OfCostDrawn(Row("$1,000")));
+
+        Assert.Equal(
+            ["\"+4.6% of cost, with trading costs\" stands on a cost drawn as on $1,090 and $4 to trade, where its mark states $1,003.75"],
+            SiteSweep.OfCostDrawn(CostLine("+$46", 46.25m, 1_003.75m, ", on $1,090 and $4 to trade")));
+        Assert.Single(SiteSweep.OfCostDrawn(CostLine("+$46", 46.25m, 1_003.75m, ", on $913.75")));
+        Assert.Single(SiteSweep.OfCostDrawn(Row("$1,090")));
+    }
+
+    // Money drawn to the cent is held to the cent: beside a mark of $46.25, "$46.26" is found and "$46.25" passes, as whole
+    // dollars pass within half of one.
+    [Fact]
+    public void MoneyDrawnToTheCentBesideAPerCentOfCostIsHeldToTheCent()
+    {
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("+$46.25", 46.25m, 1_003.75m)));
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("+$46", 46.25m, 1_003.75m)));
+        Assert.Equal(["\"+4.6% of cost, with trading costs\" stands beside +$46.26, where its mark states $46.25"], SiteSweep.OfCostDrawn(CostLine("+$46.26", 46.25m, 1_003.75m)));
+        Assert.Single(SiteSweep.OfCostDrawn(CostLine("+$47", 46.25m, 1_003.75m)));
+    }
+
+    // "Under $1" stands for less than a dollar either way: beside a mark of $5.00 it is found and beside $0.40 it passes.
+    [Fact]
+    public void UnderADollarBesideAPerCentOfCostStandsForLessThanADollarEitherWay()
+    {
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("under $1", 0.40m, 1_003.75m)));
+        Assert.Empty(SiteSweep.OfCostDrawn(CostLine("under $1", -0.40m, 1_003.75m)));
+        Assert.Equal(["\"+4.6% of cost, with trading costs\" stands beside under $1, where its mark states $5.00"], SiteSweep.OfCostDrawn(CostLine("under $1", 5m, 1_003.75m)));
+    }
+
     // A page alone: a per cent that is not its money over its cost, and one with no per cent, are each found; one that is, whichever
     // way its half rounds, is not; and one trade drawn two ways on one page is found.
     [Fact]

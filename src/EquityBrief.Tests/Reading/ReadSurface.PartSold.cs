@@ -61,7 +61,7 @@ public partial class ReadSurface
         Assert.Contains("data-shares=\"100\" data-fact=\"shares\">100<span class=\"row-note\" data-half-left>50 sold, 50 left</span></td><td class=\"r\">-</td>", ruled, StringComparison.Ordinal);
         Assert.Contains("data-half-taken>50 sold on 5 Oct at $120.00, no price on the rest</td>", ruled, StringComparison.Ordinal);
         Assert.Contains("<span class=\"row-note\" data-half-sold>50 sold on 5 Oct at $120.00, 50 left</span>", ruled, StringComparison.Ordinal);
-        Assert.Contains("+$1.25 per $1 risked +$1,250 +12.5% of cost, with trading costs, so far", PartSoldWords(ruled), StringComparison.Ordinal);
+        Assert.Contains("+$1.25 per $1 risked +$1,250 +12.5% of cost, before trading costs, so far", PartSoldWords(ruled), StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\" data-fact=\"stop\">$100.00</td>", ruled, StringComparison.Ordinal);
 
         var (kept, keeps) = (PartSoldRow(open, "WHL"), PartSoldRow(rule, "WHL"));

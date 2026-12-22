@@ -131,6 +131,7 @@ public static partial class Explained
         new("When the judge asks", "Nothing this week: it asks only on a reading"),
 
         // The Run page.
+        new("Its task in the scheduler", "Its task in the computer's scheduler is EquityBrief fill check, which starts"),
         new("What the press does", "Press it once you have switched the task off yourself.", 3),
         new("Where this test stands", "Monitoring, not the verdict: no case has had its whole outcome window"),
         new("Reported here and tested nowhere", "Reported and tested nowhere: no design effect yet"),

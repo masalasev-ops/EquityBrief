@@ -97,18 +97,27 @@ public sealed partial class MarkRenderer
     static string CostCell(decimal atItsPrice, decimal toTrade, string fact) =>
         FormattableString.Invariant($"<td class=\"r num\" data-cost=\"{(atItsPrice + toTrade).ToString("0.00", Invariant)}\"{fact}>{Money(atItsPrice)}{(toTrade > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-to-trade>+ {(toTrade < 0.5m ? "under $1" : Money(toTrade))} to trade</span>") : string.Empty)}</td>");
 
-    // What a trade's per cent is of: its profit or loss over its cost with the trading costs in, the one per cent drawn beside a
-    // trade's money on every page.
+    // What a trade's per cent is of: its profit or loss over its cost with the trading costs its account charged in, the one per
+    // cent drawn beside a trade's money on every page.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     public const string OfCostWords = "of cost, with trading costs";
 
+    // The same where its account charged the trade no trading cost, so its cost is its shares at the buy alone.
+    public const string OfCostBeforeWords = "of cost, before trading costs";
+
     public const string SoFarWords = ", so far";
+
+    // The words a trade's per cent of its cost reads, by whether its own account's walk priced it a round trip, "so far" while it
+    // is held. A round trip priced at nothing is a charge of nothing and reads with trading costs.
+    // see: A trade its account charged no trading cost has its per cent read as before trading costs on every page
+    public static string OfCostSaid(StatementTrade trade) =>
+        (trade.Trade.RoundTrip is null ? OfCostBeforeWords : OfCostWords) + (trade.Open ? SoFarWords : string.Empty);
 
     // A trade's per cent of its cost, "so far" while it is held, marked with the money, cost, buy and sale it is worked from and
     // the key of the trade, so the sweep holds the per cent to its money and each figure to every other page drawing the trade.
     public static string OfCost(StatementTrade trade, string? key, string classes = "row-note") =>
         trade.Fraction is not { } share ? string.Empty
-        : FormattableString.Invariant($"<span{(classes.Length == 0 ? string.Empty : FormattableString.Invariant($" class=\"{classes}\""))} data-oc{(key is null ? string.Empty : FormattableString.Invariant($" data-oc-key=\"{Escaped(key)}\""))} data-oc-result=\"{trade.Result.ToString("0.00", Invariant)}\" data-oc-cost=\"{trade.Cost.ToString("0.00", Invariant)}\" data-oc-buy=\"{trade.Trade.Buy.ToString("0.00", Invariant)}\"{(trade.Open ? string.Empty : FormattableString.Invariant($" data-oc-sale=\"{trade.Price.ToString("0.00", Invariant)}\""))}>{PaperPercent(share)} {OfCostWords}{(trade.Open ? SoFarWords : string.Empty)}</span>");
+        : FormattableString.Invariant($"<span{(classes.Length == 0 ? string.Empty : FormattableString.Invariant($" class=\"{classes}\""))} data-oc{(key is null ? string.Empty : FormattableString.Invariant($" data-oc-key=\"{Escaped(key)}\""))} data-oc-result=\"{trade.Result.ToString("0.00", Invariant)}\" data-oc-cost=\"{trade.Cost.ToString("0.00", Invariant)}\" data-oc-buy=\"{trade.Trade.Buy.ToString("0.00", Invariant)}\"{(trade.Open ? string.Empty : FormattableString.Invariant($" data-oc-sale=\"{trade.Price.ToString("0.00", Invariant)}\""))}>{PaperPercent(share)} {OfCostSaid(trade)}</span>");
 
     // The key one trade's figures are held under on every page: its account's, its stock's and its listing night's.
     public static string? OfCostKey(OrderStatus? state) => state is null ? null : OrderStatuses.Key(state.Who, state.Ticker, state.Listed);

@@ -304,14 +304,14 @@ public sealed partial class SinglePageApp
     static Core.Paper.StatementTrade? StatedOf(JudgeVersionView version, JudgeCardView pick) =>
         version.Statement?.Trades.FirstOrDefault(trade => trade.Trade.Ticker == pick.Ticker && pick.Held is { } held && trade.Trade.Bought == held.Bought);
 
-    // Each picker account's trade its statement holds, by the order it stands for, as the picker's trades draw it, so every other
-    // page draws the same money for it; none for an order no account's statement holds.
+    // Each picker account's trade its statement holds, a version on paper only's among them, by the order it stands for, as the
+    // picker's trades draw it, so every other page draws the same money for it; none for an order no account's statement holds.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     public static Func<Core.Paper.OrderStatus, Core.Paper.StatementTrade?> PickerStatedTrades(JudgeView view)
     {
         var byKey = new Dictionary<string, Core.Paper.StatementTrade>(StringComparer.Ordinal);
 
-        foreach (var account in TradesAccounts(view))
+        foreach (var account in TradesAccounts(view).Concat(OnPaperAccounts(view, (Universes.ByCode(view.Index) ?? Universes.Large).Name)))
         {
             foreach (var pick in account.Version.Picks)
             {

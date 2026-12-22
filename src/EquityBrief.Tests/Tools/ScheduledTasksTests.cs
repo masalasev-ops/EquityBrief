@@ -2,6 +2,7 @@ using System.Globalization;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Time;
+using EquityBrief.Web.Marks;
 using Xunit;
 
 namespace EquityBrief.Tests.Tools;
@@ -482,8 +483,23 @@ public class ScheduledTasksTests
 
         Assert.Equal(["The morning's fill check", "The afternoon's fill check", "The fill check after the close"], rows.Select(one => one.What).OrderBy(one => one.Contains("morning", StringComparison.Ordinal) ? 0 : one.Contains("afternoon", StringComparison.Ordinal) ? 1 : 2));
         Assert.Equal(3, rows.Select(one => one.Key).Distinct(StringComparer.Ordinal).Count());
-        Assert.All(rows, one => Assert.Contains("Its task in the computer's scheduler is EquityBrief fill check, which starts each of the day's fill checks at its own time.", System.Net.WebUtility.HtmlDecode(one.Detail), StringComparison.Ordinal));
         Assert.All(rows, one => Assert.Contains("value=\"EquityBrief fill check\"", one.Detail, StringComparison.Ordinal));
+
+        // Whose task they share is one sentence for the three: the board as it is sent says it once in its visible text, over the
+        // rows, and each fill check's detail opens those same words on a hover.
+        // see: A repeated explanation is said once and a grouped row opens to every row it holds
+        const string shared = "Its task in the computer's scheduler is EquityBrief fill check, which starts each of the day's fill checks at its own time.";
+
+        var board = PageWords.Sent(MarkRenderer.StatusBoard(rows));
+        var visible = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(board, "<[^>]*>", " "));
+
+        Assert.Equal(2, visible.Split(shared).Length);
+        Assert.Empty(RepeatedSentences.Past(board));
+
+        var said = System.Text.RegularExpressions.Regex.Match(board, "<dd id=\"(?<id>said-[0-9a-f]+)\">(?<words>[^<]*)</dd>");
+
+        Assert.Equal(shared, System.Net.WebUtility.HtmlDecode(said.Groups["words"].Value));
+        Assert.All(rows, one => Assert.Matches($"id=\"{MarkRenderer.StatusRowId(one.Key)}\"(?:(?!</details>).)*<div class=\"sb-detail\"[^>]*><p><span class=\"tipped\" tabindex=\"0\" data-explains aria-describedby=\"{said.Groups["id"].Value}\">Its task in the scheduler</span>", board));
 
         // A task holding no time in the afternoon stands with the afternoon's row not in the scheduler, and the other two as they were.
         Written(root.Path, [.. Tasks.Select(line => line.Replace(";weekly|2026-12-01T19:00:00Z|62", string.Empty, StringComparison.Ordinal))], Changes, Starts);
