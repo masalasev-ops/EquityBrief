@@ -18552,7 +18552,8 @@ Found:      the first two settled by a decision written here (see: An earlier ni
               Fundamentals card of 29 and 30 October said its settings were fixed on the 31st;
             - Plans called up to four variants of one setup by one name, on the newest night too. It names each as Paper trading
               does, through the one function both now use (see: No two variants of a strategy are drawn under one name).
-            No rule, pin, order, account or stored figure changes.
+            No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 7ede875fa3141937, so the run
+            after the monthly run of 2 January works every line once, as it already would have.
 Left:       a release's reading drawn under a later reading's version on nights before that version was written stands, the
             page naming the version (see: A release reading is readable from the first night whose late slot starts after the release was accepted).
 Guide:      `docs/HOW_IT_WORKS.html` says in one sentence what a page opened for an earlier night shows.
