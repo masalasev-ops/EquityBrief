@@ -679,8 +679,8 @@ public sealed partial class MarkRenderer
         html.Append("<p class=\"paper-walks\" data-walks=\"each\">Each row is a trade of its setup's own account, which the Setup column names.</p>");
         html.Append(Tabbed(OwnList, ClosedRows(page), TabFamilies(page), ClosedHead(page.Closed), NoClosed, link.Show, link.Trade));
         html.Append(page.Open.Count == 0
-            ? OpenTrades(page.Open, page.Groups?.Night)
-            : Formatted($"<details class=\"ct-open\"><summary>Open now: <span data-count-of=\"{BoughtCounted(false)}\" data-count=\"{page.Open.Count}\">{page.Open.Count}</span></summary>{OpenTrades(page.Open, page.Groups?.Night)}</details>"));
+            ? OpenTrades(page, page.Open, page.Groups?.Night)
+            : Formatted($"<details class=\"ct-open\"><summary>Open now: <span data-count-of=\"{BoughtCounted(false)}\" data-count=\"{page.Open.Count}\">{page.Open.Count}</span></summary>{OpenTrades(page, page.Open, page.Groups?.Night)}</details>"));
 
         if (page.Unbought.Count == 0)
         {
@@ -729,7 +729,7 @@ public sealed partial class MarkRenderer
                 html.Append(FamilyCell(trade.Family));
                 html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
                 html.Append(trade.Closed is { } ended ? Formatted($"<td>{Escaped(Capitalised(ended.Said))}</td>") : trade.Selling is { } sells ? Formatted($"<td>{Escaped(Capitalised(TradeGroupsView.SellsWords(page.Groups?.Night)))}: {Escaped(sells)}</td>") : "<td><span class=\"pill\">open</span></td>");
-                html.Append(Invariant, $"<td class=\"r num\">{Result(trade.Stop is null, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
+                html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
             }
 
             html.Append("</tbody></table></div></details>");
@@ -751,7 +751,7 @@ public sealed partial class MarkRenderer
                 html.Append(Copying ? "<td>an earlier version</td>" : Formatted($"<td><span title=\"{Escaped(trade.Version ?? string.Empty)}\">an earlier version</span></td>"));
                 html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
                 html.Append(trade.Closed is { } ended ? Formatted($"<td>{Escaped(Capitalised(ended.Said))}</td>") : trade.Selling is { } sells ? Formatted($"<td>{Escaped(Capitalised(TradeGroupsView.SellsWords(page.Groups?.Night)))}: {Escaped(sells)}</td>") : "<td><span class=\"pill\">open</span></td>");
-                html.Append(Invariant, $"<td class=\"r num\">{Result(trade.Stop is null, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
+                html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
             }
 
             html.Append("</tbody></table></div></details>");
@@ -762,14 +762,31 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // A trade's result: a swing trade's in risks with its per cent beneath, a holding's in per cent alone; not read where
-    // none is.
-    static string Result(bool book, (double? Risks, double? Fraction) result) =>
-        book
-            ? result.Fraction is { } held ? PaperPercent(held) : "<span class=\"degraded\">not read</span>"
-            : result.Risks is { } risks
-                ? SignedTwo(risks) + " risks" + (result.Fraction is { } share ? Formatted($"<span class=\"pb-day\">{PaperPercent(share)}</span>") : string.Empty)
-                : result.Fraction is { } only ? PaperPercent(only) : "<span class=\"degraded\">not read</span>";
+    // A trade's result: a swing trade's in risks with its money and per cent of cost beneath, a holding's money and per cent
+    // alone, each as its account's statement holds them and keyed; its price's move, named so, where no statement holds it;
+    // not read where none is.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string Result(PaperPageView page, PaperBoughtView trade, (double? Risks, double? Fraction) result)
+    {
+        var figure = StatementOf(page, trade.Family, trade.Ticker, trade.Bought) is { Fraction: not null } stated
+            ? MoneyOfCost(stated, OfCostKey(Stated(page, trade).Status))
+            : result.Fraction is { } share ? InPrice(share, trade.Open is not null) : null;
+
+        return trade.Stop is not null && result.Risks is { } risks
+            ? SignedTwo(risks) + " risks" + (figure is null ? string.Empty : Formatted($"<span class=\"pb-day\">{figure}</span>"))
+            : figure ?? "<span class=\"degraded\">not read</span>";
+    }
+
+    // A variant's trade, whose account holds no statement: a swing trade's result in risks with its price's move beneath, a
+    // holding's move alone, each named so.
+    static string InPriceResult(bool book, bool open, (double? Risks, double? Fraction) result)
+    {
+        var moved = result.Fraction is { } share ? InPrice(share, open) : null;
+
+        return !book && result.Risks is { } risks
+            ? SignedTwo(risks) + " risks" + (moved is null ? string.Empty : Formatted($"<span class=\"pb-day\">{moved}</span>"))
+            : moved ?? "<span class=\"degraded\">not read</span>";
+    }
 
     // A company's name is the filer's own words, drawn as filed and never in the reader's words.
     // see: A company's name and a filer's words are drawn as filed, and never in the reader's words
@@ -788,9 +805,9 @@ public sealed partial class MarkRenderer
     // and the session it was bought on, its stop tonight, its target or that it trails or none for a holding, tonight's close
     // with the sessions held of its cap, its result so far, and where it stands in words.
     // Every rule's own trades open on the night, which the read-only copy's Accounts draws where the app draws the statement's.
-    public string PaperOpenNow(PaperPageView page) => OpenTrades(page.Open, page.Groups?.Night);
+    public string PaperOpenNow(PaperPageView page) => OpenTrades(page, page.Open, page.Groups?.Night);
 
-    string OpenTrades(IReadOnlyList<PaperBoughtView> trades, DateOnly? night)
+    string OpenTrades(PaperPageView page, IReadOnlyList<PaperBoughtView> trades, DateOnly? night)
     {
         if (trades.Count == 0)
         {
@@ -806,7 +823,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Stop", "its stop tonight: the plan's, or a trailing stop raised to the highest close since its listing less the distance it trails", "r"));
         html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
-        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone", "r"));
+        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost with trading costs beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it", "r"));
         html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and when it sells, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));
         html.Append("</tr></thead><tbody>");
 
@@ -830,7 +847,7 @@ public sealed partial class MarkRenderer
                 : trade.Trails ? "<td class=\"r\">it trails</td>"
                 : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{(open?.Close is { } shut ? Figures.Price(shut) : "<span class=\"degraded\">not stored</span>")}<span class=\"pb-day\">{Held(open?.Held, trade.Cap)}</span></td>");
-            html.Append(Invariant, $"<td class=\"r num\">{Result(book, (open?.Risks, open?.Fraction))}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, (open?.Risks, open?.Fraction))}</td>");
             html.Append(Invariant, $"<td><span class=\"pb-standing {StandingClass(open?.Standing)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">{Escaped(trade.Selling is { } why ? Capitalised(TradeGroupsView.SellsWords(night)) + ": " + why : trade.Reached ?? Capitalised(open?.Standing ?? HeavyweightStandings.NotRead))}</span>{(trade.Broker is { } broker ? $"<span class=\"row-note\" data-broker>{Escaped(broker)}</span>" : string.Empty)}</td></tr>");
         }
 
@@ -880,7 +897,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Sold", "the price it was sold at, at its target, at a close through its stop, at its cap's close or at its book's sale, and that session", "r"));
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
-        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone"
+        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost with trading costs beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it"
             + (trades.Any(trade => DrawsItsListingsRisk(trade.Buy, trade.Stop, trade.Closed?.Sale, trade.Closed?.Risks)) ? ". " + InItsListingsRisk : string.Empty), "r"));
         html.Append(Meanings.Short("Against every stock", "Against the same plan on every stock", "r", "Its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with."));
 
@@ -903,7 +920,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{(closed?.Sale is { } sale ? Figures.Price(sale) : "<span class=\"degraded\">not read</span>")}<span class=\"pb-day\">{(trade.Ended is { } on ? DayOf(on) : string.Empty)}</span></td>");
             html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"ended {kept} trading {(kept == 1 ? "day" : "days")} after its pick") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
-            html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, (closed?.Risks, closed?.Fraction))}</td>");
             html.Append(closed?.Edge is { } edge
                 ? Formatted($"<td class=\"r num\">{(IsBook(trade.Family) ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
                 : closed?.Uncompared is { } never
@@ -1080,7 +1097,7 @@ public sealed partial class MarkRenderer
                     html.Append(Invariant, $"<td>{Escaped(string.Join(", ", trade.By))}</td>");
                     html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
                     html.Append(trade.Closed is { } ended ? Formatted($"<td>{Escaped(Capitalised(ended.Said))}</td>") : "<td><span class=\"pill\">open</span></td>");
-                    html.Append(Invariant, $"<td class=\"r num\">{Result(trade.Book, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
+                    html.Append(Invariant, $"<td class=\"r num\">{InPriceResult(trade.Book, trade.Closed is null, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
                 }
 
                 html.Append("</tbody></table></div>");
@@ -1450,7 +1467,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"paper-combined\" data-trades=\"{bought.Length}\" data-skipped=\"{all.Skipped}\" data-accounts=\"{all.Accounts}\" data-since=\"{DayOf(all.Since)}\">");
         html.Append(Invariant, $"<p class=\"paper-combined-skips\">{Escaped(AveragedLine(all))}</p>");
         html.Append(BooksLine(all) is { } books ? Formatted($"<p class=\"paper-combined-books\" data-books>{Escaped(books)}</p>") : string.Empty);
-        var table = "<table class=\"paper-combined-table\"" + RepeatedRows.Records(RepeatedRows.RevisionTrades) + "><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Return</th></tr></thead>";
+        var table = "<table class=\"paper-combined-table\"" + RepeatedRows.Records(RepeatedRows.RevisionTrades) + "><thead><tr><th>Setup</th><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Shares</th><th class=\"r\">Dollars</th><th>Ended</th><th class=\"r\">Result</th></tr></thead>";
         var rows = new List<TabbedRow>();
 
         // A pick an account skipped is on the line beneath and never a row.
@@ -1462,8 +1479,10 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</td><td><a href=\"#/chart/{Uri.EscapeDataString(trade.Ticker)}\">{Escaped(trade.Ticker)}</a></td><td>{DayOf(trade.Bought)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}</td><td class=\"r num\">{trade.Shares.ToString("#,0", Invariant)}</td><td class=\"r num\" data-dollars=\"{(trade.Shares * trade.Buy).ToString("0.00", Invariant)}\">${trade.Shares * trade.Buy:#,0}</td>");
             html.Append(trade.Open ? "<td><span class=\"pill\">open</span></td>" : Formatted($"<td>{(trade.Ended is { } on ? DayOf(on) : "not read")}</td>"));
-            html.Append(Invariant, $"<td class=\"r num\">{(trade.Return is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}{(trade.Open ? " <span class=\"degraded\">so far</span>" : string.Empty)}</td></tr>");
-            rows.Add(new TabbedRow(trade.Family, trade.Open ? null : StatementOf(page, trade.Family, trade.Ticker, trade.Bought), trade.Open, html.ToString()));
+            // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+            var stated = StatementOf(page, trade.Family, trade.Ticker, trade.Bought);
+            html.Append(Invariant, $"<td class=\"r num\">{(stated is { Fraction: not null } held ? MoneyOfCost(held, OfCostKey(page.Statuses?.OfFamily(trade.Family, trade.Ticker, held.Trade.ListedOn))) : trade.Return is { } made ? InPrice(made, trade.Open) : "<span class=\"degraded\">not read</span>")}</td></tr>");
+            rows.Add(new TabbedRow(trade.Family, trade.Open ? null : stated, trade.Open, html.ToString()));
         }
 
         html = opening.Append(Tabbed(TogetherList, rows, TabFamilies(page), table, NoClosed, link.Show));

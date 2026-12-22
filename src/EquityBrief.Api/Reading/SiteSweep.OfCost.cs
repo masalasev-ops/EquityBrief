@@ -65,6 +65,148 @@ public static partial class SiteSweep
         }
     }
 
+    // The money drawn beside each per cent of cost, read as the page shows it, held to the money its mark states: the last dollar
+    // figure before the per cent within the cell, line or tile that holds it, in whole dollars, to the cent or "under $1". A cost
+    // drawn beside it, after it as "on $X and $Y to trade" or in its table row's cost cell, is held to the cost its mark states.
+    public static IEnumerable<string> OfCostDrawn(string html)
+    {
+        if (!html.Contains("data-oc-result=\"", StringComparison.Ordinal))
+        {
+            yield break;
+        }
+
+        foreach (Match span in CostShareSpan().Matches(html))
+        {
+            var marks = span.Groups["marks"].Value;
+
+            if (Marked(marks, "result") is not { } result || Marked(marks, "cost") is not { } cost)
+            {
+                continue;
+            }
+
+            var words = Plain(span.Groups["words"].Value).Trim();
+            var (from, to) = BlockAround(html, span.Index, span.Index + span.Length);
+            var before = Plain(html[from..span.Index]);
+
+            if (LastMoney(before) is not { } drawn)
+            {
+                yield return $"\"{words}\" stands with no money beside it, where its mark states {Dollars(result)}";
+            }
+            else if (!MoneyHolds(drawn, result))
+            {
+                yield return $"\"{words}\" stands beside {drawn.Said}, where its mark states {Dollars(result)}";
+            }
+
+            var after = Plain(html[(span.Index + span.Length)..to]);
+            var costs = OnCost().Match(after) is { Success: true } on ? on : RowCost(html, span.Index) is { } row ? OnCost().Match(" on " + row) : null;
+
+            if (costs is { Success: true } && CostDrawn(costs) is { } spent && Math.Abs(spent.Sum - cost) > spent.Within)
+            {
+                yield return $"\"{words}\" stands on a cost drawn as {costs.Value.Trim()}, where its mark states {Dollars(cost)}";
+            }
+        }
+    }
+
+    // A money figure as drawn: what it reads, its amount, and how far from it the figure it stands for may be.
+    sealed record DrawnMoney(string Said, decimal Amount, decimal Within);
+
+    static DrawnMoney? LastMoney(string text)
+    {
+        var all = DrawnDollars().Matches(text);
+
+        return all.Count == 0 ? null : ReadMoney(all[^1]);
+    }
+
+    static DrawnMoney ReadMoney(Match money)
+    {
+        if (money.Groups["under"].Success)
+        {
+            return new DrawnMoney(money.Value.Trim(), 0m, 1m);
+        }
+
+        var amount = decimal.Parse(money.Groups["at"].Value.Replace(",", string.Empty, StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture);
+        var negative = money.Groups["sign"].Value is "-" or "\u2212";
+
+        return new DrawnMoney(money.Value.Trim(), negative ? -amount : amount, money.Groups["at"].Value.Contains('.', StringComparison.Ordinal) ? 0.005m : 0.5m);
+    }
+
+    // A figure in whole dollars stands for an amount within half a dollar of it, to the cent within half a cent, and "under $1"
+    // for one under a dollar either way.
+    static bool MoneyHolds(DrawnMoney drawn, decimal result) =>
+        drawn.Within == 1m ? Math.Abs(result) < 1m : Math.Abs(drawn.Amount - result) <= drawn.Within;
+
+    static (decimal Sum, decimal Within)? CostDrawn(Match on)
+    {
+        var price = ReadMoney(DrawnDollars().Match(on.Groups["price"].Value));
+        var toTrade = on.Groups["trade"].Success ? ReadMoney(DrawnDollars().Match(on.Groups["trade"].Value)) : null;
+
+        return (price.Amount + (toTrade?.Amount ?? 0m), price.Within + (toTrade?.Within ?? 0m));
+    }
+
+    // The cell, line or tile holding a per cent: from the nearest block opening before it not closed again, to the end of that block.
+    static (int From, int To) BlockAround(string html, int start, int end)
+    {
+        var back = Math.Max(0, start - 4_000);
+        var tags = BlockTag().Matches(html[back..start]);
+        var depth = 0;
+        var from = back;
+
+        for (var at = tags.Count - 1; at >= 0; at--)
+        {
+            if (tags[at].Groups["close"].Success)
+            {
+                depth++;
+            }
+            else if (depth == 0)
+            {
+                from = back + tags[at].Index;
+                break;
+            }
+            else
+            {
+                depth--;
+            }
+        }
+
+        var ahead = html[end..Math.Min(html.Length, end + 4_000)];
+        depth = 0;
+
+        foreach (Match tag in BlockTag().Matches(ahead))
+        {
+            if (!tag.Groups["close"].Success)
+            {
+                depth++;
+            }
+            else if (depth == 0)
+            {
+                return (from, end + tag.Index);
+            }
+            else
+            {
+                depth--;
+            }
+        }
+
+        return (from, end + ahead.Length);
+    }
+
+    // The cost a table row draws in its cost cell, as plain words, where the per cent stands in a row that has one.
+    static string? RowCost(string html, int at)
+    {
+        var row = html.LastIndexOf("<tr", at, StringComparison.Ordinal);
+        var closed = html.LastIndexOf("</tr>", at, StringComparison.Ordinal);
+
+        if (row < 0 || closed > row)
+        {
+            return null;
+        }
+
+        var ends = html.IndexOf("</tr>", at, StringComparison.Ordinal);
+        var cell = CostCellDrawn().Match(html[row..(ends < 0 ? html.Length : ends)]);
+
+        return cell.Success ? Plain(cell.Groups["drawn"].Value).Replace("+ ", " and ", StringComparison.Ordinal) : null;
+    }
+
     // Each trade drawn on this page held to itself and to every other page of the newest night drawing it; a difference between
     // two pages is said on the one of them whose address sorts first, so it is said once.
     public static IEnumerable<string> OfCostAcross(Drawn page, IReadOnlyDictionary<string, Drawn> drawn)
@@ -144,4 +286,16 @@ public static partial class SiteSweep
 
     [GeneratedRegex("(?<at>[+\\-\u2212]?\\d+(?:\\.\\d+)?)%", RegexOptions.CultureInvariant)]
     private static partial Regex OfCostPerCent();
+
+    [GeneratedRegex("(?<under>under \\$1\\b)|(?<sign>[+\\-\u2212])?\\$(?<at>\\d{1,3}(?:,\\d{3})+(?:\\.\\d{2})?|\\d+(?:\\.\\d{2})?)(?![\\d.,]*\\d)", RegexOptions.CultureInvariant)]
+    private static partial Regex DrawnDollars();
+
+    [GeneratedRegex("\\bon\\s+(?<price>\\$[\\d,]+(?:\\.\\d{2})?)(?:\\s+and\\s+(?<trade>under \\$1|\\$[\\d,]+(?:\\.\\d{2})?)\\s+to trade)?", RegexOptions.CultureInvariant)]
+    private static partial Regex OnCost();
+
+    [GeneratedRegex("<(?<close>/)?(?:td|th|dd|dt|li|div|p|tr|article|section|aside)\\b[^>]*>", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex BlockTag();
+
+    [GeneratedRegex("<td\\b[^>]*\\bdata-cost=\"[^\"]*\"[^>]*>(?<drawn>.*?)</td>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex CostCellDrawn();
 }

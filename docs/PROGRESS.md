@@ -18197,3 +18197,91 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    the stored accounts the 4:40 pm local run writes, read on 5152 for a date in its stored form or a word from the
             lists, reported and never rewritten; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.21 - correction: the phase 26 second sign-off review's findings   2026-12-21
+
+Ordered:    the operator's build handoff of 2026-12-21 on the phase 26 second sign-off review and their answers to it, word
+            for word in `prompts/2026-12-21-26.21-second-review-fixes-handoff.md` and
+            `prompts/2026-12-21-26.21-second-review-answers-order.md`.
+Inventory:  every place a page draws a trade's money or per cent, built before any change over a65b9237.
+            - Keyed then: Accounts' statement, open and sold rows (`Web/Marks/MarkRenderer.Statement.cs`, its earlier rows
+              unkeyed); Where the open trades stand (`MarkRenderer.OpenOutlook.cs`); Coming up on Accounts and on a stock's
+              page (`MarkRenderer.ComingUp.cs`, fed from the running rows alone and no picker statement on Accounts); a
+              stock's plan card, So far and sold (`MarkRenderer.StockPlans.cs`, open trades from the running rows alone);
+              What changed since yesterday's sales (`MarkRenderer.NightChanges.cs`); a replay's result tile and day box
+              (`MarkRenderer.Replay.cs`); the picker's trades (`App/SinglePageApp.PickerTabs.cs`).
+            - Bare then, now the statement's money and per cent of cost, keyed: Closed trades' table of every running
+              revision's trades together, its Return column now Result (`MarkRenderer.Paper.cs`); Every rule's own trades,
+              its Open now, closed, same-trades and Earlier versions tables, which Closed trades draws (`Paper.cs`, risks
+              over the figure); a rule page's open trades and closed tab (`MarkRenderer.Revisions.cs`); a rule page's last
+              five days (`Revisions.cs`, `Api/Reading/RevisionScreen.cs`); a stock page's Every time it qualified
+              (`MarkRenderer.StockPlans.cs`); the picker's pick and partner cards' money line
+              (`App/SinglePageApp.Judge.cs`, `PickerTabs.cs`).
+            - No statement, asked and not built beyond naming the move "in price": N1 a variant's page's open and closed
+              lists, N2 Your trades' per cent column, N3 "Bought only by a variant", N4 the Order changes card's Sold table,
+              which draws the night's stored line, a sale's move in price beside its money after trading costs
+              (`Core/Paper/OrderChanges.cs` SoldWords, `App/SinglePageApp.OrderChanges.cs`), the same line the phone message
+              sends.
+            - In price, a price's move standing alone, now named so: the books' and lists' "since bought" per cents
+              (Sector heavyweights, Quality at a fair price, a family's list, Plans, the setup panels), and "% on its buy of"
+              in a left order's words (`Web/Marks/RevisionView.cs`, `RevisionScreen.cs`), which Tonight's notes and the
+              picks proof draw; the replay's index tile, Coming up's and What changed's fallbacks already were.
+            - Not a trade's, considered and left: an account's, a revision's and a version's return and the fund beside
+              it; a family's sums; Improving's holdings together beside the index; a stock's day move.
+            - The key, rule and stock and listing night: on 5152 none of the 129 open statement rows (65 in earlier rows,
+              32 on the S&P 400, 18 on the 500, 15 on the 600) and 171 closed rows stands twice, so keying the earlier rows
+              raises no "drawn two ways".
+Built:      - D6: a stock's page and Coming up find an open trade in every row of the statement, an earlier revision's
+              among them, and Coming up on Accounts finds a picker trade in its own account's statement; the statement's
+              earlier rows carry the trade's key. The review counted, on 5152 over a65b9237, 61 stock pages of the 65
+              earlier revisions' open trades drawing no So far row, and 9 Coming up lines (DHR, FRT, ROP, LAMR, CTRE, FR,
+              ORI, GTY, NPK) drawing the move in price, DHR's "Open trade, -0.3% in price, so far"; each now draws the
+              statement's money and per cent of cost, keyed, read on 5152 after the merge.
+            - D7: the tables above draw the statement's money and per cent of cost, keyed. Page by page: Closed trades'
+              trades together, a sold trade's "-8.9%" becomes "-$901 -9.0% of cost, with trading costs" (PFE; 13 sold
+              trades differ, QTWO -17.4% to -18.0%, MMI -15.3% to -15.5%), an open trade's "+X% so far" its money and
+              "of cost, with trading costs, so far"; a rule page's open trades, "-$0.35 per $1 risked" over "-3.5%" becomes
+              over its money and "-3.6% of cost, with trading costs, so far" (GAP; 22 of 62 a tenth apart), and its closed
+              tab alike; its last five days, "-8.9% on its buy of $28.04." becomes its money and "-9.0% of cost, with
+              trading costs, on its buy of $28.04."; Every rule's own trades' tables, risks over a bare move becomes risks
+              over the money and per cent of cost; a stock page's Every time it qualified, "+X% so far" becomes its money
+              and per cent of cost; the picker's cards' money line gains the statement's per cent of cost beside its money;
+              Your trades' "+X%" reads "+X% in price". Three tests drawing the bare move moved to what the pages now draw,
+              each figure worked by hand from its store: Every rule's own trades (O1 "+$170 +17.0% of cost", O2 "-$61
+              -6.4%", C1 "+$200 +20.0%", C2 "-$119 -12.0%"), the half-sold trade's rule page ("+$1,250 +12.5% of cost")
+              and Your trades ("+4.0% in price, so far").
+            - M2: the sweep reads the dollar figure drawn beside each mark, in whole dollars, to the cent or "under $1", and
+              holds it to the mark's money, and a cost drawn in its cell or line to the mark's cost; section 17's row says
+              so, its prior text in CHANGELOG.md.
+            - M3: a replay test whose trade pays $2.00 a share to trade, 8.6% of cost where its price moved 8.8%.
+            - M4: the fetch-day test gains a report's quarters and a dividend reading fetched at 8:18 pm in New York on
+              18 Dec, each read as 18 Dec's.
+            - Q-a: 18 browser processes of the copy's layout check, in two trees whose starters were gone (started 16 Dec
+              5:39 pm and 19 Dec 12:28 pm), confirmed by their command lines and stopped, and their two profiles, 56.7 MB
+              and 8.4 MB, removed from the temp folder; none left. `PageBrowser`'s dispose stops its tree when it runs;
+              both hosts stopped before it ran, so no fault in its stop path.
+            - The after-1009 handoff's line on the store copy ends "the operator's to delete".
+            No rule's pin moves; no rule, order, account or stored row changes and no migration is added. Nothing computed
+            moves: every figure drawn is the statement's as stored and worked before.
+Found:      an earlier revision's trades are walked with no trading cost: `PaperBooks.Costed` prices round trips for an
+            account's running trades alone, so every earlier row's cost is its shares at the buy and its per cent of cost
+            its price's move; on 5152's S&P 400 Accounts the 32 earlier open rows' costs are their shares at the buy. Pricing
+            them changes computed figures, so it is the operator's question and is not built; the D6 test's earlier trade
+            pays nothing to trade for that reason, and its running trade pays a tenth of its risk.
+Asked:      N1 to N4 and the earlier trades' trading cost, in the report to the operator.
+Tests:      5351, 5 more than the 26.21 correction before it.
+Mutated:    14, each chosen before the run as the one edit that takes its fix away, made on the branch and restored, each
+            red: D6 `!row.Earlier` back in the open statement trades (the stock page's two places unkeyed), Accounts'
+            Coming up reading the running rows alone (its line unkeyed), the picker's statement taken from Coming up (the
+            line drew "in price"), the earlier rows' key back to none (the statement row unkeyed); D7 each of the five
+            tables' per cent drawn as the move in price again, each table's keyed mark gone; M2 a1, R1's So far drawn
+            "+$50" over a mark of $46.25, and a2, "+$47", each found by the sweep on its stock page; M3 h, "+8.8% of cost"
+            where 8.6% is owed; M4 f2, the report's quarters read as 19 Dec, and f3, no forward rate on 18 Dec.
+Claims:     1919, as the 26.21 correction before it.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5351 of 5351 tests ran with none failed,
+            migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    the review's counts, 65, 61, 9, 13 and 22, read on 5152 after the merge; the stored accounts the 4:40 pm local
+            run writes, read on 5152; the sign-offs of phases 23, 24, 25 and 26, each a fresh session's.

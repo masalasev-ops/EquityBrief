@@ -255,7 +255,7 @@ public sealed partial class MarkRenderer
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
         static string Rows(IEnumerable<StockPlanView> plans) =>
             RepeatedRows.Grouped(
-                plans.Select(plan => (plan.Rule, Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{NightCell(plan)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>"))),
+                plans.Select(plan => (plan.Rule, Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{NightCell(plan)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{QualifiedResult(plan)}</td></tr>"))),
                 4,
                 (rule, count) => Escaped(rule) + Formatted($" <span class=\"group-count\">{count} picks</span>"));
 
@@ -267,6 +267,14 @@ public sealed partial class MarkRenderer
             + Head + Rows(view.Every.Take(QualifiedShown)) + "</table></div>"
             + (earlier.Length == 0 ? string.Empty : Formatted($"<details class=\"qualified-more\"><summary>{earlier.Length} earlier</summary>{Head}{Rows(earlier)}</table></div></details>"));
     }
+
+    // A trade's money and per cent of cost as its account's statement holds them, keyed as its card draws them, with a sale's
+    // result per $1 risked beside it; the plan's own words where no statement holds the trade.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string QualifiedResult(StockPlanView plan) =>
+        plan.Stated is { Fraction: not null } stated
+            ? MoneyOfCost(stated, plan.StatusKey.Length > 0 ? plan.StatusKey : null) + (plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.EndsWith(" per $1 risked", StringComparison.Ordinal) ? " \u00b7 " + Escaped(plan.Result) : string.Empty)
+            : Escaped(plan.Result);
 
     static string NightCell(StockPlanView plan) =>
         plan.NightHref is { } night

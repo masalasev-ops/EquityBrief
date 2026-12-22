@@ -350,22 +350,24 @@ public static class PaperScreen
             .ToDictionary(row => row.Key, row => (row.Statement.ClosedCount, row.Statement.OpenCount), StringComparer.Ordinal);
 
     // Each closed trade of the statement Closed trades lists, under the rule whose account holds it.
-    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night) =>
+        StatementTrades(paper, settings, night, false);
+
+    // Each open trade of every row of the statement, an earlier revision's account's among them, under the rule whose account
+    // holds it: the money Accounts draws for it.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> OpenStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night) =>
+        StatementTrades(paper, settings, night, true);
+
+    static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> StatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night, bool open)
     {
         var source = paper.Sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
         var earlier = paper.Views
             .Where(view => view.Head && source.ContainsKey(view.Key))
             .ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, paper.Sessions ?? [], night, paper.Close), StringComparer.Ordinal);
 
-        return [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => !trade.Open).Select(trade => (row.Family, trade)))];
+        return [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => trade.Open == open).Select(trade => (row.Family, trade)))];
     }
-
-    // Each open trade of the running revisions' statements, under the rule whose account holds it: the money Accounts draws for it.
-    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
-    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> OpenStatementTrades(PaperAccounts paper, AccountSettings settings) =>
-        [.. Statement(paper.Views, new Dictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>>(StringComparer.Ordinal), settings, paper.Close)
-            .Where(row => !row.Earlier)
-            .SelectMany(row => row.Statement.Trades.Where(trade => trade.Open).Select(trade => (row.Family, trade)))];
 
     // The picker's trade its statement holds for one of its orders: the same stock bought on the same day.
     public static EquityBrief.Core.Paper.StatementTrade? PickerTrade(EquityBrief.Core.Paper.PaperStatement? statement, EquityBrief.Core.Paper.OrderStatus state) =>

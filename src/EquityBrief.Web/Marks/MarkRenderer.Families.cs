@@ -647,7 +647,7 @@ public sealed partial class MarkRenderer
 
             if (held.Fill is { } paid && paid > 0)
             {
-                facts.Add(("Since bought", Formatted($"{((close - paid) / paid * 100):+0.0;-0.0;0.0}%")));
+                facts.Add(("Since bought", Formatted($"{((close - paid) / paid * 100):+0.0;-0.0;0.0}% in price")));
             }
         }
 

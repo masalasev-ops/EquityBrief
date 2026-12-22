@@ -404,11 +404,25 @@ public sealed partial class SinglePageApp
     // and per $1 risked.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountMoneyWords(JudgeHeld held) =>
+        AccountCostWords(held)
+        + (held.Dollars is { } made ? "; " + Core.SignedFigure.Of(made, Core.SignedFigure.Money) + PerRiskedWords(held) : string.Empty)
+        + ".";
+
+    static string AccountCostWords(JudgeHeld held) =>
         string.Create(CultureInfo.InvariantCulture, $"{OnItsAccount}: {held.Shares:#,0} shares, ${held.Cost:#,0}")
         + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
-        + ", " + BeforeCosts
-        + (held.Dollars is { } made ? "; " + Core.SignedFigure.Of(made, Core.SignedFigure.Money) + (held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty)
-        + ".";
+        + ", " + BeforeCosts;
+
+    static string PerRiskedWords(JudgeHeld held) =>
+        held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty;
+
+    // The money line as markup: a sold trade's money and per cent of cost as its account's statement holds them, keyed, where
+    // the statement holds it; the words alone otherwise.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string AccountMoney(JudgeHeld held, Core.Paper.StatementTrade? stated, Core.Paper.OrderStatus? status) =>
+        held.Dollars is not null && stated is { Open: false, Fraction: not null }
+            ? Escaped(AccountCostWords(held)) + "; " + MarkRenderer.MoneyOfCost(stated, MarkRenderer.OfCostKey(status)) + Escaped(PerRiskedWords(held)) + "."
+            : Escaped(AccountMoneyWords(held));
 
     public const string JudgeMenuLine = "The AI chose how long to hold and how to sell, from a fixed menu. Code sets every price from the stock's typical daily move and the price it buys at.";
 
@@ -758,7 +772,7 @@ public sealed partial class SinglePageApp
     static string PickCards(IReadOnlyList<JudgeCardView> picks, JudgeScoreboard score, JudgeVersionView version, string scope, UniverseChoice chosen) =>
         picks.Count == 0
             ? string.Empty
-            : "<div class=\"judge-ideas\">" + string.Concat(picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{at + 1}"), chosen))) + "</div>";
+            : "<div class=\"judge-ideas\">" + string.Concat(picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{at + 1}"), chosen, version))) + "</div>";
 
     // Tonight's picks as a carousel: a chip for each pick in rank order, a pick its account had no cash for marked on its
     // chip, the place and the arrows of the pick shown, and one card at a time. Radio inputs choose the card, so it works
@@ -771,7 +785,7 @@ public sealed partial class SinglePageApp
         }
 
         // A card of the earlier version names its own index, and its facts stand among that index's stocks.
-        var cards = picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"{cardIds}-{at + 1}"), pick.Index is { } own ? Universes.ByCode(own) ?? chosen : chosen)).ToArray();
+        var cards = picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"{cardIds}-{at + 1}"), pick.Index is { } own ? Universes.ByCode(own) ?? chosen : chosen, version)).ToArray();
 
         if (picks.Count == 1 || picks.Count > CarouselHolds)
         {
@@ -815,7 +829,7 @@ public sealed partial class SinglePageApp
 
     // One pick's card: its place among the night's picks, the stock, what the AI saw, and two tabs, why it picked it and the
     // plan code set, chosen by radio inputs so they work with no script.
-    static string PickCard(JudgeCardView pick, JudgeScoreboard score, JudgeVersionView? version, string id, UniverseChoice chosen)
+    static string PickCard(JudgeCardView pick, JudgeScoreboard score, JudgeVersionView? version, string id, UniverseChoice chosen, JudgeVersionView? statedIn = null)
     {
         var html = new StringBuilder();
         var place = pick.Night is { } on
@@ -857,7 +871,7 @@ public sealed partial class SinglePageApp
         // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
         if (pick.Held is { Shares: { } bought } inAccount)
         {
-            html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\"{FactMark(MoneyFact)}>{Escaped(AccountMoneyWords(inAccount))}</p>");
+            html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\"{FactMark(MoneyFact)}>{AccountMoney(inAccount, statedIn is null ? null : StatedOf(statedIn, pick), pick.Status)}</p>");
         }
 
         if (pick.Held is null && WaitingMoney(pick.Status) is { } sized)
