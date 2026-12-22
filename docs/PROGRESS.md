@@ -18407,6 +18407,7 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, UPBD's limit, SONO's locked in, TENB's replay and AFG's money line; the 34 written
-            accounts of 305 whose largest day is the day of the buy, 11 using it in their words, listed to the operator in `prompts/2026-12-22-26.21-written-accounts-buy-day-list.md`, none changed before they answer; to
-            phase 27, what the correction before this one carried there; the sign-offs of phases 23, 24, 25 and 26, each a
+            accounts of 305 whose largest day is the day of the buy, 11 using it in their words, listed to the operator in
+            `prompts/2026-12-22-26.21-written-accounts-buy-day-list.md`, none changed before they answer; to phase 27, what
+            the correction before this one carried there; the sign-offs of phases 23, 24, 25 and 26, each a
             fresh session's.
