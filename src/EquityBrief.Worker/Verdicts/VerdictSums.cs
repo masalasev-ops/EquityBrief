@@ -370,6 +370,8 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         var lines = new List<VerdictLine>();
         var revisions = new List<VerdictRevision>();
         var reuse = await ReuseAsync(proof, cancellation);
+        var betas = new StoredBetas(databaseFile, reuse.From);
+        VerdictFacts? facts = null;
         IReadOnlyList<RegisterRow> standing;
 
         await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
@@ -415,17 +417,37 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             // What each line stands on now, and which of them moved since the run before.
             await held.SafePointAsync(cancellation);
 
-            var inputs = await VerdictInputs.ReadAsync(databaseFile, index, through, settings, live, books, rebuilt, fund, indexCloses, vix, bills.All, map, Progress, cancellation);
+            facts ??= await VerdictFacts.ReadAsync(databaseFile, cancellation);
 
-            bool HalfMoved(string family, string half) => !reuse.Stands(index, family, half, to => inputs.OfHalf(family, half, to));
+            var inputs = await VerdictInputs.ReadAsync(databaseFile, index, through, settings, live, books, rebuilt, fund, indexCloses, vix, bills.All, map, PlanPointTest.LivePlans(standing, started, index), facts, Progress, cancellation);
+            var movedHalves = new HashSet<(string Family, string Half)>();
 
-            string[] longs = [.. prices.Where(family => HalfMoved(family, VerdictHalf.Long))];
-            string[] lates = [.. prices.Where(family => HalfMoved(family, VerdictHalf.Recent))];
-            (string Family, string Half)[] bookHalves = [.. books.SelectMany(book => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => (book.Family, half))).Where(one => HalfMoved(one.Family, one.half))];
+            foreach (var (family, half) in families.SelectMany(family => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => (family, half))))
+            {
+                var stored = await betas.HeldAsync(index, family, half, cancellation);
+
+                if (!reuse.Stands(index, family, half, to => inputs.OfHalf(family, half, to, stored), inputs))
+                {
+                    movedHalves.Add((family, half));
+                }
+            }
+
+            string[] longs = [.. prices.Where(family => movedHalves.Contains((family, VerdictHalf.Long)))];
+            string[] lates = [.. prices.Where(family => movedHalves.Contains((family, VerdictHalf.Recent)))];
+            (string Family, string Half)[] bookHalves = [.. books.SelectMany(book => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => (book.Family, half))).Where(movedHalves.Contains)];
             string[] lives = [.. families.Where(family => !reuse.Stands(index, family, VerdictHalf.Live, _ => inputs.OfLive(family, worked)))];
-            string[] revised = [.. families.Where(family => !reuse.Stands(index, family, VerdictBasis.Revisions, _ => inputs.OfRevisions(family, worked)))];
-            var pickersMoved = pickers.Count > 0 && !reuse.AllStand(index, VerdictHalf.Live, [.. pickers.Select(account => (account.Key, (Func<DateOnly?, string>)(_ => inputs.OfPicker(account))))]);
-            var changesMoved = passes.Count > 0 && !reuse.Stands(index, VerdictBasis.Changes, VerdictHalf.Recent, to => inputs.OfChanges(passes, standing, to));
+            string[] revised = [.. families.Where(family => !reuse.Stands(index, family, VerdictBasis.Revisions, _ => inputs.OfRevisions(family, worked), inputs))];
+            var typicals = pickers.Count == 0 ? string.Empty : await TypicalsSaidAsync(pickers);
+            var pickerWords = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            foreach (var account in pickers)
+            {
+                pickerWords[account.Key] = inputs.OfPicker(account, await betas.SaidAsync(index, account.Picks.Select(pick => (pick.Night, pick.Ticker)), cancellation), typicals);
+            }
+
+            var pickersMoved = pickers.Count > 0 && !reuse.AllStand(index, VerdictHalf.Live, [.. pickers.Select(account => (account.Key, (Func<DateOnly?, string>)(_ => pickerWords[account.Key])))], inputs);
+            var changeBetas = passes.Count == 0 ? string.Empty : await betas.HeldAsync(index, VerdictBasis.Changes, VerdictHalf.Recent, cancellation);
+            var changesMoved = passes.Count > 0 && !reuse.Stands(index, VerdictBasis.Changes, VerdictHalf.Recent, to => inputs.OfChanges(passes, standing, to, changeBetas), inputs);
 
             VerdictWalks.LongRead? longRead = null;
 
@@ -496,10 +518,14 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             {
                 await held.SafePointAsync(cancellation);
                 revisions.AddRange((await VerdictRevisions.OfAsync(databaseFile, index, name, index == WalkForwardTester.LargeIndex, worked, walked, settings, through, cancellation)).Where(one => revised.Contains(one.Family, StringComparer.Ordinal)));
-                reuse.Worked.AddRange(revised.Select(family => new VerdictBasis(index, family, VerdictBasis.Revisions, null, inputs.OfRevisions(family, worked), runId)));
+
+                foreach (var family in revised)
+                {
+                    reuse.Work(new VerdictBasis(index, family, VerdictBasis.Revisions, null, inputs.OfRevisions(family, worked), runId), inputs);
+                }
             }
 
-            var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
+            var readings = await BetasAsync(betas, index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
 
             var longSectors = longRead is null ? null : VerdictSectors.OverRead(longRead.Read, map);
 
@@ -509,25 +535,38 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
                 var stands = lines[at].Half == VerdictHalf.Long ? LongLedger.Through : lines[at].Half == VerdictHalf.Live ? null : LastOf(lines[at]);
 
-                reuse.Worked.Add(new VerdictBasis(index, lines[at].Family, lines[at].Half, stands, lines[at].Half == VerdictHalf.Live ? inputs.OfLive(lines[at].Family, worked) : inputs.OfHalf(lines[at].Family, lines[at].Half, stands), runId));
+                if (lines[at].Half == VerdictHalf.Live)
+                {
+                    reuse.Work(new VerdictBasis(index, lines[at].Family, lines[at].Half, stands, inputs.OfLive(lines[at].Family, worked), runId));
+
+                    continue;
+                }
+
+                var stored = await betas.SaidAsync(index, PicksOf([lines[at]]), cancellation);
+
+                reuse.Work(new VerdictBasis(index, lines[at].Family, lines[at].Half, stands, inputs.OfHalf(lines[at].Family, lines[at].Half, stands, stored), runId), inputs);
             }
 
             if (pickersMoved)
             {
                 await held.SafePointAsync(cancellation);
-                lines.AddRange((await PickerLinesAsync(index, pickers, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation)).Select(line => StopsRead(line, market)));
-                reuse.Worked.AddRange(pickers.Select(account => new VerdictBasis(index, account.Key, VerdictHalf.Live, null, inputs.OfPicker(account), runId)));
+                lines.AddRange((await PickerLinesAsync(betas, index, pickers, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation)).Select(line => StopsRead(line, market)));
+
+                foreach (var account in pickers)
+                {
+                    reuse.Work(new VerdictBasis(index, account.Key, VerdictHalf.Live, null, pickerWords[account.Key], runId), inputs);
+                }
             }
 
             if (changesMoved)
             {
                 await held.SafePointAsync(cancellation);
 
-                var changes = await ChangeLinesAsync(index, passes, standing, map, series, indexCloses, fund, bills.All, output, cancellation);
+                var changes = await ChangeLinesAsync(betas, index, passes, standing, map, series, indexCloses, fund, bills.All, output, cancellation);
                 var last = changes.Select(LastOf).Max();
 
                 lines.AddRange(changes);
-                reuse.Worked.Add(new VerdictBasis(index, VerdictBasis.Changes, VerdictHalf.Recent, last, inputs.OfChanges(passes, standing, last), runId));
+                reuse.Work(new VerdictBasis(index, VerdictBasis.Changes, VerdictHalf.Recent, last, inputs.OfChanges(passes, standing, last, await betas.SaidAsync(index, PicksOf(changes), cancellation)), runId), inputs);
             }
         }
 
@@ -911,6 +950,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
     // Each of those accounts' lines, each pick read against every member of the index on its night as the sector walk holds them.
     async Task<IReadOnlyList<VerdictLine>> PickerLinesAsync(
+        StoredBetas betas,
         string index,
         List<PickerWalked> walked,
         DateOnly through,
@@ -937,7 +977,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             typicals[night] = await reads.TypicalMovesAsync(night);
         }
 
-        var readings = await BetasAsync(index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), indexCloses, cancellation);
+        var readings = await BetasAsync(betas, index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), indexCloses, cancellation);
 
         VerdictLine[] lines =
         [
@@ -976,6 +1016,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
     // The changes the monthly run passed that run on paper as a variant on the index, each walked over the per-rule test's
     // test years as the per-rule test walks it with today's rule of its family beside it; none where the index holds none.
     async Task<IReadOnlyList<VerdictLine>> ChangeLinesAsync(
+        StoredBetas betas,
         string index,
         IReadOnlyList<LoopPass> passes,
         IReadOnlyList<RegisterRow> standing,
@@ -1036,7 +1077,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         output.WriteLine(FormattableString.Invariant($"{Stage}: {lines.Count / 2} change(s) the monthly run passed on {index} walked over the per-rule test's test years"));
 
         var sectors = VerdictSectors.OverRead(read, map);
-        var readings = await BetasAsync(index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
+        var readings = await BetasAsync(betas, index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
 
         return [.. lines.Select(line => Picking(Sectors(Betas(Split(line, series, indexCloses), readings, fund), sectors, sectors), sectors, sectors))];
     }
@@ -1077,36 +1118,16 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
     // Each night's beta reading for each stock asked, under the catalogue's version now or a history row under a version
     // before it whose beta reads the same; a night holding none of those worked again from the stock's stored prices to it.
-    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, IReadOnlyList<(DateOnly Session, decimal Close)> indexCloses, CancellationToken cancellation)
+    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(StoredBetas held, string index, IEnumerable<(DateOnly Night, string Ticker)> asked, IReadOnlyList<(DateOnly Session, decimal Close)> indexCloses, CancellationToken cancellation)
     {
         IReadOnlyList<(DateOnly Session, double Close)> market = [.. indexCloses.Select(one => (one.Session, Statistic.FromPrice(one.Close)))];
         var betas = new Dictionary<(DateOnly Night, string Ticker), double>();
 
         await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
         await connection.OpenAsync(cancellation);
-        await using var command = connection.CreateCommand();
 
-        command.CommandText = SessionBeta;
-
-        var indexCode = command.Parameters.AddWithValue("$index", index);
-        var session = command.Parameters.Add("$session", SqliteType.Text);
-        var ticker = command.Parameters.Add("$ticker", SqliteType.Text);
-
-        foreach (var key in asked.Distinct())
+        foreach (var (key, stored) in await held.OfAsync(index, asked, cancellation))
         {
-            session.Value = Text(key.Night);
-            ticker.Value = key.Ticker;
-
-            double? stored = null;
-
-            await using (var reader = await command.ExecuteReaderAsync(cancellation))
-            {
-                if (await reader.ReadAsync(cancellation))
-                {
-                    stored = VerdictBetas.Of(reader.GetString(0), reader.GetString(1), reader.GetString(2));
-                }
-            }
-
             if ((stored ?? await VerdictBetas.WorkedAsync(connection, key.Ticker, key.Night, market, cancellation)) is { } beta)
             {
                 betas[key] = beta;
@@ -1116,7 +1137,19 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         return betas;
     }
 
-    const string SessionBeta = "SELECT readings, pin, source FROM session_reading WHERE index_code = $index AND session_date = $session AND ticker = $ticker;";
+    // Every stock's typical daily move on each night an account of the AI stock picker picked, as its lines read them.
+    async Task<string> TypicalsSaidAsync(IReadOnlyList<PickerWalked> walked)
+    {
+        var reads = new PaperReads(databaseFile);
+        var nights = new List<(DateOnly Night, IReadOnlyDictionary<string, double> Moves)>();
+
+        foreach (var night in walked.SelectMany(account => account.Picks.Select(pick => pick.Night)).Distinct().Order())
+        {
+            nights.Add((night, await reads.TypicalMovesAsync(night)));
+        }
+
+        return VerdictInputs.Typicals(nights);
+    }
 
     // Every line of the run in one transaction with its row on the run log: the bills new to the store, each line's account, and
     // each half's picks and each line's weeks for the newest run alone.
@@ -1295,7 +1328,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
         rows += keptRows;
 
-        foreach (var basis in reuse.Kept.Concat(reuse.Worked))
+        foreach (var basis in reuse.Kept.Concat(reuse.Worked).Concat(reuse.Prices.Values))
         {
             rows += await ExecuteAsync(
                 InsertBasis,

@@ -161,7 +161,7 @@ public sealed partial class PaperReads
     static bool Trails(string shape) => !string.Equals(shape, Core.Judge.JudgeMenu.Whole, StringComparison.Ordinal);
 
     // The paper version a run's ending names, none for the picker's own.
-    static int? PaperNumber(string run) =>
+    public static int? PaperNumber(string run) =>
         run.LastIndexOf("-paper-", StringComparison.Ordinal) is >= 0 and var at && int.TryParse(run.AsSpan(at + "-paper-".Length), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 
     // How long before a buy its sessions are read from, so the night that picked it and the days drawn before it are among them.

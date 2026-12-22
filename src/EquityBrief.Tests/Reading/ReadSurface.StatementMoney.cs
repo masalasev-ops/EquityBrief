@@ -264,6 +264,12 @@ public partial class ReadSurface
             else
             {
                 Assert.Single(pages.Values, page => page.Address.StartsWith(SinglePageApp.ReplayRoute, StringComparison.Ordinal) && Read(page.Html).Length > 0);
+
+                // The money above the per cent on its stock's card says the same of the costs: made before them where the account
+                // charged none, and after them where it did.
+                var money = System.Net.WebUtility.HtmlDecode(Assert.Single(Regex.Matches(stock, "data-result><span[^>]*>(?<said>[^<]*)</span>")).Groups["said"].Value);
+
+                Assert.EndsWith(words == "+10.0% " + before ? ", " + SinglePageApp.BeforeCosts : ", " + SinglePageApp.AfterCosts, money, StringComparison.Ordinal);
             }
         }
 
@@ -307,6 +313,36 @@ public partial class ReadSurface
                 Assert.Equal("+10.0% " + words, PlansResult(trade));
             }
         }
+    }
+
+    // Two accounts that made one buy and one sale alike, one charged its trading costs and one not, are one card on the stock's
+    // page: the card's own money and the other account's line beneath it each say what their own account charged, whichever stands
+    // first.
+    // see: A trade its account charged no trading cost has its per cent read as before trading costs on every page
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheOtherAccountOfABuyMadeAlikeSaysWhetherItsOwnMoneyIsAfterItsCosts(bool firstCharged)
+    {
+        static EquityBrief.Core.Paper.OrderStatus Sold(string who, string family) => new("MID", who, "AAA", Sep(15), EquityBrief.Core.Paper.OrderStatus.Sold)
+        {
+            Family = family, BoughtOn = Sep(16), Paid = 50m, Shares = 10, On = Sep(23), SoldAt = 55m, Money = "10 shares, +$50.00", Stop = 46m,
+        };
+
+        EquityBrief.Core.Paper.OrderStatus[] states = [Sold("Bounce in an uptrend on the S&P 400", "pullback"), Sold("New high on the S&P 400", "breakout")];
+        var view = StockPlans.Of("AAA", new EquityBrief.Core.Paper.OrderStatusBook(Sep(25), true, states), 55m, [], null, null, _ => null, "400",
+            statedOf: state => new(new PaperTrade("AAA", Sep(16), 50m, null, Sep(23), 55m, state.Family == "pullback" == firstCharged ? 0.4m : null, 0), 10, 500m, 550m, false, true));
+        var html = System.Net.WebUtility.HtmlDecode(new EquityBrief.Web.Marks.MarkRenderer().StockPlans(view));
+
+        // The other account's line names the new high, so the card's own money is the bounce's.
+        Assert.Matches("sk-also\"[^>]*>New high[^<]*: <span", html);
+
+        string Said(string pattern) => Assert.Single(Regex.Matches(html, pattern)).Groups["said"].Value;
+
+        var (own, other) = firstCharged ? (SinglePageApp.AfterCosts, SinglePageApp.BeforeCosts) : (SinglePageApp.BeforeCosts, SinglePageApp.AfterCosts);
+
+        Assert.EndsWith(", " + own, Said("data-result><span[^>]*>(?<said>[^<]*)</span>"), StringComparison.Ordinal);
+        Assert.EndsWith(", " + other, Said("<p class=\"sk-note sk-also\"[^>]*>[^<]*<span[^>]*>(?<said>[^<]*)</span>"), StringComparison.Ordinal);
     }
 
     // The replayed RPL sale, 100 shares bought at $50.00, as an account holds it with a round trip of $2.00 a share, half of it,

@@ -3,6 +3,7 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
+using EquityBrief.Data;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
@@ -105,7 +106,7 @@ public static class StockPlans
             yield return card with
             {
                 Rule = SameTradeHeading([card.Rule, .. same.Select(other => other.Rule)]),
-                Also = [.. same.Select(other => new SameTrade(other.Rule, other.Kind, other.StatusKey, other.Money, other.Row))],
+                Also = [.. same.Select(other => new SameTrade(other.Rule, other.Kind, other.StatusKey, other.Money, other.Row, other.Stated))],
             };
         }
     }
@@ -327,12 +328,26 @@ public static class StockPlans
     }
 
     // The trading days an open trade may be held: its plan's own for a rule's, and the hold the AI stock picker chose for one of
-    // the picker's; none for a book's, which holds until its own rule sells it.
+    // the picker's, read off the picks its own account trades; none for a book's, which holds until its own rule sells it.
     public static int? LimitOf(OrderStatus state, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<JudgePickRow> picks) =>
         state.Kind != OrderStatus.Bought || HowItSells.IsBook(state.Family) ? null
         : state.Family is { } family ? planned.FirstOrDefault(row => row.Index == state.Index && row.Family == family && row.Ticker == state.Ticker && row.Listed == state.Listed)?.Cap
-        : picks.Where(pick => pick.Index == state.Index && pick.Ticker == state.Ticker && pick.Session == state.Listed).Select(pick => JudgeMenu.HoldOf(pick.Hold)?.Sessions).Distinct().ToArray() is [{ } one] ? one
+        : state.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? JudgeMenu.HoldOf(PartnerPicks.Hold)?.Sessions
+        : picks.Where(pick => pick.Ticker == state.Ticker && pick.Session == state.Listed && TradedBy(state, pick)).Select(pick => JudgeMenu.HoldOf(pick.Hold)?.Sessions).Distinct().ToArray() is [{ } one] ? one
         : null;
+
+    // Whether a pick is one the picker's account a trade stands in trades, as its orders are read: a paper version's own runs
+    // for its number, and the running version's runs for the picker's account and, by their prompt, for an earlier version's and
+    // the fixed 5's. Two versions pick one stock on one night at holds of their own.
+    static bool TradedBy(OrderStatus state, JudgePickRow pick)
+    {
+        var name = Core.Candidates.OwnStepCandidate.NameOf(state.Index);
+
+        return !pick.Replayed && pick.RunIndex == state.Index
+            && (PaperReads.PaperNumber(pick.RunId) is { } number ? state.Who == OrderChanges.VersionWho(number, name)
+                : pick.Standing is null or "running" && (state.Who == OrderChanges.Picker + " on the " + name
+                    || pick.Version is { } prompt && (state.Who == OrderChanges.EarlierWho(prompt, name) || state.Who == OrderChanges.FixedFiveWho(prompt, name))));
+    }
 
     // How an open trade stands at the last close: the price and its move since the buy, and where no account's statement holds the
     // trade what that comes to before any trading cost, each part it has sold counted at its own price; the statement's money is

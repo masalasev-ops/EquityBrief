@@ -209,8 +209,8 @@ public static partial class TradeReplays
             }
 
             // The trade then: each part sold by the day at its own price, and what was left at the close.
-            var sharesSold = parts.Where(part => part.On <= session.Day).ToArray();
-            var worth = sharesSold.Sum(part => part.Of * part.Price) + ((1m - sharesSold.Sum(part => part.Of)) * close);
+            var whole = state.Shares is > 0 ? state.Shares : null;
+            var made = MadeBy(parts.Where(part => part.On <= session.Day), whole, paid, close);
 
             days.Add(new ReplayDay(
                 session,
@@ -219,11 +219,31 @@ public static partial class TradeReplays
                 held ? StopOn(session.Day) : null,
                 held && !parts.Any(part => part.On < session.Day) ? state.TakeProfit : null,
                 events,
-                held && state.Shares is { } shares ? shares * (worth - paid) : null,
-                held ? Statistic.FromRatio((worth / paid) - 1m) : null));
+                held && whole is not null ? made : null,
+                held ? Statistic.FromRatio(made / ((whole ?? 1m) * paid)) : null));
         }
 
         return new TradeReplay(state, days, level is null ? null : sessions[decided].Day, level is null ? null : sessions[decided].Close, WhyOf(state, sessions, decided, atOpen, level, at, parts)) { Parts = parts, RestAt = at };
+    }
+
+    // What a trade had made at a close: each part it had sold at its own price, in the whole shares its account sold, and the
+    // shares left at the close; for one share where the trade names none.
+    // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+    static decimal MadeBy(IEnumerable<ReplayPart> sold, long? shares, decimal paid, decimal close)
+    {
+        var (share, counted, made) = (0m, 0m, 0m);
+
+        foreach (var part in sold)
+        {
+            share += part.Of;
+
+            var through = shares is { } whole ? PartSales.SoldOf(whole, share) : share;
+
+            made += (through - counted) * (part.Price - paid);
+            counted = through;
+        }
+
+        return made + (((shares ?? 1m) - counted) * (close - paid));
     }
 
     // Why it sold: the close that decided it, the level it was past and the price it sold at, and what selling past the level came
@@ -247,7 +267,8 @@ public static partial class TradeReplays
 
         // Worked from the sale and the level as the sentence draws them, to the cent.
         // see: A trade's cost and result are the account's own on every page, its prices drawn to the cent beside them
-        var gap = decimal.Round((state.Shares ?? 0) * (1m - parts.Sum(part => part.Of)) * (DrawnPrices.Cent(at) - DrawnPrices.Cent(past)), 2);
+        var bought = state.Shares ?? 0;
+        var gap = decimal.Round((bought - PartSales.SoldOf(bought, parts.Sum(part => part.Of))) * (DrawnPrices.Cent(at) - DrawnPrices.Cent(past)), 2);
 
         if (gap == 0m)
         {

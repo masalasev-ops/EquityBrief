@@ -12,9 +12,11 @@ using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Providers;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.Marks;
+using EquityBrief.Worker.Sweep;
 using EquityBrief.Worker.Verdicts;
 
 using Microsoft.Data.Sqlite;
@@ -94,7 +96,7 @@ public partial class FixtureExpectations
     }
 
     static string[] WorkedBy(TemporaryStore store, string run) =>
-        [.. Query(store, $"SELECT family || ' ' || half || ' ' || CASE WHEN worked_run = run_id THEN 'worked' ELSE 'kept' END FROM verdict_basis WHERE run_id = '{run}' ORDER BY family, half;")];
+        [.. Query(store, $"SELECT family || ' ' || half || ' ' || CASE WHEN worked_run = run_id THEN 'worked' ELSE 'kept' END FROM verdict_basis WHERE run_id = '{run}' AND family <> '{VerdictBasis.Prices}' ORDER BY family, half;")];
 
     [Fact]
     public async Task ARunStraightAfterAFullOneKeepsEveryLineAndEveryRowIsTheSameButForItsRun()
@@ -176,11 +178,35 @@ public partial class FixtureExpectations
         // The running version's account, its fixed 5 and the trained partner's, the partner's judged last.
         Assert.Equal(["picker live worked", "picker fixed 5 live worked", "picker partner live worked"], pickers);
 
+        // On the same session every account is kept, and a typical move, a beta or a high its lines read, each restated in its own
+        // row, works them again and nothing else that does not read it.
+        string[] kept = [.. pickers.Select(line => line.Replace(" worked", " kept", StringComparison.Ordinal))];
+
+        async Task WorksAgainAsync(int day, string statement, string moved)
+        {
+            store.Execute(statement);
+
+            var again = await SumsRunAsync(store, day);
+
+            Assert.Equal(pickers, WorkedBy(store, again).Where(line => line.StartsWith("picker", StringComparison.Ordinal)));
+            Assert.Contains("GSPC picker live: " + moved, Text(store, $"SELECT detail FROM run_log WHERE run_id = '{again}';"), StringComparison.Ordinal);
+            Assert.Contains("breakout live kept", WorkedBy(store, again));
+        }
+
+        store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('DDD', '{first}', 'atr14', 1, 14);");
+        store.Execute($"INSERT INTO session_reading (index_code, session_date, ticker, readings, pin, source) VALUES ('GSPC', '{first}', 'AAA', '{BetaReadings(1.25)}', '{LedgerReadings.Version}', 'night');");
+        await SumsRunAsync(store, 2);
+        Assert.Equal(kept, WorkedBy(store, await SumsRunAsync(store, 3)).Where(line => line.StartsWith("picker", StringComparison.Ordinal)));
+        await WorksAgainAsync(4, "UPDATE indicator SET value = 1.5 WHERE name = 'atr14';", "typical moves");
+        await WorksAgainAsync(5, $"UPDATE session_reading SET readings = '{BetaReadings(0.75)}';", "betas");
+        store.Execute("DROP TRIGGER IF EXISTS bar_no_update;");
+        await WorksAgainAsync(6, "UPDATE bar SET low = printf('%.2f', low - 0.05) WHERE ticker = 'CCC' AND session_date = '2020-06-15';", VerdictBasis.Months);
+
         store.Execute(
             "INSERT INTO partner_pick (session_date, index_code, rank, ticker, score, last_close, typical_move, fit_run, run_id, written_at) "
             + $"SELECT session_date, 'GSPC', 1, ticker, 2.0, close, 2.0, 'fit', 'partner-account', '{later}T23:20:00Z' FROM bar WHERE ticker = 'CCC' AND session_date = '{later}';");
 
-        var run = await SumsRunAsync(store, 1);
+        var run = await SumsRunAsync(store, 7);
 
         var lines = WorkedBy(store, run);
 
@@ -195,11 +221,20 @@ public partial class FixtureExpectations
     {
         using var store = TwoRulesStore();
 
-        await SumsRunAsync(store, 0);
+        var first = await SumsRunAsync(store, 0);
+
         store.Execute("DROP TRIGGER IF EXISTS bar_no_update;");
         store.Execute("UPDATE bar SET open = printf('%.4f', open / 2), high = printf('%.4f', high / 2), low = printf('%.4f', low / 2), close = printf('%.4f', close / 2) WHERE ticker = 'CCC';");
 
-        Assert.All(WorkedBy(store, await SumsRunAsync(store, 1)), line => Assert.EndsWith(" kept", line, StringComparison.Ordinal));
+        var restated = await SumsRunAsync(store, 1);
+
+        Assert.All(WorkedBy(store, restated), line => Assert.EndsWith(" kept", line, StringComparison.Ordinal));
+
+        // The prices the kept lines were worked on are kept with them, not said again off the restated ones.
+        string Prices(string run) => string.Join('\n', Query(store, $"SELECT half || through || basis || worked_run FROM verdict_basis WHERE run_id = '{run}' AND family = '{VerdictBasis.Prices}' ORDER BY half;"));
+
+        Assert.NotEmpty(Prices(first));
+        Assert.Equal(Prices(first), Prices(restated));
 
         store.Execute("UPDATE bar SET raw_close = printf('%.2f', raw_close + 0.01) WHERE ticker = 'CCC' AND session_date = '2020-06-15';");
 
@@ -207,6 +242,207 @@ public partial class FixtureExpectations
 
         Assert.Contains("breakout recent worked", moved);
         Assert.Contains("pullback recent worked", moved);
+    }
+
+    // A high the provider restates with its close as it was, and a beta written again in its own row, each work the halves that
+    // read them, and a run after each keeps every line on what it was then worked from.
+    [Fact]
+    public async Task AHighOrABetaRestatedInPlaceWorksTheHalvesThatReadIt()
+    {
+        using var store = TwoRulesStore();
+
+        var first = await SumsRunAsync(store, 0);
+
+        string Detail(string run) => Text(store, $"SELECT detail FROM run_log WHERE run_id = '{run}';");
+
+        store.Execute("DROP TRIGGER IF EXISTS bar_no_update;");
+        store.Execute("UPDATE bar SET high = printf('%.2f', high + 0.05) WHERE ticker = 'CCC' AND session_date = '2020-06-15';");
+
+        var high = await SumsRunAsync(store, 1);
+
+        Assert.Contains("breakout recent worked", WorkedBy(store, high));
+        Assert.Contains("pullback recent worked", WorkedBy(store, high));
+        Assert.Contains("breakout live kept", WorkedBy(store, high));
+        Assert.Contains($"GSPC breakout recent: {VerdictBasis.Months}", Detail(high), StringComparison.Ordinal);
+        Assert.Contains($"GSPC breakout revisions: {VerdictBasis.Months}", Detail(high), StringComparison.Ordinal);
+
+        var closed = Query(store, $"SELECT listed || '|' || ticker FROM verdict_trade WHERE run_id = '{first}' AND family = 'breakout' AND half = 'recent' AND result IS NOT NULL AND taken <> 'no trade' ORDER BY ordinal LIMIT 1;").Single().Split('|');
+
+        string Beta(string run) => Text(store, $"SELECT CAST(beta AS TEXT) FROM verdict_trade WHERE run_id = '{run}' AND family = 'breakout' AND half = 'recent' AND listed = '{closed[0]}' AND ticker = '{closed[1]}';");
+
+        store.Execute($"INSERT INTO session_reading (index_code, session_date, ticker, readings, pin, source) VALUES ('GSPC', '{closed[0]}', '{closed[1]}', '{BetaReadings(1.25)}', '{LedgerReadings.Version}', 'build');");
+
+        var stored = await SumsRunAsync(store, 2);
+
+        Assert.Equal("1.25", Beta(stored));
+        store.Execute($"UPDATE session_reading SET readings = '{BetaReadings(0.75)}';");
+
+        var written = await SumsRunAsync(store, 3);
+
+        Assert.Equal("0.75", Beta(written));
+        Assert.Contains("GSPC breakout recent: betas", Detail(written), StringComparison.Ordinal);
+        Assert.Contains("breakout recent worked", WorkedBy(store, written));
+        Assert.Contains("pullback live kept", WorkedBy(store, written));
+        Assert.All(WorkedBy(store, await SumsRunAsync(store, 4)), line => Assert.EndsWith(" kept", line, StringComparison.Ordinal));
+    }
+
+    // Each value a line reads, restated in its own row with the count of rows as it was, moves the lines that read it and no
+    // other: a volume the plans that buy or sell at a level, a filed figure and a release's words the books and the changes, a
+    // sector fund's close and a build of the long prices the books and the changes, and a pull of the earlier years every half.
+    // One filed or traded after the session a line was worked to moves nothing.
+    [Fact]
+    public async Task AValueRestatedInItsOwnRowMovesTheLinesThatReadItAndNoOther()
+    {
+        using var store = TwoRulesStore();
+        var newest = SumsSessions(SumsExpected("account").GetProperty("constructed"))[^1];
+        var zoned = PlanPoints.Combinations.First(one => one.Entry == PlanPoints.FirstZone);
+
+        store.Execute("DROP TRIGGER IF EXISTS bar_no_update;");
+        store.Execute("INSERT INTO reading_pin (model, model_file, sha256, size, modified, runtime_name, runtime_version, prompt_version, temperature, seed, answer_tokens, context, cutoff, written_at, history_completed_at, run_id) VALUES ('m', 'f', 'h', 1, '2026-10-18T00:00:00.0000000Z', 'r', 'v', 'p', 0, 1, 1, 1, '2025-01-31', '2026-10-18T00:00:00Z', '2026-10-19T00:00:00Z', 'constructed');");
+        ImprovingRelease(store, "0000000801", "0000000801-20-000001", "2020-05-05T20:10:00Z", "raised");
+        store.Execute("INSERT INTO filed_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2020-01-01', '2020-03-31', '1000', '2020-05-05', '10-Q', 'a', 'constructed');");
+        store.Execute("INSERT INTO long_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2019-01-01', '2019-03-31', '900', '2019-05-05', '10-Q', 'b', 'constructed');");
+        store.Execute("INSERT INTO market_bar (series, session_date, open, high, low, close, run_id) VALUES ('XLE', '2020-05-05', '40', '40', '40', '40', 'constructed');");
+
+        async Task<(string Traded, string Zoned, string Book, string Changes, string Months)> SaidAsync()
+        {
+            await using var connection = store.Open();
+
+            var map = await VerdictSectorMap.ReadAsync(connection, "GSPC", CancellationToken.None);
+            var inputs = await VerdictInputs.ReadAsync(
+                store.DatabaseFile, "GSPC", newest, VerdictSums.Account, [], [(HeavyweightRule.Name, "the live heavyweights")], new Dictionary<string, bool>(), [], [], new Dictionary<DateOnly, double>(), [], map,
+                new Dictionary<string, PlanCombination?> { ["pullback"] = null, ["breakout"] = zoned }, await VerdictFacts.ReadAsync(store.DatabaseFile, CancellationToken.None), _ => { }, CancellationToken.None);
+
+            return (inputs.OfHalf("pullback", VerdictHalf.Recent, newest, "b"), inputs.OfHalf("breakout", VerdictHalf.Recent, newest, "b"), inputs.OfHalf(HeavyweightRule.Name, VerdictHalf.Recent, newest, "b"), inputs.OfChanges([], [], newest, "b"), inputs.Months(newest));
+        }
+
+        var before = await SaidAsync();
+
+        async Task MovesAsync(string statement, string traded, string levels, string book, string changes)
+        {
+            store.Execute(statement);
+
+            var now = await SaidAsync();
+
+            Assert.Equal((statement, traded), (statement, VerdictBasis.Moved(before.Traded, now.Traded)));
+            Assert.Equal((statement, levels), (statement, VerdictBasis.Moved(before.Zoned, now.Zoned)));
+            Assert.Equal((statement, book), (statement, VerdictBasis.Moved(before.Book, now.Book)));
+            Assert.Equal((statement, changes), (statement, VerdictBasis.Moved(before.Changes, now.Changes)));
+            Assert.True(VerdictPrices.Alike(before.Months, now.Months));
+
+            before = now;
+        }
+
+        await MovesAsync("UPDATE bar SET volume = volume + 1 WHERE ticker = 'CCC' AND session_date = '2020-06-15';", "", "volumes", "volumes", "volumes");
+        await MovesAsync("UPDATE filed_fact SET dollars = '1001';", "", "", "facts", "facts");
+        await MovesAsync("UPDATE long_fact SET dollars = '901';", "", "", "facts", "facts");
+        await MovesAsync("UPDATE release_reading SET outlook = 'cut';", "", "", "facts", "facts");
+        await MovesAsync("UPDATE market_bar SET close = '40.01' WHERE series = 'XLE';", "", "", "sector funds", "sector funds");
+        await MovesAsync("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written) VALUES ('history-pull-20261207T000000Z', 'history-pull', '2026-12-07T00:00:00Z', '2026-12-07T01:00:00Z', 'ok', 1);", "pulls", "pulls", "pulls", "pulls");
+        await MovesAsync("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written) VALUES ('long-prices-20261208T000000Z', 'long-prices', '2026-12-08T00:00:00Z', '2026-12-08T01:00:00Z', 'ok', 1);", "", "", "long history", "long history");
+        await MovesAsync($"INSERT INTO filed_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2020-04-01', '2020-06-30', '5', '{SumsText(newest.AddDays(1))}', '10-Q', 'c', 'constructed');", "", "", "", "");
+        await MovesAsync($"INSERT INTO market_bar (series, session_date, open, high, low, close, run_id) VALUES ('XLE', '{SumsText(newest.AddDays(1))}', '40', '40', '40', '40', 'constructed');", "", "", "", "");
+
+        // Off the S&P 500 a half to 2018 reads the filed facts too, for its profit check.
+        Assert.DoesNotContain("; facts: ", before.Traded, StringComparison.Ordinal);
+
+        await using (var connection = store.Open())
+        {
+            var inputs = await VerdictInputs.ReadAsync(
+                store.DatabaseFile, "MID", newest, VerdictSums.Account, [], [], new Dictionary<string, bool>(), [], [], new Dictionary<DateOnly, double>(), [], await VerdictSectorMap.ReadAsync(connection, "MID", CancellationToken.None),
+                new Dictionary<string, PlanCombination?>(), await VerdictFacts.ReadAsync(store.DatabaseFile, CancellationToken.None), _ => { }, CancellationToken.None);
+
+            Assert.Contains("; facts: ", inputs.OfHalf("breakout", VerdictHalf.Long, newest, "b"), StringComparison.Ordinal);
+            Assert.DoesNotContain("; facts: ", inputs.OfHalf("breakout", VerdictHalf.Recent, newest, "b"), StringComparison.Ordinal);
+        }
+    }
+
+    // Two years of 150 stocks as they traded, held once and then scaled back for two dividends paid since, each reading rounded to
+    // four places three times as the store and its reader round it: every month reads the same, and any one open, high or low
+    // moved by two cents does not.
+    [Fact]
+    public void APriceRestatedForADividendReadsAsItTradedAndOneMovedByTwoCentsDoesNot()
+    {
+        var random = new Random(20261222);
+        DateOnly[] sessions = [.. Enumerable.Range(0, 730).Select(day => new DateOnly(2024, 1, 1).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))];
+        var traded = Enumerable.Range(0, 150).Select(_ =>
+        {
+            var price = 5m + (decimal)(random.NextDouble() * 900);
+
+            return sessions.Select(day =>
+            {
+                decimal At(double least, double most) => Math.Round(price * (decimal)(least + (random.NextDouble() * (most - least))), 2);
+
+                return new SweepBar(day, At(1.01, 1.03), At(0.97, 0.99), At(0.99, 1.01), 1_000, At(0.99, 1.01));
+            }).ToArray();
+        }).ToArray();
+
+        // Each reading's own three factors, all but a stock's first within three tenths of one.
+        SweepName[] Read(SweepBar[][] stocks, Random factors) =>
+        [
+            .. stocks.Select((bars, stock) =>
+            {
+                decimal[] scales = [.. Enumerable.Range(0, 3).Select(_ => 0.9m + (decimal)(factors.NextDouble() / 10))];
+
+                SweepBar Held(SweepBar bar) => scales.Aggregate(bar with { RawClose = bar.Close }, (held, scale) => held with
+                {
+                    Open = Math.Round(held.Open * scale, 4),
+                    High = Math.Round(held.High * scale, 4),
+                    Low = Math.Round(held.Low * scale, 4),
+                    Close = Math.Round(held.Close * scale, 4),
+                });
+
+                return new SweepName(FormattableString.Invariant($"S{stock:000}"), [.. bars.Select(Held)], [], []);
+            }),
+        ];
+
+        var held = VerdictPrices.Months(Read(traded, new Random(1)), sessions[^1]);
+
+        for (var reading = 2; reading < 12; reading++)
+        {
+            Assert.True(VerdictPrices.Alike(held, VerdictPrices.Months(Read(traded, new Random(reading)), sessions[^1])), $"Reading {reading} of the same prices read as others.");
+        }
+
+        for (var one = 0; one < 60; one++)
+        {
+            var (stock, day) = (random.Next(traded.Length), random.Next(sessions.Length));
+            var bar = traded[stock][day];
+
+            traded[stock][day] = (one % 3) switch
+            {
+                0 => bar with { Open = bar.Open + 0.02m },
+                1 => bar with { High = bar.High + 0.02m },
+                _ => bar with { Low = bar.Low - 0.02m },
+            };
+
+            Assert.False(VerdictPrices.Alike(held, VerdictPrices.Months(Read(traded, new Random(100 + one)), sessions[^1])), $"{(one % 3) switch { 0 => "An open", 1 => "A high", _ => "A low" }} moved two cents and read as the same.");
+            traded[stock][day] = bar;
+        }
+
+        // A high up and a low down by the same amount on one day do not cancel, and a session past the one asked is not read.
+        var first = traded[0][10];
+        var cut = VerdictPrices.Months(Read(traded, new Random(1)), sessions[^2]);
+
+        traded[0][10] = first with { High = first.High + 0.25m, Low = first.Low - 0.25m };
+        Assert.False(VerdictPrices.Alike(held, VerdictPrices.Months(Read(traded, new Random(1)), sessions[^1])));
+        traded[0][10] = first;
+        traded[0][^1] = traded[0][^1] with { High = traded[0][^1].High + 5m };
+        Assert.Equal(cut, VerdictPrices.Months(Read(traded, new Random(1)), sessions[^2]));
+        Assert.False(VerdictPrices.Alike(held, held[..^4]));
+    }
+
+    // The pages name the one run that worked every line, whatever run the prices they stand on were read under.
+    [Fact]
+    public async Task ThePagesNameTheRunThatWorkedEveryLineWhateverRunItsPricesWereReadUnder()
+    {
+        using var store = TwoRulesStore();
+        var worked = await SumsRunAsync(store, 0);
+        var kept = await SumsRunAsync(store, 1);
+
+        // The second run kept every line, so its pages name the first, and prices it read itself leave them so.
+        store.Execute($"INSERT INTO verdict_basis (run_id, index_code, family, half, through, basis, worked_run) VALUES ('{kept}', 'GSPC', '{VerdictBasis.Prices}', '2020-01-02', '2020-01-02', '', '{kept}');");
+
+        Assert.All(await SumsPagesAsync(store), page => Assert.Contains($"data-sums-run=\"{worked}\"", page, StringComparison.Ordinal));
     }
 
     // Every source a line is worked by, read without its comments: a change to any of them changes the hash the sums hold, and a

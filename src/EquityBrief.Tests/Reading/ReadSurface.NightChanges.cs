@@ -72,6 +72,17 @@ public partial class ReadSurface
         // R's stop of $103 stands $3 over its buy across 10 shares, and T's of $94 stands $6 under.
         Assert.Equal([30m, -60m], changes.Where(change => change.Kind == NightChanges.Stops).Select(change => change.HeldOverBuy!.Value));
 
+        // The same stop over the shares still held: 4 of the 10 sold leaves 6 at $3, half of 11 sold at a book's leaves 6, and none
+        // is left where every share was sold.
+        var raised = LaterStates().Single(state => state.Ticker == "R");
+        decimal? HeldOver(OrderStatus state) => new NightChange(NightChanges.Stops, state, null).HeldOverBuy;
+
+        Assert.Equal(18m, HeldOver(raised with { StoredWords = "bought on 2 Dec at $100.00; 4 sold on 10 Dec at $108.00, 6 left" }));
+        Assert.Equal(12m, HeldOver(raised with { StoredWords = "bought on 2 Dec at $100.00; 4 sold on 10 Dec at $108.00 and 2 sold on 14 Dec at $112.00, 4 left" }));
+        Assert.Equal(18m, HeldOver(raised with { Shares = 11, StoredWords = "bought on 2 Dec at $100.00; half sold on 10 Dec at $108.00, 6 shares left" }));
+        Assert.Equal(0m, HeldOver(raised with { StoredWords = "bought on 2 Dec at $100.00; 10 sold on 10 Dec at $108.00, none left" }));
+        Assert.Null(HeldOver(raised with { Shares = null }));
+
         // The same night against itself changes nothing, and a trade the earlier night had not written that was bought before it
         // is no buy of this night's.
         Assert.Empty(NightChanges.Between(LaterStates(), LaterStates(), NightOfBefore));

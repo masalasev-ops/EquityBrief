@@ -20,7 +20,7 @@ public sealed partial class ReadApi
     // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
     const string SumsWorkedBy = @"
         SELECT worked.run_id, run_log.started_at
-        FROM (SELECT MIN(worked_run) AS run_id FROM verdict_basis WHERE run_id = $run_id AND index_code = $index
+        FROM (SELECT MIN(worked_run) AS run_id FROM verdict_basis WHERE run_id = $run_id AND index_code = $index AND family <> 'prices'
               HAVING COUNT(DISTINCT worked_run) = 1) AS worked
         JOIN run_log ON run_log.run_id = worked.run_id AND run_log.stage = 'verdict-sums';";
 

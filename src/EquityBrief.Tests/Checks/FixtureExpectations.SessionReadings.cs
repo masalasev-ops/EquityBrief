@@ -311,7 +311,7 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeNight.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs", "VerdictInputs.cs", "VerdictSums.cs"], naming);
+        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeNight.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs", "VerdictSums.Reuse.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 

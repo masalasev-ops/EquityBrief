@@ -29,6 +29,12 @@ public sealed record VerdictBasis(string Index, string Family, string Half, Date
     // The one line the changes the monthly run passed on an index are worked under.
     public const string Changes = "changes";
 
+    // The row an index's opens, highs and lows through a session stand in, one for every line worked to that session, and what
+    // a line worked again because one of them moved says moved.
+    public const string Prices = "prices";
+
+    public const string Months = "opens, highs and lows";
+
     const string Between = "; ";
 
     const string Names = ": ";
@@ -49,12 +55,104 @@ public sealed record VerdictBasis(string Index, string Family, string Half, Date
     }
 }
 
+// What the filings, the results releases and the sector funds hold, read once a run for every index: each row by its content,
+// added up by the day it was filed, accepted or closed on, so a figure restated in place moves what read it where a count of the
+// rows would not. The funds' closes are those the night stores; the earlier ones are said by the pulls and builds that wrote them.
+public sealed class VerdictFacts
+{
+    const string Facts = @"
+        SELECT filed, cik, concept, period_start, period_end, dollars, form, accession FROM long_fact
+        UNION ALL
+        SELECT filed, cik, concept, period_start, period_end, dollars, form, accession FROM filed_fact;";
+
+    static readonly string Funds = $"SELECT session_date, series, close FROM market_bar WHERE series IN ({string.Join(", ", GicsSectors.Funds.Values.Order(StringComparer.Ordinal).Select(fund => $"'{fund}'"))});";
+
+    readonly Dictionary<string, ulong> facts = new(StringComparer.Ordinal);
+    readonly Dictionary<string, ulong> releases = new(StringComparer.Ordinal);
+    readonly Dictionary<string, ulong> funds = new(StringComparer.Ordinal);
+    readonly string version;
+
+    VerdictFacts(string version) => this.version = version;
+
+    public static async Task<VerdictFacts> ReadAsync(string databaseFile, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var newest = (await EquityBrief.Data.ReleaseReadings.CompleteVersionsAsync(connection, null, cancellation)).FirstOrDefault();
+        var cutoff = await EquityBrief.Data.ReleaseReadings.CutoffAsync(connection, newest, cancellation);
+        var held = new VerdictFacts(FormattableString.Invariant($"{newest} read to {cutoff:yyyy-MM-dd}"));
+
+        await AddAsync(connection, Facts, held.facts, cancellation);
+        await AddAsync(connection, Funds, held.funds, cancellation);
+
+        foreach (var (filer, filed) in await EquityBrief.Data.ReleaseReadings.ForLedgerAsync(connection, newest, cancellation))
+        {
+            foreach (var one in filed)
+            {
+                Add(held.releases, one.Accepted.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), FormattableString.Invariant($"{filer}|{one.Accepted:O}|{one.Answer?.Results}|{one.Answer?.Outlook}|{one.Answer?.Tone}|{one.Answer?.Demand}"));
+            }
+        }
+
+        return held;
+    }
+
+    public string FactsTo(DateOnly to) => $"{To(facts, to)}, releases {version}: {To(releases, to)}";
+
+    public string FundsTo(DateOnly to) => To(funds, to);
+
+    static async Task AddAsync(SqliteConnection connection, string sql, Dictionary<string, ulong> held, CancellationToken cancellation)
+    {
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = sql;
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        var row = new StringBuilder();
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            row.Clear();
+
+            for (var at = 0; at < reader.FieldCount; at++)
+            {
+                row.Append(reader.GetString(at)).Append('|');
+            }
+
+            Add(held, reader.GetString(0), row.ToString());
+        }
+    }
+
+    static void Add(Dictionary<string, ulong> held, string day, string row)
+    {
+        Span<byte> hash = stackalloc byte[32];
+
+        SHA256.HashData(Encoding.UTF8.GetBytes(row), hash);
+        held[day] = unchecked(held.GetValueOrDefault(day) + BitConverter.ToUInt64(hash));
+    }
+
+    static string To(Dictionary<string, ulong> held, DateOnly to)
+    {
+        var last = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var sum = 0UL;
+
+        foreach (var (day, one) in held)
+        {
+            sum = unchecked(sum + (string.CompareOrdinal(day, last) <= 0 ? one : 0UL));
+        }
+
+        return sum.ToString("x16", CultureInfo.InvariantCulture);
+    }
+}
+
 // Everything the sums read for one index, said part by part through a session: each rule's registration with its code version,
-// its plan or exit, each stock's closes as they traded, its spans, its report days and its sector, the index's setups, its fund,
-// its market series, the Treasury bills, the filings' facts and the builds of the long history. A close restated for a dividend
-// or a split paid since is the same close as it traded, so neither moves a line. The sources the sums work with are said by the
-// suite's own hash of them, so any change to one works every line again.
+// its plan or exit, each stock's prices as they traded, its volumes where the line reads them, its spans, its report days and its
+// sector, the index's setups, its fund, its market series, the Treasury bills, each pick's stored beta, the filings' facts and the
+// builds and pulls of the long history. A price restated for a dividend or a split paid since is the same price as it traded, so
+// neither moves a line. The sources the sums work with are said by the suite's own hash of them, so any change to one works every
+// line again.
 // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+// see: A sums line's opens, highs and lows are compared a month at a time to within the rounding a dividend leaves
 public sealed class VerdictInputs
 {
     readonly string index;
@@ -71,10 +169,10 @@ public sealed class VerdictInputs
     readonly VerdictSectorMap sectors;
     readonly string filter;
     readonly string builds;
-    readonly string readings;
+    readonly string pulls;
+    readonly IReadOnlyDictionary<string, PlanCombination?> plans;
     readonly IReadOnlyList<(string Family, DateOnly Session, string Plan)> setups;
-    readonly IReadOnlyList<(string Filed, long Facts)> facts;
-    readonly IReadOnlyList<(string Session, long Rows)> betas;
+    readonly VerdictFacts facts;
     readonly Dictionary<(string Part, DateOnly To), string> said = [];
 
     VerdictInputs(
@@ -92,15 +190,17 @@ public sealed class VerdictInputs
         VerdictSectorMap sectors,
         string filter,
         string builds,
-        string readings,
+        string pulls,
+        IReadOnlyDictionary<string, PlanCombination?> plans,
         IReadOnlyList<(string Family, DateOnly Session, string Plan)> setups,
-        IReadOnlyList<(string Filed, long Facts)> facts,
-        IReadOnlyList<(string Session, long Rows)> betas)
+        VerdictFacts facts)
     {
         (this.index, this.newest, this.settings, this.names, this.live, this.books, this.rebuilt) = (index, newest, settings, names, live, books, rebuilt);
-        (this.fund, this.market, this.vix, this.bills, this.sectors, this.filter, this.builds, this.readings) = (fund, market, vix, bills, sectors, filter, builds, readings);
-        (this.setups, this.facts, this.betas) = (setups, facts, betas);
+        (this.fund, this.market, this.vix, this.bills, this.sectors, this.filter, this.builds, this.pulls) = (fund, market, vix, bills, sectors, filter, builds, pulls);
+        (this.plans, this.setups, this.facts) = (plans, setups, facts);
     }
+
+    public DateOnly Newest => newest;
 
     const string Setups = @"
         SELECT family, session_date, ticker, entry, stop, target, trail, cap, company_value FROM long_setup WHERE index_code = $index AND live_pass = 1 AND session_date < $standing
@@ -110,11 +210,9 @@ public sealed class VerdictInputs
         SELECT family, session_date, ticker, entry, stop, target, trail, cap, company_value FROM setup WHERE index_code = $index AND live_pass = 1 AND session_date >= $standing
         ORDER BY family, session_date, ticker, entry;";
 
-    const string Facts = "SELECT filed, COUNT(*) FROM filed_fact GROUP BY filed ORDER BY filed;";
-
-    const string LongFacts = "SELECT COUNT(*) FROM long_fact;";
-
-    const string Betas = "SELECT session_date, COUNT(*) FROM session_reading WHERE index_code = $index GROUP BY session_date ORDER BY session_date;";
+    // Every finished pull and purge of the pulled years. A pull's rows are only ever added whole or taken out whole, so its run
+    // says what they hold.
+    const string Pulls = "SELECT stage, MAX(run_id), COUNT(*) FROM run_log WHERE outcome <> 'failed' AND (stage LIKE 'history-pull%' OR stage = 'history-purge') GROUP BY stage ORDER BY stage;";
 
     // The newest finished run of each step that builds the long history or the ledger's history of the index.
     const string Builds = @"
@@ -136,6 +234,8 @@ public sealed class VerdictInputs
         IReadOnlyDictionary<DateOnly, double> vix,
         IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
         VerdictSectorMap sectors,
+        IReadOnlyDictionary<string, PlanCombination?> plans,
+        VerdictFacts facts,
         Action<string> progress,
         CancellationToken cancellation)
     {
@@ -172,8 +272,7 @@ public sealed class VerdictInputs
             Day(reader.GetString(1)),
             string.Join('|', Enumerable.Range(1, 8).Select(at => reader.IsDBNull(at) ? string.Empty : Convert.ToString(reader.GetValue(at), CultureInfo.InvariantCulture)))));
         var builds = await RowsAsync(Builds, reader => reader.GetString(0) + " " + reader.GetString(1));
-        var longFacts = await RowsAsync(LongFacts, reader => reader.GetInt64(0));
-        var versions = await EquityBrief.Data.ReleaseReadings.CompleteVersionsAsync(connection, null, cancellation);
+        var pulls = await RowsAsync(Pulls, reader => reader.GetString(1) + " " + reader.GetInt64(2).ToString(CultureInfo.InvariantCulture));
 
         return new VerdictInputs(
             index,
@@ -190,17 +289,29 @@ public sealed class VerdictInputs
             sectors,
             filter,
             Hash(string.Join(';', builds)),
-            FormattableString.Invariant($"{longFacts[0]} of the long history, releases read whole at {Hash(string.Join(',', versions))}"),
+            Hash(string.Join(';', pulls)),
+            plans,
             setups,
-            await RowsAsync(Facts, reader => (reader.GetString(0), reader.GetInt64(1))),
-            await RowsAsync(Betas, reader => (reader.GetString(0), reader.GetInt64(1))));
+            facts);
     }
 
-    // What a half of a rule's record stands on through a session, or through the newest where it was not walked.
-    public string OfHalf(string family, string half, DateOnly? through)
+    // Each stock's opens, highs and lows as they traded, a month at a time through a session, which every line but a rule's live
+    // account reads beside its closes.
+    public string Months(DateOnly to) => Once("months", to, day => VerdictPrices.Months(names, day));
+
+    // The stored beta of each pick a line closed, by its night and stock, none where the store holds none and the beta is worked
+    // from the stored prices.
+    public static string Betas(IEnumerable<((DateOnly Night, string Ticker) Pick, double? Stored)> picks) =>
+        Hash(string.Join('\n', picks.OrderBy(one => one.Pick.Night).ThenBy(one => one.Pick.Ticker, StringComparer.Ordinal).Select(one => FormattableString.Invariant($"{one.Pick.Night:yyyy-MM-dd}|{one.Pick.Ticker}|{one.Stored:R}"))));
+
+    // What a half of a rule's record stands on through a session, or through the newest where it was not walked, with the betas
+    // stored for its closed picks.
+    public string OfHalf(string family, string half, DateOnly? through, string betas)
     {
         var to = through ?? newest;
         var book = VerdictSums.IsBook(family);
+        var volumes = half == VerdictHalf.Long || book || ReadsLevels(plans.GetValueOrDefault(family) ?? VerdictWalks.Traded);
+        var filed = book || (half == VerdictHalf.Long && index != WalkForwardTester.LargeIndex);
 
         return VerdictBasis.Say(
         [
@@ -210,17 +321,26 @@ public sealed class VerdictInputs
             ("account", AccountOf(VerdictSums.Account)),
             .. through is null ? [("newest session", Text(newest))] : Array.Empty<(string, string)>(),
             .. half == VerdictHalf.Long || book ? [("long history", (rebuilt.GetValueOrDefault(family) ? "rebuilt" : "being rebuilt") + " " + builds)] : Array.Empty<(string, string)>(),
+            ("pulls", pulls),
             ("prices", Once("prices", to, Prices)),
+            .. volumes ? [("volumes", VolumesTo(to))] : Array.Empty<(string, string)>(),
             ("members", Once("members", to, Members)),
             ("setups", Once("setups " + family, to, _ => SetupsOf(family, to))),
-            ("fund", Once("fund", to, _ => Hash(fund.Where(one => one.Session <= to).Select(one => (one.Session, Statistic.FromPrice(one.Close)))))),
-            ("market", Once("market", to, _ => Hash(market.Where(one => one.Session <= to).Select(one => (one.Session, Statistic.FromPrice(one.Close)))) + " " + Hash(vix.Where(one => one.Key <= to).OrderBy(one => one.Key).Select(one => (one.Key, one.Value))))),
+            ("fund", FundTo(to)),
+            ("market", MarketTo(to)),
             ("bills", BillsTo(to)),
-            ("betas", Once("betas", to, _ => Count(betas, to))),
-            .. book ? [("facts", Count(facts, to) + ", " + readings)] : Array.Empty<(string, string)>(),
+            ("betas", betas),
+            .. filed ? [("facts", facts.FactsTo(to))] : Array.Empty<(string, string)>(),
+            .. book ? [("sector funds", facts.FundsTo(to))] : Array.Empty<(string, string)>(),
             .. family == SetupFamilies.Pullback ? [("price checks", filter)] : Array.Empty<(string, string)>(),
         ]);
     }
+
+    // Whether a plan buys or sells at a level read off the volumes traded at each price: a zone, a stop under one, or a band.
+    public static bool ReadsLevels(PlanCombination plan) =>
+        Core.Loop.PlanPoints.Zones.Contains(plan.Entry)
+        || plan.Stop == Core.Loop.PlanPoints.ZoneStop || plan.Stop == Core.Loop.PlanPoints.NearerStop
+        || plan.Exit is Core.Loop.PlanPoints.FirstBand or Core.Loop.PlanPoints.StagedSales;
 
     // What a rule's live account stands on: its trades, its value at each close and its fund beside it, as Accounts walks them.
     public string OfLive(string family, PaperWorked worked)
@@ -256,26 +376,40 @@ public sealed class VerdictInputs
             ("revisions", Hash(string.Join('\n', (source?.Revisions ?? []).Select(one => one.ToString())))),
             ("trades", view?.Walk is { } walk ? Hash(string.Join('\n', walk.Trades.Select(Trade))) : "none"),
             ("account", AccountOf(settings)),
+            ("pulls", pulls),
+            ("prices", Once("prices", newest, Prices)),
+            ("volumes", VolumesTo(newest)),
             ("newest session", Text(newest)),
         ]);
     }
 
-    // What the AI stock picker's accounts stand on, one set of words for each account's own line.
-    public string OfPicker(PickerWalked account) => VerdictBasis.Say(
+    // What the AI stock picker's accounts stand on, one set of words for each account's own line, with the betas stored for its
+    // picks and every stock's typical daily move on its nights.
+    public string OfPicker(PickerWalked account, string betas, string typicals) => VerdictBasis.Say(
     [
         ("code", VerdictCode.Sources),
         ("account", AccountOf(settings)),
         ("picks", Hash(string.Join('\n', account.Picks.Select(pick => FormattableString.Invariant($"{pick.Night:yyyy-MM-dd}|{pick.Ticker}|{pick}"))))),
         ("trades", Hash(string.Join('\n', account.Walk.Trades.Select(Trade)))),
         ("closes", Hash(account.Walk.Values.Select(one => (one.Session, Statistic.FromPrice(one.Value))))),
+        ("pulls", pulls),
         ("prices", Once("prices", newest, Prices)),
+        ("members", Once("members", newest, Members)),
+        ("typical moves", typicals),
+        ("fund", FundTo(newest)),
+        ("market", MarketTo(newest)),
         ("bills", BillsTo(newest)),
+        ("betas", betas),
         ("newest session", Text(newest)),
     ]);
 
+    // Every stock's typical daily move on each night, as the store holds it.
+    public static string Typicals(IEnumerable<(DateOnly Night, IReadOnlyDictionary<string, double> Moves)> nights) =>
+        Hash(string.Join('\n', nights.OrderBy(one => one.Night).SelectMany(one => one.Moves.OrderBy(move => move.Key, StringComparer.Ordinal).Select(move => FormattableString.Invariant($"{one.Night:yyyy-MM-dd}|{move.Key}|{move.Value:R}")))));
+
     // What the changes a monthly run passed on the index stand on, through a session: each with the registration that holds it
-    // and today's rule of its family beside it.
-    public string OfChanges(IReadOnlyList<LoopPass> passes, IReadOnlyList<RegisterRow> standing, DateOnly? through)
+    // and today's rule of its family beside it, and the betas stored for their closed picks.
+    public string OfChanges(IReadOnlyList<LoopPass> passes, IReadOnlyList<RegisterRow> standing, DateOnly? through, string betas)
     {
         var to = through ?? newest;
         var held = standing.Where(row => passes.Any(pass => LoopPass.Of(pass.Family, row.Parameters, passes) is not null));
@@ -286,10 +420,19 @@ public sealed class VerdictInputs
             ("changes", Hash(string.Join('\n', passes.Select(pass => $"{pass.Family}|{pass.Run}|{pass.Proposal}")))),
             ("registration", Hash(string.Join('\n', held.Concat(live).Select(Registered)))),
             .. through is null ? [("newest session", Text(newest))] : Array.Empty<(string, string)>(),
+            ("long history", builds),
+            ("pulls", pulls),
             ("prices", Once("prices", to, Prices)),
+            ("volumes", VolumesTo(to)),
             ("members", Once("members", to, Members)),
             ("setups", Once("setups", to, _ => SetupsOf(null, to))),
+            ("fund", FundTo(to)),
+            ("market", MarketTo(to)),
             ("bills", BillsTo(to)),
+            ("betas", betas),
+            ("facts", facts.FactsTo(to)),
+            ("sector funds", facts.FundsTo(to)),
+            ("price checks", filter),
         ]);
     }
 
@@ -322,6 +465,13 @@ public sealed class VerdictInputs
     static string Trade(PaperTaken one) => FormattableString.Invariant($"{one.Trade}|{one.Shares}|{one.Skipped}|{one.LeftOut}");
 
     string BillsTo(DateOnly to) => Once("bills", to, _ => Hash(bills.Where(one => one.Session <= to).Select(one => (one.Session, one.ThreeMonth))));
+
+    string FundTo(DateOnly to) => Once("fund", to, _ => Hash(fund.Where(one => one.Session <= to).Select(one => (one.Session, Statistic.FromPrice(one.Close)))));
+
+    // The index's own series and the VIX.
+    string MarketTo(DateOnly to) => Once("market", to, _ => Hash(market.Where(one => one.Session <= to).Select(one => (one.Session, Statistic.FromPrice(one.Close)))) + " " + Hash(vix.Where(one => one.Key <= to).OrderBy(one => one.Key).Select(one => (one.Key, one.Value))));
+
+    string VolumesTo(DateOnly to) => Once("volumes", to, day => VerdictPrices.Volumes(names, day));
 
     string Once(string part, DateOnly to, Func<DateOnly, string> work) =>
         said.TryGetValue((part, to), out var held) ? held : said[(part, to)] = work(to);
@@ -367,13 +517,6 @@ public sealed class VerdictInputs
         var held = setups.Where(one => (family is null || one.Family == family) && one.Session <= to).Select(one => one.Plan).ToArray();
 
         return FormattableString.Invariant($"{held.Length} ") + Hash(string.Join('\n', held));
-    }
-
-    static string Count(IReadOnlyList<(string Day, long Rows)> held, DateOnly to)
-    {
-        var last = Text(to);
-
-        return held.Where(one => string.CompareOrdinal(one.Day, last) <= 0).Sum(one => one.Rows).ToString(CultureInfo.InvariantCulture);
     }
 
     static string Hash(IEnumerable<(DateOnly Session, double Value)> values) =>

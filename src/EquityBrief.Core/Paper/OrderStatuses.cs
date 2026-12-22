@@ -482,12 +482,18 @@ public static class OrderStatuses
             return close;
         }
 
-        (long Sold, string Price)[] sold = HalfSale.Match(state.Words) is { Success: true } half
-            ? [(shares - LeftAfterHalf(shares), half.Groups["at"].Value)]
-            : [.. OnePart.Matches(PartsSale.Match(state.Words).Groups["parts"].Value).Select(part => (long.Parse(part.Groups["shares"].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture), part.Groups["at"].Value))];
+        var sold = SoldBy(state, shares);
 
         return (sold.Sum(part => part.Sold * decimal.Parse(part.Price, NumberStyles.Number, CultureInfo.InvariantCulture)) + ((shares - sold.Sum(part => part.Sold)) * close)) / shares;
     }
+
+    // The shares an open trade still holds, those its words say it sold left out; none for one naming no shares.
+    public static long? HeldNow(OrderStatus state) => state.Shares is { } shares ? shares - SoldBy(state, shares).Sum(part => part.Sold) : null;
+
+    static (long Sold, string Price)[] SoldBy(OrderStatus state, long shares) =>
+        HalfSale.Match(state.Words) is { Success: true } half
+            ? [(shares - LeftAfterHalf(shares), half.Groups["at"].Value)]
+            : [.. OnePart.Matches(PartsSale.Match(state.Words).Groups["parts"].Value).Select(part => (long.Parse(part.Groups["shares"].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture), part.Groups["at"].Value))];
 
     const string SoldAPart = @"[\d,]+ sold on \d+ \w+ at \$[\d,]+\.\d\d";
 

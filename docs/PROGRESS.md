@@ -18349,3 +18349,65 @@ Carried:    on 5152 after the merge, the trades reading "before trading costs", 
             charging these trades their trading costs as its first correction, with the before and after of every record it
             moves put to the operator first, and the review's five hard-to-read items and page times; the sign-offs of
             phases 23, 24, 25 and 26, each a fresh session's.
+
+### 26.21 - correction: the full review of phase 26's findings   2026-12-22
+
+Ordered:    the operator's answers of 2026-12-22 to the full code review of phase 26 over main d2cb9dec, word for word in
+            `prompts/2026-12-22-26.21-full-review-answers-order.md`.
+Built:      - 1, time limit: Coming up, a stock's page and the replay read a picker trade's limit off the picks its own
+              account trades, by the version that picked it, a paper version's by its run and the running version's by its
+              prompt, where they matched the index, the stock and the night alone and drew no limit where two versions held
+              one stock for different times. The trained partner's limit is its own 10 days.
+            - 2, locked in: What changed since yesterday multiplies a raised stop's room over the buy by the shares still
+              held, less those its words say it sold, where it took every share bought.
+            - 3, the sums: a line is kept only where every price and value it read stands. The filings' facts and the
+              releases' readings are compared by their content, and with them each stock's volumes where the line reads
+              them, the betas stored for its picks, the picker's typical daily moves, the sector funds' closes the night
+              stores and the runs that pulled and built the long history. Opens, highs and lows are held only scaled back and rounded, so they are
+              compared as they traded, a stock and a month at a time, to within that rounding, and stand in `verdict_basis`
+              in a row for each session the lines were worked to, under the family `prices`; no migration is added. The
+              architecture's paragraph, the schema and the runbook's query say so, and that the sums follow each monthly
+              run.
+            - 4, half shares: a replay of a trade sold in parts counts the whole shares its account sold each time.
+            - 5, largest day: an account's facts leave the day of the buy out of the largest day, and say a fund's move
+              over the same days is counted from the close before the buy, as the replay's tile now says. The model's
+              instruction is unchanged and no stored account is changed.
+            - The two small ones: an index with no fit says so in words that name the strategy once, and a night's session
+              is read back past the exchange's closures and not weekends alone. No rule's version names a changed source,
+              so no pin moves.
+            - A: a sold trade its account charged no trading cost says its money is before trading costs, on its card and on
+              the line naming another account of the same buy. B: section 15 says an earlier version's trade is run to its
+              exit in that version's own account.
+            Three decisions are written. The sums' fingerprint moves to 3b3cfb6362e1e579, so the run after the monthly run
+            of 2 January works every line once, as it would have. No rule, pin, order, account or stored figure changes.
+Limits:     a price moved by less than its month's rounding, about a cent in a stock that has not split since, reads as the
+            same. A dividend's refetch brings the provider's own corrections to the last sessions with it, so the lines
+            from 2019 on are worked again more often than they were; those that end before 2019 are not.
+Read:       `docs/HOW_IT_WORKS.html` for what each fix changes: it states none of it, so it does not change.
+Found:      neither changed here, and both in the report to the operator. The verdict sums read the filings' facts and the
+            releases' readings through `VerdictInputs.cs`, as they did before this, and neither their catalogue row nor
+            their declaration names those stores. A pick card's figure on a rule's own account has no
+            statement beside it, so its money's words cannot be chosen by its charge.
+Tests:      5369, 10 more than the 26.21 correction before it.
+Mutated:    27, by the rule stated before the run: each fix taken away in its own line, each part of the sums' comparison on
+            its own, and the reach for the rounding both narrowed and widened. Each red in its own test. One survived first,
+            the pages counting the prices' run among those that worked the lines, since its test's newest run was the
+            answer either way; the test now reads a second run that kept every line, and goes red. By fix: 1, any
+            version's pick, and the partner unknown; 2, every share bought; 3, the opens, highs and lows, the betas, the
+            typical moves, the volumes, the facts, a release's outlook, a sector fund's close, the pulls and the changes'
+            builds each left out, the prices as stored,
+            every price weighed alike, kept prices said again, a reach of half and of 24, and the pages' run; 4, a half of a
+            share, and the rest's room over half shares; 5, the day of the buy counted, and the start unsaid in the facts
+            and on the tile; the small ones, the old sentence, and weekends alone; A, always after costs, on the card and on
+            the other account's line.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5369 of 5369 tests ran with none failed,
+            migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, UPBD's limit, SONO's locked in, TENB's replay and AFG's money line; the 34 written
+            accounts of 305 whose largest day is the day of the buy, 11 using it in their words, listed to the operator in
+            `prompts/2026-12-22-26.21-written-accounts-buy-day-list.md`, none changed before they answer; to phase 27, what
+            the correction before this one carried there; the sign-offs of phases 23, 24, 25 and 26, each a
+            fresh session's.

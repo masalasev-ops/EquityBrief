@@ -238,6 +238,11 @@ public partial class FixtureExpectations
         // What the picker is told: on the S&P 600, which beat luck, its verdict and count; on the S&P 400, whose fit 187 of
         // 1,000 shuffles did as well, its findings handed over labelled as not shown to beat luck.
         // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+        // An index whose fit has not been worked says so, naming the strategy once.
+        var unfitted = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/picker-learns?universe={Web.App.Universes.ByCode("GSPC")!.Word}"));
+
+        Assert.Contains("data-fit=\"none\">The S&P 500 has no fit of Statistics only, no AI over the 2 weeks after a pick yet.</p>", unfitted, StringComparison.Ordinal);
+
         store.Execute("INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, ran_at, horizon, top_less_rest, shuffles, beaten) VALUES ('partner-MID-weeks', 'MID', 9000, 3000, '2026-11-29T00:00:00Z', 10, 0.0022, 1000, 187);");
 
         var mid = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/picker-learns?universe={Web.App.Universes.ByCode("MID")!.Word}"));

@@ -18,6 +18,11 @@ public partial class ReadSurface
     [InlineData("2026-10-03T05:10:00Z", "2026-10-02")]
     [InlineData("2026-10-05T14:00:00Z", "2026-10-02")]
     [InlineData("2026-12-16T00:05:00Z", "2026-12-15")]
+    // Written on Thanksgiving, on Christmas and on the Monday after it before that day's close: the session is the one before.
+    [InlineData("2026-11-27T01:05:00Z", "2026-11-25")]
+    [InlineData("2026-12-26T01:05:00Z", "2026-12-24")]
+    [InlineData("2026-12-28T14:00:00Z", "2026-12-24")]
+    [InlineData("2026-09-08T00:05:00Z", "2026-09-04")]
     [InlineData("2026-10-05", "2026-10-05")]
     public void AWritesInstantIsReadAsTheSessionItsNightWasFor(string stored, string session) =>
         Assert.Equal(DateOnly.Parse(session, System.Globalization.CultureInfo.InvariantCulture), PaperReads.WrittenFor(stored));

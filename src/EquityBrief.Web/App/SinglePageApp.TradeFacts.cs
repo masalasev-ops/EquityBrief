@@ -35,7 +35,7 @@ public sealed partial class SinglePageApp
         ReferenceEquals(sizedOn, EquityBrief.Core.Cards.AccountSettings.Example) ? ExampleAccountNote : null;
 
     // A trade's cost is its shares at the price paid on every page, the cost of trading never in it and said so beside it; what a
-    // sold trade made has both its trading costs taken off.
+    // sold trade made has both its trading costs taken off, where its account charged it any.
     public const string BeforeCosts = "before trading costs";
 
     public const string AfterCosts = "after trading costs";
@@ -51,6 +51,8 @@ public sealed partial class SinglePageApp
 
     public static string YourLimit { get; } = $"Your limit on one stock is used only where a card sizes a trade for you. Every rule's own account keeps to {RuleLimit} in one stock whatever you set here.";
 
-    public static string MoneySaid(string money, string? kind) =>
-        money.Length == 0 ? money : money + ", " + (kind == OrderStatus.Sold ? AfterCosts : BeforeCosts);
+    // A trade's money as a card says it, read as its per cent beside it is where its account's statement holds the trade.
+    // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
+    public static string MoneySaid(string money, string? kind, StatementTrade? stated = null) =>
+        money.Length == 0 ? money : money + ", " + (kind == OrderStatus.Sold && stated is not { Trade.RoundTrip: null } ? AfterCosts : BeforeCosts);
 }

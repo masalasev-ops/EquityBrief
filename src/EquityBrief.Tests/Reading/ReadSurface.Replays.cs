@@ -143,6 +143,17 @@ public partial class ReadSurface
             "It sold half on 21 Sep at $54.00. It closed at $49.20 on 22 Sep, under its trailing stop of $50.00, and sold the rest at the next open, $48.40. The rest ended $80.00 worse than it would have at its trailing stop.",
             replay.Why);
 
+        // An odd count of shares sells its half in whole shares, as its account does: 50 of 101 at $54.00 made $200.00, and the 51
+        // left $66.30 more at the close of $51.30, $40.80 less at $49.20 and $81.60 less at the sale of $48.40, never the half
+        // shares' $267.65, $161.60 and $121.20. Over the $5,050.00 paid that is 5.3%, 3.2% and 2.3%, and the 51 ended $81.60 under
+        // their stop.
+        var odd = TradeReplays.Of(HalfSoldSale with { Shares = 101 }, ReplayedSessions, [])!;
+
+        Assert.Equal(
+            ["266.30 5.3%", "159.20 3.2%", "118.40 2.3%"],
+            odd.Days.Where(day => day.Number >= 4).Select(day => string.Create(CultureInfo.InvariantCulture, $"{day.Money:0.00} {day.Share * 100:0.0}%")));
+        Assert.EndsWith("The rest ended $81.60 worse than it would have at its trailing stop.", odd.Why, StringComparison.Ordinal);
+
         // Sold on its time limit at the open of 22 Sep, no close past a level decided the rest.
         Assert.Equal(
             "It sold half on 21 Sep at $54.00, after closing at or over its take-profit. The rest sold on 22 Sep at $51.00, on its time limit.",
@@ -389,7 +400,7 @@ public partial class ReadSurface
         // It lost $1.60 a share of the $4.00 a share its plan risked, $400 over its 100 shares.
         Assert.Contains("<b class=\"loss\">-$0.40</b><span>at risk if sold at its stop: $400</span>", Plainly(page), StringComparison.Ordinal);
         Assert.Contains("<span>Held</span><b>6</b>", page, StringComparison.Ordinal);
-        Assert.Contains("<span>The index, same days</span><b><span class=\"loss\">-2.0%</span></b><span>buying the S&P 400 fund instead</span>", Plainly(page), StringComparison.Ordinal);
+        Assert.Contains("<span>The index, same days</span><b><span class=\"loss\">-2.0%</span></b><span>buying the S&P 400 fund instead, at the close before this was bought</span>", Plainly(page), StringComparison.Ordinal);
         Assert.Contains("It ended $210.00 worse than it would have at its trailing stop.", page, StringComparison.Ordinal);
         Assert.Contains("the strategy's account, revision 4", page, StringComparison.Ordinal);
         Assert.Contains($"data-state=\"sold\" data-key=\"{OrderStatuses.Key(ReplayedSale.Who, "RPL", Sep(15))}\"", page, StringComparison.Ordinal);
