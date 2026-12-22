@@ -840,7 +840,50 @@ public static class SchemaMigrations
         new Migration(217, "create stop_day, stop_variant and stop_trade: each way a stop and a trailing price sell tested beside today's, on the long test and on paper", CreateStops),
         new Migration(218, "create trade_story: the local model's account in words of each finished trade, or why none could be written", CreateTradeStories),
         new Migration(219, "create verdict_basis: what each line of a sums run was worked from, so the next run keeps each line whose inputs stand", CreateVerdictBases),
+        new Migration(220, "rebuild trade_story so a trade's account written again from corrected facts stands beside its first; every row copied across", TradeStoryTakesASecond),
     ];
+
+    // Which telling of its trade an account is, in the table's key: a trade told from facts that named the day of its buy as its
+    // largest day is told once more, and the first stands as it was written. Every row the table held is its trade's first.
+    // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+    const string TradeStoryTakesASecond = @"
+        CREATE TABLE trade_story_rebuilt (
+            index_code  TEXT    NOT NULL,
+            who         TEXT    NOT NULL,
+            ticker      TEXT    NOT NULL,
+            listed      TEXT    NOT NULL,
+            telling     INTEGER NOT NULL CHECK (telling IN (1, 2)),
+            bought_on   TEXT    NOT NULL,
+            sold_on     TEXT    NOT NULL,
+            facts       TEXT    NOT NULL,
+            outcome     TEXT    NOT NULL CHECK (outcome IN ('written', 'not-written')),
+            cause       TEXT,
+            words       TEXT,
+            answer      TEXT,
+            tries       INTEGER NOT NULL,
+            pin         INTEGER NOT NULL,
+            version     TEXT    NOT NULL,
+            model       TEXT    NOT NULL,
+            seconds     REAL,
+            written_at  TEXT    NOT NULL,
+            run_id      TEXT    NOT NULL,
+            PRIMARY KEY (index_code, who, ticker, listed, telling),
+            CHECK ((outcome = 'written') = (words IS NOT NULL)),
+            CHECK ((outcome = 'written') = (cause IS NULL))
+        ) STRICT;
+
+        INSERT INTO trade_story_rebuilt (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id)
+        SELECT index_code, who, ticker, listed, 1, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id
+        FROM trade_story ORDER BY rowid;
+
+        DROP TABLE trade_story;
+        ALTER TABLE trade_story_rebuilt RENAME TO trade_story;
+
+        CREATE TRIGGER trade_story_takes_inserts_alone_on_change BEFORE UPDATE ON trade_story
+        BEGIN SELECT RAISE(ABORT, 'trade_story takes inserts alone.'); END;
+        CREATE TRIGGER trade_story_takes_inserts_alone_on_removal BEFORE DELETE ON trade_story
+        BEGIN SELECT RAISE(ABORT, 'trade_story takes inserts alone.'); END;
+    ";
 
     // What each line of a sums run was worked from, through the last session it was worked over, and the run that worked its
     // figures. One row a run and line, inserted by the verdict sums alone in its run's one transaction and never changed.

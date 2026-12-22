@@ -394,6 +394,17 @@ public static partial class TonightScreen
                 .Distinct()
                 .Select(at => (at, StandingRows(name, register, at).Live?.Candidate)));
 
+    // The freeze a book's card says its settings were fixed at, as every other card reads its own: the last by the night that
+    // made its rule the live one, which registering the rule again under its own name does not move, or its first where the
+    // night was read again after it.
+    // see: A quality rule is registered as the family on its index and kept by the family's own step alone
+    public static SweepFreeze FixedAt(CandidateRow registered, IReadOnlyList<CandidateRow> register, DateOnly night)
+    {
+        SweepFreeze[] made = [.. Freezes(CandidateFamily.SetupFamilyOf(registered.Evaluator), register, registered.RegisteredAt).Where(freeze => freeze.Rule == registered.Candidate)];
+
+        return made.LastOrDefault(freeze => freeze.At < PastTheNight(night)) ?? made.FirstOrDefault() ?? new SweepFreeze(registered.Candidate, registered.RegisteredAt);
+    }
+
     // The instant past a night from which nothing recorded counts on its page: a freeze or an answer written after the
     // night is read on no night before it.
     public static DateTimeOffset PastTheNight(DateOnly night) => RuleRegister.PastTheNight(night);

@@ -3368,7 +3368,7 @@ public sealed partial class SinglePageApp : IComponent
         SetupRecords? longRecords = null,
         TonightExtras? extras = null)
     {
-        using var tags = RevisionTags.Use(Universes.Large.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
+        using var tags = RevisionTags.Use(Universes.Large.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), night);
         var region = new StringBuilder();
         var byFilter = rule is { Rule: EquityBrief.Core.Shortlist.ListRules.Filter };
         var heading = PlansEntry + ": " + Universes.Large.Titled;
@@ -3560,7 +3560,7 @@ public sealed partial class SinglePageApp : IComponent
         SetupRecords? longRecords = null,
         TonightExtras? extras = null)
     {
-        using var tags = RevisionTags.Use(universe.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
+        using var tags = RevisionTags.Use(universe.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), night);
         var region = new StringBuilder();
         var heading = PlansEntry + ": " + universe.Titled;
         var query = "?" + Universes.Query + "=" + universe.Word;

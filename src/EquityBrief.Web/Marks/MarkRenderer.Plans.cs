@@ -355,11 +355,11 @@ public sealed partial class MarkRenderer
         var card = entry.Card;
         var setup = SetupOf(entry.Family);
         var company = entry.Company ?? entry.Pick?.Row.Distance?.Name ?? entry.Planless?.Company;
-        // A held trade names the revision that placed it, from the night its account listed it.
-        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
-        var revision = entry.Group == PlanEntryView.Held && entry.Trade is { } heldTrade
-            ? RevisionTags.For(entry.Family, heldTrade.Listed, order: true)
-            : RevisionTags.For(entry.Family, entry.Group == PlanEntryView.Waiting && entry.Order is { } placed ? placed.Listed : DateOnly.MaxValue, order: entry.Group == PlanEntryView.Waiting);
+        // Every card names the revision that placed its order: a new idea's the one running on the night drawn, and every other's
+        // the one running on the night its order was listed, a book's holding with no order drawn by the day it was bought.
+        // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+        var fresh = entry.Group == PlanEntryView.New;
+        var revision = RevisionTags.For(entry.Family, fresh ? night : entry.Trade?.Listed ?? entry.Listed ?? entry.Since ?? night, order: !fresh);
 
         body.Append(Invariant, $"<article class=\"pl-plan fam-edge{(shown ? " on" : string.Empty)}\" id=\"{Escaped(entry.Id)}\" data-plan=\"{Escaped(entry.Ticker)}\" data-g=\"{entry.Group}\" data-family=\"{Escaped(entry.Family)}\" data-card-night=\"{(card is null ? "none" : DayOf(card.Night))}\"{StatusMarks(entry)}{(shown ? string.Empty : " hidden" + OpenedParts.On("plan-" + entry.Id))}>");
         body.Append("<button type=\"button\" class=\"pl-back\" data-ld-back>← All plans</button>");

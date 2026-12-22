@@ -35,9 +35,9 @@ public partial class RulesChooseTheStocks
         // the evaluator's inputs do; from 20.8 the setup ledger reads them for its four release readings and the
         // walk-forward tester for the tone variant's walk and what each answer came to; and from 22.13 the Fundamentals
         // family's step reads each member's newest release for its flag, which buys nothing, the tester reading each filer's
-        // releases for the flags of that family's history test from 22.14; each through the one reader as every deciding
-        // read is.
-        Assert.Equal(["FamilyEvaluator", "FamilyReplay", "ImprovingFamily", "IndexFamilies", "LocalRun", "ReadApi", "ReleaseAccuracy", "RuleCards", "SetupLedger", "WalkForwardTester"], reading);
+        // releases for the flags of that family's history test from 22.14; and the verdict sums hold them among what each line
+        // was worked from; each through the one reader as every deciding read is.
+        Assert.Equal(["FamilyEvaluator", "FamilyReplay", "ImprovingFamily", "IndexFamilies", "LocalRun", "ReadApi", "ReleaseAccuracy", "RuleCards", "SetupLedger", "VerdictSums", "WalkForwardTester"], reading);
         Assert.Equal(["FamilyEvaluator", "ImprovingFamily"], Deciding.Where(one => one.Access.On(DataStore.ReleaseReading) != Touch.None).Select(one => one.Name));
         Assert.Equal(
             ["FamilyEvaluator", "ImprovingFamily", "IndexFamilies", "SetupLedger", "WalkForwardTester"],

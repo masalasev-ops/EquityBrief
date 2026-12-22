@@ -497,7 +497,7 @@ public sealed partial class MarkRenderer
             var since = liveSince.GetValueOrDefault(tile.Family);
             var first = since is null ? null : firstLive?.GetValueOrDefault(tile.Family) ?? since;
             var badge = first is { } live ? FormattableString.Invariant($"First ran {live:d MMM yyyy}") : "Not yet tested";
-            var version = since is { } registered && first != since ? FormattableString.Invariant($"<span class=\"tile-version\">{RevisionTags.At(tile.Family, DateOnly.MaxValue)?.Tag ?? "Running since " + registered.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}{RuleFreeze.Beside(registered)}; earlier revisions' trades kept.</span>") : string.Empty;
+            var version = since is { } registered && first != since ? FormattableString.Invariant($"<span class=\"tile-version\">{RevisionTags.RunningThen(tile.Family, registered)}{RevisionTags.FrozenThen(tile.Family, registered)}; earlier revisions' trades kept.</span>") : string.Empty;
 
             body.Append(Invariant, $"<button type=\"button\" class=\"setup-tile fam-edge\" data-family=\"{Escaped(tile.Family)}\" data-card=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">");
             body.Append(Invariant, $"<span class=\"tile-top\">{FamilyMark(tile.Family)}<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(badge)}</span></span>");
@@ -604,7 +604,7 @@ public sealed partial class MarkRenderer
 
             body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-family=\"{Escaped(point.Family)}\" data-place=\"{number}\"{(folds ? Formatted($" data-fold=\"{Escaped(fold)}\"") : string.Empty)}{(opened ? " class=\"sel\"" : string.Empty)}>");
             body.Append(PickNameCell(pick, (folds ? FoldToggle(fold, opened) : string.Empty) + (links?.GetValueOrDefault(row.Ticker) ?? string.Empty)));
-            body.Append(Invariant, $"<td class=\"setup\"><span class=\"tag-stack\">{FamilyMark(point.Family)}{RevisionTags.For(point.Family, DateOnly.MaxValue)}</span></td>");
+            body.Append(Invariant, $"<td class=\"setup\"><span class=\"tag-stack\">{FamilyMark(point.Family)}{RevisionTags.ForThen(point.Family)}</span></td>");
             body.Append(Invariant, $"<td class=\"why\">{Escaped(WhyWords(point.Family, pick.Why))}</td>");
             body.Append(PickBusinessCell(pick));
 
@@ -696,7 +696,7 @@ public sealed partial class MarkRenderer
 
         row.Append(Invariant, $"<tr data-ticker=\"{Escaped(buy.Ticker)}\" data-family=\"{Escaped(buy.Family)}\" data-place=\"{number}\" data-planless>");
         row.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(buy.Ticker)}\">{Escaped(buy.Ticker)}</a> <a class=\"how-sells\" href=\"{buy.Href}\">How it sells</a>{(buy.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
-        row.Append(Invariant, $"<td class=\"setup\"><span class=\"tag-stack\">{FamilyMark(buy.Family)}{RevisionTags.For(buy.Family, DateOnly.MaxValue)}</span></td>");
+        row.Append(Invariant, $"<td class=\"setup\"><span class=\"tag-stack\">{FamilyMark(buy.Family)}{RevisionTags.ForThen(buy.Family)}</span></td>");
         row.Append(Invariant, $"<td class=\"why\">{Escaped(buy.Why)}{EntryCheckLine(buy.EntryCheck, buy.Ticker)}{SetupRecordBox(buy.LongRecord)}</td>");
         row.Append(Invariant, $"<td class=\"business-cell\">{Escaped(buy.Business)}</td>");
         row.Append(PriceCell("buy", buy.Close, null));

@@ -137,6 +137,12 @@ public static class TradeStoryFacts
         return facts;
     }
 
+    // Whether the facts an account was written from name the day of the buy as the trade's largest day, a move that starts at the
+    // close before the buy.
+    // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+    public static bool NameTheBuyDay(IReadOnlyList<string> facts, DateOnly bought) =>
+        facts.Any(fact => fact.StartsWith($"Its largest rise in one day was on {Day(bought)},", StringComparison.Ordinal) || fact.StartsWith($"Its largest fall in one day was on {Day(bought)},", StringComparison.Ordinal));
+
     // What a fact ends on where it says why a trade sold, which is the one cause an account may give.
     public const string MadeItSell = "which is what made it sell";
 

@@ -19,10 +19,12 @@ namespace EquityBrief.Worker.Local;
 // the local model the numbered facts code worked of each finished trade no account was asked for yet, the newest sale first, one
 // trade at a time under the local lock, after the newest pin's check of the model and its file. An answer whose every sentence
 // holds to the facts it names is stored as the trade's account; one that does not is asked again naming each thing refused, and
-// after its last retry the trade is stored as not written with its cause. A trade is asked once and its row never changes. It asks
+// after its last retry the trade is stored as not written with its cause. A trade is asked once and its row never changes, but one
+// told from facts that named the day of its buy as its largest day is asked once more, the second account beside the first. It asks
 // nothing past the slot's last instant, nor while a night holds its lock or is about to start, and what is left waits for the next
 // slot. Each row is written as it is answered, with the drain's lock held.
 // see: A finished trade's account is written by the local model from figures code supplies
+// see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
 // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
 public sealed class TradeStoryWriter(
     IReadingModelFeed feed,
@@ -52,9 +54,9 @@ public sealed class TradeStoryWriter(
     const string Named = "SELECT ticker, name FROM membership;";
 
     const string InsertStory = @"
-        INSERT INTO trade_story (index_code, who, ticker, listed, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id)
-        VALUES ($index_code, $who, $ticker, $listed, $bought_on, $sold_on, $facts, $outcome, $cause, $words, $answer, $tries, $pin, $version, $model, $seconds, $written_at, $run_id)
-        ON CONFLICT (index_code, who, ticker, listed) DO NOTHING;
+        INSERT INTO trade_story (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id)
+        VALUES ($index_code, $who, $ticker, $listed, $telling, $bought_on, $sold_on, $facts, $outcome, $cause, $words, $answer, $tries, $pin, $version, $model, $seconds, $written_at, $run_id)
+        ON CONFLICT (index_code, who, ticker, listed, telling) DO NOTHING;
     ";
 
     const string AppendRun = @"
@@ -74,13 +76,13 @@ public sealed class TradeStoryWriter(
 
     string? guarded;
 
-    // Each finished trade of every account no account was asked for yet, the newest sale first, as the newest night recorded them
-    // under the operator's settings and under the example account's the read-only copy draws.
-    public async Task<IReadOnlyList<(DateOnly Night, OrderStatus State)>> WaitingAsync(CancellationToken cancellation = default)
+    // Each finished trade of every account no account was asked for yet, and each owed a second, the newest sale first, as the
+    // newest night recorded them under the operator's settings and under the example account's the read-only copy draws.
+    public async Task<IReadOnlyList<(DateOnly Night, OrderStatus State, int Telling)>> WaitingAsync(CancellationToken cancellation = default)
     {
         var reads = new PaperReads(databaseFile);
         var told = await reads.ToldAsync();
-        var waiting = new Dictionary<(string, string, string, DateOnly), (DateOnly Night, OrderStatus State)>();
+        var waiting = new Dictionary<(string, string, string, DateOnly), (DateOnly Night, OrderStatus State, int Telling)>();
         var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
 
         foreach (var index in PaperFiguresRun.Indices)
@@ -98,9 +100,11 @@ public sealed class TradeStoryWriter(
                 {
                     var key = (state.Index, state.Who, state.Ticker, state.Listed);
 
-                    if (!told.Contains(key))
+                    var before = told.TryGetValue(key, out var again);
+
+                    if (!before || again)
                     {
-                        waiting.TryAdd(key, (held.Night, state));
+                        waiting.TryAdd(key, (held.Night, state, before ? 2 : 1));
                     }
                 }
             }
@@ -184,7 +188,7 @@ public sealed class TradeStoryWriter(
         {
             var stopped = false;
 
-            foreach (var (night, state) in waiting)
+            foreach (var (night, state, telling) in waiting)
             {
                 if (Stops())
                 {
@@ -203,7 +207,7 @@ public sealed class TradeStoryWriter(
 
                 var told = await AskAsync(pin, state, TradeStoryFacts.Of(await reads.StorySourceAsync(replay, night)), tickers, names, cancellation);
 
-                await InsertAsync(runId, pin, told, cancellation);
+                await InsertAsync(runId, pin, told, telling, cancellation);
                 asked++;
                 seconds.Add(told.Seconds);
 
@@ -302,7 +306,7 @@ public sealed class TradeStoryWriter(
         }
     }
 
-    async Task InsertAsync(string runId, ReadingPin pin, Told told, CancellationToken cancellation)
+    async Task InsertAsync(string runId, ReadingPin pin, Told told, int telling, CancellationToken cancellation)
     {
         using (await DrainLock.AcquireAsync(dataRoot, () => wait(LocalRun.Poll, cancellation), cancellation))
         {
@@ -317,6 +321,7 @@ public sealed class TradeStoryWriter(
             insert.Parameters.AddWithValue("$who", told.State.Who);
             insert.Parameters.AddWithValue("$ticker", told.State.Ticker);
             insert.Parameters.AddWithValue("$listed", Day(told.State.Listed));
+            insert.Parameters.AddWithValue("$telling", telling);
             insert.Parameters.AddWithValue("$bought_on", Day(told.State.BoughtOn!.Value));
             insert.Parameters.AddWithValue("$sold_on", Day(told.State.On!.Value));
             insert.Parameters.AddWithValue("$facts", JsonSerializer.Serialize(told.Facts));

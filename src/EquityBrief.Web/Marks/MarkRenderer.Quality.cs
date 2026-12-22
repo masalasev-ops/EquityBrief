@@ -77,7 +77,7 @@ public sealed partial class MarkRenderer
 
         body.Append("<header class=\"fam-head\" data-family=\"quality\">").Append(FamilyMark(EquityBrief.Core.Families.QualityRule.Name));
         body.Append(card.LiveSince is { } since
-            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.At(EquityBrief.Core.Families.QualityRule.Name, DateOnly.MaxValue)?.Tag ?? "Running since " + since.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))}{RuleFreeze.Beside(since)}</span>")
+            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.QualityRule.Name, since))}{RevisionTags.FrozenThen(EquityBrief.Core.Families.QualityRule.Name, since)}</span>")
             : FormattableString.Invariant($" <span class=\"status-pill provisional\" title=\"{Escaped(EquityBrief.Core.Families.SetupFamilies.ProvisionalStatus)}\">Not yet tested</span>"));
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(card.Cells.Count == 1 ? "1 holding" : Formatted($"{card.Cells.Count} holdings"))}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(EquityBrief.Core.Families.QualityRule.Description)}</p>");
@@ -177,7 +177,7 @@ public sealed partial class MarkRenderer
         body.Append("<details class=\"fold fam-rule\"><summary>The full rule, and how it will be tested</summary><div class=\"fold-b\">");
         body.Append(Invariant, $"<p class=\"record-said\">{Escaped(char.ToUpperInvariant(card.Rule[0]) + card.Rule[1..])}.</p>");
         body.Append(card.LiveSince is { } live
-            ? FormattableString.Invariant($"<p class=\"record-said\">Its settings were fixed on {live:d MMM yyyy} after its test over the past, and its record counts from then. Each variant, one setting changed from it, runs beside it on paper, and the monthly test reads whether any does better.</p>")
+            ? FormattableString.Invariant($"<p class=\"record-said\">{FixedAndCounted(EquityBrief.Core.Families.QualityRule.Name, live, card.Fixed)} Each variant, one setting changed from it, runs beside it on paper, and the monthly test reads whether any does better.</p>")
             : "<p class=\"record-said\">It has not been tested yet, so its holdings count toward nothing. Its test over the past seven years comes next, and its settings are fixed only on that answer.</p>");
         body.Append("</div></details>");
 
@@ -196,6 +196,11 @@ public sealed partial class MarkRenderer
     // see: A frozen card on the S&P 400 or 600 states its sweep's figures and that no setting beat luck or the tester's bar
     // see: Each index's quality rule is frozen at its starting setting on the operator's word, with its one-step neighbours as versions
     public static string QualityFixedLine(QualityFixedView fixedOn) => FixedLine(fixedOn, "holding");
+
+    // A book's fold says the day its settings were fixed and, apart from it, the day its record counts from: that of the
+    // revision running on the page's night.
+    static string FixedAndCounted(string family, DateOnly live, QualityFixedView? fixedOn) =>
+        FormattableString.Invariant($"Its settings were fixed on {fixedOn?.FixedOn ?? live:d MMM yyyy} after its test over the past. {Escaped(RevisionTags.StartedRunning(family, live))}, and its record counts from then.");
 
     // The same line for a family whose record is counted in the unit given, the Fundamentals family's trades from 22.15.
     static string FixedLine(QualityFixedView fixedOn, string unit)

@@ -76,7 +76,7 @@ public static partial class AccountAudit
         }
 
         var (sessions, opens, lows, closes) = Traded(stored, pick, night);
-        var ended = row.FilledOn is null ? CancelledOn(row) ?? row.WhyOn : null;
+        var ended = row.FilledOn is null ? CancelledOn(row.Why, row.Listed) ?? row.WhyOn : null;
         var last = ended is { } on ? Math.Min(sessions.Length - 1, Array.FindLastIndex(sessions, session => session <= on)) : sessions.Length - 1;
 
         if (order.Window > 0 && order.Level is { } level && order.Range is null && order.Entry != PlanPoints.FirstPullback)
@@ -122,15 +122,15 @@ public static partial class AccountAudit
 
     // The session before the day an order was cancelled with its revision, as its row's words name the day, the year its
     // listing's or the next where the day falls before it; none for an order not cancelled.
-    static DateOnly? CancelledOn(PlannedTradeRow row)
+    internal static DateOnly? CancelledOn(string? words, DateOnly listed)
     {
-        if (row.Why is not { } why || !why.StartsWith(PlanOrderWords.ReplacedOpening, StringComparison.Ordinal)
-            || !DateOnly.TryParseExact(why[PlanOrderWords.ReplacedOpening.Length..].TrimEnd('.') + " " + row.Listed.Year.ToString(CultureInfo.InvariantCulture), "d MMM yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        if (words is not { } why || !why.StartsWith(PlanOrderWords.ReplacedOpening, StringComparison.Ordinal)
+            || !DateOnly.TryParseExact(why[PlanOrderWords.ReplacedOpening.Length..].TrimEnd('.') + " " + listed.Year.ToString(CultureInfo.InvariantCulture), "d MMM yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
         {
             return null;
         }
 
-        return (day < row.Listed ? day.AddYears(1) : day).AddDays(-1);
+        return (day < listed ? day.AddYears(1) : day).AddDays(-1);
     }
 
     static Breach? PickerCrossing(Account account, PaperTrade trade, IReadOnlyList<StoredSession> stored, DateOnly night)

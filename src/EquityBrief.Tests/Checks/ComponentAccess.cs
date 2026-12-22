@@ -1172,6 +1172,40 @@ public partial class ComponentAccess
         Assert.True(reads >= 100, $"Found {reads} read(s) of a table in them, expected at least 100.");
     }
 
+    // The verdict sums' queries stand across their own folder and none in the file named after them, so the assertion above reads
+    // none of theirs: every table a query of the folder reads, and every one the releases' reader reads for a source of the
+    // folder that calls it, is one the sums declare.
+    [Fact]
+    public void EveryTableTheVerdictSumsFolderReadsIsOneTheVerdictSumsDeclare()
+    {
+        const string Folder = "src/EquityBrief.Worker/Verdicts/";
+        const string Releases = "ReleaseReadings";
+
+        var sources = Repository.SourceFiles();
+        var tables = Enum.GetValues<DataStore>().ToDictionary(ComponentVocabulary.TableName, store => store, StringComparer.OrdinalIgnoreCase);
+        var declared = ShippedComponents.All().Single(component => component.Name == nameof(Worker.Verdicts.VerdictSums)).Access;
+        var folder = sources.Where(path => path.Replace('\\', '/').Contains(Folder, StringComparison.Ordinal)).ToArray();
+        var release = sources.Single(path => Path.GetFileName(path) == Releases + ".cs");
+
+        Assert.Single(ShippedComponents.All(), component => folder.Any(path => Path.GetFileNameWithoutExtension(path) == component.Name));
+
+        var read = folder
+            .SelectMany(path => SourceStatements.ReadsIn(File.ReadAllText(path)).Select(one => (one.Table, By: Path.GetFileName(path))))
+            .Concat(folder.Where(path => File.ReadAllText(path).Contains(Releases + ".", StringComparison.Ordinal))
+                .SelectMany(path => SourceStatements.ReadsIn(File.ReadAllText(release)).Select(one => (one.Table, By: Path.GetFileName(path) + " through " + Releases))))
+            .Where(one => tables.ContainsKey(one.Table))
+            .Select(one => (Store: tables[one.Table], one.By))
+            .Distinct()
+            .ToArray();
+
+        Assert.Equal([], read.Where(one => !declared.On(one.Store).HasFlag(Touch.Read)).Select(one => $"{one.By} reads {one.Store}").Order(StringComparer.Ordinal));
+
+        // The population: the folder's sources, and the stores read, the five an earlier declaration left out among them.
+        Assert.True(folder.Length >= 12, $"Read {folder.Length} source(s) of the verdict sums' folder, expected at least 12.");
+        Assert.True(read.Select(one => one.Store).Distinct().Count() >= 20, $"Found {read.Select(one => one.Store).Distinct().Count()} store(s) read in them, expected at least 20.");
+        Assert.Subset(read.Select(one => one.Store).ToHashSet(), new HashSet<DataStore> { DataStore.FiledFact, DataStore.LongFact, DataStore.ReleaseDocument, DataStore.ReleaseReading, DataStore.ReadingPin });
+    }
+
     [Fact]
     public void TheReadReaderFindsEachFormAQueryReadsInAndLeavesTheRestAlone()
     {

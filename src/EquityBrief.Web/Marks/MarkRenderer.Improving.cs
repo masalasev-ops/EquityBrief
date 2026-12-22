@@ -107,7 +107,7 @@ public sealed partial class MarkRenderer
 
         body.Append("<header class=\"fam-head\" data-family=\"improving\">").Append(FamilyMark(EquityBrief.Core.Families.ImprovingRule.Name));
         body.Append(card.LiveSince is { } since
-            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.At(EquityBrief.Core.Families.ImprovingRule.Name, DateOnly.MaxValue)?.Tag ?? "Running since " + since.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))}{RuleFreeze.Beside(since)}</span>")
+            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.ImprovingRule.Name, since))}{RevisionTags.FrozenThen(EquityBrief.Core.Families.ImprovingRule.Name, since)}</span>")
             : FormattableString.Invariant($" <span class=\"status-pill provisional\" title=\"{Escaped(EquityBrief.Core.Families.SetupFamilies.ProvisionalStatus)}\">Not yet tested</span>"));
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(card.Bought == 1 ? "1 pick tonight" : Formatted($"{card.Bought} picks tonight"))}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(EquityBrief.Core.Families.ImprovingRule.Description)}<br>{Escaped(CheckedNightly)}</p>");
@@ -379,7 +379,7 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<p class=\"record-said\">Kept while its score stays at {InEveryNine(settings.HoldInNine)} or better. Sold at the close of the night a new filing drops it below {InEveryNine(settings.HoldInNine)}, at the close of its {settings.Sessions}th trading day, or at its last close in the index, whichever comes first. {BookExitSaid}</p>");
         body.Append("<p class=\"record-said\">Judged by its return against an equal-weight hold of the index's stocks over the same days, in points, after its trading costs. One trade a stock; a stock it buys may also be bought by another setup.</p>");
         body.Append(card.LiveSince is { } live
-            ? FormattableString.Invariant($"<p class=\"record-said\">Its settings were fixed on {live:d MMM yyyy} after its test over the past, and its record counts from then. {EquityBrief.Core.Families.ImprovingRule.ReadingsCaveat}</p>")
+            ? FormattableString.Invariant($"<p class=\"record-said\">{FixedAndCounted(EquityBrief.Core.Families.ImprovingRule.Name, live, card.Fixed)} {EquityBrief.Core.Families.ImprovingRule.ReadingsCaveat}</p>")
             : "<p class=\"record-said\">It has not been tested yet, so its picks count toward nothing and ask for no report. Its test over the past comes next, and its settings are fixed only on that answer.</p>");
         body.Append(Invariant, $"<p class=\"record-said\" data-rule=\"{Escaped(card.Rule)}\">{Escaped(WorkedBy)}</p>");
         body.Append("</div></details>");

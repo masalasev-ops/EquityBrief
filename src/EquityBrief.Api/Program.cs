@@ -3715,6 +3715,13 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         "text/html; charset=utf-8");
 });
 
+// The line of a book's history test on its card: the day its settings were fixed and the newest answer recorded for its family
+// by its rule's newest registration, whose figures are the test of those settings.
+async Task<QualityFixedView?> BookFixedAsync(ReadApi read, string index, string family, CandidateRow registered, DateOnly night) =>
+    TonightScreen.QualityFixed(
+        DateOnly.FromDateTime(TonightScreen.FixedAt(registered, await read.RegisteredCandidatesAsync(), night).At.UtcDateTime),
+        (await read.SweepAnswersAsync(index, registered.RegisteredAt.AddSeconds(1))).Where(one => one.Family == family).OrderBy(one => one.RecordedAt).LastOrDefault());
+
 // Quality at a fair price's card on an index as of a night, read off its own rows: its night, its last reshuffle, its
 // holdings open on the night or sold since that reshuffle, tonight's answers, and the answers of the last reshuffle and of
 // each night a holding was chosen on, which each change since is read from. From 22.11 the card draws the live rule's
@@ -3741,12 +3748,7 @@ async Task<QualityCardView> QualityCardAsync(ReadApi read, string index, DateOnl
     {
         liveSince = DateOnly.FromDateTime(registered.RegisteredAt.UtcDateTime);
 
-        var answer = (await read.SweepAnswersAsync(index, registered.RegisteredAt.AddSeconds(1)))
-            .Where(one => one.Family == EquityBrief.Core.Families.QualityRule.Name)
-            .OrderBy(one => one.RecordedAt)
-            .LastOrDefault();
-
-        fixedView = TonightScreen.QualityFixed(liveSince.Value, answer);
+        fixedView = await BookFixedAsync(read, index, EquityBrief.Core.Families.QualityRule.Name, registered, night);
     }
 
     // On the operator's ruling of 2026-11-15 on the review of PR 699 each stock chosen tonight with the stop and take-profit its card placed.
@@ -3797,12 +3799,7 @@ async Task<ImprovingCardView> ImprovingCardAsync(ReadApi read, string index, Dat
     {
         liveSince = DateOnly.FromDateTime(registered.RegisteredAt.UtcDateTime);
 
-        var answer = (await read.SweepAnswersAsync(index, registered.RegisteredAt.AddSeconds(1)))
-            .Where(one => one.Family == EquityBrief.Core.Families.ImprovingRule.Name)
-            .OrderBy(one => one.RecordedAt)
-            .LastOrDefault();
-
-        fixedView = TonightScreen.QualityFixed(liveSince.Value, answer);
+        fixedView = await BookFixedAsync(read, index, EquityBrief.Core.Families.ImprovingRule.Name, registered, night);
     }
 
     // A stock the quality card's rule holds tonight, or answered as dearer than its own usual price.

@@ -333,11 +333,12 @@ public sealed partial class PaperReads
 
     const string Story = @"
         SELECT facts, words, cause, tries, model, written_at FROM trade_story
-        WHERE index_code = $index AND who = $who AND ticker = $ticker AND listed = $listed;";
+        WHERE index_code = $index AND who = $who AND ticker = $ticker AND listed = $listed
+        ORDER BY telling DESC LIMIT 1;";
 
-    const string Told = "SELECT index_code, who, ticker, listed FROM trade_story;";
+    const string Told = "SELECT index_code, who, ticker, listed, bought_on, telling, facts FROM trade_story ORDER BY telling;";
 
-    // A finished trade's account, none where none was asked for yet.
+    // A finished trade's newest account, none where none was asked for yet.
     public async Task<StoredTradeStory?> StoryAsync(OrderStatus state)
     {
         await using var connection = Open();
@@ -360,10 +361,12 @@ public sealed partial class PaperReads
             DateTimeOffset.Parse(reader.GetString(5), CultureInfo.InvariantCulture));
     }
 
-    // Every finished trade an account was asked for, told or not.
-    public async Task<IReadOnlySet<(string Index, string Who, string Ticker, DateOnly Listed)>> ToldAsync()
+    // Every finished trade an account was asked for, told or not, with whether it is owed a second: its one account's facts name
+    // the day of the buy as its largest day.
+    // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+    public async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), bool>> ToldAsync()
     {
-        var told = new HashSet<(string, string, string, DateOnly)>();
+        var told = new Dictionary<(string, string, string, DateOnly), bool>();
 
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -374,7 +377,8 @@ public sealed partial class PaperReads
 
         while (await reader.ReadAsync())
         {
-            told.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), Day(reader.GetString(3))));
+            told[(reader.GetString(0), reader.GetString(1), reader.GetString(2), Day(reader.GetString(3)))] =
+                reader.GetInt32(5) == 1 && TradeStoryFacts.NameTheBuyDay(System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? [], Day(reader.GetString(4)));
         }
 
         return told;

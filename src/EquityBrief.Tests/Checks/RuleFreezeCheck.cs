@@ -175,13 +175,18 @@ public sealed class RuleFreezeCheck
         Assert.Equal(string.Empty, RuleFreeze.Beside(new DateOnly(2026, 11, 10)));
         Assert.Equal(string.Empty, RuleFreeze.Beside(new DateOnly(2027, 2, 6)));
 
-        var web = Path.Combine(Repository.Root, "src", "EquityBrief.Web", "Marks");
-        var drawn = Directory.GetFiles(web, "*.cs").Select(File.ReadAllText).ToArray();
+        var web = Path.Combine(Repository.Root, "src", "EquityBrief.Web");
+        var drawn = new[] { "Marks", "App" }.SelectMany(folder => Directory.GetFiles(Path.Combine(web, folder), "*.cs")).Select(File.ReadAllText).ToArray();
 
-        // Each running rule's pill and tile, its revision or the day it started running, says the freeze beside it.
-        string[] lines = [.. drawn.SelectMany(text => text.Split('\n')).Where(line => line.Contains("Running since", StringComparison.Ordinal))];
+        // Each running rule's pill and tile, its revision or the day it started running, says the freeze beside it, as of the
+        // night its page draws.
+        string[] lines = [.. drawn.SelectMany(text => text.Split('\n')).Where(line => line.Contains("RevisionTags.RunningThen(", StringComparison.Ordinal))];
 
         Assert.Equal(4, lines.Length);
-        Assert.All(lines, line => Assert.Contains("RuleFreeze.Beside(", line, StringComparison.Ordinal));
+        Assert.All(lines, line => Assert.Contains("RevisionTags.FrozenThen(", line, StringComparison.Ordinal));
+
+        // No line of a page names the day a rule has run since, or the freeze, by any other way.
+        Assert.Single(drawn.SelectMany(text => text.Split('\n')), line => line.Contains("\"Running since \"", StringComparison.Ordinal));
+        Assert.Single(drawn.SelectMany(text => text.Split('\n')), line => line.Contains("RuleFreeze.Beside(", StringComparison.Ordinal));
     }
 }

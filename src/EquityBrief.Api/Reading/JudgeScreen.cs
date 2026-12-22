@@ -591,7 +591,8 @@ public static class JudgeScreen
         {
             Started = started,
             StartsOn = startsOn,
-            Running = runningVersion is { } going && (drawnNight is not { } on || going.Since <= on) ? going : null,
+            // An address naming a night the picker never ran draws the newest, so its version is held to the night drawn.
+            Running = runningVersion is { } going && (drawnNight is null || shown is not { } on || going.Since <= on) ? going : null,
         };
 
         return new JudgeView(

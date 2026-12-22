@@ -88,7 +88,7 @@ public partial class ReadSurface
         Assert.Contains(MidImprovingFixed, section, StringComparison.Ordinal);
         Assert.Contains("lifts its score to at least 7 in every 9 of the checks that apply to the company and above the score of the filing before it. A flag must have stood the night before.", section, StringComparison.Ordinal);
         Assert.Contains("Kept while its score stays at 7 in every 9 of the checks that apply or better. Sold at the close of the night a new filing drops it below 7 in every 9 of the checks that apply, at the close of its 63th trading day", section, StringComparison.Ordinal);
-        Assert.Contains("Its settings were fixed on 30 Sep 2026 after its test over the past, and its record counts from then. " + ImprovingRule.ReadingsCaveat, section, StringComparison.Ordinal);
+        Assert.Contains("Its settings were fixed on 30 Sep 2026 after its test over the past. Revision 1 started running on 30 Sep 2026, and its record counts from then. " + ImprovingRule.ReadingsCaveat, section, StringComparison.Ordinal);
         Assert.DoesNotContain("with sales growing faster than the quarter before", section, StringComparison.Ordinal);
 
         // In the reader's words: no term of section 15.23's list reaches the card.
