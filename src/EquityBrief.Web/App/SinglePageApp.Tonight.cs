@@ -319,8 +319,8 @@ public sealed partial class SinglePageApp
             var since = liveSince.GetValueOrDefault(tile.Family);
             var first = since is null ? null : firstLive?.GetValueOrDefault(tile.Family) ?? since;
             // From 24.48 the row alone names the revision, with the freeze beside it, the panel drawing no line of its own.
-            var frozen = since is { } held ? RuleFreeze.Beside(held) : string.Empty;
-            var running = RevisionTags.For(tile.Family, DateOnly.MaxValue) is { Length: > 0 } tag
+            var frozen = since is { } held ? RevisionTags.FrozenThen(tile.Family, held) : string.Empty;
+            var running = RevisionTags.ForThen(tile.Family) is { Length: > 0 } tag
                 ? tag + (frozen.Length > 0 ? Invariant($"<small class=\"st-frozen\">{Escaped(frozen.TrimStart(';', ' '))}</small>") : string.Empty)
                 : Invariant($"<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(first is { } live ? "First ran " + live.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + frozen : "Not yet tested")}</span>");
             var on = tile.Family == opened;

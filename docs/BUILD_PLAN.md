@@ -2037,3 +2037,9 @@ Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-1
 
 **What phase 27 holds,** planned by a pass of its own: crash protection, the industry cap, the trade journal, the evening digest, the broker import, the sums behind missed winners with their screen, choosing picks when cash runs out, trade memory on 26.20's table, and more ways of selling.
 
+**Ordered onto phase 27 by the operator from phase 26's sign-off reviews,** word for word in `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-22-26.21-third-review-answers-order.md`:
+- **First of all, an earlier revision's trades charged their trading costs.** Their accounts charge none, and every page says so beside each per cent. The before and after of every record this moves goes to the operator before it lands.
+- **Five wordings that are true and hard to read.** A running revision's card on a stock's page says a trade's money before trading costs two lines under a per cent of cost, which is worked on a different cost; that card's So far row ends its per cent in "so far" again; at 390 wide the Result column of Closed trades' table of trades together, and of the picker's trades table, sits behind a sideways scroll with a price cut at the edge; Your trades says twice that none is recorded; and a rule page's record says "made -9.63 points a holding more than the index's stocks" of a shortfall.
+- **The page times, measured again on a quiet machine.** Read on 2026-12-22 while another run was going, a first draw took 2.6 seconds on Accounts, 2.5 to 8.1 on the picker's trades, 4.2 to 9.8 on a stock's page and 2.5 on Run.
+- **A replay's address that would tell two revisions' trades of one listing apart.** It names the rule, the stock and the night; no two trades shared one when the store was read on 2026-12-21.
+

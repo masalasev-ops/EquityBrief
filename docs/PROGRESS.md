@@ -18443,3 +18443,53 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, each past night's card that read after trading costs against its row on Closed trades;
             what the correction before this one carried, unchanged.
+
+### 26.21 - correction: what was left before phase 26's sign-off   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word with the proposal it answers in
+            `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`: a past night's Plans naming the wrong revision, the sums'
+            declaration, the 34 accounts written again beside the old ones, and whatever else reading every page and hidden
+            card of the past nights finds wrong, all in one pull request.
+Read:       off 5152, Home, Plans, the picker's page and the Run page of every session from 5 October to 21 December on the
+            three indices, with every part a page sends when it is opened: 3,535 files.
+Built:      - Revisions: a card on Plans names the revision that placed its order, and a rule's own line the one running on the
+              night drawn, or the day it first ran on a night before that.
+            - The accounts: one whose facts named the day of the buy as the trade's largest day is asked for once more from
+              corrected facts and stored beside the first, which never changes, and the replay draws the newest. Migration 220
+              adds which telling a row is to the table's key and copies every row as a first. The 34 are written by the local
+              run's next slot after the merge, at no cost.
+            - The sums' declaration names the five stores it left out: the filings' facts, the long history's, the release
+              documents, their readings and the reading pins. The operator had been told two. A check reads every query of
+              the sums' folder against the declaration.
+            - The plan's list for phase 27 holds the four items the operator ordered onto it from the reviews, which the record
+              alone held.
+Found:      by that reading, and fixed here, each in the words a past night's page draws:
+            - a rule said to be frozen until 6 February on nights before the freeze began, and beside revisions replaced since;
+            - Quality at a fair price's and Fundamentals' cards saying on every night, tonight's among them, that their
+              settings were fixed on 10 December, the day their rules were registered again with nothing changed; each now says
+              the day its settings were fixed, and when its running revision started;
+            - a stock the setup met again while a trade held it said to be bought, or its order ended, on a day after the night;
+            - an order that ended unfilled later missing from the Waiting to buy of the nights it still waited;
+            - the picker's page asked for a night it never ran drawing the newest night with no version named.
+            One decision is written. No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to
+            7625e00048c0e59a, so the run after the monthly run of 2 January works every line once, as it already would have.
+Limits:     a second account no answer holds for is stored with its cause, and the replay then says none could be written.
+Guide:      `docs/HOW_IT_WORKS.html` gains one sentence, that a few early accounts are written a second time.
+Tests:      5391, 18 more than the 26.21 correction before it.
+Mutated:    38, by the rule stated before the run: each part of each fix taken away on its own, 16 of the revisions, the freeze
+            and the books' day, 7 of the held stock and the ended order, 1 of the picker's version, 5 of the declaration, one a
+            store, and 9 of the second account and its table. Each red in its own test. Four survived first, each for its
+            test's own fault: a card's order whose night and day of buy fell under one revision; the S&P 500's pages handed no
+            night, which no test drew before the freeze; a second account owed a third, which no row could show; and the
+            rebuilt table taking a change, where the statement tried broke a column's own check. The first, third and fourth
+            tests were corrected and one was written for the second. A line handing Home the night did nothing and was taken
+            back.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5391 of 5391 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again, and after the local run's next slot each of the 34 accounts
+            beside its first; to phase 27, what its list in the plan now names; the sign-offs of phases 23, 24, 25 and 26, each
+            a fresh session's.

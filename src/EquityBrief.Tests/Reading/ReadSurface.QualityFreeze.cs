@@ -82,7 +82,7 @@ public partial class ReadSurface
 
         // The line its recorded answer gives, word for word, and its rule's fold saying its settings were fixed that day.
         Assert.Contains(MidQualityFixed, section, StringComparison.Ordinal);
-        Assert.Contains("Its settings were fixed on 30 Sep 2026 after its test over the past, and its record counts from then.", section, StringComparison.Ordinal);
+        Assert.Contains("Its settings were fixed on 30 Sep 2026 after its test over the past. Revision 1 started running on 30 Sep 2026, and its record counts from then.", section, StringComparison.Ordinal);
 
         // In the reader's words: no term of section 15.23's list reaches the card.
         Assert.Empty(PlainWords.FaultsOn(PlainWords.TonightPage, page, PlainWords.Terms()));

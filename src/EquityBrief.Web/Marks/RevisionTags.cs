@@ -9,17 +9,41 @@ namespace EquityBrief.Web.Marks;
 // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
 public static class RevisionTags
 {
-    static readonly AsyncLocal<(string Universe, IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> Families)?> Held = new();
+    static readonly AsyncLocal<(string Universe, IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> Families, DateOnly? Night)?> Held = new();
 
-    // The revisions every tag drawn in the current request reads, until the returned scope is disposed.
-    public static IDisposable Use(string universe, IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> families)
+    // The revisions every tag drawn in the current request reads, until the returned scope is disposed, and the night a page
+    // drawing a rule's own line is of; none for a page drawing no such line or of no one night.
+    public static IDisposable Use(string universe, IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> families, DateOnly? night = null)
     {
         var before = Held.Value;
 
-        Held.Value = (universe, families);
+        Held.Value = (universe, families, night);
 
         return new Scope(() => Held.Value = before);
     }
+
+    // The night a rule's own line names its revision as of: the page's, or the newest where none is handed in.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+    static DateOnly Drawn => Held.Value?.Night ?? DateOnly.MaxValue;
+
+    // The revision of a family running on the night the page draws, and its tag.
+    public static RevisionView? Then(string family) => At(family, Drawn);
+
+    public static string ForThen(string family) => For(family, Drawn);
+
+    // How a live rule's card says since when it runs: the tag of the revision running on the page's night; the day it first ran
+    // where that night came before its first; or the day it was registered where no revision is handed in.
+    public static string RunningThen(string family, DateOnly registered) =>
+        Then(family) is { } revision ? revision.Tag
+        : (Held.Value?.Families.ContainsKey(family) ?? false ? "First ran " : "Running since ") + RevisionView.Day(registered);
+
+    // The freeze beside that tag: only on a night inside the freeze, and only beside the revision still running, since one
+    // replaced since was not frozen until the freeze's end.
+    public static string FrozenThen(string family, DateOnly registered) =>
+        Held.Value is { Night: { } night } && !EquityBrief.Core.Candidates.RuleFreezeDates.Holds(night)
+        || Held.Value is { } held && held.Families.ContainsKey(family) && Then(family) is not { Running: true }
+            ? string.Empty
+            : RuleFreeze.Beside(registered);
 
     // Each family's revisions from its running rule's account.
     public static IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> Of(IEnumerable<PaperAccountView> accounts) =>
@@ -74,10 +98,10 @@ public static class RevisionTags
         return revision.Name + " · ran " + from + " to " + Day(until);
     }
 
-    // When a rule's running revision started, as a record's line says it: "Revision 7 started running on 16 Nov 2026", or
-    // the day its rule was registered where no revision is handed in.
+    // When the revision running on the page's night started, as a record's line says it: "Revision 7 started running on
+    // 16 Nov 2026", or the day its rule was registered where no revision is handed in.
     public static string StartedRunning(string family, DateOnly registered) =>
-        At(family, DateOnly.MaxValue) is { } revision
+        Then(family) is { } revision
             ? revision.Name + " started running on " + RevisionView.Day(revision.From)
             : "It started running on " + RevisionView.Day(registered);
 

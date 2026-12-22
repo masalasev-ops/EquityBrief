@@ -4095,7 +4095,7 @@ public sealed partial class ReadApi : IComponent
         foreach (var row in rows)
         {
             held.Add(row.HeldAgain is { } trade
-                ? row with { EntryCheck = entry[row.Night].GetValueOrDefault(row.Ticker), HeldTrade = await HeldTradeAsync(row.Ticker, trade) }
+                ? row with { EntryCheck = entry[row.Night].GetValueOrDefault(row.Ticker), HeldTrade = await HeldTradeAsync(row.Ticker, trade, row.Night) }
                 : row with { EntryCheck = entry[row.Night].GetValueOrDefault(row.Ticker) });
         }
 
@@ -4107,26 +4107,28 @@ public sealed partial class ReadApi : IComponent
     // From the operator's correction of 2026-11-23 the live rule's trade is read first by its name, so a background version's
     // trade filled at the open never stands for the live rule's order still waiting.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+    // The card is its night's, so a buy or an ending of a later session is not read: the order still waited that night.
+    // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
     const string HeldTrade = @"
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM family_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM family_trade t
         LEFT JOIN trade_fill f ON f.source = 'family_trade' AND f.index_code = 'GSPC' AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE $index = 'GSPC' AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM index_rule_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM index_rule_trade t
         LEFT JOIN trade_fill f ON f.source = 'index_rule_trade' AND f.index_code = t.index_code AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM rule_pick t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM rule_pick t
         LEFT JOIN trade_fill f ON f.source = 'rule_pick' AND f.index_code = t.index_code AND f.owner = t.rule AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL FROM dip_trade t
+        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL, NULL FROM dip_trade t
         WHERE t.index_code = $index AND t.ticker = $ticker AND $family = 'dip' AND t.session_date = $night
         ORDER BY live DESC, candidate
         LIMIT 1;
     ";
 
-    async Task<HeldTradeFigures?> HeldTradeAsync(string ticker, string stored)
+    async Task<HeldTradeFigures?> HeldTradeAsync(string ticker, string stored, DateOnly drawn)
     {
         string family;
         string? night;
@@ -4168,8 +4170,23 @@ public sealed partial class ReadApi : IComponent
         var (stop, target, fill) = (Price(0), Price(1), Price(3));
         var filledOn = reader.IsDBNull(4) ? (DateOnly?)null : DateOnly.ParseExact(reader.GetString(4), "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        if (filledOn > drawn)
+        {
+            (fill, filledOn) = (null, null);
+        }
+
+        var order = reader.IsDBNull(2) ? null : EquityBrief.Core.Loop.PlanOrder.FromJson(reader.GetString(2));
+
+        var ended = reader.IsDBNull(7) ? null : reader.GetString(7);
+
+        if (ended is not null && order is not null && !order.PlacesNoPrice()
+            && EquityBrief.Core.Paper.PlannedTrades.EndedUnfilledOn(DateOnly.ParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture), order, ended, PaperReads.WrittenFor(reader.GetString(8))) > drawn)
+        {
+            ended = null;
+        }
+
         // A plan places its stop and its sale from the fill.
-        if (!reader.IsDBNull(2) && EquityBrief.Core.Loop.PlanOrder.FromJson(reader.GetString(2)) is { } order && fill is { } paid
+        if (order is not null && fill is { } paid
             && EquityBrief.Core.Loop.PlanPoints.StopOf(order.Stop, EquityBrief.Core.Prices.Statistic.FromPrice(paid), order.RuleStop, order.ZoneStop, order.TypicalDay) is { } placed)
         {
             stop = EquityBrief.Core.Prices.Statistic.ToPrice(placed);
@@ -4177,7 +4194,7 @@ public sealed partial class ReadApi : IComponent
             target = EquityBrief.Core.Loop.TradeExit.Of(order, EquityBrief.Core.Prices.Statistic.FromPrice(paid), placed).First is { } first ? EquityBrief.Core.Prices.Statistic.ToPrice(first) : null;
         }
 
-        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = reader.IsDBNull(7) ? null : reader.GetString(7) };
+        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = ended };
     }
 
     // ---- the operator's taken trades, written by a card's presses alone ----

@@ -114,6 +114,22 @@ public static class PlannedTrades
 
     public static bool IsWaiting(PlannedTradeRow row) => row.Fill is null && !row.NotFilled;
 
+    // The session an order that bought nothing ended on: the one its ending was written for, or its last session or the day its
+    // revision was replaced where that came first, since a fill worked again is written again.
+    // see: An order a fill step ended unfilled is drawn as ended on every page and never as waiting
+    public static DateOnly EndedUnfilledOn(DateOnly listed, PlanOrder order, string? why, DateOnly? writtenFor)
+    {
+        var last = LastDay(listed, order.Window);
+        var written = writtenFor is { } on && on < last ? on : last;
+
+        return AccountAudit.CancelledOn(why, listed)?.AddDays(1) is { } replaced && replaced < written ? replaced : written;
+    }
+
+    // A row as it stood on the night read: an order that ended unfilled on a later session still waited on it.
+    // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
+    public static PlannedTradeRow AsOf(PlannedTradeRow row, DateOnly night) =>
+        row.NotFilled && !row.Order.PlacesNoPrice() && EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn) > night ? row with { NotFilled = false, Why = null, WhyOn = null } : row;
+
     // An order its window passed unfilled, or one its levels set no price for, which the walk never fills: from its own night
     // the latter is never drawn as waiting or as buying at the next open.
     // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open

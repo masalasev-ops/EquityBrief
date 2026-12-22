@@ -91,7 +91,7 @@ public sealed partial class PaperReads
                 continue;
             }
 
-            rows.Add(new PlannedTradeRow(
+            rows.Add(PlannedTrades.AsOf(new PlannedTradeRow(
                 reader.GetString(0),
                 reader.GetString(1),
                 reader.GetString(2),
@@ -114,7 +114,7 @@ public sealed partial class PaperReads
                 // From the operator's correction of 2026-11-24 why an order holds no fill, and the day that was written.
                 Why = reader.IsDBNull(18) ? null : reader.GetString(18),
                 WhyOn = reader.IsDBNull(19) ? null : WrittenFor(reader.GetString(19)),
-            });
+            }, on));
         }
 
         return await FiredAsync(connection, rows, on);

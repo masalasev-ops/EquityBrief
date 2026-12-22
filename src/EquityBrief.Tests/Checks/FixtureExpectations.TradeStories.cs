@@ -238,9 +238,113 @@ public partial class FixtureExpectations
         Assert.Equal(LocalRun.NothingToRead, (await StoryWriter(store, again, settings, clock).RunAsync(TextWriter.Null)).Outcome);
         Assert.Equal((0, 2L), (again.Requests, Scalar(store, "SELECT COUNT(*) FROM trade_story;")));
 
-        // A row is never changed and never removed.
-        Assert.ThrowsAny<Microsoft.Data.Sqlite.SqliteException>(() => store.Execute("UPDATE trade_story SET cause = 'x';"));
-        Assert.ThrowsAny<Microsoft.Data.Sqlite.SqliteException>(() => store.Execute("DELETE FROM trade_story;"));
+        StoriesAreNeverChangedOrRemoved(store);
+    }
+
+    // Neither statement breaks a column's own check, so what refuses each is the table taking inserts alone.
+    static void StoriesAreNeverChangedOrRemoved(TemporaryStore store)
+    {
+        foreach (var statement in new[] { "UPDATE trade_story SET model = 'x';", "DELETE FROM trade_story;" })
+        {
+            Assert.Contains("trade_story takes inserts alone", Assert.ThrowsAny<Microsoft.Data.Sqlite.SqliteException>(() => store.Execute(statement)).Message, StringComparison.Ordinal);
+        }
+    }
+
+    // RPL was bought on 16 Sep and OTH sold after it. RPL's first account was written from facts naming the day of its buy as its
+    // largest, so it is asked once more: the second stands beside the first, which is unchanged, the replay reads the second,
+    // and no third is asked. OTH's facts name a later day, so it is never asked again.
+    // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+    [Fact]
+    public async Task AnAccountToldFromTheDayOfTheBuyIsWrittenOnceMoreBesideItsFirstAndNoOtherIsAskedAgain()
+    {
+        using var store = new TemporaryStore().Migrated();
+        using var models = new ModelsFolder();
+        var settings = ReadingProfile(models.Root);
+        var clock = FixedClock.At(new DateTimeOffset(2026, 10, 6, 20, 45, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+
+        await new LocalRun(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => Runtime("local-reading-probe-answered.json")), settings), settings, clock, store.DatabaseFile, store.Root, NoWait).PinAsync(TextWriter.Null);
+
+        Reading.ReadSurface.ReplayedTradeStored(store);
+        Reading.ReadSurface.SecondReplayedTradeStored(store);
+
+        var finished = await StoryWriter(store, new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => Runtime("local-reading-probe-answered.json")), settings), _ => throw new InvalidOperationException()), settings, clock).WaitingAsync();
+
+        Assert.Equal([("OTH", 1), ("RPL", 1)], finished.Select(one => (one.State.Ticker, one.Telling)));
+
+        foreach (var (_, state, _) in finished)
+        {
+            var day = state.Ticker == "RPL" ? state.BoughtOn!.Value : state.BoughtOn!.Value.AddDays(1);
+
+            store.Execute(
+                "INSERT INTO trade_story (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id) VALUES "
+                + $"('{state.Index}', '{state.Who.Replace("'", "''", StringComparison.Ordinal)}', '{state.Ticker}', '{state.Listed:yyyy-MM-dd}', 1, '{state.BoughtOn:yyyy-MM-dd}', '{state.On:yyyy-MM-dd}', "
+                + $"'[\"Its largest rise in one day was on {day.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}, when it rose 5.0% to close at $52.50\"]', 'written', NULL, "
+                + "'{\"Happened\":[{\"Text\":\"The first account.\",\"Facts\":[1]}],\"Why\":[{\"Text\":\"It sold.\",\"Facts\":[1]}]}', NULL, 1, 1, 'v', 'm', 1.0, '2026-10-01T20:45:00Z', 'first');");
+        }
+
+        var feed = new IdeaAnsweringFeed(
+            ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("the answers are the test's own")), settings),
+            _ => Reply(StoryAnswerOf([("It bought RPL on 16 Sep at $50.00.", [2])], ("It sold 3.2% below what it paid.", [8]))));
+
+        Assert.Equal([("RPL", 2)], (await StoryWriter(store, feed, settings, clock).WaitingAsync()).Select(one => (one.State.Ticker, one.Telling)));
+        Assert.Equal(1, (await StoryWriter(store, feed, settings, clock).RunAsync(TextWriter.Null)).Read);
+        Assert.Equal(1, feed.Requests);
+
+        Assert.Equal(
+            ["OTH|1|first|The first account.", "RPL|1|first|The first account.", "RPL|2|later|It bought RPL on 16 Sep at $50.00."],
+            Query(store, "SELECT ticker || '|' || telling || '|' || CASE run_id WHEN 'first' THEN 'first' ELSE 'later' END || '|' || json_extract(words, '$.Happened[0].Text') FROM trade_story ORDER BY ticker, telling;"));
+
+        var told = (await new PaperReads(store.DatabaseFile).StoryAsync(Reading.ReadSurface.ReplayedSale))!;
+
+        Assert.Equal("It bought RPL on 16 Sep at $50.00.", told.Words!.Happened.Single().Text);
+        Assert.DoesNotContain(told.Facts, fact => fact.Contains("in one day was on 16 Sep", StringComparison.Ordinal));
+        Assert.Empty(await StoryWriter(store, feed, settings, clock).WaitingAsync());
+
+        // No trade is told a third time, whatever its second's facts name.
+        var other = finished.Single(one => one.State.Ticker == "OTH").State;
+
+        store.Execute(
+            "INSERT INTO trade_story (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id) "
+            + "SELECT index_code, who, ticker, listed, 2, bought_on, sold_on, "
+            + $"'[\"Its largest rise in one day was on {other.BoughtOn!.Value.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}, when it rose 5.0% to close at $52.50\"]', "
+            + "outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, 'second' FROM trade_story WHERE ticker = 'OTH';");
+
+        Assert.Empty(await StoryWriter(store, feed, settings, clock).WaitingAsync());
+
+        // Each fact that names the day of the buy, a rise or a fall, and one naming another day or the buy for something else.
+        var bought = new DateOnly(2026, 9, 6);
+
+        Assert.True(TradeStoryFacts.NameTheBuyDay(["It sold.", "Its largest rise in one day was on 6 Sep, when it rose 5.0%"], bought));
+        Assert.True(TradeStoryFacts.NameTheBuyDay(["Its largest fall in one day was on 6 Sep, when it fell 5.0%"], bought));
+        Assert.False(TradeStoryFacts.NameTheBuyDay(["Its largest fall in one day was on 16 Sep, when it fell 5.0%", "It bought RPL on 6 Sep, at the open"], bought));
+    }
+
+    // Every account the store held is its trade's first after the table is rebuilt, each column as it was and in the order written,
+    // and a change and a removal are still refused.
+    [Fact]
+    public void RebuildingTheAccountsKeepsEveryRowAsItsTradesFirst()
+    {
+        using var store = new TemporaryStore();
+
+        new EquityBrief.Data.Migrations.MigrationRunner([.. EquityBrief.Data.Migrations.SchemaMigrations.All.Where(migration => migration.Version < 220)]).Apply(store.DatabaseFile);
+
+        const string Columns = "index_code, who, ticker, listed, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id";
+
+        store.Execute(
+            $"INSERT INTO trade_story ({Columns}) VALUES "
+            + "('SML', 'w', 'B', '2026-10-02', '2026-10-05', '2026-10-09', '[\"a fact\"]', 'written', NULL, '{\"happened\":[]}', 'said', 2, 7, 'v', 'm', 3.5, '2026-10-10T20:45:00Z', 'r1'), "
+            + "('GSPC', 'w', 'A', '2026-10-01', '2026-10-02', '2026-10-08', '[]', 'not-written', 'a cause', NULL, NULL, 4, 7, 'v', 'm', NULL, '2026-10-10T20:46:00Z', 'r1');");
+
+        string[] Rows(string columns) => [.. Query(store, $"SELECT json_array({columns}) FROM trade_story ORDER BY rowid;")];
+
+        var before = Rows(Columns);
+
+        new EquityBrief.Data.Migrations.MigrationRunner(EquityBrief.Data.Migrations.SchemaMigrations.All).Apply(store.DatabaseFile);
+
+        Assert.Equal(2, before.Length);
+        Assert.Equal(before, Rows(Columns));
+        Assert.Equal(["1", "1"], Query(store, "SELECT telling FROM trade_story;"));
+        StoriesAreNeverChangedOrRemoved(store);
     }
 
     // Asked at the slot's last instant, while a night holds its lock, or within ten minutes of the night's window, nothing is asked

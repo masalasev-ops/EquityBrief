@@ -3468,7 +3468,7 @@ Primary key: `index_code`, `family`, `variant`, `figures_key`.
 **The local model's case for and case against over each stored case's figures, inserted by the local run's case words alone and never updated or deleted** (see: The monthly run stores each case standing from Paper trading's accounts in Core, and the local run writes its words). Asked once for each figures a monthly run stores, so words are asked again only where a later run stored a case's figures changed, and the earlier rows stay as the case's history; an answer holding a number, a ticker or a company's name is asked once more and then kept refused with its cause. Read by the case for promotion, which draws the newest answered words with their day and model and code's own sentences where none is answered.
 
 ### trade_story
-Grain: one row per index, account, ticker and listing night of a finished trade an account in words was asked for, from 26.20.
+Grain: one row per index, account, ticker, listing night and telling of a finished trade an account in words was asked for, from 26.20.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -3476,6 +3476,7 @@ Grain: one row per index, account, ticker and listing night of a finished trade 
 | `who` | TEXT | the account that held it, as `plan_state` names it |
 | `ticker` | TEXT | the stock |
 | `listed` | TEXT | the session of the night that picked it |
+| `telling` | INTEGER | 1 for a trade's first account and 2 for the one written again from corrected facts, no other value taken |
 | `bought_on` | TEXT | the session it was bought |
 | `sold_on` | TEXT | the session it sold |
 | `facts` | TEXT | the numbered facts code handed the model, a JSON list of sentences in their order |
@@ -3491,9 +3492,9 @@ Grain: one row per index, account, ticker and listing night of a finished trade 
 | `written_at` | TEXT | UTC instant the row was written |
 | `run_id` | TEXT | the run that asked |
 
-Primary key: `index_code`, `who`, `ticker`, `listed`.
+Primary key: `index_code`, `who`, `ticker`, `listed`, `telling`.
 
-**The local model's account of each finished trade, inserted by the story writer alone and never updated or deleted, the table's triggers refusing both** (see: A finished trade's account is written by the local model from figures code supplies). A trade is asked once: an answer stating what its facts do not hold is asked again up to three times naming each thing refused, and after the last the trade is stored as not written with its cause. Read by the replay of the trade, which draws its sentences, why none could be written, or that none is written yet.
+**The local model's account of each finished trade, inserted by the story writer alone and never updated or deleted, the table's triggers refusing both** (see: A finished trade's account is written by the local model from figures code supplies). A trade is asked once: an answer stating what its facts do not hold is asked again up to three times naming each thing refused, and after the last the trade is stored as not written with its cause. A trade whose first row's facts name the day of the buy as its largest day is asked once more from corrected facts, its answer a second row beside the first (see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first); every row the table held before `telling` stands as 1. Read by the replay of the trade, which draws the newest row's sentences, why none could be written, or that none is written yet.
 
 ### promotion_press
 Grain: one row per press on the case for promotion, from 24.23.

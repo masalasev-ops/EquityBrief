@@ -5844,7 +5844,7 @@ internal static class Scope
         // The verdict sums, a job of their own outside the night: the component, its stores, section 17's row and section 18's.
         [CheckReach.Key(CatalogueTable, "Verdict sums")] = new Scoped(
             Verdict.Pass,
-            "the class declares the bills, the register, the setups, the bars, the market series, the per-rule test's rows and the run log it reads, the bills, the sums and the run log it writes and the one feed it asks, each reconciled against the row; over a constructed store a run stores each bill once and every line under its run and a proof run writes its page and no row; and a run waits for each run it waits for, stops at a safe point when one appears and ends at once beside another sums run",
+            "the class declares the bills, the register, the setups, the bars, the market series, the per-rule test's rows, the filed and long facts, the releases with their readings and pins and the run log it reads, every table its folder's queries read among them, the bills, the sums and the run log it writes and the one feed it asks, each reconciled against the row; over a constructed store a run stores each bill once and every line under its run and a proof run writes its page and no row; and a run waits for each run it waits for, stops at a safe point when one appears and ends at once beside another sums run",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Verdict sums")] = new Scoped(
             Verdict.Pass,
