@@ -315,6 +315,43 @@ public partial class ReadSurface
         }
     }
 
+    // Home and Plans of the night of 2 Oct, on which the breakout's account bought M2 at $47.50 on its order of 30 Sep, read after
+    // it sold on 5 Oct at $49.50, or on 2 Oct itself: the card each draws for it says its money is after its trading costs where
+    // the trade has a round trip its account charged, and before them where it has none.
+    // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
+    [Theory]
+    [InlineData(true, "2026-10-05", "5 Oct")]
+    [InlineData(false, "2026-10-05", "5 Oct")]
+    [InlineData(true, "2026-10-02", "2 Oct")]
+    [InlineData(false, "2026-10-02", "2 Oct")]
+    public async Task ACardOfAnEarlierNightsBuyThatHasSoldSaysWhetherItsAccountChargedItsTradingCosts(bool charged, string sold, string said)
+    {
+        using var store = PlanTradesStore();
+
+        store.Execute($"UPDATE index_rule_trade SET ended_on = '{sold}', result = 2.0 / 3, cost = {(charged ? "0.1" : "NULL")} WHERE ticker = 'M2' AND session_date = '2026-09-30';");
+        store.Execute(
+            "INSERT INTO trade_fill (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at) " +
+            $"SELECT 'index_rule_trade', 'MID', candidate, 'M2', session_date, '{IndexNight}', '47.5', NULL, 2.0 / 3, NULL, NULL, NULL, NULL, '2026-10-05T21:00:00Z' FROM index_rule_trade WHERE ticker = 'M2' AND session_date = '2026-09-30';");
+
+        // With no round trip stored and no bar held on the session it was bought, its account's walk prices it none.
+        if (!charged)
+        {
+            store.Execute($"DELETE FROM bar WHERE ticker = 'M2' AND session_date = '{IndexNight}';");
+        }
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var home = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/home/{IndexNight}?universe=400"));
+        var plans = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
+        var own = charged ? SinglePageApp.AfterCosts : SinglePageApp.BeforeCosts;
+        var card = Assert.Single(Places(home, "<article class=\"bt-card fam-edge\" data-family=\"breakout\" data-ticker=\"M2\"", "</article>"));
+        var plan = Assert.Single(Places(plans, "<article class=\"pl-plan", "</article>"), one => one.Contains("data-plan=\"M2\" data-g=\"bought\"", StringComparison.Ordinal));
+
+        Assert.Contains($"sold on {said}", card, StringComparison.Ordinal);
+        Assert.Matches($"<p class=\"bt-money\"[^>]*>[^<]*, {own}\\.</p>", card);
+        Assert.Matches($"<div data-figure=\"rule-account\">.*?<dd[^>]*>[^<]*, {own}</dd>", plan);
+    }
+
     // Two accounts that made one buy and one sale alike, one charged its trading costs and one not, are one card on the stock's
     // page: the card's own money and the other account's line beneath it each say what their own account charged, whichever stands
     // first.

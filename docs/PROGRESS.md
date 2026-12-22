@@ -18411,3 +18411,35 @@ Carried:    on 5152 after the merge, UPBD's limit, SONO's locked in, TENB's repl
             `prompts/2026-12-22-26.21-written-accounts-buy-day-list.md`, none changed before they answer; to phase 27, what
             the correction before this one carried there; the sign-offs of phases 23, 24, 25 and 26, each a
             fresh session's.
+
+### 26.21 - correction: an uncharged trade's money on a past night's Home and Plans   2026-12-22
+
+Ordered:    item A of the operator's answers of 2026-12-22 to the full review of phase 26, word for word in
+            `prompts/2026-12-22-26.21-full-review-answers-order.md`: "an uncharged trade's money line says "before trading
+            costs", as its per cent does." The correction before this one built it on a stock's page alone.
+Found:      on 5152 after that correction merged, reading the past nights' pages: the card Home and Plans of an earlier
+            night draw for a stock bought that night and sold since wrote its money as after trading costs whatever its
+            account charged. MTN on the S&P 400's Plans of 23 November is one, before trading costs on Closed trades. The
+            newest night's pages draw no such card.
+Built:      each order bought on the night drawn and sold since carries the trade its account's statement holds, open on
+            that night or sold on it, and both cards choose their words by its charge as a stock's page does. Plans works its
+            accounts on no settings, so the statement is read off the accounts worked on the settings the orders' states are.
+            No decision is written: the correction before this one's covers it. No spec, rule, pin, order, account or stored
+            figure changes, and the sums' fingerprint stands.
+Found:      not changed here, and in the report to the operator: a card on Plans for a stock bought on an earlier night
+            names the revision running now and not the one that placed its order, as Home's card of the same trade does;
+            older than phase 26.
+Read:       `docs/HOW_IT_WORKS.html` for what this changes: it states none of it, so it does not change.
+Tests:      5373, 4 more than the 26.21 correction before it: one test over a trade charged and one not, each sold on the
+            night it was bought and on a later one.
+Mutated:    6, by the rule stated before the run: each part of the fix taken away on its own. Each red in that test: the
+            statement left off Plans' card, off Home's card and off the groups Plans reads; the accounts of no settings read
+            for it; and the statement's open trades and its closed trades each left out.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5373 of 5373 tests ran with none failed,
+            migrations 0 to 219 with none pending, schema version 219, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, each past night's card that read after trading costs against its row on Closed trades;
+            what the correction before this one carried, unchanged.

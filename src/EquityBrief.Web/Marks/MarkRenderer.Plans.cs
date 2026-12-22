@@ -727,7 +727,7 @@ public sealed partial class MarkRenderer
         // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
         if (entry.Status is { Shares: > 0, Money: { Length: > 0 } money, Kind: var kind } && entry.Group != PlanEntryView.Reached)
         {
-            Figure("rule-account", App.SinglePageApp.RuleAccountLabel, App.SinglePageApp.MoneySaid(money, kind), null, App.SinglePageApp.MoneyFact);
+            Figure("rule-account", App.SinglePageApp.RuleAccountLabel, App.SinglePageApp.MoneySaid(money, kind, entry.Order?.Stated), null, App.SinglePageApp.MoneyFact);
         }
 
         // Its shares and money on the account, at the price it buys at, or paid where it was bought.
