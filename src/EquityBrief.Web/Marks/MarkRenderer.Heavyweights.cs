@@ -341,7 +341,7 @@ public sealed partial class MarkRenderer
             ? Formatted($"<td class=\"r num heavyweight-average\" data-under=\"{Flag(holding.Under)}\">{SignedFigure(over * 100, 1, Formatted($"{Unsigned(over * 100, 1):+0.0;-0.0;0.0}%"))}</td>")
             : "<td class=\"r num heavyweight-average\"><span class=\"degraded\">no close or average stored tonight</span></td>");
         cells.Append(holding.SinceBought is { } bought
-            ? Formatted($"<td class=\"r num heavyweight-since\">{SignedFigure(bought * 100, 1, Formatted($"{Unsigned(bought * 100, 1):+0.0;-0.0;0.0}%"))}</td>")
+            ? Formatted($"<td class=\"r num heavyweight-since\">{SignedFigure(bought * 100, 1, Formatted($"{Unsigned(bought * 100, 1):+0.0;-0.0;0.0}%"))} in price</td>")
             : "<td class=\"r num heavyweight-since\"><span class=\"degraded\">not read</span></td>");
         cells.Append(holding.ExitsRead ? BookExitCell(holding.Stop, holding.TakeProfit) : "<td class=\"book-exit\"><span class=\"degraded\">not read for this book</span></td>");
         cells.Append(Invariant, $"<td class=\"heavyweight-standing\"><span class=\"hw-pill\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\" title=\"information only: a stock is sold when {Escaped(sales.When)}, or on its stop or its take-profit\">{Escaped(StandingWords(standing?.Word, sales))}</span></td></tr>");

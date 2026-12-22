@@ -123,7 +123,7 @@ public sealed partial class MarkRenderer
                 : held.Ended is not null ? "listed " + held.Night?.ToString("d MMM", Invariant) + ", its order ended"
                 : "order of " + held.Night?.ToString("d MMM", Invariant) + " still waits";
             var since = held.Bought && held.Fill is { } paid && paid > 0 && held.LastClose is { } close
-                ? Formatted($"<span class=\"sp-p\">{(close - paid) / paid * 100:+0.0;-0.0;0.0}% since bought</span>")
+                ? Formatted($"<span class=\"sp-p\">{(close - paid) / paid * 100:+0.0;-0.0;0.0}% in price since bought</span>")
                 : string.Empty;
 
             body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(PlanHref(card.Ticker, universeWord))}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(state)}</span>{since}</a></li>");

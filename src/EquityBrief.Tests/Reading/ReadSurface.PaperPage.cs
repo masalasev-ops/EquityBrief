@@ -437,22 +437,24 @@ public partial class ReadSurface
         Assert.Contains("<summary>Open now: <span data-count-of=\"paper-bought-open\" data-count=\"4\">4</span></summary>", page, StringComparison.Ordinal);
         Assert.Contains("data-ct-tab=\"\" data-count-of=\"ct-own\" data-count=\"2\" aria-pressed=\"true\">Every strategy 2</button>", page, StringComparison.Ordinal);
 
-        // O1 at 117, three under its target on a move of 4: near its target; 1.70 risks and 17 per cent, four trading days of
-        // its twenty held, its Tuesday buy the first, as the walk counts its time limit from its fill; its company named and
-        // its stock opening its chart.
+        // O1 at 117, three under its target on a move of 4: near its target; 1.70 risks, and its account's 10 shares bought for
+        // 1,000 with no round trip worth 1,170, 170 and 17 per cent of cost under its key; four trading days of its twenty held,
+        // its Tuesday buy the first, as the walk counts its time limit from its fill; its company named and its stock opening
+        // its chart.
         var first = PaperRowOf(page, "<tr data-ticker=\"O1\"");
 
         Assert.Contains("data-standing=\"near its target\"", first, StringComparison.Ordinal);
         Assert.Contains("<td class=\"pb-stock\"><a href=\"#/chart/O1\">O1</a><span class=\"pb-co\" data-as-filed>Oak One Inc</span></td>", first, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">100.00<span class=\"pb-day\">2026-09-29</span></td><td class=\"r num\">90.00</td><td class=\"r num\">120.00</td><td class=\"r num\">117.00<span class=\"pb-day\">4 of 20 trading days</span></td>", first, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"gain\">+1.70</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+17.0%</span></span>", first, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"gain\">+1.70</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+$170</span> <span data-oc data-oc-key=\"Bounce in an uptrend on the S&P 400|O1|2026-09-29\" data-oc-result=\"170.00\" data-oc-cost=\"1000.00\" data-oc-buy=\"100.00\"><span class=\"gain\">+17.0%</span> of cost, with trading costs, so far</span></span>", first, StringComparison.Ordinal);
         Assert.Contains("<span class=\"pb-standing near-target\" data-standing=\"near its target\">Near its target</span>", first, StringComparison.Ordinal);
 
-        // O2 at 46.8, eight tenths over its stop of 46 on a move of 1.6: half a move, near its stop; -0.80 risks.
+        // O2 at 46.8, eight tenths over its stop of 46 on a move of 1.6: half a move, near its stop; -0.80 risks, and its 19
+        // shares bought for 950 worth 889.20, 60.80 and 6.4 per cent of cost down.
         var second = PaperRowOf(page, "<tr data-ticker=\"O2\"");
 
         Assert.Contains("data-standing=\"near its stop\"", second, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"loss\">-0.80</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-6.4%</span></span>", second, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"loss\">-0.80</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-$61</span> <span data-oc data-oc-key=\"Bounce in an uptrend on the S&P 400|O2|2026-09-30\" data-oc-result=\"-60.80\" data-oc-cost=\"950.00\" data-oc-buy=\"50.00\"><span class=\"loss\">-6.4%</span> of cost, with trading costs, so far</span></span>", second, StringComparison.Ordinal);
         Assert.Contains("46.80<span class=\"pb-day\">3 of 20 trading days</span>", second, StringComparison.Ordinal);
 
         // O3 trails: its stop raised from 36 to 43 by its close of 47, its target none as it trails, and at 46 a move and a
@@ -473,19 +475,20 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought or is to buy at the next open.</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"paper-entry\">{ReaderText.Words(MarkRenderer.EntryPriceLine)}</p>", page, StringComparison.Ordinal);
 
-        // Closed: C1 sold at its target of 24 on Thursday, held three sessions, two risks and twenty per cent, its edge 1.5
-        // over its benchmark of half a risk; C2 at 26.40 under its stop of 27, held two, 1.2 risks and twelve per cent down,
-        // its benchmark not written and its edge not read; each ending its own walk replayed over its closes.
+        // Closed: C1 sold at its target of 24 on Thursday, held three sessions, two risks, its 50 shares bought for 1,000 sold
+        // for 1,200, twenty per cent of cost, its edge 1.5 over its benchmark of half a risk; C2 at 26.40 under its stop of 27,
+        // held two, 1.2 risks, its 33 shares bought for 990 sold for 871.20, twelve per cent of cost down, its benchmark not
+        // written and its edge not read; each ending its own walk replayed over its closes.
         var closed = ClosedListOf(page, MarkRenderer.OwnList);
         var target = PaperRowOf(closed, "<tr data-ticker=\"C1\"");
         var stop = PaperRowOf(closed, "<tr data-ticker=\"C2\"");
 
         Assert.Contains("data-ended=\"2026-10-01\" data-edge=\"1.5\"", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">24.00<span class=\"pb-day\">2026-10-01</span></td><td>Reached its target<span class=\"pb-day\">ended 3 trading days after its pick</span></td>", target, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"gain\">+2.00</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+20.0%</span></span>", target, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"gain\">+2.00</span> per $1 risked<span class=\"pb-day\"><span class=\"gain\">+$200</span> <span data-oc data-oc-key=\"Bounce in an uptrend on the S&P 400|C1|2026-09-28\" data-oc-result=\"200.00\" data-oc-cost=\"1000.00\" data-oc-buy=\"20.00\" data-oc-sale=\"24.00\"><span class=\"gain\">+20.0%</span> of cost, with trading costs</span></span>", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+1.50</span> per $1 risked</td>", target, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">26.40<span class=\"pb-day\">2026-09-30</span></td><td>Sold at the next open after closing under its stop of $27.00<span class=\"pb-day\">ended 2 trading days after its pick</span></td>", stop, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"loss\">-1.20</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-12.0%</span></span>", stop, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"loss\">-1.20</span> per $1 risked<span class=\"pb-day\"><span class=\"loss\">-$119</span> <span data-oc data-oc-key=\"Bounce in an uptrend on the S&P 400|C2|2026-09-28\" data-oc-result=\"-118.80\" data-oc-cost=\"990.00\" data-oc-buy=\"30.00\" data-oc-sale=\"26.40\"><span class=\"loss\">-12.0%</span> of cost, with trading costs</span></span>", stop, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\">not read yet</span>", stop, StringComparison.Ordinal);
 
         // An address naming a strategy opens each list at its tab, every row still on the page.
@@ -808,12 +811,12 @@ public partial class ReadSurface
         Assert.Contains("<a class=\"paper-log\" href=\"#/paper/mine?universe=500\">your trades</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
 
-        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries, 4 per cent so far at 52
-        // and the press that records its exit, and none closed.
+        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries, 4 per cent in price so
+        // far at 52, named so, and the press that records its exit, and none closed.
         var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
 
         Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
-        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Bounce in an uptrend</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\" data-fact=\"shares\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\" data-fact=\"take-profit\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span><form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Bounce in an uptrend</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\" data-fact=\"shares\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\" data-fact=\"take-profit\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span> in price, so far<form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
         Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
 

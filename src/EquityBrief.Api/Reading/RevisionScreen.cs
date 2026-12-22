@@ -219,7 +219,7 @@ public static class RevisionScreen
                         Listed = listed,
                         Sold = true,
                         Price = sale,
-                        Result = trade.Buy > 0m ? FormattableString.Invariant($"{(sale / trade.Buy - 1m) * 100m:+0.0;-0.0;0.0}% on its buy of ${trade.Buy:N2}.") : "Sold.",
+                        Result = trade.Buy > 0m ? FormattableString.Invariant($"{(sale / trade.Buy - 1m) * 100m:+0.0;-0.0;0.0}% in price on its buy of ${trade.Buy:N2}.") : "Sold.",
                         Under = under,
                         Status = status,
                     });

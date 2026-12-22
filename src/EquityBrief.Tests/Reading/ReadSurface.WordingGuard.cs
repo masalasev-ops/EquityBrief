@@ -60,7 +60,7 @@ public partial class ReadSurface
         var group = Assert.Single(Blocks(tonight, "<div class=\"sp-again\" data-held-again=\"1\">.*?</ul></div>"));
 
         Assert.Contains($"<p class=\"sp-h\">{MarkRenderer.MetAgainHeading} (1)</p>", group, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"sp-line\" data-plan-line data-ticker=\"HELD\" href=\"{MarkRenderer.PlanHref("HELD", "500")}\"><b class=\"sp-t\">HELD</b><span class=\"sp-why\">already held since 2 Oct</span><span class=\"sp-p\">+1.5% since bought</span></a>", group, StringComparison.Ordinal);
+        Assert.Contains($"<a class=\"sp-line\" data-plan-line data-ticker=\"HELD\" href=\"{MarkRenderer.PlanHref("HELD", "500")}\"><b class=\"sp-t\">HELD</b><span class=\"sp-why\">already held since 2 Oct</span><span class=\"sp-p\">+1.5% in price since bought</span></a>", group, StringComparison.Ordinal);
         Assert.DoesNotContain("HELD qualified again tonight but", tonight, StringComparison.Ordinal);
 
         // Its plan holds its line and its open trade: from the operator's correction of 2026-11-23 the day it bought it is

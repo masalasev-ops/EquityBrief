@@ -113,6 +113,14 @@ public sealed partial class MarkRenderer
     // The key one trade's figures are held under on every page: its account's, its stock's and its listing night's.
     public static string? OfCostKey(OrderStatus? state) => state is null ? null : OrderStatuses.Key(state.Who, state.Ticker, state.Listed);
 
+    // A trade's money and its per cent of cost as its account's statement holds them, the per cent keyed beside the money.
+    public static string MoneyOfCost(StatementTrade trade, string? key, string classes = "") =>
+        SignedMoney(trade.Result) + " " + OfCost(trade, key, classes);
+
+    // A price's move standing alone, named so, "so far" while the trade is held.
+    public static string InPrice(double fraction, bool open = false) =>
+        PaperPercent(fraction) + " in price" + (open ? SoFarWords : string.Empty);
+
     public static string CostHead(string? classes = null) => Meanings.Short("Cost", App.SinglePageApp.CostMeaning, classes);
 
     public static string StatementResult(decimal money, string mark) => ResultCell(money, mark);
@@ -272,7 +280,7 @@ public sealed partial class MarkRenderer
                 html.Append(CostCell(trade));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
                 html.Append(MoneyCell(trade.Worth, "value").Replace("</td>", PaidNote(trade) + "</td>", StringComparison.Ordinal));
-                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, row.Earlier ? null : OfCostKey(drawn?.Status))}</td>"));
+                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}</td>"));
                 html.Append(drawn is null ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
                     : drawn.Stop is null && drawn.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>")
                     : MoneyTd(drawn.Stop, fact: App.SinglePageApp.StopFact) + TakesProfitTd(drawn));
@@ -335,7 +343,7 @@ public sealed partial class MarkRenderer
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));
             html.Append(CostCell(trade) + MoneyCell(trade.Worth, "proceeds"));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, row.Earlier ? null : OfCostKey(drawn?.Status))}{CutNote(row, trade)}</td>"));
+            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}{CutNote(row, trade)}</td>"));
             // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
             html.Append(App.SinglePageApp.WhyCell(drawn?.Status, drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold") + "</tr>");
             rows.Add(new TabbedRow(row.Family, trade, false, html.ToString()));

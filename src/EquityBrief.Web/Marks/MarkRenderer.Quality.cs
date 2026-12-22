@@ -132,7 +132,7 @@ public sealed partial class MarkRenderer
                     : "<td class=\"r num quality-score\"><span class=\"degraded\">not read</span></td>");
                 body.Append(Invariant, $"<td class=\"quality-place\">{Escaped(PlaceCell(cell.Place))}</td>");
                 body.Append(cell.SinceBought is { } change
-                    ? Formatted($"<td class=\"r num quality-since\">{SignedFigure(change * 100, 1, Formatted($"{Unsigned(change * 100, 1):+0.0;-0.0;0.0}%"))}</td>")
+                    ? Formatted($"<td class=\"r num quality-since\">{SignedFigure(change * 100, 1, Formatted($"{Unsigned(change * 100, 1):+0.0;-0.0;0.0}%"))} in price</td>")
                     : "<td class=\"r num quality-since\"><span class=\"degraded\">bought at the next open</span></td>");
                 body.Append(BookExitCell(cell.Stop, cell.TakeProfit));
                 body.Append(Invariant, $"<td class=\"quality-tonight\"><span class=\"quality-bought\">{Escaped(QualityBoughtSaid(cell, card.NextReshuffle))}</span> {Escaped(cell.Tonight)}</td></tr>");

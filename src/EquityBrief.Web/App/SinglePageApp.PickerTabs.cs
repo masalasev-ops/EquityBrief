@@ -759,8 +759,8 @@ public sealed partial class SinglePageApp
                 var own = pick.Index is { } index ? Universes.ByCode(index) ?? chosen : chosen;
 
                 html.Append(account.Key == PartnerKey
-                    ? PartnerCard(pick, picks.Length)
-                    : PickCard(pick, version.Score, account.Record ? null : version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{place + 1}"), own));
+                    ? PartnerCard(pick, picks.Length, version)
+                    : PickCard(pick, version.Score, account.Record ? null : version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{place + 1}"), own, version));
             }
 
             html.Append("</div></details>");
@@ -774,7 +774,7 @@ public sealed partial class SinglePageApp
     // One of the trained partner's picks of a night: its place by the partner's score, which code worked and no model wrote,
     // its plan from the night's close, and what its account did with it.
     // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
-    static string PartnerCard(JudgeCardView pick, int of)
+    static string PartnerCard(JudgeCardView pick, int of, JudgeVersionView? statedIn = null)
     {
         var held = pick.Held switch
         {
@@ -784,8 +784,8 @@ public sealed partial class SinglePageApp
         };
 
         // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
-        var money = pick.Held is { Shares: not null } bought ? AccountMoneyWords(bought)
-            : pick.Held is null && WaitingMoney(pick.Status) is { } sized ? OnItsAccount + ". " + sized
+        var money = pick.Held is { Shares: not null } bought ? AccountMoney(bought, statedIn is null ? null : StatedOf(statedIn, pick), pick.Status)
+            : pick.Held is null && WaitingMoney(pick.Status) is { } sized ? Escaped(OnItsAccount + ". " + sized)
             : null;
 
         return string.Create(CultureInfo.InvariantCulture, $"<article class=\"partner-pick\" data-ticker=\"{Escaped(pick.Ticker)}\" data-rank=\"{pick.Rank}\"{StateMarks(DrawnState(pick), pick.Status)}>")
@@ -794,7 +794,7 @@ public sealed partial class SinglePageApp
             + $"<p>{Escaped(pick.Reason)} Code worked it; no model was asked.</p>"
             + $"<p class=\"pp-cond\">Buys within its range at the next open, held up to 2 weeks with its stop 2 typical daily moves under the price it pays and a take-profit on the whole at 2 times the risk: from the night's close of {Dollars(pick.LastClose)}, a stop of {Dollars(pick.Stop)} and a take-profit of {Dollars(pick.Target)}.</p>"
             + $"<p class=\"pp-note\">{held}</p>"
-            + (money is null ? string.Empty : $"<p class=\"judge-money\" data-partner-money{FactMark(MoneyFact)}>{Escaped(money)}</p>")
+            + (money is null ? string.Empty : $"<p class=\"judge-money\" data-partner-money{FactMark(MoneyFact)}>{money}</p>")
             + "</article>";
     }
 

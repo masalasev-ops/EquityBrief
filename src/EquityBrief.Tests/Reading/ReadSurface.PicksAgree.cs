@@ -84,7 +84,7 @@ public partial class ReadSurface
         Assert.Equal("HUM not placed: " + PlanOrderWords.NoPrice, Said("HUM", new DateOnly(2026, 11, 19)));
         Assert.Equal("FERG cancelled: its revision was replaced on 16 Nov.", Said("FERG", AgreeNight));
         Assert.Equal("CSCO bought 19 Nov at $98.99, at the open.", Assert.Single(left, one => one.Ticker == "CSCO" && !one.Sold).Words);
-        Assert.Equal("CSCO sold 20 Nov at $90.64, -8.4% on its buy of $98.99.", Assert.Single(left, one => one.Ticker == "CSCO" && one.Sold).Words);
+        Assert.Equal("CSCO sold 20 Nov at $90.64, -8.4% in price on its buy of $98.99.", Assert.Single(left, one => one.Ticker == "CSCO" && one.Sold).Words);
         Assert.DoesNotContain(left, one => one.Ticker == "EBAY");
 
         // Home draws them, a sale marked apart, under a heading naming all three.

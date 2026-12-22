@@ -35,6 +35,8 @@ public class FetchDayTests
         }
 
         store.Execute("INSERT INTO fundamentals_snapshot (ticker, fetched_at, payload) VALUES ('EVE', '2026-12-19T01:18:00Z', '{}');");
+        store.Execute("INSERT INTO reported_quarter (ticker, fetched_at, session_date, period_end, filing_date, revenue) VALUES ('EVE', '2026-12-19T01:18:00Z', '2026-12-18', '2026-09-30', '2026-10-30', '100');");
+        store.Execute("INSERT INTO dividend_reading (ticker, fetched_at, forward_rate, last_ex_date, by_year) VALUES ('EVE', '2026-12-19T01:18:00Z', '1.08', NULL, '[]');");
 
         var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 21, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates));
 
@@ -42,6 +44,11 @@ public class FetchDayTests
         Assert.Null(await read.RatingsAsync("EVE", Dec18.AddDays(-1)));
         Assert.Equal(Dec18, await read.SnapshotFetchedOnAsync("EVE", Dec18));
         Assert.Null(await read.SnapshotFetchedOnAsync("EVE", Dec18.AddDays(-1)));
+
+        // The report's quarters and the dividend's forward rate, each fetched at 8:18 pm in New York, are that day's.
+        Assert.Equal(Dec18, (await read.ReportInputsAsync("EVE", Dec18, Dec18)).FetchedOn);
+        Assert.Equal(1.08m, await read.ForwardRateAsync("EVE", Dec18));
+        Assert.Null(await read.ForwardRateAsync("EVE", Dec18.AddDays(-1)));
 
         Assert.Equal(Dec18, (await read.RatingsAsync("LATE", Dec18))!.Fetched);
 

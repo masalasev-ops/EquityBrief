@@ -45,7 +45,7 @@ public partial class ReadSurface
         var bought = Assert.Single(left, one => one.Kind == LeftOrderView.BoughtKind);
         var cancelled = Assert.Single(left, one => one.Kind == LeftOrderView.CancelledKind);
 
-        Assert.Equal((90.64m, "-8.4% on its buy of $98.99."), (sold.Price!.Value, sold.Result));
+        Assert.Equal((90.64m, "-8.4% in price on its buy of $98.99."), (sold.Price!.Value, sold.Result));
         Assert.Equal((98.99m, "At the open. Sold since."), (bought.Price!.Value, bought.Result));
         Assert.Equal(("FERG", 246.40m, "Its revision was replaced on 16 Nov."), (cancelled.Ticker, cancelled.Price!.Value, cancelled.Result));
         Assert.All(left.Where(one => one.Kind == LeftOrderView.NotPlacedKind), one => Assert.Equal(("HUM", (decimal?)null), (one.Ticker, one.Price)));

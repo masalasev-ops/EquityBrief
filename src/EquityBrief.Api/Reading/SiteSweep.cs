@@ -708,7 +708,7 @@ public static partial class SiteSweep
         made++;
 
         // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
-        foreach (var share in OfCostFaults(page.Html).Concat(OfCostAcross(page, drawn)))
+        foreach (var share in OfCostFaults(page.Html).Concat(OfCostDrawn(page.Html)).Concat(OfCostAcross(page, drawn)))
         {
             Say(SiteSweepResult.TradeMoney, share);
         }

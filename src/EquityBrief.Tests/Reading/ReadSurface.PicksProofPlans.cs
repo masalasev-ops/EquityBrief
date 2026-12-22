@@ -191,7 +191,7 @@ public partial class ReadSurface
         var sold = Assert.Single(left);
 
         Assert.Equal(("Revision 1", "Sold under revision 1", 190m), (sold.Under, sold.KindWords, sold.Price!.Value));
-        Assert.Equal("CINF sold under revision 1 on 23 Nov at $190.00, +4.7% on its buy of $181.41.", sold.Words);
+        Assert.Equal("CINF sold under revision 1 on 23 Nov at $190.00, +4.7% in price on its buy of $181.41.", sold.Words);
 
         // The proof: CINF's order of a revision replaced on 10 Nov, sold on 23 Nov, listed with its revision; and listed without.
         PlannedTradeRow[] planned = [AgreeOrder("drift", "CINF", new(2026, 10, 27), null, new(2026, 10, 28), 181.41m, endedOn: new(2026, 11, 23))];

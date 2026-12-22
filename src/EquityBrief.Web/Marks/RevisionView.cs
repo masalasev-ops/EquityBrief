@@ -112,5 +112,5 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
 
     public static string SoldWords(string ticker, DateOnly on, decimal sale, decimal buy, string? under = null) =>
         FormattableString.Invariant($"{ticker} sold {(under is null ? string.Empty : "under " + under.ToLowerInvariant() + " on ")}{on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")
-        + (buy > 0m ? FormattableString.Invariant($", {(sale / buy - 1m) * 100m:+0.0;-0.0;0.0}% on its buy of ${buy:N2}.") : ".");
+        + (buy > 0m ? FormattableString.Invariant($", {(sale / buy - 1m) * 100m:+0.0;-0.0;0.0}% in price on its buy of ${buy:N2}.") : ".");
 }

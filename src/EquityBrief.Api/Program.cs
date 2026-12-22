@@ -822,7 +822,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             var accounts = await PaperAccountsAsync(read, heldIndex, plansOn, resultSettings);
 
             closedOf[code] = PaperScreen.ClosedStatementTrades(accounts, resultSettings, plansOn);
-            openOf[code] = PaperScreen.OpenStatementTrades(accounts, resultSettings);
+            openOf[code] = PaperScreen.OpenStatementTrades(accounts, resultSettings, plansOn);
         }
 
         foreach (var (code, heldIndex, _) in plansBooks.Where(one => !copying && Traded(one.Code, false)))
@@ -3592,13 +3592,18 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         var picksDue = await read.JudgePicksAsync();
         var dueNames = JudgeScreen.VersionNumbers(reading.Code, reading.Name, await read.JudgeRunsAsync(), picksDue, await read.PickerVersionsAsync());
 
+        // An open trade's money and per cent are its account's statement's: a rule's from every row of the rules' statement, an
+        // earlier revision's account's among them, and the picker's from its own account's.
         // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
-        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] heldOpen = [.. drawn.Statement.Where(row => !row.Earlier).SelectMany(row => row.Statement.Trades.Where(trade => trade.Open).Select(trade => (row.Family, trade)))];
+        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] heldOpen = [.. drawn.Statement.SelectMany(row => row.Statement.Trades.Where(trade => trade.Open).Select(trade => (row.Family, trade)))];
+        var pickerOpen = dueOf.States.Any(state => state.Family is null && state.Kind == EquityBrief.Core.Paper.OrderStatus.Bought)
+            ? SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, reading, withRules: false))
+            : null;
 
         drawn = drawn with
         {
             Due = await ComingAsync(read, dueFrom, [(reading, dueOf)], null, state => StockPlans.LimitOf(state, paper.Planned, picksDue), state => NightChangesScreen.Named(StockPlans.AccountName(state.Who, reading.Name, dueNames) ?? EquityBrief.Core.Paper.OrderChanges.AsDrawn(state.Who), reading.Name), drawn.Reshuffles)
-                with { Stated = state => state.Family is null ? null : PaperScreen.HeldTrade(heldOpen, state) },
+                with { Stated = state => state.Family is null ? pickerOpen?.Invoke(state) is { Open: true } held ? held : null : PaperScreen.HeldTrade(heldOpen, state) },
         };
     }
 
