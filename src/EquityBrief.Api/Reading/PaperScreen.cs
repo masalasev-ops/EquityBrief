@@ -386,6 +386,18 @@ public static class PaperScreen
         return matched.FirstOrDefault(one => one.Shares == state.Shares) ?? matched.FirstOrDefault();
     }
 
+    // Each order bought on the night drawn and sold since with the trade its account's statement holds, open on that night or
+    // sold on it. The statement is read off the accounts worked on the settings the orders' states are, since a page may work its
+    // own on none.
+    // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
+    public static PaperAccounts WithStated(PaperAccounts paper, PaperAccounts stated, AccountSettings settings, DateOnly night)
+    {
+        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] held = [.. ClosedStatementTrades(stated, settings, night), .. OpenStatementTrades(stated, settings, night)];
+        WaitingOrderView[] bought = [.. paper.BoughtToday.Select(order => order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.Sold } sold ? order with { Stated = HeldTrade(held, sold) } : order)];
+
+        return paper with { BoughtToday = bought, Groups = paper.Groups is { } groups ? groups with { BoughtTodayOrders = bought } : null };
+    }
+
     // Every running rule's account as a statement in the menu's order of rules, and beneath it its earlier revisions' accounts
     // together where any bought a trade; none before the account settings are set.
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep

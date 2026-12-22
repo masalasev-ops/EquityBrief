@@ -148,7 +148,7 @@ public sealed partial class MarkRenderer
 
         if (status?.Money is { } money)
         {
-            card.Append(Invariant, $"<p class=\"bt-money\"{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(char.ToUpperInvariant(money[0]) + money[1..], status.Kind))}.</p>");
+            card.Append(Invariant, $"<p class=\"bt-money\"{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(char.ToUpperInvariant(money[0]) + money[1..], status.Kind, order.Stated))}.</p>");
         }
 
         card.Append("<div class=\"home-prices wo-plan\">");

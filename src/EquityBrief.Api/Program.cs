@@ -4566,7 +4566,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         stillWaiting = [.. stillWaiting.Select(order => PlanScreen.WithOdds(order, night, odds))];
     }
 
-    return new PaperAccounts(
+    var accounts = new PaperAccounts(
         sources,
         views,
         Close,
@@ -4585,6 +4585,11 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         BoughtToday = boughtToday,
         Statuses = statuses,
     };
+
+    // Only a page of an earlier night draws an order bought on its night and sold since.
+    return boughtToday.Any(order => order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.Sold })
+        ? PaperScreen.WithStated(accounts, settings is null ? await PaperAccountsAsync(read, reading, night, StatusSettings()) : accounts, settings ?? StatusSettings(), night)
+        : accounts;
 }
 
 // From the 19.4 correction of 2026-11-07 each monthly setup's line on an index as of a night: how its live or provisional

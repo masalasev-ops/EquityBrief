@@ -35,6 +35,11 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
 
+    // Where the account bought it on the night drawn and has sold it since, the trade as its account's statement holds it, whose
+    // charge says whether the card's money is after its trading costs.
+    // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
+    public EquityBrief.Core.Paper.StatementTrade? Stated { get; init; }
+
     public string Words => PlanOrderWords.Waiting(Price, LastDay);
 
     // The row in the operator's words: what it buys at, how far it must fall from the last close to reach it, and when it was
