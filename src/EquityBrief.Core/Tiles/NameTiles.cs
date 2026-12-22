@@ -28,7 +28,12 @@ public sealed record YieldTile(decimal Rate, double Percent, double? TenYear = n
 
 // The price against the year's high and low with the sessions they were made on: how far under the high it is in per cent
 // of the high, and where it sits from the low at nought to the high at one.
-public sealed record HighTile(decimal Price, decimal High, DateOnly HighOn, decimal Low, DateOnly LowOn, double FromHigh, double Position);
+public sealed record HighTile(decimal Price, decimal High, DateOnly HighOn, decimal Low, DateOnly LowOn, double FromHigh, double Position)
+{
+    // The trading days the high and low are read over on an earlier night's page, whose year the store no longer holds whole.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public int? Kept { get; init; }
+}
 
 // The four tiles under the name page's headline, each worked out from stored figures at the price the page draws, the
 // last stored close or the delayed quote in the session. One function each, so the page, its file and the quote's price

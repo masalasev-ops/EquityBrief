@@ -1479,7 +1479,7 @@ main .stock-page .name{max-width:none}
 .lf-pill-t{font-size:11px;font-weight:600} .lf-sup .lf-pill-t{fill:var(--sup-ink)} .lf-res .lf-pill-t{fill:var(--res-ink)} .lf-use{font-weight:600}
 .rk-bar{fill:var(--s3)} .rk-bar.rk-under{fill:var(--s2)} .rk-one{stroke:var(--soft);stroke-width:1.2;stroke-dasharray:4 3}
 .ev-tag{fill:var(--surface);stroke:var(--ink-2);stroke-width:1} .ev-tag-t{font-size:9px;font-weight:700;fill:var(--ink)}
-.typical-move,.long-view-basis,.long-view-levels,.plan-trail,.labels-cover,.shares-sum{font-size:13.5px;color:var(--ink-2);margin:8px 0}
+.typical-move,.long-view-basis,.long-view-levels,.plan-trail,.labels-cover,.moves-kept,.reactions-kept,.news-kept,.shares-sum{font-size:13.5px;color:var(--ink-2);margin:8px 0}
 /* the calendar's timeline, the risks' two columns and the sources: results in ink, an ex-dividend date a neutral step,
    drawn hollow where estimated, and the Fed's and the CPI's dates in the caution hue */
 .ct-dot{stroke:var(--surface);stroke-width:2} .ct-results{fill:var(--ink)} .ct-ex-dividend{fill:var(--s3)} .name .ct-fomc,.name .ct-cpi,.stock-page .ct-fomc,.stock-page .ct-cpi{fill:var(--warn)}

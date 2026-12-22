@@ -943,8 +943,16 @@ app.MapGet(ReportProof.Route, async (string? index, string? format, ReadApi read
 static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, string ticker, string index, bool export, DateOnly? on = null, CardContext? cardContext = null, bool live = true, EquityBrief.Core.Cards.AccountSettings? statusSettings = null, IDictionary<string, System.Text.StringBuilder>? tabs = null)
 {
     var session = RegularSession.On(clock.SessionDateAt(clock.UtcNow), clock.SessionZone);
-    var bars = await read.BarsAsync(ticker, DateOnly.MinValue, on ?? DateOnly.MaxValue);
-    var indicators = await read.IndicatorsAsync(ticker, DateOnly.MinValue, on ?? DateOnly.MaxValue);
+    var newestNight = await read.NewestNightAsync();
+    var earlierNight = on is { } asked && newestNight is { } newestHeld && asked < newestHeld;
+    var stored = await read.BarsAsync(ticker, DateOnly.MinValue, on ?? DateOnly.MaxValue);
+
+    // An earlier night's page sets its prices beside the levels, the plan and the cards stored that night, so every stored price
+    // and every figure in a price's units is drawn as it stood at that night's close.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    var then = earlierNight && stored.Count > 0 ? (await read.TradedThenAsync(stored[^1].SessionDate)).GetValueOrDefault(ticker, TradedThen.AsStored) : TradedThen.AsStored;
+    var bars = then.Bars(stored);
+    var indicators = then.Indicators(await read.IndicatorsAsync(ticker, DateOnly.MinValue, on ?? DateOnly.MaxValue));
     var levels = await read.LevelsAsync(ticker, on);
     var profile = await read.ProfileAsync(ticker, on);
     var ladder = await read.PlanLadderAsync(ticker, on);
@@ -952,7 +960,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
 
     // The night's listing for this name, and its neighbours on the list, so the
     // page can say why it is here and the walk is one pass through.
-    var night = on ?? await read.NewestNightAsync();
+    var night = on ?? newestNight;
     var listings = night is { } dated ? await read.ListingsAsync(dated) : [];
 
     // The index on the night the list is from, so the neighbours are that
@@ -966,7 +974,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
 
     // The newest night, which every move's group was read on whatever night the page is for, and
     // the index on it, which says whether the name was a member when its groups were read.
-    var groupsReadOn = on is null ? night : await read.NewestNightAsync();
+    var groupsReadOn = newestNight;
     var membersThen = groupsReadOn == night ? members : await read.UniverseAsync(own, groupsReadOn);
 
     // The neighbours on the list, in the order the list itself is drawn in. The
@@ -1026,7 +1034,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
     // The year's high and low among the stored bars up to the night, each with its
     // session, which the fact strip states beside the close. A name holding no bar
     // has none, and the strip says so rather than drawing a blank.
-    var year = await read.YearExtremesAsync(ticker, on);
+    var year = then.Year(await read.YearExtremesAsync(ticker, on));
 
     // The written sections and the documents they cite, which the dates-and-sources
     // region draws with the calendar from the newest stored session on. The industry
@@ -1067,7 +1075,10 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         await read.RawClosesAsync(ticker, on),
         stories,
         clock.SessionZone,
-        Newest: on is null);
+        Newest: on is null)
+    {
+        KeptOn = earlierNight ? newestNight : null,
+    };
 
     // The chart of what is behind the stock, from the readings its index's night stored and, where a family's card lists
     // it on the night, that family's learned score on the index.
@@ -1183,7 +1194,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // label the labeller wrote for it, whether the name was on the night's list and the labeller's own run
         // for the night, which say why a name holds no label.
         news: night is { } storied
-            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), tagged.Count - stories.Count)
+            ? NewsScreen.Build(ticker, storied, stories, gate is not null && gate.SessionDate == storied && gate.Passed, NewsScreen.RunFor(await read.LabellerRunsAsync(), storied), tagged.Count - stories.Count, earlierNight ? EquityBrief.Core.News.NewsKept.From(newestNight!.Value) : null)
             : null,
         // The name's rows on the page's list for the night, where the setup families drew it, and the short-term dip's on
         // the name's own index beside them.
@@ -1199,7 +1210,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // The account and the taken trades on tonight's page alone: an export and an earlier night's page draw neither, and
         // every page, those handed no context among them, draws the setup's record over the long history.
         cardContext: export || cardContext is null ? CardContext.None with { LongRecords = cardContext?.LongRecords ?? await read.SetupRecordsAsync(), Register = cardContext?.Register ?? await read.RegisteredCandidatesAsync() } : cardContext,
-        warmed: await read.ChartAveragesAsync(ticker),
+        warmed: then.Averages(await read.ChartAveragesAsync(ticker)),
         // The regular session of the day the page is opened on and the newest quote stored inside it, which tonight's
         // page draws in its masthead while the session is open; an earlier night's page and the file draw the close.
         quote: live && on is null && session is { } open ? await read.NewestQuoteAsync(ticker, open.Open, open.Close) : null,
@@ -1241,7 +1252,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // What a page waiting on its newest quarter reads the day it is expected to read it from.
         quarterWaitInputs: newest is { } released ? (released.AcceptedOn, await read.QuarterWaitInputsAsync(ticker, released.AcceptedOn)) : null,
         // The two newest swing lows the night confirmed, which say in plain words why the trend rule read the stock as it did.
-        swingLows: (night ?? (bars.Count > 0 ? bars[^1].SessionDate : (DateOnly?)null)) is { } swungBy ? await read.SwingLowsAsync(ticker, swungBy) : null,
+        swingLows: (night ?? (bars.Count > 0 ? bars[^1].SessionDate : (DateOnly?)null)) is { } swungBy ? then.Lows(await read.SwingLowsAsync(ticker, swungBy)) : null,
         // The newest results release accepted by the night, whose opening line the management box quotes.
         newestRelease: newest?.Opening,
         newestReleaseText: newest?.Text,
@@ -1255,8 +1266,9 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
                 || heldCards is { Count: > 0 })
             ? await read.PulledSeriesAsync(ticker, bars[0].SessionDate)
             : null,
-        // The newest pass that wrote one section asked for alone, which the research region says what came of.
-        aloneDetail: await read.NewestAloneAsync(ticker),
+        // The newest pass that wrote one section asked for alone, which the research region says what came of, and the dividends
+        // the provider's answer does not carry yet: both of the stock as it stands now, so an earlier night's page reads neither.
+        aloneDetail: on is null ? await read.NewestAloneAsync(ticker) : null,
         heldCards: heldCards,
         heldDip: heldDip,
         heldIndex: heldIndex,
@@ -1270,7 +1282,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         commentaryFromRelease: written.FirstOrDefault(section => string.Equals(section.Section, EquityBrief.Core.Research.Evidence.Segments, StringComparison.Ordinal)) is { } commentary
             ? await read.WrittenFromReleaseSegmentsAsync(ticker, commentary.AsOf)
             : null,
-        dividendWaits: await read.DividendWaitsAsync(ticker),
+        dividendWaits: on is null ? await read.DividendWaitsAsync(ticker) : null,
         lateBar: bars.Count > 0 ? await read.LateBarOfAsync(ticker, bars[^1].SessionDate) : null,
         secFiled: await read.SecFiledDaysAsync(ticker, on),
         fetchedOn: await read.SnapshotFetchedOnAsync(ticker, on),
@@ -1344,9 +1356,14 @@ static async Task<IReadOnlyList<FamilyPickRow>> PicksOfTheName(ReadApi read, str
 // A stock's cards on a night as its page and its chart page draw them: from 22.13 none of the fundamentals-first family's,
 // its rule running out of sight.
 // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-// The filter and the entry of a stock the address of Plans names, and the earlier night whose page it is.
+// The filter and the entry of a stock the address of Plans names, and the earlier night whose page it is with the first session
+// whose news the store still holds.
 static PlansAsked PlansAskedOf(HttpRequest request, DateOnly night, DateOnly? newest) =>
-    new(request.Query[MarkRenderer.ListKey].FirstOrDefault(), request.Query[MarkRenderer.EntryKey].FirstOrDefault(), night == newest ? null : night);
+    new(
+        request.Query[MarkRenderer.ListKey].FirstOrDefault(),
+        request.Query[MarkRenderer.EntryKey].FirstOrDefault(),
+        night == newest ? null : night,
+        newest is { } last && night < last ? EquityBrief.Core.News.NewsKept.From(last) : null);
 
 static async Task<IReadOnlyList<DecisionCardRow>> CardsOfTheName(ReadApi read, string ticker, DateOnly night) =>
     [.. (await read.DecisionCardsOfAsync(ticker, night)).Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
@@ -2215,8 +2232,20 @@ static async Task<HeavyweightCardView> WithStandingAsync(
             ? EquityBrief.Core.Families.GicsSectors.Funds.TryGetValue(sector, out var fund) && funds.TryGetValue(fund, out var closes) ? TonightScreen.ReturnOf(closes) : null
             : EquityBrief.Core.Families.HeavyweightStandings.MembersMean(sectors.Where(member => member.Value == sector).Select(member => stocks.TryGetValue(member.Key, out var closes) ? TonightScreen.ReturnOf(closes) : null));
 
-    return TonightScreen.WithStanding(card, night, stocks, funds, growth, SectorReturn, reason, designB, largeFunds) with
+    var standing = TonightScreen.WithStanding(card, night, stocks, funds, growth, SectorReturn, reason, designB, largeFunds);
+
+    // Each holding's standing is worked from its closes and average as stored, and its close drawn as it traded that night.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    var traded = await read.TradedThenAsync(night);
+
+    HeavyweightHoldingCell AsTraded(HeavyweightHoldingCell holding) =>
+        traded.TryGetValue(holding.Ticker, out var then)
+            ? holding with { Close = holding.Close is { } close ? then.Price(close) : null, Average200 = holding.Average200 is { } average ? then.Figure(average) : null }
+            : holding;
+
+    return standing with
     {
+        Holdings = [.. standing.Holdings.Select(AsTraded)],
         CarriedPast = await read.HeavyweightsCarriedPastAsync(universe.Code, night) ? night : null,
     };
 }
@@ -4526,6 +4555,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         string[] waitingOn = [.. stillWaiting.Concat(boughtToday).Concat(reachedToday).Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
         var named = await read.PaperStocksAsync(waitingOn, night);
         var lastCloses = await read.ClosesAsync(waitingOn, night);
+        var tradedThen = await read.TradedThenAsync(night);
 
         // From the operator's correction of 2026-11-24 each with the card the night that placed it stored for the stock under its
         // setup, whose checks its card carries folded.
@@ -4547,7 +4577,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         WaitingOrderView Named(WaitingOrderView order) => order with
         {
             Company = named.TryGetValue(order.Ticker, out var stock) ? stock.Company : null,
-            LastClose = lastCloses.TryGetValue((order.Ticker, night), out var last) ? last : null,
+            LastClose = lastCloses.TryGetValue((order.Ticker, night), out var last) ? tradedThen.GetValueOrDefault(order.Ticker, TradedThen.AsStored).Price(last) : null,
             Placing = placing.GetValueOrDefault((order.Listed, order.Family, order.Ticker)),
         };
 

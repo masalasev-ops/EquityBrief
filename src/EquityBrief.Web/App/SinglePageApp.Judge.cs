@@ -448,6 +448,12 @@ public sealed partial class SinglePageApp
 
         region.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", (view.Shown is { } night ? (view.Past ? "Night of " : "Computed for ") + night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Not run yet") + picker));
         region.Append(selector);
+
+        if (view.Past && view.Shown is { } earlierNight)
+        {
+            region.Append(CultureInfo.InvariantCulture, $"<p class=\"home-past-night\" data-past-night=\"{Cards.Day(earlierNight)}\">{Escaped(PickerPastNightWords(earlierNight))} <a href=\"{JudgeRoute}{query}\">Back to tonight</a></p>");
+        }
+
         region.Append(Cards.Computed("AI stock picker", $"<p data-summary>{Escaped(JudgeLede)}</p>{RunLine(view)}{CountedFromLine(view)}", title: "Your local AI picks its own stocks, in its own paper account", region: "judge-lede"));
         if (view.Tiles.Count > 1)
         {
@@ -463,7 +469,8 @@ public sealed partial class SinglePageApp
         {
             var tonight = view.Own is { Started: false } waiting
                 ? $"<p class=\"empty\" data-started=\"no\" data-summary>{Escaped(NotStartedWords(waiting.StartsOn))}</p>"
-                : $"<p class=\"count-line\" data-summary>{TonightWords(view, chosen)}</p><p class=\"count-note\">{Escaped(TonightNote)}</p>" + Carousel(view.Picks, view.Score, chosen);
+                : $"<p class=\"count-line\" data-summary>{TonightWords(view, chosen)}</p><p class=\"count-note\">{Escaped(TonightNote)}</p>"
+                    + (view.Past ? Carousel(view.Picks, view.PicksFrom?.Score ?? view.Score, chosen, version: view.PicksFrom, statedIn: view.PicksFrom ?? view.Record) : Carousel(view.Picks, view.Score, chosen));
 
             region.Append(Cards.Computed((view.Past ? "That night, " : "Tonight, ") + chosen.Name, tonight, title: $"The AI stock picker's {Escaped(CapWord(chosen))} picks {when} ({view.Picks.Count})", stamp: view.Shown is { } on ? "<span class=\"stamp computed\">" + (view.Past ? "Night of " : "Computed for ") + on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "</span>" : null, region: "judge-picks"));
         }
@@ -498,18 +505,24 @@ public sealed partial class SinglePageApp
         return region.ToString();
     }
 
+    // What the page of an earlier night reads as of that night, and what it reads as it stands now.
+    // see: The AI stock picker's page draws one night at a time, and its count line says what decided the number
+    public static string PickerPastNightWords(DateOnly night) =>
+        "Showing the night of " + night.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+        + ", not the latest. The three accounts are as they stood that night, and each of its picks says what its account has done with it since. The other versions, the rules, the record and the four accounts are as they stand now.";
+
     // The line Home draws for the judge: what it picked tonight, or from 24.15 on a past night that night, and its live record
     // per $1 risked beside random picks'.
     // From the operator's correction of 2026-11-23 a night the earlier version picked across the three indices counts its picks,
-    // so the line never says none where a version picked.
-    public static string JudgeHomeLine(JudgeView view, bool past = false) =>
+    // so the line never says none where a version picked. An earlier night's line opens that night's picks on the index read.
+    public static string JudgeHomeLine(JudgeView view, bool past = false, UniverseChoice? reading = null) =>
         (view.AcrossNight is { Picked: > 0 } across
             ? $"<p class=\"judge-home\" data-home=\"judge\" data-across=\"{across.Picked}\"><b>AI stock picker:</b> {Escaped(AcrossHomeWords(across.Night, across.Picked, past))} "
             : $"<p class=\"judge-home\" data-home=\"judge\"><b>AI stock picker</b> Picked {view.Picks.Count} stock{(view.Picks.Count == 1 ? string.Empty : "s")} {(past ? "that night" : "tonight")} {(view.PicksFrom is { } from ? $"in the account of {Escaped(VersionWords(from))}, kept apart from its record" : "in its own paper account")}. ")
         + (view.Score.PerDollar is { } made
             ? $"Since it started: {Dollars(made)} per $1 risked, against {(view.RandomPerDollar is { } random ? Dollars(random) : "nothing yet")} for random picks. "
             : "No trade of it has closed yet. ")
-        + $"<a href=\"{PickerTabRoute}\">See the AI stock picker</a></p>";
+        + $"<a href=\"{(past && reading is { } index && (view.AcrossNight?.Night ?? view.Night) is { } night ? JudgeNightRoute + Cards.Day(night) + IndexQuery(index) : PickerTabRoute)}\">See the AI stock picker</a></p>";
 
     // "picked 5 stocks from all 1,500 on the night of 20 Nov, before it picked within each index. Bought at today's open in a
     // paper account of their own: The first picker, all 1,500 stocks."
@@ -776,8 +789,9 @@ public sealed partial class SinglePageApp
 
     // Tonight's picks as a carousel: a chip for each pick in rank order, a pick its account had no cash for marked on its
     // chip, the place and the arrows of the pick shown, and one card at a time. Radio inputs choose the card, so it works
-    // with no script; a night of one pick, or more than the carousel holds, draws its cards one under another.
-    static string Carousel(IReadOnlyList<JudgeCardView> picks, JudgeScoreboard score, UniverseChoice chosen, string slides = "judge-slide", string cardIds = "judge-tonight", JudgeVersionView? version = null)
+    // with no script; a night of one pick, or more than the carousel holds, draws its cards one under another. An earlier
+    // night's cards state their money off the statement of the account given.
+    static string Carousel(IReadOnlyList<JudgeCardView> picks, JudgeScoreboard score, UniverseChoice chosen, string slides = "judge-slide", string cardIds = "judge-tonight", JudgeVersionView? version = null, JudgeVersionView? statedIn = null)
     {
         if (picks.Count == 0)
         {
@@ -785,7 +799,7 @@ public sealed partial class SinglePageApp
         }
 
         // A card of the earlier version names its own index, and its facts stand among that index's stocks.
-        var cards = picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"{cardIds}-{at + 1}"), pick.Index is { } own ? Universes.ByCode(own) ?? chosen : chosen, version)).ToArray();
+        var cards = picks.Select((pick, at) => PickCard(pick, score, version, string.Create(CultureInfo.InvariantCulture, $"{cardIds}-{at + 1}"), pick.Index is { } own ? Universes.ByCode(own) ?? chosen : chosen, statedIn ?? version)).ToArray();
 
         if (picks.Count == 1 || picks.Count > CarouselHolds)
         {

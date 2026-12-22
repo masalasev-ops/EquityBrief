@@ -126,7 +126,10 @@ public sealed partial class MarkRenderer
                 ? Formatted($"<span class=\"sp-p\">{(close - paid) / paid * 100:+0.0;-0.0;0.0}% in price since bought</span>")
                 : string.Empty;
 
-            body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(PlanHref(card.Ticker, universeWord))}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(state)}</span>{since}</a></li>");
+            // A stock Plans holds no plan for opens its own page.
+            var href = held.OnPlans ? PlanHref(card.Ticker, universeWord) : ChartOf(card.Ticker);
+
+            body.Append(Invariant, $"<li><a class=\"sp-line\"{(held.OnPlans ? " data-plan-line" : string.Empty)} data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(href)}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(state)}</span>{since}</a></li>");
         }
 
         return body.Append("</ul></div>").ToString();

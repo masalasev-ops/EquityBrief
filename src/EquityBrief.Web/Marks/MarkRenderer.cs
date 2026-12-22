@@ -578,7 +578,12 @@ public sealed record NewsView(
     int OtherCompanies = 0,
     bool Local = false,
     int LabelledTonight = 0,
-    int Merged = 0);
+    int Merged = 0)
+{
+    // The first day whose stories the store still keeps, where that falls inside an earlier night's thirty days.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public DateOnly? KeptFrom { get; init; }
+}
 
 // How one section of one report came out, as the Run page draws it: passed first time or on retry, left out
 // with why, or not warranted where it stood from an earlier day; what its own calls cost, a trial's left out;
@@ -5833,22 +5838,31 @@ public sealed partial class MarkRenderer : IComponent
     // ended on or after the day that quarter was reported, the directions it is held to marked on its cell.
     // see: A document's label a writer used as a word is drawn as the kind of document it names, in a section and in a move's cause alike
     // see: A written sentence the stored latest quarter contradicts is withheld where it is drawn, and two sources disagreeing on a beat or a miss are named in one sentence in its place
-    public string MovesTable(string ticker, IReadOnlyList<MoveCell> moves, CauseSource? cause = null, (DateTimeOffset First, DateTimeOffset Last)? labelsCover = null, Func<DateOnly, IReadOnlyList<EquityBrief.Core.Research.DirectionFact>>? heldOn = null, Func<int, string>? documents = null)
+    //
+    // The store keeps the newest night's list alone, so an earlier night's page draws those of its moves that had ended by
+    // that night and says so, naming the night the list was made on.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public string MovesTable(string ticker, IReadOnlyList<MoveCell> moves, CauseSource? cause = null, (DateTimeOffset First, DateTimeOffset Last)? labelsCover = null, Func<DateOnly, IReadOnlyList<EquityBrief.Core.Research.DirectionFact>>? heldOn = null, Func<int, string>? documents = null, (DateOnly Night, DateOnly KeptOn)? kept = null)
     {
         var table = new StringBuilder();
 
         table.Append(Invariant, $"<section class=\"how-it-got-here\" data-ticker=\"{Escaped(ticker)}\" data-moves=\"{moves.Count}\">");
 
+        if (kept is { } still)
+        {
+            table.Append(Invariant, $"<p class=\"moves-kept\" data-kept-on=\"{still.KeptOn:yyyy-MM-dd}\">The store keeps only the newest night's list of a stock's biggest moves, made on {still.KeptOn:yyyy-MM-dd}. {(moves.Count == 0 ? "None of the moves on it had ended by this night." : "These are the moves on it that had ended by this night, each beside its group as it was read then, so a move this page drew on the night may be missing.")}</p>");
+        }
+
         if (moves.Count == 0)
         {
-            table.Append("<p class=\"degraded\" data-moves=\"none\">no moves are stored for this name yet</p></section>");
+            table.Append(kept is null ? "<p class=\"degraded\" data-moves=\"none\">no moves are stored for this name yet</p></section>" : "</section>");
 
             return table.ToString();
         }
 
         if (moves.Any(move => move.Taken is not null))
         {
-            return table.Append(TakenCauses(ticker, moves, cause, labelsCover, heldOn, documents)).Append("</section>").ToString();
+            return table.Append(TakenCauses(ticker, moves, cause, labelsCover, heldOn, documents, kept)).Append("</section>").ToString();
         }
 
         table.Append("<div class=\"tbl-wrap\">");
@@ -5948,7 +5962,7 @@ public sealed partial class MarkRenderer : IComponent
 
     // The table of moves with each one's cause as the core took it and where it came from, and the line naming the days
     // the news labels cover.
-    string TakenCauses(string ticker, IReadOnlyList<MoveCell> moves, CauseSource? cause, (DateTimeOffset First, DateTimeOffset Last)? labelsCover, Func<DateOnly, IReadOnlyList<EquityBrief.Core.Research.DirectionFact>>? heldOn, Func<int, string>? documents)
+    string TakenCauses(string ticker, IReadOnlyList<MoveCell> moves, CauseSource? cause, (DateTimeOffset First, DateTimeOffset Last)? labelsCover, Func<DateOnly, IReadOnlyList<EquityBrief.Core.Research.DirectionFact>>? heldOn, Func<int, string>? documents, (DateOnly Night, DateOnly KeptOn)? kept)
     {
         var table = new StringBuilder();
 
@@ -5979,9 +5993,18 @@ public sealed partial class MarkRenderer : IComponent
 
         table.Append(RepeatedRows.Grouped(rows, 6, MoveHead)).Append("</table></div>");
 
+        // Of an earlier night's stories the store keeps some or none, and only what it keeps is said to be labelled or not.
+        var held = kept is { } still ? EquityBrief.Core.News.NewsKept.Of(still.Night, EquityBrief.Core.News.NewsKept.From(still.KeptOn)) : EquityBrief.Core.News.NewsHeld.All;
+        var labels = held == EquityBrief.Core.News.NewsHeld.All
+            ? "The news labeller labels the stories of the names on a night's list over the thirty days before it"
+            : $"The store keeps a story and its label for {EquityBrief.Core.News.NewsKept.Days} days back from its newest night";
+        var ofKept = held == EquityBrief.Core.News.NewsHeld.All ? Escaped(ticker) + "'s stories" : Escaped(ticker) + "'s stories still kept from before this night";
+
         table.Append(labelsCover is { } cover
-            ? FormattableString.Invariant($"<p class=\"labels-cover\" data-first=\"{cover.First.UtcDateTime:yyyy-MM-dd}\" data-last=\"{cover.Last.UtcDateTime:yyyy-MM-dd}\">The news labeller labels the stories of the names on a night's list over the thirty days before it, and {Escaped(ticker)}'s first labelled story was published on {cover.First.UtcDateTime:yyyy-MM-dd} and its newest on {cover.Last.UtcDateTime:yyyy-MM-dd}: a move outside those days takes its cause from research, its results or its filings alone, and one inside them may hold a story the labeller did not read.</p>")
-            : Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\">The news labeller labels the stories of the names on a night's list over the thirty days before it, and none of {Escaped(ticker)}'s stories is labelled, so each move takes its cause from research, its results or its filings alone.</p>"));
+            ? FormattableString.Invariant($"<p class=\"labels-cover\" data-first=\"{cover.First.UtcDateTime:yyyy-MM-dd}\" data-last=\"{cover.Last.UtcDateTime:yyyy-MM-dd}\">{labels}, and {Escaped(ticker)}'s first labelled story{(held == EquityBrief.Core.News.NewsHeld.All ? string.Empty : " still kept")} was published on {cover.First.UtcDateTime:yyyy-MM-dd} and its newest on {cover.Last.UtcDateTime:yyyy-MM-dd}: a move outside those days takes its cause from research, its results or its filings alone, and one inside them may hold a story the labeller did not read.</p>")
+            : held == EquityBrief.Core.News.NewsHeld.None
+                ? Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\" data-kept=\"none\">{labels}, so none from before this night is kept now and each move takes its cause from research, its results or its filings alone.</p>")
+                : Formatted($"<p class=\"labels-cover\" data-first=\"\" data-last=\"\">{labels}, and none of {ofKept} is labelled, so each move takes its cause from research, its results or its filings alone.</p>"));
 
         return table.ToString();
     }
@@ -7673,11 +7696,18 @@ public sealed partial class MarkRenderer : IComponent
         var total = view.Positive + view.Negative;
         var positiveWidth = total == 0 ? 0 : Wide * view.Positive / total;
 
-        region.Append(Invariant, $"<svg class=\"news-bar\" viewBox=\"0 0 {Wide} 14\" role=\"img\" aria-label=\"{view.Positive} positive against {view.Negative} negative over the thirty days before\">");
+        var over = view.KeptFrom is { } keptFrom ? FormattableString.Invariant($"from {keptFrom:yyyy-MM-dd} to this night") : "over the thirty days before";
+
+        if (view.KeptFrom is { } since)
+        {
+            region.Append(Invariant, $"<p class=\"news-kept\" data-kept-from=\"{since:yyyy-MM-dd}\">The store keeps a story for {EquityBrief.Core.News.NewsKept.Days} days, so of the thirty days before this night it still holds those from {since:yyyy-MM-dd} on, and these are drawn from them.</p>");
+        }
+
+        region.Append(Invariant, $"<svg class=\"news-bar\" viewBox=\"0 0 {Wide} 14\" role=\"img\" aria-label=\"{view.Positive} positive against {view.Negative} negative {over}\">");
         region.Append(Invariant, $"<rect class=\"nb-track\" x=\"0\" y=\"1\" width=\"{Wide}\" height=\"12\" rx=\"6\"></rect>");
         region.Append(Invariant, $"<rect class=\"nb-positive\" x=\"0\" y=\"1\" width=\"{Number(positiveWidth)}\" height=\"12\" rx=\"6\"></rect>");
         region.Append(Invariant, $"<rect class=\"nb-negative\" x=\"{Number(positiveWidth)}\" y=\"1\" width=\"{Number(total == 0 ? 0 : Wide - positiveWidth)}\" height=\"12\" rx=\"6\"></rect></svg>");
-        region.Append(Invariant, $"<p class=\"news-counts-line\"><b>{view.Positive}</b> positive, <b>{view.Negative}</b> negative and <b>{view.Neutral}</b> neutral over the thirty days before, opinion pieces counted in none.</p>");
+        region.Append(Invariant, $"<p class=\"news-counts-line\"><b>{view.Positive}</b> positive, <b>{view.Negative}</b> negative and <b>{view.Neutral}</b> neutral {over}, opinion pieces counted in none.</p>");
 
         // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
         if (view.Merged > 0)

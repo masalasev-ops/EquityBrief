@@ -26,6 +26,9 @@ public static class RevisionTags
     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
     static DateOnly Drawn => Held.Value?.Night ?? DateOnly.MaxValue;
 
+    // Whether a day came after the night the page draws, none of its facts; never on a page of no one night.
+    public static bool Later(DateOnly day) => day > Drawn;
+
     // The revision of a family running on the night the page draws, and its tag.
     public static RevisionView? Then(string family) => At(family, Drawn);
 

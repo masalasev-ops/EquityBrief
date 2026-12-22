@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-22 - docs/ARCHITECTURE.html and docs/SCHEMA.md - an earlier night's pages draw each price as it traded that night, say what the store no longer keeps and open that night's own Plans, at the 26.21 correction
+Authorised by: An earlier night's page draws each price as it traded that night and says what the store no longer keeps; The AI stock picker's page draws one night at a time, and its count line says what decided the number
+Was, section 15.9's route: "`#/name/<ticker>` for tonight, `#/name/<ticker>/<date>` for an earlier night." and no more.
+Was, section 15's row Every plan from the latest night: its end "and each plan's price list its shares and money on the account (see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing)".
+Was, section 15's row A past night's picks: its end "and the picker's line naming that night's picks while tonight's Home reads as before (see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before)".
+Was, section 15's row The AI stock picker's picks tonight: "its stop and take-profit worked from the last close until it is bought; and the hold it chose (see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens)".
+Was, SCHEMA's paragraph on `raw_close` in `bar`: the readers it names ended with "and from 18.3 the read surface, for the same steps, which the name page's chart marks as ex-dividend dates before the first dividend the keeper kept".
+Now: the schema names an earlier night's pages among that column's readers, and each other place says what its page of an earlier night draws: prices as they traded that night, the days the store still keeps where it no longer keeps them all, the night's own name and never the latest, that night's own Plans behind every way to a plan, and on the picker's page each pick as its own account draws it.
+Why: what reading every page of the past nights and 1,989 stocks' own pages on 5152 found after the correction before it, on the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+
 ### 2026-12-22 - docs/ARCHITECTURE.html - a past night's pages count the trades a rule had finished by that night and name the session it first ran on, at the 26.21 correction
 Authorised by: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before; A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
 Was, section 15's row A family's card: "and since going live its finished trades against the count a verdict needs as Paper trading counts them with a link there".

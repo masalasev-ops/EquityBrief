@@ -56,10 +56,13 @@ public static class JudgeScreen
                 ? version
                 : Version(version, version.Variant is null ? Core.Paper.OrderChanges.EarlierWho(prompt, indexName) : Core.Paper.OrderChanges.FixedFiveWho(prompt, indexName))!;
 
+        // The night's picks read the account they were made in, an earlier version's its own.
+        var made = view.PicksFrom?.Prompt is { } from ? Core.Paper.OrderChanges.EarlierWho(from, indexName) : running;
+
         return view with
         {
-            Picks = [.. view.Picks.Select(card => Of(card, running, view.Shown ?? view.Night))],
-            PicksFrom = Version(view.PicksFrom, running),
+            Picks = [.. view.Picks.Select(card => Of(card, made, view.Shown ?? view.Night))],
+            PicksFrom = view.PicksFrom is { } earlier ? Own(earlier) : null,
             Record = Version(view.Record, running),
             FixedFive = view.FixedFive is { } five ? Own(five) : null,
             Earlier = [.. view.Earlier.Select(Own)],
@@ -536,6 +539,15 @@ public static class JudgeScreen
                 Statement = Core.Paper.PaperStatement.Of(judgeWalk, settings.Size, Close),
             };
 
+        // An earlier night's pick is the card its own account draws of it, with what the account has done with it since, as
+        // Night by night draws it.
+        var past = shown is { } chosenOn && ranNights.Length > 0 && chosenOn < ranNights[0];
+
+        JudgeCardView OnItsNight(JudgePickRow pick) =>
+            (KeyOf(pick) == version ? recordCards : picksFrom?.Picks)?.FirstOrDefault(card => card.Night == pick.Session && card.Rank == pick.Rank && card.Ticker == pick.Ticker) is { } its
+                ? its with { QualifiedBy = QualifiedOf(pick) }
+                : Tonight(pick);
+
         // The trained partner's account on the index: each night's top 5 by its score, bought within the picker's range and walked
         // under the 2-week plan taking profit on the whole at 2 times the risk, its stop 2 typical daily moves under the price
         // paid, with the same money, sizing and costs, from its first night alone.
@@ -599,7 +611,7 @@ public static class JudgeScreen
             newest?.Session,
             newest?.Outcome,
             newest?.Why,
-            [.. tonight.Select(Tonight)],
+            [.. tonight.Select(pick => past ? OnItsNight(pick) : Tonight(pick))],
             score,
             // Each pick measured on its own against random picks measured the same way, a pick its account had no cash for
             // among them; the account with its cash is drawn beside on the chart.
@@ -635,7 +647,7 @@ public static class JudgeScreen
                 : null,
             Shown = shown,
             Nights = ranNights,
-            Past = shown is { } chosenOn && ranNights.Length > 0 && chosenOn < ranNights[0],
+            Past = past,
             AcrossTonight = acrossView is null || shown is not { } shownOn ? [] : [.. acrossView.Picks.Where(card => card.Night == shownOn)],
             AcrossStillOpen = AcrossOpenOn(acrossView, shown, ranNights.Length > 0 && shown < ranNights[0]),
             Record = recordAccount,

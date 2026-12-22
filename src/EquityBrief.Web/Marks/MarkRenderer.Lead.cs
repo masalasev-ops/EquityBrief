@@ -87,7 +87,7 @@ public sealed partial class MarkRenderer
             ? LeadTile("high", "From the 52-week high", "<span class=\"v none\">not stored</span>", "The year's high and low are not stored for it.")
             : LeadTile(
                 "high",
-                "From the 52-week high",
+                tile.Kept is { } kept ? "From the high of its last " + TradingDays(kept) : "From the 52-week high",
                 Signed(tile.FromHigh, "from-high", "v") + RangeBar(tile),
                 Formatted($"high <span data-high=\"{tile.High.ToString(Invariant)}\">{Figures.Price(tile.High)}</span> on ") + DayOf(tile.HighOn)
                 + Formatted($"; low <span data-low=\"{tile.Low.ToString(Invariant)}\">{Figures.Price(tile.Low)}</span> on ") + DayOf(tile.LowOn)
@@ -99,9 +99,12 @@ public sealed partial class MarkRenderer
     {
         const double Width = 120;
         var at = Math.Clamp(tile.Position, 0, 1) * Width;
+        var (whose, over) = tile.Kept is { } kept ? ("the", " of its last " + TradingDays(kept)) : ("the year's", string.Empty);
 
-        return Formatted($"<svg class=\"range-bar\" viewBox=\"-4 0 128 12\" width=\"128\" height=\"12\" role=\"img\" aria-label=\"The price between the year's low and high\" data-position=\"{tile.Position.ToString(Invariant)}\"><title>The price between the year's low of {Figures.Price(tile.Low)} and high of {Figures.Price(tile.High)}</title><line class=\"rb-track\" x1=\"0\" y1=\"6\" x2=\"{Width.ToString(Invariant)}\" y2=\"6\"/><circle class=\"rb-dot\" cx=\"{at.ToString("0.#", Invariant)}\" cy=\"6\" r=\"4\"/></svg>");
+        return Formatted($"<svg class=\"range-bar\" viewBox=\"-4 0 128 12\" width=\"128\" height=\"12\" role=\"img\" aria-label=\"The price between {whose} low and high{over}\" data-position=\"{tile.Position.ToString(Invariant)}\"><title>The price between {whose} low of {Figures.Price(tile.Low)} and high of {Figures.Price(tile.High)}{over}</title><line class=\"rb-track\" x1=\"0\" y1=\"6\" x2=\"{Width.ToString(Invariant)}\" y2=\"6\"/><circle class=\"rb-dot\" cx=\"{at.ToString("0.#", Invariant)}\" cy=\"6\" r=\"4\"/></svg>");
     }
+
+    public static string TradingDays(int days) => days == 1 ? "1 trading day" : Formatted($"{days} trading days");
 
     static string LeadTile(string kind, string key, string value, string beneath) =>
         Formatted($"<div class=\"lead-tile\" data-tile=\"{kind}\"><span class=\"k\">{key}</span>{value}<span class=\"s\">{beneath}</span></div>");

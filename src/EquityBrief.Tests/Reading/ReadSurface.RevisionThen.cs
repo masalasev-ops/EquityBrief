@@ -266,6 +266,29 @@ public partial class ReadSurface
         Assert.DoesNotContain("10 Dec", page, StringComparison.Ordinal);
     }
 
+    // The Fundamentals rule registered on Saturday 31 Oct and first run on Monday 2 Nov: a card of the night of 30 Oct holds no
+    // test of its settings and says the day it first ran, never that they were fixed on a day after the night; from 2 Nov it
+    // says both.
+    [Fact]
+    public void ABooksCardOfANightBeforeItsRuleWasRegisteredNamesNoLaterDayItsSettingsWereFixed()
+    {
+        var card = FundamentalsCard([Improver("AIG", 6, 6, MarkRenderer.BoughtWords)]) with { LiveSince = new DateOnly(2026, 10, 31) };
+        var families = new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) { [ImprovingRule.Name] = [new RevisionView(1, new DateOnly(2026, 11, 2), null, null)] };
+
+        string On(DateOnly night)
+        {
+            using var scope = RevisionTags.Use("600", families, night);
+
+            return WebUtility.HtmlDecode(new MarkRenderer().ImprovingCard(card with { Night = night }));
+        }
+
+        var before = On(new DateOnly(2026, 10, 30));
+
+        Assert.DoesNotContain("Its settings were fixed on", before, StringComparison.Ordinal);
+        Assert.Contains(", and its record counts from then.", before, StringComparison.Ordinal);
+        Assert.Contains("Its settings were fixed on 31 Oct 2026 after its test over the past. Revision 1 started running on 2 Nov 2026, and its record counts from then.", On(new DateOnly(2026, 11, 2)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ABooksSettingsWereFixedAtTheLastFreezeByTheNightAndAtItsFirstOnANightBeforeThemAll()
     {

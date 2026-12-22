@@ -274,11 +274,19 @@ public partial class ReadSurface
             Assert.Contains($"<p class=\"news-unlabelled\" data-why=\"{why}\">{line}</p>", Assert.Single(Blocks(await Page(client, $"/screens/name/AG/{NewsEarlier}"), NewsCard)), StringComparison.Ordinal);
         }
 
-        // A name with nothing stored in the window says so and draws no tabs.
+        // A name with nothing stored in the window says so and draws no tabs, an earlier night's page of the days the store still
+        // keeps alone.
         var bs = Assert.Single(Blocks(await Page(client, $"/screens/name/BS/{NewsEarlier}"), NewsCard));
 
-        Assert.Contains("<p class=\"news-none\" data-why=\"none\">No article naming BS was stored in the thirty days before this night.</p>", bs, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"news-none\" data-why=\"kept-in-part\">The store keeps a story for 31 days, so of the thirty days before this night it still holds those from 2026-08-08 on, and no article among them names BS.</p>", bs, StringComparison.Ordinal);
         Assert.DoesNotContain("news-tabs", bs, StringComparison.Ordinal);
+
+        store.Execute("DELETE FROM news_label WHERE ticker = 'BS'; DELETE FROM news_article WHERE ticker = 'BS';");
+
+        var tonight = Assert.Single(Blocks(await Page(client, "/screens/name/BS"), NewsCard));
+
+        Assert.Contains("<p class=\"news-none\" data-why=\"none\">No article naming BS was stored in the thirty days before this night.</p>", tonight, StringComparison.Ordinal);
+        Assert.DoesNotContain("news-tabs", tonight, StringComparison.Ordinal);
     }
 
     [Fact]

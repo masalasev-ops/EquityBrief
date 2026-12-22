@@ -5065,6 +5065,8 @@ public sealed partial class ReadApi : IComponent
 
     public async Task<IReadOnlyList<(string Ticker, string? Company, decimal? Close)>> IndexMembersAsync(string index, DateOnly session)
     {
+        var traded = await TradedThenAsync(session);
+
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
@@ -5078,7 +5080,9 @@ public sealed partial class ReadApi : IComponent
 
         while (await reader.ReadAsync())
         {
-            rows.Add((reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : Money.FromStorage(reader.GetString(2))));
+            var ticker = reader.GetString(0);
+
+            rows.Add((ticker, reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : traded.GetValueOrDefault(ticker, TradedThen.AsStored).Price(Money.FromStorage(reader.GetString(2)))));
         }
 
         return rows;
@@ -5975,6 +5979,7 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$typical", IndicatorSeries.Atr14);
         command.Parameters.AddWithValue("$retired", ClaimRules.RetiredKey);
 
+        var traded = await TradedThenAsync(night ?? clock.SessionDateAt(clock.UtcNow));
         var rows = new List<UniverseRow>();
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -5982,15 +5987,16 @@ public sealed partial class ReadApi : IComponent
         while (await reader.ReadAsync())
         {
             var ticker = reader.GetString(0);
+            var then = traded.GetValueOrDefault(ticker, TradedThen.AsStored);
 
             rows.Add(new UniverseRow(
                 ticker,
                 reader.IsDBNull(1) ? null : reader.GetString(1),
-                reader.IsDBNull(2) ? null : Money.FromStorage(reader.GetString(2)),
+                reader.IsDBNull(2) ? null : then.Price(Money.FromStorage(reader.GetString(2))),
                 reader.IsDBNull(3) ? null : reader.GetString(3),
                 support.TryGetValue(ticker, out var below) ? below.Edge : null,
                 resistance.TryGetValue(ticker, out var above) ? above.Edge : null,
-                reader.IsDBNull(4) ? null : reader.GetDouble(4),
+                reader.IsDBNull(4) ? null : then.Figure(reader.GetDouble(4)),
                 reader.IsDBNull(5) ? null : reader.GetString(5),
                 reader.IsDBNull(6) ? null : reader.GetString(6),
                 reader.IsDBNull(7) ? null : Day(reader.GetString(7)),
@@ -6173,12 +6179,14 @@ public sealed partial class ReadApi : IComponent
     }
 
     // Every name's two newest stored sessions at or before a night, newest first
-    // within each name.
+    // within each name, both on the prices of that night.
     public Task<IReadOnlyList<CloseRow>> ClosesToTheNightAsync(DateOnly night) =>
         KeptAsync("closes-to|" + night.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadClosesToTheNightAsync(night));
 
     async Task<IReadOnlyList<CloseRow>> ReadClosesToTheNightAsync(DateOnly night)
     {
+        var traded = await TradedThenAsync(night);
+
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
@@ -6191,10 +6199,12 @@ public sealed partial class ReadApi : IComponent
 
         while (await reader.ReadAsync())
         {
+            var ticker = reader.GetString(0);
+
             rows.Add(new CloseRow(
-                reader.GetString(0),
+                ticker,
                 DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Money.FromStorage(reader.GetString(2))));
+                traded.GetValueOrDefault(ticker, TradedThen.AsStored).Price(Money.FromStorage(reader.GetString(2)))));
         }
 
         return rows;

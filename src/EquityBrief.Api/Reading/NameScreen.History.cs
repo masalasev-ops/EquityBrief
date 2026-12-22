@@ -24,7 +24,12 @@ public sealed record HistoryInputs(
     IReadOnlyList<RawCloseRow> RawCloses,
     IReadOnlyList<NewsArticleRow> Stories,
     TimeZoneInfo Zone,
-    bool Newest);
+    bool Newest)
+{
+    // The newest night the store holds, on an earlier night's page alone: what the store keeps only so long it keeps back from it.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public DateOnly? KeptOn { get; init; }
+}
 
 // The name page's typical earnings move, long view, chart marks, moves' causes, ladder figure and plan shares, each worked
 // by the core from what the read API handed over; nothing here computes a figure of its own.
@@ -88,7 +93,10 @@ public static partial class NameScreen
             RiskLinesAt(bands, price, invalidation),
             unplanned,
             unplanned is { } why ? PlanForms(why, bands, price) : null,
-            ladder?.ShortNote);
+            ladder?.ShortNote)
+        {
+            KeptOn = inputs.KeptOn,
+        };
     }
 
     // The reason a stored ladder gives for placing no tranche, as the ladder's rule wrote it, or none where it placed one.

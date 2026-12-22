@@ -15,11 +15,15 @@ public static class PaperNames
 
     // A variant named by its one change as a sentence, with what tells it from another of its family named by the same one.
     // see: No two variants of a strategy are drawn under one name
-    public static string VariantName(PaperAccountView variant)
-    {
-        var named = NamedChange(variant)?.Sentence ?? Capitalised((variant.Changes ?? variant.Name).Replace(" · ", "; ", StringComparison.Ordinal));
+    public static string VariantName(PaperAccountView variant) =>
+        VariantName(variant.Differences, variant.Changes ?? variant.Name, variant.Apart);
 
-        return variant.Apart is { } apart && apart != named ? RuleSentences.Joined([named, apart]) : named;
+    // The same name off what the variant states otherwise, or the words given where it states nothing otherwise.
+    public static string VariantName(IReadOnlyList<ChangeLine> differences, string otherwise, string? apart)
+    {
+        var named = NamedChange(differences)?.Sentence ?? Capitalised(otherwise.Replace(" · ", "; ", StringComparison.Ordinal));
+
+        return apart is not null && apart != named ? RuleSentences.Joined([named, apart]) : named;
     }
 
     // The settings a variant differs in beside the one it is named by.
