@@ -87,7 +87,7 @@ public static class RuleScreen
         var liveChips = live is not null ? ChipsOf(live) : !large && provisional is not null ? ProvisionalChips(card.Family, provisional) : [];
         var choices = new List<RuleChoiceView> { new(live?.Candidate ?? (large ? LiveChoice : ProvisionalChoice), RuleScreenWords.LiveSlug, null, true, LiveTab(live)) };
 
-        choices.AddRange(variants.Select((row, at) => new RuleChoiceView(row.Candidate, RunScreen.Slug(row.Candidate), at + 1, false, TabSentence(at + 1, liveChips, row))));
+        choices.AddRange(VariantChoices(live, liveChips, variants, Registrations(card.Family, large, indexName, register), asOf ?? PastTheNight(night)));
 
         var chosen = choices.FirstOrDefault(choice => !choice.Live && choice.Slug == asked) ?? choices[0];
         var chosenRow = chosen.Live ? live : variants.First(row => RunScreen.Slug(row.Candidate) == chosen.Slug);
@@ -111,6 +111,16 @@ public static class RuleScreen
             Share: own is null ? null : ShareOf(large || live is not null, card, ruleName, [.. own.Select(pick => pick.Ticker)], qualifiers),
             Words: words,
             Reached: row?.Gates is { } stored ? RuleRows.ReachedOf(stored) : null);
+    }
+
+    // The variants a card offers, each by its number and the name paper trading gives its account, off what the register
+    // held at the instant the card reads it as of.
+    // see: No two variants of a strategy are drawn under one name
+    static IEnumerable<RuleChoiceView> VariantChoices(CandidateRow? live, IReadOnlyList<RuleChip> liveChips, IReadOnlyList<CandidateRow> variants, IReadOnlyList<CandidateRow> registrations, DateTimeOffset asOf)
+    {
+        var names = PaperBooks.VariantNames(live, liveChips, variants, [.. registrations.Where(row => row.RegisteredAt < asOf)]);
+
+        return variants.Select((row, at) => new RuleChoiceView(row.Candidate, RunScreen.Slug(row.Candidate), at + 1, false, TabNamed(at + 1, names[at])));
     }
 
     // The live or provisional rule's tab: live where a freeze registered one, provisional otherwise, as the card's pill
@@ -175,7 +185,7 @@ public static class RuleScreen
         var liveChips = live is not null ? ChipsOf(live) : !large && provisional is not null ? ProvisionalChips(HeavyweightRule.Name, provisional) : [];
         var choices = new List<RuleChoiceView> { new(live?.Candidate ?? (large ? LiveChoice : ProvisionalChoice), RuleScreenWords.LiveSlug, null, true, LiveTab(live)) };
 
-        choices.AddRange(variants.Select((row, at) => new RuleChoiceView(row.Candidate, RunScreen.Slug(row.Candidate), at + 1, false, TabSentence(at + 1, liveChips, row))));
+        choices.AddRange(VariantChoices(live, liveChips, variants, Registrations(HeavyweightRule.Name, large, indexName, register), asOf ?? PastTheNight(night)));
 
         var chosen = choices.FirstOrDefault(choice => !choice.Live && choice.Slug == asked) ?? choices[0];
         var chosenRow = chosen.Live ? null : variants.First(row => RunScreen.Slug(row.Candidate) == chosen.Slug);

@@ -44,7 +44,7 @@ public sealed class NewsPulseCounter : IComponent
 
     // How long an article is kept for the labeller and the pages, a day past the thirty the labeller reads.
     // see: A news article is stored once per member with its admissibility judged, and a label is never overwritten
-    public const int ArticleRetentionDays = 31;
+    public const int ArticleRetentionDays = EquityBrief.Core.News.NewsKept.Days;
 
     // Every article naming a member, kept from the same query with its text cut and its admissibility
     // judged as it is stored, once per member per article; a second night that brings the same article

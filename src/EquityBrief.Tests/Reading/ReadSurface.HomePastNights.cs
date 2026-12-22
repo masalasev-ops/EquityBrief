@@ -105,6 +105,19 @@ public partial class ReadSurface
 
         Assert.Contains("<p class=\"home-since\" data-since><b>Since then:</b> Bought on 5 Oct at $48.00 and open, +2.5% so far.</p>", m1, StringComparison.Ordinal);
 
+        // Its ideas under that night's own name and none called the latest, each way to a plan opening that night's Plans and the
+        // AI stock picker's line that night's picks.
+        // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+        var ideas = Assert.Single(Blocks(past, "<section class=\"card\" id=\"ideas\".*?</section>"));
+
+        Assert.Contains($"<div class=\"lbl\">{SinglePageApp.EarlierIdeas}</div><h2>Ideas of the night of 2 Oct 2026: 1 new, each bought only if its price dips to the buy price</h2>", ideas, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"setup-switch-hint\">1 idea in 1 setup</span>", ideas, StringComparison.Ordinal);
+        Assert.DoesNotContain("latest", ideas.Replace("not the latest", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"<a class=\"home-plan\" href=\"#/night/{IndexNight}?universe=400&plan=M1\">", m1, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"" + EquityBrief.Web.Marks.MarkRenderer.PlanRoute, past, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"" + SinglePageApp.TonightRoute + "?", past, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{SinglePageApp.JudgeNightRoute}{IndexNight}?universe=400\">See the AI stock picker</a>", past, StringComparison.Ordinal);
+
         // The waiting cards as they stood that night: M2's order still waiting, M1 tonight's new one and in none of them.
         Assert.Contains("<p class=\"list-count wo-title\" data-wo-title>Waiting to buy (1)</p>", past, StringComparison.Ordinal);
         Assert.Matches("<article class=\"wo-card fam-edge\" data-family=\"breakout\" data-ticker=\"M2\" data-listed=\"2026-09-30\"", past);
@@ -136,5 +149,57 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-past-night", asBefore, StringComparison.Ordinal);
         Assert.DoesNotContain("data-since", asBefore, StringComparison.Ordinal);
         Assert.Contains("<h2>Latest ideas: 1 new, each bought only if its price dips to the buy price</h2>", asBefore, StringComparison.Ordinal);
+        Assert.Contains($"<div class=\"lbl\">{SinglePageApp.LatestMenu}</div><h2>Latest ideas", asBefore, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"setup-switch-hint\">1 latest idea in 1 setup</span>", asBefore, StringComparison.Ordinal);
+        Assert.Contains($"<a class=\"home-plan\" href=\"{EquityBrief.Web.Marks.MarkRenderer.PlanHref("M1", "400")}\">", asBefore, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{SinglePageApp.PickerTabRoute}\">See the AI stock picker</a>", tonight, StringComparison.Ordinal);
+    }
+
+    // The words an earlier night's Home names its ideas by, in each form the newest night's take, worked by hand over a night of
+    // Monday 2 Nov, whose next session is Tuesday's.
+    [Fact]
+    public void AnEarlierNightsIdeasAreNamedByTheirNightInEveryFormAndNeverAsTheLatest()
+    {
+        var night = new DateOnly(2026, 11, 2);
+        HomeIdea Idea(int at, bool dip) => new("drift", "I" + at.ToString(System.Globalization.CultureInfo.InvariantCulture), null, "why", 10m, 9m, 12m, false, null) { Zone = dip ? new EquityBrief.Web.Marks.ZoneBuy(9.5m, 20, 10m) : null };
+        HomeView Of(int atOpen, int onDip, bool past, string? none = null) =>
+            new(
+                Universes.Of("400"), night, false, null, null, true, null, [], null, null,
+                [.. Enumerable.Range(0, atOpen).Select(at => Idea(at, false)), .. Enumerable.Range(atOpen, onDip).Select(at => Idea(at, true))],
+                atOpen + onDip, "tomorrow", none, null)
+            {
+                Newest = past ? new DateOnly(2026, 11, 4) : null,
+            };
+
+        Assert.Equal("Ideas of the night of 2 Nov 2026: 3 stocks to buy at Tuesday's open", SinglePageApp.IdeasTitle(Of(3, 0, past: true)));
+        Assert.Equal("Ideas of the night of 2 Nov 2026: 2 new, each bought only if its price dips to the buy price", SinglePageApp.IdeasTitle(Of(0, 2, past: true)));
+        Assert.Equal("Ideas of the night of 2 Nov 2026: 0 stocks to buy Tuesday morning", SinglePageApp.IdeasTitle(Of(0, 0, past: true)));
+        Assert.Equal("Latest ideas: 0 stocks to buy tomorrow morning", SinglePageApp.IdeasTitle(Of(0, 0, past: false)));
+
+        Assert.Equal("See all 5 of that night's ideas with their full plans", SinglePageApp.AllIdeasLink(5, past: true));
+        Assert.Equal("See all 5 of the latest ideas with their full plans", SinglePageApp.AllIdeasLink(5));
+        Assert.Equal("2 ideas in 1 setup, 3 picks watched in 2 setups", SinglePageApp.SwitcherHint(2, 1, 3, 2, past: true));
+
+        string NoneOf(bool past) => Assert.Single(Blocks(
+            WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new EquityBrief.Web.Marks.MarkRenderer(), Of(0, 0, past, "No setup found a stock tonight."), string.Empty)),
+            "<p class=\"card-summary\" data-ideas=\"none\">.*?</p>"));
+
+        Assert.Equal("<p class=\"card-summary\" data-ideas=\"none\">No new ideas on the night of 2 Nov 2026. No setup found a stock that night.</p>", NoneOf(past: true));
+        Assert.Equal("<p class=\"card-summary\" data-ideas=\"none\">No new ideas from the latest night. No setup found a stock tonight.</p>", NoneOf(past: false));
+    }
+
+    // A link to Plans on an earlier night's page opens that night's, its query kept, and Plans' own way back to tonight is left.
+    [Fact]
+    public void AWayToPlansOnAnEarlierNightsPageOpensThatNightsPlans()
+    {
+        var night = new DateOnly(2026, 11, 2);
+        const string Drawn = "<a href=\"#/plans/PRU?universe=400&amp;of=drift\">p</a><a href=\"#/plans?universe=400&amp;setup=drift\">s</a><a href=\"#/plans?universe=400\">all</a><a href=\"#/chart/PRU\">c</a>";
+
+        Assert.Equal(
+            "<a href=\"#/night/2026-11-02?universe=400&amp;of=drift&amp;plan=PRU\">p</a><a href=\"#/night/2026-11-02?universe=400&amp;setup=drift\">s</a><a href=\"#/night/2026-11-02?universe=400\">all</a><a href=\"#/chart/PRU\">c</a>",
+            SinglePageApp.PlansOfTheNight(Drawn, night, every: true));
+        Assert.Equal(
+            "<a href=\"#/night/2026-11-02?universe=400&amp;of=drift&amp;plan=PRU\">p</a><a href=\"#/night/2026-11-02?universe=400&amp;setup=drift\">s</a><a href=\"#/plans?universe=400\">all</a><a href=\"#/chart/PRU\">c</a>",
+            SinglePageApp.PlansOfTheNight(Drawn, night));
     }
 }

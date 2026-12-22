@@ -440,8 +440,26 @@ public static class PaperBooks
             : version with
             {
                 Reach = Core.Cards.VersionReach.Of(family, CandidateEvaluator.Read(live.Parameters), CandidateEvaluator.Read(row.Parameters)),
-                Differences = Named(Between(live, row), BaseOf(registrations ?? [], row) is { } beside ? RuleSentences.Between(RuleRegister.ChipsOf(beside), RuleRegister.ChipsOf(row)) : []),
+                Differences = Differing(live, row, registrations ?? []),
             };
+
+    // What a variant states otherwise than its running revision, the setting it was registered to try first.
+    static IReadOnlyList<ChangeLine> Differing(CandidateRow live, CandidateRow row, IReadOnlyList<CandidateRow> registrations) =>
+        Named(Between(live, row), BaseOf(registrations, row) is { } beside ? RuleSentences.Between(RuleRegister.ChipsOf(beside), RuleRegister.ChipsOf(row)) : []);
+
+    // A strategy's variants on an index in the order given, each named as its paper account is, beside the live rule's
+    // registration or, where the strategy stands at none, the settings its provisional rule states.
+    // see: No two variants of a strategy are drawn under one name
+    public static IReadOnlyList<string> VariantNames(CandidateRow? live, IReadOnlyList<RuleChip> liveChips, IReadOnlyList<CandidateRow> variants, IReadOnlyList<CandidateRow> registrations)
+    {
+        (string Key, string Rule, string Family, IReadOnlyList<ChangeLine> Differences)[] stated =
+        [
+            .. variants.Select(row => (row.Candidate, row.Candidate, string.Empty, live is null ? RuleSentences.Between(liveChips, RuleRegister.ChipsOf(row)) : Differing(live, row, registrations))),
+        ];
+        var apart = Apart(stated, registrations);
+
+        return [.. stated.Select(one => PaperNames.VariantName(one.Differences, TabChanges(RuleChips.TabWords(1, [])), apart.GetValueOrDefault(one.Key)))];
+    }
 
     // What a variant states otherwise than a rule, setting by setting off their chips, and where no chip differs, off the
     // settings the register states that no chip draws, a dip's plan among them.
@@ -456,18 +474,25 @@ public static class PaperBooks
     // see: No two variants of a strategy are drawn under one name
     public static IReadOnlyList<PaperAccountSource> ToldApart(IReadOnlyList<PaperAccountSource> accounts, IReadOnlyList<CandidateRow> register)
     {
+        var apart = Apart([.. accounts.Where(account => account.Standing == PaperAccountView.Variant).Select(account => (account.Key, account.Words, account.Family, account.Differences))], register);
+
+        return apart.Count == 0 ? accounts : [.. accounts.Select(account => apart.TryGetValue(account.Key, out var words) ? account with { Apart = words } : account)];
+    }
+
+    static IReadOnlyDictionary<string, string> Apart(IReadOnlyList<(string Key, string Rule, string Family, IReadOnlyList<ChangeLine> Differences)> variants, IReadOnlyList<CandidateRow> register)
+    {
         var standing = register.Where(row => row.Event == CandidateFamily.Registered).GroupBy(row => row.Candidate, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.MaxBy(row => row.Id)!, StringComparer.Ordinal);
         var apart = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var alike in accounts
-            .Where(account => account.Standing == PaperAccountView.Variant && standing.ContainsKey(account.Words))
-            .GroupBy(account => (account.Family, Name: PaperNames.NamedChange(account.Differences)?.Sentence ?? string.Empty))
+        foreach (var alike in variants
+            .Where(one => standing.ContainsKey(one.Rule))
+            .GroupBy(one => (one.Family, Name: PaperNames.NamedChange(one.Differences)?.Sentence ?? string.Empty))
             .Where(group => group.Count() > 1))
         {
             foreach (var one in alike)
             {
-                var row = standing[one.Words];
-                string[] others = [.. alike.Where(other => other.Words != one.Words).SelectMany(other => other.Differences.Select(change => change.Sentence)).Distinct(StringComparer.Ordinal)];
+                var row = standing[one.Rule];
+                string[] others = [.. alike.Where(other => other.Rule != one.Rule).SelectMany(other => other.Differences.Select(change => change.Sentence)).Distinct(StringComparer.Ordinal)];
                 string[] own = [.. one.Differences.Select(change => change.Sentence).Where(sentence => !others.Contains(sentence, StringComparer.Ordinal))];
 
                 apart[one.Key] = own.Length > 0
@@ -480,12 +505,12 @@ public static class PaperBooks
             {
                 foreach (var one in same)
                 {
-                    apart[one.Key] = FormattableString.Invariant($"{apart[one.Key]}, registration {standing[one.Words].Id}");
+                    apart[one.Key] = FormattableString.Invariant($"{apart[one.Key]}, registration {standing[one.Rule].Id}");
                 }
             }
         }
 
-        return apart.Count == 0 ? accounts : [.. accounts.Select(account => apart.TryGetValue(account.Key, out var words) ? account with { Apart = words } : account)];
+        return apart;
     }
 
     // The rule a variant was registered beside: its family's newest live registration on the index at or before the
@@ -1064,7 +1089,7 @@ public static class PaperBooks
                 : null;
             // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
             var results = PaperAccount.InResults(account.Trades, walked);
-            var ended = results.Count(one => one.Trade.Ended is not null);
+            var ended = results.Count(one => PaperAccount.FinishedBy(one.Trade, night));
             var months = account.Since is { } first ? RuleVerdict.MonthsBetween(first, night) : 0;
             PaperYearView[] tested = test is null
                 ? []
@@ -1115,7 +1140,7 @@ public static class PaperBooks
                 JudgedFrom = account.JudgedFrom,
                 VersionFrom = account.VersionFrom,
                 Tested = test?.Rule,
-                Winners = PaperAccount.Winners(results),
+                Winners = PaperAccount.Winners(results, night),
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,

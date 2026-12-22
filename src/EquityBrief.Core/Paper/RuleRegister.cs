@@ -39,10 +39,12 @@ public static class RuleRegister
         var changes = RuleSentences.Between(liveChips, ChipsOf(row));
         var named = changes.FirstOrDefault(change => change.Key != "hooks") ?? changes.FirstOrDefault();
 
-        return named is null
-            ? RuleChips.TabWords(number, [])
-            : FormattableString.Invariant($"V{number} · ") + (named.Sentence.Length > 1 && char.IsUpper(named.Sentence[1]) ? named.Sentence : char.ToLowerInvariant(named.Sentence[0]) + named.Sentence[1..]);
+        return named is null ? RuleChips.TabWords(number, []) : TabNamed(number, named.Sentence);
     }
+
+    // A tab's words: the variant's number and its name.
+    public static string TabNamed(int number, string name) =>
+        FormattableString.Invariant($"V{number} · ") + (name.Length > 1 && char.IsUpper(name[1]) ? name : char.ToLowerInvariant(name[0]) + name[1..]);
 
     // A family's rules standing on an index past a night as its card names them: its live rule where one stands, and each
     // variant with its tab's words, numbered by its first registration, which paper trading names its accounts by.

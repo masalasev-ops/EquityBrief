@@ -82,6 +82,31 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-document=\"theme-page-2\"", thin.Groups[3].Value, StringComparison.Ordinal);
     }
 
+    // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
+    [Fact]
+    public async Task APageForAnEarlierNightDrawsTheCycleWrittenByThatNightAndNoneWrittenAfterIt()
+    {
+        using var store = await FixtureReplay.ReplayedForResearchAsync();
+
+        ThemeDocument(store);
+        ThemeCycle(store, 1, "2026-09-03", "accepted", "Orders across the industry are turning up from a low [D1][D2].");
+        ThemeCycle(store, 2, "2026-09-10", "accepted", "Orders across the industry turned down again [D1][D2].");
+
+        using var host = new Host(store.Root, FixedClock.At(AWeekLater, SessionZones.UnitedStates));
+        using var client = host.CreateClient();
+
+        // The night before the first was written draws none and names none of its pages, the night of the first and one after it
+        // draw the first, and the newest page the second.
+        foreach (var (address, written) in new (string, string?)[] { ("/2026-09-02", null), ("/2026-09-03", "2026-09-03"), ("/2026-09-08", "2026-09-03"), (string.Empty, "2026-09-10") })
+        {
+            var page = await client.GetStringAsync("/screens/name/KEYS" + address);
+            var drawn = WrittenOnThePage(page, ClaimRules.CycleSection);
+
+            Assert.Equal(written, drawn.Success ? drawn.Groups[1].Value : null);
+            Assert.Equal(written is not null, page.Contains("data-document=\"theme-page-1\"", StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     public async Task ANameWhoseThemeCouldNotBeRefreshedDrawsEverySectionButTheCycleAndOneLine()
     {

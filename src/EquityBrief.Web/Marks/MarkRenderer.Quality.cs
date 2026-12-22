@@ -198,9 +198,11 @@ public sealed partial class MarkRenderer
     public static string QualityFixedLine(QualityFixedView fixedOn) => FixedLine(fixedOn, "holding");
 
     // A book's fold says the day its settings were fixed and, apart from it, the day its record counts from: that of the
-    // revision running on the page's night.
+    // revision running on the page's night. Where no test of that night's is stored the first is the day the rule was
+    // registered, and a registration later than the night is no fact of it.
     static string FixedAndCounted(string family, DateOnly live, QualityFixedView? fixedOn) =>
-        FormattableString.Invariant($"Its settings were fixed on {fixedOn?.FixedOn ?? live:d MMM yyyy} after its test over the past. {Escaped(RevisionTags.StartedRunning(family, live))}, and its record counts from then.");
+        (fixedOn is null && RevisionTags.Later(live) ? string.Empty : FormattableString.Invariant($"Its settings were fixed on {fixedOn?.FixedOn ?? live:d MMM yyyy} after its test over the past. "))
+        + FormattableString.Invariant($"{Escaped(RevisionTags.StartedRunning(family, live))}, and its record counts from then.");
 
     // The same line for a family whose record is counted in the unit given, the Fundamentals family's trades from 22.15.
     static string FixedLine(QualityFixedView fixedOn, string unit)

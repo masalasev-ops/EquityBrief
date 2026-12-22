@@ -69,11 +69,11 @@ public partial class ReadSurface
         static (PaperTrade, double?) Trade(int at, bool ended, double? result) =>
             (new PaperTrade("T" + at, new DateOnly(2026, 10, 1), 50m, 46m, ended ? new DateOnly(2026, 10, 20) : null, ended ? 55m : null, 0.1m, 1), result);
 
-        Assert.Equal(new PaperWinners(2, 300, null), PaperAccount.Winners([Trade(1, true, 2.0), Trade(2, true, -1.0), Trade(3, false, null)]));
+        Assert.Equal(new PaperWinners(2, 300, null), PaperAccount.Winners([Trade(1, true, 2.0), Trade(2, true, -1.0), Trade(3, false, null)], new DateOnly(2026, 10, 20)));
 
         // 300 finished, 150 at +2.5 and 150 at -1.0: the winning trades' mean is 2.5, the losers counted among the finished.
         (PaperTrade, double?)[] three = [.. Enumerable.Range(0, 300).Select(at => Trade(at, true, at % 2 == 0 ? 2.5 : -1.0))];
 
-        Assert.Equal(new PaperWinners(300, 300, 2.5), PaperAccount.Winners(three));
+        Assert.Equal(new PaperWinners(300, 300, 2.5), PaperAccount.Winners(three, new DateOnly(2026, 10, 20)));
     }
 }

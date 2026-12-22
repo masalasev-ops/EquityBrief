@@ -531,7 +531,7 @@ public sealed partial class SinglePageApp
         // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
         var picker = marks.Copying ? string.Empty : Cards.NightPicker(view.Night, view.Held, HomeNightRoute, HomeRoute);
 
-        region.Append(Invariant($"<section class=\"card\" id=\"ideas\" data-ideas=\"{view.IdeasCount}\" data-at-open=\"{view.IdeasCount - onDip}\" data-on-dip=\"{onDip}\"><div class=\"card-h\"><div><div class=\"lbl\">{LatestMenu}</div><h2>{Escaped(title)}</h2></div><div>{stamp}{picker}</div></div><div class=\"card-b\">"));
+        region.Append(Invariant($"<section class=\"card\" id=\"ideas\" data-ideas=\"{view.IdeasCount}\" data-at-open=\"{view.IdeasCount - onDip}\" data-on-dip=\"{onDip}\"><div class=\"card-h\"><div><div class=\"lbl\">{(view.Newest is null ? LatestMenu : EarlierIdeas)}</div><h2>{Escaped(title)}</h2></div><div>{stamp}{picker}</div></div><div class=\"card-b\">"));
 
         if (view.Newest is not null)
         {
@@ -543,7 +543,7 @@ public sealed partial class SinglePageApp
         // see: Home draws every pick as a card in Tonight's order, the ideas to buy first and the watched after them with each card saying why
         if (view.IdeasCount == 0)
         {
-            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">No new ideas from the latest night. {Escaped(view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified on the latest night.")}</p>"));
+            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">{Escaped(NoIdeasWords(view))}</p>"));
         }
         else
         {
@@ -566,7 +566,7 @@ public sealed partial class SinglePageApp
         // as the AI stock picker's picks.
         if (view.IdeasCount + view.Watching.Count > 0)
         {
-            region.Append(Invariant($"<p class=\"home-all\" style=\"margin:12px 0 0\"><a href=\"{TonightHref(view.Reading)}\">{Escaped(AllIdeasLink(view.IdeasCount + view.Watching.Count))}</a></p>"));
+            region.Append(Invariant($"<p class=\"home-all\" style=\"margin:12px 0 0\"><a href=\"{TonightHref(view.Reading)}\">{Escaped(AllIdeasLink(view.IdeasCount + view.Watching.Count, view.Newest is not null))}</a></p>"));
         }
 
         // The orders earlier nights placed still waiting for their price, under tonight's ideas: cards nearest their buy price
@@ -596,7 +596,7 @@ public sealed partial class SinglePageApp
         }
         else if (view.Judge is { } judge && (view.Newest is null || judge.Night == view.Night || judge.AcrossNight?.Night == view.Night))
         {
-            region.Append(JudgeHomeLine(judge, view.Newest is not null));
+            region.Append(JudgeHomeLine(judge, view.Newest is not null, view.Reading));
         }
 
         if (!marks.Copying)
@@ -641,7 +641,21 @@ public sealed partial class SinglePageApp
         region.Append("</section>");
 
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
-        return ReaderText.Revisions(region.ToString());
+        var drawn = ReaderText.Revisions(region.ToString());
+
+        return view.Newest is null ? drawn : PlansOfTheNight(drawn, view.Night, every: true);
+    }
+
+    // An earlier night's Home and Plans open that night's own Plans wherever they name a plan or a setup, and Home wherever it
+    // names Plans at all: the newest night may hold no plan for the stock, and its page would then open another stock's. The way
+    // back to the newest night on Plans itself is left as it is.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public static string PlansOfTheNight(string drawn, DateOnly night, bool every = false)
+    {
+        var page = "href=\"" + NightRoute + Cards.Day(night) + "?";
+        var plans = System.Text.RegularExpressions.Regex.Replace(drawn, "href=\"" + MarkRenderer.PlanRoute + "([^\"?]+)\\?([^\"]*)\"", page + "$2&amp;plan=$1\"");
+
+        return System.Text.RegularExpressions.Regex.Replace(plans, "href=\"" + TonightRoute + "\\?([^\"]*" + (every ? string.Empty : HomeSetupKey + "=") + ")", page + "$1");
     }
 
     // On the operator's answers of 2026-11-16, item 1a: tonight's ideas counted apart, those bought at the next session's open,
@@ -650,10 +664,24 @@ public sealed partial class SinglePageApp
     public static string IdeasTitle(HomeView view)
     {
         var onDip = OnDipOf(view);
+        var whose = view.Newest is null ? "Latest ideas" : "Ideas of the night of " + view.Night.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
         return MarkRenderer.ToBuyCounted(view.IdeasCount - onDip, onDip, view.Night) is { } counted
-            ? "Latest ideas: " + counted
-            : Invariant($"Latest ideas: {view.IdeasCount} {(view.IdeasCount == 1 ? "stock" : "stocks")} to buy {view.OpensOn} morning");
+            ? whose + ": " + counted
+            : Invariant($"{whose}: {view.IdeasCount} {(view.IdeasCount == 1 ? "stock" : "stocks")} to buy {(view.Newest is null ? view.OpensOn : MarkRenderer.NextSessionOwned(view.Night).Replace("'s", string.Empty, StringComparison.Ordinal))} morning");
+    }
+
+    // An earlier night's ideas, as the small words above their heading name them.
+    public const string EarlierIdeas = "An earlier night's ideas";
+
+    // Why the night drawn holds no idea to buy: the newest night's as the latest, an earlier one's under its own date.
+    static string NoIdeasWords(HomeView view)
+    {
+        var why = view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified on the latest night.";
+
+        return view.Newest is null
+            ? "No new ideas from the latest night. " + why
+            : "No new ideas on the night of " + view.Night.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ". " + why.Replace("tonight", "that night", StringComparison.Ordinal).Replace("the latest night", "that night", StringComparison.Ordinal);
     }
 
     // From the operator's correction of 2026-11-23 the cards of the stocks met again tonight split in two: those whose earlier
@@ -716,7 +744,10 @@ public sealed partial class SinglePageApp
 
             body.Append(Invariant($"<li class=\"held-row\" data-ticker=\"{Escaped(card.Ticker)}\" data-family=\"{Escaped(card.Family)}\" data-held-by=\"{Escaped(held.Family)}\" data-bought=\"{(held.Bought ? "true" : "false")}\"><a class=\"home-ticker name-link\" href=\"#/chart/{Uri.EscapeDataString(card.Ticker)}\">{Escaped(card.Ticker)}</a>"));
             body.Append(companies.TryGetValue(card.Ticker, out var company) ? Invariant($"<span class=\"held-co\">{Escaped(company)}</span>") : string.Empty);
-            body.Append(Invariant($"<span class=\"held-by\">{Escaped(setup)}, {Escaped(when)}</span><b class=\"held-label\">{Escaped(held.Labelled)}</b><a class=\"home-plan held-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, reading.Word))}\">See the plan</a><a class=\"held-go\" href=\"{paper}\">See its trade on Paper trading</a></li>"));
+            // An order that ended left no plan on Plans and no trade on Paper trading, so its row offers neither.
+            var ways = held.OnPlans ? Invariant($"<a class=\"home-plan held-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, reading.Word))}\">See the plan</a><a class=\"held-go\" href=\"{paper}\">See its trade on Paper trading</a>") : string.Empty;
+
+            body.Append(Invariant($"<span class=\"held-by\">{Escaped(setup)}, {Escaped(when)}</span><b class=\"held-label\">{Escaped(held.Labelled)}</b>{ways}</li>"));
         }
 
         return body.Append("</ul></div>").ToString();
@@ -730,9 +761,9 @@ public sealed partial class SinglePageApp
     public static string PastNightWords(DateOnly night) =>
         "Showing the picks of the night of " + night.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ", not the latest.";
 
-    // "See all 5 of the latest ideas with their full plans", or one idea's.
-    public static string AllIdeasLink(int every) =>
-        every == 1 ? "See it with its full plan" : Invariant($"See all {every} of the latest ideas with their full plans");
+    // "See all 5 of the latest ideas with their full plans", or an earlier night's, or one idea's.
+    public static string AllIdeasLink(int every, bool past = false) =>
+        every == 1 ? "See it with its full plan" : Invariant($"See all {every} of {(past ? "that night's" : "the latest")} ideas with their full plans");
 
     // The heading of a setup's record on Home, in the operator's words.
     public static string HeaderRecordHeading(UniverseChoice reading) =>
@@ -773,7 +804,7 @@ public sealed partial class SinglePageApp
             html.Append(Invariant($"<label class=\"setup-switch-chip\" for=\"setup-switch-{key}\" data-family=\"{fam}\" data-setup=\"{key}\"><span class=\"fam-swatch\" data-family=\"{fam}\"></span>{Escaped(MarkRenderer.FamilyName(family))}{(watched ? " (watched)" : string.Empty)}<span class=\"setup-switch-count\">{Escaped(ChipCount(ideas.Length + alsoHeld.Length, metAgain.Length))}</span></label>"));
         }
 
-        html.Append(Invariant($"<span class=\"setup-switch-hint\">{Escaped(SwitcherHint(view.Ideas.Count + also.Count, groups.Count(group => !group.Watched), view.Watching.Count, groups.Count(group => group.Watched), again.Length))}</span></div>"));
+        html.Append(Invariant($"<span class=\"setup-switch-hint\">{Escaped(SwitcherHint(view.Ideas.Count + also.Count, groups.Count(group => !group.Watched), view.Watching.Count, groups.Count(group => group.Watched), again.Length, view.Newest is not null))}</span></div>"));
 
         for (var at = 0; at < groups.Length; at++)
         {
@@ -803,9 +834,10 @@ public sealed partial class SinglePageApp
     public static string ChipCount(int fresh, int again) =>
         again == 0 ? fresh.ToString(CultureInfo.InvariantCulture) : Invariant($"{fresh} new · {again} again");
 
-    // "4 latest ideas in 3 setups", with the stocks met again and the picks watched after them where any are.
-    public static string SwitcherHint(int ideas, int setups, int watched, int watchedSetups, int again = 0) =>
-        (ideas > 0 ? Invariant($"{ideas} latest {(ideas == 1 ? "idea" : "ideas")} in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
+    // "4 latest ideas in 3 setups", an earlier night's named no latest, with the stocks met again and the picks watched after
+    // them where any are.
+    public static string SwitcherHint(int ideas, int setups, int watched, int watchedSetups, int again = 0, bool past = false) =>
+        (ideas > 0 ? Invariant($"{ideas} {(past ? string.Empty : "latest ")}{(ideas == 1 ? "idea" : "ideas")} in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
         + (again > 0 ? Invariant($"{(ideas > 0 ? ", " : string.Empty)}{again} met the rules again") : string.Empty)
         + (watched > 0 ? Invariant($"{(ideas > 0 || again > 0 ? ", " : string.Empty)}{watched} {(watched == 1 ? "pick" : "picks")} watched in {watchedSetups} {(watchedSetups == 1 ? "setup" : "setups")}") : string.Empty);
 

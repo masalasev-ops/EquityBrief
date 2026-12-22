@@ -45,7 +45,9 @@ public static class QuarterWaits
         // company filed ahead of its results precedes; the release's own day where the calendar holds none.
         var reported = reportDate is { } on && on >= released.AddDays(-NearDays) ? on : released;
         var ahead = reported > released.AddDays(NearDays);
-        var since = asks.Where(ask => ask.Session > reported).OrderBy(ask => ask.Session).ToArray();
+        // An ask of a night after the page's is one the page's night had not made.
+        // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
+        var since = asks.Where(ask => ask.Session > reported && ask.Session <= night).OrderBy(ask => ask.Session).ToArray();
         DateOnly? nextAsk;
         string ask;
 

@@ -1,5 +1,7 @@
 using System.Net;
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Judge;
+using EquityBrief.Core.Paper;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
@@ -135,6 +137,92 @@ public partial class ReadSurface
         Assert.Equal(2, since.Length);
         Assert.All(since, card => Assert.Contains("version 1's own account", card, StringComparison.Ordinal));
         Assert.Single(tonightCards, card => card.Contains("data-ticker=\"BBB\"", StringComparison.Ordinal) && !card.Contains("data-since", StringComparison.Ordinal));
+    }
+
+    // The page of the night of 19 Nov, a later night's picks after it: each pick is the card its own account draws of it on Night
+    // by night, bought, sold and its money after costs, whether the version that made it is the record's or an earlier one; and
+    // the page says which of its parts are of that night and which as they stand now.
+    // see: The AI stock picker's page draws one night at a time, and its count line says what decided the number
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APastNightsPicksReadTheirOwnAccountsStateAndMoneyAndTheNewestNightsAsBefore(bool earlierVersion)
+    {
+        using var store = JudgeVersionStore(second: true);
+
+        if (!earlierVersion)
+        {
+            store.Execute($"UPDATE judge_pin SET prompt_version = '{JudgePrompt.Version}' WHERE id = 1;");
+        }
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        static string[] CardsOf(string page) =>
+            [.. Blocks(System.Text.RegularExpressions.Regex.Replace(page, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline), "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>")];
+
+        var past = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge/2026-11-19"));
+        var its = CardsOf(past);
+        var nights = CardsOf(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights?universe=500" + (earlierVersion ? "&account=version-1" : string.Empty))));
+
+        Assert.Equal(2, its.Length);
+
+        foreach (var (ticker, paid, words) in new[]
+        {
+            ("AAA", "$101.00", "Bought on Fri 20 Nov at $101.00 and sold on Tue 24 Nov at $107.00, making $3.00 per $1 risked, in version 1's own account."),
+            ("DDD", "$100.00", "Bought on Fri 20 Nov at $100.00 and still open in version 1's own account."),
+        })
+        {
+            var card = Assert.Single(its, card => card.Contains($"data-ticker=\"{ticker}\"", StringComparison.Ordinal));
+            var onItsNight = Assert.Single(nights, card => card.Contains($"data-ticker=\"{ticker}\"", StringComparison.Ordinal));
+
+            // An earlier version's account says so in a line; the record's in its money and its plan alone.
+            Assert.Equal(earlierVersion, card.Contains(words, StringComparison.Ordinal));
+            Assert.Contains("data-account-shares=", card, StringComparison.Ordinal);
+            Assert.Contains($"<span>Bought at</span><b>{paid}</b>", card, StringComparison.Ordinal);
+            Assert.Contains($"<div class=\"judge-rank\">Pick {(ticker == "AAA" ? 1 : 2)} of 2 on the night of 19 Nov</div>", card, StringComparison.Ordinal);
+            Assert.DoesNotContain("of 2 tonight", card, StringComparison.Ordinal);
+
+            static string[] MoneyOf(string card) => [.. System.Text.RegularExpressions.Regex.Matches(card, "[+-]?\\$[0-9][0-9,.]*[0-9]").Select(money => money.Value)];
+
+            Assert.Equal(MoneyOf(onItsNight), MoneyOf(card));
+        }
+
+        Assert.Contains(
+            $"<p class=\"home-past-night\" data-past-night=\"2026-11-19\">{SinglePageApp.PickerPastNightWords(new DateOnly(2026, 11, 19))} <a href=\"{SinglePageApp.JudgeRoute}?universe=500\">Back to tonight</a></p>",
+            past,
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "Showing the night of 19 Nov 2026, not the latest. The three accounts are as they stood that night, and each of its picks says what its account has done with it since. The other versions, the rules, the record and the four accounts are as they stand now.",
+            SinglePageApp.PickerPastNightWords(new DateOnly(2026, 11, 19)));
+
+        var newest = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge"));
+
+        Assert.DoesNotContain("data-past-night", newest, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"judge-rank\">Pick 1 of 1 tonight, ", Assert.Single(CardsOf(newest)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEarlierVersionsPickReadsTheStateItsOwnAccountGaveItAndNeverTheRunningVersions()
+    {
+        // One stock both accounts ordered on one night: version 1 sold it, and the running version's order of it still waits.
+        var night = new DateOnly(2026, 11, 19);
+        var card = new JudgeCardView(1, 1, "AAA", null, null, null, "r", 100m, 98m, 104m, null, "1 week", JudgeMenu.Whole);
+        var earlier = new JudgeVersionView(1, night, night, [card with { Night = night }], new JudgeScoreboard(0, 0, null, null, 300), []) { Prompt = "first" };
+        var view = new JudgeView(night, "picked", "", [card], new JudgeScoreboard(0, 0, null, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0) { PicksFrom = earlier, RecordNumber = 2 };
+        var book = new OrderStatusBook(
+            night,
+            true,
+            [
+                new OrderStatus("GSPC", OrderChanges.EarlierWho("first", "S&P 500"), "AAA", night, OrderStatus.Sold) { BoughtOn = new DateOnly(2026, 11, 20), Paid = 101m, On = new DateOnly(2026, 11, 24), SoldAt = 107m },
+                new OrderStatus("GSPC", OrderChanges.Picker + " on the S&P 500", "AAA", night, OrderStatus.Waiting),
+            ]);
+
+        var stated = JudgeScreen.Stated(view, book, "S&P 500");
+
+        Assert.Equal((OrderStatus.Sold, 107m), (stated.Picks.Single().Status!.Kind, stated.Picks.Single().Held!.Sold));
+        Assert.Equal((OrderStatus.Sold, 107m), (stated.PicksFrom!.Picks.Single().Status!.Kind, stated.PicksFrom.Picks.Single().Held!.Sold));
+        Assert.Equal(OrderStatus.Waiting, JudgeScreen.Stated(view with { PicksFrom = null }, book, "S&P 500").Picks.Single().Status!.Kind);
     }
 
     [Fact]

@@ -1076,9 +1076,11 @@ public sealed partial class ReadApi : IComponent
     ";
 
     // The industry cycle a name reads, which is its theme's: the newest version the checker
-    // accepted for the industry the index last named for the member. A name's cycle is
-    // never one of its own rows, so it is read off the theme store and not the research one.
+    // accepted, on or before the night the page is about, for the industry the index last named
+    // for the member. A name's cycle is never one of its own rows, so it is read off the theme
+    // store and not the research one.
     // see: A theme is the industry the index names for a member, and one theme pass serves every member it names
+    // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
     const string ThemeCycleForName = @"
         SELECT t.section, t.version, t.as_of, t.model, t.prose, t.source_ids
         FROM theme_section t
@@ -1089,6 +1091,7 @@ public sealed partial class ReadApi : IComponent
                 LIMIT 1)
           AND t.section = $section
           AND t.status = 'accepted'
+          AND t.as_of <= $on
         ORDER BY t.version DESC
         LIMIT 1;
     ";
@@ -1402,11 +1405,12 @@ public sealed partial class ReadApi : IComponent
         ORDER BY ticker, session_date;
     ";
 
-    // A name's earnings reaction record, oldest print first, as of the night the page shows.
+    // A name's earnings reaction record, oldest print first, as of the night the page shows: a report after that night's
+    // close moved a session the night had not seen.
     const string ReactionsForName = @"
         SELECT ticker, report_date, timing, reaction_session, estimate, actual, surprise_pct, move_pct
         FROM earnings_reaction
-        WHERE ticker = $ticker AND report_date <= $on
+        WHERE ticker = $ticker AND reaction_session <= $on
         ORDER BY report_date;
     ";
 
@@ -5061,6 +5065,8 @@ public sealed partial class ReadApi : IComponent
 
     public async Task<IReadOnlyList<(string Ticker, string? Company, decimal? Close)>> IndexMembersAsync(string index, DateOnly session)
     {
+        var traded = await TradedThenAsync(session);
+
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
@@ -5074,7 +5080,9 @@ public sealed partial class ReadApi : IComponent
 
         while (await reader.ReadAsync())
         {
-            rows.Add((reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : Money.FromStorage(reader.GetString(2))));
+            var ticker = reader.GetString(0);
+
+            rows.Add((ticker, reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : traded.GetValueOrDefault(ticker, TradedThen.AsStored).Price(Money.FromStorage(reader.GetString(2)))));
         }
 
         return rows;
@@ -5971,6 +5979,7 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$typical", IndicatorSeries.Atr14);
         command.Parameters.AddWithValue("$retired", ClaimRules.RetiredKey);
 
+        var traded = await TradedThenAsync(night ?? clock.SessionDateAt(clock.UtcNow));
         var rows = new List<UniverseRow>();
 
         await using var reader = await command.ExecuteReaderAsync();
@@ -5978,15 +5987,16 @@ public sealed partial class ReadApi : IComponent
         while (await reader.ReadAsync())
         {
             var ticker = reader.GetString(0);
+            var then = traded.GetValueOrDefault(ticker, TradedThen.AsStored);
 
             rows.Add(new UniverseRow(
                 ticker,
                 reader.IsDBNull(1) ? null : reader.GetString(1),
-                reader.IsDBNull(2) ? null : Money.FromStorage(reader.GetString(2)),
+                reader.IsDBNull(2) ? null : then.Price(Money.FromStorage(reader.GetString(2))),
                 reader.IsDBNull(3) ? null : reader.GetString(3),
                 support.TryGetValue(ticker, out var below) ? below.Edge : null,
                 resistance.TryGetValue(ticker, out var above) ? above.Edge : null,
-                reader.IsDBNull(4) ? null : reader.GetDouble(4),
+                reader.IsDBNull(4) ? null : then.Figure(reader.GetDouble(4)),
                 reader.IsDBNull(5) ? null : reader.GetString(5),
                 reader.IsDBNull(6) ? null : reader.GetString(6),
                 reader.IsDBNull(7) ? null : Day(reader.GetString(7)),
@@ -6169,12 +6179,14 @@ public sealed partial class ReadApi : IComponent
     }
 
     // Every name's two newest stored sessions at or before a night, newest first
-    // within each name.
+    // within each name, both on the prices of that night.
     public Task<IReadOnlyList<CloseRow>> ClosesToTheNightAsync(DateOnly night) =>
         KeptAsync("closes-to|" + night.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadClosesToTheNightAsync(night));
 
     async Task<IReadOnlyList<CloseRow>> ReadClosesToTheNightAsync(DateOnly night)
     {
+        var traded = await TradedThenAsync(night);
+
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
@@ -6187,10 +6199,12 @@ public sealed partial class ReadApi : IComponent
 
         while (await reader.ReadAsync())
         {
+            var ticker = reader.GetString(0);
+
             rows.Add(new CloseRow(
-                reader.GetString(0),
+                ticker,
                 DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Money.FromStorage(reader.GetString(2))));
+                traded.GetValueOrDefault(ticker, TradedThen.AsStored).Price(Money.FromStorage(reader.GetString(2)))));
         }
 
         return rows;
@@ -6514,7 +6528,7 @@ public sealed partial class ReadApi : IComponent
                 reader.IsDBNull(6) ? null : reader.GetString(6)));
         }
 
-        if (await ThemeCycleAsync(ticker) is { } cycle)
+        if (await ThemeCycleAsync(ticker, asOf) is { } cycle)
         {
             rows.Add(cycle);
         }
@@ -6524,7 +6538,7 @@ public sealed partial class ReadApi : IComponent
 
     // The name's industry cycle, being its theme's newest accepted version, or none where
     // its industry has none or the index names no industry for it.
-    public async Task<WrittenSectionRow?> ThemeCycleAsync(string ticker)
+    public async Task<WrittenSectionRow?> ThemeCycleAsync(string ticker, DateOnly? asOf = null)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6532,6 +6546,7 @@ public sealed partial class ReadApi : IComponent
         command.CommandText = ThemeCycleForName;
         command.Parameters.AddWithValue("$ticker", ticker);
         command.Parameters.AddWithValue("$section", ClaimRules.CycleSection);
+        command.Parameters.AddWithValue("$on", On(asOf));
 
         await using var reader = await command.ExecuteReaderAsync();
 

@@ -74,8 +74,8 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
 }
 
 // What of the list an address names: the filter, the entry of a stock the list holds more than once, and the earlier night whose
-// page the list stands on, none on the newest night's.
-public sealed record PlansAsked(string? List = null, string? Of = null, DateOnly? Past = null);
+// page the list stands on, none on the newest night's, with the first session whose news the store still holds.
+public sealed record PlansAsked(string? List = null, string? Of = null, DateOnly? Past = null, DateOnly? NewsFrom = null);
 
 // From the operator's order of 2026-11-26 Tonight holds one list of every stock the rules hold a plan for, in three groups,
 // and one plan design for every kind, each plan at its own address.
@@ -186,7 +186,7 @@ public sealed partial class MarkRenderer
         var counts = PlanGroups.ToDictionary(group => group.Group, group => entries.Count(entry => entry.Group == group.Group), StringComparer.Ordinal);
 
         body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-bought=\"{counts[PlanEntryView.BoughtToday]}\" data-reached=\"{counts[PlanEntryView.Reached]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\" data-ld=\"{Escaped(baseHref)}\" data-ld-shown=\"{shownList}\">");
-        body.Append("<div class=\"card-h\"><div><h2>Every plan from the latest night</h2></div></div><div class=\"card-b\">");
+        body.Append(Invariant, $"<div class=\"card-h\"><div><h2>Every plan from {(asked?.Past is { } earlier ? "the night of " + earlier.ToString("d MMM yyyy", Invariant) : "the latest night")}</h2></div></div><div class=\"card-b\">");
         var reshuffled = entries.Count(entry => entry.Planless is not null && entry.Family is EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name);
 
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(PlansSaid(counts, reshuffled))}</p>");
@@ -247,7 +247,7 @@ public sealed partial class MarkRenderer
 
         foreach (var entry in entries.Concat(addressed.Where(held => !entries.Any(entry => entry.Ticker == held.Ticker))))
         {
-            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry)));
+            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry), asked?.NewsFrom));
         }
 
         return body.Append("</div></div></section>").ToString();
@@ -349,7 +349,7 @@ public sealed partial class MarkRenderer
 
     // One plan, the same design for every kind: its header, its buy condition, the price line, the four plan figures, why it is
     // here, and tabs for sizing and exits, why it qualified, what could go wrong, its setup's record and the operator's trade.
-    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null)
+    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null, DateOnly? newsFrom = null)
     {
         var body = new StringBuilder();
         var card = entry.Card;
@@ -384,7 +384,7 @@ public sealed partial class MarkRenderer
 
         body.Append(ladder);
         body.Append(FourFigures(entry, night, sizedOn));
-        body.Append(WhyHere(entry));
+        body.Append(WhyHere(entry, night, newsFrom));
 
         if (Copying)
         {
@@ -763,7 +763,7 @@ public sealed partial class MarkRenderer
     }
 
     // Why it is here, with the business, the news and the entry check where the night stored them.
-    string WhyHere(PlanEntryView entry)
+    string WhyHere(PlanEntryView entry, DateOnly night, DateOnly? newsFrom)
     {
         var why = entry.Pick is { } pick ? WhyWords(entry.Family, pick.Why)
             : entry.Planless is { } book ? book.Why
@@ -777,9 +777,13 @@ public sealed partial class MarkRenderer
         if (entry.Pick is { } row)
         {
             facts.Add("<span class=\"pp-business\">The business: " + (row.Row.Business is null ? "<span class=\"degraded\" data-state=\"none\">not read</span>" : BusinessWord(row.Row.Business)) + "</span>");
+            // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+            var kept = EquityBrief.Core.News.NewsKept.Of(night, newsFrom);
+            var over = kept == EquityBrief.Core.News.NewsHeld.Part ? "News since " + newsFrom!.Value.ToString("d MMM", Invariant) : "News, 30 days";
+
             facts.Add(row.Row.NewsPositive is { } good && row.Row.NewsNegative is { } bad
-                ? Formatted($"<span class=\"pp-news\" data-positive=\"{good}\" data-negative=\"{bad}\">News, 30 days: {good} good, {bad} bad</span>")
-                : "<span class=\"pp-news\" data-positive=\"none\" data-negative=\"none\">News, 30 days: no label</span>");
+                ? Formatted($"<span class=\"pp-news\" data-positive=\"{good}\" data-negative=\"{bad}\">{over}: {good} good, {bad} bad</span>")
+                : $"<span class=\"pp-news\" data-positive=\"none\" data-negative=\"none\">{over}: {(kept == EquityBrief.Core.News.NewsHeld.None ? "no longer kept" : "no label")}</span>");
         }
         else if (entry.Planless is { } bought)
         {

@@ -182,6 +182,10 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     // An order still waiting: not bought and not ended by its fill step.
     public bool Waiting => !Bought && Ended is null;
 
+    // Whether Plans holds a plan for it: its setup's own order of tonight, the trade bought or the order still waiting. An order
+    // that ended left none.
+    public bool OnPlans => Ordered || Bought || Waiting;
+
     public const string EndedLabel = "Held back by its setup's list; its order was ended";
 
     public string Labelled => Ordered ? AlsoWords ?? OrderedAloneLabel : Bought ? Label : Ended is not null ? EndedLabel : WaitingLabel;

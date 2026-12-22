@@ -230,7 +230,10 @@ public static partial class NameScreen
         double? nightsMultiple = null,
         ConceptFigures? figures = null,
         bool earlierNight = false,
-        (DateOnly From, DateOnly Estimated)? nextEstimated = null)
+        (DateOnly From, DateOnly Estimated)? nextEstimated = null,
+        // Whether the year is read over the trading days the store still keeps before an earlier night, which are named instead.
+        // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+        bool yearInPart = false)
     {
         var latest = indicators
             .GroupBy(row => row.Name, StringComparer.Ordinal)
@@ -281,10 +284,14 @@ public static partial class NameScreen
             Fact("Market value", Scaled(newest is null ? null : Text(newest.RootElement, "marketCapitalisation")), newest is null ? null : "the provider's");
         }
 
+        var (highOf, lowOf) = yearInPart && year is { } part
+            ? ("High of its last " + MarkRenderer.TradingDays(part.Sessions), "Low of its last " + MarkRenderer.TradingDays(part.Sessions))
+            : ("Year's high", "Year's low");
+
         html.Append(year is { } high
-            ? Invariant($"<div><dt>Year's high</dt><dd data-concept=\"{ConceptCheck.YearsHigh}\" data-concept-value=\"{Read(high.High)}\">{Read(high.High)} <small>on {Day(high.HighOn)}</small></dd></div>")
+            ? Invariant($"<div><dt>{highOf}</dt><dd data-concept=\"{ConceptCheck.YearsHigh}\" data-concept-value=\"{Read(high.High)}\">{Read(high.High)} <small>on {Day(high.HighOn)}</small></dd></div>")
             : Invariant($"<div><dt>Year's high</dt><dd>{NotOnFile}</dd></div>"));
-        Fact("Year's low", year is { } bottom ? Read(bottom.Low) : NotOnFile, year is { } madeLow ? $"on {Day(madeLow.LowOn)}" : null);
+        Fact(lowOf, year is { } bottom ? Read(bottom.Low) : NotOnFile, year is { } madeLow ? $"on {Day(madeLow.LowOn)}" : null);
         // An estimate of the next report where no event is dated, said as an estimate.
         // see: A member with no dated event shows its next report as an estimate where one exists
         Fact(
@@ -364,7 +371,7 @@ public static partial class NameScreen
         // the values above.
         html.Append(CultureInfo.InvariantCulture, $"close {(close is { } closed ? Read(closed) : NotOnFile)}, market capitalisation {(figures?.CompanyValue is { } worth ? Figures.Money(worth) : Scaled(capitalisation))}, ");
         html.Append(year is { } drawn
-            ? FormattableString.Invariant($"the year's high {Read(drawn.High)} on {Day(drawn.HighOn)} and low {Read(drawn.Low)} on {Day(drawn.LowOn)} over {drawn.Sessions} {(drawn.Sessions == 1 ? "session" : "sessions")}, ")
+            ? FormattableString.Invariant($"{(yearInPart ? "the high" : "the year's high")} {Read(drawn.High)} on {Day(drawn.HighOn)} and low {Read(drawn.Low)} on {Day(drawn.LowOn)} over {drawn.Sessions} {(drawn.Sessions == 1 ? "session" : "sessions")}, ")
             : "the year's high and low not on file, ");
         html.Append(CultureInfo.InvariantCulture, $"next dated event: {(nextEvent is { } on ? Day(on) : "not on file")}, ");
         html.Append((filedMultiple ?? nightsMultiple) is { } theMultiple
@@ -1878,7 +1885,9 @@ public static partial class NameScreen
             EquityBrief.Core.Tiles.NameTiles.Earnings(quarters) is { } earningsTile ? earningsTile with { Quarter = StatedOf(filings).Of(earningsTile.Quarter) } : null,
             EquityBrief.Core.Tiles.NameTiles.Growth(reportInputs?.Trend ?? [], reportInputs?.TrendFetchedOn, quarters) is { } growthTile ? growthTile with { Through = StatedOf(filings).Of(growthTile.Through) } : null,
             shownPrice is { } yieldAt ? EquityBrief.Core.Report.DividendSafety.TileYield(forwardRate, reportInputs?.Dividends ?? [], yieldAt, reportInputs?.TenYears ?? [], tilesNight) : null,
-            shownPrice is { } highAt && year is { } extremes ? EquityBrief.Core.Tiles.NameTiles.High(highAt, extremes.High, extremes.HighOn, extremes.Low, extremes.LowOn) : null,
+            shownPrice is { } highAt && year is { } extremes && EquityBrief.Core.Tiles.NameTiles.High(highAt, extremes.High, extremes.HighOn, extremes.Low, extremes.LowOn) is { } highTile
+                ? highTile with { Kept = historyInputs?.KeptOn is null ? null : extremes.Sessions }
+                : null,
             shownPrice,
             live is not null,
             EquityBrief.Core.Report.DividendSafety.PaysNone(forwardRate, reportInputs?.Dividends ?? [], tilesNight),
@@ -1968,7 +1977,8 @@ public static partial class NameScreen
                 reportView?.Valuation?.Multiple,
                 concepts,
                 night is not null,
-                nextEstimated),
+                nextEstimated,
+                historyInputs?.KeptOn is not null),
             PlanRows(ladder),
             bars.Count > 0 ? bars[^1].Close : 0m,
             EventBook(ladder),

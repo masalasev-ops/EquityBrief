@@ -1983,7 +1983,7 @@ public sealed partial class SinglePageApp : IComponent
         // reader arriving on a link has nothing else to tell them which evening they are in.
         // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
         region.Append(night is { } evening
-            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. <a href=\"{NameRoute}{Escaped(ticker)}\">Its page as of the newest night</a></p>")
+            ? Invariant($"<p class=\"notice earlier-night\" data-night=\"{evening:yyyy-MM-dd}\" role=\"status\">This is {Escaped(ticker)} as the store held it after the close of {evening:yyyy-MM-dd}. {(history?.KeptOn is null ? string.Empty : "A part the store no longer holds whole for that night says so. ")}<a href=\"{NameRoute}{Escaped(ticker)}\">Its page as of the newest night</a></p>")
             : string.Empty);
 
         // The masthead the chart page draws as well, with a link back to the stock's chart from 19.11.
@@ -2191,12 +2191,13 @@ public sealed partial class SinglePageApp : IComponent
                 causes,
                 history?.LabelsCover,
                 on => EquityBrief.Core.Research.Directions.For(report?.Quarter, on),
-                number => MarkRenderer.DocumentNoun(number >= 1 && number <= causeIds.Count ? documents.FirstOrDefault(one => string.Equals(one.Id, causeIds[number - 1], StringComparison.Ordinal)) : null)) + Cards.Key(
+                number => MarkRenderer.DocumentNoun(number >= 1 && number <= causeIds.Count ? documents.FirstOrDefault(one => string.Equals(one.Id, causeIds[number - 1], StringComparison.Ordinal)) : null),
+                history?.KeptOn is { } movesKeptOn && night is { } movesNight ? (movesNight, movesKeptOn) : null) + Cards.Key(
                 "How to read it.",
-                "The year's biggest moves, largest first and numbered as the chart above numbers them on their last sessions. Each one's cause is taken in a set order: research's sentences where research has been written; otherwise the stories the news labeller labelled that were published after the close the move is measured from and by the close of its last session, an opinion piece aside, with the results reported and the filings filed inside the move beneath them; otherwise those results and filings alone; otherwise the row says none was found. The column beside it says where the cause came from. Beside each move is its group's median move over the same sessions: the name's industry where at least five other members share it, and its sector otherwise, with how many members the median was taken over, so a move the whole group made reads apart from one the name made alone.",
+                (history?.KeptOn is null ? "The year's biggest moves" : "The biggest moves still kept") + ", largest first and numbered as the chart above numbers them on their last sessions. Each one's cause is taken in a set order: research's sentences where research has been written; otherwise the stories the news labeller labelled that were published after the close the move is measured from and by the close of its last session, an opinion piece aside, with the results reported and the filings filed inside the move beneath them; otherwise those results and filings alone; otherwise the row says none was found. The column beside it says where the cause came from. Beside each move is its group's median move over the same sessions: the name's industry where at least five other members share it, and its sector otherwise, with how many members the median was taken over, so a move the whole group made reads apart from one the name made alone.",
                 "A result or a filing inside a move says what fell on those sessions, not that it moved the price. This is the path that produced tonight's bands."),
-            title: "The year's biggest moves and what was behind them",
-            stamp: Cards.Night(session),
+            title: history?.KeptOn is null ? "The year's biggest moves and what was behind them" : "The biggest moves still kept and what was behind them",
+            stamp: Cards.Night(history?.KeptOn ?? session),
             id: "how-it-got-here",
             region: "how-it-got-here"));
 
@@ -2433,13 +2434,19 @@ public sealed partial class SinglePageApp : IComponent
         // see: Each print's reaction is read from the nightly calendar and the stored bars, and the earnings drift is the one rule that reads it
         if (reactions is not null)
         {
+            // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+            var (reportsOf, printsOver) = history?.KeptOn is null ? ("of the last year", "over the last year") : ("still kept", "still kept");
+
             Card("reactions", "reactions", "Earnings reactions", Cards.Computed(
                 "Earnings reactions",
                 marks.TypicalMoveLine(ticker, history?.Typical, history?.TypicalPull, history?.TypicalReason, history?.Newest ?? true)
+                    + (history?.KeptOn is { } reportsKeptOn
+                        ? Invariant($"<p class=\"reactions-kept\" data-kept-on=\"{reportsKeptOn:yyyy-MM-dd}\">The store keeps a year of past reports back from its newest night, {reportsKeptOn:yyyy-MM-dd}, so an older report this page drew on the night is gone.</p>")
+                        : string.Empty)
                     + "<div class=\"fig\">" + marks.ReactionRange(ticker, reactions, history?.Typical) + "</div>"
                     + marks.ReactionsTable(ticker, reactions) + Cards.Key(
                     "How to read it.",
-                    Invariant($"The stock's typical earnings move is the median size of the session's move over every report the store holds, the years pulled before the stored one among them, a fall and a rise of one size alike, and it is stated over {EquityBrief.Core.Moves.EarningsMoves.FewestPrints} reports or more. The bars are each report of the last year, drawn against that move either way. One row for every print over the last year, from the provider's earnings calendar: the day it was reported and whether before the open or after the close, the session the report moved, the earnings per share the provider says was expected and what was reported, the provider's surprise, and how far the stock closed that session from the close before it. A print reported after the close moves the next session, and one whose timing was not filed is read on its own day, as the earnings setups read it. A print with no filed estimate says so and has no surprise."),
+                    Invariant($"The stock's typical earnings move is the median size of the session's move over every report the store holds, the years pulled before the stored one among them, a fall and a rise of one size alike, and it is stated over {EquityBrief.Core.Moves.EarningsMoves.FewestPrints} reports or more. The bars are each report {reportsOf}, drawn against that move either way. One row for every print {printsOver}, from the provider's earnings calendar: the day it was reported and whether before the open or after the close, the session the report moved, the earnings per share the provider says was expected and what was reported, the provider's surprise, and how far the stock closed that session from the close before it. A print reported after the close moves the next session, and one whose timing was not filed is read on its own day, as the earnings setups read it. A print with no filed estimate says so and has no surprise."),
                     "A record of what past reports did, not a forecast of the next: nothing on the page, no reason, plan or setup, reads it. A bar past the band moved further than this stock usually moves on a report."),
                 title: "What each report did to the price",
                 stamp: Cards.Night(session),
@@ -3533,8 +3540,12 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section>");
 
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
-        return ReaderText.Revisions(region.ToString());
+        return OnItsNight(ReaderText.Revisions(region.ToString()), extras);
     }
+
+    // An earlier night's Plans, its links to a plan or a setup opening that night's own.
+    static string OnItsNight(string drawn, TonightExtras? extras) =>
+        extras?.Asked?.Past is { } past ? PlansOfTheNight(drawn, past) : drawn;
 
     // Tonight's page for the S&P 400 or the S&P 600: its heading naming the index, the Universe selector, the line its
     // setups open on with the index's own breadth and counts, the card of the stocks one gate short where the night stored
@@ -3597,7 +3608,7 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(TonightCards(marks, night, Invariant($"{RunRoute}{night:yyyy-MM-dd}{query}"), null, line, families, heavyweights, closeToBuy, closeOpen, false, universe.Word, open, quality: quality, improving: improving, longRecords: longRecords, extras: extras));
         region.Append("</section>");
 
-        return ReaderText.Revisions(region.ToString());
+        return OnItsNight(ReaderText.Revisions(region.ToString()), extras);
     }
 
     // The refusal to rank, held once: the name page draws it, and sections 15.9 and 15.14 state it in these words.

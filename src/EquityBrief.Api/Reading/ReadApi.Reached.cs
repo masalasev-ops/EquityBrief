@@ -393,6 +393,7 @@ public sealed partial class ReadApi
     async Task<IReadOnlyDictionary<string, double>> ReadTypicalMovesAsync(DateOnly night)
     {
         var moves = new Dictionary<string, double>(StringComparer.Ordinal);
+        var traded = await TradedThenAsync(night);
 
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -405,7 +406,9 @@ public sealed partial class ReadApi
 
         while (await reader.ReadAsync())
         {
-            moves[reader.GetString(0)] = reader.GetDouble(1);
+            var ticker = reader.GetString(0);
+
+            moves[ticker] = traded.GetValueOrDefault(ticker, TradedThen.AsStored).Figure(reader.GetDouble(1));
         }
 
         return moves;

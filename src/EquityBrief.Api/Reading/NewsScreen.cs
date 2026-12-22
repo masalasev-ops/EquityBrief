@@ -106,8 +106,12 @@ public static class NewsScreen
     // A story the feed carried more than once is drawn and counted once, its labelled copy kept where the labeller read one,
     // and the copies merged are counted for the page to say.
     // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
-    public static NewsView Build(string ticker, DateOnly night, IReadOnlyList<NewsArticleRow> stored, bool listed, LabellerRunRow? run, int otherCompanies = 0)
+    // An earlier night's page is handed the first session whose articles the store still keeps, and says what of the thirty
+    // days before that night is gone rather than that nothing was written.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public static NewsView Build(string ticker, DateOnly night, IReadOnlyList<NewsArticleRow> stored, bool listed, LabellerRunRow? run, int otherCompanies = 0, DateOnly? keptFrom = null)
     {
+        var held = NewsKept.Of(night, keptFrom);
         var articles = EquityBrief.Core.News.NewsDuplicates.Once(stored, article => article.Title, article => article.PublishedAt, article => article.Outcome == NewsLabelling.Labelled);
         var rows = new List<NewsRow>(articles.Count);
 
@@ -141,7 +145,12 @@ public static class NewsScreen
         var counted = rows.Where(row => row.State == NewsRow.Labelled && row.Tabs != "opinion").ToArray();
         var newest = articles.FirstOrDefault(article => article.Outcome == NewsLabelling.Labelled && article.Model is not null);
         var (why, code) = rows.Count == 0
-            ? ($"No article naming {ticker} was stored in the thirty days before this night.", "none")
+            ? held switch
+            {
+                NewsHeld.None => ($"The store keeps a story for {NewsKept.Days} days, so none from the thirty days before this night is kept now.", "no-longer-kept"),
+                NewsHeld.Part => (FormattableString.Invariant($"The store keeps a story for {NewsKept.Days} days, so of the thirty days before this night it still holds those from {keptFrom:yyyy-MM-dd} on, and no article among them names {ticker}."), "kept-in-part"),
+                _ => ($"No article naming {ticker} was stored in the thirty days before this night.", "none"),
+            }
             : counted.Length > 0 || rows.Any(row => row.State == NewsRow.Labelled)
             ? (null, null)
             : Why(ticker, listed, run, rows);
@@ -163,7 +172,10 @@ public static class NewsScreen
             otherCompanies,
             newest?.LabelVersion is { } version && version >= NewsInstruction.Version,
             run is null ? 0 : articles.Count(article => article.Outcome == NewsLabelling.Labelled && string.Equals(article.LabelRun, run.RunId, StringComparison.Ordinal)),
-            stored.Count - articles.Count);
+            stored.Count - articles.Count)
+        {
+            KeptFrom = held == NewsHeld.Part ? keptFrom : null,
+        };
     }
 
     // Why a name holding articles holds no label for the night, in one line: the labeller has not run for

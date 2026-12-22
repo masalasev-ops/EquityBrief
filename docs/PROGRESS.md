@@ -18493,3 +18493,81 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    on 5152 after the merge, the same pages read again, and after the local run's next slot each of the 34 accounts
             beside its first; to phase 27, what its list in the plan now names; the sign-offs of phases 23, 24, 25 and 26, each
             a fresh session's.
+
+### 26.21 - correction: what a past night's pages still drew from later nights   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`:
+            whatever else reading every page and hidden card of the past nights finds wrong is fixed before the sign-off.
+Read:       off 5152 after the correction before this one was merged: Home, Plans and the picker's page of the 55 sessions
+            from 5 October to 21 December on the three indices with every part they send, 2,479 files; and the page of each
+            stock those Plans drew, on its own night, 1,989 pages with 249 parts, of which two had been read before.
+Found:      each against a decision that stands, and fixed here:
+            - a rule's finished trades counted every one sold since the night drawn: on the cards of all four price setups on
+              the S&P 400 and 600 and of the short-term dip on the 500, and on a Breakout pick's card on Home and Plans. The
+              S&P 400's Breakout said 9 on 19 October, when none had finished. Each counts those sold by the night;
+            - a night before a rule's first revision named the day the rule was registered as the day it first ran, a Sunday,
+              or the day it was registered again as the day it started running: 23 October on the three indices. It names the
+              first session that revision ran;
+            - a stock's page for an earlier night drew its industry section as written later, on 91 of the pages; said the
+              provider's quarters were stored on a night still to come, on 78; and drew the next day's move of a report made
+              after that night's close, on 9. Each is read as of the night.
+            No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 1bfbaa37322b1e30, so the run
+            after the monthly run of 2 January works every line once, as it already would have.
+Left:       a stock that stopped trading says above any night's page when the provider last held it, since that is a
+            statement about its stored prices; and the pulled history says the day it was collected.
+Guide:      `docs/HOW_IT_WORKS.html` is unchanged; what it says of the count stays true.
+Tests:      5395, 4 more than the 26.21 correction before it.
+Mutated:    11, by the rule stated before the run: each part of each fix taken away on its own, a trade sold on the night left
+            out, the count taken whatever the night in each of its three places, the day handed in kept in each of the three
+            places that say it, the industry section's bound and the night handed to it, the asks' bound and the report's. Each
+            red in its own test.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5395 of 5395 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again beside the ones read before it; what the correction before this
+            one carried, unchanged.
+
+### 26.21 - correction: an earlier night's prices as they traded, what the store no longer keeps of it, and its links to plans   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`:
+            whatever else reading every page and hidden card of the past nights finds wrong is fixed before the sign-off.
+Read:       off 5152 over the merged tree the correction before this one stands on: the 2,479 files and 1,989 stocks' pages
+            that correction names, this time each price against the one the stock traded at that night, each part that rests on
+            what the store keeps only so long, where every link to a plan leads, and every variant's name on the newest Plans.
+Found:      the first two settled by a decision written here (see: An earlier night's page draws each price as it traded that
+            night and says what the store no longer keeps), the rest against decisions that stand, and all fixed here:
+            - a close, average or typical move read off bars written again since for a dividend: 436 of 1,985 stocks' pages and
+              351 places on Home and Plans drew another close than the one traded;
+            - a part drawn as whole that the store keeps in part: the 52-week high and low on 1,528 stocks' pages, the biggest
+              moves on 993, "No article was stored" on 827, the reports of the year, and "no label" on Plans' cards;
+            - the picker's page of a past night: 12 of its 51 cards of a pick since sold said it is still open, as did one never
+              bought because the account held the stock, and two drew their money before costs; it called that night's picks
+              tonight's, and did not say which of its parts stand at today's figures;
+            - Home and Plans of a past night called their own night the latest, and their links opened the newest night's Plans;
+              a stock met again whose order had ended was linked to a plan Plans no longer holds;
+            - a stock's page for an earlier night drew a section asked for alone since and a dividend waited for now, and the
+              Fundamentals card of 29 and 30 October said its settings were fixed on the 31st;
+            - Plans called up to four variants of one setup by one name, on the newest night too. It names each as Paper trading
+              does, through the one function both now use (see: No two variants of a strategy are drawn under one name).
+            No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 7ede875fa3141937, so the run
+            after the monthly run of 2 January works every line once, as it already would have.
+Left:       a release's reading drawn under a later reading's version on nights before that version was written stands, the
+            page naming the version (see: A release reading is readable from the first night whose late slot starts after the release was accepted).
+Guide:      `docs/HOW_IT_WORKS.html` says in one sentence what a page opened for an earlier night shows.
+Tests:      5415, 20 more than the 26.21 correction before it.
+Mutated:    67, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test; three
+            survived first for a property no test named, the picker's account of an earlier version and its statement and the
+            chart's averages over the evenings before its first reading, each now named by one.
+Claims:     1919, as the 26.21 correction before it: no row is added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5415 of 5415 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1919 claims, 1919 passing, none out of scope and none unexamined, 1937 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again beside the ones read before it. A rule's result so far on a past
+            night's Home, the earlier points of the accounts' lines and What changed's past day mark an open trade at closes
+            lowered for dividends paid since, so each can read a few dollars under what it read that night; it belongs with the
+            dividends' cash line and waits for the operator's word. What the correction before this one carried, unchanged.

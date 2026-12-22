@@ -317,7 +317,7 @@ public sealed partial class SinglePageApp
         foreach (var tile in shown)
         {
             var since = liveSince.GetValueOrDefault(tile.Family);
-            var first = since is null ? null : firstLive?.GetValueOrDefault(tile.Family) ?? since;
+            var first = since is null ? null : RevisionTags.FirstRan(tile.Family) ?? firstLive?.GetValueOrDefault(tile.Family) ?? since;
             // From 24.48 the row alone names the revision, with the freeze beside it, the panel drawing no line of its own.
             var frozen = since is { } held ? RevisionTags.FrozenThen(tile.Family, held) : string.Empty;
             var running = RevisionTags.ForThen(tile.Family) is { Length: > 0 } tag

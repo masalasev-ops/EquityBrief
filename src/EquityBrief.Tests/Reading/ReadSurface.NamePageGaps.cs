@@ -201,6 +201,9 @@ public partial class ReadSurface
 
         Assert.Equal((new DateOnly(2026, 9, 30), new DateOnly(2026, 10, 28), new DateOnly(2026, 10, 30), new DateOnly(2026, 11, 9), new DateOnly(2026, 10, 28)), (reported.Quarter, reported.NextAsk!.Value, reported.FilingExpected!.Value, reported.FilingDue, reported.Clears));
 
+        // That night's page read again once the quarter is stored says what it said then.
+        Assert.Equal(reported, QuarterWaits.Of(new DateOnly(2026, 10, 27), new DateOnly(2026, 6, 30), new DateOnly(2026, 10, 27), new DateOnly(2026, 10, 27), [new(new DateOnly(2026, 10, 28), QuarterWaits.Stored, 1, null)], lastYear));
+
         // A release filed ahead of the calendar's report date: the fetch first asks the night after that date, and the filing
         // is expected no earlier than the report.
         var ahead = QuarterWaits.Of(new DateOnly(2026, 10, 15), new DateOnly(2026, 6, 30), new DateOnly(2026, 10, 27), new DateOnly(2026, 11, 3), [], lastYear);

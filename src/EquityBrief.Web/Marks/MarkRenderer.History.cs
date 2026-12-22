@@ -56,7 +56,13 @@ public sealed record HistoryView(
     RiskLines? Risk = null,
     string? PlanReason = null,
     string? PlanForms = null,
-    string? ShortHistory = null);
+    string? ShortHistory = null)
+{
+    // The newest night the store holds, on an earlier night's page alone, whose moves, past reports and stories say what of
+    // them the store no longer keeps.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public DateOnly? KeptOn { get; init; }
+}
 
 // The four marks the reactions, the long view, the levels and the plan draw: each print's reaction against the
 // stock's typical earnings move, the month-end closes over the pulled history with the plan's levels on the same prices,

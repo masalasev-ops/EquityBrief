@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
@@ -67,7 +68,7 @@ public partial class ReadSurface
         {
             (new DateOnly(2026, 10, 2), "Revision 1, ran 2 Jan to 2 Oct 2026", "Revision 1 started running on 2 Jan 2026"),
             (new DateOnly(2026, 10, 6), "Revision 2, running since 5 Oct 2026", "Revision 2 started running on 5 Oct 2026"),
-            (new DateOnly(2025, 12, 31), "First ran 5 Oct 2026", "It started running on 5 Oct 2026"),
+            (new DateOnly(2025, 12, 31), "First ran 2 Jan 2026", "It started running on 2 Jan 2026"),
             (null, "Revision 2, running since 5 Oct 2026", "Revision 2 started running on 5 Oct 2026"),
         })
         {
@@ -82,7 +83,54 @@ public partial class ReadSurface
         using (RevisionTags.Use("400", new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), new DateOnly(2026, 10, 2)))
         {
             Assert.Equal("Running since 5 Oct 2026", RevisionTags.RunningThen(BreakoutRule.Name, registered));
+            Assert.Equal("It started running on 5 Oct 2026", RevisionTags.StartedRunning(BreakoutRule.Name, registered));
         }
+    }
+
+    [Fact]
+    public void ARulesFinishedTradesAreThoseSoldByTheNightRead()
+    {
+        // One sold for +2.0 on the fourth session and one for -1.0 on the sixth, the last night read the seventh.
+        var (soon, late) = (HeldTwice[0] with { Ticker = "MSCI", Ended = LeftOutDays[3], Sale = 110m, Edge = 0.5 }, HeldTwice[0] with { Ended = LeftOutDays[5], Sale = 90m, Edge = -0.5 });
+        (PaperTrade Trade, double? Result)[] trades = [(soon, 2.0), (late, -1.0)];
+        var source = new PaperAccountSource("list-breakout", BreakoutRule.Name, PaperAccountView.Live, "Live", "the live rule", null, false, trades, LeftOutDays[0]);
+
+        PaperAccountView On(DateOnly night) => Assert.Single(PaperBooks.Views([source], [], [], AccountSettings.Example, LeftOutDays, night, LeftOutClose, _ => null));
+
+        // None before the first was sold, the one from the session it was sold on, and both from the other's.
+        foreach (var (at, finished, edge) in new (int, int, double?)[] { (2, 0, null), (3, 1, 0.5), (4, 1, 0.5), (5, 2, 0.0), (6, 2, 0.0) })
+        {
+            var view = On(LeftOutDays[at]);
+
+            Assert.Equal((finished, finished, finished, edge), (view.Ended, view.Progress!.Counted, view.Winners.Finished, view.Progress.MeanEdge));
+        }
+    }
+
+    [Fact]
+    public async Task APastNightsPagesCountOnlyTheTradesARuleHadFinishedByIt()
+    {
+        // The breakout's rule sold M3 on 1 Oct and M1 on 6 Oct, after the night of 2 Oct, so on that night one had finished.
+        using var store = PlanTradesStore();
+        var live = Doubled(Assert.Single(Query(store, "SELECT candidate FROM candidate_register WHERE id = 200;")));
+
+        store.Execute(
+            "INSERT INTO index_rule_trade (candidate, index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, risk_moves, reward_to_risk, ended_on, result, cost) VALUES " +
+            $"('{live}', 'MID', 'breakout', 'M3', '2026-09-03', 1, '50', '47', NULL, '3', 63, 1.5, NULL, '2026-10-01', 1.0, 0), " +
+            $"('{live}', 'MID', 'breakout', 'M1', '2026-09-08', 1, '50', '47', NULL, '3', 63, 1.5, NULL, '2026-10-06', -1.0, 0);");
+        store.Execute(
+            "INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail) VALUES " +
+            $"('MID', '{IndexNight}', 'breakout', 'M1', 1, '50', '47', NULL, 'The breakout on the S&P 400', '{{}}', '[]', NULL, 63, '3');");
+        FillAtTheirOwnBuy(store);
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var plans = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400&plan=M1"));
+        var home = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/home/{IndexNight}?universe=400"));
+        var card = Assert.Single(Blocks(plans, "<section class=\"card setup-card\" id=\"setup-breakout\".*?</section></div></section>"));
+
+        Assert.Contains("Since then it has finished 1 of the 300 trades a verdict needs.", card, StringComparison.Ordinal);
+        Assert.Contains("The Breakout rule has 1 of the 300 finished trades its record needs.", plans, StringComparison.Ordinal);
+        Assert.Contains("The Breakout rule has 1 of the 300 finished trades its record needs.", home, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -218,6 +266,29 @@ public partial class ReadSurface
         Assert.DoesNotContain("10 Dec", page, StringComparison.Ordinal);
     }
 
+    // The Fundamentals rule registered on Saturday 31 Oct and first run on Monday 2 Nov: a card of the night of 30 Oct holds no
+    // test of its settings and says the day it first ran, never that they were fixed on a day after the night; from 2 Nov it
+    // says both.
+    [Fact]
+    public void ABooksCardOfANightBeforeItsRuleWasRegisteredNamesNoLaterDayItsSettingsWereFixed()
+    {
+        var card = FundamentalsCard([Improver("AIG", 6, 6, MarkRenderer.BoughtWords)]) with { LiveSince = new DateOnly(2026, 10, 31) };
+        var families = new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) { [ImprovingRule.Name] = [new RevisionView(1, new DateOnly(2026, 11, 2), null, null)] };
+
+        string On(DateOnly night)
+        {
+            using var scope = RevisionTags.Use("600", families, night);
+
+            return WebUtility.HtmlDecode(new MarkRenderer().ImprovingCard(card with { Night = night }));
+        }
+
+        var before = On(new DateOnly(2026, 10, 30));
+
+        Assert.DoesNotContain("Its settings were fixed on", before, StringComparison.Ordinal);
+        Assert.Contains(", and its record counts from then.", before, StringComparison.Ordinal);
+        Assert.Contains("Its settings were fixed on 31 Oct 2026 after its test over the past. Revision 1 started running on 2 Nov 2026, and its record counts from then.", On(new DateOnly(2026, 11, 2)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ABooksSettingsWereFixedAtTheLastFreezeByTheNightAndAtItsFirstOnANightBeforeThemAll()
     {
@@ -281,7 +352,7 @@ public partial class ReadSurface
     [Fact]
     public async Task APastNightsPlansBeforeARulesFirstRevisionSayWhenItFirstRanAndNameNoRevision()
     {
-        // The rule's one registration is of 3 Oct, so on the night of 2 Oct no revision had run.
+        // The rule's one registration is of Saturday 3 Oct and its first session 5 Oct, so on the night of 2 Oct no revision had run.
         using var store = UniversesStore();
 
         RegisteredAgainBeforeTheNextSession(store, null);
@@ -290,7 +361,8 @@ public partial class ReadSurface
         using var client = host.CreateClient();
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
 
-        Assert.Contains("<b>Breakout</b></td><td><span class=\"status-pill live\">First ran 3 Oct 2026</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>Breakout</b></td><td><span class=\"status-pill live\">First ran 5 Oct 2026</span>", page, StringComparison.Ordinal);
+        Assert.Contains("It started running on 5 Oct 2026.", page, StringComparison.Ordinal);
         Assert.Contains("data-plan=\"M1\" data-g=\"new\" data-family=\"breakout\"", page, StringComparison.Ordinal);
         Assert.DoesNotMatch("<a class=\"vtag\"[^>]*data-family=\"breakout\"", page);
         Assert.DoesNotContain("unning since 5 Oct 2026", page, StringComparison.Ordinal);
