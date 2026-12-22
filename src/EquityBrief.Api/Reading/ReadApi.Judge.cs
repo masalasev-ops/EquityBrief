@@ -55,6 +55,9 @@ public sealed record JudgePickRow(
 
     public string RunId { get; init; } = string.Empty;
 
+    // Its run's standing, "running", "paper" or "replaced", none on a run stored before versions had one.
+    public string? Standing { get; init; }
+
     // The tenth each of its sheet's figures stood in among its index's members that night, by key, none on a pick made
     // before the picker placed its facts.
     public IReadOnlyDictionary<string, int> Tenths { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -91,7 +94,7 @@ public sealed partial class ReadApi
                json_extract(f.fields, '$.sector'),
                json_extract(f.fields, '$.size'),
                p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter,
-               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped, c.end_median, c.end_low, c.end_high, r.ended_at
+               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped, c.end_median, c.end_low, c.end_high, r.ended_at, r.standing
         FROM judge_pick p
         LEFT JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -328,6 +331,7 @@ public sealed partial class ReadApi
                 Sheet = reader.IsDBNull(18) ? new Dictionary<string, string>(StringComparer.Ordinal) : SheetOf(reader.GetString(18)),
                 RunId = reader.GetString(15),
                 RunIndex = reader.IsDBNull(19) ? null : reader.GetString(19),
+                Standing = reader.IsDBNull(33) ? null : reader.GetString(33),
                 InQuarter = reader.GetInt64(20) == 1,
                 Tenths = reader.IsDBNull(18) ? new Dictionary<string, int>(StringComparer.Ordinal) : TenthsOf(reader.GetString(18)),
                 PastCases = reader.IsDBNull(25) ? null : new EquityBrief.Web.Marks.PickReviewView(

@@ -50,8 +50,8 @@ public partial class FixtureExpectations
                 "Its largest fall in one day was on 21 Sep, when it fell 5.7% to close at $51.30. That day a fund holding the S&P 400 fell 1.0% and one holding the Energy sector fell 5.0%",
                 "On 22 Sep it closed at $49.20, below its trailing stop of $50.50, which is what made it sell",
                 "It sold RPL on 23 Sep at $48.40, at the open, 3.2% below what it paid, after 6 trading days",
-                "A fund holding the S&P 400 fell 2.0% in the same days",
-                "A fund holding the Energy sector fell 2.0% in the same days",
+                "A fund holding the S&P 400 fell 2.0% in the same days, counted from the close before it was bought",
+                "A fund holding the Energy sector fell 2.0% in the same days, counted from the close before it was bought",
                 "RPL reported results on 18 Sep, after the close, while it was held",
                 "3 news stories naming RPL were stored while it was held",
             ],
@@ -80,7 +80,17 @@ public partial class FixtureExpectations
         var level = TradeStoryFacts.Of(Told(Reading.ReadSurface.ReplayedSale with { Paid = 48.41m }) with { IndexFund = new Dictionary<DateOnly, decimal> { [new(2026, 9, 15)] = 100m, [new(2026, 9, 22)] = 100.01m } });
 
         Assert.Contains("It sold RPL on 23 Sep at $48.40, at the open, almost exactly what it paid, after 6 trading days", level);
-        Assert.Contains("A fund holding the S&P 400 barely moved in the same days", level);
+        Assert.Contains("A fund holding the S&P 400 barely moved in the same days, counted from the close before it was bought", level);
+
+        // A stock that closed at $58.00 the night it was picked and at $50.50 the day it was bought at $50.00 fell 12.9% that day,
+        // a fall the trade was bought after: its largest is still the 5.7% of 21 Sep. One that sold at the open after its buy day
+        // held through no day's move and states no largest.
+        ReplaySession[] gapped = [.. Reading.ReadSurface.ReplayedSessions.Select(one => one.Day == new DateOnly(2026, 9, 15) ? one with { Close = 58m, High = 59m } : one)];
+
+        string[] Largest(OrderStatus state) => [.. TradeStoryFacts.Of(ToldFrom() with { Replay = TradeReplays.Of(state, gapped, [])! }).Where(fact => fact.StartsWith("Its largest", StringComparison.Ordinal))];
+
+        Assert.StartsWith("Its largest fall in one day was on 21 Sep, when it fell 5.7% to close at $51.30.", Assert.Single(Largest(Reading.ReadSurface.ReplayedSale)), StringComparison.Ordinal);
+        Assert.Empty(Largest(Reading.ReadSurface.ReplayedSale with { On = new(2026, 9, 17), SoldAt = 49m, Reason = "its time limit" }));
 
         // Every fact is in the page's own words: no word of the build's list and no date, time or zone as the store keeps them,
         // whichever strategy picked it, a monthly one's among them.

@@ -400,13 +400,30 @@ public partial class ReadSurface
         var order = new PlanOrder("a plan", "at the open", 100, 1, PlanPoints.TypicalStop(1.5), 95, null, 2, null, [], 3, null, 63);
         PlannedTradeRow[] planned = [new("its account", "GSPC", "pullback", "COP", listed, 1, 100m, 95m, null, null, 63, order, bought, 100m, false, null, null, null)];
         planned = [.. planned, planned[0] with { Family = HeavyweightRule.Name }];
-        JudgePickRow[] picks = [new(listed, 1, "GSPC", "COP", "2 weeks", JudgeMenu.Whole, "A reason.", 100m, 2.0, 98m, 104m, null, null, null, null, false)];
+        OrderStatus Picked(string who) => Held(null) with { Who = who };
+        var running = OrderChanges.Picker + " on the S&P 500";
+        JudgePickRow[] picks = [new(listed, 1, "GSPC", "COP", "2 weeks", JudgeMenu.Whole, "A reason.", 100m, 2.0, 98m, 104m, null, null, null, null, false) { RunId = "picker-1", RunIndex = "GSPC", Version = "aa11", Standing = "running" }];
 
         Assert.Equal(63, StockPlans.LimitOf(Held("pullback"), planned, picks));
-        Assert.Equal(10, StockPlans.LimitOf(Held(null), planned, picks));
+        Assert.Equal(10, StockPlans.LimitOf(Picked(running), planned, picks));
         Assert.Null(StockPlans.LimitOf(Held(HeavyweightRule.Name), planned, picks));
         Assert.Null(StockPlans.LimitOf(Held("pullback") with { Kind = OrderStatus.Sold }, planned, picks));
-        Assert.Null(StockPlans.LimitOf(Held(null) with { Index = "MID" }, planned, picks));
+        Assert.Null(StockPlans.LimitOf(Picked(running) with { Index = "MID" }, planned, picks));
+
+        // Two versions of the picker on paper picked the same stock on the same night to hold for 1 week and for 4, and a replay of
+        // the running version for 3 months: each account's trade is held to its own version's pick, and the trained partner's to
+        // the 2 weeks it holds every pick for.
+        picks =
+        [
+            picks[0],
+            picks[0] with { Hold = "1 week", RunId = "picker-1-paper-2", Version = "bb22", Standing = "paper" },
+            picks[0] with { Hold = "4 weeks", RunId = "picker-1-paper-3", Version = "cc33", Standing = "paper" },
+            picks[0] with { Hold = "3 months", RunId = "picker-1-replayed", Replayed = true },
+        ];
+        Assert.Equal([10, 5, 20, 10, 10], new[] { running, OrderChanges.VersionWho(2, "S&P 500"), OrderChanges.VersionWho(3, "S&P 500"), OrderChanges.FixedFiveWho("aa11", "S&P 500"), OrderChanges.PartnerWhoOn("S&P 500") }.Select(who => StockPlans.LimitOf(Picked(who), planned, picks)));
+        Assert.Null(StockPlans.LimitOf(Picked(OrderChanges.VersionWho(4, "S&P 500")), planned, picks));
+        Assert.Null(StockPlans.LimitOf(Picked(OrderChanges.EarlierWho("dd44", "S&P 500")), planned, picks));
+        Assert.Equal(5, StockPlans.LimitOf(Picked(OrderChanges.EarlierWho("dd44", "S&P 500")), planned, [.. picks, picks[0] with { Hold = "1 week", RunId = "picker-0", Version = "dd44" }]));
         Assert.Equal("4 of 63 trading days", TradeWords.Held(Held("pullback"), new DateOnly(2026, 12, 2), 63));
         Assert.Equal("4 trading days", TradeWords.Held(Held(HeavyweightRule.Name), new DateOnly(2026, 12, 2)));
         Assert.Equal("1 trading day", TradeWords.Held(Held(HeavyweightRule.Name), bought));

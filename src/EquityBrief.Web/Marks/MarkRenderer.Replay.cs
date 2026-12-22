@@ -94,7 +94,7 @@ public sealed partial class MarkRenderer
         // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
         var stock = FormattableString.Invariant($"; the stock moved {ChangedPercent(moved)} in price");
         var index = view.IndexMoved is { } over
-            ? Tile("The index, same days", ChangedPercent(over), null, FormattableString.Invariant($"buying the {Escaped(view.IndexName)} fund instead") + (view.Stated is null ? string.Empty : stock))
+            ? Tile("The index, same days", ChangedPercent(over), null, FormattableString.Invariant($"buying the {Escaped(view.IndexName)} fund instead, at the close before this was bought") + (view.Stated is null ? string.Empty : stock))
             : Tile("The index, same days", "not read", "soft", FormattableString.Invariant($"the {Escaped(view.IndexName)} fund's closes are not held for these days") + (view.Stated is null ? string.Empty : stock));
         var spent = CostOf(view) is { } atItsPrice ? FormattableString.Invariant($"on {Money(atItsPrice)}") : string.Empty;
 

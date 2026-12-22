@@ -163,7 +163,7 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">Statistics only, no AI has not been fitted on the 2 weeks after on the {Escaped(chosen.Name)} yet.</p>");
+            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">The {Escaped(chosen.Name)} has no fit of Statistics only, no AI over the 2 weeks after a pick yet.</p>");
         }
 
         // The two verdicts side by side: every reading, which the picker reads, and the stocks' own readings alone, the readings

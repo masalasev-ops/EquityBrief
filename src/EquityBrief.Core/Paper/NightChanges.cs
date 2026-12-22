@@ -9,8 +9,8 @@ public sealed record NightChange(string Kind, OrderStatus State, OrderStatus? Be
     // What a sold trade made or lost in its account, in the words its account gives the sale; none where it gives no money.
     public string? Made => TradeWords.Made(State);
 
-    // What a raised stop holds over the buy across the shares, under nothing where it still stands below it.
-    public decimal? HeldOverBuy => State is { Stop: { } stop, Paid: { } paid, Shares: { } shares } ? (stop - paid) * shares : null;
+    // What a raised stop holds over the buy across the shares still held, under nothing where it still stands below it.
+    public decimal? HeldOverBuy => State is { Stop: { } stop, Paid: { } paid } && OrderStatuses.HeldNow(State) is { } shares ? (stop - paid) * shares : null;
 }
 
 // What changed between two nights, from the orders and trades each night stored and nothing else: what was bought, what was

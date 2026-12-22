@@ -1656,21 +1656,21 @@ Primary key: `run_id`, `index_code`, `family`, `number`.
 **Each revision of each live rule a sums run lined, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: A revision changed no trade where the revision before it lists the same trades over its sessions) (see: A revision's reason is a committed line citing the decision, entry or approval it came from). A change to the plan alone is walked: each setup of the revision's nights is worked under the plan the revision before stated and under its own, through the plan test's walker unchanged, and the change altered no trade where each was bought under both or neither. A book, a change in which stocks the rule lists and a rule no walk of its plan reads are not walked, and say so (see: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked). Triggers refuse an update and a delete.
 
 ### verdict_basis
-Grain: one row per sums run and line, from 26.14a: each half and live account, each rule's revisions, each of the AI stock picker's accounts, and the changes the monthly run passed on an index.
+Grain: one row per sums run and line, from 26.14a: each half and live account, each rule's revisions, each of the AI stock picker's accounts, and the changes the monthly run passed on an index; and from the 26.21 correction one row more for each session an index's lines were worked to, holding the opens, highs and lows they read.
 
 | Column | Type | Notes |
 |---|---|---|
 | `run_id` | TEXT | the sums run the line stands under |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family, the picker's account, or `changes` |
-| `half` | TEXT | `long`, `recent` or `live`, or `revisions` for a rule's revisions |
-| `through` | TEXT | the last session the line was worked over; null where what it stands on names the newest session itself |
-| `basis` | TEXT | what it was worked from, part by part, each a name and what it read: the sums' own sources, the rule's registration with its code version, its plan or exit, the account, the stocks' closes as they traded, the members, the rule's setups, the fund, the market series, the bills and, for a book, the filings' facts |
-| `worked_run` | TEXT | the run that worked the line's figures, this one's own or an earlier one's they were kept from |
+| `family` | TEXT | the rule's family, the picker's account, `changes`, or `prices` for a session's opens, highs and lows |
+| `half` | TEXT | `long`, `recent` or `live`, or `revisions` for a rule's revisions; a `prices` row's session |
+| `through` | TEXT | the last session the line was worked over; null where what it stands on names the newest session itself; a `prices` row's session |
+| `basis` | TEXT | what it was worked from, part by part, each a name and what it read: the sums' own sources, the rule's registration with its code version, its plan or exit, the account, the stocks' closes as they traded, their volumes where it reads them, the members, the rule's setups, the fund, the market series, the bills, the betas stored for its picks, the typical daily moves the picker's accounts read, the runs that built and pulled the long history and, where it reads them, the filings' facts with the releases' readings and the sector funds; on a `prices` row four characters for each stock's month, three for where the sum of its opens, highs and lows as they traded stands and one for the size of the rounding that sum was read through (see: A sums line's opens, highs and lows are compared a month at a time to within the rounding a dividend leaves) |
+| `worked_run` | TEXT | the run that worked the line's figures, this one's own or an earlier one's they were kept from; on a `prices` row the run that read the prices |
 
 Primary key: `run_id`, `index_code`, `family`, `half`.
 
-**What each line of a sums run was worked from, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand). A run says each line's basis over the store as it stands, through the session the newest finished run worked the line to; where it reads the same, the line's rows are written again under the run as they were, and otherwise the line is worked. Where every line a run holds on an index was worked by one earlier run, the pages name that run and its day, so they read as they did. A close restated for a dividend or a split paid since is the same close as it traded and moves nothing. Triggers refuse an update and a delete.
+**What each line of a sums run was worked from, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand). A run says each line's basis over the store as it stands, through the session the newest finished run worked the line to; where it reads the same, and the session's opens, highs and lows lie within their rounding of its `prices` row, the line's rows are written again under the run as they were, and otherwise the line is worked. Where every line a run holds on an index was worked by one earlier run, its `prices` rows left aside, the pages name that run and its day, so they read as they did. A price restated for a dividend or a split paid since is the same price as it traded and moves nothing. Triggers refuse an update and a delete.
 
 ### take_profit_day
 Grain: one row per sums run, index, family, half and take-profit level, from 24.61.

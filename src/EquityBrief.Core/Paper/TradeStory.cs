@@ -81,7 +81,9 @@ public static class TradeStoryFacts
 
             facts.Add($"Its highest close was {Dollars(high.Prices.Close)} on {Day(high.Prices.Day)}, {Apart(high.Prices.Close, paid)} what it paid, and its lowest {Dollars(low.Prices.Close)} on {Day(low.Prices.Day)}, {Apart(low.Prices.Close, paid)} what it paid");
 
-            if (Furthest(days, closes, state.SoldAt < paid) is { } move)
+            // The day it was bought moved from the close before the buy, a move the trade did not hold through.
+            // see: A trade's largest day leaves out the day it was bought and a fund beside it says it starts one close earlier
+            if (Furthest(days, closes[1..], state.SoldAt < paid) is { } move)
             {
                 facts.Add($"Its largest {(move.Share < 0 ? "fall" : "rise")} in one day was on {Day(move.On)}, when it {Moved(move.Share)} to close at {Dollars(move.Close)}"
                     + Beside(source, move.On));
@@ -113,12 +115,12 @@ public static class TradeStoryFacts
 
         if (Over(source.IndexFund, days, bought, sold) is { } index)
         {
-            facts.Add($"A fund holding the {source.IndexName} {Moved(index)} in the same days");
+            facts.Add($"A fund holding the {source.IndexName} {Moved(index)} in the same days{FromTheCloseBefore}");
         }
 
         if (source.Sector is { } sector && Over(source.SectorFund, days, bought, sold) is { } sectorMoved)
         {
-            facts.Add($"A fund holding the {sector} sector {Moved(sectorMoved)} in the same days");
+            facts.Add($"A fund holding the {sector} sector {Moved(sectorMoved)} in the same days{FromTheCloseBefore}");
         }
 
         facts.Add(source.Reports.Count == 0
@@ -137,6 +139,9 @@ public static class TradeStoryFacts
 
     // What a fact ends on where it says why a trade sold, which is the one cause an account may give.
     public const string MadeItSell = "which is what made it sell";
+
+    // Where a fund's move beside a trade's is counted from, one close before the day the trade was bought.
+    const string FromTheCloseBefore = ", counted from the close before it was bought";
 
     // A strategy as a sentence opens with it, and the picker by what it is.
     static string Named(string family) => family.Length == 0 ? "The AI stock picker" : StrategyNames.Of(family);

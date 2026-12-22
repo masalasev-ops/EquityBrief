@@ -49,6 +49,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Worker/Verdicts/VerdictSums.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSums.Reuse.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictInputs.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictPrices.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.TakeProfitDay.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.Stops.cs",
