@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-23 - docs/BUILD_PLAN.md and docs/ARCHITECTURE.html - the strategy review is planned as phase 27 and what stood as phase 27 becomes phase 28, at 27.0's planning
+Authorised by: The strategy review is phase 27, and what the plan held as phase 27 becomes phase 28; The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+Was, BUILD_PLAN, phase 26's first ruling: "What the roadmap of 2026-12-04 listed as phase 26, with the operator's four backend ideas, is phase 27 (see: The pages are phase 26, and its old list with four backend ideas becomes phase 27)."
+Was, 26.0's list of the decisions written there: "The pages are phase 26, and its old list with four backend ideas becomes phase 27".
+Was, phase 26's words on a finished trade's account: "Phase 27's trade memory reads this table."
+Was, what phase 26 did not build: "Phase 27 builds those sums and then the screen, on the operator's word."
+Was, the end of phase 26's section, in place of its one pointer: "**What phase 27 holds,** planned by a pass of its own: crash protection, the industry cap, the trade journal, the evening digest, the broker import, the sums behind missed winners with their screen, choosing picks when cash runs out, trade memory on 26.20's table, and more ways of selling." Then "**Ordered onto phase 27 by the operator from phase 26's sign-off reviews,** word for word in `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-22-26.21-third-review-answers-order.md`:" with four items, the first "**First of all, an earlier revision's trades charged their trading costs.** Their accounts charge none, and every page says so beside each per cent. The before and after of every record this moves goes to the operator before it lands." The other three, the five wordings, the page times and a replay's address, stand word for word in phase 28's section.
+Was, the carried row The heavyweights' setups find a code's history by its session: "1 pin move after the monthly run of 2027-02-06 carrying the lookup by code and session".
+Was, the carried row The pinned release file says the local run reads at its late slot alone: "1 pin move after the monthly run of 2027-02-06 carrying the opening comment of".
+Was, 26.21's words on that comment: "so the comment is corrected in the first pin move after the run of 2027-02-06 and not before".
+Was, the carried row The 6 Feb decision read off the case page: "and the operator promotes or keeps each live rule by their click alone".
+Was, ARCHITECTURE's section 20: no row for phase 27 or phase 28.
+Now: phase 27 is the strategy review, with a section and a row of its own; phase 28 holds what stood as phase 27, less the four things phase 27 does, with a section and a row; a pin move that waited for the run of 6 February goes with the first phase 27 makes, if one comes sooner; and the case page on that date is read for the AI stock picker's versions and for selling during the day.
+Why: the operator's order of 2026-12-22, their approval of its plan on 2026-12-23 and their six additions and two rulings of that day, word for word in `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`.
+
 ### 2026-12-23 - docs/ARCHITECTURE.html - a reward to risk is no price where the sweep looks for a figure with no dollar sign, at the 26.21 correction
 Authorised by: The sweep holds every page to readable wording, each check with a stated limit; Every date and price on a page reads in one form, put there as the page is sent
 Was, section 17's row A figure with no dollar sign: "the averages' momentum, a dip's depth, a book's points a month or a filer's count of shares is no price and none", with nothing of a reward to risk.
