@@ -18712,3 +18712,43 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, Run of each night a remedy ran read again. What the correction before this one carried,
             unchanged.
+
+### 27.0 planning - phase 27 planned: the strategy review, a stock's news read before every buy, the figures that judge the strategies corrected and one page saying which are worth running   2026-12-23
+
+Not a checkpoint entry. It lands 27.0, the pass that plans phase 27, and builds none of it.
+Queue:      done, phase 26's stages and its corrections to 26.21; in progress, this pass, in the worktree `EquityBrief-phase-27`;
+            next, 27.0a, the run of 2 January made ready.
+Ordered:    by the operator on 22 and 23 Dec, the order, their corrections, their additions and their words on building it, each
+            word for word in `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`. They approved the plan on 23 Dec,
+            and it stands beside the order, in `prompts/2026-12-23-27.0-phase-27-the-strategy-review-plan.md`.
+Ruled:      48 decisions, each with its reason in `DECISIONS.md` and named in the build plan's 27.0. Those that change what a
+            strategy does or when it may change: an order buys only on a morning its news, filings and results date were read and
+            nothing in them stops it; the hold to 6 Feb no longer covers the seven strategies; a revision goes live on the
+            operator's approval, with no count of trades, months or monthly runs before it; and rules are chosen on the years to
+            2018 and judged from 2019.
+Answered:   the plan's first fifteen questions, each as it recommended, by the approval.
+Added:      on the operator's word after the approval, the plan staying approved: a finish line and a top of ten lines for the
+            report, at 27.7; the pairs that look alike, at 27.7 with their figures at 27.4; a brake on a losing strategy, at 27.11a;
+            waiting orders when the market check closes, at 27.11b and out of phase 28's draft; and at most three new ideas, at
+            27.13a. And the phase waits for no monthly run: the operator works the corrected figures by hand as soon as 27.3 and 27.4
+            are both merged, and the run of 2 Jan keeps them. What these left open is proposed as the plan's questions 16 to 21,
+            for the operator to change.
+Corrected:  each passage that read as the old phase 27: five in the build plan, one decision's words, and a note beside the
+            operator's own words in another. The decision that gave the number 27 to the old list stands whole in the archive.
+            Two carried rows that waited for the first pin move after 6 Feb go with the first this phase makes, if one comes
+            sooner, and the row read on that date is for the AI stock picker and for selling during the day.
+Planned:    `BUILD_PLAN.md`'s phase 27 section, 27.0 to 27.14 with 27.0a, 27.1a, 27.11a, 27.11b and 27.13a, holding the 27
+            findings, the ten answers and the six additions each against its checkpoint; phase 28's, holding what stood as phase 27
+            less the four things this phase does; and `ARCHITECTURE.html` section 20's row for each. The older draft of phase 28 is
+            renumbered in `prompts/`.
+Measured:   read-only over the store as of the close of 22 Dec, in planning. No provider was called, no model was asked and no
+            row was written.
+Found:      - nine faults of a figure, a rule or an approval, each in the build plan's table with the checkpoint that corrects it,
+              and nine of a page or its words, on phase 28's list.
+            - the copy of the store phase 26 left on C:, which the plan meant to use again, is no longer there, so the first stage
+              that needs one makes it anew.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures stated before that run: all seven steps, 0
+            warnings, 0 errors, 5595 of 5595 tests ran with none failed, migrations 0 to 220 with none pending, against
+            `data-ci` and never `data`. This pass is documents alone, so `tools/verify-phase.ps1` did not run.
+Carried:    the sign-offs of phases 23, 24, 25 and 26, each owed to a fresh session and discharged by no stage of phase 27. The
+            operator is told by Thu 31 Dec, 6 pm ET, which of 27.0a, 27.3 and 27.4 are in before the run of 2 Jan.
