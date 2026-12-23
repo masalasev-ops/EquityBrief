@@ -48,7 +48,7 @@ public static partial class MoneyWords
         @"\b(?:resistance|[Ss]upport|retracement|[Ss]wing (?:high|low)|volume shelf|[Tt]ouch|[Ii]nvalidation,?|"
         + @"[Cc]los(?:e|es|ed|ing)(?: (?:at or )?(?:below|above|under|over))?|"
         + @"[Ss]tops?(?: raised| rising)?|[Rr]ising stop from|[Tt]argets?|[Tt]akes? profit(?: on half)?|take-profit(?: of)?|"
-        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought|[Ss]old|[Ee]nters?|[Ee]xit,?|"
+        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought|[Ss]old|Filled at the open of \d+ \w+ \d+|[Ee]nters?|[Ee]xit,?|"
         + @"shares|dips to|[Pp]rice(?: now| drawn)?|[Oo]pens?|[Hh]igh|[Ll]ow|year's (?:high|low),?|[Tt]rail from|[Tt]rail begins,|(?<=stop: )from|"
         + @"day average (?:of|at)|session average|mean target|their median|[Yy]ield|[Dd]ividend of|[Ee]stimate(?: before it)?|in a day, from|back to|"
         + @"[Ee]arnings (?:a|per) share|(?:trading days|sessions) before it,|(?:This|Next) fiscal year:?|Tranche \d+(?: \(trail\))?,?|at risk a share:|struck at|[Aa]nswer's close for \d+ \w+ \d+|"
@@ -205,6 +205,6 @@ public static partial class MoneyWords
     private static partial Regex Shares();
 
     // Before what only an amount of money is said of.
-    [GeneratedRegex(@"^\s*(?:per \$1 risked|at risk\b(?! a share)|a share\b|a year at\b|at risk a share\b|up to its take-profit\b|down to its stop\b|\([+-]?\d[\d,]*\.\d\d%\)|against [+-]?\$?\d+\.\d\d per \$1 risked)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\s*(?:per \$1 risked|at risk\b(?! a share)|a share\b|a year at\b|at risk a share\b|the plan was worked at\b|up to its take-profit\b|down to its stop\b|\([+-]?\d[\d,]*\.\d\d%\)|against [+-]?\$?\d+\.\d\d per \$1 risked)", RegexOptions.CultureInvariant)]
     private static partial Regex Behind();
 }

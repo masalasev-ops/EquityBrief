@@ -83,6 +83,7 @@ public partial class ReadSurface
     [InlineData("the newest swing low, 77.45 on 5 Nov 2026, is not above the one before it, 86.08 on 20 Oct 2026", "the newest swing low, $77.45 on 5 Nov 2026, is not above the one before it, $86.08 on 20 Oct 2026")]
     [InlineData("the close of 475.64 is not above the highest high of the 126 sessions before it, 658.52", "the close of $475.64 is not above the highest high of the 126 sessions before it, $658.52")]
     [InlineData("the close of 475.64 is not above the highest high of the 126 trading days before it, 658.52", "the close of $475.64 is not above the highest high of the 126 trading days before it, $658.52")]
+    [InlineData("Filled at the open of 27 Oct 2026, 440.00, against the 441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of 529.64 over the stop of 406.46.", "Filled at the open of 27 Oct 2026, $440.00, against the $441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of $529.64 over the stop of $406.46.")]
     [InlineData("raised after each close to that close less 7.17 and never lowered", "raised after each close to that close less $7.17 and never lowered")]
     [InlineData("the stop at 346.17, 1.5 typical days' moves of 9.39 beneath", "the stop at $346.17, 1.5 typical days' moves of $9.39 beneath")]
     [InlineData("closes down more than 2 typical days and inside 251.20 to 267, and the next holds its low", "closes down more than 2 typical days and inside $251.20 to $267.00, and the next holds its low")]

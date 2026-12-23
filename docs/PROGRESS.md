@@ -18581,9 +18581,9 @@ Read:       off 5152, the 1,091 pages of past nights the correction before this 
             against the others on it; and after the night of 2026-12-22 its sweep's one finding and 1,909 more pages, each other
             kind among them, for a price or an amount per $1 risked with no dollar sign, a sign on a figure that is no money and
             a book's figure in the wrong unit.
-Found:      the first two settled by a decision written here (see: A card's past cases say what they were run under and how they
-            are counted, and the pick beside them is its own account's order), the rest against decisions that stand, all fixed
-            here:
+Found:      the first two and the last settled by a decision written here (see: A card's past cases say what they were run under
+            and how they are counted, and the pick beside them is its own account's order), the rest against decisions that stand,
+            all fixed here:
             - a rule's card said of its pick what the setup's own count made of it, which buys every setup listed: of 40 saying
               closed beside a line of the account's own, 25 said otherwise. Its past cases were said to have run under this plan,
               which they never do, and neither they nor the result beside them said which has its trading costs taken off;
@@ -18597,7 +18597,10 @@ Found:      the first two settled by a decision written here (see: A card's past
               and its readings' tenths, drawn as shares of the buy where their heading said risks. Both are now in points of the
               buy;
             - the sweep's finding, a per cent of cost the page had right. The sweep now allows its money and its cost the half
-              cent each is rounded by, and finds a figure drawn with no sign where its page draws it with one.
+              cent each is rounded by, and finds a figure drawn with no sign where its page draws it with one;
+            - a stock's page read while the night runs, the new session's prices stored and its lists not yet, said of the night
+              before's card that its pick had filled at that session's open whatever its order waited for, and drew that open with
+              no dollar sign. It says so now only of an order that buys at that open whatever it opens.
             No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 72fa832b7914e5ba, so the run
             after the monthly run of 2 January works every line once, as it already would have.
 Left:       two of phase 24's own, for the operator's word, since each writes a new version of the picker: the line its model
@@ -18605,13 +18608,14 @@ Left:       two of phase 24's own, for the operator's word, since each writes a 
             review and its lessons are told its results are after costs, which they are not.
 Guide:      `docs/HOW_IT_WORKS.html` says what a card's past cases ran under, that their average is after trading costs, what
             became of the pick, and what the sweep finds.
-Tests:      5505, 90 more than the 26.21 correction before it.
-Mutated:    234, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test; two
+Tests:      5507, 92 more than the 26.21 correction before it. The first run over this branch was red on three tests that still
+            wanted a price or an amount per $1 risked with no dollar sign, which the pages rightly draw; each now asks for it.
+Mutated:    243, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test; two
             survived first for a property no test named, that a rule's own mean is read in the clause of the gain beside it and
             that a figure of the words beside a text is found once, each now named by one.
 Claims:     1920, one more than the 26.21 correction before it: section 17's row A figure with no dollar sign.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 5505 of 5505 tests ran with none failed,
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5507 of 5507 tests ran with none failed,
             migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
             73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
             reconciled against a floor of 34, 57 checks on the roster run and passed.
