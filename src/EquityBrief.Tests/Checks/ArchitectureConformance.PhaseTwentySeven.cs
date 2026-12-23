@@ -1,0 +1,36 @@
+using EquityBrief.Tests.Harness;
+
+namespace EquityBrief.Tests.Checks;
+
+// architecture-conformance, phase 27: every row each landed checkpoint added reached once and passing, and every row it took out
+// in no claim. The plan states no pair for the phase; each checkpoint's entry states its counts off the phase report.
+public partial class ArchitectureConformance
+{
+    // The rows each checkpoint of phase 27 landed so far, in the plan's order, and the rows each took out: none at 27.0, its
+    // planning, nor at the January run's own change, which widened rows that stood; and at 27.1 the order news reader's row of the
+    // catalogue and of the matrix, its five stores, section 17's rows of its limits and of its question's trial, and section 18's
+    // row of an order whose news, filings or results date could not be read.
+    static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySevenLanded =>
+    [
+        ("27.0", [], []),
+        ("27.1", [.. ComponentAccess.OrderNewsReaderRows, .. SchemaColumns.OrderNewsStoreRows, .. FixtureExpectations.OrderNewsClaims], []),
+    ];
+
+    // The rows the document gains and loses after phase 26's report, which every earlier phase's figure names beside its own.
+    internal static string[] AfterPhaseTwentySix => [.. PhaseTwentySevenLanded.SelectMany(part => part.Added)];
+
+    internal static string[] TakenOutAfterPhaseTwentySix => [.. PhaseTwentySevenLanded.SelectMany(part => part.Taken)];
+
+    [Fact]
+    public void EveryRowPhaseTwentySevenLandedIsReachedOnceAndPassingAndEveryRowItTookOutIsInNoClaim()
+    {
+        var added = AfterPhaseTwentySix;
+        var taken = TakenOutAfterPhaseTwentySix;
+        var report = Report();
+
+        Assert.Equal(added.Length, added.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(taken.Length, taken.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(added.Except(taken), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
+        Assert.All(taken, key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
+    }
+}

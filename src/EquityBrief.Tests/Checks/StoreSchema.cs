@@ -48,10 +48,18 @@ internal static class StoreSchema
             .Where(table => !HasAColumnTable(schemaMarkdown, table))
             .ToArray();
 
+    // Where a table's own section opens, its heading naming it whole: `order_news` is not the section of `order_news_pin`.
+    static int SectionOf(string schemaMarkdown, string table)
+    {
+        var heading = Regex.Match(schemaMarkdown, $@"^### {Regex.Escape(table)}(?!\w)", RegexOptions.Multiline);
+
+        return heading.Success ? heading.Index : -1;
+    }
+
     static bool HasAColumnTable(string schemaMarkdown, string table)
     {
         var heading = $"### {table}";
-        var start = schemaMarkdown.IndexOf(heading, StringComparison.Ordinal);
+        var start = SectionOf(schemaMarkdown, table);
         var next = schemaMarkdown.IndexOf("\n### ", start + heading.Length, StringComparison.Ordinal);
         var section = next < 0 ? schemaMarkdown[start..] : schemaMarkdown[start..next];
 
@@ -74,7 +82,7 @@ internal static class StoreSchema
     static IReadOnlyList<(StoreColumn Column, string Notes)> Columns(string schemaMarkdown, string table)
     {
         var heading = $"### {table}";
-        var start = schemaMarkdown.IndexOf(heading, StringComparison.Ordinal);
+        var start = SectionOf(schemaMarkdown, table);
 
         if (start < 0)
         {

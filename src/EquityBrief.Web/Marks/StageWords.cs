@@ -122,6 +122,7 @@ public static class StageWords
         ["short-interest"] = "Shares sold short",
         ["names"] = "The list of symbols and company names",
         ["fill-check"] = "The session's check of orders and trades",
+        ["order-news"] = "News read before a buy",
         ["quote"] = "A delayed price",
         ["read-api"] = "The app",
         ["session-mark"] = "A session marked",

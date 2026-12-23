@@ -334,6 +334,13 @@ public enum Store
     PlanState,
     // The local model's account in words of each finished trade, one row a trade, which no rule reads.
     TradeStory,
+    // The read before a buy: the versions its question is asked under, each fetch of a stock's news and filings, every story and
+    // filing fetched, the model's answers to each, and each order's answer each time it was read, which no rule reads.
+    OrderNewsPin,
+    OrderNewsRead,
+    OrderStory,
+    OrderStoryAnswer,
+    OrderNews,
     RunLog,
 }
 

@@ -113,6 +113,11 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `promotion_case` | PromotionCaseStore | none | none |
 | `promotion_case_words` | CaseWords | none | none |
 | `trade_story` | TradeStoryWriter | none | none |
+| `order_news_pin` | OrderNewsReader | none | none |
+| `order_news_read` | OrderNewsReader | none | none |
+| `order_story` | OrderNewsReader | none | none |
+| `order_story_answer` | OrderNewsReader | none | none |
+| `order_news` | OrderNewsReader | none | none |
 | `promotion_press` | ReadApi | none | none |
 | `promotion_swap` | PromotionSwap | none | none |
 | `notebook` | IdeaTestRun, NotebookFill, BookTestRun | none | none |
@@ -3495,6 +3500,132 @@ Grain: one row per index, account, ticker, listing night and telling of a finish
 Primary key: `index_code`, `who`, `ticker`, `listed`, `telling`.
 
 **The local model's account of each finished trade, inserted by the story writer alone and never updated or deleted, the table's triggers refusing both** (see: A finished trade's account is written by the local model from figures code supplies). A trade is asked once: an answer stating what its facts do not hold is asked again up to three times naming each thing refused, and after the last the trade is stored as not written with its cause. A trade whose first row's facts name the day of the buy as its largest day is asked once more from corrected facts, its answer a second row beside the first (see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first); every row the table held before `telling` stands as 1. Read by the replay of the trade, which draws the newest row's sentences, why none could be written, or that none is written yet.
+
+### order_news_pin
+Grain: one row per version of the question asked about a story before a buy, from 27.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the version, 1 the first |
+| `model` | TEXT | the model that answered the probe |
+| `model_file` | TEXT | its file, by its path inside the runtime's own folder of models |
+| `sha256` | TEXT | the file's SHA-256, hashed whole as the version was written |
+| `size` | INTEGER | the file's bytes |
+| `modified` | TEXT | UTC instant the file was last changed |
+| `runtime_name` | TEXT | the runtime that served it |
+| `runtime_version` | TEXT | its version |
+| `question_version` | INTEGER | the question's own version |
+| `question_sha256` | TEXT | the SHA-256 of everything that decides what the model is sent and how its answer is read: both looks' words and shapes, how a text is numbered and cut, and what takes the names out of it |
+| `temperature` | REAL | the asks' temperature |
+| `seed` | INTEGER | the asks' seed |
+| `answer_tokens` | INTEGER | the most tokens an answer may run to |
+| `context` | INTEGER | the window the model was loaded with |
+| `written_at` | TEXT | UTC instant the row was written |
+| `run_id` | TEXT | the run that wrote it |
+
+Primary key: `id`.
+
+**The model and the question a morning's answers were given under, inserted by the order news reader alone, by hand with `order-news --pin`, and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A row is written only where a part other than the runtime differs from the newest. The reader asks under the newest row alone: where the model's file, its window or the question stands other than the row says, it asks nothing and every order it would have asked for reads as not read. The file is hashed whole on a week's first run and compared by its size and its modified time on the others.
+
+### order_news_read
+Grain: one row per run, stock and first day its news was asked from, from 27.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run that fetched it |
+| `ticker` | TEXT | the stock |
+| `from_day` | TEXT | the first day asked for |
+| `through` | TEXT | the last day asked for |
+| `stories` | INTEGER | how many stories the provider returned, copies and other companies' among them |
+| `news_cause` | TEXT | why its news could not be read, null where it was |
+| `cik` | TEXT | the number the SEC holds it under, null where none is on file |
+| `filings` | INTEGER | how many of its filings of the days the order needs were new and kept |
+| `filings_cause` | TEXT | why its filings could not be read, null where they were or none is on file |
+| `read_at` | TEXT | UTC instant the fetch ended |
+
+Primary key: `run_id`, `ticker`, `from_day`.
+
+**Each fetch of a stock's news and filings, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: Every story and filing read before a buy is kept for good). A later read asks only from the last day already covered less three days, since a story can reach the provider late. A fetch with a cause covers nothing, and neither does a run in which the provider returned no story for any stock at all.
+
+### order_story
+Grain: one row per stock and story or filing fetched, from 27.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `ticker` | TEXT | the stock it was fetched for |
+| `story_id` | TEXT | the first 32 hex characters of the SHA-256 of a story's address, instant and title; a filing's accession number |
+| `source` | TEXT | `news` or `filing`, constrained in the table |
+| `published_at` | TEXT | UTC instant the story came out, or the SEC accepted the filing |
+| `title` | TEXT | a story's title as sent; a filing's form with what its items are about |
+| `link` | TEXT | the story's address, or the filing's index page at the SEC, null where a story carries none |
+| `site` | TEXT | the site it came from, `SEC filing` for a filing |
+| `form` | TEXT | a filing's form, null for a story |
+| `items` | TEXT | a filing's item numbers joined by commas, null where it carries none |
+| `state` | TEXT | what the read that fetched it did with it: `asked`, `listed` where only its form and day are kept, `dropped` where code kept it from the model, or `copy` |
+| `why` | TEXT | why code dropped it, null otherwise |
+| `copy_of` | TEXT | the copy of the same story the model is asked, null otherwise |
+| `text_gzip` | BLOB | the whole text as sent, compressed, null where it is only listed |
+| `text_sha256` | TEXT | the text's SHA-256, null with it |
+| `characters` | INTEGER | the text's length, null with it |
+| `fetched_at` | TEXT | UTC instant it was fetched |
+| `run_id` | TEXT | the run that fetched it |
+
+Primary key: `ticker`, `story_id`.
+
+**Every story and filing the reader was sent, kept whole, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: Every story and filing read before a buy is kept for good). A story is another company's, or nobody's, by its title and opening, and what the tool's test of a source refuses is dropped after that. `state` is what the first read made of it: a later read judges the kept words again by the tests as they then stand. Read by the order news reader alone.
+
+### order_story_answer
+Grain: one row per stock, story, version of the question and run that asked, from 27.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `ticker` | TEXT | the stock |
+| `story_id` | TEXT | the story or filing, as `order_story` numbers it |
+| `pin` | INTEGER | the version of the question, as `order_news_pin` numbers it |
+| `run_id` | TEXT | the run that asked |
+| `answer` | TEXT | `yes`, `no` or `cannot tell`, null where code could not read one |
+| `kind` | TEXT | the kind of news it named, `none` for none of the list |
+| `sentence` | INTEGER | the number of the sentence it rests on, 0 the title |
+| `words` | TEXT | that sentence as it was written, null where the answer is no yes |
+| `cause` | TEXT | why no answer was read, or why a yes was taken as one it could not tell, null otherwise |
+| `second` | TEXT | the second look's answer to the title and that sentence alone, null where none was read or none was owed |
+| `second_cause` | TEXT | why no second answer was read, null otherwise |
+| `sentences` | INTEGER | how many sentences of the text were sent, the title among them |
+| `whole` | INTEGER | 1 where the whole text was sent and 0 where it was cut |
+| `prompt_tokens` | INTEGER | the first look's prompt in tokens, null where the runtime gave none |
+| `seconds` | REAL | the seconds its asks took together, a statistic |
+| `asked_at` | TEXT | UTC instant of the first ask |
+
+Primary key: `ticker`, `story_id`, `pin`, `run_id`.
+
+**The model's answers to one story, inserted by the order news reader alone as each arrives and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A story is asked once under a version, and again only where no answer could be read; only a yes that its second look also answered yes counts as bad. An answer given by any model but the version's own is not kept. Read by the order news reader alone, and by no rule, account or page.
+
+### order_news
+Grain: one row per day, time of the read, index, account, stock, night it was picked and run, from 27.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the trading day the order could buy on |
+| `slot` | TEXT | which read it was: `08:30`, `10:00`, `15:00` or `16:30` by the New York clock, `hand` for one by hand, or `trade` for a paper trade or a waiting order read in the trial of the question |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `who` | TEXT | the account the order belongs to, as `plan_state` names it |
+| `ticker` | TEXT | the stock |
+| `listed` | TEXT | the session of the night that picked it |
+| `run_id` | TEXT | the run that read it |
+| `family` | TEXT | the strategy, null for the AI stock picker's and its trained partner's |
+| `last_day` | TEXT | the last trading day the order may buy on |
+| `price` | TEXT | its buy price, the most a book's order pays, null where it buys at the next open |
+| `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for the picker's and its partner's |
+| `binds` | INTEGER | 1 where the account follows the answer, which no row does before the read runs each morning |
+| `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
+| `reasons` | TEXT | every reason that applies, `not-read`, `bad-news` and `results`, joined by commas, empty where none does |
+| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, the analysts' cuts, how many stories were unclear and the fund it fell with |
+| `pin` | INTEGER | the version of the question, null where none was written |
+| `read_at` | TEXT | UTC instant it was answered |
+
+Primary key: `session_date`, `slot`, `index_code`, `who`, `ticker`, `listed`, `run_id`.
+
+**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, where a bad story or filing is within 10 trading days of its own date, or where its results are due within 5 trading days, and every reason that applies is kept. An order the read never reached is written as not read.
 
 ### promotion_press
 Grain: one row per press on the case for promotion, from 24.23.

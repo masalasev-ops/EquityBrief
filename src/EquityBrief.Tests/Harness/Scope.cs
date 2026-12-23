@@ -5625,6 +5625,47 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        // The read before a buy: its component, its five stores, section 17's two rows and section 18's one.
+        [CheckReach.Key(CatalogueTable, "Order news reader")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every store and feed the row names and no other, each reconciled against the row; and over a constructed store holding an order of each of the seven strategies on each index, the books' among them, every order is read and answered by hand, the days read starting on the tenth trading day before its pick, with no other row of the store and no page's order moved",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Order news reader")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Order news pins")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a pin is written only where a part of it differs from the newest",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Order news reads")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store the second morning asks only for the days the first did not read",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Order stories")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store another company's story, a listed filing and a copy each stand with what code made of them",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Order story answers")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and no source but the reader's own names the table",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Order news")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and each order's answer is stored with every reason it holds",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The read before a buy")] = new Scoped(
+            Verdict.Pass,
+            "the first day read, the tenth and the eleventh trading day after a bad story, results due in five and in six trading days, the morning's hours in winter and summer and a fund's share of a fall each worked by hand at its edge, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "The news question's trial")] = new Scoped(
+            Verdict.Pass,
+            "the draw over 301 trades counted by strategy and index, both counts worked by hand over ten constructed trades, a verdict at each side of the one in ten and of the twenty, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "An order's news, filings or results date that cannot be read before a buy")] = new Scoped(
+            Verdict.Pass,
+            "over the constructed store the model off, its file changed, no pin written, the provider and the SEC and the calendar not answering, no story returned for any stock, one broken answer, and a read begun late and one cut short each leave the orders they reach not read with why, and the next read asks for what was missing",
+            ByExpectations),
         [CheckReach.Key(CatalogueTable, "Fill odds test")] = new Scoped(
             Verdict.Pass,
             "the class declares the setups, the long setups and the register it reads and the odds and the run log it writes, each reconciled against the row; and a constructed order's nights tallied by hand",

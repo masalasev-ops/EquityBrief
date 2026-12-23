@@ -360,7 +360,7 @@ public partial class ArchitectureConformance
         // And selling at a stop during the day, its long test's store, its paper versions' two and the case page's row of it.
         .. Reading.ReadSurface.StopsDuringTheDayRows,
 
-        // And what phase 26 landed.
+        // And what phases 26 and 27 landed.
         .. AfterPhaseTwentyFive,
     ];
 

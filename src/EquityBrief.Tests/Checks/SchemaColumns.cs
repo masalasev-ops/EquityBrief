@@ -191,6 +191,9 @@ public class SchemaColumns
     // The local model's account of each finished trade.
     internal static string[] TradeStoryStoreRows => [CheckReach.Key(Scope.StoresTable, "Trade stories")];
 
+    // The read before a buy: its question's versions, what was asked for, each story, each answer about one and each order's own.
+    internal static string[] OrderNewsStoreRows => [.. new[] { "Order news pins", "Order news reads", "Order stories", "Order story answers", "Order news" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
+
     // Each case standing at a monthly run, and the local model's words over each case's figures.
     internal static string[] CaseStoreRows => [.. new[] { "Promotion cases", "Promotion case words" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -441,6 +444,7 @@ public class SchemaColumns
             .. SessionReadingStoreRows,
             .. CaseStoreRows,
             .. TradeStoryStoreRows,
+            .. OrderNewsStoreRows,
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,
@@ -914,6 +918,17 @@ public class SchemaColumns
         Assert.Equal(
             [new StoreColumn("a", "TEXT"), new StoreColumn("b", "INTEGER"), new StoreColumn("c", "INTEGER")],
             StoreSchema.Declared(Sample, "sample"));
+    }
+
+    // A table whose name opens another's is read under its own heading, wherever the other stands.
+    [Fact]
+    public void ATableIsReadUnderTheHeadingThatNamesItWhole()
+    {
+        const string Longer = "### sample_part\n\n| Column | Type | Notes |\n|---|---|---|\n| `d` | TEXT | |\n\n";
+
+        Assert.Equal(["a", "b", "c"], StoreSchema.Declared(Longer + Sample, "sample").Select(column => column.Name));
+        Assert.Equal(["d"], StoreSchema.Declared(Longer + Sample, "sample_part").Select(column => column.Name));
+        Assert.Throws<InvalidOperationException>(() => StoreSchema.Declared(Longer, "sample"));
     }
 
     [Fact]

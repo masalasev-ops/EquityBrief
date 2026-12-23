@@ -485,9 +485,10 @@ public partial class ArchitectureConformance
         // how many times a page may say one sentence, and 1913 with what a page may weigh as it opens, and 1917
         // with the story writer's catalogue and matrix rows, its store and section 18's row of its answer refused, and 1918 with
         // what each line of a sums run was worked from, and 1919 with a trade's per cent of its cost, and 1920 with a figure a page
-        // draws with no dollar sign.
+        // draws with no dollar sign, and 1930 with the read before a buy: its catalogue and matrix rows, its five stores, section
+        // 17's rows of its limits and of its question's trial, and section 18's row of an order that could not be read.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1920),
+            (789, 853, 6, 4, 855, 876, 1930),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

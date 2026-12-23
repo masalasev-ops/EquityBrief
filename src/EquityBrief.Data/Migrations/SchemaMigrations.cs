@@ -841,7 +841,145 @@ public static class SchemaMigrations
         new Migration(218, "create trade_story: the local model's account in words of each finished trade, or why none could be written", CreateTradeStories),
         new Migration(219, "create verdict_basis: what each line of a sums run was worked from, so the next run keeps each line whose inputs stand", CreateVerdictBases),
         new Migration(220, "rebuild trade_story so a trade's account written again from corrected facts stands beside its first; every row copied across", TradeStoryTakesASecond),
+        new Migration(221, "create order_news_pin, order_news_read, order_story, order_story_answer and order_news: every story and filing read before a buy, the model's answer to each, and each order's answer each morning", CreateOrderNews),
     ];
+
+    // The read before a buy, in five tables that take inserts alone: the versions its one question is asked under, a row a version
+    // written by hand; each fetch of a stock's news and filings with the days it covered and why either could not be read; every
+    // story and filing fetched, whole, with whether it was put to the model, only listed, dropped and why, or a copy of another;
+    // the model's two answers to each, a row a run that asked, the cause where code could not read one; and each order's answer
+    // each time it was read, with every reason it does not buy and everything its line says.
+    // see: Every story and filing read before a buy is kept for good
+    // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    const string CreateOrderNews = @"
+        CREATE TABLE order_news_pin (
+            id                INTEGER PRIMARY KEY,
+            model             TEXT    NOT NULL,
+            model_file        TEXT    NOT NULL,
+            sha256            TEXT    NOT NULL,
+            size              INTEGER NOT NULL,
+            modified          TEXT    NOT NULL,
+            runtime_name      TEXT    NOT NULL,
+            runtime_version   TEXT    NOT NULL,
+            question_version  INTEGER NOT NULL,
+            question_sha256   TEXT    NOT NULL,
+            temperature       REAL    NOT NULL,
+            seed              INTEGER NOT NULL,
+            answer_tokens     INTEGER NOT NULL,
+            context           INTEGER NOT NULL,
+            written_at        TEXT    NOT NULL,
+            run_id            TEXT    NOT NULL
+        ) STRICT;
+
+        CREATE TABLE order_news_read (
+            run_id         TEXT    NOT NULL,
+            ticker         TEXT    NOT NULL,
+            from_day       TEXT    NOT NULL,
+            through        TEXT    NOT NULL,
+            stories        INTEGER NOT NULL,
+            news_cause     TEXT,
+            cik            TEXT,
+            filings        INTEGER NOT NULL,
+            filings_cause  TEXT,
+            read_at        TEXT    NOT NULL,
+            PRIMARY KEY (run_id, ticker, from_day)
+        ) STRICT;
+
+        CREATE TABLE order_story (
+            ticker        TEXT    NOT NULL,
+            story_id      TEXT    NOT NULL,
+            source        TEXT    NOT NULL CHECK (source IN ('news', 'filing')),
+            published_at  TEXT    NOT NULL,
+            title         TEXT    NOT NULL,
+            link          TEXT,
+            site          TEXT    NOT NULL,
+            form          TEXT,
+            items         TEXT,
+            state         TEXT    NOT NULL CHECK (state IN ('asked', 'listed', 'dropped', 'copy')),
+            why           TEXT,
+            copy_of       TEXT,
+            text_gzip     BLOB,
+            text_sha256   TEXT,
+            characters    INTEGER,
+            fetched_at    TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            PRIMARY KEY (ticker, story_id),
+            CHECK ((source = 'filing') = (form IS NOT NULL)),
+            CHECK ((state = 'dropped') = (why IS NOT NULL)),
+            CHECK ((state = 'copy') = (copy_of IS NOT NULL)),
+            CHECK ((state = 'listed') = (text_gzip IS NULL)),
+            CHECK ((text_gzip IS NULL) = (text_sha256 IS NULL)),
+            CHECK ((text_gzip IS NULL) = (characters IS NULL))
+        ) STRICT;
+
+        CREATE TABLE order_story_answer (
+            ticker         TEXT    NOT NULL,
+            story_id       TEXT    NOT NULL,
+            pin            INTEGER NOT NULL,
+            run_id         TEXT    NOT NULL,
+            answer         TEXT    CHECK (answer IN ('yes', 'no', 'cannot tell')),
+            kind           TEXT,
+            sentence       INTEGER,
+            words          TEXT,
+            cause          TEXT,
+            second         TEXT    CHECK (second IN ('yes', 'no', 'cannot tell')),
+            second_cause   TEXT,
+            sentences      INTEGER NOT NULL,
+            whole          INTEGER NOT NULL CHECK (whole IN (0, 1)),
+            prompt_tokens  INTEGER,
+            seconds        REAL    NOT NULL,
+            asked_at       TEXT    NOT NULL,
+            PRIMARY KEY (ticker, story_id, pin, run_id),
+            CHECK (answer IS NOT NULL OR cause IS NOT NULL),
+            CHECK (second IS NULL OR answer = 'yes')
+        ) STRICT;
+
+        CREATE TABLE order_news (
+            session_date  TEXT    NOT NULL,
+            slot          TEXT    NOT NULL CHECK (slot IN ('08:30', '10:00', '15:00', '16:30', 'hand', 'trade')),
+            index_code    TEXT    NOT NULL,
+            who           TEXT    NOT NULL,
+            ticker        TEXT    NOT NULL,
+            listed        TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            family        TEXT,
+            last_day      TEXT    NOT NULL,
+            price         TEXT,
+            stops         INTEGER NOT NULL CHECK (stops IN (0, 1)),
+            binds         INTEGER NOT NULL CHECK (binds IN (0, 1)),
+            state         TEXT    NOT NULL CHECK (state IN ('clear', 'held', 'shown')),
+            reasons       TEXT    NOT NULL,
+            detail        TEXT    NOT NULL,
+            pin           INTEGER,
+            read_at       TEXT    NOT NULL,
+            PRIMARY KEY (session_date, slot, index_code, who, ticker, listed, run_id),
+            CHECK ((state = 'clear') = (reasons = '')),
+            CHECK (state <> 'held' OR stops = 1),
+            CHECK (binds = 0 OR slot IN ('08:30', '10:00', '15:00', '16:30'))
+        ) STRICT;
+
+        CREATE TRIGGER order_news_pin_takes_inserts_alone_on_change BEFORE UPDATE ON order_news_pin
+        BEGIN SELECT RAISE(ABORT, 'order_news_pin takes inserts alone.'); END;
+        CREATE TRIGGER order_news_pin_takes_inserts_alone_on_removal BEFORE DELETE ON order_news_pin
+        BEGIN SELECT RAISE(ABORT, 'order_news_pin takes inserts alone.'); END;
+        CREATE TRIGGER order_news_read_takes_inserts_alone_on_change BEFORE UPDATE ON order_news_read
+        BEGIN SELECT RAISE(ABORT, 'order_news_read takes inserts alone.'); END;
+        CREATE TRIGGER order_news_read_takes_inserts_alone_on_removal BEFORE DELETE ON order_news_read
+        BEGIN SELECT RAISE(ABORT, 'order_news_read takes inserts alone.'); END;
+        CREATE TRIGGER order_story_takes_inserts_alone_on_change BEFORE UPDATE ON order_story
+        BEGIN SELECT RAISE(ABORT, 'order_story takes inserts alone.'); END;
+        CREATE TRIGGER order_story_takes_inserts_alone_on_removal BEFORE DELETE ON order_story
+        BEGIN SELECT RAISE(ABORT, 'order_story takes inserts alone.'); END;
+        CREATE TRIGGER order_story_answer_takes_inserts_alone_on_change BEFORE UPDATE ON order_story_answer
+        BEGIN SELECT RAISE(ABORT, 'order_story_answer takes inserts alone.'); END;
+        CREATE TRIGGER order_story_answer_takes_inserts_alone_on_removal BEFORE DELETE ON order_story_answer
+        BEGIN SELECT RAISE(ABORT, 'order_story_answer takes inserts alone.'); END;
+        CREATE TRIGGER order_news_takes_inserts_alone_on_change BEFORE UPDATE ON order_news
+        BEGIN SELECT RAISE(ABORT, 'order_news takes inserts alone.'); END;
+        CREATE TRIGGER order_news_takes_inserts_alone_on_removal BEFORE DELETE ON order_news
+        BEGIN SELECT RAISE(ABORT, 'order_news takes inserts alone.'); END;
+    ";
 
     // Which telling of its trade an account is, in the table's key: a trade told from facts that named the day of its buy as its
     // largest day is told once more, and the first stands as it was written. Every row the table held is its trade's first.
