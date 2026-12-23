@@ -48,7 +48,7 @@ public static partial class MoneyWords
         @"\b(?:resistance|[Ss]upport|retracement|[Ss]wing (?:high|low)|volume shelf|[Tt]ouch|[Ii]nvalidation,?|"
         + @"[Cc]los(?:e|es|ed|ing)(?: (?:at or )?(?:below|above|under|over))?|"
         + @"[Ss]tops?(?: raised| rising)?|[Rr]ising stop from|[Tt]argets?|[Tt]akes? profit(?: on half)?|take-profit(?: of)?|"
-        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought|[Ss]old|Filled at the open of \d+ \w+ \d+|[Ee]nters?|[Ee]xit,?|"
+        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought|[Ss]old|sold \d+ \w+ \d+(?:, at \$[\d,]+\.\d\d and)?|Filled at the open of \d+ \w+ \d+|[Ee]nters?|[Ee]xit,?|"
         + @"shares|dips to|[Pp]rice(?: now| drawn)?|[Oo]pens?|[Hh]igh|[Ll]ow|year's (?:high|low),?|[Tt]rail from|[Tt]rail begins,|(?<=stop: )from|"
         + @"day average (?:of|at)|session average|mean target|their median|[Yy]ield|[Dd]ividend of|[Ee]stimate(?: before it)?|in a day, from|back to|"
         + @"[Ee]arnings (?:a|per) share|(?:trading days|sessions) before it,|(?:This|Next) fiscal year:?|Tranche \d+(?: \(trail\))?,?|at risk a share:|struck at|[Aa]nswer's close for \d+ \w+ \d+|"
@@ -111,7 +111,8 @@ public static partial class MoneyWords
 
     // Each figure of ten or more, at two places, that a text already put leaves with no sign, with its thousands commas and the words
     // about it, less one its words, its row or its column say is a reading: a relative strength, an index's level, the averages'
-    // momentum or a book's points a month. A figure drawn with a gain's or a loss's sign is a change, in points as often as in money.
+    // momentum, a reward to risk or a book's points a month. A figure drawn with a gain's or a loss's sign is a change, in points as
+    // often as in money.
     public static IEnumerable<(string Figure, string About)> Unsigned(string text, string before = "", string after = "", params string?[] labels)
     {
         var read = text + after;
@@ -120,7 +121,7 @@ public static partial class MoneyWords
         {
             var ahead = Joined(before, read[..figure.Index]);
 
-            if (figure.Groups["sign"].Length == 0 && figure.Groups["finer"].Length == 0 && Amount(figure.Groups["n"].Value) >= LeastUnsigned && !AReading().IsMatch(ahead) && !labels.Any(label => label is not null && AReading().IsMatch(label)))
+            if (figure.Groups["sign"].Length == 0 && figure.Groups["finer"].Length == 0 && Amount(figure.Groups["n"].Value) >= LeastUnsigned && !AReading().IsMatch(ahead) && !labels.Any(label => label is not null && AReading().IsMatch(label)) && !ARatioDrawn().IsMatch(read[(figure.Index + figure.Length)..]))
             {
                 yield return (Commas(figure.Groups["n"].Value), (ahead[^Math.Min(ahead.Length, 40)..] + read[figure.Index..Math.Min(read.Length, figure.Index + figure.Length + 30)]).Trim());
             }
@@ -141,21 +142,25 @@ public static partial class MoneyWords
     // The words of every reading a rule can ask a level of, its name ending on an average, a high or a close as often as not.
     static readonly string[] Readings = [.. FieldWords.Fields.Select(field => field.Words), ReaderText.Breadth];
 
-    // What is never a price: an index's level, which is in points, and the level a rule asks of a reading, which is a ratio, a share
-    // or a count.
+    // What is never a price: an index's level and the VIX's, which are in points, and the level a rule asks of a reading, which is a
+    // ratio, a share or a count.
     static bool NeverAPrice(string ahead) =>
         IndexLevel().IsMatch(ahead)
         || (Asked().Match(ahead) is { Success: true } asked && Readings.Any(reading => ahead.AsSpan(0, asked.Index).EndsWith(reading, StringComparison.OrdinalIgnoreCase)));
 
-    [GeneratedRegex(@"\bindex closed (?:at )?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:index|VIX) closed (?:at )?$", RegexOptions.CultureInvariant)]
     private static partial Regex IndexLevel();
 
     [GeneratedRegex(@" at or (?:above|under) $", RegexOptions.CultureInvariant)]
     private static partial Regex Asked();
 
     // What a figure is a reading or a count of, by the words before it or its label: none is a price.
-    [GeneratedRegex(@"\b(?:[Rr]elative strength(?: over \d+ sessions)?|VIX|Dollar|index closed|Trend momentum|points a month against|Shares|depth)(?::| at)? ?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:[Rr]elative strength(?: over \d+ sessions)?|VIX|Dollar|S&P 500|(?:index|VIX) closed|of its \d+ closes to the night,|its close \d+ sessions before,|[Rr]eward to risk(?: of| to \$?[\d,]+\.\d\d)?|Trend momentum|points a month against|Shares|depth)(?::| at)? ?$", RegexOptions.CultureInvariant)]
     private static partial Regex AReading();
+
+    // What the note of a reward to risk bar says after the ratio of one longer than its axis.
+    [GeneratedRegex(@"^, past the axis's end", RegexOptions.CultureInvariant)]
+    private static partial Regex ARatioDrawn();
 
     [GeneratedRegex(@"\$(?<n>\d[\d,]*\.\d\d)(?!\d)", RegexOptions.CultureInvariant)]
     private static partial Regex SignedFigure();
@@ -168,13 +173,15 @@ public static partial class MoneyWords
     [GeneratedRegex(@"(?<![\w.,])[-−](?=\$?0(?:\.0+)?(?:%|(?![\d.,]*\d)))", RegexOptions.CultureInvariant)]
     private static partial Regex NoughtSigned();
 
-    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:(?:per cent|percent)\b|%)|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|day's low of|[Tt]he close of|\bclosed|daily close above|print opens above|days and inside|with the stop at|and the target at|-day average (?:at|of)|(?:trading days|sessions) before it,|[Aa]nswer's close for \d+ \w+ \d+,|a quarter from the stored) \d", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:(?:per cent|percent)\b|%)|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|day's low of|[Tt]he close of|\bclosed|daily close above|print opens above|days and inside|with the stop at|and the target at|-day average (?:at|of)|(?:trading days|sessions) before it,|[Aa]nswer's close for \d+ \w+ \d+,|a quarter from the stored) \d|\d as of \d+ \w+ \d+, \d+:\d\d [ap]m ET, \d+ minutes before it was asked", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
-    // A price a stored sentence says at the places it was filed at, which a page draws at two as every other.
+    // A price a stored sentence says at the places it was filed at, which a page draws at two as every other, a delayed quote's among
+    // them by the words saying when it was asked.
     [GeneratedRegex(@"(?<=mean target of |report day's low, |report day's low of |[Tt]he close of (?=\d[\d,]*(?:\.\d+)? (?:is|with|leaves|beside)\b)|\bclosed (?=\d+(?:\.\d+)? against its )|"
         + @"daily close above |print opens above |days and inside (?:\d[\d,]*(?:\.\d+)? to )?|with the stop at |and the target at |"
-        + @"against its \d+-(?:day|session) average of |(?:trading days|sessions) before it, |[Aa]nswer's close for \d+ \w+ \d+, |a quarter from the stored )(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)(?! (?:times|typical)\b)", RegexOptions.CultureInvariant)]
+        + @"against its \d+-(?:day|session) average of |(?:trading days|sessions) before it, |[Aa]nswer's close for \d+ \w+ \d+, |a quarter from the stored )(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)(?! (?:times|typical)\b)|"
+        + @"(?<![\w$.,])(?<n>\d[\d,]*(?:\.\d+)?)(?= as of \d+ \w+ \d+, \d+:\d\d [ap]m ET, \d+ minutes before it was asked)", RegexOptions.CultureInvariant)]
     private static partial Regex Unrounded();
 
     [GeneratedRegex(@"(?<n>\d[\d,]*(?:\.\d+)?) (?:(?:per cent|percent)\b|%)", RegexOptions.CultureInvariant)]

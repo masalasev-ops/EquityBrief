@@ -708,6 +708,12 @@ public partial class ReadSurface
         }
 
         Assert.Equal(86, MarkRenderer.PriceColumn(54m, []));
+
+        // What a line says when it is pointed at carries its price's dollar sign.
+        Assert.Contains(
+            "<title>Earnings drift buys at the next open, planned from $1,150.00</title>",
+            marks.CandleChart("T", "daily", Candles(1_150m), [], [new ChartPlan("Earnings drift", 1_150m, 1_111.11m, 1_234.56m)], []),
+            StringComparison.Ordinal);
     }
 
     // Tonight's plan: where a rule lists the stock on the newest night, its buy, stop and target drawn as lines across the

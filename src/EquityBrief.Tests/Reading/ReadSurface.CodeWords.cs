@@ -73,6 +73,9 @@ public partial class ReadSurface
         "from one to the next, on the evidence: 17.13 to 17.15: the evaluator reads an approval's stored setting",
         "from one to the next, on the evidence: the evaluator reads an approval's stored setting")]
     [InlineData("on the evidence: 23.10 of its cost", "on the evidence: 23.10 of its cost")]
+    [InlineData("the operator's ruling of 20 Oct 2026 on 20.11's answers: retired", "the operator's ruling of 20 Oct 2026 on the answers: retired")]
+    [InlineData("the ladder moved with 23.10's second restart, merged 15 Nov 2026", "the ladder moved with the second restart, merged 15 Nov 2026")]
+    [InlineData("the two accounts of 17.11 stand beside its freeze", "the two accounts stand beside its freeze")]
     [InlineData("its price at 21.4 and its stop at 20.1", "its price at 21.4 and its stop at 20.1")]
     // What only looks like one: a company's name, a price limit and a word that holds one.
     [InlineData("Family Dollar Stores", "Family Dollar Stores")]

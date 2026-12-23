@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-23 - docs/ARCHITECTURE.html - a reward to risk is no price where the sweep looks for a figure with no dollar sign, at the 26.21 correction
+Authorised by: The sweep holds every page to readable wording, each check with a stated limit; Every date and price on a page reads in one form, put there as the page is sent
+Was, section 17's row A figure with no dollar sign: "the averages' momentum, a dip's depth, a book's points a month or a filer's count of shares is no price and none", with nothing of a reward to risk.
+Now: a reward to risk is named among what is no price.
+Why: reading every stock's chart on 5152 found six whose reward to risk was the same figure as a price on the page, which the sweep would have taken for a price with no sign, on the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+
 ### 2026-12-22 - docs/ARCHITECTURE.html - the sweep of every page opens each of History's parts, two more tables of records are named, two more figures are no price and a long heading parts before its index, at the 26.21 correction
 Authorised by: The sweep of every page opens each of History's parts and none of the charts their findings link; A table of records is named in section 17 and passes over the repeated-rows check alone; The sweep holds every page to readable wording, each check with a stated limit
 Was, the catalogue's row of the site sweep keeper: "and on Sunday and by hand draws every page of the newest night and of the twenty before it (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own), and holds each count", and nothing of History's parts.

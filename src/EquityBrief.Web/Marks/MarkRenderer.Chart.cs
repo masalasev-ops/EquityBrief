@@ -342,7 +342,7 @@ public sealed partial class MarkRenderer
 
             foreach (var (kind, price, words) in new (string Kind, decimal? Price, string Words)[]
             {
-                ("buy", plan.Buy, plan.BuyWords ?? Formatted($"{plan.Rule} buys at the next open, planned from {Price(plan.Buy)}")),
+                ("buy", plan.Buy, plan.BuyWords ?? Formatted($"{plan.Rule} buys at the next open, planned from {Figures.Dollars(plan.Buy)}")),
                 ("stop", plan.Stop, plan.Stop is { } stop ? Formatted($"{plan.Rule} stop {Price(stop)}") : string.Empty),
                 ("target", plan.Target, plan.Target is { } target ? Formatted($"{plan.Rule} target {Price(target)}") : string.Empty),
             })
