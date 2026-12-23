@@ -40,7 +40,7 @@ public static partial class CodeWords
     ];
 
     // Whether a text may hold one of the words, read once before any phrase is.
-    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn|\bentry ""\d|registered (?:again )?at \d|on the evidence: \d|\d's (?:answers|second restart)\b|two accounts of \d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn|\bentry ""\d|registered (?:again )?at \d|on the evidence: \d|\d's (?:answers|second restart|pin move)\b|\d correction of\b|\b(?:accounts|variants) of \d|\bwith \d{1,2}\.\d{1,2}[a-z]? of \d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // A build stage a stored line names inside a sentence, by what that stage changed in the entry that landed it.
@@ -62,8 +62,12 @@ public static partial class CodeWords
         Of(@"\b(?<on>on the evidence: )\d{1,2}\.\d{1,2}[a-z]?(?: to \d{1,2}\.\d{1,2}[a-z]?)?: ", found => found.Groups["on"].Value),
         Of(@"\b(?<said>registered (?:again )?at) (?<stage>\d{1,2}\.\d{1,2}[a-z]?)\b(?!\.\d)", found => Stages.TryGetValue(found.Groups["stage"].Value, out var words) ? found.Groups["said"].Value + " " + words : found.Value),
 
-        Of(@"\b\d{1,2}\.\d{1,2}[a-z]?'s (?=answers\b|second restart\b)", _ => "the "),
-        Of(@"\b(?<of>two accounts) of \d{1,2}\.\d{1,2}[a-z]?(?= stand\b)", found => found.Groups["of"].Value),
+        Of(@"\b(?<on>on the evidence: )\d{1,2}\.\d{1,2}[a-z]?(?: and \d{1,2}\.\d{1,2}[a-z]?)? (?=corrections?\b)", found => found.Groups["on"].Value + "the "),
+        Of(@"\b(?<on>on the evidence: )\d{1,2}\.\d{1,2}[a-z]? on (?=(?:the operator's|your) ruling\b)", found => found.Groups["on"].Value),
+        Of(@"\b\d{1,2}\.\d{1,2}[a-z]?'s (?=answers\b|second restart\b|pin move\b)", _ => "the "),
+        Of(@"\bthe \d{1,2}\.\d{1,2}[a-z]? (?=correction of\b)", _ => "the "),
+        Of(@"\b(?<of>two (?:books|accounts)|variants) of \d{1,2}\.\d{1,2}[a-z]?(?= (?:stand|are)\b)", found => found.Groups["of"].Value),
+        Of(@"\bwith \d{1,2}\.\d{1,2}[a-z]? of (?=\d{4}-\d{2}-\d{2}\b|\d{1,2} [A-Z][a-z]{2} \d{4}\b)", _ => "on "),
 
         // The stored reason of the one approval the operator did not give.
         // see: An approval the operator did not give is never counted as theirs and its entry says so

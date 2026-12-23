@@ -75,7 +75,18 @@ public partial class ReadSurface
     [InlineData("on the evidence: 23.10 of its cost", "on the evidence: 23.10 of its cost")]
     [InlineData("the operator's ruling of 20 Oct 2026 on 20.11's answers: retired", "the operator's ruling of 20 Oct 2026 on the answers: retired")]
     [InlineData("the ladder moved with 23.10's second restart, merged 15 Nov 2026", "the ladder moved with the second restart, merged 15 Nov 2026")]
-    [InlineData("the two accounts of 17.11 stand beside its freeze", "the two accounts stand beside its freeze")]
+    [InlineData("the rules' two accounts of 17.11 stand beside its freeze", "the rules' two accounts stand beside its freeze")]
+    [InlineData("the rules' two books of 17.11 stand beside its freeze", "the rules' two accounts stand beside its freeze")]
+    [InlineData("the six market-off variants of 19.1 are retired", "the six market-off variants are retired")]
+    [InlineData("the version moved with the 16.3 correction of 2026-11-03, the reports alone", "the version moved with the correction of 2026-11-03, the reports alone")]
+    [InlineData("the version moved with 21.21 of 2026-11-03, the words moved out", "the version moved on 2026-11-03, the words moved out")]
+    [InlineData("the version moved with 21.21 of 3 Nov 2026, the words moved out", "the version moved on 3 Nov 2026, the words moved out")]
+    [InlineData("on the evidence: 14.6 correction: the rebalance waits for a night", "on the evidence: the correction: the rebalance waits for a night")]
+    [InlineData("on the evidence: 15.5 and 14.6 corrections of 18 Oct 2026: a night run again", "on the evidence: the corrections of 18 Oct 2026: a night run again")]
+    [InlineData("on the evidence: 21.4 on the operator's ruling of 30 Oct 2026: the version", "on the evidence: the operator's ruling of 30 Oct 2026: the version")]
+    [InlineData("on the evidence: 24.37's pin move: the rules' own words", "on the evidence: the pin move: the rules' own words")]
+    [InlineData("the version moved with 24.37's pin move, the words moved out", "the version moved with the pin move, the words moved out")]
+    [InlineData("a payout of 19.1 with 21.21 of it kept","a payout of 19.1 with 21.21 of it kept")]
     [InlineData("its price at 21.4 and its stop at 20.1", "its price at 21.4 and its stop at 20.1")]
     // What only looks like one: a company's name, a price limit and a word that holds one.
     [InlineData("Family Dollar Stores", "Family Dollar Stores")]
@@ -85,6 +96,30 @@ public partial class ReadSurface
     {
         AWordOfTheBuildReads(stored, reads);
     }
+
+    // Every evidence line a remedy ever gave the store, in the sentence the run log keeps it in, comes out of the step every page is
+    // sent through with no stage's number in it.
+    [Fact]
+    public void NoRemedysEvidenceIsDrawnWithAStagesNumber()
+    {
+        var given = Directory.EnumerateFiles(Path.Combine(Repository.Root, "tools", "remedies"), "*.txt")
+            .Order(StringComparer.Ordinal)
+            .SelectMany(file => File.ReadLines(file).Where(line => !line.StartsWith('#')))
+            .Select(line => (Of: line.StartsWith("version ", StringComparison.Ordinal) ? "with nothing replacing it, on: " : "registered as a variant, on the evidence: ", Given: EvidenceGiven().Match(line)))
+            .Where(line => line.Given.Success)
+            .Select(line => line.Of + line.Given.Groups["words"].Value)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(given.Count(line => AStagesNumber().IsMatch(line)) >= 40, $"{given.Length} evidence lines read, {given.Count(line => AStagesNumber().IsMatch(line))} naming a stage");
+        Assert.DoesNotContain(given.Select(line => PageWords.Sent("<p>" + System.Net.WebUtility.HtmlEncode(line) + "</p>")), sent => AStagesNumber().IsMatch(sent));
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("--evidence \"(?<words>[^\"]+)\"")]
+    private static partial System.Text.RegularExpressions.Regex EvidenceGiven();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?<![\d.,$-])(?:1\d|2\d)\.\d{1,2}[a-z]?(?![\d.%])")]
+    private static partial System.Text.RegularExpressions.Regex AStagesNumber();
 
     // A rule page's line naming where a revision came from, as the register stores it, comes out of the step every page is sent
     // through with no stage in it.

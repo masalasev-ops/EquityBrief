@@ -18684,3 +18684,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, the pages that held each read again. What the correction before this one carried, unchanged.
+
+### 26.21 - correction: no stored evidence line is drawn with a build stage's number   2026-12-23
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+Read:       off 5152 after the correction before this one, the pages that had held each of its faults, then the Run pages of the
+            nights a remedy gave the store its evidence.
+Found:      the correction before this one said three of Run's older lines were fixed and one was not: Run of 20 October still
+            read "two accounts of 17.11", since the store keeps it as "two books of 17.11" and the words for a book are put in
+            after the words for a stage. Its test had been given the line as drawn and not as stored. Six more forms of the same
+            fault stood in lines the store keeps of its remedies, among them "variants of 19.1", "with the 16.3 correction of
+            3 Nov 2026" and "24.37's pin move". Each is drawn with no number now.
+            No rule, pin, order, account or stored figure changes, and the sums' fingerprint stands at 72fa832b7914e5ba.
+Held:       a test reads every evidence line of every remedy file as the run log keeps it, and fails on one drawn with a stage's
+            number, so the next remedy's words are held too.
+Left:       the two of phase 24's own that the corrections before this one name, unchanged.
+Guide:      no change: `docs/HOW_IT_WORKS.html` says nothing of these lines.
+Tests:      5595, 12 more than the 26.21 correction before it.
+Mutated:    14, by the rule stated before the run: each form's words, and each word that lets a line be read for them, taken away
+            on its own. Each red in its own test, one after a row of its own was added, since every row naming a pin's move held
+            another word that let it be read.
+Claims:     1920, the same as the 26.21 correction before it: no spec changed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5595 of 5595 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, Run of each night a remedy ran read again. What the correction before this one carried,
+            unchanged.
