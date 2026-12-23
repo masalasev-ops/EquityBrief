@@ -69,9 +69,9 @@ public partial class ReadSurface
             (MoneyWords.Joined("a", "stop"), MoneyWords.Joined("a ", "stop"), MoneyWords.Joined("a", ".b"), MoneyWords.Joined("a ", "$1"), MoneyWords.Joined(string.Empty, string.Empty), MoneyWords.Joined("a", string.Empty), MoneyWords.Joined("7", "days")));
     }
 
-    // What a figure's words, its row, its column or its fact's label say is a reading is no price left without its sign, on a page
-    // drawing the same figure as a price beside it: a relative strength, an index's level and the averages' momentum. Nor is a
-    // percentage whose sign stands outside its mark, or a multiple.
+    // What a figure's words, its row, its column or its fact's label say is a reading or a count is no price left without its sign,
+    // on a page drawing the same figure as a price beside it: a relative strength, an index's level, the averages' momentum, a
+    // dip's depth and a filer's shares. Nor is a percentage whose sign stands outside its mark, or a multiple.
     [Theory]
     [InlineData("<p>Relative strength: 55.53 at the last session drawn</p>")]
     [InlineData("<p>its relative strength 55.53 that night</p>")]
@@ -91,6 +91,8 @@ public partial class ReadSurface
     [InlineData("<svg><text>+55.53</text><text>-55.53</text></svg>")]
     [InlineData("<p>these holdings would have made 55.53 points a month against 55.53 as they trade now</p>")]
     [InlineData("<p>the best of the day was 55.5312</p>")]
+    [InlineData("<table><tr><th>Who</th><th>Shares</th></tr><tr><td>A Person</td><td>55.53</td></tr></table>")]
+    [InlineData("<p>no pullback: depth 55.53 outside 1 to 5 typical moves</p>")]
     [InlineData("<p>up <span>55.53</span>% over the year</p>")]
     [InlineData("<p>55.53 times the usual</p>")]
     public void AFigureItsWordsOrItsLabelSayIsAReadingIsNoPriceLeftWithoutItsSign(string markup)

@@ -50,6 +50,7 @@ public partial class ReadSurface
         Assert.Equal("the run was due at 6:00 am ET, and 5:05 pm ET on 30 Oct 2026", DateWords.Read(DateWords.Clocks("the run was due at 10:00 UTC, and 21:05 UTC on 2026-10-30", UtcAt("2026-10-30T12:00:00Z"))));
         Assert.Equal("stopped at 8:05 pm ET on 28 Oct 2026", DateWords.Read(DateWords.Clocks("stopped at 00:05 UTC on 2026-10-29", UtcAt("2026-10-30T12:00:00Z"))));
         Assert.Equal("the run was due at 5:00 am ET", DateWords.Clocks("the run was due at 10:00 UTC", UtcAt("2026-11-02T12:00:00Z")));
+        Assert.Equal("the off-peak run labels tonight's list at 12:30 pm ET.", DateWords.Clocks("the off-peak run labels tonight's list at 16:30Z.", UtcAt("2026-10-13T23:32:54Z")));
         Assert.Equal("12:00 am ET", DateWords.Clock(UtcAt("2026-10-26T04:00:00Z")));
         Assert.Equal("12:00 pm ET", DateWords.Clock(UtcAt("2026-10-26T16:00:00Z")));
         Assert.Equal(new DateOnly(2026, 11, 1), DateWords.Day(UtcAt("2026-11-02T04:00:00Z")));
@@ -84,6 +85,19 @@ public partial class ReadSurface
     [InlineData("the close of 475.64 is not above the highest high of the 126 sessions before it, 658.52", "the close of $475.64 is not above the highest high of the 126 sessions before it, $658.52")]
     [InlineData("the close of 475.64 is not above the highest high of the 126 trading days before it, 658.52", "the close of $475.64 is not above the highest high of the 126 trading days before it, $658.52")]
     [InlineData("Filled at the open of 27 Oct 2026, 440.00, against the 441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of 529.64 over the stop of 406.46.", "Filled at the open of 27 Oct 2026, $440.00, against the $441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of $529.64 over the stop of $406.46.")]
+    [InlineData("the close of 238.29 is not above the highest high of the 126 trading days before it, 202.5", "the close of $238.29 is not above the highest high of the 126 trading days before it, $202.50")]
+    [InlineData("the close of 1,041.10 is not above the highest high of the 126 trading days before it, 1068", "the close of $1,041.10 is not above the highest high of the 126 trading days before it, $1,068.00")]
+    [InlineData("closed 63.79 against its 200-day average of 69.2", "closed $63.79 against its 200-day average of $69.20")]
+    [InlineData("closed 53.5 against its 200-day average of 57", "closed $53.50 against its 200-day average of $57.00")]
+    [InlineData("the answer's close for 2026-11-16, 0.4, stands over a quarter from the stored 1.5, so it is not this stock's series as stored", "the answer's close for 16 Nov 2026, $0.40, stands over a quarter from the stored $1.50, so it is not this stock's series as stored")]
+    [InlineData("the prices before it are adjusted for it, the raw close going from 77.65 to 12.57.", "the prices before it are adjusted for it, the raw close going from $77.65 to $12.57.")]
+    [InlineData("no pullback: depth 12.80 outside 1 to 5 typical moves", "no pullback: depth 12.80 outside 1 to 5 typical moves")]
+    [InlineData("Subscriptions 39.00 % of its sales", "Subscriptions 39.00% of its sales")]
+    [InlineData("it stands under the highest high of the 126 trading days before it, 1068", "it stands under the highest high of the 126 trading days before it, $1,068.00")]
+    [InlineData("read against its 200-day average of 69.2", "read against its 200-day average of $69.20")]
+    [InlineData("beside the answer's close for 2026-11-16, 0.4", "beside the answer's close for 16 Nov 2026, $0.40")]
+    [InlineData("it stands a quarter from the stored 1.5", "it stands a quarter from the stored $1.50")]
+    [InlineData("Hardware 39 % of its sales", "Hardware 39% of its sales")]
     [InlineData("raised after each close to that close less 7.17 and never lowered", "raised after each close to that close less $7.17 and never lowered")]
     [InlineData("the stop at 346.17, 1.5 typical days' moves of 9.39 beneath", "the stop at $346.17, 1.5 typical days' moves of $9.39 beneath")]
     [InlineData("closes down more than 2 typical days and inside 251.20 to 267, and the next holds its low", "closes down more than 2 typical days and inside $251.20 to $267.00, and the next holds its low")]

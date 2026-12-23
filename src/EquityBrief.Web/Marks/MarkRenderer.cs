@@ -7536,7 +7536,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (!detail.TrimStart().StartsWith('{'))
         {
-            return StageWords.InReason(PlainReadings(detail));
+            return StageWords.InReason(PlainReadings(InOdds(detail)));
         }
 
         try
@@ -7565,6 +7565,13 @@ public sealed partial class MarkRenderer : IComponent
             return detail;
         }
     }
+
+    // A long search's stored line names its chance of luck by its letter, at four places: said in odds beside those it needs, one
+    // stored as nought read as the most four places hide.
+    // see: Every chance is drawn as about 1 in N beside the odds it needs
+    static string InOdds(string detail) =>
+        System.Text.RegularExpressions.Regex.Replace(detail, @"\badjusted p (?<p>0(?:\.\d+)?|1(?:\.0+)?|none)\b", found =>
+            "the chance it is luck " + Core.Cards.ChanceWords.Said(double.TryParse(found.Groups["p"].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var chance) ? Math.Max(chance, 0.00005) : null, Core.Loop.LoopGate.Bar));
 
     // A field's name in words: "monthCost" as "month cost".
     static string SpacedName(string name) =>

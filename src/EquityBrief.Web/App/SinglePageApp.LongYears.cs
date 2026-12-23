@@ -61,7 +61,7 @@ public sealed partial class SinglePageApp
                 body.Append($"<p class=\"read\" data-note=\"survivors\">{Escaped(LongFirstYears.SurvivorsNote)}</p>");
             }
 
-            body.Append("<div class=\"tbl-wrap\"><table class=\"history-table\" data-table=\"long-years\"><thead><tr><th>Year</th>");
+            body.Append($"<div class=\"tbl-wrap\"><table class=\"history-table\"{RepeatedRows.Records(RepeatedRows.Years)} data-table=\"long-years\"><thead><tr><th>Year</th>");
             body.Append(string.Concat(LongYearIndices.Select(index => $"<th class=\"r\" colspan=\"3\">{Escaped(index.Name)}</th>")));
             body.Append("</tr><tr><th></th>");
             body.Append(string.Concat(LongYearIndices.Select(_ => "<th class=\"r\">Trades</th><th class=\"r\">At target</th><th class=\"r\">Edge after costs</th>")));

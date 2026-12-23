@@ -118,7 +118,7 @@ public sealed partial class SinglePageApp
             {
                 var (shown, line) = Paged(rows, key, pageOf(key), at => HistoryAddress(HistoryCheckPart, Invariant($"&amp;list={key}&amp;page={at}")));
 
-                read.Append(line + "<div class=\"tbl-wrap\"><table class=\"history-table\"><tbody>");
+                read.Append(line + $"<div class=\"tbl-wrap\"><table class=\"history-table\"{RepeatedRows.Records(RepeatedRows.DataFindings)}><tbody>");
 
                 foreach (var row in shown)
                 {

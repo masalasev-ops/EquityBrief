@@ -52,7 +52,7 @@ public static partial class MoneyWords
         + @"shares|dips to|[Pp]rice(?: now| drawn)?|[Oo]pens?|[Hh]igh|[Ll]ow|year's (?:high|low),?|[Tt]rail from|[Tt]rail begins,|(?<=stop: )from|"
         + @"day average (?:of|at)|session average|mean target|their median|[Yy]ield|[Dd]ividend of|[Ee]stimate(?: before it)?|in a day, from|back to|"
         + @"[Ee]arnings (?:a|per) share|(?:trading days|sessions) before it,|(?:This|Next) fiscal year:?|Tranche \d+(?: \(trail\))?,?|at risk a share:|struck at|[Aa]nswer's close for \d+ \w+ \d+|"
-        + @"forward rate of|a year at|Reward to risk to|bounced before,|band at|zone at|first sale|low edge; from|risk budget divided by|as fetched on \d+ \w+ \d+:|\d+% (?:below|above)|^\d+\.\d\d on|"
+        + @"forward rate of|a year at|raw close going from|Reward to risk to|bounced before,|band at|zone at|first sale|low edge; from|risk budget divided by|as fetched on \d+ \w+ \d+:|\d+% (?:below|above)|^\d+\.\d\d on|"
         + @"(?<=: )in at|entry|band above it that has,|\d+-day's|not above the one before it,|to that close less|typical (?:days' )?moves of)"
         + @"(?:,|:)?(?: (?:at|is|to|from|about|now|below|above|by|near|around|under|over|or above|or below|at or above|at or below|of))*,? ?$";
 
@@ -153,8 +153,8 @@ public static partial class MoneyWords
     [GeneratedRegex(@" at or (?:above|under) $", RegexOptions.CultureInvariant)]
     private static partial Regex Asked();
 
-    // What a figure is a reading of, by the words before it or its label: none is a price.
-    [GeneratedRegex(@"\b(?:[Rr]elative strength(?: over \d+ sessions)?|VIX|Dollar|index closed|Trend momentum|points a month against)(?::| at)? ?$", RegexOptions.CultureInvariant)]
+    // What a figure is a reading or a count of, by the words before it or its label: none is a price.
+    [GeneratedRegex(@"\b(?:[Rr]elative strength(?: over \d+ sessions)?|VIX|Dollar|index closed|Trend momentum|points a month against|Shares|depth)(?::| at)? ?$", RegexOptions.CultureInvariant)]
     private static partial Regex AReading();
 
     [GeneratedRegex(@"\$(?<n>\d[\d,]*\.\d\d)(?!\d)", RegexOptions.CultureInvariant)]
@@ -168,15 +168,16 @@ public static partial class MoneyWords
     [GeneratedRegex(@"(?<![\w.,])[-−](?=\$?0(?:\.0+)?(?:%|(?![\d.,]*\d)))", RegexOptions.CultureInvariant)]
     private static partial Regex NoughtSigned();
 
-    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:per cent|percent)\b|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|day's low of|[Tt]he close of|\bclosed|daily close above|print opens above|days and inside|with the stop at|and the target at|-day average at) \d", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.,])[-−]\$?0(?:\.0+)?(?:%|(?![\d.,]*\d))|\d\.\d\d|\d (?:(?:per cent|percent)\b|%)|\d(?: (?:million|billion|thousand))? dollars\b|(?:mean target of|day's low,|day's low of|[Tt]he close of|\bclosed|daily close above|print opens above|days and inside|with the stop at|and the target at|-day average (?:at|of)|(?:trading days|sessions) before it,|[Aa]nswer's close for \d+ \w+ \d+,|a quarter from the stored) \d", RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // A price a stored sentence says at the places it was filed at, which a page draws at two as every other.
     [GeneratedRegex(@"(?<=mean target of |report day's low, |report day's low of |[Tt]he close of (?=\d[\d,]*(?:\.\d+)? (?:is|with|leaves|beside)\b)|\bclosed (?=\d+(?:\.\d+)? against its )|"
-        + @"daily close above |print opens above |days and inside (?:\d[\d,]*(?:\.\d+)? to )?|with the stop at |and the target at )(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)(?! (?:times|typical)\b)", RegexOptions.CultureInvariant)]
+        + @"daily close above |print opens above |days and inside (?:\d[\d,]*(?:\.\d+)? to )?|with the stop at |and the target at |"
+        + @"against its \d+-(?:day|session) average of |(?:trading days|sessions) before it, |[Aa]nswer's close for \d+ \w+ \d+, |a quarter from the stored )(?<n>\d[\d,]*\d(?:\.\d+)?|\d(?:\.\d+)?)(?=[,; ]|\.?$)(?! (?:times|typical)\b)", RegexOptions.CultureInvariant)]
     private static partial Regex Unrounded();
 
-    [GeneratedRegex(@"(?<n>\d[\d,]*(?:\.\d+)?) (?:per cent|percent)\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<n>\d[\d,]*(?:\.\d+)?) (?:(?:per cent|percent)\b|%)", RegexOptions.CultureInvariant)]
     private static partial Regex Percents();
 
     [GeneratedRegex(@"(?<![\w$.,])(?<n>\d[\d,]*(?:\.\d+)?)(?<scale> (?:million|billion|thousand))? dollars\b", RegexOptions.CultureInvariant)]
