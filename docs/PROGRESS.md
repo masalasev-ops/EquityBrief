@@ -18657,3 +18657,30 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, the same pages read again beside the ones read before it. What the correction before this
             one carried, unchanged.
+
+### 26.21 - correction: the last figures with no dollar sign or a wrong one, and a reward to risk is no price   2026-12-23
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+Read:       off 5152 after the correction before this one, the charts of all 1,844 stocks and 97 other pages, each with every part
+            it opens later, 11,159 parts, none failing; then every figure of 10 or more with no dollar sign on those pages and on
+            the parts of every past Run, Home and Plans page saved that day, by the words about it.
+Found:      each fixed here:
+            - a delayed quote's price on Run's steps, "166.72 as of 10 Nov 2026", the price a stock's plan was made at when its
+              line on the chart is pointed at, "planned from 113.19", and two prices of one trade on Run of 8 October now carry
+              their dollar sign;
+            - the VIX's close, a reading in points, was drawn as "$15.27" on Run's market line and carries none;
+            - a reward to risk equal to a price on its page would have been the sweep's next false finding, on six stocks' charts;
+            - three of Run's older lines named a build's stage by its number, as "23.10's second restart".
+            No rule, pin, order, account or stored figure changes, and the sums' fingerprint stands at 72fa832b7914e5ba.
+Left:       the two of phase 24's own that the corrections before this one name, unchanged.
+Guide:      no change: what `docs/HOW_IT_WORKS.html` says of prices and of the sweep stands.
+Tests:      5583, 16 more than the 26.21 correction before it.
+Mutated:    21, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test, one after
+            the row that names it was written again, since the first never reached the words it was to hold.
+Claims:     1920, the same as the 26.21 correction before it: the one row changed was counted already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5583 of 5583 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the pages that held each read again. What the correction before this one carried, unchanged.
