@@ -64,6 +64,7 @@ public sealed partial class ReadApi
                         PastCases = new EquityBrief.Web.Marks.PickReviewView(held.Cases, held.Reached, held.Mean, [.. held.Matched.Split(',', StringSplitOptions.RemoveEmptyEntries)], EquityBrief.Core.Loop.PickerCases.PlanWords(row.Hold, row.Shape), null, null)
                         {
                             Random = random.TryGetValue((row.Index, row.Session, family), out var drawn) && drawn.Count > 0 ? drawn.Average() : null,
+                            Ended = EquityBrief.Core.Loop.PickerCases.EndedWords(EquityBrief.Core.Loop.PickerCases.PlanWords(row.Hold, row.Shape)),
                         },
                     }
                     : row;

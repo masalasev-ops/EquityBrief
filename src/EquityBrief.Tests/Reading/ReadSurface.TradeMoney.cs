@@ -226,4 +226,33 @@ public partial class ReadSurface
         Assert.Equal(["AAA's trade listed 1 Dec 2026 in a is drawn two ways on this page: its profit or loss is -$90.00 here and -$91.00 there"], SiteSweep.OfCostAcross(page, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal)));
         Assert.Empty(SiteSweep.OfCostAcross(page with { Newest = false }, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal)));
     }
+
+    // A page works its per cent from the trade's own figures and its mark states them to the cent. $349.72 on $7,520.84 stands for
+    // $349.715 to $349.725 on $7,520.835 to $7,520.845, so for 4.64994% to 4.65008%, drawn +4.6% or +4.7%; a cent more is past
+    // the half and a cent less short of it. $20.15 on $10.00 stands for 201.349% to 201.651% and -$9.50 on it for -95.098% to
+    // -94.903%, where the cost's half cent counts as much as the money's.
+    [Theory]
+    [InlineData("349.72", "7520.84", "+4.6", true)]
+    [InlineData("349.72", "7520.84", "+4.7", true)]
+    [InlineData("349.72", "7520.84", "+4.5", false)]
+    [InlineData("349.72", "7520.84", "+4.8", false)]
+    [InlineData("349.73", "7520.84", "+4.6", false)]
+    [InlineData("349.73", "7520.84", "+4.7", true)]
+    [InlineData("349.71", "7520.84", "+4.7", false)]
+    [InlineData("349.71", "7520.84", "+4.6", true)]
+    [InlineData("20.15", "10.00", "+201.2", false)]
+    [InlineData("20.15", "10.00", "+201.3", true)]
+    [InlineData("20.15", "10.00", "+201.7", true)]
+    [InlineData("20.15", "10.00", "+201.8", false)]
+    [InlineData("-9.50", "10.00", "-95.2", false)]
+    [InlineData("-9.50", "10.00", "-95.1", true)]
+    [InlineData("-9.50", "10.00", "-94.9", true)]
+    [InlineData("-9.50", "10.00", "-94.8", false)]
+    public void APerCentOfCostIsHeldToWhatItsMoneyAndItsCostToTheCentMayStandFor(string result, string cost, string drawn, bool passes)
+    {
+        string[] found = [.. SiteSweep.OfCostFaults($"<span class=\"row-note\" data-oc data-oc-key=\"a|AAA|2026-12-01\" data-oc-result=\"{result}\" data-oc-cost=\"{cost}\" data-oc-buy=\"50.00\">{drawn}% of cost, with trading costs, so far</span>")];
+
+        Assert.Equal(passes ? 0 : 1, found.Length);
+        Assert.All(found, words => Assert.StartsWith($"\"{drawn}% of cost, with trading costs, so far\" stands beside ", words, StringComparison.Ordinal));
+    }
 }

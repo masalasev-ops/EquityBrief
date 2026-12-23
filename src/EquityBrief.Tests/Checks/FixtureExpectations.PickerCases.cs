@@ -53,6 +53,17 @@ public partial class FixtureExpectations
         Assert.Equal("a 3-month plan taking half at 2 times the risk and the rest on a rising give-up price", PickerCases.PlanWords("3 months", JudgeMenu.HalfThenGiveUp));
         Assert.Equal("a 1-week plan taking profit at 2 times the risk", PickerCases.PlanWords("1 week", JudgeMenu.Whole));
 
+        // Every plan of the menu is found again from its words, and words naming none of them find none; a plan trailing its rest
+        // counts a sale at its risen stop beside one at its take-profit.
+        // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+        Assert.Equal(8, JudgeMenu.Holds.Count * JudgeMenu.Shapes.Count);
+        Assert.All(JudgeMenu.Holds, hold => Assert.All(JudgeMenu.Shapes, shape => Assert.Equal(hold, PickerCases.HoldNamed(PickerCases.PlanWords(hold.Words, shape)))));
+        Assert.Null(PickerCases.HoldNamed("a 5-week plan taking profit at 2 times the risk"));
+        Assert.Null(PickerCases.HoldNamed("a 2-week plan"));
+        Assert.All(JudgeMenu.Holds, hold => Assert.Equal(
+            (Reviewer.ReachedTheTakeProfit, Reviewer.ReachedOrTrailed),
+            (PickerCases.EndedWords(PickerCases.PlanWords(hold.Words, JudgeMenu.Whole)), PickerCases.EndedWords(PickerCases.PlanWords(hold.Words, JudgeMenu.HalfThenGiveUp)))));
+
         string[] twelve = [.. Enumerable.Range(1, 12).Select(at => $"r{at}")];
 
         Assert.Equal(twelve.Take(10), PickerCases.MatchedOn(twelve, ["sheet"]));

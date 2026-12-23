@@ -148,13 +148,18 @@ public partial class ReadSurface
             ["close"] = "222.27",
             ["zone low"] = "213.571",
             ["zone high"] = "230.2124",
+            ["previous close"] = "210.5",
+            ["nearest edge"] = "1213.571",
             ["volume"] = "190287428",
         };
 
         var why = new MarkRenderer().WhyItIsHere("NVDA", [new FiredReason("at entry zone", values)]);
 
-        Assert.Contains(">close 222.27, zone low 213.57, zone high 230.21, volume 190.3M</span>", why, StringComparison.Ordinal);
-        Assert.Contains("data-values=\"close 222.27, zone low 213.571, zone high 230.2124, volume 190287428\"", why, StringComparison.Ordinal);
+        Assert.Contains(">close $222.27, zone low $213.57, zone high $230.21, previous close $210.50, nearest edge $1,213.57, volume 190.3M</span>", why, StringComparison.Ordinal);
+        Assert.Contains("data-values=\"close 222.27, zone low 213.571, zone high 230.2124, previous close 210.5, nearest edge 1213.571, volume 190287428\"", why, StringComparison.Ordinal);
+
+        // A close the night did not compute says so and takes no sign.
+        Assert.Contains(">close not computed</span>", new MarkRenderer().WhyItIsHere("NVDA", [new FiredReason("at entry zone", new Dictionary<string, string>(StringComparer.Ordinal) { ["close"] = "not computed" })]), StringComparison.Ordinal);
     }
 
     [Fact]

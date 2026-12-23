@@ -107,7 +107,7 @@ public sealed partial class MarkRenderer
             var trade = holding.Pick;
             var parts = new List<string>
             {
-                trade.Buy is { } fill ? Formatted($"bought at {Price(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty) : "it buys at the next open",
+                trade.Buy is { } fill ? Formatted($"bought at {Figures.Dollars(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty) : "it buys at the next open",
             };
             var exits = new List<string>();
 
@@ -116,12 +116,12 @@ public sealed partial class MarkRenderer
 
             if (heldCard.Target is { } heldTarget)
             {
-                exits.Add(Formatted($"{once} at or above {Price(heldTarget)}"));
+                exits.Add(Formatted($"{once} at or above {Figures.Dollars(heldTarget)}"));
             }
 
             if (heldCard.Stop is { } heldStop)
             {
-                exits.Add(Formatted($"{once} below {Price(heldStop)}"));
+                exits.Add(Formatted($"{once} below {Figures.Dollars(heldStop)}"));
             }
 
             if (heldCard.Cap is { } heldCap)
@@ -150,18 +150,18 @@ public sealed partial class MarkRenderer
             {
                 // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
                 card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
-                : card.Zone is { } zone ? Formatted($"buy if the price dips to about {Price(zone.Price)} within {zone.Within} trading days, its last close {Price(zone.Close)}")
-                : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Price(entry)}") : "buy at the next open, at whatever price it opens",
+                : card.Zone is { } zone ? Formatted($"buy if the price dips to about {Figures.Dollars(zone.Price)} within {zone.Within} trading days, its last close {Figures.Dollars(zone.Close)}")
+                : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Figures.Dollars(entry)}") : "buy at the next open, at whatever price it opens",
             };
 
             if (card.Stop is { } stop)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} below {Price(stop)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} below {Figures.Dollars(stop)}"));
             }
 
             if (card.Target is { } target)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} at or above {Price(target)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} at or above {Figures.Dollars(target)}"));
             }
 
             if (card.Cap is { } cap)

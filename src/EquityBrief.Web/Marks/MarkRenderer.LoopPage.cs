@@ -229,13 +229,15 @@ public sealed partial class MarkRenderer
     public string LoopNearestYears(LoopProposalRow nearest, IReadOnlyList<LoopTestRow> years, Core.Cards.AccountSettings account) =>
         $"<p class=\"lm-small\" data-summary>{Escaped(LoopPlain.Tried(nearest))}, against today's rule on each test year.</p>" + CheckUpYears(nearest, years, account, notes: true);
 
-    // The mean gain of each tenth of a reading's picks as ten small bars from one zero line, lowest tenth first.
-    static string TenthBars(IReadOnlyList<double?> tenths)
+    // The mean gain of each tenth of a reading's picks as ten small bars from one zero line, lowest tenth first: a swing rule's per
+    // $1 risked, and a book's in points of the buy, which the run stores as shares of it.
+    static string TenthBars(IReadOnlyList<double?> stored, bool book)
     {
+        double?[] tenths = [.. stored.Select(tenth => book ? tenth * 100 : tenth)];
         const int Each = 36;
         const int Bars = 30;
         const int Height = 44;
-        var width = tenths.Count * Each;
+        var width = tenths.Length * Each;
         var most = tenths.Where(tenth => tenth is not null).Select(tenth => Math.Abs(tenth!.Value)).DefaultIfEmpty(0).Max();
         var html = new StringBuilder(Formatted($"<svg class=\"lp-tenths\" viewBox=\"0 0 {width} {Height}\" width=\"{width}\" height=\"{Height}\" role=\"img\" aria-label=\"Ten bars, the lowest tenth first\"><line x1=\"0\" y1=\"{Bars / 2}\" x2=\"{width}\" y2=\"{Bars / 2}\"/>"));
 
@@ -251,7 +253,7 @@ public sealed partial class MarkRenderer
                 html.Append(Formatted($"<rect class=\"{kind}\" x=\"{(at * Each) + 9}\" y=\"{Number(held < 0 ? Bars / 2.0 : (Bars / 2.0) - length)}\" width=\"18\" height=\"{Number(length)}\"/>"));
             }
 
-            html.Append(Formatted($"<text class=\"{kind}\" x=\"{(at * Each) + (Each / 2)}\" y=\"{Height - 3}\" text-anchor=\"middle\">{(tenth is { } said ? said.ToString("+0.00;-0.00;0.00", Invariant) : "none")}</text>"));
+            html.Append(Formatted($"<text class=\"{kind}\" x=\"{(at * Each) + (Each / 2)}\" y=\"{Height - 3}\" text-anchor=\"middle\">{(tenth is not { } said ? "none" : book ? said.ToString("+0.00;-0.00;0.00", Invariant) : EquityBrief.Core.SignedFigure.Of(said, EquityBrief.Core.SignedFigure.Cents))}</text>"));
         }
 
         return html.Append("</svg>").ToString();

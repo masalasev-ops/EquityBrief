@@ -207,6 +207,12 @@ public partial class ReadSurface
 
         Assert.Equal(Figures.Price(high * 2), FactOf(page, "High of its last " + days));
         Assert.Equal(Figures.Price(low * 2), FactOf(page, "Low of its last " + days));
+
+        // Both are prices to whoever reads the page, as the year's two are.
+        var sent = PageWords.Sent(page);
+
+        Assert.Equal(Figures.Dollars(high * 2), FactOf(sent, "High of its last " + days));
+        Assert.Equal(Figures.Dollars(low * 2), FactOf(sent, "Low of its last " + days));
         Assert.Contains("From the high of its last " + days, page, StringComparison.Ordinal);
         Assert.Contains($"The price between the low and high of its last {days}", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Year's high", page, StringComparison.Ordinal);

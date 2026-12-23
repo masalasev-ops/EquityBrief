@@ -247,6 +247,7 @@ public partial class ReadSurface
         Assert.Contains("<line class=\"tl-target\" x1=\"150\" y1=\"6\" x2=\"150\" y2=\"24\"/>", open, StringComparison.Ordinal);
         Assert.Contains("<line class=\"tl-buy\" x1=\"50\" y1=\"10\" x2=\"50\" y2=\"20\"/>", open, StringComparison.Ordinal);
         Assert.Contains("<circle class=\"tl-open\" cx=\"70\" cy=\"15\" r=\"4.5\"/>", open, StringComparison.Ordinal);
+        Assert.Contains("the close of 2026-09-24, $102.00</title>", open, StringComparison.Ordinal);
 
         foreach (var status in new[] { PickStatus.Target, PickStatus.Stopped, PickStatus.Time })
         {

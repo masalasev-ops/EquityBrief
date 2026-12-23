@@ -176,6 +176,16 @@ public partial class FixtureExpectations
 
         Assert.Contains("in 10 sold by its own exit", own, StringComparison.Ordinal);
         Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop.</p>", own, StringComparison.Ordinal);
+
+        // Where its cases were walked under another plan than the card's own, the block names that plan over its bars and says the
+        // odds are not the card's plan's; a card whose cases were walked under its own says neither.
+        // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+        var another = PlanOddsMark.Block(odds with { Under = PickerCases.PlanWords("2 weeks", Core.Judge.JudgeMenu.Whole) });
+
+        Assert.Contains("<div class=\"oh\">Out of 10 trades with a 2-week plan taking profit at 2 times the risk</div>", another, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rnote\" data-another-plan>These odds are for the plan named over them, not for this pick's own plan.</p>", another, StringComparison.Ordinal);
+        Assert.DoesNotContain("with this plan", another, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-another-plan", block, StringComparison.Ordinal);
     }
 
     // A card the step has not reached, by hand: a card on the night of 27 Nov buying at its close of $100 with a stop at $96, a

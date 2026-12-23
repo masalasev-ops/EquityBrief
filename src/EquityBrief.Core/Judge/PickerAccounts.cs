@@ -6,7 +6,11 @@ namespace EquityBrief.Core.Judge;
 // One pick measured on its own: its trade bought at a fixed size of a tenth of the example account, whatever its account's
 // cash, its own exits walked; its shares, what it cost, its money at risk at its stop, its result in dollars after its round
 // trip, and per $1 risked; the dollars none while it is open.
-public sealed record PickOnItsOwn(long Shares, decimal Cost, decimal? Risk, decimal? Dollars, double? PerDollar);
+public sealed record PickOnItsOwn(long Shares, decimal Cost, decimal? Risk, decimal? Dollars, double? PerDollar)
+{
+    // Whether its dollars have a round trip taken off, which they have not where none was priced.
+    public bool Charged { get; init; }
+}
 
 // Every AI stock picker account, each variant's and the trained partner's, walked from its first night as one record under
 // the account's own cap of a tenth of the account in one stock, the cap every rule's account uses, and holding no stock
@@ -91,14 +95,27 @@ public static class PickerAccounts
 
         var shares = (long)Math.Floor(OnItsOwnSize / trade.Buy);
         var cost = shares * trade.Buy;
-        decimal? risk = trade.Stop is { } stop && stop < trade.Buy ? shares * (trade.Buy - stop) : null;
+        var risk = trade.Stop is { } stop ? Paper.DrawnPrices.Risk(shares, trade.Buy, stop) : null;
 
-        return new PickOnItsOwn(shares, cost, risk, PartSales.Made(trade, shares), trade.Sale is null ? null : JudgeAccounts.ResultOf(trade));
+        return new PickOnItsOwn(shares, cost, risk, PartSales.Made(trade, shares), trade.Sale is null ? null : JudgeAccounts.ResultOf(trade)) { Charged = trade.RoundTrip is not null };
     }
 
-    // The words of a pick's own measure: its shares and cost, its risk, and its result once sold.
+    // The words of a pick's own measure: its shares and cost; its risk, which is at the stop it was bought with and says so while it
+    // is open, since its account's line beside it reads the stop it stands at now; and its result once sold.
+    // see: A pick selling half and trailing gives up on its trailing price from its buy, and every page draws the stop it stands at
     public static string OnItsOwnWords(PickOnItsOwn own) =>
         string.Create(CultureInfo.InvariantCulture, $"{own.Shares:#,0} shares, ${own.Cost:#,0}")
-        + (own.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
-        + (own.Dollars is { } made ? "; " + SignedFigure.Of(made, SignedFigure.Money) + (own.PerDollar is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty);
+        + (own.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}{(own.Dollars is null ? " when bought" : string.Empty)}") : string.Empty)
+        + (own.Dollars is { } made ? "; " + MadeWords(made, own.PerDollar, own.Charged) : string.Empty);
+
+    // What a sold pick made in dollars, saying whether its trading costs are taken off, and its result per $1 risked beside it.
+    // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
+    public static string MadeWords(decimal made, double? result, bool charged) =>
+        SignedFigure.Of(made, SignedFigure.Money) + (charged ? " after" : " before") + " trading costs" + PerRisked(result, charged);
+
+    // A sold pick's result per $1 risked beside its money: worked from its prices alone on every page, so beside money its trading
+    // costs are taken off it says it is before them.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public static string PerRisked(double? result, bool charged) =>
+        result is { } per ? string.Create(CultureInfo.InvariantCulture, $",{(charged ? " and" : string.Empty)} {per:+0.00;-0.00;0.00} per $1 risked{(charged ? " before them" : string.Empty)}") : string.Empty;
 }

@@ -405,7 +405,7 @@ public sealed partial class SinglePageApp
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountMoneyWords(JudgeHeld held) =>
         AccountCostWords(held)
-        + (held.Dollars is { } made ? "; " + Core.SignedFigure.Of(made, Core.SignedFigure.Money) + PerRiskedWords(held) : string.Empty)
+        + (held.Dollars is { } made ? "; " + Core.Judge.PickerAccounts.MadeWords(made, held.Result, held.RoundTrip is not null) : string.Empty)
         + ".";
 
     static string AccountCostWords(JudgeHeld held) =>
@@ -413,15 +413,12 @@ public sealed partial class SinglePageApp
         + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
         + ", " + BeforeCosts;
 
-    static string PerRiskedWords(JudgeHeld held) =>
-        held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty;
-
     // The money line as markup: a sold trade's money and per cent of cost as its account's statement holds them, keyed, where
     // the statement holds it; the words alone otherwise.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     static string AccountMoney(JudgeHeld held, Core.Paper.StatementTrade? stated, Core.Paper.OrderStatus? status) =>
         held.Dollars is not null && stated is { Open: false, Fraction: not null }
-            ? Escaped(AccountCostWords(held)) + "; " + MarkRenderer.MoneyOfCost(stated, MarkRenderer.OfCostKey(status)) + Escaped(PerRiskedWords(held)) + "."
+            ? Escaped(AccountCostWords(held)) + "; " + MarkRenderer.MoneyOfCost(stated, MarkRenderer.OfCostKey(status)) + Escaped(Core.Judge.PickerAccounts.PerRisked(held.Result, stated.Trade.RoundTrip is not null)) + "."
             : Escaped(AccountMoneyWords(held));
 
     public const string JudgeMenuLine = "The AI chose how long to hold and how to sell, from a fixed menu. Code sets every price from the stock's typical daily move and the price it buys at.";
@@ -902,13 +899,13 @@ public sealed partial class SinglePageApp
         html.Append($"<nav class=\"judge-tabs\" aria-label=\"Choose what the card shows\"><label for=\"{id}-why\" data-tab=\"why\">{Escaped(WhyTab)}</label><label for=\"{id}-plan\" data-tab=\"plan\">{Escaped(PlanTab)}</label></nav>");
         html.Append("<div class=\"judge-panel\" data-tab=\"why\">").Append(WhyPanel(pick, chosen));
 
-        // The one section of setups most like the pick, the past cases its process stored with it and its own
-        // result beside them once it closed.
+        // The one section of setups most like the pick, the past cases its process stored with it and what became of
+        // the pick itself beside them.
         // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
         if (pick.PastCases is { } cases)
         {
             html.Append("<div class=\"card-score\"><h5>Setups most like this one</h5>")
-                .Append(MarkRenderer.ReviewedPart(cases with { Real = pick.Held?.Result, ClosedOn = pick.Held?.Result is null ? null : pick.Held?.Ended }, chosen.Name))
+                .Append(MarkRenderer.ReviewedPart(AsItCame(cases, pick), chosen.Name))
                 .Append("</div>");
         }
 
@@ -918,6 +915,18 @@ public sealed partial class SinglePageApp
 
         return html.ToString();
     }
+
+    // The pick's past cases with what became of the pick itself: its result at its own exit once it closed, one its account had no
+    // cash for or held already measured on its own; and none for one its range never bought, whose record beside it holds only what
+    // buying at the open would have made.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    static PickReviewView AsItCame(PickReviewView cases, JudgeCardView pick) => pick switch
+    {
+        { Held.Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow } => cases with { Stands = PickStands.Unbought, ClosedOn = pick.Status is { Unbought: true } ended ? ended.On : null },
+        { Held: { Result: { } made, Ended: { } ended } } => cases with { Stands = PickStands.Closed, Real = made, ClosedOn = ended },
+        { Held: null, Status.Kind: Core.Paper.OrderStatus.NotRecorded } => cases with { Stands = PickStands.NotRecorded },
+        _ => cases with { Stands = PickStands.Open },
+    };
 
     public const string WhyTab = "Why it picked it";
 

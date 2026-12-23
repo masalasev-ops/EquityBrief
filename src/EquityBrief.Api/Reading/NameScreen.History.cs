@@ -122,7 +122,7 @@ public static partial class NameScreen
     {
         var above = price is { } now ? bands.Where(band => band.LowEdge > now).OrderBy(band => band.LowEdge).FirstOrDefault() : null;
         var reclaim = above is { } nearest
-            ? FormattableString.Invariant($" A close above {Figures.Price(nearest.HighEdge)} would put the nearest band above{Named(nearest)}, beneath the price.")
+            ? FormattableString.Invariant($" A close above {Figures.Dollars(nearest.HighEdge)} would put the nearest band above{Named(nearest)}, beneath the price.")
             : string.Empty;
 
         bool Opens(string words) => reason.StartsWith(words, StringComparison.Ordinal);
@@ -162,7 +162,7 @@ public static partial class NameScreen
                 ? FormattableString.Invariant($"A close above the nearest resistance band{Named(resistance)}, {MarkRenderer.Away(resistance.Away, above: true)}.")
                 : "No resistance level in the last year of bars, so no close above one is read.",
             invalidation is { } floor
-                ? FormattableString.Invariant($"A close below the plan's invalidation at {Figures.Price(floor)}, where the whole position is sold.")
+                ? FormattableString.Invariant($"A close below the plan's invalidation at {Figures.Dollars(floor)}, where the whole position is sold.")
                 : below is { } support
                     ? FormattableString.Invariant($"A close below the nearest support band{Named(support)}, {MarkRenderer.Away(support.Away, above: false)}.")
                     : "No support band stands beneath the price, so no close below one is read.");
@@ -171,8 +171,8 @@ public static partial class NameScreen
     // A band as its line names it: the one price a band of one price stands at, and otherwise its two edges.
     static string Named(LadderBand band) =>
         band.LowEdge == band.HighEdge
-            ? " at " + Figures.Price(band.LowEdge)
-            : ", " + Figures.Price(band.LowEdge) + " to " + Figures.Price(band.HighEdge);
+            ? " at " + Figures.Dollars(band.LowEdge)
+            : ", " + Figures.Dollars(band.LowEdge) + " to " + Figures.Dollars(band.HighEdge);
 
     // Each move with the cause the core took for it in its stated order, over the sessions the move spans.
     // see: A move's cause is research's where written, then the labelled news inside it and then the filings dated inside it

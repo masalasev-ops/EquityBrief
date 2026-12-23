@@ -5734,7 +5734,11 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LimitsTable, "A trade's per cent of cost")] = new Scoped(
             Verdict.Pass,
-            "a per cent planted a fifth of a point off its money and a money planted a dollar off its per cent on Closed trades each found on that page and against the trade's replay, every page of a constructed night drawing each trade's money one way with each rule's and each picker account's replay matching its row, a per cent at the half passing either way and one past it found, and each figure read off the document against its constant",
+            "a per cent planted a fifth of a point off its money and a money planted a dollar off its per cent on Closed trades each found on that page and against the trade's replay, every page of a constructed night drawing each trade's money one way with each rule's and each picker account's replay matching its row, a per cent at the half passing either way and one past it found, a trade whose money and cost to the cent stand on the half passing at either tenth and one a cent more or less found at the further one, and each figure read off the document against its constant",
+            ByReadSurface),
+        [CheckReach.Key(LimitsTable, "A figure with no dollar sign")] = new Scoped(
+            Verdict.Pass,
+            "a price in a sentence the lists do not know planted in a page's answer beside the same price with its sign and found by the sweep on the page it was planted on, one the page draws with no sign everywhere passing, one of 10.00 found and one of 9.99 passing, each reading passing, and the figure read off the document against its constant",
             ByReadSurface),
         [CheckReach.Key(FailureTable, "The bar's light gets no answer")] = new Scoped(
             Verdict.Pass,
@@ -10146,6 +10150,7 @@ internal static class Scope
         ["A page's repeated sentences"] = "26.9",
         ["A page as it opens"] = "26.16",
         ["A trade's per cent of cost"] = "26.21",
+        ["A figure with no dollar sign"] = "26.21",
     };
 
     static readonly Dictionary<string, string> NightlySteps = new(StringComparer.Ordinal)

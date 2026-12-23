@@ -101,7 +101,7 @@ public sealed partial class MarkRenderer
         var at = Math.Clamp(tile.Position, 0, 1) * Width;
         var (whose, over) = tile.Kept is { } kept ? ("the", " of its last " + TradingDays(kept)) : ("the year's", string.Empty);
 
-        return Formatted($"<svg class=\"range-bar\" viewBox=\"-4 0 128 12\" width=\"128\" height=\"12\" role=\"img\" aria-label=\"The price between {whose} low and high{over}\" data-position=\"{tile.Position.ToString(Invariant)}\"><title>The price between {whose} low of {Figures.Price(tile.Low)} and high of {Figures.Price(tile.High)}{over}</title><line class=\"rb-track\" x1=\"0\" y1=\"6\" x2=\"{Width.ToString(Invariant)}\" y2=\"6\"/><circle class=\"rb-dot\" cx=\"{at.ToString("0.#", Invariant)}\" cy=\"6\" r=\"4\"/></svg>");
+        return Formatted($"<svg class=\"range-bar\" viewBox=\"-4 0 128 12\" width=\"128\" height=\"12\" role=\"img\" aria-label=\"The price between {whose} low and high{over}\" data-position=\"{tile.Position.ToString(Invariant)}\"><title>The price between {whose} low of {Figures.Dollars(tile.Low)} and high of {Figures.Dollars(tile.High)}{over}</title><line class=\"rb-track\" x1=\"0\" y1=\"6\" x2=\"{Width.ToString(Invariant)}\" y2=\"6\"/><circle class=\"rb-dot\" cx=\"{at.ToString("0.#", Invariant)}\" cy=\"6\" r=\"4\"/></svg>");
     }
 
     public static string TradingDays(int days) => days == 1 ? "1 trading day" : Formatted($"{days} trading days");

@@ -18571,3 +18571,49 @@ Carried:    on 5152 after the merge, the same pages read again beside the ones r
             night's Home, the earlier points of the accounts' lines and What changed's past day mark an open trade at closes
             lowered for dividends paid since, so each can read a few dollars under what it read that night; it belongs with the
             dividends' cash line and waits for the operator's word. What the correction before this one carried, unchanged.
+
+### 26.21 - correction: what a card says of its own pick, a picker's money and its costs, and every price and amount per $1 risked with its dollar sign   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`, with
+            their words of 6:57 pm that the work goes on in a worktree and nothing is merged until the night has ended, and of
+            9:23 pm, once it had, that merging may start.
+Read:       off 5152, the 1,091 pages of past nights the correction before this one drew, every figure and state of a card
+            against the others on it; and after the night of 2026-12-22 its sweep's one finding and 1,909 more pages, each other
+            kind among them, for a price or an amount per $1 risked with no dollar sign, a sign on a figure that is no money and
+            a book's figure in the wrong unit.
+Found:      the first two settled by a decision written here (see: A card's past cases say what they were run under and how they
+            are counted, and the pick beside them is its own account's order), the rest against decisions that stand, all fixed
+            here:
+            - a rule's card said of its pick what the setup's own count made of it, which buys every setup listed: of 40 saying
+              closed beside a line of the account's own, 25 said otherwise. Its past cases were said to have run under this plan,
+              which they never do, and neither they nor the result beside them said which has its trading costs taken off;
+            - a picker's card drew a result for a pick its range never bought, and gave an open pick's risk when bought beside
+              the account's at today's stop, neither saying which. The bars of 174 cards were worked under another plan than the
+              pick's and did not say so;
+            - 2,042 prices with no dollar sign on the first pages and a few forms more on the others; about 77,000 amounts per
+              $1 risked with none, nearly all under a reading's ten bars; and a sign on three forms that are no money, a reward
+              to risk, a share of an index's stocks and a result in multiples of its risk;
+            - a book's mean over the long history, drawn a hundred times too small on the three books' rule pages of each index,
+              and its readings' tenths, drawn as shares of the buy where their heading said risks. Both are now in points of the
+              buy;
+            - the sweep's finding, a per cent of cost the page had right. The sweep now allows its money and its cost the half
+              cent each is rounded by, and finds a figure drawn with no sign where its page draws it with one.
+            No rule, pin, order, account or stored figure changes. The sums' fingerprint moves to 72fa832b7914e5ba, so the run
+            after the monthly run of 2 January works every line once, as it already would have.
+Left:       two of phase 24's own, for the operator's word, since each writes a new version of the picker: the line its model
+            reads under a plan that trails the rest counts a case sold at a risen stop as reaching the take-profit, and its
+            review and its lessons are told its results are after costs, which they are not.
+Guide:      `docs/HOW_IT_WORKS.html` says what a card's past cases ran under, that their average is after trading costs, what
+            became of the pick, and what the sweep finds.
+Tests:      5505, 90 more than the 26.21 correction before it.
+Mutated:    234, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test; two
+            survived first for a property no test named, that a rule's own mean is read in the clause of the gain beside it and
+            that a figure of the words beside a text is found once, each now named by one.
+Claims:     1920, one more than the 26.21 correction before it: section 17's row A figure with no dollar sign.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5505 of 5505 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again beside the ones read before it. Run's light names the sweep's
+            finding until the sweep after the next night. What the correction before this one carried, unchanged.

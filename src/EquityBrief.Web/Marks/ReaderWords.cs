@@ -162,6 +162,9 @@ public static class ReaderWords
         .. new (string Phrase, string Words)[]
         {
             (EquityBrief.Core.Families.RuleWording.DriftTargetAsStored, EquityBrief.Core.Families.RuleWording.DriftTarget("$1")),
+            // A build stage and a figure with no unit, in the drift's line of evidence.
+            // see: The build's own words are put into the reader's words from one list as a page is sent
+            (@"\bthe 14\.8 test measured (-[\d.]+\d) on the 1,500\b", "this tool's own first test of it, over the 1,500 stocks of all three indexes, measured $1 per $$1 risked against the same plan bought on every one of them"),
             (@"\branked over the family's setups at the ledger's loose gates by\b", "ranked, among every stock its event found that night with its other steps loosened, by"),
             (@"\bits four newest quarters sum their net income above nothing\b", "it made a profit over its last four quarters"),
             (@"\bits four newest quarters sum their net income to nothing or less\b", "it made no profit over its last four quarters"),

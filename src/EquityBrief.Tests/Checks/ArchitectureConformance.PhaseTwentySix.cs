@@ -16,7 +16,7 @@ public partial class ArchitectureConformance
     // long a heading runs; at 26.8 its row of how many of a table's rows may read alike and its row of a chart's mark in black; at
     // 26.9 its row of how many times a page may say one sentence; at 26.16 its row of what a page may weigh as it opens; and at
     // 26.20 the story writer's row of the catalogue and of the matrix, its store and section 18's row of its answer refused; and at
-    // the closing stage section 17's row of a trade's per cent of cost.
+    // the closing stage section 17's rows of a trade's per cent of cost and of a figure drawn with no dollar sign.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySixLanded =>
     [
         ("26.0", [], []),
@@ -30,7 +30,7 @@ public partial class ArchitectureConformance
         ("26.16", [CheckReach.Key(Scope.LimitsTable, "A page as it opens")], []),
         ("26.20", [.. ComponentAccess.TradeStoryRows, .. SchemaColumns.TradeStoryStoreRows, .. FixtureExpectations.TradeStoryClaims], []),
         ("26.14a", [.. SchemaColumns.VerdictBasisStoreRows], []),
-        ("26.21", [CheckReach.Key(Scope.LimitsTable, "A trade's per cent of cost")], []),
+        ("26.21", [CheckReach.Key(Scope.LimitsTable, "A trade's per cent of cost"), CheckReach.Key(Scope.LimitsTable, "A figure with no dollar sign")], []),
     ];
 
     // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.

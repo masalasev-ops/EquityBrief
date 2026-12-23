@@ -341,8 +341,11 @@ public sealed partial class ReadApi
                     [.. reader.GetString(24).Split(',', StringSplitOptions.RemoveEmptyEntries)],
                     reader.GetString(25),
                     null,
-                    null),
-                Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28),
+                    null)
+                {
+                    Ended = EquityBrief.Core.Loop.PickerCases.EndedWords(reader.GetString(25)),
+                },
+                Odds = PickerOdds(reader.GetString(4), reader.GetString(5), reader.IsDBNull(25) ? null : reader.GetString(25), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28),
                     reader.IsDBNull(29) || reader.IsDBNull(30) || reader.IsDBNull(31) ? null : (reader.GetDouble(29), reader.GetDouble(30), reader.GetDouble(31))),
                 // A replay of an earlier night meets its picks at the open after their own night, never after the replay ran.
                 // see: A replayed night's picks buy from the open after their own night and never from the first open after the replay ran
@@ -363,24 +366,31 @@ public sealed partial class ReadApi
     static readonly TimeZoneInfo PickerZone = Core.Time.SessionZones.ResolveSessionZone(Core.Time.SessionZones.UnitedStates);
 
     // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its
-    // sessions, and how the past cases its process kept ended under it; on a pick whose cases' ends are not stored, the plan alone
-    // with its past setups still to be worked; none on a pick whose hold the menu holds none of. Where the cases' last closes at
-    // the time limit are stored, the probable price reads them.
+    // sessions, and how the past cases its process kept ended. The process walks its cases under one plan for every stock it weighs
+    // on a night, so where the pick was given another every figure is that plan's and the view names it; and on a pick whose cases'
+    // ends are not stored, or were walked under a plan the menu does not hold, the pick's plan alone, its past setups not worked; none
+    // on a pick whose hold the menu holds none of. Where the cases' last closes at the time limit are stored, the probable price
+    // reads them.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
     // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
     // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
     // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
-    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped, (double Median, double Low, double High)? ends = null)
+    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, string shape, string? walkedUnder, double typical, int? cases, double? mean, int? took, int? timed, int? stopped, (double Median, double Low, double High)? ends = null)
     {
         if (EquityBrief.Core.Judge.JudgeMenu.HoldOf(hold) is not { } menu || !(typical > 0))
         {
             return null;
         }
 
-        var takeMoves = EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * menu.StopMoves;
+        static double TakeMoves(EquityBrief.Core.Judge.JudgeHold held) => EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * held.StopMoves;
 
-        return took is { } take && timed is { } time && stopped is { } stop
-            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, takeMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean) { Ends = ends }
-            : EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, takeMoves, menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
+        return took is { } take && timed is { } time && stopped is { } stop && walkedUnder is { } plan && EquityBrief.Core.Loop.PickerCases.HoldNamed(plan) is { } walked
+            ? new EquityBrief.Web.Marks.PlanOddsView(typical, walked.StopMoves, TakeMoves(walked), walked.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
+            {
+                Ends = ends,
+                Under = string.Equals(plan, EquityBrief.Core.Loop.PickerCases.PlanWords(hold, shape), StringComparison.Ordinal) ? null : plan,
+            }
+            : EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, TakeMoves(menu), menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
     }
 
     // A member's stored fields as the judge was shown them, each field's text by its key.

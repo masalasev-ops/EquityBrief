@@ -141,9 +141,23 @@ public static class Reviewer
             ? TooFewHoldings
             : string.Create(CultureInfo.InvariantCulture, $"Past holdings most like this one: of the {held.Cases} most like it, {held.Reached} ({held.Share * 100:0}%) beat the index's stocks over the hold; on average {held.Mean:+0.0;-0.0;0.0} points a month against them.");
 
-    // The line a pick carries: what the cases like it did, or that too few closed before its night to count.
-    public static string Line(Expectation? expectation) =>
+    // How a past case is counted as one that ended well, as the plan it was run under counts it: at its take-profit before its
+    // stop; for a plan naming no take-profit, above what it was bought at; and for one selling half at its take-profit and the
+    // rest on a rising stop, at either.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    public const string ReachedTheTakeProfit = "reached the take-profit before the stop";
+
+    public const string EndedAboveTheirBuy = "ended above their buy";
+
+    public const string ReachedOrTrailed = "reached the take-profit or were sold at a stop that had risen";
+
+    // What a rule's past cases were run under: its setup's own settings, and never the plan its card draws.
+    public const string TheSetup = "this setup";
+
+    // The line a pick's card draws: what the cases like it did and what they were run under, their mean with its trading costs
+    // taken off, or that too few closed before its night to count.
+    public static string Line(Expectation? expectation, string under = TheSetup, string ended = ReachedTheTakeProfit) =>
         expectation is not { } held
             ? TooFew
-            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under this plan, {held.Reached} ({held.Share * 100:0}%) reached the take-profit before the stop; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked.");
+            : string.Create(CultureInfo.InvariantCulture, $"Past cases most like this one: of the {held.Cases} most like it under {under}, {held.Reached} ({held.Share * 100:0}%) {ended}; on average {SignedFigure.Loss(held.Mean, SignedFigure.Cents)} made or lost per $1 risked after trading costs.");
 }
