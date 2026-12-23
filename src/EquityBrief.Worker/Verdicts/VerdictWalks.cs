@@ -150,13 +150,7 @@ public static partial class VerdictWalks
         var plan = PlanPointTest.LivePlans(register, at, index).GetValueOrDefault(family) ?? Traded;
         DateOnly[] calendar = [.. read];
         var series = walker.Stocks;
-        var names = new Dictionary<string, List<int>>(StringComparer.Ordinal);
-
-        for (var name = 0; name < series.Count; name++)
-        {
-            (names.TryGetValue(series[name].Name.Ticker, out var list) ? list : names[series[name].Name.Ticker] = []).Add(name);
-        }
-
+        var names = NamesOf(series);
         var worked = new IReadOnlyList<PlanPointTest.Worked>[setups.Count];
 
         Parallel.For(0, setups.Count, new ParallelOptions { CancellationToken = cancellation }, one => worked[one] = walker.WorkedUnder(setups[one], [plan]));
@@ -223,11 +217,8 @@ public static partial class VerdictWalks
         var (name, bar) = found;
         var one = prices.Series[name];
         var (opens, highs, lows, shut) = prices.Of(name);
-        var filled = plan.Entry == PlanPoints.FirstPullback
-            ? PlanPoints.PullbackFillOf(shut, opens, bar, plan.Window)
-            : PlanPoints.FillOf(opens, lows, bar, worked.Level, plan.Window);
 
-        if (filled is not { } fill || fill.Price != worked.Fill)
+        if (FillOf(worked, opens, lows, shut, bar) is not { } fill || fill.Price != worked.Fill)
         {
             return figures with { NoTrade = NotReadAgain };
         }
@@ -257,6 +248,60 @@ public static partial class VerdictWalks
             Stop = Price(fill.Price - risk),
             Sale = Price(fill.Price + (result * risk)),
         };
+    }
+
+    // Where a setup walked under a plan filled, read again from its stock's prices.
+    static WaitFill? FillOf(PlanPointTest.Worked worked, double[] opens, double[] lows, double[] shut, int bar) =>
+        worked.Combination.Entry == PlanPoints.FirstPullback
+            ? PlanPoints.PullbackFillOf(shut, opens, bar, worked.Combination.Window)
+            : PlanPoints.FillOf(opens, lows, bar, worked.Level, worked.Combination.Window);
+
+    // The sessions the picks given were bought on under each of the plans, walked by the test's own walker: none for a plan that
+    // bought nothing or whose buy the accounts refuse, a trade still open bought as one sold is; and nothing for a pick no walk of
+    // its stock reads.
+    public static IReadOnlyList<IReadOnlyList<DateOnly?>?> BoughtOn((PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar) walk, IReadOnlyList<PlanPointTest.FlaggedSetup?> setups, IReadOnlyList<PlanCombination> plans, CancellationToken cancellation)
+    {
+        DateOnly[] calendar = [.. walk.Calendar];
+        var series = walk.Walker.Stocks;
+        var names = NamesOf(series);
+        var bought = new IReadOnlyList<DateOnly?>?[setups.Count];
+
+        DateOnly? On(PlanPointTest.Worked worked, SweepSeries one, int bar)
+        {
+            if (worked.Fill is null || worked.Pick is { Filled: false })
+            {
+                return null;
+            }
+
+            double[] opens = [.. one.Bars.Select(held => Statistic.FromPrice(held.Open))];
+            double[] lows = [.. one.Bars.Select(held => Statistic.FromPrice(held.Low))];
+            double[] shut = [.. one.Bars.Select(held => Statistic.FromPrice(held.Close))];
+
+            return FillOf(worked, opens, lows, shut, bar) is { } fill ? one.Bars[fill.Bar].Session : null;
+        }
+
+        Parallel.For(0, setups.Count, new ParallelOptions { CancellationToken = cancellation }, at =>
+        {
+            if (setups[at] is { } setup && Placed(setup, calendar, names, series) is { } found && walk.Walker.WorkedUnder(setup, plans) is { Count: > 0 } worked)
+            {
+                bought[at] = [.. worked.Select(one => On(one, series[found.Name], found.Bar))];
+            }
+        });
+
+        return bought;
+    }
+
+    // Where each stock stands in the walker's series, by its symbol, one that two companies have held at each of them.
+    static Dictionary<string, List<int>> NamesOf(IReadOnlyList<SweepSeries> series)
+    {
+        var names = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+
+        for (var name = 0; name < series.Count; name++)
+        {
+            (names.TryGetValue(series[name].Name.Ticker, out var list) ? list : names[series[name].Name.Ticker] = []).Add(name);
+        }
+
+        return names;
     }
 
     // The setup's stock and its bar, as the test's walker places it.
@@ -611,13 +656,36 @@ public static partial class VerdictWalks
     // A price of the walk as the account holds it; none for one no price can be.
     static decimal? Price(double price) => double.IsFinite(price) ? Statistic.ToPrice(price) : null;
 
-    // The same setups read over a connection of their own.
-    public static async Task<List<PlanPointTest.FlaggedSetup>> SetupsAsync(string databaseFile, string index, string family, CancellationToken cancellation)
+    // The setups of the picks given, each a stock and the night that listed it, passed by the rule or not; none for a pick the
+    // ledger holds no setup of.
+    const string SetupOf = @"
+        SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value
+        FROM setup WHERE index_code = $index AND family = $family AND ticker = $ticker AND session_date = $session;";
+
+    public static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Listed), PlanPointTest.FlaggedSetup>> SetupsOfAsync(string databaseFile, string index, string family, IEnumerable<(string Ticker, DateOnly Listed)> picks, CancellationToken cancellation)
     {
+        var held = new Dictionary<(string Ticker, DateOnly Listed), PlanPointTest.FlaggedSetup>();
+
         await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        return await SetupsAsync(connection, index, family, cancellation);
+        foreach (var pick in picks.Distinct())
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = SetupOf;
+            command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$family", family);
+            command.Parameters.AddWithValue("$ticker", pick.Ticker);
+            command.Parameters.AddWithValue("$session", pick.Listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            if (await ReadAsync(command, cancellation) is [var setup])
+            {
+                held[pick] = setup;
+            }
+        }
+
+        return held;
     }
 
     static async Task<List<PlanPointTest.FlaggedSetup>> SetupsAsync(SqliteConnection connection, string index, string family, CancellationToken cancellation)
@@ -629,6 +697,11 @@ public static partial class VerdictWalks
         command.Parameters.AddWithValue("$family", family);
         command.Parameters.AddWithValue("$standing", LongLedger.StandingFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
+        return await ReadAsync(command, cancellation);
+    }
+
+    static async Task<List<PlanPointTest.FlaggedSetup>> ReadAsync(SqliteCommand command, CancellationToken cancellation)
+    {
         var rows = new List<PlanPointTest.FlaggedSetup>();
 
         await using var reader = await command.ExecuteReaderAsync(cancellation);

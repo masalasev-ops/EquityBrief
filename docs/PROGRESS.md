@@ -18752,3 +18752,50 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             `data-ci` and never `data`. This pass is documents alone, so `tools/verify-phase.ps1` did not run.
 Carried:    the sign-offs of phases 23, 24, 25 and 26, each owed to a fresh session and discharged by no stage of phase 27. The
             operator is told by Thu 31 Dec, 6 pm ET, which of 27.0a, 27.3 and 27.4 are in before the run of 2 Jan.
+
+### 27.0a - The run of 2 January made ready: a longer limit, hours it may be given, every run by hand on half the cores, and two counts its results store put right   2026-12-23
+
+Queue:      done, 27.0; in progress, this, in the worktree `EquityBrief-phase-27`; next, 27.1, the morning read that stops nothing.
+Ordered:    by the operator on 2026-12-23, word for word in `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`.
+Built:      - `tools/register-tasks` sets the monthly task's limit to 6 days where it is anything else, and reads back how long
+              every task may run. `--check` names that one change and makes none.
+            - `tools/monthly --hours nights` gives the monthly run and its sums the nights to work in, and `--hours all` takes them
+              back. Given them, a step starts only where it should end by 8 am Eastern, or as the stretch opens where it is longer
+              than the whole of it, and none that asks the local model starts where it could run into the read before the open.
+              While it waits the run holds nothing. Given none, each step starts as it did.
+            - Every worker run started by hand keeps to half the cores below the operator's own work and says so. The night and a
+              merge's migrations keep their own pace.
+            - The three-index history counts every year its trades cover, from the first year any of its indexes holds one.
+            - A rule's revisions: the trades a line counts and those its answer is counted over are the same, the ones its account
+              bought, with the picks its plan bought none of beside them. What the line was worked from names those trades, those
+              picks and the past stocks of both, so a change in any is worked again.
+Found:      - the sums read a picker that only says it waits as no run at all, so sums still going at 2:05 am Eastern would have
+              kept that night's picks waiting to their own end. The sums, and a monthly run given hours, now stand aside for it and
+              for the work after the night. A build of the past rows by hand still does not, and 27.3 has it.
+            - a merge carrying a migration named no run that only waits where it goes under `dotnet`. It names each now.
+            - a run of days could lose the files of its own clean copy to another run clearing old copies. A copy a run goes from
+              is left whole.
+Measured:   December's step times, doubled where they were taken at every core, put January's run over the nights alone at an end of
+            Sat 9 Jan about 8:53 am Eastern, past its limit of Fri 8 Jan, 7 am, so its sums would not start by themselves. With the
+            operator's runs by hand done first it ends Fri 8 Jan about 3:20 am. The plan recommends all at once, over that weekend.
+Moved:      the sums' fingerprint, to 7c37d4ac9a9fbcdb, so the next sums work every line once. No rule's pin, order, paper account or
+            stored row moves.
+Guide:      no change: nothing `docs/HOW_IT_WORKS.html` says of these runs or of the verdict across the three became false.
+Tests:      5637, 42 more than 27.0's planning.
+Mutated:    20, by the rule stated before the run: each thing the run of 2 January was said to need, taken away on its own. The
+            task's limit; the word that takes the hours back; each clause that decides when a step may start, its length, the first
+            hour, the local model's end and daylight saving; the doubled length; the look again after the drain's lock; the runs a
+            step stands aside for; the file it lets go while it waits; the runs and the hours the sums wait for; the hold on a run
+            by hand; the history's first year; the picks not bought, the past stocks and the rule in force that night in a
+            revision's line, the first of them in its count and in what it was worked from; a waiting run a merge names; and a copy
+            left whole. All 20 went red, each in the test written for it.
+Claims:     1920, the same as the 26.21 correction before it: the rows changed stood already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5637 of 5637 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    - Bounce's and Strong earnings' verdicts across the three, printed before and after over December's stored tests for
+              the operator, a read of the store that waits for their word and goes to them before the merge.
+            - the operator runs `tools/register-tasks.ps1` once after the merge, by Fri 1 Jan, 6 pm Eastern.
+            - the four sign-offs 27.0's planning carries, unchanged.

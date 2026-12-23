@@ -112,6 +112,34 @@ public class MergeGuardTests
         }
     }
 
+    // A run started through `dotnet` that holds nothing under the running folder while it waits, as the verdict sums and the monthly
+    // run between its hours do, is named by no worker process and no running file: said as waiting for any other merge, and counted
+    // for one carrying a migration, which its build would then meet unmigrated.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    [Fact]
+    public async Task ARunHoldingAWaitingFileAloneIsCountedForAMergeCarryingAMigration()
+    {
+        using var root = new TemporaryDirectory();
+        var waiting = Path.Combine(root.Path, EquityBrief.Core.Configuration.RunningWork.WaitingFolderName);
+        var store = Path.Combine(root.Path, "no-store.db");
+
+        Directory.CreateDirectory(waiting);
+
+        using (new FileStream(Path.Combine(waiting, "loop-month-999999996.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            var said = new StringWriter();
+
+            await new MergeGuard(root.Path, store).RunAsync(said);
+            Assert.Contains("writers: waiting, so not counted: the worker's loop-month, process 999999996", said.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(Named(said), line => line.Contains("999999996", StringComparison.Ordinal));
+
+            said = new StringWriter();
+
+            Assert.Equal(MergeGuard.Refused, await new MergeGuard(root.Path, store, migrating: true).RunAsync(said));
+            Assert.Contains(Named(said), line => line.Contains("the worker's loop-month, process 999999996", StringComparison.Ordinal));
+        }
+    }
+
     // The lines naming a writer, the run log's rows aside.
     static string[] Named(StringWriter said) =>
         [.. said.ToString().Split('\n').Where(line => line.StartsWith("writers: running now: ", StringComparison.Ordinal))];

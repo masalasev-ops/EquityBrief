@@ -3,7 +3,7 @@ namespace EquityBrief.Tests.Tools;
 // tools/nights-keep, which the seven scripts building the main checkout's commit call to move a built copy into place, asked
 // again where the system refuses the move, and once their copy is built or reused and touched: three folders under the data root's folder of nights kept, this run's copy, the one night.build names and
 // the most recently touched besides those, every other copy and a stale partial removed, a copy that cannot be removed
-// named on stderr with the run carried on, and nothing outside the folder touched. The operator's ruling of 2026-10-25,
+// left whole and named on stderr with the run carried on, and nothing outside the folder touched. The operator's ruling of 2026-10-25,
 // item 4.
 // see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
 public class NightsKeepTests
@@ -113,13 +113,15 @@ public class NightsKeepTests
         Assert.Contains("is not the data root's folder of nights, so no copy was removed", other.StandardError, StringComparison.Ordinal);
 
         // On Windows a copy whose file another process holds open cannot be removed: it is named in one line on
-        // stderr and the run carries on, exiting nought.
+        // stderr and the run carries on, exiting nought. The copy is left whole, the files not open at that moment among
+        // them, since a run of days may still read them; and once nothing holds it the next run removes it.
         if (OperatingSystem.IsWindows())
         {
             var held = Path.Combine(nights, "hhhhhhhhhhhh");
 
-            Directory.CreateDirectory(held);
+            Directory.CreateDirectory(Path.Combine(held, "bin"));
             File.WriteAllText(Path.Combine(held, "open.txt"), "held");
+            File.WriteAllText(Path.Combine(held, "bin", "read-later.txt"), "not open yet");
             Directory.SetLastWriteTimeUtc(held, start);
 
             using (new FileStream(Path.Combine(held, "open.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
@@ -128,7 +130,15 @@ public class NightsKeepTests
 
                 Assert.True(blocked.ExitCode == 0, blocked.Output);
                 Assert.Equal($"nights: could not remove {Forward(held)}", Assert.Single(blocked.StandardError.Split('\n', StringSplitOptions.RemoveEmptyEntries)).TrimEnd('\r'));
+                Assert.Equal("not open yet", File.ReadAllText(Path.Combine(held, "bin", "read-later.txt")));
+                Assert.Equal(["cccccccccccc", "ffffffffffff", "hhhhhhhhhhhh"], Folders(nights));
             }
+
+            var let = Keep(bash, nights, Path.Combine(nights, "cccccccccccc"), build);
+
+            Assert.True(let.ExitCode == 0, let.Output);
+            Assert.Equal("", let.StandardError);
+            Assert.Equal(["cccccccccccc", "ffffffffffff"], Folders(nights));
         }
     }
 

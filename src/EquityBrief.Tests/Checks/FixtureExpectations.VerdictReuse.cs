@@ -524,29 +524,34 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Readings/TradeCost",
     ];
 
-    // Every long job by its verb, each held as it starts: each of the worker's, started by hand and waiting for the night, reads
-    // back from its own process below-normal priority and half the machine's processors and says so first, and the site sweep's
-    // process says the same as it starts; a verb that is no long job runs as it was started, the night's among them.
+    // What a process held to half the machine's processors says it runs at.
+    static string HeldToHalf => $"runs at below-normal priority on {(OperatingSystem.IsWindows() || OperatingSystem.IsLinux() ? JobLimits.Half(Environment.ProcessorCount) : Environment.ProcessorCount)} of {Environment.ProcessorCount} processors";
+
+    static Process StartedOver(TemporaryStore store, string built, string verb)
+    {
+        var started = new ProcessStartInfo(Shell.Locate("dotnet")!, [built, verb]) { WorkingDirectory = store.Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+
+        foreach (var (name, value) in store.WorkerEnvironment())
+        {
+            started.Environment[name] = value;
+        }
+
+        return Process.Start(started)!;
+    }
+
+    // Every long job by its verb, each held as it starts: each of the worker's, waiting for the night, reads back from its own
+    // process below-normal priority and half the machine's processors and says so first, and the site sweep's process says the
+    // same as it starts.
     // see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
     [Fact]
-    public async Task ALongJobsOwnProcessRunsBelowNormalOnHalfTheProcessorsAndNoOtherVerbIsHeld()
+    public async Task ALongJobsOwnProcessRunsBelowNormalOnHalfTheProcessors()
     {
         using var store = new TemporaryStore().Migrated();
         using var night = NightLock.Take(store.Root, "2021-01-04")!;
 
-        var held = $"runs at below-normal priority on {(OperatingSystem.IsWindows() || OperatingSystem.IsLinux() ? JobLimits.Half(Environment.ProcessorCount) : Environment.ProcessorCount)} of {Environment.ProcessorCount} processors";
+        var held = HeldToHalf;
 
-        Process Start(string built, string verb)
-        {
-            var started = new ProcessStartInfo(Shell.Locate("dotnet")!, [built, verb]) { WorkingDirectory = store.Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-
-            foreach (var (name, value) in store.WorkerEnvironment())
-            {
-                started.Environment[name] = value;
-            }
-
-            return Process.Start(started)!;
-        }
+        Process Start(string built, string verb) => StartedOver(store, built, verb);
 
         foreach (var verb in JobLimits.Verbs.Where(verb => verb != "site-sweep"))
         {
@@ -582,10 +587,56 @@ public partial class FixtureExpectations
 
         Assert.Equal((4, 1, 1), (JobLimits.Half(8), JobLimits.Half(2), JobLimits.Half(1)));
         Assert.Equal((0xF0, 0b10, 0), ((int)JobLimits.MaskOf(8), (int)JobLimits.MaskOf(2), (int)JobLimits.MaskOf(1)));
-        Assert.Null(JobLimits.Hold("nightly"));
-        Assert.Null(JobLimits.Hold("fill-check"));
 
         // Each long job's script starts its verb through the worker, so each is held by the one call at its top.
         Assert.Equal(["judge-pick", "local-run", "loop-month", "off-peak", "site-sweep", "verdict-sums"], JobLimits.Verbs.Order(StringComparer.Ordinal));
+    }
+
+    // A build of the ledger started by hand, waiting for the night, reads back from its own process what a long job does. It says so
+    // on the error stream, so its output opens on its own words, as a replay's record has to. The same run carrying the scheduler's
+    // mark says nothing of it. The night, a merge's migrations and what a page asks for by itself are held by neither.
+    // see: Every worker run started by hand keeps to half the cores below the operator's own work
+    [Fact]
+    public async Task ARunStartedByHandRunsBelowNormalOnHalfTheProcessorsAndTheSchedulersRunsAsItWasStarted()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        var worker = Repository.BuildOutput("EquityBrief.Worker", "EquityBrief.Worker.dll");
+
+        using (NightLock.Take(store.Root, "2021-01-04")!)
+        {
+            using var byHand = StartedOver(store, worker, "ledger-build");
+
+            try
+            {
+                Assert.Equal($"ledger-build: {HeldToHalf}", await byHand.StandardError.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(60)));
+                Assert.Equal("ledger-build: started by hand, so it waits until the night has finished", await byHand.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(60)));
+                Assert.Equal(HeldToHalf["runs at ".Length..], JobLimits.Said(byHand, Environment.ProcessorCount));
+            }
+            finally
+            {
+                byHand.Kill(entireProcessTree: true);
+                await byHand.WaitForExitAsync();
+            }
+        }
+
+        // Refused for naming no index, so each ends at once with its own words.
+        string[] Said(IReadOnlyDictionary<string, string> environment) =>
+            [.. Shell.Run(Shell.Locate("dotnet")!, [worker, "ledger-build", "--codes", "AAA"], store.Root, environment).StandardError.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+        const string Refused = "ledger-build: give '--codes <code,code> --index <GSPC, MID or SML>', with '--word' to write.";
+
+        Assert.Equal([$"ledger-build: {HeldToHalf}", Refused], Said(store.WorkerEnvironment()));
+
+        var scheduled = store.WorkerEnvironment();
+
+        scheduled[HandRuns.StartedByKey] = HandRuns.Scheduler;
+        Assert.Equal([Refused], Said(scheduled));
+
+        string[] byHandAlone = ["ledger-build", "ledger-check", "loop-rules", "loop-long", "loop-pooled", "plan-points", "fill-odds", "rule-record", "replay-night", "replay-compare", "drain", "backup", "fill-check"];
+
+        Assert.All(byHandAlone, verb => Assert.Equal((true, false), (JobLimits.Holds(verb, byHand: true), JobLimits.Holds(verb, byHand: false))));
+        Assert.All(JobLimits.Verbs, verb => Assert.Equal((true, true), (JobLimits.Holds(verb, byHand: true), JobLimits.Holds(verb, byHand: false))));
+        Assert.All(["nightly", "migrate", "quote", "analysts", "analyst-ratings", "idea-box", "writers"], verb => Assert.False(JobLimits.Holds(verb, byHand: true), verb));
     }
 }

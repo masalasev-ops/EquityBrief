@@ -13,7 +13,8 @@ namespace EquityBrief.Worker.Verdicts;
 // One revision of a live rule on its index as the sums store it: its number and the sessions it ran, what changed going into
 // it, why and where that came from, what the next revision changed, its trades, those closed with how many are compared and
 // why the rest are not, the mean result of those closed per $1 risked and of those compared less their benchmark, and whether
-// the change altered a trade, with the trades its walk bought and how many of them the revision before would not have.
+// the change altered a trade, with how many of its trades were walked again and how many of those the revision before would not
+// have bought on the same day.
 public sealed record VerdictRevision(
     string Index,
     string Family,
@@ -33,10 +34,22 @@ public sealed record VerdictRevision(
     int? Differing,
     string AlteredWords);
 
+// What a live rule's revisions are read from before any of their lines is worked: its account, its registrations and the
+// revisions they make, each revision's own trades by its name, the picks it bought none of, and of both the past stocks the
+// ledger holds that a changed plan is walked over.
+public sealed record RevisionsRead(
+    string Family,
+    PaperAccountSource Source,
+    IReadOnlyList<CandidateRow> Lineage,
+    IReadOnlyList<RuleRevision> Revisions,
+    IReadOnlyDictionary<string, (PaperTrade Trade, double? Result)[]> Trades,
+    IReadOnlyList<PlannedTradeRow> Unbought,
+    IReadOnlyDictionary<(string Ticker, DateOnly Listed), PlanPointTest.FlaggedSetup> Past);
+
 // Each live rule's revisions, read from the register and the changes in its code as the rule page reads them, each with its
 // line from the committed reasons list or none, its trades as the account holds them, and whether its change altered a trade:
-// a revision whose settings changed its plan alone is walked with the plan before it over the same nights, through the plan
-// test's walker unchanged, and the two lists of trades compared stock by stock and night by night.
+// where its settings changed its plan alone, the trades counted beside it are each walked under the plan before it and under
+// its own, through the plan test's walker unchanged, and with them each pick its own plan bought none of.
 // see: A revision changed no trade where the revision before it lists the same trades over its sessions
 // see: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked
 // see: A revision's reason is a committed line citing the decision, entry or approval it came from
@@ -61,23 +74,85 @@ public static class VerdictRevisions
     // What changed going into a revision, as a code change's sentence reads.
     public static string CodeChanged(string sentence) => "A change in how it trades: " + sentence;
 
-    // Whether the change altered a trade, in words, from the two walks' counts.
-    public static string SameWords(int before, int walked) =>
-        FormattableString.Invariant($"No: revision {before} would have bought the same {walked} {(walked == 1 ? "trade" : "trades")} on the same days");
+    // Whether the change altered a trade, in words, from the counts of a revision's own trades and of the picks it bought none of.
+    static string SameWords(int before, int trades) => trades switch
+    {
+        0 => FormattableString.Invariant($"it bought nothing, and revision {before} would have bought nothing either"),
+        1 => FormattableString.Invariant($"revision {before} would have bought the same trade on the same day"),
+        _ => FormattableString.Invariant($"revision {before} would have bought the same {trades} trades on the same days"),
+    };
 
-    public static string DiffersWords(int before, int walked, int differing, int missed) =>
-        FormattableString.Invariant($"Yes: {differing} of its {walked} {(walked == 1 ? "trade is one" : "trades are ones")} revision {before} would not have bought")
-        + (missed > 0 ? FormattableString.Invariant($", and revision {before} would have bought {missed} it did not") : string.Empty);
+    static string DiffersWords(int before, int trades, int differing, int missed) => (trades, differing) switch
+    {
+        (0, _) => FormattableString.Invariant($"it bought nothing, and revision {before} would have bought {missed} {(missed == 1 ? "trade" : "trades")}"),
+        (1, 0) => FormattableString.Invariant($"revision {before} would have bought its one trade on the same day, and {missed} it did not"),
+        (_, 0) => FormattableString.Invariant($"revision {before} would have bought its {trades} trades on the same days, and {missed} it did not"),
+        _ => FormattableString.Invariant($"{(trades == 1 ? "its one trade" : FormattableString.Invariant($"{differing} of its {trades} trades"))} {(differing == 1 ? "is one" : "are ones")} revision {before} would not have bought on the same day")
+            + (missed > 0 ? FormattableString.Invariant($", and revision {before} would have bought {missed} it did not") : string.Empty),
+    };
 
-    // The revision lines of every live rule of an index, in the order its accounts stand and each rule's revisions in order.
-    public static async Task<IReadOnlyList<VerdictRevision>> OfAsync(
+    static string NoneWalked(int count, string what) =>
+        count == 1 ? $"its one {what} could not be walked again" : FormattableString.Invariant($"none of its {count} {what}s could be walked again");
+
+    static string UnworkedWords(int trades, int picks) =>
+        trades + picks == 0 ? string.Empty
+        : "; " + string.Join(" and ", new[]
+        {
+            trades > 0 ? FormattableString.Invariant($"{trades} more of its trades") : null,
+            picks > 0 ? FormattableString.Invariant($"{picks} {(picks == 1 ? "pick" : "picks")} it did not buy") : null,
+        }.OfType<string>()) + " could not be walked again";
+
+    // Every live rule's revisions of an index as read, by its family.
+    public static async Task<IReadOnlyDictionary<string, RevisionsRead>> ReadAsync(
         string databaseFile,
         string index,
         string name,
         bool large,
         PaperWorked worked,
-        (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walk,
         AccountSettings? settings,
+        DateOnly night,
+        CancellationToken cancellation)
+    {
+        var held = new Dictionary<string, RevisionsRead>(StringComparer.Ordinal);
+
+        foreach (var view in worked.Views.Where(view => view.Standing == PaperAccountView.Live))
+        {
+            if (worked.Sources.FirstOrDefault(source => source.Key == view.Key) is not { Revisions.Count: > 0 } source)
+            {
+                continue;
+            }
+
+            var lineage = Lineage(worked.Read.Register, view.Family, large, name);
+            var walks = PaperBooks.EarlierWalks(source, settings, worked.Sessions, night, worked.Close);
+            var read = new RevisionsRead(
+                view.Family,
+                source,
+                lineage,
+                PaperBooks.RevisionsOf(lineage),
+                TradesOf(source, view, PaperBooks.TakenOf(walks)),
+                Unbought([.. worked.Read.Planned.Where(row => row.Family == view.Family && row.Owner == InForce(lineage, row.Listed))], [.. walks.SelectMany(one => one.Walk.Trades), .. view.Walk?.Trades ?? []]),
+                new Dictionary<(string Ticker, DateOnly Listed), PlanPointTest.FlaggedSetup>());
+
+            held[view.Family] = read with
+            {
+                Past = await VerdictWalks.SetupsOfAsync(
+                    databaseFile,
+                    index,
+                    view.Family,
+                    Changes(read).Where(change => change.Unwalked is null).SelectMany(change => read.Trades[change.Drawn.Name].Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).Concat(UnboughtBy(read, change.Drawn).Select(row => (row.Ticker, row.Listed)))),
+                    cancellation),
+            };
+        }
+
+        return held;
+    }
+
+    // The revision lines of the rules given, each rule's revisions in order.
+    public static async Task<IReadOnlyList<VerdictRevision>> OfAsync(
+        string databaseFile,
+        string index,
+        IEnumerable<RevisionsRead> rules,
+        (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walk,
         DateOnly night,
         CancellationToken cancellation)
     {
@@ -91,40 +166,28 @@ public static class VerdictRevisions
 
         var lines = new List<VerdictRevision>();
 
-        foreach (var view in worked.Views.Where(view => view.Standing == PaperAccountView.Live))
+        foreach (var read in rules)
         {
-            if (worked.Sources.FirstOrDefault(source => source.Key == view.Key) is not { Revisions.Count: > 0 } source)
-            {
-                continue;
-            }
+            var altered = Changes(read).ToDictionary(
+                change => change.Drawn.Number,
+                change => change.Unwalked ?? Altered(read, change.Drawn, change.Before!, change.Now!, rows, index, walk!.Value, night, cancellation));
 
-            var lineage = Lineage(worked.Read.Register, view.Family, large, name);
-            var revisions = PaperBooks.RevisionsOf(lineage);
-            var counted = Counts(source, view, settings, worked.Sessions, night, worked.Close);
-            var altered = new Dictionary<int, Alteration>();
-
-            foreach (var drawn in source.Revisions.Skip(1))
-            {
-                var now = revisions.FirstOrDefault(one => one.Number == drawn.Number);
-                var before = revisions.FirstOrDefault(one => one.Number == drawn.Number - 1);
-
-                if (now?.Code is not null)
-                {
-                    continue;
-                }
-
-                altered[drawn.Number] = Unwalked(source.Book, before, now, walk is not null && PlanPoints.Families.Contains(view.Family))
-                    ?? Compared(before!.Number, await BoughtAsync(databaseFile, index, view.Family, rows, lineage, before, now!, drawn, walk!.Value.Walker, night, cancellation));
-            }
-
-            lines.AddRange(Lines(index, view.Family, lineage.Count > 0 ? lineage[0].Evaluator : null, source.Revisions, revisions, RevisionReasons.All, counted, altered));
+            lines.AddRange(Lines(index, read.Family, read.Lineage.Count > 0 ? read.Lineage[0].Evaluator : null, read.Source.Revisions, read.Revisions, RevisionReasons.All, Counts(read.Trades, night), altered));
         }
 
         return lines;
     }
 
-    // Whether a change altered a trade, with the trades the revision's walk bought and how many of them the revision before
-    // would not have.
+    // Each change of settings after a rule's first revision, with the revisions either side of it and why it is not walked, none
+    // where it is.
+    static IEnumerable<(RevisionView Drawn, RuleRevision? Before, RuleRevision? Now, Alteration? Unwalked)> Changes(RevisionsRead read) =>
+        read.Source.Revisions.Skip(1)
+            .Select(drawn => (Drawn: drawn, Before: read.Revisions.FirstOrDefault(one => one.Number == drawn.Number - 1), Now: read.Revisions.FirstOrDefault(one => one.Number == drawn.Number)))
+            .Where(change => change.Now?.Code is null)
+            .Select(change => (change.Drawn, change.Before, change.Now, Unwalked(read.Source.Book, change.Before, change.Now, PlanPoints.Families.Contains(read.Family))));
+
+    // Whether a change altered a trade, with how many of the revision's own trades were walked again and how many of those the
+    // revision before it would not have bought on the same day.
     public sealed record Alteration(string Altered, int? Walked, int? Differing, string Words);
 
     // A rule's revision lines from the revisions its page draws, the revisions its registrations make, the reasons list, each
@@ -188,18 +251,29 @@ public static class VerdictRevisions
         : !walkable ? new Alteration(NotWalked, null, null, NotWalkedOnItsIndex)
         : null;
 
-    // Whether a walked change altered a trade, from each setup over the revision's nights bought under the plan before it and
-    // under its own: the same where each was bought under both or neither, otherwise how many of its own the plan before would
-    // not have bought and how many the plan before would have bought it did not.
-    public static Alteration Compared(int before, IReadOnlyList<(bool Before, bool Now)> bought)
+    // Whether a walked change altered a trade, from the revision's own trades, each whether the plan before it bought it on the
+    // same day, and the picks it bought none of, each whether the plan before bought it; none for one that could not be walked
+    // again. A running revision's answer names the day it was counted to, since its trades go on after it.
+    // see: Whether a change altered a trade is counted over the trades its revision's account bought and the picks its plan bought none of
+    public static Alteration Compared(int before, IReadOnlyList<bool?> trades, IReadOnlyList<bool?> unbought, DateOnly? to = null)
     {
-        var walked = bought.Count(one => one.Now);
-        var differing = bought.Count(one => one.Now && !one.Before);
-        var missed = bought.Count(one => one.Before && !one.Now);
+        var walked = trades.Count(one => one is not null);
+        var differing = trades.Count(one => one is false);
+        var missed = unbought.Count(one => one is true);
 
-        return differing == 0 && missed == 0
-            ? new Alteration(Same, walked, 0, SameWords(before, walked))
-            : new Alteration(Differs, walked, differing, DiffersWords(before, walked, differing, missed));
+        if (trades.Count > 0 ? walked == 0 : unbought.Count > 0 && unbought.All(one => one is null))
+        {
+            return new Alteration(NotWalked, null, null, "Not walked: " + (trades.Count > 0 ? NoneWalked(trades.Count, "trade") : "it bought nothing, and " + NoneWalked(unbought.Count, "pick")));
+        }
+
+        var altered = differing > 0 || missed > 0;
+        var opens = (altered ? "Yes" : "No") + (to is { } day ? ", to " + RevisionView.Day(day) : string.Empty) + ": ";
+
+        return new Alteration(
+            altered ? Differs : Same,
+            walked,
+            differing,
+            opens + (altered ? DiffersWords(before, walked, differing, missed) : SameWords(before, walked)) + UnworkedWords(trades.Count - walked, unbought.Count(one => one is null)));
     }
 
     // The rule's live registrations of its family on its index, as the rule page reads them.
@@ -208,20 +282,38 @@ public static class VerdictRevisions
 
     // Each revision's trades as the rule page counts them, by the revision's name: those its own account bought, how many of
     // them closed and how many of those are compared, and their mean result per $1 risked and less their benchmark, the second
-    // over the compared alone. The running revision's are the live account's own walk's; an earlier one's those it listed that
-    // its own account bought.
+    // over the compared alone.
     public static IReadOnlyDictionary<string, (int Trades, ComparedCount Closed, double? Result, double? Edge)> Counts(
         PaperAccountSource source,
         PaperAccountView view,
         AccountSettings? settings,
         IReadOnlyList<DateOnly> sessions,
         DateOnly night,
-        Func<string, DateOnly, decimal?> close)
+        Func<string, DateOnly, decimal?> close) =>
+        Counts(TradesOf(source, view, PaperBooks.EarlierTaken(source, settings, sessions, night, close)), night);
+
+    static IReadOnlyDictionary<string, (int Trades, ComparedCount Closed, double? Result, double? Edge)> Counts(IReadOnlyDictionary<string, (PaperTrade Trade, double? Result)[]> trades, DateOnly night) =>
+        trades.ToDictionary(
+            revision => revision.Key,
+            revision =>
+            {
+                var ended = revision.Value.Where(one => one.Trade.Ended is { } end && end <= night).ToArray();
+                double[] risks = [.. ended.Where(one => one.Trade.Stop is not null && one.Result is not null).Select(one => one.Result!.Value)];
+                double[] edges = [.. ended.Where(one => one.Trade.Edge is not null).Select(one => one.Trade.Edge!.Value)];
+                double? result = risks.Length > 0 ? risks.Average() : null;
+                double? edge = edges.Length > 0 ? edges.Average() : null;
+
+                return (revision.Value.Length, ComparedCount.Of([.. ended.Select(one => (one.Trade.Edge, one.Trade.Uncompared))]), result, edge);
+            },
+            StringComparer.Ordinal);
+
+    // Each revision's own trades by its name. The running revision's are the live account's own walk's; an earlier one's those
+    // it listed that its own account bought.
+    static IReadOnlyDictionary<string, (PaperTrade Trade, double? Result)[]> TradesOf(
+        PaperAccountSource source,
+        PaperAccountView view,
+        IReadOnlyDictionary<(string Ticker, DateOnly Listed), PaperTaken> own)
     {
-        decimal? Close(string ticker, DateOnly session) => close(ticker, session);
-
-        var own = PaperBooks.TakenOf(PaperBooks.EarlierWalks(source, settings, sessions, night, Close));
-
         string? NotBought(PaperTrade trade) =>
             own.GetValueOrDefault((trade.Ticker, trade.ListedOn)) is { } taken ? taken.Skipped : source.NotTaken.GetValueOrDefault((trade.Ticker, trade.ListedOn));
 
@@ -231,56 +323,86 @@ public static class VerdictRevisions
             // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
             .Where(one => own.GetValueOrDefault((one.Trade.Ticker, one.Trade.ListedOn)) is not { LeftOut: true })
             .ToArray();
-        var running = view.Walk is { } walk
-            ? walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result)).ToArray()
+        (PaperTrade Trade, double? Result)[] running = view.Walk is { } walk
+            ? [.. walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result))]
             : [.. source.Trades.Where(one => source.Takes(one.Trade)).Select(one => (one.Trade, one.Result))];
-        var counted = new Dictionary<string, (int, ComparedCount, double?, double?)>(StringComparer.Ordinal);
 
-        foreach (var drawn in source.Revisions)
-        {
-            (PaperTrade Trade, double? Result)[] trades = drawn.Running
-                ? running
-                : [.. earlier.Where(one => one.Version == drawn.Name).Select(one => (one.Trade, one.Result))];
-            var ended = trades.Where(one => one.Trade.Ended is { } end && end <= night).ToArray();
-            double[] risks = [.. ended.Where(one => one.Trade.Stop is not null && one.Result is not null).Select(one => one.Result!.Value)];
-            double[] edges = [.. ended.Where(one => one.Trade.Edge is not null).Select(one => one.Trade.Edge!.Value)];
-
-            counted[drawn.Name] = (trades.Length, ComparedCount.Of([.. ended.Select(one => (one.Trade.Edge, one.Trade.Uncompared))]), risks.Length > 0 ? risks.Average() : null, edges.Length > 0 ? edges.Average() : null);
-        }
-
-        return counted;
+        return source.Revisions.ToDictionary(
+            drawn => drawn.Name,
+            drawn => drawn.Running ? running : [.. earlier.Where(one => one.Version == drawn.Name).Select(one => (one.Trade, one.Result))],
+            StringComparer.Ordinal);
     }
 
-    // Each setup of the revision's nights walked under the plan the revision before stated and under its own, through the plan
-    // test's walker unchanged: whether each bought it.
-    static async Task<(bool Before, bool Now)[]> BoughtAsync(
-        string databaseFile,
-        string index,
-        string family,
-        IReadOnlyList<RegisterRow> rows,
-        IReadOnlyList<CandidateRow> lineage,
+    // The name the live rule in force on a night listed under, a rule a change replaced listing on beside it under its own.
+    static string? InForce(IReadOnlyList<CandidateRow> lineage, DateOnly night) =>
+        lineage.OrderBy(row => row.RegisteredAt).ThenBy(row => row.Id).LastOrDefault(row => FamilyRecords.FirstSession(row.RegisteredAt) <= night)?.Candidate;
+
+    // The picks of a live rule its own plan bought none of, whichever revision listed them: an order no fill bought, and one its
+    // account refused for where its plan sets the stop. Not a pick of a stock the account held that night or still waited on,
+    // which it never ordered, nor one it had no cash or no size for, which no plan decides.
+    // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+    static IReadOnlyList<PlannedTradeRow> Unbought(IReadOnlyList<PlannedTradeRow> listed, IReadOnlyList<PaperTaken> taken)
+    {
+        PaperTrade[] bought = [.. taken.Where(one => one.Skipped is null).Select(one => one.Trade)];
+        var refused = taken.Where(one => one.Skipped is OrderGates.TooClose or OrderGates.OpenedUnder or OrderGates.BoughtTooClose).Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).ToHashSet();
+        var picks = new List<PlannedTradeRow>();
+
+        static bool Waited(PlannedTradeRow order, DateOnly night) =>
+            !order.Order.PlacesNoPrice()
+            && !(order.Listed >= OrderGates.TooCloseFrom && PlannedTrades.Price(order) is { } price && OrderGates.StopTooClose(price, OrderChanges.StopFromTheBuy(order, price), order.Order.TypicalDay))
+            && OrderChanges.DecidedOn(order) > night;
+
+        foreach (var row in listed.Where(row => row.Fill is null || refused.Contains((row.Ticker, row.Listed))).OrderBy(row => row.Listed).ThenBy(row => row.Place))
+        {
+            if (!bought.Any(trade => trade.Ticker == row.Ticker && trade.ListedOn <= row.Listed && !(trade.Ended <= row.Listed))
+                && !picks.Any(order => order.Ticker == row.Ticker && (order.Listed == row.Listed || Waited(order, row.Listed))))
+            {
+                picks.Add(row);
+            }
+        }
+
+        return picks;
+    }
+
+    static IEnumerable<PlannedTradeRow> UnboughtBy(RevisionsRead read, RevisionView drawn) =>
+        read.Unbought.Where(row => PaperBooks.VersionAt(read.Source.Revisions, row.Listed) == drawn.Name);
+
+    // Whether a changed plan altered a trade, each of the revision's own trades and each pick it bought none of walked from the
+    // past stock the ledger holds of it under the plan the revision before stated and under its own. A trade is the same where the
+    // plan before bought it on the day its account did, or on the day its own plan's walk buys it; one neither walk buys says
+    // nothing. A pick is one the plan before would have bought where it buys on a day its own does not, before the revision was
+    // replaced and its orders with it.
+    static Alteration Altered(
+        RevisionsRead read,
+        RevisionView drawn,
         RuleRevision before,
         RuleRevision now,
-        RevisionView drawn,
-        PlanPointTest.Walker walker,
+        IReadOnlyList<RegisterRow> rows,
+        string index,
+        (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar) walk,
         DateOnly night,
         CancellationToken cancellation)
     {
-        var planBefore = PlanOf(rows, lineage, before.FirstId, index, family);
-        var planNow = PlanOf(rows, lineage, now.FirstId, index, family);
-        var setups = (await VerdictWalks.SetupsAsync(databaseFile, index, family, cancellation))
-            .Where(setup => setup.Session >= drawn.From && setup.Session <= (drawn.Until ?? night))
-            .ToArray();
-        var bought = new (bool Before, bool Now)[setups.Length];
+        PaperTrade[] trades = [.. read.Trades[drawn.Name].Select(one => one.Trade)];
+        PlannedTradeRow[] unbought = [.. UnboughtBy(read, drawn)];
+        var days = VerdictWalks.BoughtOn(
+            walk,
+            [.. trades.Select(trade => (trade.Ticker, trade.ListedOn)).Concat(unbought.Select(row => (row.Ticker, row.Listed))).Select(read.Past.GetValueOrDefault)],
+            [PlanOf(rows, read.Lineage, before.FirstId, index, read.Family), PlanOf(rows, read.Lineage, now.FirstId, index, read.Family)],
+            cancellation);
 
-        Parallel.For(0, setups.Length, new ParallelOptions { CancellationToken = cancellation }, at =>
-        {
-            var worked = walker.WorkedUnder(setups[at], [planBefore, planNow]);
+        bool? SameDay(PaperTrade trade, IReadOnlyList<DateOnly?>? day) =>
+            day is not [var was, var its] || (was is null && its is null) ? null : was is not null && (was == its || was == trade.Bought);
 
-            bought[at] = (worked.Count > 0 && worked[0].Pick is { Filled: true }, worked.Count > 1 && worked[1].Pick is { Filled: true });
-        });
+        bool? BoughtBefore(PlannedTradeRow row, IReadOnlyList<DateOnly?>? day) =>
+            day is not [var was, var its] ? null
+            : was is { } on && on != its && !(PlanOrderWords.IsReplaced(row.Why) && on >= PlannedTrades.EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn));
 
-        return bought;
+        return Compared(
+            before.Number,
+            [.. trades.Select((trade, at) => SameDay(trade, days[at]))],
+            [.. unbought.Select((row, at) => BoughtBefore(row, days[trades.Length + at]))],
+            drawn.Running ? night : null);
     }
 
     // The plan a revision's first registration states for its family, read as the test of the buy and sell points reads it at the

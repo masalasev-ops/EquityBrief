@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Brings Windows' scheduler to the ten tasks the system needs, each made from the task it replaces so its times, its priority and
-# every setting stand as they were, then reads every task back with its times and priority. Each job holds itself at below-normal
-# priority on half the processors as it starts, so no core limit is kept in the scheduler.
+# every setting stand as they were, then reads every task back with its times, its priority and how long it may run. Each job holds
+# itself at below-normal priority on half the processors as it starts, so no core limit is kept in the scheduler.
 #
 #   tools/register-tasks            register the ten and remove the tasks they replace, then read them back
-#   tools/register-tasks --check    say what it would register and remove, change nothing, and read the tasks back
+#   tools/register-tasks --check    say what it would register, remove and change, change nothing, and read the tasks back
 #
 # What it changes, each only where the task it changes from is there:
+#   EquityBrief monthly               its limit set to 6 days, where it is any other
+#                                     see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
 #   EquityBrief localrun              made from EquityBrief localrun late, which is removed once it stands
 #   EquityBrief localrun early        removed: the early slot read no document on any of the runs it made
 #   EquityBrief verdict sums          removed: the monthly scripts start the sums once the monthly run ends
@@ -100,7 +102,40 @@ if ($parts -and (Find-Task 'EquityBrief fill check')) {
     }
 }
 
-# Every task read back: its state, each time it starts at and its priority.
+# How long a task may run before the scheduler stops it, none where it states none.
+function Read-Limit($task) {
+    $text = [string]$task.Settings.ExecutionTimeLimit
+    if (-not $text -or $text -eq 'PT0S') { return $null }
+    [System.Xml.XmlConvert]::ToTimeSpan($text)
+}
+
+function Format-Limit($limit) {
+    if ($null -eq $limit) { return 'none' }
+    if ($limit.TotalDays -gt 1 -and $limit.TotalHours % 24 -eq 0) { return [string]$limit.TotalDays + ' days' }
+    if ($limit.TotalMinutes % 60 -eq 0) { return [string]$limit.TotalHours + $(if ($limit.TotalHours -eq 1) { ' hour' } else { ' hours' }) }
+    [string]$limit.TotalMinutes + ' minutes'
+}
+
+# The monthly run and the sums it starts: 6 days, so a run split over a week of nights ends inside it.
+$six = New-TimeSpan -Days 6
+$monthly = Find-Task 'EquityBrief monthly'
+if ($monthly -and (Read-Limit $monthly) -ne $six) {
+    $was = Format-Limit (Read-Limit $monthly)
+    if ($check) {
+        Write-Said ('would set the limit of EquityBrief monthly to 6 days, now ' + $was)
+    } else {
+        $monthly.Settings.ExecutionTimeLimit = 'P6D'
+        Set-ScheduledTask -InputObject $monthly | Out-Null
+        if ((Read-Limit (Find-Task 'EquityBrief monthly')) -eq $six) {
+            Write-Said ('set the limit of EquityBrief monthly to 6 days, before ' + $was)
+        } else {
+            Write-Said 'EquityBrief monthly did not take a limit of 6 days'
+            $failed = $true
+        }
+    }
+}
+
+# Every task read back: its state, each time it starts at, its priority and its limit.
 $tab = [string][char]9
 Get-ScheduledTask -TaskPath $folder | Sort-Object TaskName | ForEach-Object {
     $times = @($_.Triggers | ForEach-Object {
@@ -109,7 +144,7 @@ Get-ScheduledTask -TaskPath $folder | Sort-Object TaskName | ForEach-Object {
         $kind + ' from ' + $_.StartBoundary + $(if ($_.Enabled) { '' } else { ', switched off' })
     }) -join '; '
     $state = if ([string]$_.State -eq 'Disabled') { 'off' } else { 'on' }
-    @('task', $_.TaskName, $state, ('priority ' + $_.Settings.Priority), $times) -join $tab
+    @('task', $_.TaskName, $state, ('priority ' + $_.Settings.Priority), ('limit ' + (Format-Limit (Read-Limit $_))), $times) -join $tab
 }
 
 $standing = @(Get-ScheduledTask -TaskPath $folder | ForEach-Object { $_.TaskName })

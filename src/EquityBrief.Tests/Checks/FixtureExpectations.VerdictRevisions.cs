@@ -2,9 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Bars;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Ledger;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Web.Marks;
@@ -15,10 +18,12 @@ namespace EquityBrief.Tests.Checks;
 
 // fixture-expectations: each live rule's revisions as the verdict sums line them, worked by hand. A constructed book's
 // registrations and its two changes in code make four revisions, each with its sessions, what changed going into it, its
-// reason or none recorded, and whether its change altered a trade; a walked change's answer is counted off each setup's two
-// answers, and an unwalked one says why; each revision's trades and result are the ones the rule page's earlier revisions
-// table reads over the same accounts; and the reasons list holds one line for each revision of every live rule on the three
-// indexes, read off the store's register, each citing a decision, an entry or an approval the record holds.
+// reason or none recorded, and whether its change altered a trade; a walked change's answer is counted over the revision's own
+// trades and the picks its plan bought none of, and an unwalked one says why; over a constructed store of the dip's trades one
+// line's trades and its answer count the same trades, and a past stock the answer read works the line again; each revision's
+// trades and result are the ones the rule page's earlier revisions table reads over the same accounts; and the reasons list
+// holds one line for each revision of every live rule on the three indexes, read off the store's register, each citing a
+// decision, an entry or an approval the record holds.
 // see: A revision changed no trade where the revision before it lists the same trades over its sessions
 // see: A revision's reason is a committed line citing the decision, entry or approval it came from
 public partial class FixtureExpectations
@@ -90,16 +95,22 @@ public partial class FixtureExpectations
     }
 
     [Fact]
-    public void AWalkedChangesAnswerIsCountedOffEachSetupsTwoAnswersAndAnUnwalkedOneSaysWhy()
+    public void AWalkedChangesAnswerIsCountedOverItsOwnTradesAndThePicksItBoughtNoneOfAndAnUnwalkedOneSaysWhy()
     {
+        static bool? Answer(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetBoolean();
+        static int? Count(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetInt32();
+
         foreach (var one in RevisionsExpected.GetProperty("walked").EnumerateArray())
         {
-            var bought = one.GetProperty("bought").EnumerateArray().Select(pair => (pair[0].GetBoolean(), pair[1].GetBoolean())).ToArray();
-            var answer = VerdictRevisions.Compared(one.GetProperty("before").GetInt32(), bought);
+            var answer = VerdictRevisions.Compared(
+                one.GetProperty("before").GetInt32(),
+                [.. one.GetProperty("trades").EnumerateArray().Select(Answer)],
+                [.. one.GetProperty("unbought").EnumerateArray().Select(Answer)],
+                one.TryGetProperty("to", out var to) ? RevisionDay(to) : null);
 
             Assert.Equal(one.GetProperty("altered").GetString(), answer.Altered);
-            Assert.Equal(one.GetProperty("walked").GetInt32(), answer.Walked);
-            Assert.Equal(one.GetProperty("differing").GetInt32(), answer.Differing);
+            Assert.Equal(Count(one.GetProperty("walked")), answer.Walked);
+            Assert.Equal(Count(one.GetProperty("differing")), answer.Differing);
             Assert.Equal(one.GetProperty("words").GetString(), answer.Words);
         }
 
@@ -112,6 +123,138 @@ public partial class FixtureExpectations
             Assert.Equal(one.GetProperty("words").ValueKind == JsonValueKind.Null ? null : one.GetProperty("words").GetString(), answer?.Words);
             Assert.True(answer is null || answer.Altered == VerdictRevisions.NotWalked);
         }
+    }
+
+    // The S&P 500's dip over constructed sessions, its first revision buying at the next open and its second at a price it waits
+    // at, with the trades its account made, the picks it bought none of, one order of the first going on beside the second under
+    // its own name and the past stocks the ledger's rule passed.
+    static TemporaryStore TwoDipRevisionsStore()
+    {
+        var expected = RevisionsExpected.GetProperty("dips");
+        var (first, last) = (RevisionDay(expected.GetProperty("first"))!.Value, RevisionDay(expected.GetProperty("last"))!.Value);
+        DateOnly[] sessions = [.. Enumerable.Range(0, last.DayNumber - first.DayNumber + 1).Select(first.AddDays).Where(ExchangeClosures.IsSession)];
+        var passed = expected.GetProperty("passed").EnumerateArray().Select(one => (Ticker: one[0].GetString()!, Listed: one[1].GetString()!)).ToArray();
+        var store = new TemporaryStore().Migrated();
+
+        string At(string prices, string ticker, DateOnly session, string otherwise) =>
+            expected.GetProperty(prices).EnumerateArray().Where(one => one[0].GetString() == ticker && RevisionDay(one[1]) == session).Select(one => one[2].GetString()).SingleOrDefault() ?? otherwise;
+
+        foreach (var ticker in passed.Select(one => one.Ticker).Append("FFF").Distinct())
+        {
+            store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES "
+                + string.Join(", ", sessions.Select(day => $"('{ticker}', '{SumsText(day)}', '{At("opens", ticker, day, "100.00")}', '101.00', '{At("lows", ticker, day, "99.00")}', '100.00', 1000000, 'eod', '{SumsText(day)}T22:00:00Z', '100.00')")) + ";");
+            store.Execute($"INSERT INTO long_span (index_code, ticker, joined, \"left\", read_from, run_id) VALUES ('GSPC', '{ticker}', '2004-12-31', NULL, 'fund', 'r');");
+        }
+
+        foreach (var series in new[] { PlanPointTest.Market, "SPY" })
+        {
+            store.Execute("INSERT INTO long_market_bar (series, session_date, open, high, low, close, run_id) VALUES "
+                + string.Join(", ", sessions.Prepend(new DateOnly(2026, 9, 30)).Select(day => $"('{series}', '{SumsText(day)}', '500.00', '500.00', '500.00', '500.00', 'r')")) + ";");
+        }
+
+        foreach (var (ticker, listed) in passed)
+        {
+            store.Execute("INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, target, cap, end, settled, source, pin) "
+                + $"VALUES ('GSPC', '{DipRule.Name}', '{ticker}', '{listed}', 'the live rule', 1, '100.00', '90.00', NULL, 10, 'open', 0, 'night', '{LedgerReadings.Version}');");
+        }
+
+        const string before = FamilyRecords.LivePrefix + "S&P 500 dip rule at the next open";
+        const string rule = FamilyRecords.LivePrefix + "S&P 500 dip rule under the close";
+        var dials = new Dictionary<string, double>(StringComparer.Ordinal)
+        {
+            [DipCandidate.DropParameter] = -3,
+            [DipCandidate.TrendParameter] = 50,
+            [DipCandidate.SellParameter] = DipRule.RsiExit,
+            [DipCandidate.LimitParameter] = 10,
+            [DipCandidate.StopParameter] = 3,
+            [DipCandidate.MarketParameter] = 6,
+            [DipCandidate.VolumeParameter] = 0,
+        };
+        var waits = new Dictionary<string, double>(dials, StringComparer.Ordinal)
+        {
+            [PlanHook.EntryParameter] = PlanHook.Distance,
+            [PlanHook.DistanceParameter] = 1,
+            [PlanHook.WindowParameter] = 5,
+        };
+        var evaluator = new DipCandidate(PlanPointTest.Market);
+
+        void Registered(int id, string candidate, IReadOnlyDictionary<string, double> parameters, string at) =>
+            store.Execute("INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) "
+                + $"VALUES ({id}, '{candidate}', 'dip', 'test', '{evaluator.Name}', '{CandidateEvaluator.Write(parameters)}', '{evaluator.Version}', 'registered', NULL, '{at}', 'constructed');");
+
+        Registered(1, before, dials, "2026-10-05T12:00:00Z");
+        Registered(2, rule, waits, "2026-11-02T12:00:00Z");
+
+        var plan = PlanHook.Of(waits)!;
+        var order = new PlanOrder(plan.Words, plan.Entry, 98, plan.Window, plan.Stop, 90, null, 2, null, [], null, null, 10).Json().Replace("'", "''", StringComparison.Ordinal);
+
+        void Trade(string owner, string ticker, string listed, string? bought, string? fill, string? ended, string? held) =>
+            store.Execute("INSERT INTO dip_trade (rule, index_code, ticker, session_date, place, entry, stop, time_limit, exit_average, risk_moves, bought_on, fill, ended_on, sale, end_reason, sessions, result, cost, plan) "
+                + $"VALUES ('{owner}', 'GSPC', '{ticker}', '{listed}', 1, '100.00', '90.00', 10, 1, 5, {Quoted(bought)}, {Quoted(fill)}, {Quoted(ended)}, {(ended is null ? "NULL" : "'100.00'")}, '{(ended is null ? "open" : "exit")}', {(ended is null ? "NULL" : "4")}, {(ended is null ? "NULL" : "0")}, {(ended is null ? "NULL" : "0")}, {Quoted(held)});");
+
+        static string Quoted(string? value) => value is null ? "NULL" : $"'{value}'";
+
+        Trade(before, "FFF", "2026-10-06", "2026-10-07", "100.00", "2026-10-13", null);
+        Trade(before, expected.GetProperty("replaced")[0].GetString()!, expected.GetProperty("replaced")[1].GetString()!, null, null, null, order);
+
+        foreach (var one in expected.GetProperty("waited").EnumerateArray())
+        {
+            Trade(rule, one.GetProperty("ticker").GetString()!, one.GetProperty("listed").GetString()!, one.GetProperty("bought").GetString(), one.GetProperty("fill").GetString(), null, order);
+        }
+
+        return store;
+    }
+
+    // One line's trades and its answer on whether its change altered one count the same trades, its own account's, and a stock the
+    // ledger's rule passed that the account never listed is in neither. A past stock or a pick not bought the answer read moves
+    // the line, and a past stock it did not read leaves it as it was.
+    // see: Whether a change altered a trade is counted over the trades its revision's account bought and the picks its plan bought none of
+    // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
+    [Fact]
+    public async Task ARevisionsTradesAndItsAnswerCountTheSameTradesAndAPastStockItReadWorksItsLineAgain()
+    {
+        using var store = TwoDipRevisionsStore();
+
+        IReadOnlyList<string> Lines(string run) =>
+            Query(store, $"SELECT number || '|' || first_session || '|' || COALESCE(last_session, '') || '|' || trades || '|' || altered || '|' || COALESCE(walked, '') || '|' || COALESCE(differing, '') || '|' || altered_words FROM verdict_revision WHERE run_id = '{run}' AND index_code = 'GSPC' AND family = '{DipRule.Name}' ORDER BY number;");
+
+        string Detail(string run) => Text(store, $"SELECT detail FROM run_log WHERE run_id = '{run}';");
+
+        string[] expected =
+        [
+            .. RevisionsExpected.GetProperty("dips").GetProperty("lines").EnumerateArray().Select(line => string.Join('|', new[] { "number", "from", "until", "trades", "altered", "walked", "differing", "words" }.Select(name => line.GetProperty(name).ToString()))),
+        ];
+
+        Assert.Equal(expected, Lines(await SumsRunAsync(store, 0)));
+
+        var again = await SumsRunAsync(store, 1);
+
+        Assert.Equal(expected, Lines(again));
+        Assert.Contains("dip revisions kept", WorkedBy(store, again));
+
+        store.Execute("UPDATE setup SET stop = '89.00' WHERE ticker = 'DDD';");
+
+        var other = await SumsRunAsync(store, 2);
+
+        Assert.Contains("dip recent worked", WorkedBy(store, other));
+        Assert.Contains("dip revisions kept", WorkedBy(store, other));
+
+        store.Execute("UPDATE setup SET stop = '89.00' WHERE ticker = 'CCC';");
+
+        var moved = await SumsRunAsync(store, 3);
+
+        Assert.Contains("dip revisions worked", WorkedBy(store, moved));
+        Assert.Contains("GSPC dip revisions: past stocks", Detail(moved), StringComparison.Ordinal);
+        Assert.Equal(expected, Lines(moved));
+
+        // The order of a pick it bought none of waiting a session longer: the line read that pick, and its answer is the same.
+        store.Execute("UPDATE dip_trade SET plan = REPLACE(plan, '\"window\":5', '\"window\":6') WHERE ticker = 'CCC';");
+
+        var longer = await SumsRunAsync(store, 4);
+
+        Assert.Contains("dip revisions worked", WorkedBy(store, longer));
+        Assert.Contains("GSPC dip revisions: picks not bought", Detail(longer), StringComparison.Ordinal);
+        Assert.Equal(expected, Lines(longer));
     }
 
     // Three revisions of a constructed rule, each listing trades, some closed and one its account had no cash for: each

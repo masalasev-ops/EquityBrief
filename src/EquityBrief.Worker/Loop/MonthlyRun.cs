@@ -16,8 +16,9 @@ using Microsoft.Data.Sqlite;
 namespace EquityBrief.Worker.Loop;
 
 // One step of the monthly run: its name and its work, which is handed the run's id and says whether it held and why,
-// and whether its work takes the drain's lock itself as it writes, which the run then leaves it to take.
-public sealed record MonthlyStep(string Name, Func<string, CancellationToken, Task<(bool Held, string Words)>> Work, bool TakesTheLock = false);
+// whether its work takes the drain's lock itself as it writes, which the run then leaves it to take, and whether it asks the
+// local model.
+public sealed record MonthlyStep(string Name, Func<string, CancellationToken, Task<(bool Held, string Words)>> Work, bool TakesTheLock = false, bool AsksTheModel = false);
 
 // What a monthly run did: the steps it ran and their words, the steps an earlier try of the month had already held,
 // and the step it stopped on, none where every step held.
@@ -46,6 +47,9 @@ public sealed record MonthlyOutcome(string RunId, IReadOnlyList<(string Step, st
 // Each step says when it starts, says every ten minutes while it runs that it still runs and how long it has run, and
 // says how long it took when it ends.
 // see: The monthly run writes its own stamped log and says every ten minutes that a step still runs
+// Given hours, it starts no step outside them nor beside the runs that follow a night, each step read against how long its
+// newest run took, and while it waits for them it holds nothing.
+// see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
 public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoot, TextWriter output, IReadOnlyList<MonthlyStep> steps, Func<TimeSpan, CancellationToken, Task>? wait = null, Func<TimeSpan, CancellationToken, Task>? beat = null) : IComponent
 {
     // How often a step that is still running says so.
@@ -53,6 +57,9 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
     // The step's own lines and the beat's lines come from two threads, so one writer orders them.
     readonly TextWriter said = TextWriter.Synchronized(output);
+
+    // This run's own file, let go while it waits for its hours.
+    RunningWork? named;
 
     public static ComponentAccess Access => new(
         Stores:
@@ -74,7 +81,7 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
         ],
         Feeds: []);
 
-    public const string Verb = "loop-month";
+    public const string Verb = RunningWork.Monthly;
 
     // Each step's row carries this before the step's own name.
     public const string StagePrefix = "loop-month-";
@@ -84,7 +91,8 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
     public const string ReportFile = "report.txt";
 
-    // How long a step is taken to run when the night's window is read, so none starts that would run into it.
+    // How long a step is taken to run when the night's window is read, so none starts that would run into it, and against the
+    // run's hours where no run of the step is stored.
     public static readonly TimeSpan StepEstimate = TimeSpan.FromMinutes(30);
 
     public static readonly TimeSpan Poll = SetupLedger.Poll;
@@ -128,6 +136,9 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
     // The steps any try of the month held.
     const string HeldBefore = "SELECT DISTINCT stage FROM run_log WHERE run_id LIKE $month AND stage LIKE $prefix AND outcome = 'ok';";
+
+    // The newest run of a step that held, whatever its month.
+    const string NewestOfTheStep = "SELECT started_at, ended_at FROM run_log WHERE stage = $stage AND outcome = 'ok' AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 1;";
 
     const string AppendRow = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -179,6 +190,20 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
     public async Task<MonthlyOutcome> RunAsync(string month, CancellationToken cancellation = default)
     {
+        named = RunningWork.Begin(dataRoot, Verb, waited: true);
+
+        try
+        {
+            return await StepsAsync(month, cancellation);
+        }
+        finally
+        {
+            named?.Dispose();
+        }
+    }
+
+    async Task<MonthlyOutcome> StepsAsync(string month, CancellationToken cancellation)
+    {
         var started = clock.UtcNow;
         var runId = RunOf(month, started);
         var pause = wait ?? Task.Delay;
@@ -206,13 +231,11 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
             goingOn = true;
 
-            await WaitForTheNightAsync(pause, cancellation);
-
-            var stepStarted = clock.UtcNow;
+            var (stepStarted, drain) = await StartAsync(step, pause, cancellation);
             bool stood;
             string words;
 
-            using (step.TakesTheLock ? null : await DrainLock.AcquireAsync(dataRoot, () => pause(Poll, cancellation), cancellation))
+            using (drain)
             {
                 said.WriteLine($"{Verb}: {step.Name} started");
 
@@ -488,6 +511,86 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
         }
 
         return held;
+    }
+
+    // A step's start: once the night lets it and, where hours are given, once they do, with the drain's lock where the step leaves
+    // that to the run. Each wait may outlast what the other allowed, the lock's among them, so both are asked again after one.
+    async Task<(DateTimeOffset Started, IDisposable? Drain)> StartAsync(MonthlyStep step, Func<TimeSpan, CancellationToken, Task> pause, CancellationToken cancellation)
+    {
+        while (true)
+        {
+            await WaitForTheNightAsync(pause, cancellation);
+
+            var length = MonthlyHours.Given(dataRoot) ? await ExpectedAsync(step, cancellation) : TimeSpan.Zero;
+
+            if (Until(step, length) is not null)
+            {
+                await WaitForItsHoursAsync(step, length, pause, cancellation);
+
+                continue;
+            }
+
+            var started = clock.UtcNow;
+            var drain = step.TakesTheLock ? null : await DrainLock.AcquireAsync(dataRoot, () => pause(Poll, cancellation), cancellation);
+
+            if (Until(step, length) is null)
+            {
+                return (started, drain);
+            }
+
+            drain?.Dispose();
+        }
+    }
+
+    // What holds a step back where hours are given, and nothing where none are: the hours themselves, or a run that follows a
+    // night still going or waiting to begin.
+    string? Until(MonthlyStep step, TimeSpan length) =>
+        !MonthlyHours.Given(dataRoot) ? null
+            : MonthlyHours.Until(dataRoot, clock, length, step.AsksTheModel)
+                ?? ((HandRuns.Going(dataRoot) ?? RunningWork.WaitingToFollowTheNight(dataRoot)) is { } going ? going + " has finished" : null);
+
+    async Task WaitForItsHoursAsync(MonthlyStep step, TimeSpan length, Func<TimeSpan, CancellationToken, Task> pause, CancellationToken cancellation)
+    {
+        string? told = null;
+
+        using (RunningWork.Waiting(dataRoot, Verb))
+        {
+            named?.Dispose();
+            named = null;
+
+            while (Until(step, length) is { } until)
+            {
+                if (told != until)
+                {
+                    said.WriteLine($"{Verb}: {step.Name}, put at {Minutes(length)} min, waits until {until}");
+                    told = until;
+                }
+
+                await pause(Poll, cancellation);
+            }
+
+            named = RunningWork.Begin(dataRoot, Verb, waited: true);
+        }
+    }
+
+    // How long a step is put at against the run's hours: what its newest run that held took, and twice that where the run had every
+    // processor and its time was the processors' and not the local model's.
+    async Task<TimeSpan> ExpectedAsync(MonthlyStep step, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = Command(connection, NewestOfTheStep, [("$stage", StagePrefix + step.Name)]);
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        if (!await reader.ReadAsync(cancellation))
+        {
+            return StepEstimate;
+        }
+
+        var began = DateTimeOffset.Parse(reader.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+        var took = DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) - began;
+
+        return began < JobLimits.HeldFrom && !step.AsksTheModel ? 2 * took : took;
     }
 
     async Task WaitForTheNightAsync(Func<TimeSpan, CancellationToken, Task> pause, CancellationToken cancellation)

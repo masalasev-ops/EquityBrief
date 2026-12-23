@@ -17,6 +17,8 @@
 #   tools/monthly                     the month of today's session
 #   tools/monthly --month <yyyy-MM>   name the month
 #   tools/monthly ... --check         print what a run would build and run, and run nothing
+#   tools/monthly --hours nights      let the run and its sums work at night alone, from the next step on, and run nothing
+#   tools/monthly --hours all         take those hours back, and run nothing
 set -euo pipefail
 
 # see: A script is read whole before it runs, so an edit to it never reaches a run already going
@@ -31,6 +33,25 @@ case "$data" in
     *) data="$root/$data" ;;
 esac
 mkdir -p "$data"
+
+# The operator's word on the hours, which the run and its sums each read before a step.
+# see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
+hours="$data/monthly-hours"
+
+if [ "${1:-}" = "--hours" ]; then
+    case "${2:-}" in
+        nights) said="hours given: no step of the run or its sums starts outside the nights" ;;
+        all) said="no hours given: each step of the run and its sums starts as the one before it ends" ;;
+        *)
+            echo "monthly: --hours takes nights or all" >&2
+            exit 2
+            ;;
+    esac
+
+    printf '%s\n' "$2" > "$hours"
+    echo "monthly: $said"
+    exit 0
+fi
 
 check=0
 pass=()
@@ -88,6 +109,13 @@ if [ "$check" = 1 ]; then
     echo "monthly: copy $copy, ${built:+built already}${built:-to build}"
     echo "monthly: data root $data"
     echo "monthly: secrets read from $secrets, none copied"
+
+    if [ "$(cat "$hours" 2>/dev/null || true)" = nights ]; then
+        echo "monthly: hours given, the nights alone"
+    else
+        echo "monthly: no hours given"
+    fi
+
     exit 0
 fi
 

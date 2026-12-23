@@ -32,11 +32,13 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
-// A long job runs below the operator's own work, and says first what it runs at.
+// A long job and a run started by hand run below the operator's own work, and say first what they run at: a long job on the output
+// its log keeps, and any other on the error stream, because a replay's comparison is kept as a record read from its first line.
 // see: Every long job runs below the operator's own work, at below-normal priority on at most half the machine's cores
+// see: Every worker run started by hand keeps to half the cores below the operator's own work
 if (args.Length > 0 && JobLimits.Hold(args[0]) is { } heldAt)
 {
-    Console.WriteLine(heldAt);
+    (JobLimits.Verbs.Contains(args[0], StringComparer.Ordinal) ? Console.Out : Console.Error).WriteLine(heldAt);
 }
 
 // A run started by hand waits until the night, the picker, the proof, the sweep and a fill check have finished.
@@ -3845,7 +3847,8 @@ static async Task<int> LoopMonthRun(string[] args)
 
                 return (true, IdeaGenerator.Words(outcome, asks.Count));
             },
-            TakesTheLock: true));
+            TakesTheLock: true,
+            AsksTheModel: true));
     }
 
     foreach (var index in EquityBrief.Worker.Loop.MonthlyRun.Indices)
@@ -3899,7 +3902,8 @@ static async Task<int> LoopMonthRun(string[] args)
 
             return (true, FormattableString.Invariant($"the picker's lessons: {outcome.Outcome}"));
         },
-        TakesTheLock: true));
+        TakesTheLock: true,
+        AsksTheModel: true));
 
     steps.Add(new("report", (_, cancellation) => run!.ReportAsync(month, cancellation)));
 

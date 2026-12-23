@@ -27,7 +27,9 @@ place_night() {
 # keep_nights is called once a script has built or reused its copy and touched it, before it starts the worker. It keeps three
 # folders there and removes the rest: this run's copy, the copy night.build names, and the most recently touched
 # copy besides those. A .partial folder is removed too, since the run that built one has moved it into place before
-# it calls this. A copy that cannot be removed is named in one line on stderr and the run carries on. Nothing
+# it calls this. Each is given a .partial name before it is removed, which Windows refuses while a run still goes from the
+# copy, so a run of days keeps its copy whole where removing it at once would take every file not open at that moment. A copy
+# that cannot be removed is named in one line on stderr and the run carries on. Nothing
 # outside the folder of nights is touched, and a copy removed is built again from git by the next run that needs
 # it, --resume included.
 # see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
@@ -56,6 +58,6 @@ keep_nights() {
             "$copy" | "$named" | "$newest") continue ;;
         esac
 
-        rm -rf "$folder" 2>/dev/null || echo "nights: could not remove $folder" >&2
+        { mv "$folder" "$folder.partial" && rm -rf "$folder.partial"; } 2>/dev/null || echo "nights: could not remove $folder" >&2
     done
 }

@@ -331,10 +331,12 @@ public partial class FixtureExpectations
 
         store.Execute("INSERT INTO ledger_reading (index_code, session_date, ticker, readings, pin) VALUES ('GSPC', '2026-10-05', 'ZZZ', '{}', 'constructed');");
 
-        // No phone message is sent.
+        // No phone message is sent, and it carries the scheduler's mark as the night's script hands it on, so it is held to no
+        // half of the cores as a run started by hand is.
         var environment = store.WorkerEnvironment();
 
         environment[NtfyTopic.SettingName.Replace(":", "__", StringComparison.Ordinal)] = string.Empty;
+        environment[EquityBrief.Core.Configuration.HandRuns.StartedByKey] = EquityBrief.Core.Configuration.HandRuns.Scheduler;
 
         // What names itself under the data root while the process goes, read as the operator's surface reads it before a redraw.
         using var ended = new CancellationTokenSource();
