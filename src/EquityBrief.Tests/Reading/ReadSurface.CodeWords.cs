@@ -66,6 +66,13 @@ public partial class ReadSurface
     [InlineData(
         "and the nine are registered again at 21.4 with the eight unchanged revisions keeping their records",
         "and the nine are registered again at the one move of the pins with the eight unchanged revisions keeping their records")]
+    [InlineData(
+        "registered again, on the evidence: 23.10: the second restart's table, the operator's rulings",
+        "registered again, on the evidence: the second restart's table, the operator's rulings")]
+    [InlineData(
+        "from one to the next, on the evidence: 17.13 to 17.15: the evaluator reads an approval's stored setting",
+        "from one to the next, on the evidence: the evaluator reads an approval's stored setting")]
+    [InlineData("on the evidence: 23.10 of its cost", "on the evidence: 23.10 of its cost")]
     [InlineData("its price at 21.4 and its stop at 20.1", "its price at 21.4 and its stop at 20.1")]
     // What only looks like one: a company's name, a price limit and a word that holds one.
     [InlineData("Family Dollar Stores", "Family Dollar Stores")]

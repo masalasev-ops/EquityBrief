@@ -18621,3 +18621,39 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             reconciled against a floor of 34, 57 checks on the roster run and passed.
 Carried:    on 5152 after the merge, the same pages read again beside the ones read before it. Run's light names the sweep's
             finding until the sweep after the next night. What the correction before this one carried, unchanged.
+
+### 26.21 - correction: the older nights' pages and History's parts held to the sweep's checks of wording   2026-12-22
+
+Ordered:    the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+Read:       through the sweep's own checks of wording, the 9,588 pages saved over the day's readings of the past nights; off
+            5152, each page behind a finding still drawn, 13 past Run and Plans pages whole with the 146 parts they open later,
+            every view of History, and the 488 charts its findings link with the 2,599 parts they open later. The sweep draws the
+            newest night and the twenty before it, so none of the older ones had been held to these checks.
+Found:      each fixed here:
+            - the sweep of every page drew none of History's seven parts, which only History itself links. It now opens each, and
+              no chart their findings link (see: The sweep of every page opens each of History's parts and none of the charts
+              their findings link). One holding's share read "39.00 %" there, now "39.00%", and the data check's findings and the
+              indices' members by year are named as tables of records;
+            - on the older nights' cards, explanations said on every card are now said once at the top, and what each card says of
+              its own stock stands on it as a label;
+            - a stock's opening sentence ran past the heading's limit for a company with a long name, and now parts before its
+              index;
+            - a few prices with no dollar sign, an average of 69.2, a refused close and a close across a spin-off; and a filer's
+              count of shares and a dip's depth, which the sweep would have taken for prices;
+            - an older Run page's chance of luck as "adjusted p 0.5401", a time ending on Z, a reason ending on two full stops and
+              a registration's evidence opening on a build's number, each now in the reader's words.
+            No rule, pin, order, account or stored figure changes, and the sums' fingerprint stands at 72fa832b7914e5ba.
+Left:       the two of phase 24's own that the correction before this one names, unchanged.
+Guide:      no change: what `docs/HOW_IT_WORKS.html` says of the sweep and of History stands.
+Tests:      5567, 60 more than the 26.21 correction before it. The first run of the new tests was red on one fault of this
+            correction's own: the words joining a heading's two parts were counted toward its limit, leaving some names whole.
+Mutated:    73, by the rule stated before the run: each part of each fix taken away on its own. Each red in its own test, after
+            fifteen parts no case read alone were each given one.
+Claims:     1920, the same as the 26.21 correction before it: the rows changed were counted already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5567 of 5567 tests ran with none failed,
+            migrations 0 to 220 with none pending, schema version 220, against `data-ci` and never `data`; the phase report
+            73 tables, 1920 claims, 1920 passing, none out of scope and none unexamined, 1938 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    on 5152 after the merge, the same pages read again beside the ones read before it. What the correction before this
+            one carried, unchanged.

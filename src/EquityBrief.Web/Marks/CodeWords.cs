@@ -40,7 +40,7 @@ public static partial class CodeWords
     ];
 
     // Whether a text may hold one of the words, read once before any phrase is.
-    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn|\bentry ""\d|registered (?:again )?at \d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"setup|famil|walk|: limit\b|swing filter|tester|\bbooks?\b|grammar|hundredth|-session|name-night|percentile|\bnull|\blanes?\b|\((?:s|es|ies)\)|\b(?:GSPC|MID|SML)\b|_old|\.html?\b|\d{8}T\d{6}(?:\.\d+)?Z|logarithm|approval withdrawn|\bentry ""\d|registered (?:again )?at \d|on the evidence: \d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Any();
 
     // A build stage a stored line names inside a sentence, by what that stage changed in the entry that landed it.
@@ -55,10 +55,11 @@ public static partial class CodeWords
 
     static readonly (Regex Words, MatchEvaluator Put)[] Phrases =
     [
-        // A build stage a stored line quotes: an entry's heading by the words after its number, which say what the stage changed,
-        // and a stage a sentence names by what it changed.
+        // A build stage a stored line quotes: an entry's heading and a registration's evidence by the words after its number, which
+        // say what the stage changed, and a stage a sentence names by what it changed.
         // see: The build's own words are put into the reader's words from one list as a page is sent
         Of(@"\b(?<entry>[Tt]he entry "")\d{1,2}\.\d{1,2}[a-z]? - ", found => found.Groups["entry"].Value),
+        Of(@"\b(?<on>on the evidence: )\d{1,2}\.\d{1,2}[a-z]?(?: to \d{1,2}\.\d{1,2}[a-z]?)?: ", found => found.Groups["on"].Value),
         Of(@"\b(?<said>registered (?:again )?at) (?<stage>\d{1,2}\.\d{1,2}[a-z]?)\b(?!\.\d)", found => Stages.TryGetValue(found.Groups["stage"].Value, out var words) ? found.Groups["said"].Value + " " + words : found.Value),
 
         // The stored reason of the one approval the operator did not give.

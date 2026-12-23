@@ -82,7 +82,7 @@ public static partial class DateWords
     [GeneratedRegex(@"(?<![\w.:-])(?<time>\d\d:\d\d) ET\b", RegexOptions.CultureInvariant)]
     private static partial Regex ClockThere();
 
-    [GeneratedRegex(@"(?<![\w.:-])(?<day>\d{4}-\d\d-\d\d[T ])?(?<time>\d\d:\d\d)(?::\d\d)? UTC\b(?! on \d{4}-)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\w.:-])(?<day>\d{4}-\d\d-\d\d[T ])?(?<time>\d\d:\d\d)(?::\d\d)?(?: UTC|Z)\b(?! on \d{4}-)", RegexOptions.CultureInvariant)]
     private static partial Regex UtcClock();
 
     // Not a part of a longer code or a file's name, whose words are its own.

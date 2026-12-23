@@ -14,8 +14,11 @@ public static partial class Headings
     // The most characters a page's heading runs to, one a model wrote left out.
     public const int Page = 80;
 
-    // Where a heading is parted: at the end of a sentence or after a colon, and failing those between two of its parts.
-    static readonly string[][] Parts = [[". ", ": "], [", and ", "; ", " · ", ", "]];
+    // Where a heading is parted: at the end of a sentence or after a colon, failing those between two of its parts, and failing
+    // those before the words saying where or when, which open the line beneath it.
+    static readonly string[][] Parts = [[". ", ": "], [", and ", "; ", " · ", ", "], [OnThe]];
+
+    const string OnThe = " on the ";
 
     // A page with each heading past its limit parted, its first part left as the heading and the rest on the line beneath. A word
     // the heading marks after its text, as a rule's "(retired)", stays in the heading. A heading someone else wrote stands as they
@@ -31,7 +34,7 @@ public static partial class Headings
             return heading.Value;
         }
 
-        var rest = text[(at.Place + at.Part.Length)..].Trim();
+        var rest = text[(at.Place + (at.Part == OnThe ? 0 : at.Part.Length))..].Trim();
         var more = string.Concat(rest[..1].ToUpperInvariant(), rest.AsSpan(1));
 
         return heading.Groups["opens"].Value + WebUtility.HtmlEncode(text[..at.Place]) + (marked.Length == 0 ? string.Empty : " " + marked) + heading.Groups["shuts"].Value
@@ -43,7 +46,7 @@ public static partial class Headings
         foreach (var parts in Parts)
         {
             var last = parts
-                .Select(part => (Place: text.LastIndexOf(part, Math.Min(within, text.Length - 1), StringComparison.Ordinal), Part: part))
+                .Select(part => (Place: text.LastIndexOf(part, Math.Min(within + part.Length - 1, text.Length - 1), StringComparison.Ordinal), Part: part))
                 .MaxBy(found => found.Place);
 
             if (last.Place > 0)

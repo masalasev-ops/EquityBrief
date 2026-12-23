@@ -188,7 +188,7 @@ public static partial class SiteSweep
     // The screens whose links to other views of themselves the sweep follows, every one: tabs, filters, accounts, versions and
     // pages. A stock's own pages are asked once each for their answer and their tokens and followed no further.
     static bool Followed(string path) =>
-        IndexScreens.Contains(path) || path == SinglePageApp.LoopRoute || path == SinglePageApp.LedgerRoute
+        IndexScreens.Contains(path) || path == SinglePageApp.LoopRoute || path == SinglePageApp.LedgerRoute || path == SinglePageApp.HistoryRoute
         || path.StartsWith(Web.Marks.MarkRenderer.PlanRoute, StringComparison.Ordinal)
         || path.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal)
         || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal);
@@ -449,6 +449,12 @@ public static partial class SiteSweep
             foreach (var link in SiteCopy.LinksIn(body))
             {
                 var linked = SiteCopy.PathOf(link);
+
+                // see: The sweep of every page opens each of History's parts and none of the charts their findings link
+                if (path == SinglePageApp.HistoryRoute && linked != path)
+                {
+                    continue;
+                }
 
                 // Each view of an earlier night, Reached today's days, Home's and Plans' nights, the Run page's and the picker's,
                 // from the 20th trading day before the newest: each night before it was swept on its own.

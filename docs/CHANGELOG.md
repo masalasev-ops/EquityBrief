@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-22 - docs/ARCHITECTURE.html - the sweep of every page opens each of History's parts, two more tables of records are named, two more figures are no price and a long heading parts before its index, at the 26.21 correction
+Authorised by: The sweep of every page opens each of History's parts and none of the charts their findings link; A table of records is named in section 17 and passes over the repeated-rows check alone; The sweep holds every page to readable wording, each check with a stated limit
+Was, the catalogue's row of the site sweep keeper: "and on Sunday and by hand draws every page of the newest night and of the twenty before it (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own), and holds each count", and nothing of History's parts.
+Was, section 17's row A table's repeated rows: its list ended "the reactions to a stock's reports; a finished trade's days".
+Was, section 17's row A figure with no dollar sign: "one its words or its label say is a relative strength, the VIX, the dollar index, an index's level, the averages' momentum or a book's points a month is a reading and none".
+Was, the paragraph on a word's meaning from 26.5: "A page's heading longer than its limit is parted where one of its sentences ends, the rest on the line beneath."
+Now: the sweep of every page opens every view of each of History's parts; the data check's findings and the indices' members by year are tables of records; a dip's depth and a filer's count of shares are no price; and a heading is parted where a sentence ends, failing that between two of its parts, and failing those before the words saying which index it is on.
+Why: what the sweep's own checks of wording found on the older nights' pages and on History's parts, which the sweep does not open, on the operator's order of 2026-12-22, word for word in `prompts/2026-12-22-26.21-ready-for-sign-off-order.md`.
+
 ### 2026-12-22 - docs/ARCHITECTURE.html and docs/SCHEMA.md - what a card's past cases were run under and what became of its own pick, a picker's money before or after trading costs, a price or an amount per $1 risked drawn with no dollar sign, and a book's long record in points, at the 26.21 correction
 Authorised by: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order; A sold trade its account charged no trading cost says its money is before trading costs as its per cent does; Every date and price on a page reads in one form, put there as the page is sent; The sweep holds every page to readable wording, each check with a stated limit
 Was, the catalogue's row of the site sweep keeper: "and so is a price with no dollar sign and a figure with its unit written out, each quoted beside the form every other page draws".

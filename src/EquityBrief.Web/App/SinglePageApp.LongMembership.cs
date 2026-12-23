@@ -54,7 +54,7 @@ public sealed partial class SinglePageApp
             }
 
             body.Append(Invariant($"<h3 class=\"long-index\">{Escaped(named)}</h3>"));
-            body.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"history-table\" data-table=\"long-membership\" data-index=\"{index}\"><thead><tr><th>Year</th><th class=\"r\">Quarter ends</th><th class=\"r\">Holdings</th><th class=\"r\">Matched</th><th class=\"r\">By hand</th><th class=\"r\">Left out</th>"));
+            body.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"history-table\"{Marks.RepeatedRows.Records(Marks.RepeatedRows.MembersByYear)} data-table=\"long-membership\" data-index=\"{index}\"><thead><tr><th>Year</th><th class=\"r\">Quarter ends</th><th class=\"r\">Holdings</th><th class=\"r\">Matched</th><th class=\"r\">By hand</th><th class=\"r\">Left out</th>"));
             body.Append(string.Concat(LongLeaving.Kinds.Select(kind => $"<th class=\"r\">{Escaped(Capital(kind))}</th>")));
             body.Append("</tr></thead><tbody>");
 
