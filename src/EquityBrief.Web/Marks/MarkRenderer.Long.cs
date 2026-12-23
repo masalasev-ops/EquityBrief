@@ -77,7 +77,12 @@ public sealed partial class MarkRenderer
             ? string.Empty
             : $"<p data-long-missed=\"{own.Missed.Count.ToString(Invariant)}\">{(own.Missed.Count == 1 ? "The check it failed: " : "The checks it failed: ")}{Escaped(string.Join(", ", own.Missed.Select((check, at) => (at == 0 ? check : char.ToLowerInvariant(check[0]) + check[1..]) + (check == RuleVerdict.MostYears && InMostYears(own) ? LatestYearNotBetter : string.Empty))))}.</p>";
 
+    // A rule's mean gain a trade or a month over the long history: a swing rule's per $1 risked, and a book's in points of the
+    // buy, which its stored years hold as shares of it.
+    static string MeanGain(double mean, bool book) =>
+        book ? EquityBrief.Core.SignedFigure.Of(mean * 100, "0.00") + " points" : Figures.PerRisked(mean) + " per $1 risked";
+
     // One side of the years, its units and its mean edge after costs, a swing family's in its risk and a book's in points.
     static string LongYears(string side, string said, int units, double total, bool book) =>
-        Formatted($"<p data-long-years=\"{side}\">{Escaped(said)}: {units.ToString("N0", Invariant)} {(book ? (units == 1 ? "month" : "months") : (units == 1 ? "trade" : "trades"))}{(units > 0 ? Formatted($", {(total / units).ToString("+0.000;-0.000;0.000", Invariant)} {(book ? "points" : "risks")} each after costs") : string.Empty)}.</p>");
+        Formatted($"<p data-long-years=\"{side}\">{Escaped(said)}: {units.ToString("N0", Invariant)} {(book ? (units == 1 ? "month" : "months") : (units == 1 ? "trade" : "trades"))}{(units > 0 ? Formatted($", {MeanGain(total / units, book)} each after costs") : string.Empty)}.</p>");
 }

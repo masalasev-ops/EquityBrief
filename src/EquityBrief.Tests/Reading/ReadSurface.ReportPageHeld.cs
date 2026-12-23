@@ -44,7 +44,7 @@ public partial class ReadSurface
 
         Assert.Equal(["held", "quarter"], System.Text.RegularExpressions.Regex.Matches(lead, "data-part=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Contains(
-            "Strong earnings picked it on 26 Oct 2026 and holds it: bought at 434.12 on 27 Oct 2026; sold at the next open after a close at or above 529.64, at the next open after a close below 406.46 or after 60 trading days, about 22 Jan 2027, whichever comes first; open after 1 session; its reward to risk at the fill 3.45.",
+            "Strong earnings picked it on 26 Oct 2026 and holds it: bought at $434.12 on 27 Oct 2026; sold at the next open after a close at or above $529.64, at the next open after a close below $406.46 or after 60 trading days, about 22 Jan 2027, whichever comes first; open after 1 session; its reward to risk at the fill 3.45.",
             lead,
             StringComparison.Ordinal);
 
@@ -162,8 +162,11 @@ public partial class ReadSurface
         // proof passes that page and fails one saying so where a band drawn does reach it.
         var beyond = MarkRenderer.BeyondTheBands(529.64m, 280m, [(300m, 305m), (260m, 265m), (455m, 460m), (495m, 500m)]);
 
-        Assert.Contains("<p class=\"degraded\" data-beyond=\"target\">No band drawn here reaches the target of 529.64: the highest, stored or older, reaches 500.00, and the history read turned at no price as high.</p>", beyond, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"degraded\" data-beyond=\"target\">No band drawn here reaches the target of $529.64: the highest, stored or older, reaches $500.00, and the history read turned at no price as high.</p>", beyond, StringComparison.Ordinal);
         Assert.DoesNotContain("data-beyond=\"stop\"", beyond, StringComparison.Ordinal);
+        Assert.Equal(
+            "<p class=\"degraded\" data-beyond=\"stop\">No band drawn here reaches the stop of $250.00: the lowest, stored or older, reaches $260.00, and the history read turned at no price as low.</p>",
+            MarkRenderer.BeyondTheBands(480m, 250m, [(300m, 305m), (260m, 265m), (495m, 500m)]));
         Assert.Equal(string.Empty, MarkRenderer.BeyondTheBands(529.64m, 280m, [(260m, 265m), (535m, 540m)]));
         Assert.Equal(ReportProof.Passed, VerdictOf(ReportProof.Evaluate("ROP", Chart + Stored + Short + beyond), "levels-cover"));
         Assert.Equal(ReportProof.Failed, VerdictOf(ReportProof.Evaluate("ROP", Chart + Stored + Reaching + Short + beyond), "levels-cover"));

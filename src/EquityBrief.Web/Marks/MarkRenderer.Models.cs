@@ -84,7 +84,7 @@ public sealed partial class MarkRenderer
         return Formatted($"<div class=\"sub\">Older bands, from the history before the stored year</div><p class=\"older-bands-note\">These are the prices the history pulled before the stored year turned at {(bands.Any(band => band.Role == "resistance") && bands.Any(band => band.Role == "support") ? "on either side of the price" : bands.Any(band => band.Role == "resistance") ? "above the price" : "below the price")}{(price is { } at ? Formatted($" of {Price(at)}") : string.Empty)}, where the stored year holds no band or none as far as a pick's target or stop. They are older and drawn here alone: no rule, plan or listing reads them.</p>")
             + "<div class=\"tbl-wrap\"><table class=\"older-bands\"" + RepeatedRows.Records(RepeatedRows.OlderBands) + "><thead><tr><th>Band</th><th>Edges</th><th>Turned at on</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
             + (bands.Where(band => band.Role == "resistance").OrderBy(band => band.Low).FirstOrDefault() is { } nearest
-                ? FormattableString.Invariant($"<p class=\"older-overhead\" data-made-on=\"{nearest.MadeOn:yyyy-MM-dd}\">The nearest older band above is {Price(nearest.Low)} to {Price(nearest.High)}, from {nearest.MadeOn.Year}. Prices above this traded on {nearest.MadeOn:yyyy-MM-dd}. The plan's levels read one year, so they do not use these.</p>")
+                ? FormattableString.Invariant($"<p class=\"older-overhead\" data-made-on=\"{nearest.MadeOn:yyyy-MM-dd}\">The nearest older band above is {Figures.Dollars(nearest.Low)} to {Figures.Dollars(nearest.High)}, from {nearest.MadeOn.Year}. Prices above this traded on {nearest.MadeOn:yyyy-MM-dd}. The plan's levels read one year, so they do not use these.</p>")
                 : string.Empty);
     }
 
@@ -102,12 +102,12 @@ public sealed partial class MarkRenderer
 
         if (target is { } aim && bands.All(band => band.High < aim))
         {
-            said.Append(Formatted($"<p class=\"degraded\" data-beyond=\"target\">No band drawn here reaches the target of {Price(aim)}: the highest, stored or older, reaches {Price(bands.Max(band => band.High))}, and the history read turned at no price as high.</p>"));
+            said.Append(Formatted($"<p class=\"degraded\" data-beyond=\"target\">No band drawn here reaches the target of {Figures.Dollars(aim)}: the highest, stored or older, reaches {Figures.Dollars(bands.Max(band => band.High))}, and the history read turned at no price as high.</p>"));
         }
 
         if (stop is { } floor && bands.All(band => band.Low > floor))
         {
-            said.Append(Formatted($"<p class=\"degraded\" data-beyond=\"stop\">No band drawn here reaches the stop of {Price(floor)}: the lowest, stored or older, reaches {Price(bands.Min(band => band.Low))}, and the history read turned at no price as low.</p>"));
+            said.Append(Formatted($"<p class=\"degraded\" data-beyond=\"stop\">No band drawn here reaches the stop of {Figures.Dollars(floor)}: the lowest, stored or older, reaches {Figures.Dollars(bands.Min(band => band.Low))}, and the history read turned at no price as low.</p>"));
         }
 
         return said.ToString();

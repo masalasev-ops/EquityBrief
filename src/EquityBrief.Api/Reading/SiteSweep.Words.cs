@@ -17,7 +17,7 @@ public static partial class SiteSweep
     // What a page draws otherwise than every other page says it, each under the kind it is found as.
     public static IEnumerable<(string Kind, string Words)> WordsApart(string html)
     {
-        var (texts, apart) = PageWords.ReadOf(html);
+        var (texts, apart, unsigned) = PageWords.ReadOf(html);
 
         foreach (var one in apart.DistinctBy(one => (one.Of, one.Was)))
         {
@@ -61,6 +61,12 @@ public static partial class SiteSweep
         foreach (var bare in BarePrice().Matches(html).Select(found => found.Groups["of"].Value + " of " + found.Groups["n"].Value).Distinct(StringComparer.Ordinal))
         {
             yield return (SiteSweepResult.Prices, $"it draws the {bare} with no dollar sign");
+        }
+
+        // A figure no words the step knows say is a price, drawn elsewhere on the page as one: a sentence written since those words were listed.
+        foreach (var (figure, about) in unsigned.Distinct())
+        {
+            yield return (SiteSweepResult.Prices, $"it draws \"{about}\", and the same figure elsewhere as ${figure}");
         }
 
         var (columns, pages) = Headings.Past(html);

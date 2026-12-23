@@ -26,6 +26,9 @@ public static partial class Figures
     // The same of a change, a gain's sign written as well: "+$10.00" and "-$0.25".
     public static string SignedDollars(decimal change) => Signed(change, "$" + Price(Math.Abs(change)));
 
+    // A mean gain or loss per $1 risked, to a tenth of a cent since two rules a reader compares can differ by less than one.
+    public static string PerRisked(double gain) => EquityBrief.Core.SignedFigure.Of(gain, "$0.000");
+
     public static string Ratio(decimal value) => value.ToString("#,##0.00", Invariant);
 
     public static string Multiple(decimal value) => value.ToString("#,##0.0", Invariant);

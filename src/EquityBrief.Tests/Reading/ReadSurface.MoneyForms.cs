@@ -39,6 +39,93 @@ public partial class ReadSurface
         Assert.DoesNotContain(SiteSweep.WordsApart("<p>It cost $5 a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
     }
 
+    // Two lines of one card stand in two marks with nothing between them, so the second is read as opening on its own word: a reward
+    // drawn twice in one cell, and a stock's name over what it closed at. A word a mark parts from its own punctuation is read whole.
+    [Fact]
+    public void APriceInTheSecondOfTwoLinesTakesItsSignAsTheFirstsDoes()
+    {
+        Assert.Equal(
+            "<div><b>Reward to risk to $174.30</b><span>Reward to risk to $174.30.</span></div>",
+            PageWords.Sent("<div><b>Reward to risk to 174.30</b><span>Reward to risk to 174.30.</span></div>"));
+        Assert.Equal(
+            "<div><b>Godaddy Inc</b><span>Closed at $117.24, above its 126-day high</span></div>",
+            PageWords.Sent("<div><b>Godaddy Inc</b><span>Closed at 117.24, above its 126-day high</span></div>"));
+
+        // The same where the line above and the words beside the figure stand in marks of their own, on either side of it.
+        Assert.Equal(
+            "<div><b>Godaddy Inc</b><span>Closed at</span><i>$117.24</i></div>",
+            PageWords.Sent("<div><b>Godaddy Inc</b><span>Closed at</span><i>117.24</i></div>"));
+        Assert.Equal(
+            "<div>It made <b>$0.25</b><span>per $1</span><span>risked</span></div>",
+            PageWords.Sent("<div>It made <b>0.25</b><span>per $1</span><span>risked</span></div>"));
+
+        // The trade a near miss states, on its own line beneath how far short it stands.
+        Assert.Equal(
+            "<td>the chart reads a range, needs an uptrend; 50% short<span>entry $88.08, stop $85.06, target $96.29</span></td>",
+            PageWords.Sent("<td>the chart reads a range, needs an uptrend; 50% short<span>entry 88.08, stop 85.06, target 96.29</span></td>"));
+        Assert.Equal("its stop 1.46 typical moves below the entry, inside 0.75 to 4.25", MoneyWords.Read("its stop 1.46 typical moves below the entry, inside 0.75 to 4.25"));
+        Assert.Equal(
+            ("a stop", "a stop", "a.b", "a $1", string.Empty, "a", "7 days"),
+            (MoneyWords.Joined("a", "stop"), MoneyWords.Joined("a ", "stop"), MoneyWords.Joined("a", ".b"), MoneyWords.Joined("a ", "$1"), MoneyWords.Joined(string.Empty, string.Empty), MoneyWords.Joined("a", string.Empty), MoneyWords.Joined("7", "days")));
+    }
+
+    // What a figure's words, its row, its column or its fact's label say is a reading is no price left without its sign, on a page
+    // drawing the same figure as a price beside it: a relative strength, an index's level and the averages' momentum. Nor is a
+    // percentage whose sign stands outside its mark, or a multiple.
+    [Theory]
+    [InlineData("<p>Relative strength: 55.53 at the last session drawn</p>")]
+    [InlineData("<p>its relative strength 55.53 that night</p>")]
+    [InlineData("<p>Relative strength over 14 sessions: 55.53 at the last session drawn</p>")]
+    [InlineData("<dl><div><dt>Relative strength</dt><dd>55.53</dd></div></dl>")]
+    [InlineData("<table><tr><td>Relative strength</td><td>55.53</td></tr></table>")]
+    [InlineData("<table><tr><th>Stock</th><th>Relative strength</th></tr><tr><td>AAPL</td><td>55.53</td></tr></table>")]
+    [InlineData("<dl><div><dt>Trend momentum</dt><dd>55.53</dd></div></dl>")]
+    [InlineData("<p>the line -55.53 at the close</p>")]
+    [InlineData("<p>its signal line +55.53 at the close</p>")]
+    [InlineData("<p>and the gap +55.53</p>")]
+    [InlineData("<p>VIX<b>55.53</b></p>")]
+    [InlineData("<p><b>Fear</b><span>VIX 55.53</span></p>")]
+    [InlineData("<p>Dollar<b>55.53</b></p>")]
+    [InlineData("<p>the index closed 55.53 on the night</p>")]
+    [InlineData("<p>the index closed at 55.53 on the night</p>")]
+    [InlineData("<svg><text>+55.53</text><text>-55.53</text></svg>")]
+    [InlineData("<p>these holdings would have made 55.53 points a month against 55.53 as they trade now</p>")]
+    [InlineData("<p>the best of the day was 55.5312</p>")]
+    [InlineData("<p>up <span>55.53</span>% over the year</p>")]
+    [InlineData("<p>55.53 times the usual</p>")]
+    public void AFigureItsWordsOrItsLabelSayIsAReadingIsNoPriceLeftWithoutItsSign(string markup)
+    {
+        const string Signed = "<p>The stop is at $55.53.</p>";
+
+        Assert.Empty(PageWords.ReadOf(Signed + markup).Bare);
+        Assert.Equal(["55.53"], PageWords.ReadOf(Signed + "<p>The best of the day was 55.53</p>").Bare.Select(one => one.Figure));
+    }
+
+    // A price in a sentence written since the step's words were listed is found by the page itself, which draws the same figure with
+    // its sign elsewhere: in a text, in a hover, and across a mark, each with no more than the words about it. A figure under ten, one
+    // the page draws with no sign everywhere, and what someone else wrote is none.
+    [Fact]
+    public void AFigureAPageDrawsWithItsSignInOnePlaceAndWithoutItInAnotherIsFound()
+    {
+        static string[] Found(string markup) => [.. PageWords.ReadOf("<p>The stop is at $55.53, and the next at $9.99, $10.00 and $1,204.10.</p>" + markup).Bare.Select(one => one.Figure + " | " + one.About)];
+
+        Assert.Equal(["55.53 | The best of the day was 55.53, seen twice"], Found("<p>The best of the day was 55.53, seen twice</p>"));
+        Assert.Equal(["55.53 | The best of the day was 55.53"], Found("<p>The best of the day was <b>55.53</b></p>"));
+        Assert.Equal(["55.53 | The best of the day, over 7.25, was 55.53"], Found("<p>The best of the day, over 7.25, was <b>55.53</b></p>"));
+        Assert.Equal(["55.53 | The best of the day was 55.53"], Found("<td title=\"The best of the day was 55.53\">seen</td>"));
+        Assert.Equal(["1,204.10 | the best was 1,204.10"], Found("<p>the best was 1,204.10</p>"));
+        Assert.Equal(["1,204.10 | the best was 1204.10"], Found("<p>the best was 1204.10</p>"));
+        Assert.Equal(["10.00 | the best was 10.00"], Found("<p>the best was 10.00</p>"));
+        Assert.Equal(["1,204.10"], PageWords.ReadOf("<p>The stop is at $1204.10</p><p>the best was 1,204.10</p>").Bare.Select(one => one.Figure));
+        Assert.Equal(
+            ["55.53 | of trading days the best of the day was 55.53 and it has never been as high"],
+            Found("<p>Over the whole of the last year of trading days the best of the day was 55.53 and it has never been as high again since</p>"));
+
+        Assert.Empty(Found("<p>The best of the day was 9.99</p>"));
+        Assert.Empty(Found("<p>The worst of the day was 47.10</p>"));
+        Assert.Empty(Found($"<p{ReaderText.AsFiledMark}>The best of the day was 55.53</p>"));
+    }
+
     [Fact]
     public void AnInsidersPriceAPrintInLineToTheCentAndTheLongViewsScaleAreDrawnInTheirForms()
     {

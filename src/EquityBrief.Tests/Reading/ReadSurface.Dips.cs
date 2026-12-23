@@ -230,7 +230,7 @@ public partial class ReadSurface
 
         Assert.Contains(chips, chip => chip.StartsWith("dip|held-trade|", StringComparison.Ordinal) && chip.EndsWith(": held on its open trade", StringComparison.Ordinal));
         Assert.Contains("held on the open trade", summary, StringComparison.Ordinal);
-        Assert.Contains("picked it for on 29 Sep 2026, bought at the next open at 49.20.", lines["buy"], StringComparison.Ordinal);
+        Assert.Contains("picked it for on 29 Sep 2026, bought at the next open at $49.20.", lines["buy"], StringComparison.Ordinal);
         Assert.Equal("Sell at the next trading day's open after a day that closes below 45.00.", lines["stop"]);
         Assert.StartsWith("Sell at the next trading day's open after a day that closes above its 5-day average close.", lines["exit"], StringComparison.Ordinal);
 

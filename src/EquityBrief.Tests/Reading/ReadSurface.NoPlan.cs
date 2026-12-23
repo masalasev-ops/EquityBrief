@@ -24,19 +24,19 @@ public partial class ReadSurface
         // The trend reading down, and no support band beneath the price: the nearest band above, 127.98 to 129.98, is the
         // one a close above its top edge would put beneath the price.
         Assert.Equal(
-            "A plan forms on a night the trend no longer reads down and a support band sits beneath the price. A close above 129.98 would put the nearest band above, 127.98 to 129.98, beneath the price.",
+            "A plan forms on a night the trend no longer reads down and a support band sits beneath the price. A close above $129.98 would put the nearest band above, $127.98 to $129.98, beneath the price.",
             NameScreen.PlanForms("the trend is down, so no tranche is placed", PepBands, 125.97m));
         Assert.Equal(
-            "A plan forms on a night a support band sits beneath the price. A close above 129.98 would put the nearest band above, 127.98 to 129.98, beneath the price.",
+            "A plan forms on a night a support band sits beneath the price. A close above $129.98 would put the nearest band above, $127.98 to $129.98, beneath the price.",
             NameScreen.PlanForms("no support band sits below the price", PepBands, 125.97m));
 
         // A band of one price is named at its price, and above the second band the third is the nearest.
         Assert.EndsWith(
-            "A close above 135.68 would put the nearest band above, 134.77 to 135.68, beneath the price.",
+            "A close above $135.68 would put the nearest band above, $134.77 to $135.68, beneath the price.",
             NameScreen.PlanForms("no support band sits below the price", PepBands, 133m),
             StringComparison.Ordinal);
         Assert.EndsWith(
-            "A close above 132.32 would put the nearest band above at 132.32, beneath the price.",
+            "A close above $132.32 would put the nearest band above at $132.32, beneath the price.",
             NameScreen.PlanForms("no support band sits below the price", PepBands, 131m),
             StringComparison.Ordinal);
 
@@ -63,7 +63,7 @@ public partial class ReadSurface
         Assert.Equal(
             "<p class=\"degraded no-plan\" data-ticker=\"PEP\" data-rows=\"0\" data-reason=\"the trend is down, so no tranche is placed\">"
             + "PEP has no plan to draw: the trend is down, so no tranche is placed. "
-            + "A plan forms on a night the trend no longer reads down and a support band sits beneath the price. A close above 129.98 would put the nearest band above, 127.98 to 129.98, beneath the price.</p>",
+            + "A plan forms on a night the trend no longer reads down and a support band sits beneath the price. A close above $129.98 would put the nearest band above, $127.98 to $129.98, beneath the price.</p>",
             marks.PlanColumn("PEP", 125.97m, [], "the trend is down, so no tranche is placed", NameScreen.PlanForms("the trend is down, so no tranche is placed", PepBands, 125.97m)));
 
         // A plan placing tranches and no exit draws its entries and a line where the exits' table would stand empty.

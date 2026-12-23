@@ -114,7 +114,7 @@ public partial class ReadSurface
         // The chart page's brief: bought when its plan's price traded, its stop the plan's.
         var (_, lines, _) = BriefOfPage(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/chart/M3")));
 
-        Assert.Contains("picked it for on 28 Sep 2026, bought when its plan's price traded at 48.20.", lines["buy"], StringComparison.Ordinal);
+        Assert.Contains("picked it for on 28 Sep 2026, bought when its plan's price traded at $48.20.", lines["buy"], StringComparison.Ordinal);
         Assert.Contains("45.20", lines["stop"], StringComparison.Ordinal);
         Assert.DoesNotContain("next open", lines["buy"], StringComparison.Ordinal);
     }

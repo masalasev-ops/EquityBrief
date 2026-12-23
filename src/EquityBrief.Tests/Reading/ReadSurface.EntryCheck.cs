@@ -184,7 +184,7 @@ public partial class ReadSurface
             [new OlderBand("resistance", 129m, 130m, new DateOnly(2023, 6, 1)), new OlderBand("resistance", 150m, 151m, new DateOnly(2021, 6, 1)), new OlderBand("support", 90m, 91m, new DateOnly(2022, 6, 1))],
             110m));
 
-        Assert.Contains("The nearest older band above is 129.00 to 130.00, from 2023. Prices above this traded on 2023-06-01. The plan's levels read one year, so they do not use these.", drawn, StringComparison.Ordinal);
+        Assert.Contains("The nearest older band above is $129.00 to $130.00, from 2023. Prices above this traded on 2023-06-01. The plan's levels read one year, so they do not use these.", drawn, StringComparison.Ordinal);
         Assert.DoesNotContain("older-overhead", MarkRenderer.OlderBandsTable([new OlderBand("support", 90m, 91m, new DateOnly(2022, 6, 1))], 110m), StringComparison.Ordinal);
     }
 

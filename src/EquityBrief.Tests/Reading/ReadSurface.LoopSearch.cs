@@ -165,8 +165,8 @@ public partial class ReadSurface
         var row = new MarkRenderer().LoopReadings("drift", [new LoopReadingRow("drift", "rsi", 1200, 560, 640, 63.1, 58.4, tenths)]);
 
         Assert.Equal(
-            ["loss -0.20", "loss -0.10", "nought 0.00", "gain +0.05", "gain +0.10", "gain +0.10", "gain +0.15", "gain +0.20", "none none", "gain +0.40"],
-            Regex.Matches(row, "<text class=\"([a-z]+)\" x=\"[0-9]+\" y=\"41\" text-anchor=\"middle\">([^<]+)</text>").Select(text => text.Groups[1].Value + " " + text.Groups[2].Value));
+            ["loss -$0.20", "loss -$0.10", "nought $0.00", "gain +$0.05", "gain +$0.10", "gain +$0.10", "gain +$0.15", "gain +$0.20", "none none", "gain +$0.40"],
+            TenthsSaid(row));
 
         // The longest bar is the furthest tenth's and the rest are in proportion to it, a loss hanging beneath the line.
         Assert.Equal(
@@ -174,6 +174,32 @@ public partial class ReadSurface
             Regex.Matches(row, "<rect class=\"([a-z]+)\" x=\"([0-9.]+)\" y=\"([0-9.]+)\" width=\"18\" height=\"([0-9.]+)\"/>").Select(bar => string.Join(' ', bar.Groups.Cast<Group>().Skip(1).Select(part => part.Value))));
         Assert.Empty(Unpainted.Of(row));
         Assert.DoesNotContain("lp-tenths-said", row, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"th-t\">Gain by tenth</span><span class=\"head-tip\" role=\"tooltip\">Edge by tenth: the mean edge after costs, per $1 risked, of each tenth", WebUtility.HtmlDecode(row), StringComparison.Ordinal);
+        Assert.Contains("data-h=\"Gain by tenth\"", row, StringComparison.Ordinal);
+    }
+
+    // A tenth's class and the figure drawn under its bar.
+    static IEnumerable<string> TenthsSaid(string row) =>
+        Regex.Matches(row, "<text class=\"([a-z]+)\" x=\"[0-9]+\" y=\"41\" text-anchor=\"middle\">([^<]+)</text>").Select(text => text.Groups[1].Value + " " + text.Groups[2].Value);
+
+    // A strategy that holds companies has no risk to divide by: the run stores its tenths as shares of the buy, 0.025 of it
+    // worked by hand into 2.50 points, and one under half a hundredth of a point drawn as nought under no bar.
+    [Fact]
+    public void AReadingsTenthsForAStrategyThatHoldsCompaniesAreInPointsAndNoDollars()
+    {
+        double?[] tenths = [-0.025, -0.01, -0.00004, 0.005, 0.0125, 0.02, 0.0225, 0.03, null, 0.05];
+
+        foreach (var family in new[] { "quality", "improving", "heavyweight" })
+        {
+            var row = new MarkRenderer().LoopReadings(family, [new LoopReadingRow(family, "rsi", 27879, 12631, 15248, 63.1, 58.4, tenths)]);
+
+            Assert.Equal(["loss -2.50", "loss -1.00", "nought 0.00", "gain +0.50", "gain +1.25", "gain +2.00", "gain +2.25", "gain +3.00", "none none", "gain +5.00"], TenthsSaid(row));
+            Assert.Equal(["7", "2.8", "1.4", "3.5", "5.6", "6.3", "8.4", "14"], Regex.Matches(row, "<rect class=\"[a-z]+\" x=\"[0-9.]+\" y=\"[0-9.]+\" width=\"18\" height=\"([0-9.]+)\"/>").Select(bar => bar.Groups[1].Value));
+            Assert.Contains("<span class=\"th-t\">Gain by tenth, points</span><span class=\"head-tip\" role=\"tooltip\">Edge by tenth, in points: the mean edge after costs, in points of the buy, of each tenth", WebUtility.HtmlDecode(row), StringComparison.Ordinal);
+            Assert.Contains("data-h=\"Gain by tenth, points\"", row, StringComparison.Ordinal);
+            Assert.DoesNotContain("$", row, StringComparison.Ordinal);
+            Assert.DoesNotContain("$", PageWords.Sent(row), StringComparison.Ordinal);
+        }
     }
 
     // The widths test's plans stand as one table with a choice of plan: each choice draws its own plan's stored figures and no
@@ -201,7 +227,7 @@ public partial class ReadSurface
         Assert.Single(Regex.Matches(choices, "<select class=\"setup-switch-select\">"));
         Assert.Equal(plans.Select(plan => plan[BuyRanges.PickerPlan.Length..]), options.Select(option => option.Words), StringComparer.OrdinalIgnoreCase);
 
-        foreach (var ((key, _), plan, (bought, gained)) in options.Zip(plans, new (string[], string[])[] { (["701", "702"], ["+0.101", "+0.102"]), (["603", "604"], ["+0.003", "+0.004"]) }))
+        foreach (var ((key, _), plan, (bought, gained)) in options.Zip(plans, new (string[], string[])[] { (["701", "702"], ["+$0.101", "+$0.102"]), (["603", "604"], ["+$0.003", "+$0.004"]) }))
         {
             var panel = Assert.Single(Regex.Matches(choices, $"<div class=\"setup-switch-panel\" data-setup=\"{key}\" data-range-of=\"{Regex.Escape(plan)}\"( hidden)?>(.*?)</table></div></div>", RegexOptions.Singleline));
 

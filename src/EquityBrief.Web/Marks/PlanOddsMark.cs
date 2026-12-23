@@ -19,6 +19,11 @@ public sealed record PlanOddsView(double TypicalMove, double StopMoves, double? 
     // see: A card whose odds were worked over other days than its rule holds says both, and its stored row stays
     public int? RuleHolds { get; init; }
 
+    // The plan its past cases were walked under, in its words, where that is another than the card's own: every figure of the view is
+    // that plan's. None where the two are one.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    public string? Under { get; init; }
+
     // What the past bar says while the past setups are not worked.
     public string WaitingWords { get; init; } = PlanOdds.Waiting;
 
@@ -52,12 +57,13 @@ public static class PlanOddsMark
             : $"<span class=\"mbar-none\" data-too-few>{PlanOdds.TooFew}</span>";
 
         html.Append("<div class=\"odds\" data-odds>");
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"oh\">{PlanOdds.Heading}</div><div class=\"glance\">");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"oh\">{WebUtility.HtmlEncode(odds.Under is { } under ? PlanOdds.HeadingUnder(under) : PlanOdds.Heading)}</div><div class=\"glance\">");
         html.Append(CultureInfo.InvariantCulture, $"<div data-bar=\"past\"><span data-past-label>{(counted ? PlanOdds.PastLabelOf(odds.Cases) : PlanOdds.PastLabel)}</span>{pastBar}</div>");
         html.Append(random is { } chance
             ? string.Create(CultureInfo.InvariantCulture, $"<div data-bar=\"random\"><span>{PlanOdds.RandomLabel}</span>{Bar(PlanOdds.OutOfTen(chance), odds.TakeMoves is not null, soft: true)}</div>")
             : string.Empty);
         html.Append("</div>");
+        html.Append(odds.Under is null ? string.Empty : $"<p class=\"rnote\" data-another-plan>{PlanOdds.AnotherPlan}</p>");
         html.Append(odds.RuleHolds is { } holds ? $"<p class=\"rnote\" data-other-days=\"{holds.ToString(CultureInfo.InvariantCulture)}\">{WebUtility.HtmlEncode(PlanOdds.OtherDays(odds.Sessions, holds))}</p>" : string.Empty);
 
         // What running out of time means on this plan, under the bars.

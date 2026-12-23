@@ -43,9 +43,21 @@ public static class PickerCases
         var span = JudgeMenu.HoldOf(hold) is { } held ? held.Words.Replace("weeks", "week", StringComparison.Ordinal).Replace("months", "month", StringComparison.Ordinal).Replace(' ', '-') : hold;
 
         return shape == JudgeMenu.HalfThenGiveUp
-            ? $"a {span} plan taking half at 2 times the risk and the rest on a rising give-up price"
+            ? $"a {span} plan taking half at 2 times the risk and {TheRestTrails}"
             : $"a {span} plan taking profit at 2 times the risk";
     }
+
+    // The hold of a plan given in its words, none where the menu holds no plan of those words.
+    public static JudgeHold? HoldNamed(string planWords) =>
+        JudgeMenu.Holds.FirstOrDefault(hold => JudgeMenu.Shapes.Any(shape => string.Equals(PlanWords(hold.Words, shape), planWords, StringComparison.Ordinal)));
+
+    const string TheRestTrails = "the rest on a rising give-up price";
+
+    // How a case walked under a plan, given in its words, counts as one that ended well on a pick's card: under a plan trailing the
+    // rest, a sale at its rising stop counts beside one at its take-profit, whichever came first.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    public static string EndedWords(string planWords) =>
+        planWords.EndsWith(TheRestTrails, StringComparison.Ordinal) ? Reviewer.ReachedOrTrailed : Reviewer.ReachedTheTakeProfit;
 
     // The cases a candidate is matched among, each placed once on each reading matched on.
     public sealed class Pool
@@ -130,7 +142,7 @@ public static class PickerCases
         }
     }
 
-    // The line a candidate's sheet carries.
+    // The line a candidate's sheet carries, which the model reads and no card draws.
     public static string Line(Expectation? expectation, string planWords) =>
         expectation is not { } held
             ? Reviewer.TooFew

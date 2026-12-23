@@ -188,7 +188,7 @@ public partial class ReadSurface
             ("Trade", "tipped", "Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
             ("Status", "tipped", "Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
             ("Sessions held", "r tipped", "Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
-            ("Result", "r tipped", "Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
+            ("Result", "r tipped", "Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop. A result of +2.00 made twice that risk and one of -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
         ];
 
         var marks = new MarkRenderer();
@@ -204,6 +204,9 @@ public partial class ReadSurface
 
             Assert.Equal(expected, tipped);
             Assert.Equal(expected.Count, all);
+
+            // A result in multiples of the risk is no price, so none of these meanings is sent with a dollar sign.
+            Assert.DoesNotContain("$", Web.Marks.PageWords.Sent(marks.PicksTable([], named)), StringComparison.Ordinal);
         }
     }
 

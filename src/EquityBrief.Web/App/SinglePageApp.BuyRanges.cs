@@ -172,5 +172,5 @@ public sealed partial class SinglePageApp
     }
 
     static string Risks(double? value) =>
-        value is { } held ? held.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) : "none";
+        value is { } held ? Marks.Figures.PerRisked(held) : "none";
 }

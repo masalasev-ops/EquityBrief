@@ -348,6 +348,13 @@ public partial class ReadSurface
         Assert.Contains("<tr data-low-edge=\"95.5\" data-high-edge=\"97.25\"><td class=\"num\">95.50 to 97.25</td><td>the price reaching the zone</td><td>a daily close below 94.00, where the whole position is wrong</td></tr>", levels, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\">110.00 to 112.00</td><td>sell 1/1 of the position</td></tr>", levels, StringComparison.Ordinal);
         Assert.DoesNotContain("level-summary", planned, StringComparison.Ordinal);
+
+        // Its past cases are the pullback's own, whose settings name a take-profit, and its account bought it that night and holds
+        // it still.
+        // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+        Assert.Contains("of the 40 most like it under this setup, 22 (55%) reached the take-profit before the stop; on average $0.31 made or lost per $1 risked after trading costs.", planned, StringComparison.Ordinal);
+        Assert.Equal(NotClosedYet, OwnPickLine(planned));
+
         // From 24.58 the plan's header links the stock's one page, with this plan shown.
         var header = Plans(page).Single(plan => plan.Ticker == "F3" && plan.Group == "new").Header;
 

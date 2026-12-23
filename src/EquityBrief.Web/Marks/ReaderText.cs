@@ -44,6 +44,9 @@ public static class ReaderText
     // see: The picker's versions read as versions on every page, each account of the picker's by its one name
     const string NotThePickers = @"(?<!picker |picker, |picker's |picker’s |replaced by )";
 
+    // The market's breadth in the reader's words.
+    public const string Breadth = "share of stocks above their 200-day average";
+
     const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, kept on paper|, replaced by version|, running since|, (?:across )?all 1,500)| skipping stocks|, version 1, across)";
 
     // Each phrase and what the reader reads in its place. A replacement keeps a capital the phrase opened on.
@@ -87,7 +90,7 @@ public static class ReaderText
         (@"reward to risk", "reward for the risk"),
         (@"breadth at least (\d[\d.]*%)", "at least $1 of the index's stocks above their 200-day average"),
         (@"breadth floors?", "market check"),
-        (@"breadth", "share of stocks above their 200-day average"),
+        (@"breadth", Breadth),
         (@"live rules", "live setups"),
         (@"live rule", "running revision"),
         (@"the proposal's", "the change's"),

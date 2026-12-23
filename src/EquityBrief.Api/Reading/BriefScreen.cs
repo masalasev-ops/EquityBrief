@@ -585,7 +585,7 @@ public static class BriefScreen
 
             return
             [
-                new BriefLine("buy", Invariant($"Held on the trade {Label(held.Family)} picked it for on {held.Listed:d MMM yyyy}{boughtAt}{(held.Fill is { } fill ? " at " + Price(fill) : string.Empty)}."), held.Fill?.ToString(CultureInfo.InvariantCulture)),
+                new BriefLine("buy", Invariant($"Held on the trade {Label(held.Family)} picked it for on {held.Listed:d MMM yyyy}{boughtAt}{(held.Fill is { } fill ? " at $" + Price(fill) : string.Empty)}."), held.Fill?.ToString(CultureInfo.InvariantCulture)),
                 new BriefLine("stop", steps.Count > 0 ? steps[0] : "No stop is stored."),
                 new BriefLine("exit", steps.Count > 1 ? string.Join(" ", steps.Skip(1)) : "No target or exit is stored."),
             ];

@@ -38,16 +38,20 @@ public static partial class PageWords
     // Its words are put first; its headings are then held to their length and its glossary read against the words as they stand.
     public static string Sent(string markup) => Meanings.Read(Explained.Once(Headings.Parted(Walked(markup, null, null))));
 
-    // A page as its reader reads it, less what someone else wrote: each text it draws, and each the words would change, of which
-    // a page as it is sent holds none.
-    public static (IReadOnlyList<string> Texts, IReadOnlyList<Apart> Apart) ReadOf(string markup)
+    // A price a page draws with no dollar sign which it draws with one elsewhere, and the words about it.
+    public sealed record Bare(string Figure, string About);
+
+    // A page as its reader reads it, less what someone else wrote: each text it draws, each the words would change, of which
+    // a page as it is sent holds none, and each figure left with no sign that the page draws as a price elsewhere, which no words
+    // the step knows say is one.
+    public static (IReadOnlyList<string> Texts, IReadOnlyList<Apart> Apart, IReadOnlyList<Bare> Bare) ReadOf(string markup)
     {
         var apart = new List<Apart>();
         var texts = new List<string>();
+        var left = new List<Bare>();
+        var signed = MoneyWords.Signed(Walked(markup, apart, texts, left));
 
-        Walked(markup, apart, texts);
-
-        return (texts, apart);
+        return (texts, apart, [.. left.Where(one => signed.Contains(one.Figure))]);
     }
 
     // Words outside any markup, as a page would send them.
@@ -85,7 +89,7 @@ public static partial class PageWords
         public string Words { get; set; } = string.Empty;
     }
 
-    static string Walked(string markup, List<Apart>? apart, List<string>? texts)
+    static string Walked(string markup, List<Apart>? apart, List<string>? texts, List<Bare>? left = null)
     {
         var pieces = new List<Piece>();
         var tables = new Stack<Columns>();
@@ -126,6 +130,7 @@ public static partial class PageWords
             var put = Said(words);
 
             texts?.Add(words);
+            left?.AddRange(MoneyWords.Unsigned(put).Select(one => new Bare(one.Figure, one.About)));
 
             if (put == words)
             {
@@ -220,7 +225,10 @@ public static partial class PageWords
 
             if (MoneyWords.Holds(piece.Words))
             {
-                piece.Words = MoneyWords.Read(piece.Words, Beside(pieces, at, -1), Beside(pieces, at, 1), piece.Table, piece.Column, piece.Row);
+                var (before, after) = (Beside(pieces, at, -1), Beside(pieces, at, 1));
+
+                piece.Words = MoneyWords.Read(piece.Words, before, after, piece.Table, piece.Column, piece.Row);
+                left?.AddRange(MoneyWords.Unsigned(piece.Words, before, after, piece.Row, piece.Column).Select(one => new Bare(one.Figure, one.About)));
             }
 
             texts?.Add(piece.Was);
@@ -256,7 +264,7 @@ public static partial class PageWords
 
             if (pieces[next].Read)
             {
-                words = step < 0 ? pieces[next].Words + words : words + pieces[next].Words;
+                words = step < 0 ? MoneyWords.Joined(pieces[next].Words, words) : MoneyWords.Joined(words, pieces[next].Words);
             }
         }
 

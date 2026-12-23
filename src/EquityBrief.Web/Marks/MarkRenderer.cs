@@ -1345,6 +1345,9 @@ public sealed partial class MarkRenderer : IComponent
     // A figure to two places with its sign written, in the class its sign gives.
     static string SignedTwo(double figure) => SignedFigure(figure, 2, Unsigned(figure, 2).ToString("+0.00;-0.00;0.00", Invariant));
 
+    // The same of an amount of money, as a gain or a loss per $1 risked.
+    static string SignedCents(double figure) => SignedFigure(figure, 2, EquityBrief.Core.SignedFigure.Of(figure, EquityBrief.Core.SignedFigure.Cents));
+
     // A figure to a tenth with its sign written, in the class its sign gives.
     static string SignedTenth(double figure) => SignedFigure(figure, 1, Unsigned(figure, 1).ToString("+0.0;-0.0;0.0", Invariant));
 
@@ -3021,13 +3024,21 @@ public sealed partial class MarkRenderer : IComponent
             why.Append(Invariant, $"<p class=\"reason\" data-reason=\"{Escaped(reason.Name)}\">");
             why.Append(Invariant, $"{Escaped(Sentence(reason.Name))}");
             why.Append(Invariant, $" <span class=\"values\" data-values=\"{Escaped(string.Join(", ", reason.Values.Select(value => $"{value.Key} {value.Value}")))}\">");
-            why.Append(Invariant, $"{Escaped(string.Join(", ", reason.Values.Select(value => $"{value.Key} {Figures.Read(value.Value)}")))}</span></p>");
+            why.Append(Invariant, $"{Escaped(string.Join(", ", reason.Values.Select(value => $"{value.Key} {ReasonPrice(value.Key, value.Value) ?? Figures.Read(value.Value)}")))}</span></p>");
         }
 
         why.Append("</section>");
 
         return why.ToString();
     }
+
+    // The figures a reason stores that are prices, by the words it stores each under.
+    static readonly HashSet<string> ReasonPrices = new(StringComparer.Ordinal) { "close", ShortlistSeries.PreviousCloseValue, "zone low", "zone high", "nearest edge" };
+
+    // A reason's stored price as a page draws one, and none for a figure that is no price or was not computed.
+    // see: Every date and price on a page reads in one form, put there as the page is sent
+    static string? ReasonPrice(string name, string stored) =>
+        ReasonPrices.Contains(name) && decimal.TryParse(stored, NumberStyles.AllowDecimalPoint, Invariant, out var price) ? Figures.Dollars(price) : null;
 
     // Why a name the swing filter listed is on the list: each gate with why it passed, and the reasons
     // that fired on it as context, so the page states the rule that listed the evening.
@@ -3302,7 +3313,7 @@ public sealed partial class MarkRenderer : IComponent
             return trade.Status switch
             {
                 PickStatus.Open => trade.NowClose is { } now && trade.NowOn is { } on
-                    ? Formatted($"{Price(now)} on {DayOf(on)}, {against}")
+                    ? Formatted($"{Figures.Dollars(now)} on {DayOf(on)}, {against}")
                     : Formatted($"no close stored to place, {against}"),
                 PickStatus.Missing => Formatted($"no outcome stored, {against}; read as open until its sessions run out"),
                 _ => Formatted($"{PickStatus.Words(trade.Status, trade.Night).ToLowerInvariant()} at this close, {against}; free again from the next night"),
@@ -3683,8 +3694,8 @@ public sealed partial class MarkRenderer : IComponent
 
             // What the night measured this reason over, drawn as the page's own markup rather
             // than held in an attribute, which put it in a native tooltip a touch screen cannot
-            // reach. The values are the strings the reason wrote, so they are drawn as stored
-            // and no figure on the row is rounded twice.
+            // reach. A price is drawn as every page draws one, its element keeping what the
+            // reason wrote, and every other value is drawn as stored.
             // see: A figure is drawn at the places it is read at, and its element carries the stored value whole
             if (reason.Values.Count == 0)
             {
@@ -3696,7 +3707,9 @@ public sealed partial class MarkRenderer : IComponent
 
                 foreach (var value in reason.Values.OrderBy(one => one.Key, StringComparer.Ordinal))
                 {
-                    cells.Append(Invariant, $"<dt>{Escaped(value.Key)}</dt><dd>{Escaped(value.Value)}</dd>");
+                    cells.Append(ReasonPrice(value.Key, value.Value) is { } price
+                        ? Formatted($"<dt>{Escaped(value.Key)}</dt><dd data-price=\"{Escaped(value.Value)}\">{price}</dd>")
+                        : Formatted($"<dt>{Escaped(value.Key)}</dt><dd>{Escaped(value.Value)}</dd>"));
                 }
 
                 cells.Append("</dl>");
@@ -6590,7 +6603,7 @@ public sealed partial class MarkRenderer : IComponent
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
         ("Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
-        ("Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
+        ("Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop. A result of +2.00 made twice that risk and one of -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
     ];
 
     // What a Result column's tip adds where a row of its table draws its trade's stored result, which is in its listing's risk
@@ -7370,7 +7383,7 @@ public sealed partial class MarkRenderer : IComponent
 
             case "open":
                 mark.Append(Invariant, $"<circle class=\"tl-open\" cx=\"{Number(At(pick.Along!.Value))}\" cy=\"{Middle}\" r=\"4.5\"/>");
-                mark.Append(Invariant, $"<title>{plan}; the close of {(pick.NowOn is { } on ? DayOf(on) : "none")}, {(pick.NowClose is { } now ? Price(now) : "none")}</title>");
+                mark.Append(Invariant, $"<title>{plan}; the close of {(pick.NowOn is { } on ? DayOf(on) : "none")}, {(pick.NowClose is { } now ? Figures.Dollars(now) : "none")}</title>");
                 break;
 
             default:

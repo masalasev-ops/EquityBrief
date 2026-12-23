@@ -72,7 +72,21 @@ public partial class FixtureExpectations
         var missed = walk.Trades.Single(one => one.Trade.Ticker == "T12").Trade;
 
         Assert.Equal(new PickOnItsOwn(100, 10_000m, 500m, -1_000m, -2.0), PickerAccounts.OnItsOwn(missed));
-        Assert.Equal("100 shares, $10,000, risking $500; -$1,000.00, -2.00 per $1 risked", PickerAccounts.OnItsOwnWords(PickerAccounts.OnItsOwn(missed)!));
+        Assert.Equal("100 shares, $10,000, risking $500; -$1,000.00 before trading costs, -2.00 per $1 risked", PickerAccounts.OnItsOwnWords(PickerAccounts.OnItsOwn(missed)!));
+
+        // With a round trip of $0.50 a share priced, half of it at each side, it lost 100 x 0.50 = $50 more, and its result per $1
+        // risked is worked from its prices alone still, so each says which it is.
+        var charged = PickerAccounts.OnItsOwn(missed with { RoundTrip = 0.50m })!;
+
+        Assert.Equal((-1_050m, -2.0, true), (charged.Dollars!.Value, charged.PerDollar!.Value, charged.Charged));
+        Assert.Equal("100 shares, $10,000, risking $500; -$1,050.00 after trading costs, and -2.00 per $1 risked before them", PickerAccounts.OnItsOwnWords(charged));
+
+        // While it is open its risk is at the stop it was bought with, whatever its stop has risen to since, and says so.
+        Assert.Equal("100 shares, $10,000, risking $500 when bought", PickerAccounts.OnItsOwnWords(PickerAccounts.OnItsOwn(missed with { Ended = null, Sale = null })!));
+
+        // Its risk is worked from its prices as the card draws them, to the cent: 226 shares bought at $44.12 with the stop at $40.24
+        // risk 226 x 3.88 = $876.88, where the two as stored, 44.124 and 40.2362, would say $879.
+        Assert.Equal("226 shares, $9,972, risking $877 when bought", PickerAccounts.OnItsOwnWords(PickerAccounts.OnItsOwn(missed with { Buy = 44.124m, Stop = 40.2362m, Ended = null, Sale = null })!));
 
         // Against random picks measured the same way: above nine tenths of the draws' means it is better, under a tenth worse.
         double[] draws = [.. Enumerable.Range(0, 10).Select(at => at / 10.0)];

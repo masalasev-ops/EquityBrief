@@ -1863,10 +1863,7 @@ public static partial class NameScreen
                 ReportedOn),
             FlagBands(levels));
 
-        // Once the open after the card's night prints, the fill and the reward against the risk at it.
-        cards = cards is { } filled
-            ? filled with { Fill = EquityBrief.Core.Cards.CardLines.Filled(filled.Night, filled.Entry, filled.Stop, filled.Target, bars.Select(bar => (bar.SessionDate, bar.Open))) }
-            : null;
+        cards = cards is { } listed ? OnceOpened(listed, bars) : null;
 
         // The trade a family holds the name on where the night lists it under none: the newest still open of the nights the
         // live list picked it before, with the card that night stored for its family, drawn as the pick's card is.
@@ -2225,6 +2222,17 @@ public static partial class NameScreen
             ? drawn with { Lines = [.. drawn.Lines.Select(line => line == none ? new CardLineView(line.Number, line.Name, said.Mark, said.Words) : line)] }
             : card;
     }
+
+    // The card once the open after its night has printed, its fill and the reward against the risk at it said only where it
+    // places an order that buys at that open whatever it opens. The night stores that open before its lists, so a page read
+    // while it runs still draws the night before's card, and whether an order waiting for a price or buying in a range was
+    // bought is its account's to say.
+    // see: A next report not on file is estimated from the first report a year back falling clear of the newest report known, and a pick's card restates its fill once the open prints
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public static DecisionCardView OnceOpened(DecisionCardView card, IReadOnlyList<BarRow> bars) =>
+        card.Zone is not null || card.HeldAgain is { Ordered: false } || EquityBrief.Core.Loop.BookRanges.RangedFamily(card.Family, card.Night)
+            ? card
+            : card with { Fill = EquityBrief.Core.Cards.CardLines.Filled(card.Night, card.Entry, card.Stop, card.Target, bars.Select(bar => (bar.SessionDate, bar.Open))) };
 
     // An indicator's newest value the rows hold.
     static double? Newest(IReadOnlyList<IndicatorRow> indicators, string name) =>

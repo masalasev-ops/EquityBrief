@@ -214,7 +214,7 @@ public sealed partial class MarkRenderer
                 FormattableString.Invariant($" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\""),
                 book ? "Months" : picks ? "Picks" : "Trades closed",
                 Meanings.Short("Against the others", "Against the other stocks, " + per, "r"),
-                [.. years.Select(year => new YearBar(year.Year, year.Complete, year.Picks.ToString(Invariant), year.Edge, year.Edge is { } edge ? SignedTwo(edge) : "none"))]));
+                [.. years.Select(year => new YearBar(year.Year, year.Complete, year.Picks.ToString(Invariant), year.Edge, year.Edge is { } edge ? book ? SignedTwo(edge) : SignedCents(edge) : "none"))]));
 
             var complete = years.Where(year => year.Complete).ToArray();
 

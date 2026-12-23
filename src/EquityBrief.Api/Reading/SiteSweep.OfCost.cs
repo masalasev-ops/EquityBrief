@@ -15,6 +15,9 @@ public static partial class SiteSweep
     // How far in points a per cent drawn to the tenth may stand from its money over its cost: half a tenth, whichever way a half rounds.
     public const decimal OfCostWithin = 0.05m;
 
+    // How far a mark's money and its cost, each stated to the cent, may stand from the figures its per cent was worked from.
+    const decimal HalfACent = 0.005m;
+
     public sealed record CostShare(string? Key, decimal Result, decimal Cost, decimal Buy, decimal? Sale, string Words);
 
     public static IEnumerable<CostShare> CostShares(string html)
@@ -51,18 +54,30 @@ public static partial class SiteSweep
                 continue;
             }
 
-            var exact = share.Result / share.Cost * 100m;
-            var worked = Math.Round(exact, 1, MidpointRounding.AwayFromZero);
+            var worked = Math.Round(share.Result / share.Cost * 100m, 1, MidpointRounding.AwayFromZero);
+            var (least, most) = WorkedBetween(share.Result, share.Cost);
 
             if (PerCentIn(share.Words) is not { } drawn)
             {
                 yield return $"a trade's per cent of its cost reads \"{share.Words}\", with no per cent in it";
             }
-            else if (Math.Abs(drawn - exact) > OfCostWithin)
+            else if (drawn < least - OfCostWithin || drawn > most + OfCostWithin)
             {
                 yield return string.Create(CultureInfo.InvariantCulture, $"\"{share.Words}\" stands beside {Dollars(share.Result)} on a cost of {Dollars(share.Cost)}, which comes to {worked:+0.0;-0.0;0.0}%");
             }
         }
+    }
+
+    // The least and the most a trade's per cent of its cost may come to, its money and its cost each stated to the cent.
+    static (decimal Least, decimal Most) WorkedBetween(decimal result, decimal cost)
+    {
+        decimal[] ends =
+        [
+            (result - HalfACent) / (cost - HalfACent), (result - HalfACent) / (cost + HalfACent),
+            (result + HalfACent) / (cost - HalfACent), (result + HalfACent) / (cost + HalfACent),
+        ];
+
+        return (ends.Min() * 100m, ends.Max() * 100m);
     }
 
     // The money drawn beside each per cent of cost, read as the page shows it, held to the money its mark states: the last dollar

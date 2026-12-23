@@ -107,6 +107,8 @@ public sealed partial class MarkRenderer
         static string Figure(double? value, string format) => value is { } held ? held.ToString(format, Invariant) : "none";
 
         var html = new StringBuilder();
+        var book = IsBook(family);
+        var tenths = book ? "Gain by tenth, points" : "Gain by tenth";
 
         html.Append(Invariant, $"<details class=\"loop-readings\" data-family=\"{Escaped(family)}\" data-readings=\"{spreads.Count}\"><summary>Each reading, winners against losers</summary>");
         html.Append("<div class=\"tbl-wrap\"><table class=\"loop-reading-table\"" + RepeatedRows.Records(RepeatedRows.Readings) + "><thead><tr>");
@@ -114,7 +116,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Listings", "the finished listings holding the reading, those that beat the same plan on every member that night and those that did not", "r"));
         html.Append(TippedHeading("Winners' median", "the median of the reading among the listings that beat the same plan on every member", "r"));
         html.Append(TippedHeading("Losers' median", "the median of the reading among the others", "r"));
-        html.Append(Meanings.Short("Gain by tenth", "Edge by tenth", null, "the mean edge after costs, in risks, of each tenth of the listings in the reading's order, lowest first"));
+        html.Append(Meanings.Short(tenths, book ? "Edge by tenth, in points" : "Edge by tenth", null, "the mean edge after costs, " + (book ? "in points of the buy" : "per $1 risked") + ", of each tenth of the listings in the reading's order, lowest first"));
         html.Append("</tr></thead><tbody>");
 
         foreach (var spread in spreads)
@@ -125,7 +127,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td data-h=\"Reading\">{Escaped(spread.Reading)}</td>");
             html.Append(Invariant, $"<td class=\"r num\" data-h=\"Picks\">{spread.Units}: {spread.Winners} won, {spread.Losers} did not</td>");
             html.Append(Invariant, $"<td class=\"r num\" data-h=\"Winners' median\">{Figure(spread.WinnersMedian, "0.####")}</td><td class=\"r num\" data-h=\"Losers' median\">{Figure(spread.LosersMedian, "0.####")}</td>");
-            html.Append(Invariant, $"<td class=\"num\" data-h=\"Gain by tenth\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}</td></tr>");
+            html.Append(Invariant, $"<td class=\"num\" data-h=\"{tenths}\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles, book)}</td></tr>");
         }
 
         html.Append("</tbody></table></div></details>");

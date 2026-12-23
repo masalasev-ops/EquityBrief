@@ -721,9 +721,9 @@ public partial class ReadSurface
         Assert.Contains("Passed: over its test years it beat the easy alternative by more than luck alone would.", history, StringComparison.Ordinal);
         Assert.Contains("Better in 3 of 3 complete years.", history, StringComparison.Ordinal);
         Assert.Contains("<tr data-year=\"2024\" data-word=\"Worse\" data-edge=\"-0.02\"", history, StringComparison.Ordinal);
-        Assert.Matches("<td>2024</td><td class=\"r num\">150</td>.*?yb-down.*?<td class=\"r num\"><span class=\"loss\">-0.02</span></td></tr>", history);
-        Assert.Matches("<td>2025</td><td class=\"r num\">140</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+0.09</span></td></tr>", history);
-        Assert.Matches("<td>2026, so far</td><td class=\"r num\">50</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+0.10</span></td></tr>", history);
+        Assert.Matches("<td>2024</td><td class=\"r num\">150</td>.*?yb-down.*?<td class=\"r num\"><span class=\"loss\">-\\$0.02</span></td></tr>", history);
+        Assert.Matches("<td>2025</td><td class=\"r num\">140</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+\\$0.09</span></td></tr>", history);
+        Assert.Matches("<td>2026, so far</td><td class=\"r num\">50</td>.*?yb-up.*?<td class=\"r num\"><span class=\"gain\">\\+\\$0.10</span></td></tr>", history);
 
         // Its chance of a thousandth real on the scale, its mark three quarters along the 300 it is drawn across, and in words
         // beside the odds it needs; and the warning that its settings were tuned on these years.

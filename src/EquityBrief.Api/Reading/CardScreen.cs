@@ -18,6 +18,11 @@ public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account
     // Each pick's review, handed to the cards of a page the operator reads and never to the read-only copy.
     public PickReviews Reviews { get; init; } = PickReviews.None;
 
+    // What the rules' accounts of the page's index had made of every order by the newest night, which a card says its own pick came
+    // to from; none where a page hands none, whose card says it is not recorded.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    public (string Index, EquityBrief.Core.Paper.OrderStatusBook Orders)? Became { get; init; }
+
     // How each card's plan tends to end, handed to the cards as the reviews are.
     public PlanOddsHeld Odds { get; init; } = PlanOddsHeld.None;
 
@@ -175,7 +180,9 @@ public static class CardScreen
                 && EquityBrief.Core.Paper.OrderGates.StopTooClose(buyAt, stopDrawn, placing.TypicalDay)
                     ? EquityBrief.Core.Paper.OrderGates.TooClose
                     : null,
-            Reviewed = given.Reviews.For(row.Index, row.Night, row.Family, row.Ticker),
+            Reviewed = given.Reviews.For(row.Index, row.Night, row.Family, row.Ticker) is { } reviewed
+                ? given.Became is { } became && became.Index == row.Index ? reviewed.AsOrdered(became.Orders.OfFamily(row.Family, row.Ticker, row.Night)) : reviewed
+                : null,
             Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker, row.Plan, row.Entry, row.Stop, row.Target, row.Cap),
         };
     }

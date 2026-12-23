@@ -58,7 +58,7 @@ public partial class ReadSurface
         // three figures a pick.
         Assert.Equal(["the open", "0.5 / none", "1 / 2", "the open", "0.5 / none", "1 / 2", "1 / 2"], [.. Regex.Matches(ranges, "<tr data-width=\"([^\"]+)\"").Select(match => match.Groups[1].Value)]);
         Assert.Equal(2, Regex.Matches(ranges, "<tr data-width=\"1 / 2\" data-chosen>").Count);
-        Assert.Contains("<td data-h=\"Width\">1 / 2 <b>chosen</b></td><td data-h=\"Bought\" class=\"r num\">1,000 of 1,200</td><td data-h=\"Opened above\" class=\"r num\">150</td><td data-h=\"Opened below\" class=\"r num\">50</td><td data-h=\"Gain per pick\" class=\"r num\">+0.070</td><td data-h=\"Winners missed\" class=\"r num\">+0.010</td><td data-h=\"Losses kept out\" class=\"r num\">+0.030</td>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Width\">1 / 2 <b>chosen</b></td><td data-h=\"Bought\" class=\"r num\">1,000 of 1,200</td><td data-h=\"Opened above\" class=\"r num\">150</td><td data-h=\"Opened below\" class=\"r num\">50</td><td data-h=\"Gain per pick\" class=\"r num\">+$0.070</td><td data-h=\"Winners missed\" class=\"r num\">+$0.010</td><td data-h=\"Losses kept out\" class=\"r num\">+$0.030</td>", ranges, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Width\">At the open, no range</td><td data-h=\"Bought\" class=\"r num\">800 of 800</td>", ranges, StringComparison.Ordinal);
         Assert.Contains("<summary>Each setup on its own</summary><div class=\"setup-switch range-choices\" data-range-choices=\"1\"><p class=\"lm-p\"><label>Strategy <select class=\"setup-switch-select\"><option value=\"range-0\">", ranges, StringComparison.Ordinal);
 
@@ -75,7 +75,7 @@ public partial class ReadSurface
         Assert.Single(Regex.Matches(inUse, "<tr data-width=\"2 / none\" data-chosen>"));
         Assert.Contains("<td data-h=\"Width\">0.5 / 2 <b>in use</b></td>", inUse, StringComparison.Ordinal);
         Assert.Equal(
-            [("width", "0.5 / 2"), ("gain", "+0.031"), ("bought", "700"), ("open", "+0.020")],
+            [("width", "0.5 / 2"), ("gain", "+$0.031"), ("bought", "700"), ("open", "+$0.020")],
             Regex.Matches(inUse, "data-tile=\"([a-z]+)\"><b class=\"cu-figure\">([^<]+)<").Select(tile => (tile.Groups[1].Value, tile.Groups[2].Value)));
         Assert.DoesNotContain("data-in-use", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("data-tile=\"gain\"", ranges, StringComparison.Ordinal);

@@ -163,6 +163,9 @@ public partial class ReadSurface
 
         var page = Drawn(22);
 
+        // Its picks' mean is worked from their prices alone, as every pick's result is, and the tile says so.
+        // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+        Assert.Contains("<b class=\"cu-figure\">-$0.79</b><span class=\"cu-label\">per $1 risked, before trading costs</span>", page, StringComparison.Ordinal);
         Assert.Contains("<b class=\"cu-figure\">22 of 30</b>", page, StringComparison.Ordinal);
         Assert.Contains("<b class=\"cu-figure\">Reached</b>", Drawn(30), StringComparison.Ordinal);
         Assert.Equal(3, Regex.Matches(page, "<i data-held></i>").Count);

@@ -75,7 +75,7 @@ public sealed partial class SinglePageApp
         html.Append("<div class=\"cu-tiles\">");
         html.Append(ReviewTile(figures.Closed.ToString("N0", CultureInfo.InvariantCulture), figures.Closed == 1 ? "pick closed to date" : "picks closed to date"));
         html.Append(ReviewTile(figures.Won.ToString("N0", CultureInfo.InvariantCulture), "made money"));
-        html.Append(ReviewTile(figures.Mean is { } mean ? SignedDollars(mean) : "none yet", "per $1 risked, after costs"));
+        html.Append(ReviewTile(figures.Mean is { } mean ? SignedDollars(mean) : "none yet", "per $1 risked, before trading costs"));
         html.Append(ReviewTile(figures.Closed < JudgeReview.ClosedPicks ? string.Create(CultureInfo.InvariantCulture, $"{figures.Closed} of {JudgeReview.ClosedPicks}") : "Reached", $"closed picks before a pattern can count{(figures.Closed < JudgeReview.ClosedPicks ? string.Empty : ": " + JudgeReview.ClosedPicks.ToString(CultureInfo.InvariantCulture))}"));
         html.Append(ReviewTile(review.Asks.Count.ToString(CultureInfo.InvariantCulture), review.Asks.Count == 1 ? "ask for next Sunday" : "asks for next Sunday"));
         html.Append("</div>");

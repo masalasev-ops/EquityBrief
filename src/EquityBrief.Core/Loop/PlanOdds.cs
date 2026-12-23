@@ -36,6 +36,12 @@ public static class PlanOdds
 
     public const string Heading = "Out of 10 trades with this plan";
 
+    // The heading where the past cases were walked under another plan than the card's own, naming that plan, and the line under it.
+    // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
+    public static string HeadingUnder(string plan) => "Out of 10 trades with " + plan;
+
+    public const string AnotherPlan = "These odds are for the plan named over them, not for this pick's own plan.";
+
     public const string PastLabel = "Past setups like this one";
 
     // The past bar's label where it is drawn, naming how many past setups it is made of and that it shows them per 10.

@@ -36,7 +36,10 @@ public static partial class Explained
         // How a plan tends to end.
         new("What at random means", "At random: each day the stock moves up or down by its usual amount", 2),
         new("Ran out of time, {0} days", "Ran out of time means still open after"),
-        new("This pick is still open", "This pick is still open; what it comes to stands here"),
+        new("Not its own plan's odds", "These odds are for the plan named over them, not for this pick's own"),
+        new("This pick has not closed yet", "This pick has not closed yet; what it comes to stands here"),
+        new("No order on this pick", "Its strategy's account placed no order on this pick"),
+        new("Not recorded yet", "What became of this pick is not recorded yet"),
         new("Matched on {0} readings", "Matched on "),
         new("No odds for this card", "No odds for this card: "),
         new("No better or worse than its strategy's usual", "That range holds the strategy's usual"),
@@ -144,7 +147,7 @@ public static partial class Explained
         // A plan's odds, its prices and its days.
         "Past cases like it reached the take-profit", "On average, past cases like it made", "A move of this size usually takes this stock about",
         "past cases most like this one under this strategy", "Past cases most like this one: of the", "Too few past cases like this one to count",
-        "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled",
+        "This pick's order ended without a buy", "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled",
         "It is worth taking if it reaches its", "shares are the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
         "Cancelled if not filled by", "The give-up price stays where it is",
 

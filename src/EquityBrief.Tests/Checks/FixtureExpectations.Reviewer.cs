@@ -56,7 +56,11 @@ public partial class FixtureExpectations
         var expected = Reviewer.Expect(cases, night, "PICK", ReviewReadings(51), [ReviewRsi], ["rsi"], ChanceForm.Target);
 
         Assert.Equal(new Expectation(40, 40, 1.0), expected);
-        Assert.Equal("Past cases most like this one: of the 40 most like it under this plan, 40 (100%) reached the take-profit before the stop; on average $1.00 made or lost per $1 risked.", Reviewer.Line(expected));
+        Assert.Equal("Past cases most like this one: of the 40 most like it under this setup, 40 (100%) reached the take-profit before the stop; on average $1.00 made or lost per $1 risked after trading costs.", Reviewer.Line(expected));
+
+        // A rule naming no take-profit counts a case by whether it ended above its buy, and a plan of another's words is named by them.
+        Assert.Equal("Past cases most like this one: of the 40 most like it under this setup, 40 (100%) ended above their buy; on average $1.00 made or lost per $1 risked after trading costs.", Reviewer.Line(expected, ended: Reviewer.EndedAboveTheirBuy));
+        Assert.Equal("Past cases most like this one: of the 40 most like it under a 3-month plan, 40 (100%) reached the take-profit or were sold at a stop that had risen; on average $1.00 made or lost per $1 risked after trading costs.", Reviewer.Line(expected, "a 3-month plan", Reviewer.ReachedOrTrailed));
 
         // Fewer than 30 closed before the night draw no figure and read the line saying so; a pick holding none of the
         // readings matched on is matched among none.
@@ -67,7 +71,7 @@ public partial class FixtureExpectations
         // A losing half: twenty of the forty losing $1 instead, the mean nothing and twenty of forty reaching the take-profit.
         var halved = cases.Take(40).Select((one, at) => at % 2 == 0 ? one with { Result = -1.0, Won = false } : one).ToArray();
 
-        Assert.Equal("Past cases most like this one: of the 40 most like it under this plan, 20 (50%) reached the take-profit before the stop; on average $0.00 made or lost per $1 risked.", Reviewer.Line(Reviewer.Expect(halved, night, "PICK", ReviewReadings(51), [ReviewRsi], ["rsi"], ChanceForm.Target)));
+        Assert.Equal("Past cases most like this one: of the 40 most like it under this setup, 20 (50%) reached the take-profit before the stop; on average $0.00 made or lost per $1 risked after trading costs.", Reviewer.Line(Reviewer.Expect(halved, night, "PICK", ReviewReadings(51), [ReviewRsi], ["rsi"], ChanceForm.Target)));
 
         // The draw: the same members on the same night and plan drawn the same way, a different night drawn its own way, and
         // never more than asked; the random mean is the drawn members' figures' mean, those holding none left out.

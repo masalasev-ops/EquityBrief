@@ -709,7 +709,7 @@ public sealed partial class MarkRenderer
                 box.Complete,
                 year is null ? "-" : year.Units.ToString("#,0", Invariant),
                 book ? box.Edge * 100 : box.Edge,
-                box.Edge is { } edge ? SignedTwo(book ? edge * 100 : edge) : Escaped(box.Word),
+                box.Edge is { } edge ? book ? SignedTwo(edge * 100) : SignedCents(edge) : Escaped(box.Word),
                 FormattableString.Invariant($" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{said}")));
         }
 
@@ -791,10 +791,10 @@ public sealed partial class MarkRenderer
 
             if (own.NeverSeenUnits > 0)
             {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {own.NeverSeenUnits.ToString("N0", Invariant)} {unit}, {(own.NeverSeenTotal / own.NeverSeenUnits).ToString("+0.000;-0.000;0.000", Invariant)} {(book ? "points" : "per $1 risked")} each after costs.</p>"));
+                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {own.NeverSeenUnits.ToString("N0", Invariant)} {unit}, {MeanGain(own.NeverSeenTotal / own.NeverSeenUnits, book)} each after costs.</p>"));
             }
 
-            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {own.ChosenUnits.ToString("N0", Invariant)} {unit}{(own.ChosenUnits > 0 ? FormattableString.Invariant($", {(own.ChosenTotal / own.ChosenUnits).ToString("+0.000;-0.000;0.000", Invariant)} {(book ? "points" : "per $1 risked")} each after costs") : string.Empty)}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {own.ChosenUnits.ToString("N0", Invariant)} {unit}{(own.ChosenUnits > 0 ? FormattableString.Invariant($", {MeanGain(own.ChosenTotal / own.ChosenUnits, book)} each after costs") : string.Empty)}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
         }
 
         if (pooled is not null)

@@ -18,14 +18,15 @@ namespace EquityBrief.Tests.Reading;
 public partial class ReadSurface
 {
     // Five constructed years a rule was judged over, one level at the places it is drawn to, one read nothing and the last so far:
-    // each year's figure as stored, worked by hand into the figure drawn and the bar's half-width share of the widest, 0.40.
-    static readonly (int Year, bool Complete, double? Edge, int Trades, string Drawn, double Share)[] JudgedYears =
+    // each year's figure as stored, worked by hand into the figure drawn, a swing rule's per $1 risked with its dollar sign and a
+    // book's in points with none, and the bar's half-width share of the widest, 0.40.
+    static readonly (int Year, bool Complete, double? Edge, int Trades, string Dollars, string Points, double Share)[] JudgedYears =
     [
-        (2022, true, 0.40, 1204, "+0.40", 1),
-        (2023, true, -0.10, 90, "-0.10", 0.25),
-        (2024, true, 0.004, 75, "0.00", 0),
-        (2025, true, null, 0, "-", 0),
-        (2026, false, 0.05, 31, "+0.05", 0.125),
+        (2022, true, 0.40, 1204, "+$0.40", "+0.40", 1),
+        (2023, true, -0.10, 90, "-$0.10", "-0.10", 0.25),
+        (2024, true, 0.004, 75, "$0.00", "0.00", 0),
+        (2025, true, null, 0, "-", "-", 0),
+        (2026, false, 0.05, 31, "+$0.05", "+0.05", 0.125),
     ];
 
     static PaperAccountView JudgedHead(string family, bool book) =>
@@ -58,14 +59,14 @@ public partial class ReadSurface
         ];
     }
 
-    static void YearsAreTheirBars(IReadOnlyList<(string Year, string Counted, string Bar, double From, double Long, string Figure)> rows, string none)
+    static void YearsAreTheirBars(IReadOnlyList<(string Year, string Counted, string Bar, double From, double Long, string Figure)> rows, bool book)
     {
         Assert.Equal(JudgedYears.Length, rows.Count);
 
         foreach (var (year, row) in JudgedYears.Zip(rows))
         {
             Assert.Equal(year.Year.ToString(CultureInfo.InvariantCulture) + (year.Complete ? string.Empty : ", so far"), row.Year);
-            Assert.Equal(year.Edge is null ? none : year.Drawn, row.Figure);
+            Assert.Equal(year.Edge is null ? "none" : book ? year.Points : year.Dollars, row.Figure);
             Assert.Equal(year.Share == 0 ? string.Empty : year.Edge > 0 ? "yb-up" : "yb-down", row.Bar);
             Assert.Equal(100 * year.Share, row.Long, 2);
             Assert.Equal(year.Share == 0 ? 0 : year.Edge > 0 ? 100 : 100 - (100 * year.Share), row.From, 2);
@@ -81,7 +82,7 @@ public partial class ReadSurface
         var html = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head));
         var rows = YearRows(html, "data-test-years");
 
-        YearsAreTheirBars(rows, "none");
+        YearsAreTheirBars(rows, book);
         Assert.Equal(["1,204", "90", "75", "-", "31"], rows.Select(row => row.Counted));
 
         // Each row keeps the stored year's own figure and word, and the years better are counted as the test counted them.
@@ -105,14 +106,16 @@ public partial class ReadSurface
     }
 
     [Theory]
-    [InlineData("long")]
-    [InlineData("recent")]
-    public void EachYearOfALongOrARecentRecordIsABarAtItsStoredFigure(string half)
+    [InlineData("long", "pullback", false)]
+    [InlineData("recent", "pullback", false)]
+    [InlineData("long", "quality", true)]
+    [InlineData("recent", "quality", true)]
+    public void EachYearOfALongOrARecentRecordIsABarAtItsStoredFigure(string half, string family, bool book)
     {
-        var head = JudgedHead("pullback", false);
+        var head = JudgedHead(family, book);
         var sums = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
         {
-            ["pullback"] = new(
+            [family] = new(
                 [new VerdictAccountView(half, "walked", null, new DateOnly(2019, 1, 2), new DateOnly(2026, 12, 4), 8, -0.3568, 5, 0, 413, 0.31, 0.277, new DateOnly(2020, 1, 17), new DateOnly(2020, 3, 16), new DateOnly(2020, 3, 23), 1, "SPY", 0.72, 0.33, 20, 1.1, 0, 0.1, 5, 0, 0.1, 0.1, null, 5, 0.5)],
                 [.. JudgedYears.Select(year => new VerdictYearView(half, year.Year, year.Trades, year.Edge, year.Edge is not { } edge ? null : edge > 0 ? "better" : "worse", year.Complete))],
                 [],
@@ -120,9 +123,9 @@ public partial class ReadSurface
         });
 
         var html = WebUtility.HtmlDecode(MarkRenderer.YearsCard(JudgedPage(head, sums), head));
-        var rows = YearRows(html, $"data-years data-family=\"pullback\" data-half=\"{half}\"");
+        var rows = YearRows(html, $"data-years data-family=\"{family}\" data-half=\"{half}\"");
 
-        YearsAreTheirBars(rows, "none");
+        YearsAreTheirBars(rows, book);
         Assert.Equal(JudgedYears.Select(year => year.Trades.ToString(CultureInfo.InvariantCulture)), rows.Select(row => row.Counted));
         Assert.DoesNotContain("Better or worse", html, StringComparison.Ordinal);
         Assert.Contains("Better in 2 of 4 complete years.", html, StringComparison.Ordinal);

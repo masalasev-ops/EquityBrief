@@ -38,11 +38,11 @@ public partial class ReadSurface
         using var waitingClient = waitingHost.CreateClient();
         using var picker = PickerLearnsStore();
 
-        // Each first pick's past cases stored again with their last closes at the time limit, under a plan the page reads first;
-        // the second picks' left as worked before.
+        // Each first pick's past cases stored again with their last closes at the time limit, under the pick's own plan, which the
+        // page reads first; the second picks' left as worked before.
         picker.Execute(
             "INSERT INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, took, timed, stopped, end_median, end_low, end_high, run_id) " +
-            "SELECT session_date, index_code, '(the card''s plan)', ticker, 250, 100, 0.31, 'rsi', 100, 90, 60, 0.5, -0.25, 1.25, 'cards' FROM judge_pick WHERE rank = 1;");
+            $"SELECT session_date, index_code, '{Core.Loop.PickerCases.PlanWords("1 week", Core.Judge.JudgeMenu.Whole)}', ticker, 250, 100, 0.31, 'rsi', 100, 90, 60, 0.5, -0.25, 1.25, 'cards' FROM judge_pick WHERE rank = 1;");
 
         using var plansHost = new Host(plans.Root);
         using var plansClient = plansHost.CreateClient();
@@ -114,6 +114,9 @@ public partial class ReadSurface
 
         Assert.True(cards.Any(one => one.Where == "The picker's plan" && one.Card.Contains("data-probable=\"past\"", StringComparison.Ordinal) && one.Card.Contains("% up · most setups like it ended between", StringComparison.Ordinal)), pickers);
         Assert.True(cards.Any(one => one.Where == "The picker's plan" && one.Card.Contains("data-probable=\"too-few\"", StringComparison.Ordinal)), pickers);
+
+        // Each is the pick's own plan's, so none names another over its bars.
+        Assert.All(cards, one => Assert.DoesNotContain("data-another-plan", one.Card, StringComparison.Ordinal));
     }
 
     // Each distance and the probable price's line stand beneath their price as the approved mockup draws them: on a list of a

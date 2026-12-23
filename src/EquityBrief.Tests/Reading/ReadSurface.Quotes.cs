@@ -338,6 +338,7 @@ public partial class ReadSurface
         Assert.Equal(0.9081, double.Parse(bar.Groups[1].Value, CultureInfo.InvariantCulture), 4);
         Assert.Equal("109", bar.Groups[2].Value);
         Assert.Contains("high <span data-high=\"217.78\">217.78</span> on 2026-09-15; low <span data-low=\"150.00\">150.00</span> on 2026-01-05; at the last close", tiles, StringComparison.Ordinal);
+        Assert.Contains("<title>The price between the year's low of $150.00 and high of $217.78</title>", tiles, StringComparison.Ordinal);
         Assert.Contains("<span class=\"v loss\" data-from-high=\"", tiles, StringComparison.Ordinal);
 
         // A quote past the year's high is held at the line's end, and its distance from the high is a rise.

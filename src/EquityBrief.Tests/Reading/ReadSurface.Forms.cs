@@ -76,10 +76,65 @@ public partial class ReadSurface
     [InlineData("the stop 1.13 typical days' moves below the close", "the stop 1.13 typical days' moves below the close")]
     [InlineData("a target 2.50 times the risk", "a target 2.50 times the risk")]
     [InlineData("a beta of 1.17 and a reward of 2.00", "a beta of 1.17 and a reward of 2.00")]
+    [InlineData("The swing trade clear of the noise: in at 166.96, stop 162.53, target 281.11", "The swing trade clear of the noise: in at $166.96, stop $162.53, target $281.11")]
+    [InlineData("The trade its plan states: entry 47.60, stop 45.49, target 52.39.", "The trade its plan states: entry $47.60, stop $45.49, target $52.39.")]
+    [InlineData("to the first band above it that has, 1236.93, its reward to risk is 1.22 to 1", "to the first band above it that has, $1,236.93, its reward to risk is 1.22 to 1")]
+    [InlineData("its 50-day average of 100.51 is not above the 200-day's 112.19", "its 50-day average of $100.51 is not above the 200-day's $112.19")]
+    [InlineData("the newest swing low, 77.45 on 5 Nov 2026, is not above the one before it, 86.08 on 20 Oct 2026", "the newest swing low, $77.45 on 5 Nov 2026, is not above the one before it, $86.08 on 20 Oct 2026")]
+    [InlineData("the close of 475.64 is not above the highest high of the 126 sessions before it, 658.52", "the close of $475.64 is not above the highest high of the 126 sessions before it, $658.52")]
+    [InlineData("the close of 475.64 is not above the highest high of the 126 trading days before it, 658.52", "the close of $475.64 is not above the highest high of the 126 trading days before it, $658.52")]
+    [InlineData("Filled at the open of 27 Oct 2026, 440.00, against the 441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of 529.64 over the stop of 406.46.", "Filled at the open of 27 Oct 2026, $440.00, against the $441.65 the plan was worked at; at the fill the reward against the risk is 2.67, the target of $529.64 over the stop of $406.46.")]
+    [InlineData("raised after each close to that close less 7.17 and never lowered", "raised after each close to that close less $7.17 and never lowered")]
+    [InlineData("the stop at 346.17, 1.5 typical days' moves of 9.39 beneath", "the stop at $346.17, 1.5 typical days' moves of $9.39 beneath")]
+    [InlineData("closes down more than 2 typical days and inside 251.20 to 267, and the next holds its low", "closes down more than 2 typical days and inside $251.20 to $267.00, and the next holds its low")]
+    [InlineData("closes down more than 2 typical days and inside 251 to 267, and the next holds its low", "closes down more than 2 typical days and inside $251.00 to $267.00, and the next holds its low")]
+    [InlineData("a daily close above 114.3 on volume above its average", "a daily close above $114.30 on volume above its average")]
+    [InlineData("the print opens above 267 and closes above its own open", "the print opens above $267.00 and closes above its own open")]
+    [InlineData("the stop at the report day's low, 523.64, and the target at 559.9, 2.5 times the risk above the close", "the stop at the report day's low, $523.64, and the target at $559.90, 2.5 times the risk above the close")]
+    [InlineData("bought with the stop at 368.6 and the target at 2.5 times the risk", "bought with the stop at $368.60 and the target at 2.5 times the risk")]
+    [InlineData("bought with the stop at 368.6 and held for 20 days", "bought with the stop at $368.60 and held for 20 days")]
+    [InlineData("the stop under the report day's low and the target at 559.9, 2.5 times the risk above the close", "the stop under the report day's low and the target at $559.90, 2.5 times the risk above the close")]
+    [InlineData("and the target at 2.5 typical days' moves above the close", "and the target at 2.5 typical days' moves above the close")]
+    [InlineData("736 trades, +0.206 per $1 risked each after costs", "736 trades, +$0.206 per $1 risked each after costs")]
+    [InlineData("the top fifth's 600 at +0.090 per $1 risked against the bottom fifth's 599 at -0.1216 per $1 risked", "the top fifth's 600 at +$0.090 per $1 risked against the bottom fifth's 599 at -$0.1216 per $1 risked")]
+    [InlineData("a target at 3 times the risk read +0.263 per $1 risked a trade on the years it learned on against the rule's own -0.475", "a target at 3 times the risk read +$0.263 per $1 risked a trade on the years it learned on against the rule's own -$0.475")]
+    [InlineData("kept 41 of the 433 at +8.733 per $1 risked a pick against the rule's +0.924, above what shuffling the same nights' picks reached 1 time in 20, +1.377 over 199 arrangements", "kept 41 of the 433 at +$8.733 per $1 risked a pick against the rule's +$0.924, above what shuffling the same nights' picks reached 1 time in 20, +$1.377 over 199 arrangements")]
+    [InlineData("at +12.831 points a case against the rule's -0.522, above what shuffling the same nights' picks reached 1 time in 20, +3.114 over 199 arrangements", "at +12.831 points a case against the rule's -0.522, above what shuffling the same nights' picks reached 1 time in 20, +3.114 over 199 arrangements")]
+    [InlineData("read +0.263 per $1 risked a trade; its beta is low against the rule's 1.25", "read +$0.263 per $1 risked a trade; its beta is low against the rule's 1.25")]
+    [InlineData("read +0.263 per $1 risked a trade. Its beta is low against the rule's 1.25", "read +$0.263 per $1 risked a trade. Its beta is low against the rule's 1.25")]
+    [InlineData("kept off by a score under -6.3594, its median beta 1.4412", "kept off by a score under -6.3594, its median beta 1.4412")]
+    [InlineData("Its reward to risk to its target is 0.22 to 1, under one to one", "Its reward to risk to its target is 0.22 to 1, under one to one")]
+    [InlineData("Buys at 98.10 to 150.25 by 18 Dec", "Buys at $98.10 to $150.25 by 18 Dec")]
+    [InlineData("market setting the S&P 500's share above the 200-day average at 0.31", "market setting the S&P 500's share above the 200-day average at 31%")]
+    [InlineData("the index's own share above the 200-day average at 0.3 is under its 35%", "the index's own share above the 200-day average at 30% is under its 35%")]
+    [InlineData("the index's own share above the 200-day average at 0.3125", "the index's own share above the 200-day average at 31.25%")]
+    [InlineData("also requires the close against its 20-day average at or above 1.07", "also requires the close against its 20-day average at or above 1.07")]
+    [InlineData("The close against its 252-day high at or above 0.93 kept 41 of the 433", "The close against its 252-day high at or above 0.93 kept 41 of the 433")]
+    [InlineData("also requires share of stocks above their 200-day average at or above 0.45", "also requires share of stocks above their 200-day average at or above 0.45")]
+    [InlineData("also requires the strength of the band holding the close at or under 4.05", "also requires the strength of the band holding the close at or under 4.05")]
+    [InlineData("its 20-day average at 0.7278 typical days under it", "its 20-day average at 0.7278 typical days under it")]
+    [InlineData("the close against its 20-day average at 1.0712", "the close against its 20-day average at 1.0712")]
+    [InlineData("A result of +2.00 made twice that risk and one of -1.00 lost it", "A result of +2.00 made twice that risk and one of -1.00 lost it")]
     public void APriceALossAndAGainReadInOneFormAndAReadingThatIsNoPriceStands(string stored, string reads)
     {
         Assert.Equal(reads, PageWords.Said(stored));
         Assert.Equal(reads, PageWords.Said(reads));
+    }
+
+    // The level a rule asks of a reading is a ratio, a share or a count, whatever word the reading's name ends on: every reading a
+    // rule can ask one of, as it is stored, through the words the Improvement loop's pages put it into and then as a page is sent.
+    [Fact]
+    public void ALevelARuleAsksOfAReadingIsNoPriceWhateverTheReadingIsCalled()
+    {
+        string[] columns = [.. EquityBrief.Core.Ledger.LedgerReadings.All.Select(reading => reading.Column), .. EquityBrief.Core.Loop.Recipes.Stored, EquityBrief.Core.Loop.IdeaGrammar.Crowding];
+
+        Assert.True(columns.Length > 100, $"{columns.Length} readings were read");
+        Assert.All(
+            columns.SelectMany(column => new[] { $"also requires {column} at or above 1.07", $"also requires {column} at or under 1.07" }),
+            asked => Assert.DoesNotContain("$", PageWords.Said(ReaderText.Words(asked))));
+
+        // A price said the same way about anything else keeps its sign.
+        Assert.Equal("sells at the next open after a close at or above $127.23", PageWords.Said("sells at the next open after a close at or above 127.23"));
     }
 
     [Fact]
@@ -106,6 +161,7 @@ public partial class ReadSurface
             + "<table><tr><th>Reading</th><th>Now</th></tr><tr><td>Highest high of 252 bars</td><td>178.76</td></tr><tr><td>Tightness</td><td>0.75</td></tr></table>"
             + "<dl><dt>Typical daily move</dt><dd>4.37</dd><dt>Trend momentum</dt><dd>-2.37</dd></dl>"
             + "<p>The stop is at <b>48.00</b> <i>2026-12-11</i>; beta <b>1.17</b>.</p><p><b>0.10</b> per $1 risked</p>"
+            + "<p>at <b>+8.733</b> per $1 risked a pick against the rule's <b>+0.924</b>, above what shuffling the same nights' picks reached 1 time in 20, <b>+1.377</b> over 199</p>"
             + "<script>var at='stop at 48.00 on 2026-12-11';</script><textarea>stop at 48.00 on 2026-12-11</textarea>"
             + "<button data-copy=\"stop at 48.00 on 2026-12-11\" title=\"stop at 48.00 on 2026-12-11\">Copy</button><p data-as-filed>closed at 48.00 on 2026-12-11</p>";
         const string Sent =
@@ -115,6 +171,7 @@ public partial class ReadSurface
             + "<table><tr><th>Reading</th><th>Now</th></tr><tr><td>Highest high of 252 bars</td><td>$178.76</td></tr><tr><td>Tightness</td><td>0.75</td></tr></table>"
             + "<dl><dt>Typical daily move</dt><dd>$4.37</dd><dt>Trend momentum</dt><dd>-2.37</dd></dl>"
             + "<p>The stop is at <b>$48.00</b> <i>11 Dec 2026</i>; beta <b>1.17</b>.</p><p><b>$0.10</b> per $1 risked</p>"
+            + "<p>at <b>+$8.733</b> per $1 risked a pick against the rule's <b>+$0.924</b>, above what shuffling the same nights' picks reached 1 time in 20, <b>+$1.377</b> over 199</p>"
             + "<script>var at='stop at 48.00 on 2026-12-11';</script><textarea>stop at 48.00 on 2026-12-11</textarea>"
             + "<button data-copy=\"stop at 48.00 on 2026-12-11\" title=\"stop at $48.00 on 11 Dec 2026\">Copy</button><p data-as-filed>closed at 48.00 on 2026-12-11</p>";
 
@@ -122,7 +179,7 @@ public partial class ReadSurface
         Assert.Equal(Sent, PageWords.Sent(Sent));
         Assert.Empty(PageWords.ReadOf(Sent).Apart);
         Assert.Equal(2, PageWords.ReadOf(Composed).Apart.Count(one => one.Of == PageWords.Of.Date));
-        Assert.Equal(7, PageWords.ReadOf(Composed).Apart.Count(one => one.Of == PageWords.Of.Price));
+        Assert.Equal(10, PageWords.ReadOf(Composed).Apart.Count(one => one.Of == PageWords.Of.Price));
     }
 
     // Each form planted in what the surface answers, and each found where it was planted under its own kind and nowhere else.
@@ -135,7 +192,7 @@ public partial class ReadSurface
         {
             "/screens/paper/orders?universe=400" => body + "<p>Placed on 2026-12-04</p>",
             "/screens/paper/accounts?universe=400" => body + "<p>The check at 21:30 UTC</p><p>The check at 16:30</p><p>The check at 4:30 PM ET</p>",
-            "/screens/paper/orders?universe=600" => body + "<p>It closed at 48.25</p><p>100,000 dollars</p>",
+            "/screens/paper/orders?universe=600" => body + "<p>It closed at 48.25</p><p>100,000 dollars</p><p>The best of the day was 48.25, seen twice</p><p>The best of the day was 48.25, seen twice</p><p>The worst of the day was 47.10</p>",
             "/screens/paper/accounts?universe=600" => body + "<p>So far <span data-price=\"48.25\">48.25</span></p>",
             _ => body,
         })));
@@ -154,6 +211,7 @@ public partial class ReadSurface
                 (SiteSweepResult.Prices, "Paper trading's accounts (#/paper/accounts?universe=600)", "it draws the price of 48.25 with no dollar sign"),
                 (SiteSweepResult.Prices, "Paper trading's orders (#/paper/orders?universe=600)", "it draws \"100,000 dollars\", which every other page says as \"$100,000\""),
                 (SiteSweepResult.Prices, "Paper trading's orders (#/paper/orders?universe=600)", "it draws \"It closed at 48.25\", which every other page says as \"It closed at $48.25\""),
+                (SiteSweepResult.Prices, "Paper trading's orders (#/paper/orders?universe=600)", "it draws \"The best of the day was 48.25, seen twice\", and the same figure elsewhere as $48.25"),
             ],
             found.OrderBy(one => one.Kind, StringComparer.Ordinal).ThenBy(one => one.Page, StringComparer.Ordinal).ThenBy(one => one.Words, StringComparer.Ordinal).ToArray());
     }

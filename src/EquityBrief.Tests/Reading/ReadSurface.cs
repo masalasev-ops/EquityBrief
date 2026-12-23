@@ -270,6 +270,9 @@ public partial class ReadSurface
             // A trade's per cent beside its money, that money over its cost, and its money drawn one way on every page.
             CheckReach.Key(Scope.LimitsTable, "A trade's per cent of cost"),
 
+            // A figure a page draws with its dollar sign in one place and without it in another.
+            CheckReach.Key(Scope.LimitsTable, "A figure with no dollar sign"),
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 
@@ -3811,6 +3814,13 @@ public partial class ReadSurface
         Assert.Contains("11 resolved and 40 unresolved, of 51", gated, StringComparison.Ordinal);
     }
 
+    // A reason's value as the list draws it: a price with its sign at two places, keeping what the night wrote on its element, and
+    // every other value as the night wrote it.
+    static (string? Kept, string Drawn) ReasonDrawn(string name, string stored) =>
+        name is "close" or "previous close" or "zone low" or "zone high" or "nearest edge"
+            ? (stored, "$" + Math.Round(decimal.Parse(stored, CultureInfo.InvariantCulture), 2, MidpointRounding.AwayFromZero).ToString("#,0.00", CultureInfo.InvariantCulture))
+            : (null, stored);
+
     [Fact]
     public async Task EveryReasonOnARowCarriesItsRecordAndTheValuesThatMadeItTrue()
     {
@@ -3848,7 +3858,9 @@ public partial class ReadSurface
 
                 foreach (var value in reason.Values)
                 {
-                    Assert.Contains($"<dt>{value.Key}</dt><dd>{value.Value}</dd>", list, StringComparison.Ordinal);
+                    var (kept, reads) = ReasonDrawn(value.Key, value.Value);
+
+                    Assert.Contains($"<dt>{value.Key}</dt><dd{(kept is null ? string.Empty : $" data-price=\"{kept}\"")}>{reads}</dd>", list, StringComparison.Ordinal);
                 }
             }
         }
@@ -4017,11 +4029,11 @@ public partial class ReadSurface
             Assert.Matches("<span class=\"r-head\">[a-z]+</span>", body);
             Assert.Contains($"<p class=\"why-fired\">{reason.Name}</p>", body, StringComparison.Ordinal);
 
-            var values = Regex.Matches(body, "<dt>([^<]*)</dt><dd>([^<]*)</dd>")
-                .ToDictionary(one => one.Groups[1].Value, one => one.Groups[2].Value, StringComparer.Ordinal);
+            var values = Regex.Matches(body, "<dt>([^<]*)</dt><dd(?: data-price=\"([^\"]*)\")?>([^<]*)</dd>")
+                .ToDictionary(one => one.Groups[1].Value, one => (Kept: one.Groups[2].Success ? one.Groups[2].Value : null, Drawn: one.Groups[3].Value), StringComparer.Ordinal);
 
             Assert.Equal(reason.Values.Count, values.Count);
-            Assert.All(reason.Values, value => Assert.Equal(value.Value, values[value.Key]));
+            Assert.All(reason.Values, value => Assert.Equal(ReasonDrawn(value.Key, value.Value), values[value.Key]));
 
             // And none of it is left in a title attribute, which is the native tooltip this
             // replaced and the one surface the values cannot be read off. Scoped to the cell:

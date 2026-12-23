@@ -141,7 +141,8 @@ public partial class ReadSurface
         // The drift carries its line of evidence and says how far the S&P 400's members got.
         var drift = FamilyCardOf(page, "drift");
 
-        Assert.Contains("<p class=\"family-note\">Published evidence finds this drift gone outside microcaps (Martineau 2022), and the 14.8 test measured <span class=\"loss\">-0.222</span> on the 1,500.</p>", drift, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"family-note\">Published evidence finds this drift gone outside microcaps (Martineau 2022), and this tool's own first test of it, over the 1,500 stocks of all three indexes, measured <span class=\"loss\">-0.222</span> per $1 risked against the same plan bought on every one of them.</p>", drift, StringComparison.Ordinal);
+        Assert.Contains("measured <span class=\"loss\">-$0.222</span> per $1 risked against the same plan bought on every one of them.</p>", WebUtility.HtmlDecode(Web.Marks.PageWords.Sent(drift)), StringComparison.Ordinal);
         Assert.Contains("No picks tonight. Of the 3 S&P 400 members read, 2 no setup, 1 the price under $5.", drift, StringComparison.Ordinal);
 
         // The heavyweights' card names its design and the sector comparison its index reads, against the 400's fund.

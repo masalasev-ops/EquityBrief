@@ -601,7 +601,7 @@ app.MapGet("/marks/level-chart/{ticker}", async (
 // prove is that the test agrees with itself.
 app.MapGet("/screens/name/{ticker}", async (string ticker, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
 {
-    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
+    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying, StatusSettings(), await read.IndexOfAsync(ticker, clock.SessionDateAt(clock.UtcNow))), live: !copying, statusSettings: StatusSettings());
 
     var on = name.AsOf ?? clock.SessionDateAt(clock.UtcNow);
 
@@ -631,7 +631,7 @@ app.MapGet("/screens/name/{ticker}/{date}", async (string ticker, string date, R
 
     if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var asked))
     {
-        var tonight = await NameAsync(read, marks, page, caps, clock, ticker, index, export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
+        var tonight = await NameAsync(read, marks, page, caps, clock, ticker, index, export: copying, cardContext: await CardContextAsync(read, store, copying, StatusSettings(), await read.IndexOfAsync(ticker, clock.SessionDateAt(clock.UtcNow))), live: !copying, statusSettings: StatusSettings());
 
         return Results.Content(
             SinglePageApp.NotANight(date) + await OwnIndexAsync(read, ticker, tonight.AsOf ?? clock.SessionDateAt(clock.UtcNow)) + ReportExporter.Link(ticker) + tonight.Region,
@@ -868,7 +868,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     // The stock's one page: the report's sections composed by the name page's own code, each under its tab.
     // see: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
     var tabs = new Dictionary<string, System.Text.StringBuilder>(StringComparer.Ordinal);
-    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings(), tabs: tabs);
+    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying, StatusSettings(), indexCode), live: !copying, statusSettings: StatusSettings(), tabs: tabs);
 
     return Results.Content(
         await EarlierHoldingNoteAsync(read, ticker, indexCode, night) + await OwnIndexAsync(read, ticker, night ?? today) + page.ChartRegion(
@@ -2256,12 +2256,20 @@ static IReadOnlyDictionary<string, double?> Growths(IEnumerable<(string Ticker, 
         .ToDictionary(group => group.Key, group => group.MaxBy(holding => holding.EnteredOn).Growth, StringComparer.Ordinal);
 
 // What the cards a page draws are handed beyond the night's rows: the operator's account where it is set, their taken
-// trades, and the card's presses, which a page the operator reads draws and an export and the read-only copy never do.
+// trades, what the page's index's accounts made of each order by the newest night, and the card's presses, which a page the
+// operator reads draws and an export and the read-only copy never do.
 // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
-static async Task<CardContext> CardContextAsync(ReadApi read, StoreLocation store, bool copying = false) =>
+static async Task<CardContext> CardContextAsync(ReadApi read, StoreLocation store, bool copying, EquityBrief.Core.Cards.AccountSettings settings, string? index) =>
     copying
         ? CardContext.None with { OpenFloor = await read.OpenFloorAsync(), LongRecords = await read.SetupRecordsAsync(), Register = await read.RegisteredCandidatesAsync() }
-        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync()) { LongRecords = await read.SetupRecordsAsync(), Reviews = await read.PickReviewsAsync(), Odds = await read.PlanOddsAsync(), Register = await read.RegisteredCandidatesAsync() };
+        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync())
+        {
+            LongRecords = await read.SetupRecordsAsync(),
+            Reviews = await read.PickReviewsAsync(),
+            Became = index is { } within && await read.NewestNightAsync() is { } newest ? (within, await read.OrderStatusesAsync(within, newest, settings)) : null,
+            Odds = await read.PlanOddsAsync(),
+            Register = await read.RegisteredCandidatesAsync(),
+        };
 
 // How a night went, the one view the Run page's headline and tonight's notice are both handed, read off the
 // night's run log rows and the night holding the lock, if one does.
@@ -2489,7 +2497,7 @@ async Task<IResult> TonightScreenAsync(
         var indexAsOf = TonightScreen.ReadAsOf(indexNight, dated);
         var indexAnswers = await read.SweepAnswersAsync(reading.Code, indexAsOf);
         var indexRegister = await read.RegisteredCandidatesAsync();
-        var indexCardContext = await CardContextAsync(read, store, copying) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
+        var indexCardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
         // The short-term dip's own rows, its card drawn after every swing family's with its pick cards, funnel and numbers as
         // every family's, and its label on an earlier family's row where it gave way to that family.
         // see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades
@@ -2895,7 +2903,7 @@ async Task<IResult> TonightScreenAsync(
     var answers = await read.SweepAnswersAsync(reading.Code, TonightScreen.PastTheNight(dated));
     // Each pick with the card the night stored for it, opened in place beneath its row.
     // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
-    var cardContext = await CardContextAsync(read, store, copying) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
+    var cardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
     // Each card drawn by the rule the link chooses for it, the live rule where it names none, with its funnel, its
     // stretch line and, under a breakout card, the breakouts forming.
     // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight

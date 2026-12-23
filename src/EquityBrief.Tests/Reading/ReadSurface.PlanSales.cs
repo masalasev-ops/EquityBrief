@@ -270,6 +270,58 @@ public partial class ReadSurface
         Assert.Equal("Otherwise sell at the close 63 trading days after the buy.", lines["exit"]);
     }
 
+    // The night stores a session's prices before its lists, so a stock's page read between the two draws the night before's
+    // card beside that session's open. The card says it filled there only where its order buys at that open whatever it opens:
+    // worked by hand, an entry of 50, a stop of 47, a target of 56 and an open of 51 leave 5.00 to make over 4.00 at risk. One
+    // waiting for a price, a book's from the first night the books buy in a range, and one whose stock its setup already holds
+    // say nothing of a fill.
+    [Fact]
+    public async Task ACardSaysItFilledAtTheNextOpenOnlyWhereItsOrderBuysThereWhateverItOpens()
+    {
+        var ranged = BookRanges.From;
+        var card = new DecisionCardView("GSPC", ranged, SetupFamilies.Pullback, "AAA", "The pullback", 50m, 47m, 56m, [], null);
+        string? Filled(DecisionCardView of) => NameScreen.OnceOpened(of, [new("AAA", of.Night, 50m, 51m, 49m, 50m, 1000), new("AAA", of.Night.AddDays(1), 51m, 52m, 50m, 51m, 1000)]).Fill;
+
+        Assert.Equal(
+            "Filled at the open of 2026-12-02, 51.00, against the 50.00 the plan was worked at; at the fill the reward against the risk is 1.25, the target of 56.00 over the stop of 47.00.",
+            Filled(card));
+        Assert.Null(NameScreen.OnceOpened(card, [new("AAA", ranged, 50m, 51m, 49m, 50m, 1000)]).Fill);
+        Assert.Null(Filled(card with { Zone = new ZoneBuy(48m, 5, 50m) }));
+        Assert.Null(Filled(card with { HeldAgain = new HeldAgainView(SetupFamilies.Pullback, ranged.AddDays(-5), "GSPC") }));
+        Assert.NotNull(Filled(card with { HeldAgain = new HeldAgainView("breakout", ranged.AddDays(-5), "GSPC") { Ordered = true } }));
+
+        foreach (var book in new[] { HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name })
+        {
+            Assert.Null(Filled(card with { Family = book }));
+            Assert.NotNull(Filled(card with { Family = book, Night = ranged.AddDays(-1) }));
+        }
+
+        // The pages between the two, the newest night's list being 2 October's: M1's plan waits for 48.00, and AAA's order
+        // buys at the open.
+        using var store = PlanTradesStore();
+        var plan = new PlanOrder("2.22 typical days under the close within 5 sessions, 1.5 typical days under the buy, the rule's sale", "2.22 typical days under the close", 48, 5, PlanPoints.TypicalStop(1.5), 47, null, 2, null, [], 3, null, 63).Json();
+
+        store.Execute(
+            "INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan) VALUES " +
+            $"('MID', '{IndexNight}', 'breakout', 'M1', 1, '50', '47', NULL, 'The breakout on the S&P 400', '{{}}', '[]', NULL, 63, '3', '{Doubled(plan)}'), " +
+            $"('GSPC', '{IndexNight}', 'pullback', 'AAA', 1, '50', '47', '56', 'The pullback', '{{}}', '[]', NULL, 20, NULL, NULL);");
+        store.Execute(
+            "INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES " +
+            "('M1', '2026-10-05', '51', '52', '50', '51', 1000000, 'test', '2026-10-05T21:00:00Z', '51'), " +
+            "('AAA', '2026-10-05', '51', '52', '50', '51', 1000000, 'test', '2026-10-05T21:00:00Z', '51');");
+
+        using var host = new Host(store.Root, asSent: true);
+        using var client = host.CreateClient();
+
+        var waiting = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/M1"));
+
+        Assert.Matches($"<div class=\"decision-card\"[^>]*data-ticker=\"M1\" data-night=\"{IndexNight}\"", waiting);
+        Assert.DoesNotContain("data-fill", waiting, StringComparison.Ordinal);
+        Assert.Equal(
+            "Filled at the open of 5 Oct 2026, $51.00, against the $50.00 the plan was worked at; at the fill the reward against the risk is 1.25, the target of $56.00 over the stop of $47.00.",
+            Regex.Replace(Regex.Match(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/AAA")), "<p class=\"card-fill\" data-fill>(.*?)</p>").Groups[1].Value, "<[^>]+>", string.Empty));
+    }
+
     // Home's line above its cards names how each idea sells, on every index.
     [Fact]
     public void HomesLineAboveItsCardsSaysEachIdeaComesWithHowItSells()

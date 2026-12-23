@@ -1,10 +1,12 @@
 using System.Globalization;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Loop;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// Each pick's review as a card draws it: what the reviewer stored for it and the pick's own result once it closed,
-// after its cost, read from its family's trades, keyed by its index, night, family and stock.
+// Each pick's review as the reviewer stored it, keyed by its index, night, family and stock; what became of the pick itself is
+// its account's own order, which the card reads beside it.
 public sealed record PickReviews(IReadOnlyDictionary<(string Index, DateOnly Night, string Family, string Ticker), PickReviewView> Held)
 {
     public static PickReviews None { get; } = new(new Dictionary<(string, DateOnly, string, string), PickReviewView>());
@@ -15,18 +17,9 @@ public sealed record PickReviews(IReadOnlyDictionary<(string Index, DateOnly Nig
 
 public sealed partial class ReadApi
 {
-    const string PickReviewRows = @"
-        SELECT r.index_code, r.night, r.family, r.ticker, r.cases, r.reached, r.mean, r.matched_on, t.result - COALESCE(t.cost, 0), t.ended_on
-        FROM review r
-        LEFT JOIN (
-            SELECT 'GSPC' AS index_code, family, ticker, session_date, result, cost, ended_on FROM family_trade
-            UNION ALL SELECT index_code, family, ticker, session_date, result, cost, ended_on FROM index_family_trade
-            UNION ALL SELECT index_code, 'dip', ticker, session_date, result, cost, ended_on FROM dip_trade) t
-            ON t.index_code = r.index_code AND t.family = r.family AND t.ticker = r.ticker AND t.session_date = r.night
-        WHERE r.kind = 'pick'
-        ORDER BY r.pass;";
+    const string PickReviewRows = "SELECT index_code, night, family, ticker, cases, reached, mean, matched_on FROM review WHERE kind = 'pick' ORDER BY pass;";
 
-    // Every pick the reviewer stored a review for, with its own result once it closed.
+    // Every pick the reviewer stored a review for.
     public async Task<PickReviews> PickReviewsAsync()
     {
         var held = new Dictionary<(string, DateOnly, string, string), PickReviewView>();
@@ -41,21 +34,27 @@ public sealed partial class ReadApi
         while (await reader.ReadAsync())
         {
             var night = DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            double? real = reader.IsDBNull(8) ? null : reader.GetDouble(8);
+            var family = reader.GetString(2);
 
-            held[(reader.GetString(0), night, reader.GetString(2), reader.GetString(3))] = new PickReviewView(
+            held[(reader.GetString(0), night, family, reader.GetString(3))] = new PickReviewView(
                 reader.IsDBNull(4) ? null : reader.GetInt32(4),
                 reader.IsDBNull(5) ? null : reader.GetInt32(5),
                 reader.IsDBNull(6) ? null : reader.GetDouble(6),
                 [.. reader.GetString(7).Split(',', StringSplitOptions.RemoveEmptyEntries)],
                 null,
-                real,
-                real is not null && !reader.IsDBNull(9) ? DateOnly.ParseExact(reader.GetString(9), "yyyy-MM-dd", CultureInfo.InvariantCulture) : null)
+                null,
+                null)
             {
-                Book = EquityBrief.Core.Ledger.BookSetups.IsBook(reader.GetString(2)),
+                Book = EquityBrief.Core.Ledger.BookSetups.IsBook(family),
+                Ended = NamesNoTakeProfit(family) ? Reviewer.EndedAboveTheirBuy : Reviewer.ReachedTheTakeProfit,
             };
         }
 
         return new PickReviews(held);
     }
+
+    // Whether a setup's own settings name no take-profit, so its past cases are counted by whether they ended above their buy: one
+    // sold on a trailing stop, and the short-term dip, sold on a bounce of its average.
+    static bool NamesNoTakeProfit(string family) =>
+        SetupFamilies.Named(family) is { Trails: true } || string.Equals(family, DipRule.Name, StringComparison.Ordinal);
 }

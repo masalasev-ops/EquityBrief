@@ -53,7 +53,7 @@ public sealed partial class SinglePageApp
     public const string PlanPointsNote =
         "The best way found to buy and sell each price strategy on 2005 to 2018, beside the plan traded today. It was picked as the best there, so its gain there looks high. On 10 November 2026 its gains from 2019 were also used to choose how far under the close it buys and how far under the buy it gives up, so they look high too: each plan's own record from the day it started trading is its real test. Gains are per $1 risked, over the same plan bought on every stock in the index that day and sold the same way. The last column is the gain over holding the index's own fund for the same days.";
 
-    static string Edge(double? figure) => figure is { } held ? held.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) : "none";
+    static string Edge(double? figure) => figure is { } held ? Marks.Figures.PerRisked(held) : "none";
 
     // What the long history came to in a sentence, on its own card and in the opening page's link to it.
     static string LongSearchSaid(IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points) =>
