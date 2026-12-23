@@ -608,21 +608,28 @@ public partial class FixtureExpectations
     [Fact]
     public async Task ASumsRunWaitsForEachRunItWaitsForUnderTheWaitingFolderAndNamesItselfRunningOnlyOnceItsWaitEnds()
     {
-        foreach (var verb in new string?[] { "nightly", "judge-pick", "picks-proof", "site-sweep", "fill-check", "monthly", "loop-month", null })
+        // The last three only say they wait: the picker and the work after the night begin once no run is writing, and a monthly run
+        // between its hours has figures still to write that the sums are worked from.
+        foreach (var (verb, folder) in new (string?, string)[]
+        {
+            ("nightly", RunningWork.FolderName), ("judge-pick", RunningWork.FolderName), ("after-night", RunningWork.FolderName), ("picks-proof", RunningWork.FolderName),
+            ("site-sweep", RunningWork.FolderName), ("fill-check", RunningWork.FolderName), ("monthly", RunningWork.FolderName), ("loop-month", RunningWork.FolderName), (null, RunningWork.FolderName),
+            ("judge-pick", RunningWork.WaitingFolderName), ("after-night", RunningWork.WaitingFolderName), ("loop-month", RunningWork.WaitingFolderName),
+        })
         {
             using var root = new TemporaryDirectory();
-            var running = Path.Combine(root.Path, RunningWork.FolderName);
+            var holds = Path.Combine(root.Path, folder);
 
-            Directory.CreateDirectory(running);
+            Directory.CreateDirectory(holds);
 
             // Each held by another process, the night by its lock.
             IDisposable held = verb is null
                 ? NightLock.Take(root.Path, "2021-01-04")!
-                : new FileStream(Path.Combine(running, verb + "-999999999.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+                : new FileStream(Path.Combine(holds, verb + "-999999999.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
             var output = new StringWriter();
             var asked = 0;
 
-            using var run = await VerdictWait.BeginAsync(root.Path, output, (_, _) =>
+            using var run = await VerdictWait.BeginAsync(root.Path, SumsClock(0), output, (_, _) =>
             {
                 asked++;
 
@@ -653,7 +660,7 @@ public partial class FixtureExpectations
         FileStream? fill = null;
 
         // Nothing going: the run begins at once and names itself running, and a safe point goes on.
-        using var run = await VerdictWait.BeginAsync(root.Path, output, async (_, _) =>
+        using var run = await VerdictWait.BeginAsync(root.Path, SumsClock(0), output, async (_, _) =>
         {
             asked++;
 
@@ -698,7 +705,7 @@ public partial class FixtureExpectations
             var output = new StringWriter();
             var asked = 0;
 
-            Assert.Null(await VerdictWait.BeginAsync(root.Path, output, (_, _) =>
+            Assert.Null(await VerdictWait.BeginAsync(root.Path, SumsClock(0), output, (_, _) =>
             {
                 asked++;
 

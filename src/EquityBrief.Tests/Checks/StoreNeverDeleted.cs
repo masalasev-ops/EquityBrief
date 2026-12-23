@@ -271,7 +271,7 @@ public class StoreNeverDeleted
         // removes its own refusal note and a partial or stale build copy under the data root's folder of
         // nights; the ledger's build script, the local run's script, the monthly run's script, the off-peak run's script
         // the verdict sums' script and the sweep of every page's each remove a partial or stale copy of their commit in the same
-        // folder; tools/nights-keep, which the seven call, moves a built copy into place there, removes every folder there but the three it keeps, and refuses any folder not named nights; the
+        // folder; tools/nights-keep, which the seven call, moves a built copy into place there, removes every folder there but the three it keeps, each given a partial's name first, and refuses any folder not named nights; the
         // phase report removes its own artifacts, the suite's result and its stamp among them only where it runs the
         // suite itself; and from the replay fix the replay's script removes its two copies whole, made by the worker in a
         // folder outside the data root that held no copy before; and from the 24.57 correction of 2026-12-04 the script the
@@ -288,7 +288,7 @@ public class StoreNeverDeleted
                 "nightly: rm -f \"$data/night.refused\"",
                 "nightly: rm -rf \"$copy\" \"$copy.partial\"",
                 "nights-keep: until refused=\"$(mv \"$partial\" \"$copy\" 2>&1)\"; do",
-                "nights-keep: rm -rf \"$folder\" 2>/dev/null || echo \"nights: could not remove $folder\" >&2",
+                "nights-keep: { mv \"$folder\" \"$folder.partial\" && rm -rf \"$folder.partial\"; } 2>/dev/null || echo \"nights: could not remove $folder\" >&2",
                 "offpeak: rm -rf \"$copy\" \"$copy.partial\"",
                 "replay: rm -rf \"$copies\"",
                 "schedule: mv -f \"$new\" \"$kept/tasks\"",

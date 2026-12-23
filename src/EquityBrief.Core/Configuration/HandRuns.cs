@@ -26,6 +26,9 @@ public static class HandRuns
 
     static readonly Marks Own = new(Environment.GetEnvironmentVariable, Environment.SetEnvironmentVariable);
 
+    // Whether this run was started by hand, at a command or from a page's press: it carries no mark of the scheduler's.
+    public static bool ByHand(Marks? marks = null) => (marks ?? Own).Read(StartedByKey) is not { Length: > 0 };
+
     // The run going now that one started by hand waits for, in the words a page names it by; none where none is going.
     public static string? Going(string dataRoot)
     {
@@ -84,11 +87,7 @@ public static class HandRuns
     }
 
     // The run going now that this one, started by hand, waits for; none for the scheduler's.
-    public static string? MustGiveWay(string dataRoot, Marks? marks = null)
-    {
-        var read = (marks ?? Own).Read;
-
-        return read(StartedByKey) is { Length: > 0 } ? null
-            : Going(dataRoot) ?? (read(BesideKey) is { Length: > 0 } root && Directory.Exists(root) ? Going(root) : null);
-    }
+    public static string? MustGiveWay(string dataRoot, Marks? marks = null) =>
+        !ByHand(marks) ? null
+            : Going(dataRoot) ?? ((marks ?? Own).Read(BesideKey) is { Length: > 0 } root && Directory.Exists(root) ? Going(root) : null);
 }

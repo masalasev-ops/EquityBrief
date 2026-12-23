@@ -362,26 +362,27 @@ public sealed class VerdictInputs
         ]);
     }
 
-    // What a rule's revisions stand on: its registrations, retired and standing, what its account bought under each, and the
-    // session the walk of a plan against the one before it ends on.
-    public string OfRevisions(string family, PaperWorked worked)
-    {
-        var view = worked.Views.FirstOrDefault(one => one.Family == family && one.Standing == PaperAccountView.Live);
-        var source = view is null ? null : worked.Sources.FirstOrDefault(one => one.Key == view.Key);
+    // What a rule's revisions stand on: its registrations, retired and standing, what its accounts bought under each and the picks
+    // they bought none of, the past stocks of both a changed plan is walked over, and the session the walk of a plan against the
+    // one before it ends on.
+    public string OfRevisions(string family, RevisionsRead? read) => VerdictBasis.Say(
+    [
+        ("code", VerdictCode.Sources),
+        ("registration", RuleOf(family)),
+        ("revisions", Hash(string.Join('\n', (read?.Source.Revisions ?? []).Select(one => one.ToString())))),
+        ("trades", Rows(read?.Trades.SelectMany(revision => revision.Value.Select(one => FormattableString.Invariant($"{revision.Key}|{one.Trade}|{one.Result:R}"))))),
+        ("picks not bought", Rows(read?.Unbought.Select(row => FormattableString.Invariant($"{row.Listed:yyyy-MM-dd}|{row.Ticker}|{row.Order.Json()}|{row.Why}|{row.WhyOn:yyyy-MM-dd}")))),
+        ("past stocks", Rows(read?.Past.Select(one => FormattableString.Invariant($"{one.Key.Listed:yyyy-MM-dd}|{one.Key.Ticker}|{one.Value.Entry:R}|{one.Value.Stop:R}|{one.Value.Target:R}|{one.Value.Trail:R}|{one.Value.Cap}|{one.Value.CompanyValue:R}")))),
+        ("account", AccountOf(settings)),
+        ("pulls", pulls),
+        ("prices", Once("prices", newest, Prices)),
+        ("volumes", VolumesTo(newest)),
+        ("newest session", Text(newest)),
+    ]);
 
-        return VerdictBasis.Say(
-        [
-            ("code", VerdictCode.Sources),
-            ("registration", RuleOf(family)),
-            ("revisions", Hash(string.Join('\n', (source?.Revisions ?? []).Select(one => one.ToString())))),
-            ("trades", view?.Walk is { } walk ? Hash(string.Join('\n', walk.Trades.Select(Trade))) : "none"),
-            ("account", AccountOf(settings)),
-            ("pulls", pulls),
-            ("prices", Once("prices", newest, Prices)),
-            ("volumes", VolumesTo(newest)),
-            ("newest session", Text(newest)),
-        ]);
-    }
+    // Rows a line read, by how many there are and what they hold, in whatever order they were read.
+    static string Rows(IEnumerable<string>? rows) =>
+        rows?.Order(StringComparer.Ordinal).ToArray() is { } held ? FormattableString.Invariant($"{held.Length} ") + Hash(string.Join('\n', held)) : "none";
 
     // What the AI stock picker's accounts stand on, one set of words for each account's own line, with the betas stored for its
     // picks and every stock's typical daily move on its nights.

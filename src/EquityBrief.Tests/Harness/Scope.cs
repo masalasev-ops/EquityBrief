@@ -4804,7 +4804,7 @@ internal static class Scope
             ByAccess),
         [CheckReach.Key(LimitsTable, "The monthly run")] = new Scoped(
             Verdict.Pass,
-            "the steps in order over constructed steps, the waits for the night's window and lock by a clock its own wait moves, the drain's lock held while a step runs and left to a step that takes it itself, and the report putting each family's strongest passing proposal to the operator over a constructed store; `nightly-run` holds the history's tolerance worked by hand at both ends over a constructed history, a rebuild past it writing nothing",
+            "the steps in order over constructed steps, the waits for the night's window and lock by a clock its own wait moves, the drain's lock held while a step runs and left to a step that takes it itself, the report putting each family's strongest passing proposal to the operator over a constructed store, and given hours each step started where a table worked by hand starts it, on winter and summer weeks and both nights the clocks change, and given none each started as the one before it ends; `nightly-run` holds the history's tolerance worked by hand at both ends over a constructed history, a rebuild past it writing nothing, and the script giving the hours and taking them back",
             ByExpectations),
         [CheckReach.Key(FailureTable, "A monthly run that fails")] = new Scoped(
             Verdict.Pass,
@@ -5427,7 +5427,7 @@ internal static class Scope
             ByMigration),
         [CheckReach.Key(LimitsTable, "The verdict across the indices")] = new Scoped(
             Verdict.Pass,
-            "three constructed indices' blocks summed and flipped by one sign vector worked by hand, two kinds read together by the step-down, the count screen on both sides of 300 trades summed, and the passes a year worked from the bar and a count of families; each figure read off the document against its constant",
+            "three constructed indices' blocks summed and flipped by one sign vector worked by hand, two kinds read together by the step-down, the count screen on both sides of 300 trades summed, every year its trades cover counted by hand over constructed histories starting in 2008, in 2015 and in 2022, and the passes a year worked from the bar and a count of families; each figure read off the document against its constant",
             ByExpectations),
         [CheckReach.Key(FailureTable, "The per-rule tests summed across the indices do not line up")] = new Scoped(
             Verdict.Pass,

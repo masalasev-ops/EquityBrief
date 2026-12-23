@@ -353,7 +353,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
     // and stored, or in the proof mode written to the proof page alone.
     public async Task<int> RunAsync(bool proof, TextWriter output, Func<TimeSpan, CancellationToken, Task>? wait = null, CancellationToken cancellation = default)
     {
-        using var held = await VerdictWait.BeginAsync(dataRoot, output, wait, cancellation);
+        using var held = await VerdictWait.BeginAsync(dataRoot, clock, output, wait, cancellation);
 
         if (held is null)
         {
@@ -441,7 +441,8 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             string[] lates = [.. prices.Where(family => movedHalves.Contains((family, VerdictHalf.Recent)))];
             (string Family, string Half)[] bookHalves = [.. books.SelectMany(book => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => (book.Family, half))).Where(movedHalves.Contains)];
             string[] lives = [.. families.Where(family => !reuse.Stands(index, family, VerdictHalf.Live, _ => inputs.OfLive(family, worked)))];
-            string[] revised = [.. families.Where(family => !reuse.Stands(index, family, VerdictBasis.Revisions, _ => inputs.OfRevisions(family, worked), inputs))];
+            var changed = await VerdictRevisions.ReadAsync(databaseFile, index, name, index == WalkForwardTester.LargeIndex, worked, settings, through, cancellation);
+            string[] revised = [.. families.Where(family => !reuse.Stands(index, family, VerdictBasis.Revisions, _ => inputs.OfRevisions(family, changed.GetValueOrDefault(family)), inputs))];
             var typicals = pickers.Count == 0 ? string.Empty : await TypicalsSaidAsync(pickers);
             var pickerWords = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -522,11 +523,11 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             if (revised.Length > 0)
             {
                 await held.SafePointAsync(cancellation);
-                revisions.AddRange((await VerdictRevisions.OfAsync(databaseFile, index, name, index == WalkForwardTester.LargeIndex, worked, walked, settings, through, cancellation)).Where(one => revised.Contains(one.Family, StringComparer.Ordinal)));
+                revisions.AddRange(await VerdictRevisions.OfAsync(databaseFile, index, revised.Select(changed.GetValueOrDefault).OfType<RevisionsRead>(), walked, through, cancellation));
 
                 foreach (var family in revised)
                 {
-                    reuse.Work(new VerdictBasis(index, family, VerdictBasis.Revisions, null, inputs.OfRevisions(family, worked), runId), inputs);
+                    reuse.Work(new VerdictBasis(index, family, VerdictBasis.Revisions, null, inputs.OfRevisions(family, changed.GetValueOrDefault(family)), runId), inputs);
                 }
             }
 

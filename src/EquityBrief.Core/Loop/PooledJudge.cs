@@ -131,8 +131,9 @@ public static class PooledJudge
     }
 
     // The summed evidence of rules on several indices: every unit of each from the year its verdict is judged from, the
-    // latest any of them is, a book's months summed into one unit a calendar month; each test year's pair over them; and
-    // each side's results over the units.
+    // latest any of them is, a book's months summed into one unit a calendar month; each year's pair over them, from the
+    // first year any of them holds a unit of, whichever history they were walked over; and each side's results over the
+    // units.
     public static (LoopEvidence Evidence, int? From) Evidence(IReadOnlyList<PooledRule> rules)
     {
         var book = rules[0].Book;
@@ -148,7 +149,9 @@ public static class PooledJudge
 
         PooledUnit[] held = [.. units.OrderBy(unit => unit.Place).ThenBy(unit => unit.Session)];
         var through = rules.Min(rule => rule.Through);
-        var first = Math.Max(LoopFolds.FirstTestYear, from ?? LoopFolds.FirstTestYear);
+
+        // see: The three-index history counts every year its trades cover
+        var first = held.Length > 0 ? held.Min(unit => unit.Session.Year) : through.Year;
 
         LoopYear[] years =
         [

@@ -114,10 +114,12 @@ public sealed class MergeGuard(string dataRoot, string databaseFile, bool migrat
         }
 
         // A worker started through `dotnet`, as the night and the AI stock picker are, runs under that name and not its own, so each
-        // run is also read off the file it holds under the data root; its verb is read there too.
+        // run is also read off the file it holds under the data root; its verb is read there too. A run that waits holds none of
+        // those, so a merge carrying a migration reads the files the waiting ones hold beside them.
+        // see: A sums run also waits for the work after the night, and for a picker or a monthly run that only says it waits
         var named = writers.Count;
 
-        writers.AddRange(held
+        writers.AddRange(held.Concat(migrating ? waits : []).Distinct()
             .Where(run => run.Process != Environment.ProcessId && !waiting.Contains(run.Process) && !writers.Take(named).Any(words => words.StartsWith(FormattableString.Invariant($"a worker, process {run.Process},"), StringComparison.Ordinal)))
             .Select(run => FormattableString.Invariant($"the worker's {run.Verb}, process {run.Process}")));
 

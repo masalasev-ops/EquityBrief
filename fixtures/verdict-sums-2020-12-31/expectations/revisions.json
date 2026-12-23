@@ -1,5 +1,5 @@
 {
-  "derivation": "Worked by hand. The constructed book's revisions follow the rule that a registration stating other settings starts the next revision from its first session, one stating the same settings continues the one it stands in, and each change in its code the code list names starts one from the session it first ran: 2026-10-05 and 2026-10-20 state the same settings, 2026-11-02 others, and the books' two changes in code ran from 2026-11-16 and 2026-12-01, each revision running to the session before the next one's first. The constructed price rule's walked changes are counted off each setup's two answers, bought under the plan before and under its own: walked is the count bought under its own, differing the count bought under its own and not the one before, and missed the count bought under the one before and not its own. The store's revisions are each live rule's on the three indexes, read off the register as it stood on 2026-12-11 by the same rule, one line a revision by its evaluator and first session.",
+  "derivation": "Worked by hand. The constructed book's revisions follow the rule that a registration stating other settings starts the next revision from its first session, one stating the same settings continues the one it stands in, and each change in its code the code list names starts one from the session it first ran: 2026-10-05 and 2026-10-20 state the same settings, 2026-11-02 others, and the books' two changes in code ran from 2026-11-16 and 2026-12-01, each revision running to the session before the next one's first. The constructed price rule's walked changes are counted over two lists, each of a revision's own trades with whether the plan before it bought that trade on the same day, and each pick its own plan bought none of with whether the plan before bought it, null standing for one that could not be walked again: walked is its own trades that were walked again, differing those the plan before did not buy on the same day, and missed the picks the plan before bought. The constructed dip rule's store is worked by hand over six stocks that trade at 100.00 every day but where one falls, between 99.00 and 101.00, so their typical daily move is 2.00: its first revision buys at the next open and its second waits 1 typical daily move under the close, at 98.00, for five sessions, so AAA of 2026-11-03, down to 97.50 on 2026-11-05, is bought that day where the first revision would have bought it on 2026-11-04; BBB of 2026-11-03, opening 2026-11-04 at 97.60, is bought then by both; CCC of 2026-11-04 never falls to 98.00 and the first revision alone would have bought it; AAA of 2026-11-06 is met while its account holds it, so no plan orders it; DDD of 2026-11-04 is a stock the ledger's rule passed that its account never listed, so it is no trade of either; EEE of 2026-11-04 is listed by the first revision's rule going on beside the change under its own name, so it is no pick of the second; and FFF is the first revision's one trade. The store's revisions are each live rule's on the three indexes, read off the register as it stood on 2026-12-11 by the same rule, one line a revision by its evaluator and first session.",
   "book": {
     "evaluator": "heavyweight",
     "registrations": [
@@ -17,31 +17,145 @@
   },
   "walked": [
     {
-      "case": "a change to the plan alone that altered trades",
+      "case": "a change to the plan alone that altered a trade and bought none on one the plan before bought",
       "before": 1,
-      "bought": [[true, true], [false, true], [true, false], [true, true], [false, false]],
+      "trades": [true, false, true],
+      "unbought": [true, false],
       "altered": "differs",
       "walked": 3,
       "differing": 1,
-      "words": "Yes: 1 of its 3 trades are ones revision 1 would not have bought, and revision 1 would have bought 1 it did not"
+      "words": "Yes: 1 of its 3 trades is one revision 1 would not have bought on the same day, and revision 1 would have bought 1 it did not"
+    },
+    {
+      "case": "a change to the plan alone that altered two trades",
+      "before": 1,
+      "trades": [false, false, true],
+      "unbought": [],
+      "altered": "differs",
+      "walked": 3,
+      "differing": 2,
+      "words": "Yes: 2 of its 3 trades are ones revision 1 would not have bought on the same day"
     },
     {
       "case": "a change to the plan alone that altered none",
       "before": 2,
-      "bought": [[true, true], [false, false], [true, true]],
+      "trades": [true, true],
+      "unbought": [false],
       "altered": "same",
       "walked": 2,
       "differing": 0,
       "words": "No: revision 2 would have bought the same 2 trades on the same days"
     },
     {
-      "case": "one trade bought under its own plan alone",
+      "case": "one trade the plan before would not have bought",
       "before": 3,
-      "bought": [[false, true]],
+      "trades": [false],
+      "unbought": [],
       "altered": "differs",
       "walked": 1,
       "differing": 1,
-      "words": "Yes: 1 of its 1 trade is one revision 3 would not have bought"
+      "words": "Yes: its one trade is one revision 3 would not have bought on the same day"
+    },
+    {
+      "case": "one trade the plan before would have bought too",
+      "before": 3,
+      "trades": [true],
+      "unbought": [],
+      "altered": "same",
+      "walked": 1,
+      "differing": 0,
+      "words": "No: revision 3 would have bought the same trade on the same day"
+    },
+    {
+      "case": "every trade the same and picks the plan before bought beside them",
+      "before": 3,
+      "trades": [true, true, true, true, true],
+      "unbought": [true, true, false, true, true],
+      "altered": "differs",
+      "walked": 5,
+      "differing": 0,
+      "words": "Yes: revision 3 would have bought its 5 trades on the same days, and 4 it did not"
+    },
+    {
+      "case": "one trade the same and one pick the plan before bought beside it",
+      "before": 3,
+      "trades": [true],
+      "unbought": [true],
+      "altered": "differs",
+      "walked": 1,
+      "differing": 0,
+      "words": "Yes: revision 3 would have bought its one trade on the same day, and 1 it did not"
+    },
+    {
+      "case": "nothing bought under either plan",
+      "before": 3,
+      "trades": [],
+      "unbought": [false, false],
+      "altered": "same",
+      "walked": 0,
+      "differing": 0,
+      "words": "No: it bought nothing, and revision 3 would have bought nothing either"
+    },
+    {
+      "case": "nothing listed under it",
+      "before": 3,
+      "trades": [],
+      "unbought": [],
+      "altered": "same",
+      "walked": 0,
+      "differing": 0,
+      "words": "No: it bought nothing, and revision 3 would have bought nothing either"
+    },
+    {
+      "case": "nothing bought where the plan before would have",
+      "before": 3,
+      "trades": [],
+      "unbought": [true, true, false],
+      "altered": "differs",
+      "walked": 0,
+      "differing": 0,
+      "words": "Yes: it bought nothing, and revision 3 would have bought 2 trades"
+    },
+    {
+      "case": "a running revision with some of its trades and picks past walking",
+      "before": 3,
+      "to": "2026-12-22",
+      "trades": [true, null, true],
+      "unbought": [null, null, false],
+      "altered": "same",
+      "walked": 2,
+      "differing": 0,
+      "words": "No, to 22 Dec 2026: revision 3 would have bought the same 2 trades on the same days; 1 more of its trades and 2 picks it did not buy could not be walked again"
+    },
+    {
+      "case": "none of its trades could be walked again",
+      "before": 3,
+      "trades": [null, null],
+      "unbought": [true],
+      "altered": "not walked",
+      "walked": null,
+      "differing": null,
+      "words": "Not walked: none of its 2 trades could be walked again"
+    },
+    {
+      "case": "its one trade could not be walked again",
+      "before": 3,
+      "trades": [null],
+      "unbought": [],
+      "altered": "not walked",
+      "walked": null,
+      "differing": null,
+      "words": "Not walked: its one trade could not be walked again"
+    },
+    {
+      "case": "nothing bought and none of its picks could be walked again",
+      "before": 3,
+      "trades": [],
+      "unbought": [null, null],
+      "altered": "not walked",
+      "walked": null,
+      "differing": null,
+      "words": "Not walked: it bought nothing, and none of its 2 picks could be walked again"
     }
   ],
   "unwalked": [
@@ -51,6 +165,24 @@
     {"case": "a plan change no walk reads", "book": false, "before": {"plan_entry": 2}, "now": {"plan_entry": 5}, "walkable": false, "words": "Not walked: no walk of its plan reads its index"},
     {"case": "a plan change a walk reads", "book": false, "before": {"plan_entry": 2}, "now": {"plan_entry": 5}, "walkable": true, "words": null}
   ],
+  "dips": {
+    "first": "2026-10-01",
+    "last": "2026-11-20",
+    "opens": [["BBB", "2026-11-04", "97.60"]],
+    "lows": [["AAA", "2026-11-05", "97.50"], ["BBB", "2026-11-04", "97.50"]],
+    "passed": [["AAA", "2026-11-03"], ["BBB", "2026-11-03"], ["CCC", "2026-11-04"], ["DDD", "2026-11-04"], ["EEE", "2026-11-04"], ["AAA", "2026-11-06"]],
+    "replaced": ["EEE", "2026-11-04"],
+    "waited": [
+      {"ticker": "AAA", "listed": "2026-11-03", "bought": "2026-11-05", "fill": "98.00"},
+      {"ticker": "BBB", "listed": "2026-11-03", "bought": "2026-11-04", "fill": "97.60"},
+      {"ticker": "CCC", "listed": "2026-11-04", "bought": null, "fill": null},
+      {"ticker": "AAA", "listed": "2026-11-06", "bought": null, "fill": null}
+    ],
+    "lines": [
+      {"number": 1, "from": "2026-10-05", "until": "2026-10-30", "trades": 1, "altered": "first", "walked": null, "differing": null, "words": "Its first revision"},
+      {"number": 2, "from": "2026-11-02", "until": null, "trades": 2, "altered": "differs", "walked": 2, "differing": 1, "words": "Yes, to 20 Nov 2026: 1 of its 2 trades is one revision 1 would not have bought on the same day, and revision 1 would have bought 1 it did not"}
+    ]
+  },
   "store": {
     "breakout": ["2026-10-02", "2026-10-05", "2026-11-10", "2026-11-16"],
     "breakout-400": ["2026-10-20", "2026-11-10", "2026-11-16"],

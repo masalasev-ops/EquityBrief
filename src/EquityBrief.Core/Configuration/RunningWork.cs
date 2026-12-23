@@ -33,11 +33,13 @@ public sealed class RunningWork : IDisposable
     // The runs that wait for their time or for other runs before they read or write anything, which name themselves only once
     // the wait ends or is within ten minutes of ending, so a wait holds back no other run. The work after the night waits for the
     // night and, its order changes written, for the operator's surface to draw the night's first pages; the AI stock picker waits
-    // for every run writing to end.
+    // for every run writing to end; and the monthly run names itself as it begins, and lets that go while it waits for hours it
+    // was given.
     // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
     // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-    static readonly string[] WaitFirst = ["fill-check", "site-sweep", "verdict-sums", Picker, AfterNight];
+    // see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
+    static readonly string[] WaitFirst = ["fill-check", "site-sweep", "verdict-sums", Picker, AfterNight, Monthly];
 
     // Where the operator's surface says it serves, under a file of its own held for as long as it does, and when its newest
     // drawing of the night's first pages began, written into that file.
@@ -48,6 +50,9 @@ public sealed class RunningWork : IDisposable
 
     // The verb the night starts as its last step: the night's order changes, then the proof and the sweep.
     public const string AfterNight = "after-night";
+
+    // The verb the monthly run works under.
+    public const string Monthly = "loop-month";
 
     // The longest the work after the night waits for the surface to draw the night's first pages; past it the work goes on and
     // says so, and a page drawn before the night is still drawn as it is asked for rather than answered from that drawing.
@@ -189,6 +194,12 @@ public sealed class RunningWork : IDisposable
             await delay(poll);
         }
     }
+
+    // The picker, or the work after the night, saying it waits: each starts only once no run is writing, so a run that can stand
+    // aside does so rather than hold it back for hours. In the words a page names it by; none where neither waits.
+    // see: A sums run also waits for the work after the night, and for a picker or a monthly run that only says it waits
+    public static string? WaitingToFollowTheNight(string dataRoot) =>
+        Waits(dataRoot).Where(run => run.Process != Environment.ProcessId && run.Verb is Picker or AfterNight).Select(run => WordsFor(run.Verb)).FirstOrDefault();
 
     // The runs writing now in the words a page names them by, the night first, the waiting process's own left out.
     public static IReadOnlyList<string> Writing(string dataRoot) =>

@@ -195,6 +195,87 @@ public partial class FixtureExpectations
         Assert.Null(PooledJudge.Evidence([Weekly("GSPC", null), Weekly("MID", null)]).From);
     }
 
+    // Twenty trades a year on an index from the year given to 2025, each year's within one block of 63 sessions counted from
+    // 2008's: each loses a risk in 2022 and 2024 and earns one in every other year, against nothing.
+    static PooledUnit[] TwentyAYear(int first) =>
+    [
+        .. from year in Enumerable.Range(first, 2026 - first)
+           from trade in Enumerable.Range(0, 20)
+           select new PooledUnit(new DateOnly(year, 1, 2).AddDays(trade * 18), ((year - 2008) * 63) + (trade * 3), year is 2022 or 2024 ? -1.0 : 1.0, 0.0),
+    ];
+
+    static LoopVerdict JudgedOver(string family, bool book, params (string Index, PooledUnit[] Units)[] rules) =>
+        PooledJudge.Judge([.. rules.Select(rule => new PooledRule(rule.Index, family, rule.Index + " rule", true, book, PooledCap, 19 * 63, new DateOnly(2026, 6, 30), null, rule.Units))]).Single().Verdict;
+
+    // The years a verdict counted, those better and whether three in five are.
+    static (int Counted, int Better, bool Stable) YearsOf(LoopVerdict verdict) => (verdict.Counted, verdict.Better, verdict.Stable);
+
+    // see: The three-index history counts every year its trades cover
+    [Fact]
+    public void TheThreeIndexHistoryCountsEveryYearItsTradesCover()
+    {
+        // Worked by hand: sixty trades a year across the three, over the fifty a year needs. From 2008 to 2025 is 18 complete
+        // years, worse in 2022 and 2024 alone, so 16 are better, over three in five. Of the 18 blocks' 262,144 arrangements of
+        // signs, those turning at most two of them reach the observed sum, 1, 18 and 153, under the bar, so the verdict passes.
+        var whole = JudgedOver("pullback", false, ("GSPC", TwentyAYear(2008)), ("MID", TwentyAYear(2008)), ("SML", TwentyAYear(2008)));
+
+        Assert.Equal((18, 16, true), YearsOf(whole));
+        Assert.Equal(172.0 / 262144, whole.Adjusted);
+        Assert.True(whole.Passes);
+
+        // The same rules over the standing history alone, 2022 to 2025, count four with two better, under three in five.
+        Assert.Equal((4, 2, false), YearsOf(JudgedOver("pullback", false, ("GSPC", TwentyAYear(2022)), ("MID", TwentyAYear(2022)), ("SML", TwentyAYear(2022)))));
+
+        // A family whose indices start in different years counts from the first of them: the heavyweights' books from 2015 on the
+        // S&P 400, 2016 on the S&P 600 and 2023 on the S&P 500, a month opened in each, twelve a year each year counted, 2019's
+        // losing. 2015 to 2025 is 11 years with 10 better.
+        Assert.Equal((2023, 2015, 2016), (LongTest.FirstTestYear("heavyweight", "GSPC"), LongTest.FirstTestYear("heavyweight", "MID"), LongTest.FirstTestYear("heavyweight", "SML")));
+
+        PooledUnit[] Months(string index) =>
+        [
+            .. from year in Enumerable.Range(LongTest.FirstTestYear("heavyweight", index), 2026 - LongTest.FirstTestYear("heavyweight", index))
+               from month in Enumerable.Range(1, 12)
+               select new PooledUnit(new DateOnly(year, month, 3), ((year - 2015) * 63) + ((month - 1) * 5), year == 2019 ? -0.01 : 0.01, 0.0),
+        ];
+
+        Assert.Equal((11, 10, true), YearsOf(JudgedOver("heavyweight", true, ("GSPC", Months("GSPC")), ("MID", Months("MID")), ("SML", Months("SML")))));
+
+        // A year its trades cover too thinly is not counted, twenty on one index alone being under the fifty, and a rule that made
+        // no trade counts none.
+        Assert.Equal((0, 0, false), YearsOf(JudgedOver("pullback", false, ("GSPC", TwentyAYear(2008)), ("MID", []))));
+        Assert.Equal((0, 0, false), YearsOf(JudgedOver("pullback", false, ("GSPC", []), ("MID", []))));
+    }
+
+    // The same rules' tests of one month over each history, each verdict stored beside the history it was worked over.
+    // see: The three-index history counts every year its trades cover
+    [Fact]
+    public async Task TheStoredVerdictOverEachHistoryCountsTheYearsOfItsOwnTrades()
+    {
+        using var store = new TemporaryStore().Migrated();
+        using var output = new StringWriter();
+        var clock = FixedClock.At(new DateTimeOffset(2026, 12, 5, 15, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+
+        string Tested(string index, string history, int first)
+        {
+            var run = $"loop-rules-{index}-{history}";
+            var rule = $"INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history) VALUES ('{run}', '2026-12', '{index}', 'pullback', '{index} rule', 'live', 'words', 'its benchmark', 'risks', 1, 1, NULL, 0, 0, 0, 0, NULL, 0, 0, NULL, 10, {19 * 63}, '2026-06-30', NULL, '{history}');";
+
+            return rule + string.Concat(TwentyAYear(first).Select((unit, at) => FormattableString.Invariant($"INSERT INTO loop_rule_unit (run_id, index_code, family, rule, unit, session_date, place, figure, compared) VALUES ('{run}', '{index}', 'pullback', '{index} rule', {at}, '{unit.Session:yyyy-MM-dd}', {unit.Place}, {unit.Proposed}, 0.0);")));
+        }
+
+        PooledExecute(store, "BEGIN;" + string.Concat(MonthlyRun.Indices.Select(index => Tested(index, LongTest.Long, 2008) + Tested(index, LongTest.Standing, 2022))) + "COMMIT;");
+
+        var test = new PooledTest(clock, store.DatabaseFile, store.Root, output, (_, _) => Task.CompletedTask);
+
+        Assert.True((await test.RunAsync("2026-12", history: LongTest.Long)).Held);
+        Assert.True((await test.RunAsync("2026-12", history: LongTest.Standing)).Held);
+
+        // Worked by hand above: 1,080 trades over 18 years with 16 better, and 240 over the last four with two better.
+        Assert.Equal(
+            ["long|1080|18|16|1", "standing|240|4|2|0"],
+            Query(store, "SELECT history || '|' || units || '|' || counted || '|' || better || '|' || stable FROM loop_pooled ORDER BY history;"));
+    }
+
     [Fact]
     public void APassOneIndexCarriedSaysSoAndChangesNoVerdict()
     {

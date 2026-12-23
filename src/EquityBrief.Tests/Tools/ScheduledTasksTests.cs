@@ -386,6 +386,95 @@ public class ScheduledTasksTests
         Assert.Contains("--slot late", ScheduledTasks.Needed.Single(one => one.Name == "EquityBrief localrun").Job, StringComparison.Ordinal);
     }
 
+    // A stand-in scheduler ahead of the script's own words: each task a line of a file, its name and its limit, a task set again
+    // writing its line, and anything else asked of the scheduler refused.
+    const string StandInScheduler = """
+        function Get-ScheduledTask($TaskPath, $TaskName, $ErrorAction) {
+            foreach ($line in Get-Content $env:STUB_TASKS) {
+                $name, $limit = $line -split '\|'
+                if (-not $TaskName -or $name -eq $TaskName) {
+                    [pscustomobject]@{ TaskName = $name; State = 'Ready'; Triggers = @(); Settings = [pscustomobject]@{ Priority = 7; ExecutionTimeLimit = $limit } }
+                }
+            }
+        }
+        function Set-ScheduledTask($InputObject) {
+            $lines = @(Get-Content $env:STUB_TASKS | ForEach-Object { if (($_ -split '\|')[0] -eq $InputObject.TaskName) { $InputObject.TaskName + '|' + $InputObject.Settings.ExecutionTimeLimit } else { $_ } })
+            Set-Content $env:STUB_TASKS $lines
+        }
+        function Register-ScheduledTask { throw 'a task registered' }
+        function Unregister-ScheduledTask { throw 'a task removed' }
+        function Export-ScheduledTask { throw 'a task read whole' }
+
+        """;
+
+    // The script's own words to the scheduler over ten stand-in tasks: with --check it names the monthly task's limit as the one
+    // thing it would change and changes nothing; run, it sets that limit to 6 days and no other task's, and reads each one's back;
+    // run again it finds nothing to change.
+    // see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
+    [Fact]
+    public void TheMonthlyTasksLimitIsSetToSixDaysAndEveryTasksLimitIsReadBack()
+    {
+        var host = Shell.PowerShellHost();
+
+        if (host is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines carry a PowerShell.");
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+        var (tasks, script) = (Path.Combine(root.Path, "tasks"), Path.Combine(root.Path, "asked.ps1"));
+        var whole = File.ReadAllText(Repository.Tool("register-tasks")).ReplaceLineEndings("\n");
+        var asked = whole[(whole.IndexOf("<<'PS' || true\n", StringComparison.Ordinal) + "<<'PS' || true\n".Length)..whole.IndexOf("\nPS\n", StringComparison.Ordinal)];
+
+        // Handed to PowerShell as one argument, which a double quote would end and a slash would have rewritten.
+        Assert.DoesNotContain("\"", asked, StringComparison.Ordinal);
+        Assert.DoesNotContain("/", asked, StringComparison.Ordinal);
+
+        string LimitOf(string name) => name switch
+        {
+            "EquityBrief monthly" => "PT18H",
+            "EquityBrief nightly" => "PT6H",
+            "EquityBrief fill check" => "PT30M",
+            "EquityBrief backup" => "PT1H",
+            "EquityBrief picker" => "PT0S",
+            _ => "P1D",
+        };
+
+        string[] held = [.. ScheduledTasks.TaskNames.Order(StringComparer.Ordinal).Select(name => name + "|" + LimitOf(name))];
+
+        File.WriteAllText(script, StandInScheduler.ReplaceLineEndings("\n") + asked + "\n");
+        File.WriteAllLines(tasks, held);
+
+        string[] Ran(bool check)
+        {
+            var ran = Shell.Run(host, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script], environment: new Dictionary<string, string> { ["STUB_TASKS"] = tasks, ["EquityBrief__RegisterCheck"] = check ? "1" : "0" });
+
+            Assert.True(ran.ExitCode == 0, ran.Output);
+
+            return [.. ran.StandardOutput.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries)];
+        }
+
+        string[] Changes(string[] said) => [.. said.Where(line => !line.StartsWith("task\t", StringComparison.Ordinal) && !line.Contains("core limit", StringComparison.Ordinal))];
+        string Back(string[] said, string name) => Assert.Single(said, line => line.StartsWith("task\t" + name + "\t", StringComparison.Ordinal)).Split('\t')[4];
+
+        var checkedRun = Ran(check: true);
+
+        Assert.Equal(["register-tasks: would set the limit of EquityBrief monthly to 6 days, now 18 hours"], Changes(checkedRun));
+        Assert.Equal(held, File.ReadAllLines(tasks));
+        Assert.Equal(
+            ("limit 18 hours", "limit 6 hours", "limit 30 minutes", "limit 1 hour", "limit none", "limit 24 hours"),
+            (Back(checkedRun, "EquityBrief monthly"), Back(checkedRun, "EquityBrief nightly"), Back(checkedRun, "EquityBrief fill check"), Back(checkedRun, "EquityBrief backup"), Back(checkedRun, "EquityBrief picker"), Back(checkedRun, "EquityBrief offpeak")));
+
+        var changed = Ran(check: false);
+
+        Assert.Equal(["register-tasks: set the limit of EquityBrief monthly to 6 days, before 18 hours"], Changes(changed));
+        Assert.Equal(held.Select(line => line.Replace("monthly|PT18H", "monthly|P6D", StringComparison.Ordinal)), File.ReadAllLines(tasks));
+        Assert.Equal("limit 6 days", Back(changed, "EquityBrief monthly"));
+        Assert.Empty(Changes(Ran(check: false)));
+        Assert.Empty(Changes(Ran(check: true)));
+    }
+
     // No comment says a script or a task starts the local run's early slot, which tools/localrun refuses and no task runs: the
     // local run's class, the worker's verb, the scripts that start it and the scheduled job's own examples, each read whole, and a
     // planted line saying so is found.
