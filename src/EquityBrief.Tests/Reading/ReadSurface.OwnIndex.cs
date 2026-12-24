@@ -18,14 +18,14 @@ public partial class ReadSurface
         // M1 is an S&P 400 member named Mid One in the Energy sector, and no S&P 500 member.
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/M1"));
 
-        Assert.Contains("<span class=\"m-co\">Mid One</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-co\" data-as-filed>Mid One</span>", page, StringComparison.Ordinal);
         Assert.Contains("S&P 400", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-peers=\"not-a-member\"", page, StringComparison.Ordinal);
 
         // An S&P 500 member's page reads the S&P 500's, as before.
         var own = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/AAA"));
 
-        Assert.Contains("<span class=\"m-co\">Triple A</span>", own, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-co\" data-as-filed>Triple A</span>", own, StringComparison.Ordinal);
         Assert.DoesNotContain("data-peers=\"not-a-member\"", own, StringComparison.Ordinal);
     }
 }

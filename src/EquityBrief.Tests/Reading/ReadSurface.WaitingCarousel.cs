@@ -76,7 +76,7 @@ public partial class ReadSurface
             Assert.Contains($"href=\"#/chart/{order.Ticker}\">{order.Ticker}</a>", card, StringComparison.Ordinal);
             // On the operator's answer of 2026-11-17, item 6, the company in full, as the pick cards draw it.
             // From the correction of 2026-11-24 on one line, cut with an ellipsis, its full name its title.
-            Assert.Contains($"<div class=\"home-co wo-co\" data-row=\"company\" title=\"Company {order.Ticker} Inc.\">Company {order.Ticker} Inc.</div>", card, StringComparison.Ordinal);
+            Assert.Contains($"<div class=\"home-co wo-co\" data-row=\"company\" title=\"Company {order.Ticker} Inc.\" data-as-filed>Company {order.Ticker} Inc.</div>", card, StringComparison.Ordinal);
             Assert.Contains(FormattableString.Invariant($"data-listed=\"{order.Listed:yyyy-MM-dd}\" data-price=\"100.00\" data-close=\"{order.LastClose:0.00}\" data-last-day=\"{order.LastDay:yyyy-MM-dd}\""), card, StringComparison.Ordinal);
             Assert.Contains(System.Net.WebUtility.HtmlEncode(MarkRenderer.WaitingCondition(order)), card, StringComparison.Ordinal);
             // From the operator's answers of 2026-11-28, item 5, the fall over the close, which is each order's share in the table

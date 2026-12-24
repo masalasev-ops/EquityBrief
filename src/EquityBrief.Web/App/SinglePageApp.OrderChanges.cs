@@ -396,5 +396,5 @@ public sealed partial class SinglePageApp
         Invariant($"<tr class=\"oc-row\"{marks} data-index=\"{Escaped(change.Index)}\" data-ticker=\"{Escaped(change.Ticker)}\" data-broker=\"{Escaped(string.Join("\n", row.BrokerLines(change.Ticker)))}\" data-row-of=\"{counted}\" data-row-key=\"{Escaped(change.Index + "|" + change.Who + "|" + change.Ticker)}\">");
 
     static string StockCell(OrderChange change) =>
-        Invariant($"<td class=\"oc-stock\" data-label=\"Stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(change.Ticker)}\">{Escaped(change.Ticker)}</a><small>{(change.Company is { Length: > 0 } company ? Escaped(company) + " · " : string.Empty)}{Escaped(IndexName(change.Index))}</small></td>");
+        Invariant($"<td class=\"oc-stock\" data-label=\"Stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(change.Ticker)}\">{Escaped(change.Ticker)}</a><small>{(change.Company is { Length: > 0 } company ? Marks.CompanyName.Drawn(company) + " · " : string.Empty)}{Escaped(IndexName(change.Index))}</small></td>");
 }

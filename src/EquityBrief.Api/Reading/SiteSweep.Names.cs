@@ -37,7 +37,21 @@ public static partial class SiteSweep
         {
             yield return $"it draws \"{Around(named, picker)}\", and each of the AI stock picker's accounts has one name, its versions never revisions";
         }
+
+        foreach (var said in texts.Select(CaseAsStrategy).OfType<string>().Distinct(StringComparer.Ordinal))
+        {
+            yield return $"it draws \"{said}\", and a stock a strategy found on one day is a past case or a pick";
+        }
     }
+
+    // A stock on one day called a strategy, in the shapes no strategy itself is written in: more of them than the strategies
+    // there are, a middle or a settled one, a strategy's own strategies, and one with a path or a day it was read on. How many
+    // strategies the researcher asked about counts each on every index, so a count of those answered is none of them.
+    internal static string? CaseAsStrategy(string text) =>
+        CaseNamedStrategy().Match(text) is { Success: true } found ? Around(text, found) : null;
+
+    [GeneratedRegex(@"\b(?:[1-9]\d|\d{3,}|\d{1,3}(?:,\d{3})+) strategies\b(?!,? (?:\d+ )?answered)|\b(?:[Mm]iddle|[Ss]ettled|[Ff]inished|[Rr]esolved|[Pp]ast) strateg(?:y|ies)\b|\bstrateg(?:y['’]s|ies['’]?|y of (?:the|a)|ies of (?:the|a)) strategy\b|\bstrategy['’]s strategies\b|\bstrategies (?:have settled|have ended|the night wrote|that must reach|of each night)\b|\bstrateg(?:y|ies) (?:whose (?:path|whole)|was read on)\b|\bstrategy['’]s path\b|\bstrategies['’] trading days\b|\b[Ee]very strategy (?:its|the strategy['’]s) loose (?:gates|steps)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex CaseNamedStrategy();
 
     // The menu's entries as the shell draws them: the address each opens, as the sweep names a page, and its words.
     public static IReadOnlyList<(string Address, string Words)> MenuEntries(string shell) =>

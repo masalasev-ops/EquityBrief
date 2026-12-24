@@ -120,8 +120,8 @@ public partial class ReadSurface
 
         Assert.Contains("<div class=\"monthly-run\" data-state=\"held\" data-month=\"2026-10\" data-families=\"2\">", monthly, StringComparison.Ordinal);
         Assert.Contains("The monthly run for 2026-10 started at 8:00 am ET on 3 Oct 2026, and every step it ran held.", monthly, StringComparison.Ordinal);
-        Assert.Contains("<tr data-family=\"breakout\" data-tested=\"2\" data-passed=\"1\" data-put=\"the grid\">", monthly, StringComparison.Ordinal);
-        Assert.Contains("<tr data-family=\"drift\" data-tested=\"1\" data-passed=\"0\" data-put=\"none\">", monthly, StringComparison.Ordinal);
+        Assert.Contains("<tr data-family=\"breakout\" data-tested=\"2\" data-searches=\"0\" data-passed=\"1\" data-put=\"the grid\">", monthly, StringComparison.Ordinal);
+        Assert.Contains("<tr data-family=\"drift\" data-tested=\"1\" data-searches=\"0\" data-passed=\"0\" data-put=\"none\">", monthly, StringComparison.Ordinal);
         Assert.Contains($"the rule today: {RuleVerdict.Passed}</span>; <span data-variants=\"2\">variants: 2 {luck}</span>", monthly, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\" data-head=\"none\">the rule today: not tested yet</span>", Regex.Match(monthly, "<tr data-family=\"drift\".*?</tr>").Value, StringComparison.Ordinal);
         Assert.Contains($"href=\"{SinglePageApp.LoopRoute}?universe=500\"", monthly, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public partial class ReadSurface
             null);
 
         Assert.Equal((WorryItem.Failed, "the run for 2026-10 stopped at its history step: history did not hold"), (stopped.State, stopped.Why));
-        Assert.Equal((1, 1, (string?)null), (stopped.Families[0].Tested, stopped.Families[0].Passed, stopped.Families[0].Put));
+        Assert.Equal((1, 1, (string?)null), (stopped.Families[0].Tries.Tested, stopped.Families[0].Passed, stopped.Families[0].Put));
         Assert.Equal((0, 60), (stopped.Ordinary, stopped.Wanted));
     }
 

@@ -85,6 +85,14 @@ public partial class FixtureExpectations
         Assert.Contains("<button type=\"submit\" disabled>Promote</button>", html, StringComparison.Ordinal);
         Assert.Contains("data-parent=\"1\"", html, StringComparison.Ordinal);
 
+        // What it made per $1 risked beside the running version, the fund and random picks: a gain with its plus, a loss with its
+        // minus and nought with neither.
+        var made = System.Net.WebUtility.HtmlDecode(SinglePageApp.OwnRules(view with { OwnVersions = [paper with { Closed = 4, Mean = 0.4, Running = -0.25, Fund = 0.1, Random = 0 }] }, Universes.Large));
+
+        Assert.Equal(
+            ["+$0.40", "-$0.25", "+$0.10", "$0.00"],
+            System.Text.RegularExpressions.Regex.Matches(made, "<td class=\"num\">(?<figure>[+-]?\\$[0-9.]+)</td></tr>").Select(match => match.Groups["figure"].Value));
+
         // With no version made, the page says how many of its rules the index has tried.
         var none = Built(own with { Versions = [], Standings = [] });
 

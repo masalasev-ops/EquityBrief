@@ -151,17 +151,17 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
     // Each holding in one column order after its account: its stock, rebalance, close, end, result at its fill, round
-    // trip, sector, the reason its book sold it, the stop and take-profit its book's exit placed and the close its first half
-    // sold at, a book keeping no round trip or selling no half read as none and a holding bought before its book placed them
-    // reading none of either.
+    // trip, sector, the reason its book sold it, the stop and take-profit its book's exit placed, the close its first half
+    // sold at, the night the rules restart gave it the two where it did and where the take-profit came from, a book keeping no
+    // round trip or selling no half read as none and a holding bought before its book placed them reading none of either.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
-    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, {FillColumns}, {NoCut} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, {FillColumns}, {NoCut} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, NULL, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, {FillColumns}, {NoCut} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, {FillColumns}, {NoCut} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
     // From 22.11 every holding of the quality family on an index, under its rule's name and the provisional rule's under
     // the page's list, in the holdings' column order with the book its rule keeps and the fill its own step stored at the
@@ -170,7 +170,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static readonly string QualityBooksOn =
         $"SELECT CASE WHEN h.rule = '{PaperBooks.Provisional}' THEN '{PageList} {QualityRule.Name}' ELSE h.rule END, h.ticker, h.chosen_on, h.buy_close, h.ended_on, h.result, h.cost / 100.0, NULL, " +
         "CASE WHEN h.end_reason = 'open' THEN NULL ELSE h.end_reason END, " +
-        "(SELECT json_extract(n.settings, '$.holdings') FROM quality_night n WHERE n.rule = h.rule AND n.index_code = h.index_code AND n.session_date = h.chosen_on), h.stop, h.take_profit, h.half_sold_on, " +
+        "(SELECT json_extract(n.settings, '$.holdings') FROM quality_night n WHERE n.rule = h.rule AND n.index_code = h.index_code AND n.session_date = h.chosen_on), h.stop, h.take_profit, h.half_sold_on, h.exit_added_on, h.take_profit_from, " +
         "h.fill, h.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = h.ticker AND b.session_date = h.bought_on), NULL, NULL, h.edge / 100.0, " +
         $"CASE WHEN h.ended_on IS NOT NULL AND h.edge IS NULL THEN '{Uncompared.NoStock}' END " +
         "FROM quality_holding h WHERE h.index_code = $index ORDER BY h.chosen_on, h.ticker;";
@@ -181,7 +181,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // see: A Fundamentals rule is registered as the family on its index and kept by the family's own step alone
     static readonly string ImprovingBooksOn =
         $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {ImprovingRule.Name}' ELSE t.rule END, t.ticker, t.chosen_on, t.buy_close, t.ended_on, t.result, t.cost / 100.0, NULL, " +
-        "CASE WHEN t.end_reason = 'open' THEN NULL ELSE t.end_reason END, NULL, t.stop, t.take_profit, t.half_sold_on, " +
+        "CASE WHEN t.end_reason = 'open' THEN NULL ELSE t.end_reason END, NULL, t.stop, t.take_profit, t.half_sold_on, t.exit_added_on, t.take_profit_from, " +
         "t.fill, t.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.bought_on), NULL, NULL, t.edge / 100.0, " +
         $"CASE WHEN t.ended_on IS NOT NULL AND t.edge IS NULL THEN '{Uncompared.NoStock}' END " +
         "FROM improving_trade t WHERE t.index_code = $index ORDER BY t.chosen_on, t.ticker;";
@@ -239,6 +239,9 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static decimal? PriceAt(SqliteDataReader reader, int at) => reader.IsDBNull(at) ? null : Money.FromStorage(reader.GetString(at));
 
     static DateOnly? DayAt(SqliteDataReader reader, int at) => reader.IsDBNull(at) ? null : Day(reader.GetString(at));
+
+    // Whether a book's take-profit sells half, read off where its step stored it came from.
+    static bool HalfFrom(SqliteDataReader reader, int at) => !reader.IsDBNull(at) && Core.Loop.TakeProfit.IsHalf(reader.GetString(at));
 
     // Every trade the registered rules' lists and books on an index kept, and the page's own lists on every index but
     // the S&P 500's swing families, whose page list is read from the picks: an S&P 400's or 600's families and the
@@ -308,6 +311,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
                 ExitStop = PriceAt(reader, 9),
                 Target = PriceAt(reader, 10),
                 HalfSoldOn = DayAt(reader, 11),
+                ExitAddedOn = DayAt(reader, 12),
+                TakesHalf = HalfFrom(reader, 13),
             });
 
         if (large)
@@ -338,6 +343,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             ExitStop = PriceAt(reader, 10),
             Target = PriceAt(reader, 11),
             HalfSoldOn = DayAt(reader, 12),
+            ExitAddedOn = DayAt(reader, 13),
+            TakesHalf = HalfFrom(reader, 14),
         }));
 
         // A holding's stop and take-profit as its exit placed them, which its orders name.
@@ -348,6 +355,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             Target = PriceAt(reader, 11),
             ExitStop = PriceAt(reader, 10),
             HalfSoldOn = DayAt(reader, 12),
+            ExitAddedOn = DayAt(reader, 13),
+            TakesHalf = HalfFrom(reader, 14),
         }));
 
         return await EndedOnTheirClosesAsync(connection, rows);

@@ -183,8 +183,8 @@ public sealed partial class SinglePageApp
         html.Append($"<div data-part=\"changes\"><h4>What changes</h4><p>{Escaped(string.Join(" ", one.Changes.Select(Sentence)))} Everything else stays as {revision} has it.</p></div>");
         html.Append("<div class=\"lm-wide\" data-part=\"figures\"><h4>The figures</h4>");
         html.Append($"<div class=\"tbl-wrap\"><table class=\"lm-table lm-narrow\"><thead><tr><th></th><th class=\"r\">The variant</th><th class=\"r\">{Escaped(RevisionView.Named(one.Revision))}, running since {Day(one.RevisionFrom)}</th></tr></thead><tbody>");
-        html.Append($"<tr data-row=\"same\"><td>Same nights since {Day(one.Same.From)}, {(one.Book ? "points a month" : "per $1 risked")}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(Record(one.Book, one.Same))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(Record(one.Book, one.RunningSame))}</td></tr>");
-        html.Append($"<tr data-row=\"long\"><td>Long history, chosen on 2005 to 2018, judged from 2019{(LongTestLine(one) is { } test ? $"<br><small data-part=\"long-test\">{Escaped(test)}</small>" : string.Empty)}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(LongFigure(one.Book, one.Long))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(LongFigure(one.Book, one.RunningLong))}</td></tr>");
+        html.Append($"<tr data-row=\"same\"><td>Same nights since {Day(one.Same.From)}, {(one.Book ? "what its holdings made, in points a month" : "what each trade made per $1 risked")}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(Record(one.Book, one.Same))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(Record(one.Book, one.RunningSame))}</td></tr>");
+        html.Append($"<tr data-row=\"long\"><td>Long history, chosen on 2005 to 2018, judged from 2019, how much more or less it made than {LeadWords.Stocks(one.Family)}{(LongTestLine(one) is { } test ? $"<br><small data-part=\"long-test\">{Escaped(test)}</small>" : string.Empty)}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(LongFigure(one.Book, one.Long))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(LongFigure(one.Book, one.RunningLong))}</td></tr>");
         html.Append($"</tbody></table></div><p class=\"lm-small\" data-part=\"conditions\">{Escaped(ConditionsLine(one))}</p>{MarkRenderer.LeftOutLine(one.LeftOut)}</div>");
         html.Append($"<div data-part=\"picks\"><h4>What its picks looked like</h4><p>{Escaped(PicksLine(one))}</p></div>");
         var words = view.Words is not null && view.Words.TryGetValue(CaseKey(one.Index, one.Family, one.Variant), out var written) ? written : null;
@@ -411,7 +411,7 @@ public sealed partial class SinglePageApp
     public const string TakeProfitPostRoute = "/loop/take-profit";
 
     // What a paper variant's record is read with, so neither is read as the whole of its account's.
-    public const string TakeProfitPaperReads = "The long test's two figures are over the same trades, after what each would have cost and against its index. The paper figures are before costs, over the trades listed since the variant started, its account's beside it. A book's variant buys a stock again only when its book does, and the AI stock picker has no long test because its picks begin in November 2026.";
+    public const string TakeProfitPaperReads = "Both long test columns are read over the same picks: how much more or less they made than the stocks named beside them, after what each trade would have cost. Selling after a close is the long test's own record. The paper figures are what the trades made themselves, before costs, over the trades listed since the variant started, its account's beside it. A book's variant buys a stock again only when its book does, and the AI stock picker has no long test because its picks begin in November 2026.";
 
     // Each index's accounts, its running revisions and the AI stock picker: each one's long test and paper record selling after a
     // close, beside selling at the take-profit during the day; then the one control that decides it for every account.
@@ -433,9 +433,11 @@ public sealed partial class SinglePageApp
             {
                 var account = AccountOf(row.Index, row.Family);
 
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
-                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, row.Long))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
-                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}>{(account.Long.Count + account.Recent.Count == 0 ? TakeProfitDue.NotTested : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
+                var untested = account.Long.Count + account.Recent.Count == 0;
+
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{(untested ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure)) : string.Empty)}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
+                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(untested ? LongTestAlone(row) : string.Join(" ", TakeProfitSaid.AfterAClose(account)))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
+                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}>{(untested ? TakeProfitDue.NotTested : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
             }
 
             var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
@@ -500,10 +502,15 @@ public sealed partial class SinglePageApp
             + $"</div><p class=\"lm-small\">{Escaped(entry.CanBeDecided ? "One press decides it for every account, the AI stock picker's among them. Your newest press is the one that stands." : $"Refused until the monthly run of {Day(due)}. One press then decides it for every account, the AI stock picker's among them.")}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>";
     }
 
+    // The long test's figure is its lead over the stocks it compares the rule's with, never what the rule's own trades made.
     static string LongFigure(bool book, PromotionLong? figure) =>
-        figure?.Figure is not { } made ? "not tested yet"
-        : book ? Points(made)
-        : Signed(made);
+        figure?.Figure is { } made ? LeadWords.Said(book, made) : "not tested yet";
+
+    // The rule's long test alone, where the study of its take-profit has read no pick of it.
+    static string LongTestAlone(PromotionRowView row) =>
+        row.Long?.Figure is { } made
+            ? string.Create(CultureInfo.InvariantCulture, $"From 2019: {LeadWords.Said(row.Book, made)} {LeadWords.Than(row.Family)}, over {row.Long.Units:#,0} {(row.Book ? "months" : "trades")}.")
+            : LongFigure(row.Book, row.Long);
 
     static string Points(double points) => Core.SignedFigure.Of(points, "0.00") + " points a month";
 

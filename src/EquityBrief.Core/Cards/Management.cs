@@ -89,6 +89,51 @@ public static class Management
         return words;
     }
 
+    // How a trade already bought is sold, from the stop and the take-profit its account sells it by: a book's at the night's close, a
+    // swing trade's at the next open, no price it does not hold among them, and where part of it has sold and nothing sells the rest
+    // at a price, that it has none. The dip's own signal is said in the words given.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public static IReadOnlyList<string> Held(decimal? stop, decimal? takeProfit, decimal? trail, int? cap, bool book, bool partSold, bool heavyweights, Paper.BookSales? sales = null, bool half = false, string? signal = null)
+    {
+        var words = new List<string>();
+
+        if (heavyweights)
+        {
+            words.AddRange(HeavyweightSale(sales));
+            words.Add("Sell at its last close as a member if it leaves the index.");
+        }
+
+        if (stop is { } floor)
+        {
+            words.Add(book ? $"Sell at the close of a day that closes below {Price(floor)}."
+                : trail is { } distance ? $"Sell at the next trading day's open after a day that closes below the stop, {Price(floor)} now, raised after each close to that close less {Price(distance)} and never lowered."
+                : $"Sell at the next trading day's open after a day that closes below {Price(floor)}.");
+        }
+
+        if (signal is not null)
+        {
+            words.Add(signal);
+        }
+
+        if (takeProfit is { } aim)
+        {
+            words.Add(book
+                ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}."
+                : $"Sell at the next trading day's open after a day that closes at or above {Price(aim)}.");
+        }
+        else if (partSold)
+        {
+            words.Add(NoPriceOnTheRest);
+        }
+
+        if (cap is { } most)
+        {
+            words.Add(FormattableString.Invariant($"Otherwise sell at the close {most} trading days after the buy."));
+        }
+
+        return words;
+    }
+
     // How the heavyweights' rule sells beside the stop and the take-profit, a line for each way its registration states.
     static IEnumerable<string> HeavyweightSale(Paper.BookSales? sales)
     {

@@ -124,8 +124,8 @@ public class TrailingStops
         IndexOrders Index(IReadOnlyList<TrailStopRow>? raised) =>
             new("GSPC", "S&P 500", [], [new AccountOrders("New high on the S&P 500", false, [sold], [], "breakout")], [], new Dictionary<string, decimal>(StringComparer.Ordinal), raised);
 
-        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop of $103.00, +2.0%"], OrderChanges.Of(night, fired, [Index(stored)]).Of(OrderChanges.Sold).Select(change => change.Words));
-        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop, +2.0%"], OrderChanges.Of(night, fired, [Index(null)]).Of(OrderChanges.Sold).Select(change => change.Words));
+        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop of $103.00, +2.0% in price"], OrderChanges.Of(night, fired, [Index(stored)]).Of(OrderChanges.Sold).Select(change => change.Words));
+        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop, +2.0% in price"], OrderChanges.Of(night, fired, [Index(null)]).Of(OrderChanges.Sold).Select(change => change.Words));
     }
 
     // CVLT on the S&P 400, listed at $174.48 on 3 Dec by a rule whose listing stores a trail of $25.11, under a plan that waits for
@@ -172,7 +172,7 @@ public class TrailingStops
         var sold = held with { Ended = ended, Sale = 143m, FiredOn = new DateOnly(2026, 12, 17) };
         var index = new IndexOrders("MID", "S&P 400", [], [new AccountOrders(Who, false, [sold], [], "breakout") { Walked = [new PaperTaken(sold, 59, null)] }], [], new Dictionary<string, decimal>(StringComparer.Ordinal), stored);
 
-        Assert.EndsWith("sold at $143.00 at the next open after closing under its stop of $144.35, -11.2%", Assert.Single(OrderChanges.Of(ended, new DateOnly(2026, 12, 17), [index]).Of(OrderChanges.Sold)).Words, StringComparison.Ordinal);
+        Assert.EndsWith("sold at $143.00 at the next open after closing under its stop of $144.35, -11.2% in price", Assert.Single(OrderChanges.Of(ended, new DateOnly(2026, 12, 17), [index]).Of(OrderChanges.Sold)).Words, StringComparison.Ordinal);
         Assert.EndsWith("at the next open after closing under its stop of $144.35", Assert.Single(OrderStatuses.Of(index, ended, true)).Words, StringComparison.Ordinal);
 
         // The stock's own cells: waiting or bought, the plan that trails nothing says it trails nothing.

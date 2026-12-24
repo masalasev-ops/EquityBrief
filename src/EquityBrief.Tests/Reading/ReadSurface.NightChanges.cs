@@ -212,6 +212,9 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"nc-figure\"><span class=\"loss\">-$120</span><small>-15.0% in price \u00b7 -$1.50 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<div class=\"nc-figure\"><span class=\"gain\">+10.0%</span><small>+10.0% in price \u00b7 +$2.00 per $1 risked</small></div>", card, StringComparison.Ordinal);
         Assert.Contains("<small class=\"nc-tally\">1 gain, 1 loss</small>", card, StringComparison.Ordinal);
+
+        // On a narrow screen the figures keep to three fifths of the row, so the stock's name beside them wraps by its words.
+        Assert.Contains("@media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) fit-content(60%)}", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(
             "<small class=\"nc-tally\">0 gains, 1 loss</small>",
             marks.NightChangesCard(ChangesView([.. NightChanges.Between(EarlierStates(), LaterStates(), NightOfBefore).Where(change => change.State.Ticker == "S")], null)),

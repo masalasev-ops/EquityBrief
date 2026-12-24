@@ -1868,7 +1868,7 @@ public static partial class NameScreen
         // The trade a family holds the name on where the night lists it under none: the newest still open of the nights the
         // live list picked it before, with the card that night stored for its family, drawn as the pick's card is.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
-        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached, heldOn, cardContext?.Register);
+        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached, heldOn, cardContext?.Register, night ?? (bars.Count > 0 ? bars[^1].SessionDate : null));
 
         // The next report estimated from the company's own report of the same quarter a year before, which the page draws
         // beside a next report not on file.
@@ -2030,7 +2030,7 @@ public static partial class NameScreen
                 ? History(inputsOfHistory, bars, levels, typicalMove, ladder, reactions ?? [], reportInputs?.Dividends ?? [], year, live)
                 : null,
             calendar: bars.Count > 0
-                ? Calendar(night ?? bars[^1].SessionDate, events ?? [], forwardRate, reportInputs?.Dividends ?? [], historyInputs?.RawCloses ?? [], filings, nextEstimated, (cards ?? heldTrade?.Card)?.Hits?.Through) with { EarlierNight = night is not null }
+                ? Calendar(night ?? bars[^1].SessionDate, events ?? [], forwardRate, reportInputs?.Dividends ?? [], historyInputs?.RawCloses ?? [], filings, nextEstimated, HoldOf(cards, heldTrade)) with { EarlierNight = night is not null }
                 : null,
             figuresChecked: ConflictsAsFiled(checkedFigures.Conflicts, StatedOf(filings)),
             filedFactsHeld: checkedFigures.Compared > 0,
@@ -2063,27 +2063,30 @@ public static partial class NameScreen
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was
     // picked, its fill and its estimated report as a pick's card reads them; none where the night lists the name itself,
     // where no earlier pick is open, or where its night stored no card for its family.
-    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null, IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register = null)
+    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null, IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register = null, DateOnly? drawnOn = null)
     {
-        if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records, register) is not { } held)
+        if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records, register, drawnOn) is not { } found)
         {
             return null;
         }
 
         // The exits its account sells it by are the account's own, read from that account's trade wherever it holds one, and
-        // every other trade the same account holds in the stock is drawn beside it.
+        // every other trade the same account holds in the stock is drawn beside it. A trade sold after the page's night is read as
+        // that night left it.
         // see: The held trade's box draws the exits its account sells by and every trade that account holds in the stock
+        var (held, row) = found;
         var open = held.Pick;
+        EquityBrief.Core.Paper.OrderStatus[] onTheNight = [.. (states ?? []).Select(state => state.HeldThatDay ?? state).Where(Holds)];
 
-        if ((states ?? []).FirstOrDefault(state => string.Equals(state.Family, open.Family, StringComparison.Ordinal) && string.Equals(state.Ticker, open.Ticker, StringComparison.Ordinal) && state.Listed == open.Night && Holds(state)) is not { } own)
+        if (onTheNight.FirstOrDefault(state => string.Equals(state.Family, open.Family, StringComparison.Ordinal) && string.Equals(state.Ticker, open.Ticker, StringComparison.Ordinal) && state.Listed == open.Night) is not { } own)
         {
             return held;
         }
 
         EquityBrief.Core.Paper.OrderStatus[] also =
         [
-            .. (states ?? [])
-                .Where(state => string.Equals(state.Who, own.Who, StringComparison.Ordinal) && string.Equals(state.Ticker, own.Ticker, StringComparison.Ordinal) && state.Listed != own.Listed && Holds(state))
+            .. onTheNight
+                .Where(state => string.Equals(state.Who, own.Who, StringComparison.Ordinal) && string.Equals(state.Ticker, own.Ticker, StringComparison.Ordinal) && state.Listed != own.Listed)
                 .DistinctBy(state => state.Listed)
                 .OrderByDescending(state => state.Listed),
         ];
@@ -2092,7 +2095,7 @@ public static partial class NameScreen
 
         return held with
         {
-            Card = accountExits ? held.Card with { Stop = own.Stop, Target = own.TakeProfit } : held.Card,
+            Card = accountExits ? CardScreen.AsHeld(held.Card, row, own) : held.Card,
             AccountExits = accountExits,
             SoldSoFar = EquityBrief.Core.Paper.OrderStatuses.SoldSoFar(own.Words),
             NoPriceLeft = own.TakeProfit is null ? EquityBrief.Core.Paper.OrderStatuses.HalfTaken(own.Words) : null,
@@ -2111,7 +2114,7 @@ public static partial class NameScreen
     static bool Holds(EquityBrief.Core.Paper.OrderStatus state) =>
         state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded;
 
-    static HeldTradeView? HeldTrade(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn, SetupRecords? records, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register)
+    static (HeldTradeView Trade, DecisionCardRow Row)? HeldTrade(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn, SetupRecords? records, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register, DateOnly? drawnOn)
     {
         if (tonight is not null
             || (earlier ?? []).Where(pick => pick.Status == PickStatus.Open && pick.RepeatOf is null).OrderByDescending(pick => pick.Night).FirstOrDefault() is not { } open
@@ -2120,12 +2123,12 @@ public static partial class NameScreen
             return null;
         }
 
-        var card = WithEstimatedReport(CardScreen.View(row, CardContext.None with { LongRecords = records ?? SetupRecords.None, Register = register }), reported, reportedOn)!;
+        var card = WithEstimatedReport(CardScreen.View(row, CardContext.None with { LongRecords = records ?? SetupRecords.None, Register = register }), reported, reportedOn)! with { DrawnOn = drawnOn };
 
         // From the 23.10 correction of 2026-11-13 a trade a live rule's plan bought at its price holds the stop that plan placed
         // from its fill and the plan's target, not the card's from the listing close.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        return new HeldTradeView(open.UnderPlan ? card with { Stop = open.StandsAt ?? open.Stop ?? card.Stop, Target = open.Target ?? (open.Parts.Count > 0 ? null : card.Target) } : card, open);
+        return (new HeldTradeView(open.UnderPlan ? card with { Stop = open.StandsAt ?? open.Stop ?? card.Stop, Target = open.Target ?? (open.Parts.Count > 0 ? null : card.Target) } : card, open), row);
     }
 
     // What the newest pass writing one section asked for alone came to, in one line: written again, not written with why,
@@ -2265,7 +2268,7 @@ public static partial class NameScreen
         IReadOnlyList<RawCloseRow> rawCloses,
         IReadOnlyList<FilingRow> filings,
         (DateOnly From, DateOnly Estimated)? nextEstimated = null,
-        DateOnly? holdThrough = null)
+        (DateOnly? Through, bool IfBought, bool Open) hold = default)
     {
         DateOnly? provided = null;
 
@@ -2291,8 +2294,21 @@ public static partial class NameScreen
 
         var (items, past) = EquityBrief.Core.Cards.PageCalendar.Of(night, [.. events.Select(row => (row.EventDate, row.Kind, row.Timing))], kept, estimatedReport: nextEstimated);
 
-        return new CalendarView(night, night.AddDays(EquityBrief.Core.Cards.PageCalendar.Days), items, past) { HoldThrough = holdThrough, Estimate = nextEstimated };
+        return new CalendarView(night, night.AddDays(EquityBrief.Core.Cards.PageCalendar.Days), items, past) { HoldThrough = hold.Through, HoldIfBought = hold.IfBought, HoldOpen = hold.Open, Estimate = nextEstimated };
     }
+
+    // What a page places a stock's next report against: the last day of the trade it draws, counted from its buy; for an order that
+    // still waits for its price, the day a hold bought on the next trading day would end; for a trade nothing sets a last day for,
+    // that; and nothing for a card with no order to buy it.
+    // see: The calendar and the plan's block around the next report list it declared or estimated and place it against the hold
+    public static (DateOnly? Through, bool IfBought, bool Open) HoldOf(DecisionCardView? card, HeldTradeView? held) =>
+        card is null
+            ? held is not { } trade ? default
+                : (trade.LastDay ?? trade.Card.LastExit) is { } last ? (last, false, false) : (null, false, true)
+        : card.Unplaced || card.Zone is { NoBuy: true } ? default
+        : card.LastExit is { } ends ? (ends, false, false)
+        : card.Zone is not null ? (card.Ahead?.Through, true, false)
+        : (null, false, card.Trade is not null);
 
     // The headline a pass wrote last and the checker accepted, its claim marks taken off, or none where none stands.
     // see: The headline carries no figure and is written last from the accepted claims, and code writes it where none is accepted
@@ -2316,7 +2332,7 @@ public static partial class NameScreen
             var setup = EquityBrief.Core.Paper.StrategyNames.Of(order.Family);
             var gap = order.LastClose is { } last ? " " + PlanOrderWords.ToFall(price, last) : string.Empty;
 
-            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false);
+            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false) { Company = named };
         }
 
         if (held is { } trade)
@@ -2330,9 +2346,25 @@ public static partial class NameScreen
                 ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:#,##0.00}.")
                 : FormattableString.Invariant($"{named} is held: picked by {setup} on {trade.Pick.Night:d MMM}, it buys at the next open, at whatever price it opens.");
 
-            return new HeadlineView(card is { } again && string.Equals(again.Family, trade.Card.Family, StringComparison.Ordinal)
-                ? line + $" It met the {setup} rules again tonight; not bought again while the trade is open."
-                : line, Written: false);
+            return new HeadlineView(line, Written: false) { Company = named };
+        }
+
+        // A stock its rules met again tonight opens on the trade its account holds or the order still waiting, neither of which tonight
+        // placed.
+        // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+        if (card is { HeldAgain.Ordered: false } again)
+        {
+            var behind = EquityBrief.Core.Paper.StrategyNames.Of(again.PlanFamily);
+            var line = again.Trade is { BoughtOn: { } since, Paid: { } cost }
+                ? FormattableString.Invariant($"{named} is held: bought by {behind} on {since:d MMM} at ${cost:#,##0.00}. ")
+                : again is { Waits: { } standing, Zone: { NoBuy: false } zone }
+                ? FormattableString.Invariant($"{named} has an order waiting: {behind} buys it if it falls to ${zone.Price:#,##0.00}{(standing.LastDay is { } ends ? FormattableString.Invariant($" by {ends:d MMM}") : string.Empty)}. ")
+                : null;
+
+            if (line is not null)
+            {
+                return new HeadlineView(line + $"It met the {EquityBrief.Core.Paper.StrategyNames.Of(again.Family)} rules again tonight, {(again.Trade is null ? "and no second order was placed." : "and is not bought again while that trade is open.")}", Written: false) { Company = named };
+            }
         }
 
         var business = state switch
@@ -2350,7 +2382,9 @@ public static partial class NameScreen
             _ => "in a trend not yet classified",
         };
 
-        var said = card is { } picked
+        var said = card is { Unplaced: true } heldBack
+            ? $"{named} met the {EquityBrief.Core.Paper.StrategyNames.Of(heldBack.Family)} rules again tonight and no order was placed for it: {business}, {chart}."
+            : card is { } picked
             ? $"{named} is a pick of {FamilyPhrase(picked.Family)} on the {Universes.ByCode(picked.Index)?.Name ?? picked.Index} tonight: {business}, {chart}."
             : passed is not null
                 ? $"{named} passed the swing filter tonight: {business}, {chart}."
@@ -2358,7 +2392,7 @@ public static partial class NameScreen
                     ? $"{named} is one step from qualifying tonight: {business}, {chart}."
                     : $"{named} is on no list tonight: {business}, {chart}.";
 
-        return new HeadlineView(said, Written: false);
+        return new HeadlineView(said, Written: false) { Company = named };
     }
 
     static string FamilyPhrase(string family) => family switch
@@ -3237,9 +3271,9 @@ public static partial class NameScreen
     // close, in the reader's words; a stock whose stored plan places nothing says why, and one the night stored no plan
     // for, or no close, says so.
     // Beneath a pick's card the plan is drawn open under a heading saying it is a way in not traded, its stops named as its
-    // own against the pick's.
+    // own against the stop the pick's trade sells below, or alone where no order was placed on the pick.
     // see: A pick's page heads its rule's plan as traded and draws every other way in open beneath it, headed as not traded
-    public static string EntryAndExitPlan(MarkRenderer marks, string ticker, LadderRow? ladder, decimal? close, string? setup = null, decimal? traded = null, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands = null)
+    public static string EntryAndExitPlan(MarkRenderer marks, string ticker, LadderRow? ladder, decimal? close, string? setup = null, decimal? traded = null, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands = null, bool trades = true)
     {
         var rows = PlanRows(ladder, plain: true);
         var body = Invariant($"<section class=\"card-levels\" data-ticker=\"{Escaped(ticker)}\" data-plan-rows=\"{rows.Count}\"><h5>Entry and exit plan</h5>");
@@ -3252,7 +3286,7 @@ public static partial class NameScreen
                 + (ladder?.ShortNote is { } tooShort ? Invariant($"<p class=\"card-note\" data-short-history=\"true\">{Escaped(tooShort)}</p>") : string.Empty)
                 + "<p class=\"card-note\">Worked from the stock's own support and resistance levels: it buys in the green zones below the price and sells in the orange zones above it, and the heavy line is where the whole idea is wrong.</p>"
                 + MarkRenderer.FlagsOf(MarkRenderer.StagedFlags(rows, bands ?? []))
-                + (setup is null ? string.Empty : Invariant($"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops([.. rows.Where(row => row.Stop is not null).Select(row => row.Stop!.Value)], traded, setup))}</p>"))
+                + (setup is null ? string.Empty : Invariant($"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops([.. rows.Where(row => row.Stop is not null).Select(row => row.Stop!.Value)], traded, trades ? setup : null))}</p>"))
                 + "</section>";
         }
 
@@ -3302,23 +3336,26 @@ public static partial class NameScreen
     public static IReadOnlyList<EquityBrief.Core.Cards.FlagBand> FlagBands(IReadOnlyList<LevelRow> levels) =>
         [.. levels.Select(level => EquityBrief.Core.Cards.FlagBand.Of(level.LowEdge, level.HighEdge, [.. Members(level.Members).Select(member => (member.Kind, member.Date))]))];
 
-    // A pick's card with its plan's flags: its target as the first exit, the gate's floor and the stop's distance read off
-    // its trade step's stored words, whether its next report falls inside the hold off its earnings line, and the stock's
-    // median report-day move off its hits.
+    // A pick's card with the flags of the one plan it draws: the price that plan buys at, its stop, its target as the first exit,
+    // whether its next report falls inside the hold off its earnings line, and the stock's median report-day move off its hits. The
+    // gate's floor and the stop's distance are read off its trade step's stored words where the plan is the rule's own; a plan
+    // buying at a price of its own states its own distance and passed no gate. A flag is of a buy not made yet, so a card drawing a
+    // trade already held, an order of an earlier night or no order at all takes none.
+    // see: A card labels the rule's checks and the plan it trades apart, each with its own figures and its own reward against risk
     public static DecisionCardView? WithPlanFlags(DecisionCardView? card, IReadOnlyList<EquityBrief.Core.Cards.FlagBand> bands)
     {
-        if (card is not { Entry: { } entry, Stop: { } stop } drawn)
+        if (card is not { Buys: { } entry, Stop: { } stop, Trade: null, Waits: null } drawn)
         {
             return card;
         }
 
-        var steps = string.Join(" ", drawn.Lines.Where(line => line.Name == EquityBrief.Core.Cards.CardLines.TrendName).Select(line => line.Words));
+        var steps = drawn.Zone is not null ? string.Empty : string.Join(" ", drawn.Lines.Where(line => line.Name == EquityBrief.Core.Cards.CardLines.TrendName).Select(line => line.Words));
         decimal? gate = Regex.Match(steps, @"reward (?:to|against the) risk [0-9.]+ at or above ([0-9.]+)") is { Success: true } passed
             ? decimal.Parse(passed.Groups[1].Value, CultureInfo.InvariantCulture)
             : null;
-        double? near = Regex.Match(steps, @"the stop ([0-9.]+) typical (?:moves|days' moves) below the entry") is { Success: true } placed
+        var near = Regex.Match(steps, @"the stop ([0-9.]+) typical (?:moves|days' moves) below the entry") is { Success: true } placed
             ? double.Parse(placed.Groups[1].Value, CultureInfo.InvariantCulture)
-            : null;
+            : drawn.StopInTypicalDays;
         var inside = drawn.Lines.Any(line => line.Name == EquityBrief.Core.Cards.CardLines.EarningsName && line.Words.Contains("inside", StringComparison.Ordinal) && !line.Words.Contains("after this trade's hold", StringComparison.Ordinal));
 
         return drawn with { PlanFlags = EquityBrief.Core.Cards.PlanFlags.Of(entry, stop, drawn.Target, bands, "its target", gate, near, inside, drawn.Hits?.MedianTypical) };

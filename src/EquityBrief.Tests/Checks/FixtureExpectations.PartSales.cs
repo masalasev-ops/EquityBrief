@@ -316,8 +316,8 @@ public partial class FixtureExpectations
             return Assert.Single(OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold)).Words;
         }
 
-        Assert.Equal($"PRT, {PullbackOnTheMidCaps}: sold at $109.00 on its take-profit for half, at $120.00 on Tue 8 Dec, and at the next open after closing under its stop of $100.00 for the rest, at $98.00, +9.0%", Said(true, 98m));
-        Assert.Equal($"PRT, {PullbackOnTheMidCaps}: sold at $104.00 on its first sale price for half, at $120.00 on Tue 8 Dec, and at the next open after closing under its stop of $90.00 for the rest, at $88.00, +4.0%", Said(false, 88m));
+        Assert.Equal($"PRT, {PullbackOnTheMidCaps}: sold at $109.00 on its take-profit for half, at $120.00 on Tue 8 Dec, and at the next open after closing under its stop of $100.00 for the rest, at $98.00, +9.0% in price", Said(true, 98m));
+        Assert.Equal($"PRT, {PullbackOnTheMidCaps}: sold at $104.00 on its first sale price for half, at $120.00 on Tue 8 Dec, and at the next open after closing under its stop of $90.00 for the rest, at $88.00, +4.0% in price", Said(false, 88m));
     }
 
     // The stop a trade is drawn with over its nights: a plan's stands at the $90 it was placed with until the night its half sold

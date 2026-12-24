@@ -109,12 +109,11 @@ public partial class FixtureExpectations
             why = why.Select(one => new { text = one.Text, facts = one.Facts }),
         });
 
-    static readonly HashSet<string> StoryTickers = new(["RPL", "ABCD"], StringComparer.Ordinal);
-
     static readonly string[] StoryCompanies = ["Abcdefg Holdings Inc."];
 
-    static TradeStoryRead ReadStory(string? answer, string? finish = "stop") =>
-        TradeStoryPrompt.Read(answer, finish, TradeStoryFacts.Of(ToldFrom()), "RPL", StoryTickers, StoryCompanies);
+    static TradeStoryRead ReadStory(string? answer, string? finish = "stop") => ReadStory(answer, TradeStoryFacts.Of(ToldFrom()), finish);
+
+    static TradeStoryRead ReadStory(string? answer, IReadOnlyList<string> facts, string? finish = "stop") => TradeStoryPrompt.Read(answer, finish, facts, "RPL", StoryCompanies);
 
     [Fact]
     public void AFinishedTradesAccountIsReadSentenceBySentenceAgainstTheFactsEachNames()
@@ -176,6 +175,153 @@ public partial class FixtureExpectations
         Assert.Contains("- \"It bought RPL on 16 Sep at $51.00.\" states $51.00, which the facts it names do not hold.", TradeStoryPrompt.For(["a fact"], ReadStory(refused[6].Answer).Refused), StringComparison.Ordinal);
         Assert.Contains(ReadStory(StoryAnswer(("It bought RPL on 2026-09-16 at $50.00.", [2]))).Refused, said => said.Contains("writes \"2026-09-16\" as the store keeps it", StringComparison.Ordinal));
         Assert.Contains(TradeStoryPrompt.StoredWording, TradeStoryPrompt.AnswerCauses);
+    }
+
+    // A word in capitals is a stock's symbol unless the trade's own facts write it: "NTX" is no symbol the store holds and is
+    // refused for a trade in RPL, where the picker's "AI" stands in the fact naming it. The older check let through any it did not know.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public void AnAccountNamingAnyOtherSymbolIsRefusedWhetherOrNotTheStoreKnowsIt()
+    {
+        var picked = TradeStoryFacts.Of(ToldFrom() with { Family = string.Empty });
+
+        foreach (var (text, facts, cause) in new (string, IReadOnlyList<string>, string?)[]
+        {
+            ("Breakout picked NTX on the night of 15 Sep.", TradeStoryFacts.Of(ToldFrom()), TradeStoryPrompt.AnotherStock),
+            ("Breakout picked RPLA on the night of 15 Sep.", TradeStoryFacts.Of(ToldFrom()), TradeStoryPrompt.AnotherStock),
+            ("The AI picked RPL on the night of 15 Sep.", TradeStoryFacts.Of(ToldFrom()), TradeStoryPrompt.AnotherStock),
+            ("The AI stock picker picked RPL on the night of 15 Sep.", picked, null),
+            ("The AI stock picker picked NTX on the night of 15 Sep.", picked, TradeStoryPrompt.AnotherStock),
+        })
+        {
+            var read = ReadStory(StoryAnswerOf([(text, [1])], ("It sold.", [8])), facts);
+
+            Assert.True(cause == read.Cause, $"\"{text}\" came to {read.Cause ?? "no refusal"}.");
+            Assert.All(read.Refused, said => Assert.Contains("which is not RPL and stands in no fact", said, StringComparison.Ordinal));
+        }
+
+        Assert.Contains(TradeStoryPrompt.AnotherStock, TradeStoryPrompt.AnswerCauses);
+    }
+
+    // The reason an account gives is held to the one its trade's facts give, for each reason a rule or a book sells for. RPL sold on
+    // its trailing stop; the same trade told as sold on its time limit, on its plain stop and as it left the index refuses the
+    // reasons of the others. A price only named, never reached or stood under is no reason, and a part and the rest each keep theirs.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public void AnAccountGivingAnotherReasonForTheSaleThanItsPageIsRefused()
+    {
+        const string Another = TradeStoryPrompt.AnotherReason;
+
+        IReadOnlyList<string> Facts(OrderStatus state, bool stops = false) => TradeStoryFacts.Of(ToldFrom() with { Replay = TradeReplays.Of(state, Reading.ReadSurface.ReplayedSessions, stops ? Reading.ReadSurface.ReplayedStops : [])! });
+
+        var sale = Reading.ReadSurface.ReplayedSale;
+        var trailing = Facts(sale, stops: true);
+        var plain = Facts(sale with { Stop = 49.5m });
+        var timed = Facts(sale with { Reason = "its time limit" });
+        var left = Facts(sale with { Family = Core.Families.QualityRule.Name, SoldAt = 49.8m, Reason = "left the index" });
+        var half = Facts(Reading.ReadSurface.HalfSoldSale);
+        var halfTimed = Facts(Reading.ReadSurface.HalfSoldSale with { On = new(2026, 9, 22), SoldAt = 52.5m, Reason = "its take-profit for half, at $54.00 on Mon 21 Sep, and its time limit for the rest, at $51.00" });
+
+        // What each says made it sell, worked by hand: $49.20 on 22 Sep under $50.50 and under $49.50, and two no close decided.
+        Assert.Equal(
+            ["On 22 Sep it closed at $49.20, below its trailing stop of $50.50, which is what made it sell", "On 22 Sep it closed at $49.20, below its stop of $49.50, which is what made it sell", "It sold on its time limit, which is what made it sell", "It sold as it left the index, which is what made it sell", "What made the rest of it sell was its time limit"],
+            new[] { trailing, plain, timed, left, halfTimed }.Select(facts => facts.Single(fact => fact.EndsWith("made it sell", StringComparison.Ordinal) || fact.StartsWith("What made the rest", StringComparison.Ordinal))));
+
+        foreach (var (text, facts, cause) in new (string, IReadOnlyList<string>, string?)[]
+        {
+            ("It closed below its trailing stop.", trailing, null),
+            ("It closed below its stop.", trailing, null),
+            ("Its trailing stop was hit.", trailing, null),
+            ("It sold on its take-profit.", trailing, Another),
+            ("It reached its take-profit.", trailing, Another),
+            ("Its take-profit was reached.", trailing, Another),
+            ("It took its profit.", trailing, Another),
+            ("It sold on its time limit.", trailing, Another),
+            ("It sold as it left the index.", trailing, Another),
+            ("It sold on its own exit signal.", trailing, Another),
+            ("It closed below its stop.", plain, null),
+            ("It closed below its trailing stop.", plain, Another),
+            ("It sold on its time limit.", timed, null),
+            ("It closed below its stop.", timed, Another),
+            ("It sold as it left the index.", left, null),
+            ("It sold on its take-profit.", left, Another),
+            ("It sold as it was no longer the leader.", left, Another),
+            ("It sold as it no longer qualified.", left, Another),
+            ("It sold as its score fell.", left, Another),
+            ("It sold on a close under its 200-day average.", left, Another),
+            ("It sold as its rule retired.", left, Another),
+            ("It sold as it was no longer among those it buys.", left, Another),
+
+            // A price named and not come to is no reason.
+            ("Its stop was set and its take-profit stood over what it paid.", timed, null),
+            ("It never reached its take-profit.", timed, null),
+            ("It sold without reaching its take-profit.", timed, null),
+            ("It sold below its take-profit.", timed, null),
+            ("It sold above its stop.", timed, null),
+            ("It sold well before its time limit.", trailing, null),
+
+            // Half sold at its take-profit and the rest under its stop, each said of its own and of neither other.
+            ("It sold half after closing at or over its take-profit.", half, null),
+            ("It sold the rest after closing below its stop.", half, null),
+            ("It sold half at its take-profit and the rest below its stop.", half, null),
+            ("It sold the rest at its take-profit.", half, Another),
+            ("It sold half after closing below its stop.", half, Another),
+            ("It sold the rest on its time limit.", halfTimed, null),
+            ("It sold the rest at its take-profit.", halfTimed, Another),
+            ("It sold half on its time limit.", halfTimed, Another),
+        })
+        {
+            var refused = TradeStoryPrompt.AnotherStockOrReason(new([new(text, [1])], []), facts, "RPL").Select(one => one.Cause);
+
+            Assert.True(refused.SequenceEqual(cause is null ? [] : [cause]), $"\"{text}\" came to {string.Join(" and ", refused)} against {string.Join(". ", facts)}");
+        }
+
+        // An answer giving one is refused and asked again by that reason, and both checks read an account already written.
+        Assert.Contains("- \"It sold on its take-profit.\" gives its take-profit as why it sold, and the facts do not. Copy the fact that says what made it sell.", TradeStoryPrompt.For(left, ReadStory(StoryAnswerOf([("It bought RPL.", [2])], ("It sold on its take-profit.", [6])), left).Refused), StringComparison.Ordinal);
+        Assert.Equal(
+            [TradeStoryPrompt.AnotherStock, Another],
+            TradeStoryPrompt.AnotherStockOrReason(new([new("It picked NTX.", [1])], [new("It sold on its take-profit.", [6])]), left, "RPL").Select(one => one.Cause));
+        Assert.Contains(Another, TradeStoryPrompt.AnswerCauses);
+    }
+
+    // A stock that left the index at $49.80, over the $49.50 its take-profit stood at and under a stop of $50.50 its nights had
+    // raised it to: the book sold it because it left, so its page and its facts say that and name no close past a price, where the
+    // same sale by the take-profit's own reason names the close over it. Its stored reason comes before one read off its price,
+    // whole or for the rest of it, and one of its exit's own is read as before.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public void AStockThatLeftTheIndexPastItsTakeProfitIsToldAsLeavingTheIndexOnItsPageAndInItsFacts()
+    {
+        var left = Reading.ReadSurface.ReplayedSale with { Family = Core.Families.QualityRule.Name, SoldAt = 49.8m, TakeProfit = 49.5m, Reason = "left the index" };
+        ReplaySession[] sessions = [.. Reading.ReadSurface.ReplayedSessions.Select(one => one.Day == new DateOnly(2026, 9, 23) ? one with { Close = 49.8m, High = 50m } : one)];
+
+        foreach (var stops in new[] { [], Reading.ReadSurface.ReplayedStops })
+        {
+            var replay = TradeReplays.Of(left, sessions, stops)!;
+
+            Assert.Equal((null, null), (replay.Decided, replay.DecidedAt));
+            Assert.StartsWith("It sold on 23 Sep at $49.80", replay.Why, StringComparison.Ordinal);
+            Assert.EndsWith(", as it left the index.", replay.Why, StringComparison.Ordinal);
+            Assert.Contains("It sold as it left the index, which is what made it sell", TradeStoryFacts.Of(ToldFrom() with { Replay = replay }));
+        }
+
+        Assert.Equal(new DateOnly(2026, 9, 23), TradeReplays.Of(left with { Reason = "took profit" }, sessions, [])!.Decided);
+
+        var trade = new PaperTrade("LFT", new DateOnly(2026, 9, 16), 48m, null, new DateOnly(2026, 9, 23), 49.8m, null, 1, 10, Listed: new DateOnly(2026, 9, 15), Target: 49.5m, Outcome: "left the index") { ExitStop = 46m };
+
+        Assert.Equal("left the index", OrderChanges.SoldWhy(trade, true));
+        Assert.Equal("left the index", OrderChanges.SoldWhy(trade with { ExitStop = 49.9m, Target = null }, true));
+        Assert.Equal("its take-profit", OrderChanges.SoldWhy(trade with { Outcome = "took profit" }, true));
+        Assert.Equal("its stop", OrderChanges.SoldWhy(trade with { ExitStop = 49.9m, Target = null, Outcome = "a close under its stop" }, true));
+        Assert.Equal("its take-profit", OrderChanges.SoldWhy(trade with { Outcome = null }, true));
+
+        var half = OrderChanges.SoldWhy(trade with { HalfSoldOn = new DateOnly(2026, 9, 18), HalfSale = 49.5m, Target = null, RestSale = 49.8m }, true);
+
+        Assert.EndsWith(", and the rest as it left the index, at $49.80", half, StringComparison.Ordinal);
+        Assert.True(OrderChanges.SoldForAReasonOfItsOwn(half));
+        Assert.False(OrderChanges.SoldForAReasonOfItsOwn("its take-profit for half, at $49.50 on Fri 18 Sep, and the rest on its take-profit, at $49.80"));
+        Assert.False(OrderChanges.SoldForAReasonOfItsOwn("took profit"));
+        Assert.False(OrderChanges.SoldForAReasonOfItsOwn(null));
     }
 
     // The account's prompt holds a pin of its own, and the readings' prompt is the one it was before this one was written.
@@ -317,6 +463,129 @@ public partial class FixtureExpectations
         Assert.True(TradeStoryFacts.NameTheBuyDay(["It sold.", "Its largest rise in one day was on 6 Sep, when it rose 5.0%"], bought));
         Assert.True(TradeStoryFacts.NameTheBuyDay(["Its largest fall in one day was on 6 Sep, when it fell 5.0%"], bought));
         Assert.False(TradeStoryFacts.NameTheBuyDay(["Its largest fall in one day was on 16 Sep, when it fell 5.0%", "It bought RPL on 6 Sep, at the open"], bought));
+    }
+
+    // One account as an earlier run stored it, a sentence of what happened and one of why, or one no account could be written for.
+    static void AccountStored(TemporaryStore store, (string Index, string Who, string Ticker, string Listed, string Bought, string Sold) trade, string[] facts, string? happened, string? why, int telling = 1) =>
+        store.Execute(
+            "INSERT INTO trade_story (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id) VALUES "
+            + $"('{trade.Index}', '{trade.Who}', '{trade.Ticker}', '{trade.Listed}', {telling}, '{trade.Bought}', '{trade.Sold}', '{JsonSerializer.Serialize(facts)}', "
+            + (happened is null ? "'not-written', 'a cause', NULL" : $"'written', NULL, '{JsonSerializer.Serialize(new TradeStoryWords([new(happened, [1])], [new(why!, [2])]))}'")
+            + ", NULL, 1, 1, 'v', 'm', 1.0, '2026-12-21T21:50:00Z', 'first');");
+
+    static readonly (string Index, string Who, string Ticker, string Listed, string Bought, string Sold)
+        ToldNtnx = ("MID", "Short-term dip on the S&P 400", "NTNX", "2026-11-02", "2026-11-03", "2026-11-09"),
+        ToldAes = ("GSPC", "Getting stronger as a business on the S&P 500", "AES", "2026-11-04", "2026-11-05", "2026-12-01"),
+        ToldOth = ("SML", SetupNames.WhoOf("breakout", "S&P 600"), "OTH", "2026-09-15", "2026-09-16", "2026-09-25"),
+        ToldRpl = ("MID", SetupNames.WhoOf("breakout", "S&P 400"), "RPL", "2026-09-15", "2026-09-16", "2026-09-23");
+
+    // Four finished trades and the first account of each: NTNX's names NTX, AES's gives its take-profit for a sale its page says came
+    // as it left the index, OTH's names NTX too, and RPL's, a trade no newest night holds, gives a reason its own facts do not.
+    static void FirstAccountsStored(TemporaryStore store)
+    {
+        Reading.ReadSurface.ReplayedTradeStored(store);
+        Reading.ReadSurface.SecondReplayedTradeStored(store);
+        Reading.ReadSurface.ToldAgainTradesStored(store);
+
+        AccountStored(store, ToldNtnx, ["It picked NTNX on the night of 2 Nov", "It sold on its time limit, which is what made it sell"], "Short-term dip picked NTX on the night of 2 Nov.", "It sold on its time limit.");
+        AccountStored(store, ToldAes, ["It picked AES on the night of 4 Nov", "It sold on its take-profit, which is what made it sell"], "Fundamentals picked AES on the night of 4 Nov.", "It sold on its take-profit.");
+        AccountStored(store, ToldOth, ["It picked OTH on the night of 15 Sep", "It sold on its stop, which is what made it sell"], "Breakout picked NTX on the night of 15 Sep.", "It sold on its stop.");
+        AccountStored(store, ToldRpl, ["It picked RPL on the night of 15 Sep", "It sold on its time limit, which is what made it sell"], "Breakout picked RPL on the night of 15 Sep.", "It sold on its take-profit.");
+    }
+
+    // The two accounts the operator had written again, each by its own trade and no rule: OTH's names another stock as NTNX's does
+    // and is asked nothing. Each is asked from its trade's facts as they are worked today, AES's saying it left the index. Its first
+    // stays on its page until its second is written, and stands where the second is refused, where any other trade's page draws the
+    // refused one; and no third is asked.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public async Task TheTwoAccountsTheOperatorHadWrittenAgainKeepTheirFirstsUntilASecondHasPassed()
+    {
+        using var store = new TemporaryStore().Migrated();
+        using var models = new ModelsFolder();
+        var settings = ReadingProfile(models.Root);
+        var clock = FixedClock.At(new DateTimeOffset(2026, 12, 23, 21, 45, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+
+        await new LocalRun(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => Runtime("local-reading-probe-answered.json")), settings), settings, clock, store.DatabaseFile, store.Root, NoWait).PinAsync(TextWriter.Null);
+
+        FirstAccountsStored(store);
+
+        // AES's second answer holds to its facts, and every one of NTNX's names NTX again.
+        var feed = new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("the answers are the test's own")), settings), request =>
+            Reply(request.Text.Contains("bought AES", StringComparison.Ordinal)
+                ? StoryAnswerOf([("It bought AES on 5 Nov at $14.92.", [2])], ("It sold as it left the index.", [6]))
+                : StoryAnswerOf([("Short-term dip picked NTX on the night of 2 Nov.", [1])], ("It sold on its time limit.", [6]))));
+        var writer = StoryWriter(store, feed, settings, clock);
+        var waiting = await writer.WaitingAsync();
+        var reads = new PaperReads(store.DatabaseFile);
+
+        async Task<string?> Drawn(string ticker) => (await reads.StoryAsync(waiting.Single(one => one.State.Ticker == ticker).State))!.Words?.Happened.Single().Text;
+
+        Assert.Equal([("AES", 2), ("NTNX", 2)], waiting.Select(one => (one.State.Ticker, one.Telling)));
+        Assert.Equal(("Fundamentals picked AES on the night of 4 Nov.", "Short-term dip picked NTX on the night of 2 Nov."), (await Drawn("AES"), await Drawn("NTNX")));
+
+        var outcome = await writer.RunAsync(TextWriter.Null);
+
+        Assert.Equal((LocalRun.Finished, 1, 1), (outcome.Outcome, outcome.Read, outcome.Refused[TradeStoryPrompt.AnotherStock]));
+        Assert.Equal(["AES", "NTNX", "NTNX", "NTNX", "NTNX"], feed.Asked.Select(request => request.Text.Contains("bought AES", StringComparison.Ordinal) ? "AES" : "NTNX"));
+        Assert.Contains("It sold as it left the index, which is what made it sell", feed.Asked[0].Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("It sold on its take-profit", feed.Asked[0].Text, StringComparison.Ordinal);
+        Assert.Equal(
+            ["AES|1|written|first", "AES|2|written|later", "NTNX|1|written|first", "NTNX|2|not-written|later", "OTH|1|written|first", "RPL|1|written|first"],
+            Query(store, "SELECT ticker || '|' || telling || '|' || outcome || '|' || CASE run_id WHEN 'first' THEN 'first' ELSE 'later' END FROM trade_story ORDER BY ticker, telling;"));
+
+        Assert.Equal(("It bought AES on 5 Nov at $14.92.", "Short-term dip picked NTX on the night of 2 Nov."), (await Drawn("AES"), await Drawn("NTNX")));
+        Assert.Empty(await writer.WaitingAsync());
+
+        AccountStored(store, ToldOth, ["It sold."], null, null, telling: 2);
+
+        Assert.Null((await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold)))!.Words);
+
+        // The same stock under another strategy's trade is another trade.
+        Assert.False(TradeStoryFacts.IsAskedAgain("MID", "Bounce in an uptrend on the S&P 400", "NTNX", new(2026, 10, 21)));
+        Assert.False(TradeStoryFacts.IsAskedAgain("MID", ToldNtnx.Who, "NTNX", new(2026, 10, 21)));
+    }
+
+    // The list of what the two checks refuse of the accounts already written, worked by hand over five: AES's is refused against its
+    // facts as they are worked today, where the ones it was written from gave its own reason; RPL's two are held to the facts they
+    // were written from, the first giving another reason and no longer drawn, the second passing; and one never written is not
+    // counted. Nothing is asked, no row is written and each account stays where it was.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public async Task TheAccountsTheTwoChecksRefuseArePrintedWithNothingAskedWrittenOrTakenOffAPage()
+    {
+        using var store = new TemporaryStore().Migrated();
+        using var models = new ModelsFolder();
+        var settings = ReadingProfile(models.Root);
+
+        FirstAccountsStored(store);
+        AccountStored(store, ToldRpl, ["It picked RPL on the night of 15 Sep", "It sold on its time limit, which is what made it sell"], "Breakout picked RPL on the night of 15 Sep.", "It sold on its time limit.", telling: 2);
+        AccountStored(store, ("SML", ToldOth.Who, "ZZZ", "2026-09-15", "2026-09-16", "2026-09-25"), ["It picked ZZZ on the night of 15 Sep"], null, null);
+
+        var feed = new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("nothing is asked")), settings), _ => throw new InvalidOperationException("nothing is asked"));
+        var reads = new PaperReads(store.DatabaseFile);
+        var rows = Scalar(store, "SELECT (SELECT COUNT(*) FROM trade_story) * 1000 + (SELECT COUNT(*) FROM run_log);");
+        var said = new StringWriter();
+
+        Assert.Equal((5, 4), await StoryWriter(store, feed, settings, FixedClock.At(new DateTimeOffset(2026, 12, 23, 21, 45, 0, TimeSpan.Zero), SessionZones.UnitedStates)).CheckAsync(said));
+        Assert.Equal(
+            [
+                "1. AES, Getting stronger as a business on the S&P 500, picked 2026-11-04, account 1, drawn on its page",
+                "   another reason for the sale than its page gives: \"It sold on its take-profit.\" gives its take-profit as why it sold, and the facts do not. Copy the fact that says what made it sell.",
+                $"2. RPL, {ToldRpl.Who}, picked 2026-09-15, account 1, kept and not drawn",
+                "   another reason for the sale than its page gives: \"It sold on its take-profit.\" gives its take-profit as why it sold, and the facts do not. Copy the fact that says what made it sell.",
+                "3. NTNX, Short-term dip on the S&P 400, picked 2026-11-02, account 1, drawn on its page",
+                "   another stock's name: \"Short-term dip picked NTX on the night of 2 Nov.\" names NTX, which is not NTNX and stands in no fact. Name no stock but NTNX.",
+                $"4. OTH, {ToldOth.Who}, picked 2026-09-15, account 1, drawn on its page",
+                "   another stock's name: \"Breakout picked NTX on the night of 15 Sep.\" names NTX, which is not OTH and stands in no fact. Name no stock but OTH.",
+                "trade-stories --check: 5 stored account(s) read and 4 refused. Nothing was asked of the model and nothing was written.",
+            ],
+            said.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Equal(0, feed.Requests);
+        Assert.Equal(rows, Scalar(store, "SELECT (SELECT COUNT(*) FROM trade_story) * 1000 + (SELECT COUNT(*) FROM run_log);"));
+        Assert.Equal("It sold on its take-profit.", (await reads.StoryAsync(new OrderStatus(ToldAes.Index, ToldAes.Who, "AES", new(2026, 11, 4), OrderStatus.Sold)))!.Words!.Why.Single().Text);
+        Assert.Equal("Breakout picked NTX on the night of 15 Sep.", (await reads.StoryAsync(new OrderStatus(ToldOth.Index, ToldOth.Who, "OTH", new(2026, 9, 15), OrderStatus.Sold)))!.Words!.Happened.Single().Text);
     }
 
     // Every account the store held is its trade's first after the table is rebuilt, each column as it was and in the order written,

@@ -35,13 +35,15 @@ public static class TradeGroups
         // From the 23.10 correction of 2026-11-13 an order a plan placed tonight waits for its price as tonight's pick, and one
         // placed on an earlier night still waiting is in a group of its own.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
+        // Only the night's own picks are counted: the accounts are read as they stand today, so a past night's page also finds
+        // the picks and the buys of every night after it.
         int ToBuy(IEnumerable<PaperAccountSource> accounts) =>
-            accounts.Sum(head => (head.Unfilled ?? []).Count(one => one.Why == PaperAccount.Waiting || (PlanOrderWords.IsWaiting(one.Why) && one.Listed >= night))
-                + head.Trades.Count(one => one.Trade.Bought > night)
-                + (head.Earlier ?? []).Count(one => one.Trade.Bought > night));
+            accounts.Sum(head => (head.Unfilled ?? []).Count(one => one.Listed == night && (one.Why == PaperAccount.Waiting || PlanOrderWords.IsWaiting(one.Why)))
+                + head.Trades.Count(one => one.Trade.ListedOn == night && one.Trade.Bought > night)
+                + (head.Earlier ?? []).Count(one => one.Trade.ListedOn == night && one.Trade.Bought > night));
 
         // The day the earliest of the current rules started, so every trade they bought was bought since it.
-        var since = heads.Select(head => head.Since).OfType<DateOnly>().ToArray();
+        var since = heads.Where(head => head.Standing is PaperAccountView.Live).Select(head => head.Since).OfType<DateOnly>().ToArray();
         var index = Universes.Offered.FirstOrDefault(one => one.Code == indexCode)?.Name ?? indexCode;
 
         // Each trade's family, whose stored trailing stop its sale is read against, as its row in a list is.
@@ -69,6 +71,7 @@ public static class TradeGroups
             ToBuy(heads.Where(head => head.Book && head.Family != Core.Families.ImprovingRule.Name)))
         {
             SameTrades = Count(same, night, close, sessions, Stood),
+            Unregistered = Count([.. heads.Where(head => head.Standing is PaperAccountView.Provisional).SelectMany(head => head.Trades.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)], night, close, sessions, Stood).Open,
             Night = night,
 
             // The very trades the counts above read, so the names and the count are one read.

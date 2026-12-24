@@ -97,13 +97,9 @@ public sealed partial class MarkRenderer
     static string CostCell(decimal atItsPrice, decimal toTrade, string fact) =>
         FormattableString.Invariant($"<td class=\"r num\" data-cost=\"{(atItsPrice + toTrade).ToString("0.00", Invariant)}\"{fact}>{Money(atItsPrice)}{(toTrade > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-to-trade>+ {(toTrade < 0.5m ? "under $1" : Money(toTrade))} to trade</span>") : string.Empty)}</td>");
 
-    // What a trade's per cent is of: its profit or loss over its cost with the trading costs its account charged in, the one per
-    // cent drawn beside a trade's money on every page.
-    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
-    public const string OfCostWords = "of cost, with trading costs";
+    public const string OfCostWords = StatementTrade.OfCostWords;
 
-    // The same where its account charged the trade no trading cost, so its cost is its shares at the buy alone.
-    public const string OfCostBeforeWords = "of cost, before trading costs";
+    public const string OfCostBeforeWords = StatementTrade.OfCostBeforeWords;
 
     public const string SoFarWords = ", so far";
 

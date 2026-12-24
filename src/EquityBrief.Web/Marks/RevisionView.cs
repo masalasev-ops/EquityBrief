@@ -86,12 +86,21 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
     public string Result { get; init; } = string.Empty;
 
     // The revision a buy or a sale of a revision since replaced was made
-    // under, "Revision 6"; none for the running revision's.
+    // under, "Revision 6"; the words for before the rule's first registration where none of its revisions had begun; none for
+    // the running revision's.
     // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
     public string? Under { get; init; }
 
-    // What happened in words, a replaced revision's naming it: "Sold under revision 6".
-    public string KindWords => Capitalised(Kind) + (Under is { } under ? " under " + under.ToLowerInvariant() : string.Empty);
+    public bool Unregistered => Before(Under);
+
+    // What happened in words, a replaced revision's naming it: "Sold under revision 6", or "Bought before its first registration".
+    public string KindWords =>
+        Capitalised(Kind)
+        + (Under is not { } under ? string.Empty
+            : !Before(under) ? " under " + under.ToLowerInvariant()
+            : (Sold ? ", bought " : " ") + under);
+
+    static bool Before(string? under) => under == EquityBrief.Core.Paper.PaperBooks.BeforeRegistration;
 
     static string Capitalised(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
 
@@ -107,10 +116,11 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
     // From the operator's correction of 2026-11-24, item 5, a trade a rule bought at the open and a trade it sold.
     public bool Sold { get; init; }
 
-    public static string BoughtAtOpenWords(string ticker, DateOnly on, decimal buy, bool soldSince) =>
-        FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${buy:N2}, at the open.") + (soldSince ? string.Empty : " Now under Open trades.");
+    public static string BoughtAtOpenWords(string ticker, DateOnly on, decimal buy, bool soldSince, string? under = null) =>
+        FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${buy:N2}, at the open{(Before(under) ? ", " + under : string.Empty)}.") + (soldSince ? string.Empty : " Now under Open trades.");
 
     public static string SoldWords(string ticker, DateOnly on, decimal sale, decimal buy, string? under = null) =>
-        FormattableString.Invariant($"{ticker} sold {(under is null ? string.Empty : "under " + under.ToLowerInvariant() + " on ")}{on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")
-        + (buy > 0m ? FormattableString.Invariant($", {(sale / buy - 1m) * 100m:+0.0;-0.0;0.0}% in price on its buy of ${buy:N2}.") : ".");
+        FormattableString.Invariant($"{ticker} sold {(under is null || Before(under) ? string.Empty : "under " + under.ToLowerInvariant() + " on ")}{on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")
+        + (buy > 0m ? FormattableString.Invariant($", {(sale / buy - 1m) * 100m:+0.0;-0.0;0.0}% in price on its buy of ${buy:N2}") : string.Empty)
+        + (Before(under) ? ", " + under : string.Empty) + ".";
 }

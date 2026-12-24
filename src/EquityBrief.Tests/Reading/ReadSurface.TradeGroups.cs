@@ -99,15 +99,44 @@ public partial class ReadSurface
         Assert.Equal(0.0875, groups.System.MeanReturn!.Value, 6);
     }
 
-    // A night read after later fills stored: the trade bought at the session after the night was still to buy on it.
+    // A night read after later fills stored: the pick it listed and the session after bought was still to buy on it, and no
+    // pick or buy of a later night is one of its own.
     [Fact]
-    public void AnEarlierNightCountsATradeBoughtAfterItAsToBuy()
+    public void AnEarlierNightCountsItsOwnPicksBoughtAfterItAsToBuyAndNoneOfALaterNight()
     {
-        var groups = TradeGroups.Of(RestartSources(), new DateOnly(2026, 11, 3), (_, _) => 110m, [], "GSPC");
+        var earlier = new DateOnly(2026, 11, 3);
+        PaperTrade Later(string ticker, DateOnly listed, DateOnly bought) => BoughtTrade(ticker, bought) with { Listed = listed };
+        PaperAccountSource[] sources =
+        [
+            .. RestartSources().Select(source => source.Key switch
+            {
+                "list-drift" => source with
+                {
+                    Trades = [(Later("NEW1", earlier, new DateOnly(2026, 11, 4)), null), (Later("NEXT", new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 5)), null)],
+                },
+                "book-quality" => source with
+                {
+                    Trades = [(Later("BOOK0", earlier, new DateOnly(2026, 11, 4)), null), (Later("BOOK3", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 2)), null)],
+                },
+                _ => source,
+            }),
+        ];
+
+        var groups = TradeGroups.Of(sources, earlier, (_, _) => 110m, [], "GSPC");
 
         Assert.Equal((3, 1), (groups.System.Bought, groups.System.Open));
         Assert.Equal((0, 0), (groups.ThisVersion.Bought, groups.ThisVersion.Open));
-        Assert.Equal(4, groups.ToBuy);
+
+        // NEW1 and BOOK0 alone: WAIT and the two orders of 4 November, NEXT, and December's BOOK3 are of later nights.
+        Assert.Equal((2, 1), (groups.ToBuy, groups.ToBuyFromReshuffles));
+
+        // An order waiting for its price counts on the night that placed it alone.
+        var dip = PlanOrderWords.WaitingOpening + " $95.00";
+        TradeGroupsView OnNight(DateOnly night) =>
+            TradeGroups.Of([sources[0] with { Trades = [], Unfilled = [("DIP", earlier, dip), ("DIP2", new DateOnly(2026, 11, 4), dip)] }], night, (_, _) => 110m, [], "GSPC");
+
+        Assert.Equal((1, 0), (OnNight(earlier).ToBuy, OnNight(earlier).StillWaiting));
+        Assert.Equal((1, 1), (OnNight(new DateOnly(2026, 11, 4)).ToBuy, OnNight(new DateOnly(2026, 11, 4)).StillWaiting));
     }
 
     // From the 19.4 correction of 2026-11-07 the line names no start of the accounts', each account's day standing on its tile.

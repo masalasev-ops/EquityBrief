@@ -17,6 +17,6 @@ public sealed partial class MarkRenderer
                 ? string.Empty
                 : $"<section class=\"unlisted-names\" data-unlisted=\"{unlisted.Count.ToString(CultureInfo.InvariantCulture)}\"><h3>Members the symbol list names none of ({unlisted.Count.ToString(CultureInfo.InvariantCulture)})</h3>"
                     + $"<p>Read on {read.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}. Each is named as its index's file holds it, in title case.</p><ul>"
-                    + string.Concat(unlisted.Select(one => $"<li data-ticker=\"{Escaped(one.Ticker)}\">{Escaped(one.Ticker)}: {Escaped(one.Name ?? "no name held")}</li>"))
+                    + string.Concat(unlisted.Select(one => $"<li data-ticker=\"{Escaped(one.Ticker)}\">{Escaped(one.Ticker)}: {(one.Name is { Length: > 0 } held ? CompanyName.Drawn(held) : "no name held")}</li>"))
                     + "</ul></section>";
 }

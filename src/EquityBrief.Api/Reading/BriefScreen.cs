@@ -714,11 +714,11 @@ public static class BriefScreen
     // ---- what to watch for ----
 
     // From the 22.13 correction of 2026-11-01 the last session the Fundamentals family's open trade can be held to at its
-    // rule's sessions: counted from its buy, the buy being the first as its step counts it, or from the next open where it
-    // is chosen and not yet bought.
+    // rule's sessions: counted from its buy as every page counts a hold, or from the next open where it is chosen and not yet
+    // bought.
     // see: The Fundamentals family buys a company whose newly read filing lifts its scorecard to eight in nine, and flags one whose release reads better
     public static DateOnly FundamentalsHeldThrough(DateOnly night, DateOnly? boughtOn, int sessions) =>
-        boughtOn is { } bought ? CardHitsReading.HoldThrough(bought, sessions - 1) : CardHitsReading.HoldThrough(night, sessions);
+        boughtOn is { } bought ? EquityBrief.Core.Paper.ComingUp.LimitEnds(bought, sessions) : CardHitsReading.HoldThrough(night, sessions);
 
     // A report inside a typical hold, the hold the decision card reads, or from the 22.13 correction of 2026-11-01 inside
     // the Fundamentals family's own hold where that family keeps a trade in the stock and no swing rule lists it; report

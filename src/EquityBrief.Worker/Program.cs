@@ -153,7 +153,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fallback-facts" => await FallbackFactsVerb(args),
     "paper-figures" => await PaperFiguresVerb(args),
     "case-words" => await CaseWordsVerb(),
-    "trade-stories" => await TradeStoriesVerb(),
+    "trade-stories" => await TradeStoriesVerb(args),
     "notebook-fill" => await NotebookFillVerb(),
     "idea-test" => await IdeaTestVerb(args),
     "book-test" => await BookTestVerb(args),
@@ -2752,6 +2752,7 @@ static int NoVerb()
         "'paper-figures --session <yyyy-MM-dd>' prints every paper account's figures on each index as Paper trading draws them, or with '--index <code>' one, writing nothing, " +
         "'case-words' asks the local model for the case for and the case against of each case the newest monthly run stored that holds no words for its figures, as each local run slot does after its releases, " +
         "'trade-stories' asks the local model for the account in words of each finished trade no account was asked for yet, the newest sale first, as the local run's late slot does, stopping before a night starts, " +
+        "or with '--check' prints each account already written that names another stock or gives another reason for the sale than its page, asking and writing nothing, " +
         "'order-news' prints every order that could buy that day, whose stock's news the read before a buy reads, asking nothing, with '--word' the morning's own read " +
         "between 8:30 and 9:25 am in New York and '--now' the same by hand at any hour, each order's answer written and none of them stopping a buy, '--pin' a version of " +
         "its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
@@ -5574,10 +5575,19 @@ static async Task<int> OrderNewsVerbRun(string[] args)
 }
 
 // The finished trades' accounts by hand: each finished trade no account was asked for yet asked of the local model, the newest
-// sale first, stopping before a night starts.
+// sale first, stopping before a night starts. '--check' prints each account already written that names another stock or gives
+// another reason for the sale than its page, and asks and writes nothing.
 // see: A finished trade's account is written by the local model from figures code supplies
-static async Task<int> TradeStoriesVerb()
+// see: An account naming another stock or giving another reason than its page is refused
+static async Task<int> TradeStoriesVerb(string[] args)
 {
+    if (args.Length > 1 && args is not [_, TradeStoryWriter.CheckFlag])
+    {
+        Console.Error.WriteLine($"trade-stories: it takes '{TradeStoryWriter.CheckFlag}' alone, or nothing.");
+
+        return 2;
+    }
+
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
 
@@ -5601,7 +5611,16 @@ static async Task<int> TradeStoriesVerb()
         return 1;
     }
 
-    var outcome = await new TradeStoryWriter(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
+    var writer = new TradeStoryWriter(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot);
+
+    if (args.Contains(TradeStoryWriter.CheckFlag, StringComparer.Ordinal))
+    {
+        await writer.CheckAsync(Console.Out);
+
+        return 0;
+    }
+
+    var outcome = await writer.RunAsync(Console.Out);
 
     return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead ? 0 : 1;
 }

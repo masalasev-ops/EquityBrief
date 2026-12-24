@@ -204,7 +204,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-cash", bbb, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cash", aaa, StringComparison.Ordinal);
         Assert.Contains("<b>2</b> picks closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
-        Assert.Contains("<b>$1.50</b> made per $1 risked", large, StringComparison.Ordinal);
+        Assert.Contains("<b>+$1.50</b> made per $1 risked", large, StringComparison.Ordinal);
 
         // The same plan on every member read over the S&P 500's four alone, by hand: AAA 3 and the rest nothing, a mean of
         // 0.75, so AAA 2.25 above and BBB 0.75 under, $0.75 more on the two; the S&P 600's flat members would make it 0.90.

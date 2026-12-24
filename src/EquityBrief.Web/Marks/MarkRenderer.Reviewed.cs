@@ -41,7 +41,7 @@ public sealed record PickReviewView(int? Cases, int? Reached, double? Mean, IRea
         null => this with { Stands = PickStands.NotOrdered },
         { Kind: OrderStatus.NotRecorded } => this with { Stands = PickStands.NotRecorded },
         { Kind: OrderStatus.Sold } => this with { Stands = PickStands.Closed, Real = TradeWords.PerDollar(order), ClosedOn = order.On },
-        { Unbought: true } => this with { Stands = PickStands.Unbought, ClosedOn = order.On },
+        { Unbought: true } => this with { Stands = PickStands.Unbought, ClosedOn = order.EndedOn },
         _ => this with { Stands = PickStands.Open },
     };
 }

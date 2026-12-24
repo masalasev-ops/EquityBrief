@@ -44,7 +44,7 @@ public static partial class CountsProof
             Same("Home's closed trades that made money are those Closed trades lists", Read(onHome, @"Every revision since [^:]+, all rules: \d+ closed, (\d+) made money"), madeMoney),
             Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Latest ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
             Same("Tonight's open trades are the system's", Read(onTonight, TonightOpen), groups.System.Open),
-            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords), groups.ThisVersion.Open),
+            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords) ?? (groups.Unregistered > 0 ? 0 : null), groups.Registered),
             Same("Tonight's open trades selling at the next open are the system's", Sum(onTonight, @"(\d+) (?:reached|hit|ran|ended|sells?)[^.:]*? at " + NextOpen + " open", TonightOpen), groups.System.Selling),
             Same("Paper trading's open trades selling at the next open are the system's", Read(onPaper, @"The system has bought [^:]*: \d+ open, (\d+) of them sells? at " + NextOpen + " open", "The system has bought"), groups.System.Selling),
             Same("Tonight's new picks are those to buy less the reshuffle", Split(onTonight, @"(\d+) new picks?(?: to buy|, each bought only if)" + MoreOnADip, "No new picks to buy"), groups.NewPicks),

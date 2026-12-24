@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Web.Marks;
 using EquityBrief.Worker.Cards;
 using Xunit;
 
@@ -59,7 +60,16 @@ public partial class ReadSurface
         cards.AddRange(Blocks(home, "<article class=\"wo-card.*?</article>").Select(card => ("Home's waiting card", card)));
         cards.AddRange(Blocks(WebUtility.HtmlDecode(await waitingClient.GetStringAsync("/screens/home?universe=400")), "<article class=\"wo-card.*?</article>").Select(card => ("Home's waiting card", card)));
         cards.AddRange(Blocks(tonight, "<article class=\"pl-plan.*?</article>").Select(card => ("Tonight's plan view", card)));
-        cards.AddRange(Blocks(judge, "<article class=\"home-idea judge-card\".*?</article>").Select(card => ("The picker's plan", card)));
+
+        // A stock met again with no order placed on it and no trade behind it draws no plan, and so none of a plan's odds.
+        // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
+        var unplaced = Assert.Single(cards, one => one.Card.Contains(MarkRenderer.NoOrderMark, StringComparison.Ordinal)).Card;
+
+        Assert.Contains("data-plan=\"HELD\"", unplaced, StringComparison.Ordinal);
+        Assert.Contains("No order was placed for it tonight, so no plan is drawn.", unplaced, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bar=", unplaced, StringComparison.Ordinal);
+        cards.RemoveAll(one => one.Card == unplaced);
+        cards.AddRange(Blocks(judge,"<article class=\"home-idea judge-card\".*?</article>").Select(card => ("The picker's plan", card)));
 
         var faults = new List<string>();
 

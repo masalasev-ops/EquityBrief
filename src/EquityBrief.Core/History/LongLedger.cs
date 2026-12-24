@@ -52,8 +52,9 @@ public static class LongLedger
     // The year the global financial crisis is marked on the page.
     public const int Crisis = 2008;
 
-    // The standing years: the sweeps and the standing ledger scored from the first session of 2019, so the live settings
-    // were chosen on the years from it and never saw a year before it.
+    // The standing years: the sweeps and the standing ledger scored from the first session of 2019, so the settings a rule
+    // picks by were chosen on the years from it. The prices its orders carry were chosen on years before it, so a year before
+    // it is not one the whole rule never saw.
     public static DateOnly StandingFrom { get; } = new(2019, 1, 1);
 
     public static bool ChosenOn(int year) => year >= StandingFrom.Year;

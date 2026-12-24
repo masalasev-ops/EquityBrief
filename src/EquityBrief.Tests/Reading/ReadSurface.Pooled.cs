@@ -65,7 +65,7 @@ public partial class ReadSurface
             Assert.DoesNotContain("not summed yet", page, StringComparison.Ordinal);
 
             // Worked by hand: seven setups' own rules summed, 0.05 a setup a year, 0.35, one pass in about three years.
-            Assert.Contains("<p class=\"pooled-luck\" data-setups=\"7\" data-false-passes=\"0.35000000000000003\" data-years=\"3\">Trying this many changes, luck alone would bring about 0.35 passes a year across the 7 strategies: one pass in about three years may be luck.</p>", page, StringComparison.Ordinal);
+            Assert.Contains("<p class=\"pooled-luck\" data-setups=\"7\" data-false-passes=\"0.35000000000000003\" data-years=\"3\">Judged on the three indexes together, luck alone would bring about 0.35 passes a year across the 7 strategies: one pass in about three years may be luck.</p>", page, StringComparison.Ordinal);
             Assert.Contains("<p class=\"pooled-luck\"", Card(page, "loop-headline"), StringComparison.Ordinal);
         }
     }
@@ -95,7 +95,7 @@ public partial class ReadSurface
         Assert.True(drawn.IndexOf("<div class=\"score-pooled\" data-pooled=\"passed\">", StringComparison.Ordinal) > drawn.IndexOf("score-half live", StringComparison.Ordinal));
         Assert.Contains("<h4>All three indexes together</h4>", drawn, StringComparison.Ordinal);
         Assert.Contains("Its setup's rules on the S&P 500, S&P 400 and S&P 600, each at its own settings, summed into one test over the same years: it passed, better in 3 of 4 complete years over 108 months. One index carried it: without the S&P 400 the others together gained nothing. Each index's own verdict above stands, and an approval still changes one index's rule.", drawn, StringComparison.Ordinal);
-        Assert.Contains("Trying this many changes, luck alone would bring about 0.1 passes a year across the 2 strategies: one pass in about ten years may be luck.", drawn, StringComparison.Ordinal);
+        Assert.Contains("Judged on the three indexes together, luck alone would bring about 0.1 passes a year across the 2 strategies: one pass in about ten years may be luck.", drawn, StringComparison.Ordinal);
 
         // The lower floor's same change across the S&P 500 and 400 beside its verdict, and none beside the variant no run
         // summed.

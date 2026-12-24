@@ -95,9 +95,9 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&strategy=pullback"));
 
-        // Four tried: one condition and one score drawn under their kinds, and both exits that chose nothing named in one line
-        // beneath them, as the month's page names them.
-        var groups = Regex.Matches(page, "data-group=\"([^\"]+)\" data-tried=\"(\\d+)\" data-passed=\"(\\d+)\"");
+        // Four searches: one condition and one score tested and drawn under their kinds, and both exits that chose nothing
+        // named in one line beneath them, as the month's page names them.
+        var groups = Regex.Matches(page, "data-group=\"([^\"]+)\" data-tested=\"(\\d+)\" data-passed=\"(\\d+)\"");
 
         Assert.Equal(2, groups.Sum(group => int.Parse(group.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Equal(2, Regex.Count(page, "<tr data-proposal=\""));
@@ -105,7 +105,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("cu-quiet", page, StringComparison.Ordinal);
 
         // The kind holding a pass stands open and the others shut, and the workings stand folded beneath every kind.
-        Assert.Matches("<details class=\"cu-group\" data-group=\"What the winning picks had in common\" data-tried=\"1\" data-passed=\"1\" open>", page);
+        Assert.Matches("<details class=\"cu-group\" data-group=\"What the winning picks had in common\" data-tested=\"1\" data-passed=\"1\" open>", page);
         Assert.DoesNotContain("data-group=\"Different selling rules\"", page, StringComparison.Ordinal);
         Assert.True(page.LastIndexOf("class=\"cu-group\"", StringComparison.Ordinal) < page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal));
         Assert.True(page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal) < page.IndexOf("class=\"loop-row\"", StringComparison.Ordinal));
@@ -160,7 +160,7 @@ public partial class ReadSurface
         Assert.Contains("58 months of results. It needed 36.", opening, StringComparison.Ordinal);
         Assert.Contains(">+15.15</text>", opening, StringComparison.Ordinal);
         Assert.Contains(">-8.13</text>", opening, StringComparison.Ordinal);
-        Assert.Contains("Each year's total points ahead of the easy alternative, one point being 1% of the money put into a holding.", opening, StringComparison.Ordinal);
+        Assert.Contains("Each year's total points ahead of the easy alternative, with no result left out, one point being 1% of the money put into a holding.", opening, StringComparison.Ordinal);
 
         // 15.15 less -8.13 is 23.28 points, each counted as the $1,000 an account of $100,000 risks on a trade at 1%.
         Assert.Matches("<text class=\"cu-money gain\" data-dollars=\"23280\"[^>]*>\\+\\$23,280</text>", opening);

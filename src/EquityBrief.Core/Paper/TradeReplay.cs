@@ -139,10 +139,11 @@ public static partial class TradeReplays
             return standing?.Stop ?? raised.FirstOrDefault()?.Stop ?? state.Stop;
         }
 
-        // A sale at the open was decided by the close before it, and one at the close by that close.
+        // A sale at the open was decided by the close before it, and one at the close by that close. A book that sold a stock its
+        // rule dropped sold it for that, wherever the day's close stood, so no close past a price decided it.
         var atOpen = sale > buy && !state.Books && Is(at, sessions[sale].Open);
         var decided = atOpen ? sale - 1 : Is(at, sessions[sale].Close) ? sale : -1;
-        decimal? level = decided < buy ? null
+        decimal? level = decided < buy || (state.Books && OrderChanges.SoldForAReasonOfItsOwn(state.Reason)) ? null
             : StopOn(sessions[decided].Day) is { } under && sessions[decided].Close < under ? under
             : parts.Count == 0 && state.TakeProfit is { } over && sessions[decided].Close >= over ? over
             : null;

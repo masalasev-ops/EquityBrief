@@ -30,7 +30,7 @@ public sealed partial class SinglePageApp
         (HistoryCheckPart, "The data check", "Every stock's pulled sessions sorted by fixed rules, and the findings to read against the filings"),
         (HistoryMembersPart, "Members back to 2005", "Each index's members as its fund filed them, matched, matched by hand and left out"),
         (HistoryPricesPart, "Prices back to 2004", "Every stock ever a member priced from 2004, and the ends no filing settles"),
-        (HistoryFamiliesPart, "Each family by year", "Each family's trades by year from 2005 on each index and the three together"),
+        (HistoryFamiliesPart, "Each family by year", "Every stock near each strategy's pattern, by year from 2005 on each index and the three together"),
         (HistorySessionsPart, "Every member on every session", "The readings of every member on every session from 2005"),
         (HistoryWordsPart, "How much the reports' words changed", "Each quarterly and annual report against the same quarter's report a year before"),
         (HistoryMoodPart, "Labels for the industry news mood", "How far each index stands from the labels the news mood split waits for"),

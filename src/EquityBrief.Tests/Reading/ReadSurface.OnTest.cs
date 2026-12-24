@@ -72,7 +72,7 @@ public partial class ReadSurface
         Assert.Equal("only where reading recipe 12 stands", EquityBrief.Web.Marks.ReaderText.Words("only where recipe_12 stands"));
         Assert.Null(EquityBrief.Web.Marks.FieldWords.Drawn(card));
         Assert.Contains("<div class=\"on-test\" data-on-test=\"1\" data-live=\"false\">", card, StringComparison.Ordinal);
-        Assert.Contains("data-on-test-picks=\"2\">Tonight, on test: <a href=\"#/chart/T00\">T00</a> First Reporter Inc, <a href=\"#/chart/T01\">T01</a>.</p>", card, StringComparison.Ordinal);
+        Assert.Contains("data-on-test-picks=\"2\">Tonight, on test: <a href=\"#/chart/T00\">T00</a> <span data-as-filed>First Reporter Inc</span>, <a href=\"#/chart/T01\">T01</a>.</p>", card, StringComparison.Ordinal);
 
         // 31 August to 2 October is 25 weekdays, Labor Day one of them, so 24 nights.
         Assert.Contains("It passed its test on 31 Aug 2026 and has picked 51 stocks over 24 nights. 49 of the 50 closed trades its record is read at.", read, StringComparison.Ordinal);

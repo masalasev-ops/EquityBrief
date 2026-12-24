@@ -57,6 +57,10 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // The day it was bought, sold or decided not bought; the night it waits on where not recorded yet.
     public DateOnly? On { get; init; }
 
+    // The day it sold or ended with nothing bought, none while it waits or is held. A cancelled order's record names its last
+    // day, which it never reached, so the day its reason names is read instead.
+    public DateOnly? EndedOn => Kind == Sold || Unbought ? (Kind == Cancelled ? PlanOrderWords.ReplacedDay(RawReason ?? Reason, Listed) : null) ?? On : null;
+
     public DateOnly? BoughtOn { get; init; }
 
     public decimal? Paid { get; init; }
@@ -106,6 +110,16 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // The account's own words for its shares and money: what a buy cost and risked, or what a sale made after its round trip.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public string? Money { get; init; }
+
+    // The trade as the day left it, bought and open, where its account sold it on a later day, so an earlier night's page draws
+    // the trade that night held; none for every other state.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public OrderStatus? HeldThatDay { get; init; }
+
+    // What the rules restart gave it after the day, which an earlier night's page says apart from the exits it held; none for every
+    // other.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public AddedExit? AddedLater { get; init; }
 
     // Whether it is drawn among the orders still to buy: waiting, or not recorded yet while the night writes, a trade an earlier
     // night recorded as bought never.
@@ -232,11 +246,11 @@ public static class OrderStatuses
             var who = SetupNames.WhoOf(row.Family, index.Name);
             var account = index.Accounts.FirstOrDefault(one => one.Family == row.Family);
             var walked = account?.Walked.Concat(account.EarlierWalked).FirstOrDefault(one => one.Trade.Ticker == row.Ticker && one.Trade.ListedOn == row.Listed);
-            var state = new OrderStatus(index.Index, who, row.Ticker, row.Listed, OrderStatus.Waiting) { Family = row.Family };
+            var state = new OrderStatus(index.Index, who, row.Ticker, row.Listed, OrderStatus.Waiting) { Family = row.Family, AddedLater = PlannedTrades.AddedSince(row) };
 
             if (walked is not null)
             {
-                var traded = Levelled(Traded(state, walked, account!.Book, index, row.Family), row);
+                var traded = Levelled(Traded(state, walked, account!.Book, index, row.Family, day), row, day);
 
                 // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
                 states.Add(traded is { Kind: OrderStatus.NotBought, Untaken: not null } && PlannedTrades.BuysAtAPrice(row) ? traded with { ReachedOn = walked.Trade.Bought } : traded);
@@ -279,9 +293,20 @@ public static class OrderStatuses
 
             foreach (var walked in account.Walked.Concat(account.EarlierWalked.Where(one => !own.Contains((one.Trade.Ticker, one.Trade.ListedOn)))).Where(one => one.Trade.ListedOn <= day && !planned.Contains((account.Family ?? string.Empty, one.Trade.Ticker, one.Trade.ListedOn))))
             {
-                var traded = Traded(new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting) { Family = account.Family }, walked, account.Book, index, account.Family);
+                var plan = account.Book ? null : filledPlans.GetValueOrDefault((account.Family ?? string.Empty, walked.Trade.Ticker, walked.Trade.ListedOn));
+                var traded = Traded(
+                    new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting)
+                    {
+                        Family = account.Family,
+                        AddedLater = plan is not null ? PlannedTrades.AddedSince(plan) : account.Book ? index.AddedLater.GetValueOrDefault((account.Family ?? string.Empty, walked.Trade.Ticker, walked.Trade.ListedOn)) : null,
+                    },
+                    walked,
+                    account.Book,
+                    index,
+                    account.Family,
+                    day);
 
-                states.Add(!account.Book && filledPlans.TryGetValue((account.Family ?? string.Empty, walked.Trade.Ticker, walked.Trade.ListedOn), out var plan) ? Levelled(traded, plan) : traded);
+                states.Add(plan is not null ? Levelled(traded, plan, day) : traded);
             }
 
             foreach (var (ticker, listed, why) in account.Unfilled.Where(one => one.Listed <= day && !planned.Contains((account.Family ?? string.Empty, one.Ticker, one.Listed))))
@@ -399,8 +424,9 @@ public static class OrderStatuses
             }
             : state with { Stop = stop };
 
-    // A trade an account's walk holds: none of it bought and why, bought and open, or sold.
-    static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family)
+    // A trade an account's walk holds: none of it bought and why, bought and open, or sold, one sold after the day kept beside
+    // its sale as that day left it.
+    static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family, DateOnly day)
     {
         var trade = walked.Trade;
 
@@ -415,10 +441,40 @@ public static class OrderStatuses
 
             // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
             // sold first and what sold the rest.
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
         }
 
-        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = PaperAccount.StopNow(trade), TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HalfSold = HalfSoldOf(trade, walked.Shares) };
+        return Held(state, trade, walked.Shares);
+    }
+
+    static OrderStatus Held(OrderStatus state, PaperTrade trade, long shares) =>
+        state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = shares, On = trade.Bought, Stop = PaperAccount.StopNow(trade), TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(shares, trade), CloseStop = CloseStopOf(trade), HalfSold = HalfSoldOf(trade, shares) };
+
+    // A sold trade as an earlier day left it, bought and open: its sale and all that names it taken off, a part or a half sold
+    // after the day whole again, its stop the one that day's night had raised it to, and a book's exits off where they were given
+    // later.
+    static PaperTrade HeldOn(PaperTrade trade, DateOnly day, bool book, decimal? raised, bool exitsGivenLater)
+    {
+        var whole = trade.HalfSoldOn is null || trade.HalfSoldOn > day;
+
+        return trade with
+        {
+            Ended = null,
+            Sale = null,
+            RestSale = null,
+            Outcome = null,
+            EndedBy = null,
+            Exit = null,
+            FiredOn = null,
+            FiredWhy = null,
+            GaveUpAt = null,
+            ExitStop = exitsGivenLater ? null : trade.ExitStop,
+            StandsAt = raised ?? (whole && !exitsGivenLater ? trade.FirstStop : null),
+            Target = exitsGivenLater ? null : trade.Target ?? (book && whole ? trade.HalfSale : null),
+            HalfSoldOn = whole ? null : trade.HalfSoldOn,
+            HalfSale = whole ? null : trade.HalfSale,
+            Parts = [.. trade.Parts.Where(part => part.On <= day)],
+        };
     }
 
     // What an open trade says once part of it has sold: for a book's, that half sold at its take-profit, when, at what price and
@@ -509,10 +565,24 @@ public static class OrderStatuses
     // profit at, as its walk sells it, in place of the levels its listing stored; a trailing rule's keeps the stop its nights
     // raised.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    static OrderStatus Levelled(OrderStatus state, PlannedTradeRow row) =>
-        state.Kind is OrderStatus.Bought or OrderStatus.Sold && row.Fill is not null && Families.SetupFamilies.Named(row.Family) is not { Trails: true }
-            ? state with { Stop = PlannedTrades.StopNow(row), TakeProfit = PlannedTrades.TakeProfitNow(row) }
-            : state;
+    static OrderStatus Levelled(OrderStatus state, PlannedTradeRow row, DateOnly day)
+    {
+        if (state.Kind is not (OrderStatus.Bought or OrderStatus.Sold) || row.Fill is null)
+        {
+            return state;
+        }
+
+        var open = PlannedTrades.OpenOn(row, day);
+
+        if (Families.SetupFamilies.Named(row.Family) is { Trails: true })
+        {
+            return state.HeldThatDay is { } trailing ? state with { HeldThatDay = trailing with { TakeProfit = PlannedTrades.TakeProfitNow(open) } } : state;
+        }
+
+        var sells = state.Kind == OrderStatus.Sold ? PlannedTrades.AsSold(row) : row;
+
+        return state with { Stop = PlannedTrades.StopNow(sells), TakeProfit = PlannedTrades.TakeProfitNow(sells), HeldThatDay = state.HeldThatDay is { } held ? Levelled(held, open, day) : null };
+    }
 
     // How far a trade's stop sat under its buy where the gate refusing a stop under half a typical day would have refused its
     // order, on a trade listed before that gate began. A plan places its stop from the fill, so the distance the gate reads is
@@ -604,4 +674,18 @@ public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<O
     public OrderStatus? Of(string who, string ticker, DateOnly listed) => byWho.GetValueOrDefault((who, ticker, listed));
 
     public OrderStatus? OfFamily(string family, string ticker, DateOnly listed) => byFamily.GetValueOrDefault((family, ticker, listed));
+
+    // The trade a live rule's account held in a stock at the end of the day, the newest it listed, one it sold on a later day
+    // among them; none where it held none.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public OrderStatus? HeldOn(string family, string ticker) =>
+        States
+            .Where(state => state.Family == family && state.Ticker == ticker)
+            .Select(state => state.HeldThatDay is { } open ? open with { Revision = state.Revision, Replaced = state.Replaced, BoughtAgain = state.BoughtAgain } : state)
+            .Where(state => state.Kind is OrderStatus.Bought or OrderStatus.NotRecorded && state.BoughtOn <= Day)
+            .MaxBy(state => state.Listed);
+
+    // Whether an order still waited to buy at the end of the day, one bought, ended or replaced on a later day among them.
+    // see: An order a fill step ended unfilled is drawn as ended on every page and never as waiting
+    public bool StillWaited(OrderStatus state) => state.BoughtOn is { } bought ? bought > Day : !state.Unbought || state.EndedOn > Day;
 }

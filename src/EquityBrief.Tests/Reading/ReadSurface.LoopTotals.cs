@@ -36,7 +36,7 @@ public partial class ReadSurface
             pages.Add((PlainWords.LoopPage, "a change reading a release reading, split at the cutoff", await client.GetStringAsync("/screens/loop?universe=400&strategy=drift")));
         }
 
-        var found = TotalsDrawn.Select(kind => kind.Kind).Concat(TablesOfTotals.Select(table => table.Table)).ToDictionary(kind => kind, _ => 0);
+        var found = TotalsDrawn.Select(kind => kind.Kind).Concat(TablesOfTotals.Select(table => table.Table)).Append(TestedTable).ToDictionary(kind => kind, _ => 0);
 
         foreach (var (_, drawn, html) in pages)
         {
@@ -71,15 +71,30 @@ public partial class ReadSurface
                     }
                 }
             }
+
+            // How far a change ended ahead with each side's biggest results left out is no total of everything it made, so its
+            // cell never says "in all" and its table's heading names what is left out.
+            foreach (Match drew in Regex.Matches(page, "<table class=\"cu-tried\">.*?</table>", RegexOptions.Singleline))
+            {
+                Assert.True(drew.Value.Contains("with the 5 biggest results on each side left out", StringComparison.Ordinal), $"{drawn}: {TestedTable} does not say what its leads leave out: {drew.Value}");
+
+                foreach (Match cell in Regex.Matches(drew.Value, "<td class=\"r num\"[^>]*>.*?</td>", RegexOptions.Singleline))
+                {
+                    Assert.False(cell.Value.Contains(" in all", StringComparison.Ordinal), $"{drawn}: a cell of {TestedTable} says it is a total: {cell.Value}");
+                    Assert.Matches("</span> (points|risking \\$1 on each trade)</td>$", cell.Value);
+                    found[TestedTable]++;
+                }
+            }
         }
 
         Assert.All(found, kind => Assert.True(kind.Value > 0, $"No page drew {kind.Key}."));
     }
 
+    const string TestedTable = "the changes tested";
+
     static readonly (string Table, string Pattern)[] TablesOfTotals =
     [
         ("the test years", "<table class=\"loop-years\".*?</table>"),
-        ("the changes tried", "<table class=\"cu-tried\">.*?</table>"),
     ];
 
     // The words by hand: a swing family's total in money with a comma in its thousands and the trades it ran over, one trade

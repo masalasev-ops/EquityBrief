@@ -189,8 +189,10 @@ public sealed partial class ReadApi
         FROM plan_state
         WHERE session_date = (SELECT MAX(session_date) FROM plan_state) AND kind = $sold AND on_day = $night;";
 
-    // A night's lines of the trades it sold, each at the price its trade traded at.
+    // A night's lines of the trades it sold, each at the price its trade traded at, with its per cent worded as every page words
+    // one, whatever the night that wrote it said.
     // see: A closed trade is drawn at the prices it traded at and its result is worked from them
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     async Task<IReadOnlyList<OrderChange>> AsTradedAsync(DateOnly night, IReadOnlyList<OrderChange> changes)
     {
         if (!changes.Any(change => change.List == OrderChanges.Sold))
@@ -229,9 +231,17 @@ public sealed partial class ReadApi
 
         return
         [
-            .. changes.Select(change => change.List != OrderChanges.Sold ? change : stored.Zip(now)
-                .Where(pair => (pair.First.Index, pair.First.Who, pair.First.Ticker) == (change.Index, change.Who, change.Ticker))
-                .Aggregate(change, (line, pair) => TradedSales.Line(line, pair.First, pair.Second))),
+            .. changes.Select(change =>
+            {
+                if (change.List != OrderChanges.Sold)
+                {
+                    return change;
+                }
+
+                var its = stored.Zip(now).Where(pair => (pair.First.Index, pair.First.Who, pair.First.Ticker) == (change.Index, change.Who, change.Ticker)).ToArray();
+
+                return OrderChanges.SaleWithItsPerCent(its.Aggregate(change, (line, pair) => TradedSales.Line(line, pair.First, pair.Second)), [.. its.Select(pair => pair.Second)]);
+            }),
         ];
     }
 }

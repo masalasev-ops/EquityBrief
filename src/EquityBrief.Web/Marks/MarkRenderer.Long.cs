@@ -1,6 +1,7 @@
 using System.Text;
 using EquityBrief.Core.History;
 using EquityBrief.Core.Loop;
+using LeadWords = EquityBrief.Core.Paper.LeadWords;
 
 namespace EquityBrief.Web.Marks;
 
@@ -56,8 +57,8 @@ public sealed partial class MarkRenderer
 
             html.Append(Formatted($"<p data-long-line=\"verdict\"><span class=\"pill\" data-long-verdict=\"{word}\">{word}</span> from {own.FirstTestYear}: {ChanceMark.Draw(own.Adjusted, LoopGate.Bar)} better in {own.Better ?? 0} of {Counted(own.Counted ?? 0, "year", "years")}, {(own.Units ?? 0).ToString("N0", Invariant)} {(book ? "months" : "trades")}.</p>"));
             html.Append(MissedLine(own));
-            html.Append(LongYears("never seen", Formatted($"The years its setting never saw, {own.FirstTestYear} to {LongLedger.StandingFrom.Year - 1}"), own.NeverSeenUnits, own.NeverSeenTotal, book));
-            html.Append(LongYears("chosen on", Formatted($"The years it was chosen on, {LongLedger.StandingFrom.Year} on"), own.ChosenUnits, own.ChosenTotal, book));
+            html.Append(LongYears("never seen", Formatted($"The years its setting never saw, {own.FirstTestYear} to {LongLedger.StandingFrom.Year - 1}"), own.Family, own.NeverSeenUnits, own.NeverSeenTotal, book));
+            html.Append(LongYears("chosen on", Formatted($"The years it was chosen on, {LongLedger.StandingFrom.Year} on"), own.Family, own.ChosenUnits, own.ChosenTotal, book));
         }
 
         html.Append(Formatted($"<p data-long-pooled=\"{(pooled is null ? "none" : pooled.Passed ? "passed" : "did not pass")}\">{PooledHeading}: {PooledCell(pooled)}</p>"));
@@ -77,12 +78,25 @@ public sealed partial class MarkRenderer
             ? string.Empty
             : $"<p data-long-missed=\"{own.Missed.Count.ToString(Invariant)}\">{(own.Missed.Count == 1 ? "The check it failed: " : "The checks it failed: ")}{Escaped(string.Join(", ", own.Missed.Select((check, at) => (at == 0 ? check : char.ToLowerInvariant(check[0]) + check[1..]) + (check == RuleVerdict.MostYears && InMostYears(own) ? LatestYearNotBetter : string.Empty))))}.</p>";
 
-    // A rule's mean gain a trade or a month over the long history: a swing rule's per $1 risked, and a book's in points of the
-    // buy, which its stored years hold as shares of it.
-    static string MeanGain(double mean, bool book) =>
-        book ? EquityBrief.Core.SignedFigure.Of(mean * 100, "0.00") + " points" : Figures.PerRisked(mean) + " per $1 risked";
+    // A rule's units over some years with how much more or less each made than the stocks its test compares it with: a swing
+    // rule's trades per $1 risked, and a book's months in points of the buy, which its stored years hold as shares of it.
+    static string UnitsWithLead(string family, int units, double total, bool book)
+    {
+        var counted = Formatted($"{units:N0} {(book ? (units == 1 ? "month" : "months") : (units == 1 ? "trade" : "trades"))}");
 
-    // One side of the years, its units and its mean edge after costs, a swing family's in its risk and a book's in points.
-    static string LongYears(string side, string said, int units, double total, bool book) =>
-        Formatted($"<p data-long-years=\"{side}\">{Escaped(said)}: {units.ToString("N0", Invariant)} {(book ? (units == 1 ? "month" : "months") : (units == 1 ? "trade" : "trades"))}{(units > 0 ? Formatted($", {MeanGain(total / units, book)} each after costs") : string.Empty)}.</p>");
+        if (units == 0)
+        {
+            return counted;
+        }
+
+        var lead = book ? total / units * 100 : total / units;
+        var places = book ? LeadWords.Points : LeadWords.TenthOfACent;
+        var way = LeadWords.Way(lead, places);
+        var made = (way == LeadWords.Level ? way : LeadWords.Size(lead, places) + (book ? " points " : " ") + way) + (book ? string.Empty : " per $1 risked");
+
+        return $"{counted}, {(units == 1 ? "making" : "each making")} {made} {LeadWords.Than(family)}, after costs";
+    }
+
+    static string LongYears(string side, string said, string family, int units, double total, bool book) =>
+        $"<p data-long-years=\"{side}\">{Escaped(said)}: {Escaped(UnitsWithLead(family, units, total, book))}.</p>";
 }

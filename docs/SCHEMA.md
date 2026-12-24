@@ -3481,7 +3481,7 @@ Grain: one row per index, account, ticker, listing night and telling of a finish
 | `who` | TEXT | the account that held it, as `plan_state` names it |
 | `ticker` | TEXT | the stock |
 | `listed` | TEXT | the session of the night that picked it |
-| `telling` | INTEGER | 1 for a trade's first account and 2 for the one written again from corrected facts, no other value taken |
+| `telling` | INTEGER | 1 for a trade's first account and 2 for the one written again, no other value taken |
 | `bought_on` | TEXT | the session it was bought |
 | `sold_on` | TEXT | the session it sold |
 | `facts` | TEXT | the numbered facts code handed the model, a JSON list of sentences in their order |
@@ -3499,7 +3499,7 @@ Grain: one row per index, account, ticker, listing night and telling of a finish
 
 Primary key: `index_code`, `who`, `ticker`, `listed`, `telling`.
 
-**The local model's account of each finished trade, inserted by the story writer alone and never updated or deleted, the table's triggers refusing both** (see: A finished trade's account is written by the local model from figures code supplies). A trade is asked once: an answer stating what its facts do not hold is asked again up to three times naming each thing refused, and after the last the trade is stored as not written with its cause. A trade whose first row's facts name the day of the buy as its largest day is asked once more from corrected facts, its answer a second row beside the first (see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first); every row the table held before `telling` stands as 1. Read by the replay of the trade, which draws the newest row's sentences, why none could be written, or that none is written yet.
+**The local model's account of each finished trade, inserted by the story writer alone and never updated or deleted, the table's triggers refusing both** (see: A finished trade's account is written by the local model from figures code supplies). A trade is asked once: an answer stating what its facts do not hold is asked again up to three times naming each thing refused, and after the last the trade is stored as not written with its cause. A trade whose first row's facts name the day of the buy as its largest day is asked once more from corrected facts, its answer a second row beside the first (see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first), and from 27.1a so are the two trades the operator named, one whose account named another stock and one whose account rested on a false reason for its sale (see: An account naming another stock or giving another reason than its page is refused); every row the table held before `telling` stands as 1. Read by the replay of the trade, which draws the newest row's sentences, for those two the first's until the second is written, why none could be written, or that none is written yet, and by the story writer's check, which prints each account those two refusals would have refused and writes nothing.
 
 ### order_news_pin
 Grain: one row per version of the question asked about a story before a buy, from 27.1.

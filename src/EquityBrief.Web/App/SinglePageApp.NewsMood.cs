@@ -14,7 +14,7 @@ public sealed partial class SinglePageApp
     public const int NewsMoodSessions = 126;
 
     public const string NewsMoodLede =
-        "The split of each family's setups by how bad its industry's news read waits for every member holding a story to have its stories labelled, then for 126 sessions of them. Until then nothing is measured.";
+        "The split of each strategy's past cases by how bad its industry's news read waits for every member holding a story to have its stories labelled, then for 126 sessions of them. Until then nothing is measured.";
 
     static readonly (string Index, string Name)[] MoodIndices = [("GSPC", "S&P 500"), ("MID", "S&P 400"), ("SML", "S&P 600")];
 

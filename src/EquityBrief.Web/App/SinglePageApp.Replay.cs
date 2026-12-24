@@ -40,13 +40,13 @@ public sealed partial class SinglePageApp
 
         var state = view.Replay.State;
         var picker = state.Family is null;
-        var title = "Replay: " + state.Ticker + (view.Company is { Length: > 0 } company ? ", " + company : string.Empty);
+        var title = "Replay: " + state.Ticker;
         var (row, back) = TradeRow(state);
 
         return Invariant($"<section class=\"replay\" data-replay=\"{Escaped(StateKey(state.Who, state.Ticker, state.Listed))}\" data-replay-view=\"{(picker ? "picker-trades" : "paper-closed")}\">")
             + Cards.Masthead(
                 title,
-                $"<span class=\"m-screen\">{Escaped(title)}</span>",
+                $"<span class=\"m-screen\">{Escaped(title)}{(view.Company is { Length: > 0 } company ? ", " + CompanyName.Drawn(company) : string.Empty)}</span>",
                 $"<span class=\"asof-words\"{ReaderText.AsWordedMark}>{(state.Family is { } family ? MarkRenderer.FamilyMark(family) : Escaped(view.Account))} · {Escaped(chosen.Name)}{(picker ? string.Empty : " · the strategy's account" + (state.Revision is { } revision ? ", " + Escaped(revision.ToLowerInvariant()) : string.Empty))}</span>")
             + selector
             + Invariant($"<p class=\"rpl-crumb\"><a href=\"{Escaped(back)}\">{Escaped(row)}</a> · <a href=\"{NameRoute}{Uri.EscapeDataString(state.Ticker)}\">{Escaped(state.Ticker)}'s page</a></p>")

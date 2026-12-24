@@ -12,7 +12,16 @@ public sealed partial class MarkRenderer
     // plan is drawn open as a way in not traded, its stop named as its own.
     // see: The entry check reads a member's bars every night into a table of its own, and no rule reads it
     // see: A pick's page heads its rule's plan as traded and draws every other way in open beneath it, headed as not traded
-    public string EntryCheck(EntryReading? reading, decimal? buy, decimal? stop, string? family, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands = null)
+    public string EntryCheck(EntryReading? reading, decimal? buy, decimal? stop, string? family, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands = null) =>
+        EntryCheck(reading, buy, stop, family, bands, trades: true);
+
+    // The same of a stock whose card is drawn, every line that names a stop reading the one plan that card draws: the price it buys
+    // at, its own stop and the strategy it is of. A card no order was placed for names none.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    public string EntryCheck(EntryReading? reading, DecisionCardView card, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands = null) =>
+        EntryCheck(reading, card.Buys, card.Stop, card.PlanFamily, bands, trades: !card.Unplaced);
+
+    string EntryCheck(EntryReading? reading, decimal? buy, decimal? stop, string? family, IReadOnlyList<EquityBrief.Core.Cards.FlagBand>? bands, bool trades)
     {
         if (reading is null)
         {
@@ -32,7 +41,7 @@ public sealed partial class MarkRenderer
             Line("older", EntryWords.Older(reading)) +
             (reading.ReleaseOn is null ? $"<p class=\"entry-state\" data-entry=\"one-off\">{Escaped(EntryWords.NoReleaseStored)}</p>" : Line("one-off", EntryWords.OneOff(reading))) +
             (rule is not null && reading is { WaitLow: not null, WaitHigh: not null } && EntryWords.Wait(reading) is { } wait
-                ? $"<p class=\"entry-line\" data-entry=\"wait\" data-traded=\"false\">{Escaped(wait)}</p>" + $"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops(reading.WaitStop is { } own ? [own] : [], stop, rule))}</p>" + WaitFlags(reading, bands)
+                ? $"<p class=\"entry-line\" data-entry=\"wait\" data-traded=\"false\">{Escaped(wait)}</p>" + $"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops(reading.WaitStop is { } own ? [own] : [], stop, trades ? rule : null))}</p>" + WaitFlags(reading, bands)
                 : Line("wait", EntryWords.Wait(reading))) +
             (Copying ? string.Empty : $"<p class=\"entry-state\">{Escaped(EntryWords.StateNotSet)}</p>") +
             "</section>";

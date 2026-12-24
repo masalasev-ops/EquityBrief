@@ -284,7 +284,7 @@ public sealed partial class MarkRenderer
 
     // A table's stock cell: the ticker opening its chart page, a buy marked beside it, and the company beneath it.
     static string ImprovingStock(string ticker, string? company, bool bought = false) =>
-        Formatted($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(bought ? " <span class=\"buy-mark\" data-buy>Buy</span>" : string.Empty)}{(company is { Length: > 0 } named ? Formatted($"<span class=\"co\">{Escaped(named)}</span>") : string.Empty)}</td>");
+        Formatted($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(bought ? " <span class=\"buy-mark\" data-buy>Buy</span>" : string.Empty)}{CompanyName.Drawn(company, "co")}</td>");
 
     // The card's list of tonight's buys, opening what it finds: each stock, its company and its count of the checks that
     // apply, none where nothing is bought.
@@ -303,7 +303,7 @@ public sealed partial class MarkRenderer
 
         foreach (var row in bought)
         {
-            body.Append(Invariant, $"<li data-ticker=\"{Escaped(row.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Company is { Length: > 0 } company ? Formatted($" {Escaped(company)}") : string.Empty)}, {Escaped(ChecksApply(row.Passed, row.Applied))}</li>");
+            body.Append(Invariant, $"<li data-ticker=\"{Escaped(row.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.After(row.Company)}, {Escaped(ChecksApply(row.Passed, row.Applied))}</li>");
         }
 
         return body.Append("</ol></div>").ToString();

@@ -35,18 +35,18 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        foreach (var (word, figure) in new[] { ("500", "-0.20 points a month"), ("400", "-0.20 points a month"), ("600", "+0.36 points a month") })
+        foreach (var (word, figure, way) in new[] { ("500", "0.20", "less"), ("400", "0.20", "less"), ("600", "0.36", "more") })
         {
             var page = await client.GetStringAsync($"/screens/loop?universe={word}&strategy=heavyweight");
 
-            Assert.Contains($"<div class=\"cu-tile\" data-result=\"late\"><b class=\"cu-figure\">{figure}</b>", page, StringComparison.Ordinal);
+            Assert.Contains($"<div class=\"cu-tile\" data-result=\"late\"><b class=\"cu-figure\">{figure} points a month</b><span class=\"cu-label\">{way} than its own sector's largest stocks, over the long history from 2019</span></div>", page, StringComparison.Ordinal);
             Assert.Empty(await SweptAsync(store, page));
         }
 
         var due = await client.GetStringAsync("/screens/loop/case?universe=500");
 
-        Assert.Contains("<td data-h=\"Long test, selling after a close\">+$0.80</td>", due, StringComparison.Ordinal);
-        Assert.DoesNotContain("selling after a close\">+$0.30</td>", due, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Long test, selling after a close\">From 2019: $0.80 more per $1 risked than the index's other stocks bought the same way, over 10 trades.</td>", due, StringComparison.Ordinal);
+        Assert.DoesNotContain("selling after a close\">From 2019: $0.30 more", due, StringComparison.Ordinal);
         Assert.Empty(await SweptAsync(store, due));
 
         // The benchmark's nought drawn in the figure's place is found.

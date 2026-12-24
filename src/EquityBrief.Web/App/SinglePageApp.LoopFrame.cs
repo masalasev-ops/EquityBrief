@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
@@ -212,15 +214,17 @@ public sealed partial class SinglePageApp
             ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.PlanPoint, index.Code, family), ("traded_edge_per_pick", plan.TradedEdgePerPick), ("traded_later_edge_per_pick", plan.TradedLaterEdgePerPick))
             : StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, index.Code, family), ("running", later?.Figure)))}>");
 
+        // Every figure here is the test's lead, how much more or less than the stocks it compares the rule's with, and never what the
+        // rule's own trades made.
         if (plan is not null)
         {
-            html.Append(RuleTile("early", Edge(plan.TradedEdgePerPick), "per $1 risked a pick, 2005 to 2018"));
-            html.Append(RuleTile("late", Edge(plan.TradedLaterEdgePerPick), "per $1 risked a pick, from 2019"));
+            html.Append(LeadTile("early", plan.TradedEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "2005 to 2018"));
+            html.Append(LeadTile("late", plan.TradedLaterEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "from 2019"));
         }
         else
         {
-            html.Append(RuleTile("early", "not stored", "its result on 2005 to 2018"));
-            html.Append(RuleTile("late", later?.Figure is null ? "not stored" : LongFigure(book, later), "over the long history, from 2019"));
+            html.Append(LeadTile("early", null, LeadWords.Points, string.Empty, "2005 to 2018"));
+            html.Append(LeadTile("late", later?.Figure, book ? LeadWords.Points : SignedFigure.Cents, book ? string.Empty : " per $1 risked", "over the long history from 2019"));
         }
 
         // The run's own count of the rule's units, read off a search that tested no change, whose two sides are the one rule.
@@ -238,6 +242,11 @@ public sealed partial class SinglePageApp
         }
 
         return html.ToString();
+
+        string LeadTile(string key, double? lead, string places, string per, string years) =>
+            lead is { } held
+                ? RuleTile(key, LeadWords.Size(held, places) + (book ? " points a month" : string.Empty), $"{LeadWords.Way(held, places)}{per} than {LeadWords.Stocks(family)}, {years}")
+                : RuleTile(key, "not stored", $"how it did against {LeadWords.Stocks(family)}, {years}");
 
         static string RuleTile(string key, string figure, string words) =>
             $"<div class=\"cu-tile\" data-result=\"{key}\"><b class=\"cu-figure\">{Escaped(figure)}</b><span class=\"cu-label\">{Escaped(words)}</span></div>";

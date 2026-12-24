@@ -144,4 +144,30 @@ public partial class FixtureExpectations
         // What the reviewer stored for the pick is left as it was.
         Assert.Equal((48, 24, 0.5), (reviewed.AsOrdered(null).Cases, reviewed.AsOrdered(null).Reached, reviewed.AsOrdered(null).Mean));
     }
+
+    // An order of 27 Oct could wait to 24 Nov, and its rule was replaced on 16 Nov: it ended on 16 Nov, and 24 Nov is a day it never
+    // reached. One that ran out its days ended on its last, and one whose reason names no day on the day recorded for it.
+    [Fact]
+    public void AnOrderItsRulesReplacementCancelledEndedOnThatDayAndNotOnItsLastDay()
+    {
+        var reviewed = new PickReviewView(48, 24, 0.5, ["rsi"], null, null, null);
+        var last = new DateOnly(2026, 11, 24);
+
+        Core.Paper.OrderStatus Order(string kind, string? reason) =>
+            new("GSPC", "the pullback on the S&P 500", "MET", new DateOnly(2026, 10, 27), kind) { On = last, LastDay = last, Reason = reason };
+
+        var cancelled = Order(Core.Paper.OrderStatus.Cancelled, "cancelled: its revision was replaced on 16 Nov");
+
+        Assert.Equal(new DateOnly(2026, 11, 16), cancelled.EndedOn);
+        Assert.Equal((PickStands.Unbought, (DateOnly?)new DateOnly(2026, 11, 16)), (reviewed.AsOrdered(cancelled).Stands, reviewed.AsOrdered(cancelled).ClosedOn));
+
+        // An order of late December replaced in January ended in the new year.
+        Assert.Equal(
+            new DateOnly(2027, 1, 4),
+            (Order(Core.Paper.OrderStatus.Cancelled, "cancelled: its revision was replaced on 4 Jan") with { Listed = new DateOnly(2026, 12, 22) }).EndedOn);
+
+        Assert.Equal(last, Order(Core.Paper.OrderStatus.Expired, "its price did not come by its last day").EndedOn);
+        Assert.Equal(last, Order(Core.Paper.OrderStatus.Cancelled, null).EndedOn);
+        Assert.Equal([null, null], new[] { Core.Paper.OrderStatus.Waiting, Core.Paper.OrderStatus.Bought }.Select(kind => Order(kind, null).EndedOn));
+    }
 }

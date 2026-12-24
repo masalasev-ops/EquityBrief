@@ -40,6 +40,10 @@ public partial class ReadSurface
     static IReadOnlyList<string> Tiles(string html, string pattern) =>
         [.. Regex.Matches(html, pattern, RegexOptions.Singleline).Select(match => Read(match.Value))];
 
+    // The lines as the stock's card draws them, whose time limit says beneath it that its days start at a buy which has no day yet.
+    static string[] OnItsCard(params string[] lines) =>
+        [.. lines.Select(line => !line.Contains(" trading days", StringComparison.Ordinal) ? line : line + (line.EndsWith('.') ? "The days are counted from the day it buys." : "counted from the day it buys"))];
+
     [Theory]
     [MemberData(nameof(RegisteredSales))]
     public void EveryCardDrawsTheSaleItsTradedPlanWasRegisteredWithWorkedFromThePriceItBuysAt(string sale, string plan, string[] lines, string? reward)
@@ -57,7 +61,7 @@ public partial class ReadSurface
         {
             var tiles = Tiles(drawn, "<div class=\"plan-tile\" data-tile=\"(?:target|stage|keep|limit)\".*?</div>");
 
-            Assert.True(lines.SequenceEqual(tiles), $"{sale}: the card drew [{string.Join(" | ", tiles)}]");
+            Assert.True(OnItsCard(lines).SequenceEqual(tiles), $"{sale}: the card drew [{string.Join(" | ", tiles)}]");
         }
 
         Assert.Equal(reward is null ? 0 : 1, Regex.Matches(new MarkRenderer().DecisionCard(view), $"You risk \\$1 to make \\${Regex.Escape(reward ?? "x")}\\.").Count);
@@ -158,7 +162,7 @@ public partial class ReadSurface
 
                 foreach (var drawn in new[] { new MarkRenderer().DecisionCard(view), new MarkRenderer { Copying = true }.DecisionCard(view) })
                 {
-                    Assert.Equal([line], Tiles(drawn, "<div class=\"plan-tile\" data-tile=\"(?:target|stage|keep|limit)\".*?</div>"));
+                    Assert.Equal(OnItsCard(line), Tiles(drawn, "<div class=\"plan-tile\" data-tile=\"(?:target|stage|keep|limit)\".*?</div>"));
                     Assert.Equal(said, Read(Assert.Single(Tiles(drawn, "<p class=\"time-record\".*?</p>"))));
                     Assert.DoesNotContain("Sell a share at", Read(drawn), StringComparison.Ordinal);
                     Assert.DoesNotContain("Take profit at", Read(drawn), StringComparison.Ordinal);

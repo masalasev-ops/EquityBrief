@@ -75,6 +75,10 @@ public static class AccountOrderWork
         return (new IndexOrders(index, name, worked.Read.Planned, accounts, pickers.Count > 0 ? pickers[0].Orders : [], closes, await reads.TrailStopsBeforeAsync(index, night.AddDays(-PickerDays), night))
         {
             Moves = await reads.TypicalMovesAsync(night),
+            AddedLater = worked.Read.Rows
+                .Where(row => row.AddedLater is not null)
+                .GroupBy(row => (row.Family, row.Ticker, row.Bought))
+                .ToDictionary(group => group.Key, group => (group.FirstOrDefault(row => Candidates.FamilyRecords.IsLive(row.Account)) ?? group.First()).AddedLater!),
             PickerAccounts = pickers,
             PageAccounts = await PageAccountsAsync(reads, index, name, night, settings),
         }, raised);

@@ -81,8 +81,64 @@ public partial class FixtureExpectations
 
         var sold = Assert.Single(summary.Of(OrderChanges.Sold));
 
-        Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 at the next open after closing under its stop of $149.00, -4.8%; 60 shares, -$446.40", sold.Shown);
+        // Charged no trading cost, its money over what its shares cost: 446.40 / 9,330 = 4.8%.
+        Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 at the next open after closing under its stop of $149.00; 60 shares, -$446.40, -4.8% of cost, before trading costs", sold.Shown);
         Assert.Equal(("Closed under its stop, sold at $148.06: 60 shares, -$446.40", true), ReachRecords.Of(ReachChecks.Stop, ReachChecks.Below, false, 149m, 147m, new TimeOnly(15, 0), book.Of(sold.Who, "DLTR", new DateOnly(2026, 11, 17))) is var record ? (record.Words, record.Sold) : default);
+    }
+
+    // ABC, 99 shares bought at 100.00 and sold at 91.00, its round trip 0.4579 a share: the price fell 9.0%, and the trade made
+    // 99 x (91 - 100) - 99 x 0.4579 = -$936.33 on a cost of 99 x 100 + 99 x 0.4579 / 2 = $9,922.67, which is -9.4%. The money's
+    // own per cent stands beside it, and the price's move stands alone in the phone message, which carries no account's size.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    [Fact]
+    public void ASalesPerCentBesideItsMoneyIsThatMoneyOverItsCostAndAMoveAloneSaysInPrice()
+    {
+        const string Who = "Breakout on the S&P 400";
+
+        var listed = ChangeNight.AddDays(-10);
+        var abc = new PaperTrade("ABC", listed.AddDays(1), 100m, 95m, ChangeNight, 91m, null, 1, Listed: listed) { RoundTrip = 0.4579m };
+        var index = new IndexOrders("MID", "S&P 400", [], [new AccountOrders(Who, false, [abc], [], "breakout") { Walked = [new PaperTaken(abc, 99, null)] }], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [index]);
+        var sold = Assert.Single(summary.Of(OrderChanges.Sold));
+
+        const string Closed = "sold at $91.00 at the next open after closing under its stop of $95.00";
+
+        Assert.Equal($"ABC, {Who}: {Closed}; 99 shares, -$936.33, -9.4% of cost, with trading costs", sold.Shown);
+        Assert.Equal("S" + Closed[1..] + "; 99 shares, -$936.33, -9.4% of cost, with trading costs", sold.Row!.Note);
+        Assert.Contains($"- ABC, {Who}: {Closed}, -9.0% in price\n", OrderChanges.Message(summary), StringComparison.Ordinal);
+
+        // The lines earlier nights stored, each read beside the state its trade sold in: the price's move beside the money is
+        // taken off and the money's own per cent put after it, worked with what the trade was charged; a trade charged nothing
+        // says so; one a part of which sold first is read from the revision its line names, as its one stored price cannot say.
+        static OrderStatus State(long shares, decimal paid, decimal at, string reason) =>
+            new("MID", Who, "ABC", new DateOnly(2026, 11, 9), OrderStatus.Sold) { BoughtOn = new DateOnly(2026, 11, 10), Paid = paid, Shares = shares, SoldAt = at, On = ChangeNight, Reason = reason };
+
+        var states = new[] { State(99, 100m, 91m, "its stop"), State(10, 50m, 48.5m, "its stop"), State(40, 20m, 21m, "its take-profit for half, at $23.00 on 1 Dec, and the rest on its stop") };
+
+        Assert.Equal(
+            [
+                "Sold at $91.00 on its stop; 99 shares, -$936.33, -9.4% of cost, with trading costs",
+                "Sold under revision 2 at $48.50 on its stop; 10 shares, -$15.00, -3.0% of cost, before trading costs",
+                "Sold under revision 2 at $21.00 on its stop; 40 shares, +$39.50, +4.9% of cost, before trading costs",
+                "Sold at $21.00 on its stop; 40 shares, +$38.00, +4.7% of cost, with trading costs",
+                "Sold at $91.00 on its stop; 99 shares, -$936.33, -9.4% of cost, with trading costs",
+                "Sold at $91.00 on its stop; 98 shares, -$900.00",
+                "Sold at $91.00 on its stop, -9.0% in price",
+                "Sold at $91.00 on its stop, -9.0% in price",
+                "Sold half at $23.00 on its take-profit, and holds the rest with its stop at $20.00; 20 of 40 shares, +$60.00",
+            ],
+            new[]
+            {
+                "Sold at $91.00 on its stop, -9.0%; 99 shares, -$936.33",
+                "Sold under revision 2 at $48.50 on its stop, -3.0%; 10 shares, -$15.00",
+                "Sold under revision 2 at $21.00 on its stop, +5.0%; 40 shares, +$39.50",
+                "Sold at $21.00 on its stop, +5.0%; 40 shares, +$38.00",
+                "Sold at $91.00 on its stop; 99 shares, -$936.33, -9.1% of cost, with trading costs",
+                "Sold at $91.00 on its stop, -9.0%; 98 shares, -$900.00",
+                "Sold at $91.00 on its stop, -9.0%",
+                "Sold at $91.00 on its stop, -9.0% in price",
+                "Sold half at $23.00 on its take-profit, and holds the rest with its stop at $20.00; 20 of 40 shares, +$60.00",
+            }.Select(words => OrderChanges.SaleWithItsPerCent(words, states)));
     }
 
     [Fact]

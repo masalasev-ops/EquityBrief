@@ -47,12 +47,12 @@ public sealed partial class MarkRenderer
         var unit = LedgerUnit(family);
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-years\" data-family=\"{Escaped(family)}\" data-rows=\"{years.Count}\"><thead><tr>");
-        table.Append(TippedHeading("Year", "the calendar year of the setups' sessions"));
-        table.Append(TippedHeading("Setups", "the member-sessions the family's loose gates passed that year", "r"));
+        table.Append(TippedHeading("Year", "the calendar year of the past cases' sessions"));
+        table.Append(TippedHeading("Past cases", "the member-sessions the family's loose gates passed that year", "r"));
         table.Append(TippedHeading("Live rule", "the share of them the live rule's own setting passes", "r"));
-        table.Append(TippedHeading("Picked", "of the setups the night wrote, the share its list picked; the history build writes no pick", "r"));
-        table.Append(TippedHeading("Settled", "the setups whose path and benchmark have both ended", "r"));
-        table.Append(TippedHeading(Formatted($"Result, {unit}"), family == HeavyweightRule.Name ? "the settled setups' mean return as a share of the buy" : "the settled setups' mean result in multiples of their risk", "r"));
+        table.Append(TippedHeading("Picked", "of the past cases the night wrote, the share its list picked; the history build writes no pick", "r"));
+        table.Append(TippedHeading("Settled", "the past cases whose path and benchmark have both ended", "r"));
+        table.Append(TippedHeading(Formatted($"Result, {unit}"), family == HeavyweightRule.Name ? "the settled past cases' mean return as a share of the buy" : "the settled past cases' mean result in multiples of their risk", "r"));
         table.Append(EdgeHeading(family, family == HeavyweightRule.Name ? "the mean of each return less its size cut's, in points" : "the mean of each result less the same plan on every member that session, in risks"));
         table.Append("</tr></thead><tbody>");
 
@@ -92,7 +92,7 @@ public sealed partial class MarkRenderer
         var width = Math.Max(years.Count, 1) * Column;
         var svg = new StringBuilder();
 
-        svg.Append(Invariant, $"<svg class=\"ledger-edge-bars\" data-family=\"{Escaped(family)}\" data-years=\"{drawn.Length}\" viewBox=\"0 0 {width} {Height + 14}\" width=\"{width}\" height=\"{Height + 14}\" role=\"img\" aria-label=\"Each year's mean edge of its settled setups\">");
+        svg.Append(Invariant, $"<svg class=\"ledger-edge-bars\" data-family=\"{Escaped(family)}\" data-years=\"{drawn.Length}\" viewBox=\"0 0 {width} {Height + 14}\" width=\"{width}\" height=\"{Height + 14}\" role=\"img\" aria-label=\"Each year's mean edge of its settled past cases\">");
         svg.Append(Invariant, $"<line class=\"yb-axis\" x1=\"0\" y1=\"{Axis}\" x2=\"{width}\" y2=\"{Axis}\"/>");
 
         foreach (var (year, at) in years.Select((year, at) => (year, at)))
@@ -133,7 +133,7 @@ public sealed partial class MarkRenderer
 
         var svg = new StringBuilder();
 
-        svg.Append(Invariant, $"<svg class=\"ledger-decile-strip\" data-family=\"{Escaped(year.Family)}\" data-year=\"{year.Year}\" viewBox=\"0 0 {Wide} 26\" width=\"{Wide}\" height=\"26\" role=\"img\" aria-label=\"The edge at each tenth of {year.Year}'s settled setups\">");
+        svg.Append(Invariant, $"<svg class=\"ledger-decile-strip\" data-family=\"{Escaped(year.Family)}\" data-year=\"{year.Year}\" viewBox=\"0 0 {Wide} 26\" width=\"{Wide}\" height=\"26\" role=\"img\" aria-label=\"The edge at each tenth of {year.Year}'s settled past cases\">");
         svg.Append(Invariant, $"<line class=\"ds-line\" x1=\"6\" y1=\"13\" x2=\"{Wide - 6}\" y2=\"13\"/>");
         svg.Append(Invariant, $"<line class=\"ds-zero\" x1=\"{X(0):0.#}\" y1=\"3\" x2=\"{X(0):0.#}\" y2=\"23\"/>");
 
@@ -152,13 +152,13 @@ public sealed partial class MarkRenderer
     {
         if (year?.ResultDeciles is not { } results || year.EdgeDeciles is not { } edges)
         {
-            return "<p class=\"degraded\" data-deciles=\"none\">No setup of the family has settled yet, so no decile is drawn.</p>";
+            return "<p class=\"degraded\" data-deciles=\"none\">No past case of the family has settled yet, so no decile is drawn.</p>";
         }
 
         var table = new StringBuilder();
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-deciles\" data-family=\"{Escaped(year.Family)}\" data-year=\"{year.Year}\" data-settled=\"{year.Settled}\"><thead><tr>");
-        table.Append(TippedHeading("Share below", "the share of the year's settled setups at or under the figure beside it"));
+        table.Append(TippedHeading("Share below", "the share of the year's settled past cases at or under the figure beside it"));
         table.Append(TippedHeading(Formatted($"Result, {LedgerUnit(year.Family)}"), "the result at that share", "r"));
         table.Append(EdgeHeading(year.Family, "the edge at that share"));
         table.Append("</tr></thead><tbody>");
@@ -178,14 +178,14 @@ public sealed partial class MarkRenderer
     {
         if (rows.Count == 0)
         {
-            return "<p class=\"degraded\" data-settled=\"none\">No setup of the family has settled yet.</p>";
+            return "<p class=\"degraded\" data-settled=\"none\">No past case of the family has settled yet.</p>";
         }
 
         var table = new StringBuilder();
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-settled\"{RepeatedRows.Records(RepeatedRows.LedgerSettled)} data-rows=\"{rows.Count}\"><thead><tr>");
-        table.Append(TippedHeading("Session", "the session the setup was read on, bought at the next session's open"));
-        table.Append(TippedHeading("Stock", "the member, which opens the setup's path below"));
+        table.Append(TippedHeading("Session", "the session the past case was read on, bought at the next session's open"));
+        table.Append(TippedHeading("Stock", "the member, which opens the past case's path below"));
         table.Append(TippedHeading("Live rule", "whether the live rule's own setting passed it"));
         table.Append(TippedHeading("End", "how its path ended"));
         table.Append(TippedHeading(rows.Count > 0 ? Formatted($"Result, {LedgerUnit(rows[0].Family)}") : "Result", "what its path came to", "r"));
@@ -249,9 +249,9 @@ public sealed partial class MarkRenderer
         text.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-links\" data-rows=\"{table.Rows.Count}\"><thead><tr>");
         text.Append(TippedHeading("Reading", "the ledger's reading, its definition under the pointer"));
         text.Append(TippedHeading("Heading", "the heading it stands under on the chart of what is behind a stock"));
-        text.Append(TippedHeading("Setups", "the settled setups holding it in the test years", "r"));
+        text.Append(TippedHeading("Past cases", "the settled past cases holding it in the test years", "r"));
         text.Append(TippedHeading("Years", "the test years holding enough of them to count", "r"));
-        text.Append(TippedHeading("Correlation", "the mean over those years of its rank correlation at entry with the setup's result", "r"));
+        text.Append(TippedHeading("Correlation", "the mean over those years of its rank correlation at entry with the past case's result", "r"));
         text.Append(TippedHeading("Same way", "how many of those years pointed the way the mean does", "r"));
         text.Append(TippedHeading("Shuffle's 95th", "the 95th percentile of the mean's size with the results shuffled within each night", "r"));
         text.Append(TippedHeading("Says", "whether its size stands above the shuffle's"));
@@ -301,11 +301,11 @@ public sealed partial class MarkRenderer
         text.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"ledger-answers\" data-family=\"{Escaped(family)}\" data-rows=\"{answers.Length}\"><thead><tr>");
         text.Append(TippedHeading("Question", "what the local model was asked of the release"));
         text.Append(TippedHeading("Answer", "the word it answered, or not read where its reading was refused or is not stored"));
-        text.Append(TippedHeading("After: setups", "the settled setups whose release the SEC accepted after the cutoff", "r"));
+        text.Append(TippedHeading("After: past cases", "the settled past cases whose release the SEC accepted after the cutoff", "r"));
         text.Append(TippedHeading("Won", "of those, the ones whose edge was above nothing", "r"));
         text.Append(TippedHeading(result, "their mean result", "r"));
         text.Append(EdgeHeading(family, "their mean edge over their benchmark"));
-        text.Append(TippedHeading("Before: setups", "the settled setups whose release the SEC accepted on or before the cutoff", "r"));
+        text.Append(TippedHeading("Before: past cases", "the settled past cases whose release the SEC accepted on or before the cutoff", "r"));
         text.Append(TippedHeading("Won", "of those, the ones whose edge was above nothing", "r"));
         text.Append(TippedHeading(result, "their mean result", "r"));
         text.Append(EdgeHeading(family, "their mean edge over their benchmark"));
@@ -330,14 +330,14 @@ public sealed partial class MarkRenderer
     {
         if (path is null)
         {
-            return "<p class=\"degraded\" data-path=\"none\">Choose a settled setup above to draw its path.</p>";
+            return "<p class=\"degraded\" data-path=\"none\">Choose a settled past case above to draw its path.</p>";
         }
 
         var setup = path.Setup;
 
         if (path.Closes.Count < 2)
         {
-            return Formatted($"<p class=\"degraded\" data-path=\"no-closes\" data-ticker=\"{Escaped(setup.Ticker)}\">The store holds {path.Closes.Count} close(s) of {Escaped(setup.Ticker)} over this setup's sessions: its bars sit in the pulled history, which this page does not read.</p>");
+            return Formatted($"<p class=\"degraded\" data-path=\"no-closes\" data-ticker=\"{Escaped(setup.Ticker)}\">The store holds {path.Closes.Count} close(s) of {Escaped(setup.Ticker)} over this past case's sessions: its bars sit in the pulled history, which this page does not read.</p>");
         }
 
         var lines = new List<(string Named, string Side, decimal Price)> { ("buy", "buy", setup.Entry) };
@@ -364,7 +364,7 @@ public sealed partial class MarkRenderer
         var svg = new StringBuilder();
 
         svg.Append(Invariant, $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {LedgerWidth} {LedgerHeight}\" width=\"{LedgerWidth}\" height=\"{LedgerHeight}\" role=\"img\" class=\"ledger-path\" data-ticker=\"{Escaped(setup.Ticker)}\" data-session=\"{DayOf(setup.Session)}\" data-closes=\"{path.Closes.Count}\">");
-        svg.Append(Invariant, $"<title>{Escaped(setup.Ticker)}'s {Escaped(setup.Family)} setup of {DayOf(setup.Session)}, {path.Closes.Count} closes from {DayOf(path.Closes[0].Session)} to {DayOf(path.Closes[^1].Session)}</title>");
+        svg.Append(Invariant, $"<title>{Escaped(setup.Ticker)}'s {Escaped(setup.Family)} past case of {DayOf(setup.Session)}, {path.Closes.Count} closes from {DayOf(path.Closes[0].Session)} to {DayOf(path.Closes[^1].Session)}</title>");
         svg.Append(Invariant, $"<text class=\"m-pane-h\" x=\"4\" y=\"14\">{Escaped(setup.Ticker)}, bought {DayOf(setup.Session)}, {Escaped(setup.End)}</text>");
         svg.Append(Invariant, $"<rect class=\"m-plot\" x=\"4\" y=\"{LedgerTop - 4}\" width=\"{plotWidth}\" height=\"{LedgerHeight - LedgerTop}\"/>");
 

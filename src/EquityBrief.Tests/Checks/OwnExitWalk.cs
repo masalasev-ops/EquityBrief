@@ -144,6 +144,29 @@ public sealed class OwnExitWalk
     }
 
     [Fact]
+    public void AHeavyweightThatLeftTheIndexIsSoldAtItsLastCloseAsAMemberThoughTheStoreKeepsItsPrices()
+    {
+        // Bought on 2 Nov at 100, a member on the first two nights and gone from the third, whose price of 130 the store still
+        // holds: sold on the second at 120, 0.20 = 120 / 100 - 1, and never on the third.
+        var closes = new Dictionary<(string, DateOnly), decimal>
+        {
+            [("H1", new DateOnly(2026, 11, 2))] = 100m, [("H1", Since)] = 110m, [("H1", Second)] = 120m, [("H1", Third)] = 130m,
+        };
+
+        var record = OwnExit.Heavyweights(
+            Since,
+            soldOnLeading: false,
+            [new OwnExitHolding("H1", new DateOnly(2026, 11, 2))],
+            [new(Since, null, null), new(Second, null, null), new(Third, null, null)],
+            (_, night) => night < Third,
+            (ticker, night) => closes.TryGetValue((ticker, night), out var close) ? close : null);
+
+        var h1 = Assert.Single(record.Sold);
+        Assert.Equal((Second, OwnExit.LeftTheIndex), (h1.EndedOn!.Value, h1.EndReason));
+        Assert.Equal(0.20, h1.Change!.Value, 9);
+    }
+
+    [Fact]
     public void TheFoldSaysItIsARecordThatDrawsNoPickAndNamesWhatItHoldsAndSold()
     {
         var html = MarkRenderer.OwnExitFold(new OwnExitView(Since, "at a reshuffle where a holding no longer qualifies, or when it leaves the index", ["C"], [new OwnExitSoldCell("B", Second, OwnExit.NoLongerQualifies)], 0.0567, 3, -0.012, 4));

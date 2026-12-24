@@ -70,11 +70,11 @@ public partial class ReadSurface
 
         // Each member's ticker opens its own page and carries its year beside it, the company named,
         // and the name's own row links nowhere.
-        Assert.Contains("<a class=\"peer-link\" href=\"#/chart/ZZAA\">ZZAA</a> <span class=\"co\">Zed Ay</span>", drawn[1].Markup, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"peer-link\" href=\"#/chart/ZZAA\">ZZAA</a> <span class=\"co\" data-as-filed>Zed Ay</span>", drawn[1].Markup, StringComparison.Ordinal);
         Assert.Matches("<span class=\"peer-pop\" role=\"tooltip\"><svg[^>]*class=\"year-line\" data-ticker=\"ZZAA\" data-closes=\"4\">", drawn[1].Markup);
         Assert.Contains("ZZCC holds 0 stored closes, too few to draw its year.", drawn[2].Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("peer-link", drawn[0].Markup, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"co\">Zed Bee</span>", drawn[0].Markup, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"co\" data-as-filed>Zed Bee</span>", drawn[0].Markup, StringComparison.Ordinal);
 
         // Each figure as it was handed over, a return the name holds too few bars for saying so
         // with the count, and a name the store holds no readings for saying that.

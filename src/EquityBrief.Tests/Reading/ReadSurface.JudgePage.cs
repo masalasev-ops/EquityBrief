@@ -86,7 +86,7 @@ public partial class ReadSurface
         // still, a mean of 0.75, so AAA made $2.25 more.
         Assert.Contains("<b>1</b> picks closed<span>1 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
         Assert.Contains("<b>100%</b> were winners", page, StringComparison.Ordinal);
-        Assert.Contains("<b>$3.00</b> made per $1 risked", page, StringComparison.Ordinal);
+        Assert.Contains("<b>+$3.00</b> made per $1 risked", page, StringComparison.Ordinal);
         Assert.Contains("<b>$2.25</b> more per $1 than the same plans bought on every stock those nights", page, StringComparison.Ordinal);
         Assert.Contains("against random picks so far: 100 of the night's members drawn at random on each night the reviewer drew for", page, StringComparison.Ordinal);
 
@@ -99,7 +99,7 @@ public partial class ReadSurface
         // The cards, in the words of the rule on the open, AAA first.
         Assert.Contains("The AI stock picker's large-cap picks tonight (2)", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"judge-rank\">Pick 1 of 2 tonight, S&P 500</div><div class=\"home-ticker\">", page, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"home-co\">Alpha Corp</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"home-co\" data-as-filed>Alpha Corp</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span>", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"ai-quote\">\"<span data-as-filed>Rising estimates and a breakout on heavy volume.</span>\" <small>Its sentence, as your local model wrote it.</small></p>", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"judge-saw\">It saw: Industrials, a large company. No name, ticker or date.</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<span>Buys at</span><b>the next open</b><span class=\"sale-note judge-buy\">{SinglePageApp.BeforeRangeLine} Last close $100.00.</span>", page, StringComparison.Ordinal);
@@ -122,7 +122,7 @@ public partial class ReadSurface
 
         // Where it looked: the rules picked nothing, so both picks are ones no setup found, one closed.
         Assert.Contains($"<tr data-group=\"{JudgeScore.NoSetupFound}\">", page, StringComparison.Ordinal);
-        Assert.Contains($"{JudgeScore.NoSetupFound}</b><br>Stocks the AI chose that no rule picked that night.</td><td>2</td><td>1</td><td>$3.00</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"{JudgeScore.NoSetupFound}</b><br>Stocks the AI chose that no rule picked that night.</td><td>2</td><td>1</td><td>+$3.00</td>", page, StringComparison.Ordinal);
 
         // The replayed night apart, never in the live record: EEE is counted in neither the scoreboard nor the cards.
         Assert.Contains("Replayed, 1 night: no trade closed yet.", page, StringComparison.Ordinal);
@@ -212,7 +212,7 @@ public partial class ReadSurface
         var view = new JudgeView(new DateOnly(2026, 11, 19), "picked", "", [new JudgeCardView(1, 2, "AAA", null, null, null, "r", 100m, 98m, 104m, null, "1 week", JudgeMenu.Whole), new JudgeCardView(2, 2, "BBB", null, null, null, "r", 100m, 97m, 106m, 3m, "2 weeks", JudgeMenu.HalfThenGiveUp)], new JudgeScoreboard(1, 1, 3.0, 2.25, 300), JudgeScore.NotToldApart, 0.4, [], [], [], null, 0);
         var drawn = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Judge = view }, string.Empty));
 
-        Assert.Contains($"<b>AI stock picker</b> Picked 2 stocks tonight in its own paper account. Since it started: $3.00 per $1 risked, against $0.40 for random picks. <a href=\"{SinglePageApp.PickerTabRoute}\">See the AI stock picker</a>", drawn, StringComparison.Ordinal);
+        Assert.Contains($"<b>AI stock picker</b> Picked 2 stocks tonight in its own paper account. Since it started: +$3.00 per $1 risked, against +$0.40 for random picks. <a href=\"{SinglePageApp.PickerTabRoute}\">See the AI stock picker</a>", drawn, StringComparison.Ordinal);
         Assert.DoesNotContain("data-home=\"judge\"", WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day(), string.Empty)), StringComparison.Ordinal);
     }
 

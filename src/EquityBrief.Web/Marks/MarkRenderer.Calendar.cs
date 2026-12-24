@@ -12,6 +12,31 @@ public sealed record CalendarView(DateOnly Night, DateOnly Through, IReadOnlyLis
     // no family picked or holds it.
     public DateOnly? HoldThrough { get; init; }
 
+    // Whether that day is the last a trade would have were its order, which still waits for its price, filled on the next trading day.
+    public bool HoldIfBought { get; init; }
+
+    // Whether a trade is held that nothing sets a last day for.
+    public bool HoldOpen { get; init; }
+
+    // The next report against the hold: whether it falls inside it, none where there is no hold to place it against, with the words
+    // the calendar's row says it in and those the plan's block closes on.
+    // see: The calendar and the plan's block around the next report list it declared or estimated and place it against the hold
+    public (bool Inside, string Row, string Closes)? AgainstTheHold(DateOnly report)
+    {
+        if (HoldThrough is not { } through)
+        {
+            return HoldOpen ? (true, ", with no last day set for its trade, so it may be held then", ", with no last day set for its trade, so it may be held through it.") : null;
+        }
+
+        return (report <= through, HoldIfBought) switch
+        {
+            (true, false) => (true, FormattableString.Invariant($", inside the hold, which ends about {through:d MMM yyyy}"), FormattableString.Invariant($", inside the hold, which ends about {through:d MMM yyyy}, so the trade is held through it.")),
+            (false, false) => (false, FormattableString.Invariant($", after the hold's last day of about {through:d MMM yyyy}"), FormattableString.Invariant($", after the hold's last day of about {through:d MMM yyyy}, so it falls outside the hold.")),
+            (true, true) => (true, FormattableString.Invariant($", inside the hold if its order buys on the next trading day, which would end about {through:d MMM yyyy}"), FormattableString.Invariant($", inside the hold if its order buys on the next trading day, which would end about {through:d MMM yyyy}.")),
+            (false, true) => (false, FormattableString.Invariant($", after about {through:d MMM yyyy}, the hold's last day if its order buys on the next trading day"), FormattableString.Invariant($", after about {through:d MMM yyyy}, the hold's last day if its order buys on the next trading day.")),
+        };
+    }
+
     // The next report estimated from the company's own report of the same quarter a year before, which a date the calendar
     // carries is read beside where the two differ.
     public (DateOnly From, DateOnly Estimated)? Estimate { get; init; }
@@ -125,15 +150,7 @@ public sealed partial class MarkRenderer
 
                 // The next report is placed against the hold of a trade a family picked or holds the stock on, and a date the
                 // calendar carries is read beside the company's own estimate where the two differ.
-                words += item.Kind == CalendarItem.Results ? view.EstimateBeside(item) : string.Empty;
-
-                if (item.Kind == CalendarItem.Results && view.HoldThrough is { } through)
-                {
-                    words += item.Date <= through
-                        ? FormattableString.Invariant($", inside the hold, which ends about {through:d MMM yyyy}")
-                        : FormattableString.Invariant($", after the hold's last day of about {through:d MMM yyyy}");
-                }
-
+                words += item.Kind == CalendarItem.Results ? view.EstimateBeside(item) + view.AgainstTheHold(item.Date)?.Row : string.Empty;
                 words += item.Date > view.Through ? FormattableString.Invariant($", after the {PageCalendar.Days} days the timeline draws") : string.Empty;
 
                 region.Append(Formatted($"<tr data-date=\"{DayOf(item.Date)}\" data-kind=\"{Escaped(item.Kind)}\" data-declared=\"{(item.Declared ? "yes" : "no")}\"{InsideTheHold(item, view)}><td>{DayOf(item.Date)}{(item.Declared || item.Kind != CalendarItem.Results ? string.Empty : " <small class=\"estimated\">estimated</small>")}</td><td>{Escaped(words)}</td><td class=\"num\">{(item.Date.DayNumber - view.Night.DayNumber).ToString(Invariant)}</td></tr>"));
@@ -157,8 +174,8 @@ public sealed partial class MarkRenderer
 
     // Whether the next report falls inside the hold, on its row, none for any other event or where no family holds the stock.
     static string InsideTheHold(CalendarItem item, CalendarView view) =>
-        item.Kind == CalendarItem.Results && view.HoldThrough is { } through
-            ? Formatted($" data-inside-hold=\"{(item.Date <= through ? "yes" : "no")}\" data-hold-through=\"{DayOf(through)}\"")
+        item.Kind == CalendarItem.Results && view.AgainstTheHold(item.Date) is { } against
+            ? Formatted($" data-inside-hold=\"{(against.Inside ? "yes" : "no")}\" data-hold-through=\"{(view.HoldThrough is { } through ? DayOf(through) : "none")}\"")
             : string.Empty;
 
     // The next report as the plan's block around it opens on: its day, declared or estimated and from which report, and
@@ -174,13 +191,8 @@ public sealed partial class MarkRenderer
         var said = next.Declared
             ? FormattableString.Invariant($"The next report is on {next.Date:d MMM yyyy}, {(view.EarlierNight ? CalendarToday : "as the calendar dates it")}{view.EstimateBeside(next)}")
             : FormattableString.Invariant($"The next report is not announced: it is estimated about {next.Date:d MMM yyyy}, {next.Words.Replace("Results, estimated ", string.Empty, StringComparison.Ordinal)}");
-        var hold = view.HoldThrough is { } through
-            ? next.Date <= through
-                ? FormattableString.Invariant($", inside the hold, which ends about {through:d MMM yyyy}, so the trade is held through it.")
-                : FormattableString.Invariant($", after the hold's last day of about {through:d MMM yyyy}, so it falls outside the hold.")
-            : ".";
 
-        return Formatted($"<p class=\"next-report-around\" data-date=\"{DayOf(next.Date)}\" data-declared=\"{(next.Declared ? "yes" : "no")}\"{(view.HoldThrough is { } last ? Formatted($" data-inside-hold=\"{(next.Date <= last ? "yes" : "no")}\" data-hold-through=\"{DayOf(last)}\"") : string.Empty)}>{Escaped(said + hold)}</p>");
+        return Formatted($"<p class=\"next-report-around\" data-date=\"{DayOf(next.Date)}\" data-declared=\"{(next.Declared ? "yes" : "no")}\"{InsideTheHold(next, view)}>{Escaped(said + (view.AgainstTheHold(next.Date)?.Closes ?? "."))}</p>");
     }
 
     // The sources region: every document the written regions cite with its date and link, those naming neither the company

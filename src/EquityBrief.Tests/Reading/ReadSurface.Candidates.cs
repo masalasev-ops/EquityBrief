@@ -46,7 +46,7 @@ public partial class ReadSurface
         // assumes independence beside it, labelled and deciding nothing.
         Assert.Contains("Monitoring, not the verdict", drawn, StringComparison.Ordinal);
         Assert.Contains("data-monitoring=\"true\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("Poisson binomial, which assumes the setups are independent and decides nothing", drawn, StringComparison.Ordinal);
+        Assert.Contains("Poisson binomial, which assumes the past cases are independent and decides nothing", drawn, StringComparison.Ordinal);
 
         // The look's own row: its blocks, the level it spent, and the smallest excess it could have
         // detected, which is the figure the power obligation is read on.

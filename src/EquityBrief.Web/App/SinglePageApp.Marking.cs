@@ -86,7 +86,7 @@ public sealed partial class SinglePageApp
             body.Append(Marks.RepeatedRows.Grouped(
                 view.Outlying.Select(row => (row.Index + ", " + row.Family, FormattableString.Invariant($"<tr><td>{Escaped(row.Index)}</td><td>{Escaped(row.Family)}</td><td>{Escaped(row.Ticker)}</td><td class=\"n\">{row.Session:yyyy-MM-dd}</td><td class=\"n\">{row.Edge:+0.0;-0.0;0.0}</td></tr>"))),
                 5,
-                (both, count) => Escaped(both) + Invariant($" <span class=\"group-count\">{count:N0} setups</span>")));
+                (both, count) => Escaped(both) + Invariant($" <span class=\"group-count\">{count:N0} past {(count == 1 ? "case" : "cases")}</span>")));
             body.Append("</table></div>");
         }
 

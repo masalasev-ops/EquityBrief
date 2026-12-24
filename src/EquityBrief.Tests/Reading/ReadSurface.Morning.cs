@@ -73,6 +73,91 @@ public partial class ReadSurface
         Assert.EndsWith("The off-peak run started at 5:06 am ET ended without writing it.", Assert.Single(Of(morning, amzn)).Says, StringComparison.Ordinal);
     }
 
+    // The off-peak task of a machine whose scheduler starts it at 04:10 and 10:10 UTC, 11:10 pm and 5:10 am in New York: the lines of
+    // a reading holding it with the starts named, and none of it where none is.
+    static string[] OffPeakTaskRead(string? starts, string system = "windows") =>
+        [$"read\t2026-12-02T12:00:02Z\t{system}", .. starts is null ? Array.Empty<string>() : [$"task\tEquityBrief offpeak\t{starts}"]];
+
+    const string TenPastEleven = "daily|2026-10-14T04:10:00Z|0";
+
+    const string TenPastFive = "daily|2026-10-14T10:10:00Z|0";
+
+    // AMZN asked for by the night of 1 December, due in the run of 11:05 pm, which no run has started since: the warning names the
+    // start switched off by its own time, and says what the scheduler's last reading says where the whole task is off, gone, holds
+    // no start for that run, or holds it switched on. A reading naming no starts, and none at all, leave it at what it may be.
+    // see: A warning that a report is late names the start that is switched off
+    [Fact]
+    public void TheWarningThatAReportIsLateNamesTheStartThatIsSwitchedOff()
+    {
+        using var root = new TemporaryDirectory();
+
+        string Says(string[]? reading, bool kept = true)
+        {
+            if (reading is not null)
+            {
+                Tools.ScheduledTasksTests.Written(root.Path, reading, [], []);
+            }
+
+            return Assert.Single(MorningNotices.Of(
+                [FromTheNight("AMZN", "2026-12-02T01:03:12Z")],
+                kept ? OffPeakLog.Newest(root.Path) : null,
+                NeverCopied,
+                [Peaked],
+                UtcAt("2026-12-02T13:00:00Z"),
+                NewYork,
+                schedule: ScheduledTasks.Read(root.Path))).Says;
+        }
+
+        const string Since = "AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. No off-peak run has started since the one due at 11:05 pm ET on 1 Dec, ";
+        const string Ran = "2026-12-01T10:10:01Z\t0\t";
+
+        RunKept(root.Path, "2026-12-01T10:10:00Z", [], []).Dispose();
+
+        Assert.Equal(Since + "so its scheduled task may be switched off.", Says(null));
+        Assert.Equal(Since + "and its 11:10 pm start is switched off.", Says(OffPeakTaskRead($"on\t{Ran}{TenPastFive}\t{TenPastEleven}")));
+        Assert.Equal("AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. No off-peak run has been kept, and its 11:10 pm start is switched off.", Says(null, kept: false));
+
+        // The morning's start switched off is not the one this report waited for.
+        Assert.Equal(Since + "though its 11:10 pm start is switched on.", Says(OffPeakTaskRead($"on\t{Ran}{TenPastEleven}\t{TenPastFive}")));
+        Assert.Equal(Since + "though its 11:10 pm start is switched on.", Says(OffPeakTaskRead($"on\t{Ran}{TenPastEleven};{TenPastFive}\t-")));
+        Assert.Equal(Since + "and its scheduled task is switched off.", Says(OffPeakTaskRead($"off\t{Ran}{TenPastEleven};{TenPastFive}\t-")));
+        Assert.Equal(Since + "and its scheduled task is not in the scheduler.", Says(OffPeakTaskRead(null)));
+
+        // A line of a reading made before a reading named the starts switched off.
+        Assert.Equal(Since + "and its scheduled task has no start switched on for it.", Says(OffPeakTaskRead($"on\t{Ran}{TenPastFive}")));
+        Assert.Equal(Since + "so its scheduled task may be switched off.", Says(OffPeakTaskRead("on\t-\t0\t-", "launchd")));
+    }
+
+    // The same on the Run page, off the reading kept under the data root; and a page kept with the start on is drawn again once a
+    // reading finds it switched off.
+    [Fact]
+    public async Task TheRunPageNamesTheOffPeakStartThatIsSwitchedOff()
+    {
+        using var store = SweptNight();
+
+        FinishTheNight(store);
+        store.Execute("INSERT INTO research_request (ticker, asked_at, asked_from, lane, state) VALUES ('AMZN', '2026-12-02T01:03:12Z', 'night', 'paid', 'outstanding');");
+
+        string? Standing() => MainScreens.Standing(store.Root, Path.Combine(store.Root, "none.json"), FixedClock.At(UtcAt("2026-12-02T13:00:00Z"), SessionZones.UnitedStates), [Peaked]);
+
+        Tools.ScheduledTasksTests.Written(store.Root, OffPeakTaskRead($"on\t2026-12-02T10:10:01Z\t0\t{TenPastEleven};{TenPastFive}\t-"), [], []);
+
+        var both = Standing();
+
+        Tools.ScheduledTasksTests.Written(store.Root, OffPeakTaskRead($"on\t2026-12-02T10:10:01Z\t0\t{TenPastFive}\t{TenPastEleven}"), [], []);
+
+        Assert.NotEqual(both, Standing());
+
+        using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-02T13:00:00Z"), SessionZones.UnitedStates));
+        using var client = host.CreateClient();
+        var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
+
+        Assert.Contains(
+            "<p>A research report is late. AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. No off-peak run has been kept, and its 11:10 pm start is switched off.</p>",
+            Blocks(run, $"<details class=\"sb-row sb-warns\" id=\"status-{MorningNotices.ReportWaits}\".*?</details>").Single(),
+            StringComparison.Ordinal);
+    }
+
     // SEZL's pass stopped on an error at 05:35 UTC on 1 December, half past midnight in New York: said for a day, and not once it is
     // asked for again.
     [Fact]

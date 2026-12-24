@@ -34,6 +34,24 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
     public decimal Price => !Open ? Trade.Sale ?? Trade.Buy : Left > 0 ? Worth / Left : Trade.Buy;
 
     public double? Fraction => Cost > 0m ? Statistic.FromRatio(Result / Cost) : null;
+
+    // What a sold trade made for each $1 its plan put at risk, a book's holding read with the stop its own exit placed, as its
+    // rule's page reads it; none for one still open and for one that had no stop.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public double? PerDollar => !Open && Trade.AsSold() is var sold ? PaperAccount.PerDollar(sold.Buy, sold.FirstStop ?? sold.Stop, sold.Sale) : null;
+
+    // What a trade's shares cost with half its round trip, which the per cent beside its money is of.
+    public static decimal CostOf(PaperTrade trade, long shares) =>
+        (shares * trade.Buy) + (trade.RoundTrip is { } trip ? shares * trip / 2m : 0m);
+
+    // What a trade's per cent is of: its profit or loss over its cost with the trading costs its account charged in, the one per
+    // cent said beside a trade's money on every page.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public const string OfCostWords = "of cost, with trading costs";
+
+    // The same where its account charged the trade no trading cost, so its cost is its shares at the buy alone.
+    // see: A trade its account charged no trading cost has its per cent read as before trading costs on every page
+    public const string OfCostBeforeWords = "of cost, before trading costs";
 }
 
 // An account as a statement: what it started with, what it holds now, its free cash and each trade its walk bought, read
@@ -74,8 +92,7 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
         foreach (var taken in walk.Trades.Where(one => one.Skipped is null && one.Shares > 0))
         {
             var trade = taken.Trade;
-            var half = trade.RoundTrip is { } trip ? taken.Shares * trip / 2m : 0m;
-            var cost = (taken.Shares * trade.Buy) + half;
+            var cost = StatementTrade.CostOf(trade, taken.Shares);
 
             if (trade.Ended is { } ended && ended >= trade.Bought && walked.Contains(ended) && PartSales.Proceeds(trade, taken.Shares) is { } proceeds)
             {

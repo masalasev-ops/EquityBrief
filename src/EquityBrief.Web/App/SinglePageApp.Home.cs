@@ -713,7 +713,7 @@ public sealed partial class SinglePageApp
         var also = held.AlsoWords;
 
         return Invariant($"<article class=\"home-idea fam-edge also-held\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-also-held=\"{Escaped(also is null ? string.Empty : held.Family)}\">")
-            + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{(company is { Length: > 0 } named ? Invariant($"<div class=\"home-co\">{Escaped(named)}</div>") : string.Empty)}</div>{(also is null ? string.Empty : Invariant($"<b class=\"wo-again wo-also\">{Escaped(also)}</b>"))}</div>")
+            + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{CompanyName.Drawn(company, "home-co", "div")}</div>{(also is null ? string.Empty : Invariant($"<b class=\"wo-again wo-also\">{Escaped(also)}</b>"))}</div>")
             + Invariant($"<p class=\"again-line\">{Escaped(held.Line(card.Ticker, card.Family))}</p>")
             + MarkRenderer.AgainFold(card, MarkRenderer.QualifiedHeading)
             + Invariant($"<a class=\"home-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, universeWord))}\">See the plan</a></article>");
@@ -743,7 +743,7 @@ public sealed partial class SinglePageApp
                 : held.Night is { } placed ? "order placed " + placed.ToString("d MMM", CultureInfo.InvariantCulture) : "order placed on an earlier night";
 
             body.Append(Invariant($"<li class=\"held-row\" data-ticker=\"{Escaped(card.Ticker)}\" data-family=\"{Escaped(card.Family)}\" data-held-by=\"{Escaped(held.Family)}\" data-bought=\"{(held.Bought ? "true" : "false")}\"><a class=\"home-ticker name-link\" href=\"#/chart/{Uri.EscapeDataString(card.Ticker)}\">{Escaped(card.Ticker)}</a>"));
-            body.Append(companies.TryGetValue(card.Ticker, out var company) ? Invariant($"<span class=\"held-co\">{Escaped(company)}</span>") : string.Empty);
+            body.Append(CompanyName.Drawn(companies.GetValueOrDefault(card.Ticker), "held-co"));
             // An order that ended left no plan on Plans and no trade on Paper trading, so its row offers neither.
             var ways = held.OnPlans ? Invariant($"<a class=\"home-plan held-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, reading.Word))}\">See the plan</a><a class=\"held-go\" href=\"{paper}\">See its trade on Paper trading</a>") : string.Empty;
 
@@ -920,7 +920,7 @@ public sealed partial class SinglePageApp
     // see: See the plan opens the stock's plan on Tonight at its own address
     public static string AgainIdea(DecisionCardView card, WaitingOrderView order, string? company, string universeWord = "500") =>
         Invariant($"<article class=\"home-idea fam-edge again-idea\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-again=\"true\" data-listed=\"{order.Listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">")
-        + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{(company is { Length: > 0 } named ? Invariant($"<div class=\"home-co\">{Escaped(named)}</div>") : string.Empty)}</div><b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b></div>")
+        + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{CompanyName.Drawn(company, "home-co", "div")}</div><b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b></div>")
         + Invariant($"<p class=\"again-line\">{Escaped(MarkRenderer.AgainLine(order, card))}</p>")
         + MarkRenderer.AgainFold(card)
         + Invariant($"<a class=\"home-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, universeWord))}\">See the plan</a></article>");
@@ -935,7 +935,7 @@ public sealed partial class SinglePageApp
         var buying = watched ? "Paper buy" : "Buy";
 
         card.Append(Invariant($"<article class=\"home-idea fam-edge{(watched ? " watched" : string.Empty)}\" data-family=\"{family}\" data-ticker=\"{Escaped(idea.Ticker)}\"{(idea.OrderKey is { } order ? Invariant($" data-key=\"{Escaped(order)}\"") : string.Empty)}>"));
-        card.Append(Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(idea.Ticker)}</div>{(idea.Company is { } company ? Invariant($"<div class=\"home-co\">{Escaped(company)}</div>") : string.Empty)}</div></div>"));
+        card.Append(Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(idea.Ticker)}</div>{CompanyName.Drawn(idea.Company, "home-co", "div")}</div></div>"));
         card.Append(since is { } happened ? Invariant($"<p class=\"home-since\" data-since><b>Since then:</b> {Escaped(happened)}</p>") : string.Empty);
 
         // A card's sentence where its setup's cards do not all share one.

@@ -74,20 +74,24 @@ public partial class FixtureExpectations
     public void ThePageOpensOnItsOwnSentenceInEachStateWorkedByHand()
     {
         var next = new DateOnly(2026, 12, 5);
+        var month = new LoopTries(56, 63, 7);
 
         static LoopDecisionRow Word(string decision, string? outcome) =>
             new("run", "quality", "the learned score, ordering the list", decision, null, "2026-11-09T15:00:00Z", outcome, null, null, null);
 
-        Assert.Equal(("One change is waiting for you.", "waiting"), Opening(new CheckUpState(119, 7, 1, 1, [], next)));
-        Assert.Equal(("2 changes are waiting for you.", "waiting"), Opening(new CheckUpState(119, 7, 2, 2, [], next)));
-        Assert.Equal(("Nothing needs you this month.", "quiet"), Opening(new CheckUpState(119, 7, 0, 0, [], next)));
-        Assert.Equal(("Nothing needs you this month.", "decided"), Opening(new CheckUpState(119, 7, 1, 0, [Word(LoopDecisions.Approved, null)], next)));
+        Assert.Equal(("One change is waiting for you.", "waiting"), Opening(new CheckUpState(month, 1, 1, [], next)));
+        Assert.Equal(("2 changes are waiting for you.", "waiting"), Opening(new CheckUpState(month, 2, 2, [], next)));
+        Assert.Equal(("Nothing needs you this month.", "quiet"), Opening(new CheckUpState(month, 0, 0, [], next)));
+        Assert.Equal(("Nothing needs you this month.", "decided"), Opening(new CheckUpState(month, 1, 0, [Word(LoopDecisions.Approved, null)], next)));
 
-        Assert.Equal("None of the 119 changes tried is put to you, so every strategy stays as it is.", Beneath(new CheckUpState(119, 7, 0, 0, [], next)));
-        Assert.Equal("No change was tried this month.", Beneath(new CheckUpState(0, 7, 0, 0, [], next)));
-        Assert.Equal("You approved one change on 9 Nov 2026. It runs from the next night.", Beneath(new CheckUpState(119, 7, 1, 0, [Word(LoopDecisions.Approved, null)], next)));
-        Assert.Equal("You declined one change on 9 Nov 2026, so every strategy stays as it is.", Beneath(new CheckUpState(119, 7, 1, 0, [Word(LoopDecisions.Declined, null)], next)));
-        Assert.Equal("You decided on one change, the last on 9 Nov 2026. Your decisions below say what was applied.", Beneath(new CheckUpState(119, 7, 1, 0, [Word(LoopDecisions.Approved, LoopDecisions.Applied)], next)));
+        // The changes tested are counted and never the searches that tested none.
+        Assert.Equal("None of the 56 changes tested is put to you, so every strategy stays as it is.", Beneath(new CheckUpState(month, 0, 0, [], next)));
+        Assert.Equal("The one change tested is not put to you, so every strategy stays as it is.", Beneath(new CheckUpState(new LoopTries(1, 63, 7), 0, 0, [], next)));
+        Assert.Equal("No search found anything better than today's rules, so every strategy stays as it is.", Beneath(new CheckUpState(new LoopTries(0, 63, 7), 0, 0, [], next)));
+        Assert.Equal("Nothing was tried this month.", Beneath(new CheckUpState(new LoopTries(0, 0, 0), 0, 0, [], next)));
+        Assert.Equal("You approved one change on 9 Nov 2026. It runs from the next night.", Beneath(new CheckUpState(month, 1, 0, [Word(LoopDecisions.Approved, null)], next)));
+        Assert.Equal("You declined one change on 9 Nov 2026, so every strategy stays as it is.", Beneath(new CheckUpState(month, 1, 0, [Word(LoopDecisions.Declined, null)], next)));
+        Assert.Equal("You decided on one change, the last on 9 Nov 2026. Your decisions below say what was applied.", Beneath(new CheckUpState(month, 1, 0, [Word(LoopDecisions.Approved, LoopDecisions.Applied)], next)));
 
         static (string, string) Opening(CheckUpState state)
         {
@@ -104,22 +108,32 @@ public partial class FixtureExpectations
     {
         var put = CheckUpRow("the grid", "the change");
 
-        static LoopSummaryRow Row(int tested, LoopProposalRow? chosen, LoopDecisionRow? word) => new("drift", [], tested, chosen, chosen, string.Empty, null, null, word);
+        static LoopSummaryRow Row(LoopTries tries, LoopProposalRow? chosen, LoopDecisionRow? word) => new("drift", [], tries, chosen, chosen, string.Empty, null, null, word);
         static LoopDecisionRow Word(string decision, string? outcome) => new("run", "drift", "the grid", decision, null, "2026-11-09T15:00:00Z", outcome, null, null, null);
 
-        Assert.Equal(("Nothing tried", "none"), MarkRenderer.CheckUpResult(Row(0, null, null), null));
-        Assert.Equal(("No change", "none"), MarkRenderer.CheckUpResult(Row(19, null, null), null));
-        Assert.Equal(("Waiting for you", "waiting"), MarkRenderer.CheckUpResult(Row(19, put, null), null));
-        Assert.Equal(("Changed", "changed"), MarkRenderer.CheckUpResult(Row(19, put, Word(LoopDecisions.Approved, null)), Word(LoopDecisions.Approved, null)));
-        Assert.Equal(("No change, you declined", "none"), MarkRenderer.CheckUpResult(Row(19, put, Word(LoopDecisions.Declined, null)), Word(LoopDecisions.Declined, null)));
+        var month = new LoopTries(8, 11, 1);
 
-        Assert.Equal("17 changes were tried for this strategy this month; none beat luck.", MarkRenderer.LoopTriedSaid(17, 0, false, false));
-        Assert.Equal("1 change was tried for this strategy this month; it did not beat luck.", MarkRenderer.LoopTriedSaid(1, 0, false, false));
-        Assert.Equal("17 changes were tried for this strategy this month; one passed, and waits for your word.", MarkRenderer.LoopTriedSaid(17, 1, true, true));
-        Assert.Equal("17 changes were tried for this strategy this month; 2 passed, and the strongest waits for your word.", MarkRenderer.LoopTriedSaid(17, 2, true, true));
-        Assert.Equal("17 changes were tried for this strategy this month; one passed, and you have decided on it.", MarkRenderer.LoopTriedSaid(17, 1, true, false));
-        Assert.Equal("17 changes were tried for this strategy this month; 2 passed, and you have decided on the strongest.", MarkRenderer.LoopTriedSaid(17, 2, true, false));
-        Assert.Equal("17 changes were tried for this strategy this month; one passed, and none is put to you this month.", MarkRenderer.LoopTriedSaid(17, 1, false, false));
-        Assert.Equal("No change was tried for this strategy this month.", MarkRenderer.LoopTriedSaid(0, 0, false, false));
+        Assert.Equal(("Nothing tried", "none"), MarkRenderer.CheckUpResult(Row(new LoopTries(0, 0, 0), null, null), null));
+        Assert.Equal(("No change", "none"), MarkRenderer.CheckUpResult(Row(new LoopTries(0, 19, 1), null, null), null));
+        Assert.Equal(("No change", "none"), MarkRenderer.CheckUpResult(Row(month, null, null), null));
+        Assert.Equal(("Waiting for you", "waiting"), MarkRenderer.CheckUpResult(Row(month, put, null), null));
+        Assert.Equal(("Changed", "changed"), MarkRenderer.CheckUpResult(Row(month, put, Word(LoopDecisions.Approved, null)), Word(LoopDecisions.Approved, null)));
+        Assert.Equal(("No change, you declined", "none"), MarkRenderer.CheckUpResult(Row(month, put, Word(LoopDecisions.Declined, null)), Word(LoopDecisions.Declined, null)));
+
+        // The changes tested are counted, and the searches that found nothing to test are said after them.
+        var tested = new LoopTries(17, 0, 1);
+
+        Assert.Equal("17 changes were tested for this strategy this month; none beat luck.", MarkRenderer.LoopTriedSaid(tested, 0, false, false));
+        Assert.Equal("1 change was tested for this strategy this month; it did not beat luck.", MarkRenderer.LoopTriedSaid(new LoopTries(1, 0, 1), 0, false, false));
+        Assert.Equal("17 changes were tested for this strategy this month; one passed, and waits for your word.", MarkRenderer.LoopTriedSaid(tested, 1, true, true));
+        Assert.Equal("17 changes were tested for this strategy this month; 2 passed, and the strongest waits for your word.", MarkRenderer.LoopTriedSaid(tested, 2, true, true));
+        Assert.Equal("17 changes were tested for this strategy this month; one passed, and you have decided on it.", MarkRenderer.LoopTriedSaid(tested, 1, true, false));
+        Assert.Equal("17 changes were tested for this strategy this month; 2 passed, and you have decided on the strongest.", MarkRenderer.LoopTriedSaid(tested, 2, true, false));
+        Assert.Equal("17 changes were tested for this strategy this month; one passed, and none is put to you this month.", MarkRenderer.LoopTriedSaid(tested, 1, false, false));
+        Assert.Equal("9 changes were tested for this strategy this month; none beat luck. Another 12 searches found nothing better than today's rule, so they tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 12, 1), 0, false, false));
+        Assert.Equal("9 changes were tested for this strategy this month; none beat luck. Another search found nothing better than today's rule, so it tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(9, 1, 1), 0, false, false));
+        Assert.Equal("No change was tested for this strategy this month. All 12 searches found nothing better than today's rule, so they tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 12, 1), 0, false, false));
+        Assert.Equal("No change was tested for this strategy this month. Its one search found nothing better than today's rule, so it tested no change.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 1, 1), 0, false, false));
+        Assert.Equal("Nothing was tried for this strategy this month.", MarkRenderer.LoopTriedSaid(new LoopTries(0, 0, 0), 0, false, false));
     }
 }

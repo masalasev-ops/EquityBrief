@@ -116,8 +116,8 @@ public partial class ReadSurface
             Assert.Equal(("5", "11"), (Step(page, "real"), Step(page, "nothing")));
             Assert.Contains("data-summary data-tested=\"5\" data-searches=\"11\"", card, StringComparison.Ordinal);
 
-            // The opening card calls what was tried by that word, and only a change that was tested by the other.
-            Assert.Contains(">17 changes tried, 1 put to you, ", page, StringComparison.Ordinal);
+            // The opening card counts the changes that were tested, and names the searches that tested none apart.
+            Assert.Contains(">5 changes tested, 1 put to you, 6 strategies looked at. Another 11 searches found nothing better than today's rule, so they tested no change. ", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
             Assert.Contains("October 2026's run: 5 changes tested, nearest the bar first", WebUtility.HtmlDecode(card), StringComparison.Ordinal);
             Assert.StartsWith(
                 "5 changes were tested in the October 2026 run, every one listed. Another 11 searches looked for something better than today's rule and found nothing, so they tested no change; each strategy names its own below. A change needed a chance of luck of about 1 in 240 or rarer and all four checks.",

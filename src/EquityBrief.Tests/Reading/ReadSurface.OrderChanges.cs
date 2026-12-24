@@ -44,7 +44,7 @@ public partial class ReadSurface
         Assert.Matches("<h3>New orders</h3><span class=\"oc-count\" data-oc-tally data-count-of=\"oc-[a-z0-9-]+-new\" data-count=\"1\"[^>]*>1</span>", card);
         Assert.Matches("data-ticker=\"AAA\"[^>]*>.*?<td data-label=\"Rule\" data-as-worded>Bounce in an uptrend</td><td data-label=\"Order\" class=\"oc-order\">Buy at \\$50\\.00, last day Tue 1 Dec</td>", card);
         Assert.Matches("<h3>Sold</h3><span class=\"oc-count\" data-oc-tally data-count-of=\"oc-[a-z0-9-]+-sold\" data-count=\"1\"[^>]*>1</span>", card);
-        Assert.Matches("data-ticker=\"FFF\"[^>]*>.*?<td data-label=\"Rule\" data-as-worded>New high</td><td data-label=\"What it sold at\">Sold at \\$33\\.00 on its take-profit, \\+10\\.0%</td>", card);
+        Assert.Matches("data-ticker=\"FFF\"[^>]*>.*?<td data-label=\"Rule\" data-as-worded>New high</td><td data-label=\"What it sold at\">Sold at \\$33\\.00 on its take-profit, \\+10\\.0% in price</td>", card);
         Assert.Contains("<b>Filled:</b> none", card, StringComparison.Ordinal);
         Assert.DoesNotContain("<h3>" + OrderChanges.DiffersHeading + "</h3>", card, StringComparison.Ordinal);
 
@@ -79,8 +79,8 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper"));
         var card = System.Text.RegularExpressions.Regex.Match(page, "<section class=\"card oc-card\".*?</section>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
 
-        Assert.Contains(">Sold at $33.00 at the next open after closing under its rising stop of $34.00, -3.0%</td>", card, StringComparison.Ordinal);
-        Assert.Contains(">Sold at $27.00 at the close of the day it closed under its stop, -10.0%</td>", card, StringComparison.Ordinal);
+        Assert.Contains(">Sold at $33.00 at the next open after closing under its rising stop of $34.00, -3.0% in price</td>", card, StringComparison.Ordinal);
+        Assert.Contains(">Sold at $27.00 at the close of the day it closed under its stop, -10.0% in price</td>", card, StringComparison.Ordinal);
         Assert.DoesNotContain(" on its stop", card, StringComparison.Ordinal);
         Assert.DoesNotContain(" on its rising stop", card, StringComparison.Ordinal);
         Assert.Contains("<th class=\"r\">At risk if sold at its stop</th>", card, StringComparison.Ordinal);

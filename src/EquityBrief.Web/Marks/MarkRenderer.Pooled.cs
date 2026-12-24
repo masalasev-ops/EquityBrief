@@ -37,8 +37,8 @@ public sealed partial class MarkRenderer
     public static int PooledSetups(IReadOnlyList<LoopPooledRow> rows) =>
         rows.Where(row => row.Own).Select(row => row.Family).Distinct(StringComparer.Ordinal).Count();
 
-    // The passes luck alone would bring a year across the setups the step read, beside the approvals, so a pass is read
-    // with it.
+    // The passes luck alone would bring a year across the setups the three-index step read, beside the approvals, so a pass is
+    // read with it. The strategies are that step's, which a month trying nothing for one of them still reads.
     public static string PooledLuckLine(int setups)
     {
         var expected = PooledJudge.FalsePassesAYear(setups);
@@ -50,7 +50,7 @@ public sealed partial class MarkRenderer
             _ => Formatted($"one pass in about {(years < SmallNumbers.Length ? SmallNumbers[years.Value] : years.Value.ToString(Invariant))} years may be luck"),
         };
 
-        return Formatted($"<p class=\"pooled-luck\" data-setups=\"{setups}\" data-false-passes=\"{expected.ToString("R", Invariant)}\" data-years=\"{(years is { } held ? held.ToString(Invariant) : "none")}\">Trying this many changes, luck alone would bring about {expected.ToString("0.##", Invariant)} passes a year across the {setups} {(setups == 1 ? "strategy" : "strategies")}: {once}.</p>");
+        return Formatted($"<p class=\"pooled-luck\" data-setups=\"{setups}\" data-false-passes=\"{expected.ToString("R", Invariant)}\" data-years=\"{(years is { } held ? held.ToString(Invariant) : "none")}\">Judged on the three indexes together, luck alone would bring about {expected.ToString("0.##", Invariant)} passes a year across the {setups} {(setups == 1 ? "strategy" : "strategies")}: {once}.</p>");
     }
 
     // The summary's cell: the setup's rules summed across the indices, passed or not, its chance of luck and years better,

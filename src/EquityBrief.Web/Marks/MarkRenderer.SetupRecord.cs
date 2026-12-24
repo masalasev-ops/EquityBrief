@@ -115,6 +115,17 @@ public sealed record ZoneBuy(decimal Price, int Within, decimal Close, int? Sess
     // From the 23.10 correction of 2026-11-13 the sale the plan was registered with, worked from the price it waits for.
     // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
     public PlanSaleView? Sale { get; init; }
+
+    // The close of the night the page is drawn for and the night the order was placed, where a page draws an order of an earlier
+    // night, whose price that page holds to its own close.
+    public decimal? Now { get; init; }
+
+    public DateOnly? PlacedOn { get; init; }
+
+    public decimal LastClose => Now ?? Close;
+
+    // How long it waits: "within 20 trading days", and for an order of an earlier night "within 20 trading days of 4 Dec".
+    public string WithinWords => FormattableString.Invariant($"within {Within} trading days") + (PlacedOn is { } on ? FormattableString.Invariant($" of {on:d MMM}") : string.Empty);
 }
 
 public sealed partial class MarkRenderer
@@ -126,7 +137,7 @@ public sealed partial class MarkRenderer
     // trade.
     // see: A plan that buys at a zone draws the price it waits for and how long it waits beside tonight's close on every card
     public static string ZoneWaitLine(ZoneBuy zone) =>
-        Formatted($"Tonight's close was ${zone.Close:N2}. The buy waits for the price to dip to about ${zone.Price:N2} within {zone.Within} trading days; if it never does, there is no trade.");
+        Formatted($"Tonight's close was ${zone.LastClose:N2}. The buy waits for the price to dip to about ${zone.Price:N2} {zone.WithinWords}; if it never does, there is no trade.");
 
     public const string RecordNote = "The rule's record over every stock it bought, not this stock's chance.";
 

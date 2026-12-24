@@ -9,7 +9,7 @@ namespace EquityBrief.Web.App;
 public sealed partial class SinglePageApp
 {
     // What the two rows of an account are read with, said once over the tables.
-    public const string StopsLede = "Each account trades two more ways on paper beside its own. The first sells at today's stop during the day. The second sells at the way its own earlier years rank best, a stop that follows the price up among them. A day that reaches both the stop and the take-profit counts as stopped, and a stock opening under its stop sells at that open.";
+    public const string StopsLede = "Each account trades two more ways on paper beside its own. The first sells at today's stop during the day. The second sells at the way its own earlier years rank best, a stop that follows the price up among them. A day that reaches both the stop and the take-profit counts as stopped, and a stock opening under its stop sells at that open. Its long test is a study of its own: the figure as an account sells today is that account walked again by it, so it can differ slightly from the long test's own record above.";
 
     // What the tables are, said once over every index's, each index's table under its own name. No control: nothing here is decided
     // before the run that reads it.

@@ -39,6 +39,16 @@ public partial class ReadSurface
         Assert.DoesNotContain(SiteSweep.WordsApart("<p>It cost $5 a share</p>"), found => found.Words.EndsWith("a figure with its unit written out", StringComparison.Ordinal));
     }
 
+    // A price said after the day it was paid or closed on takes its sign as one said straight after its own word does.
+    [Fact]
+    public void APriceSaidAfterTheDayItWasPaidOrClosedOnTakesItsSign()
+    {
+        Assert.Equal("The trade below was bought on 25 Nov at $631.00 and sells by its own stop.", MoneyWords.Read("The trade below was bought on 25 Nov at 631.00 and sells by its own stop."));
+        Assert.Equal("Bounce in an uptrend bought it on 25 Nov 2026 at $1,631.00 and still holds it.", MoneyWords.Read("Bounce in an uptrend bought it on 25 Nov 2026 at 1631.00 and still holds it."));
+        Assert.Equal("Its reward against the risk from the close of 10 Nov of $259.44.", MoneyWords.Read("Its reward against the risk from the close of 10 Nov of 259.44."));
+        Assert.Equal("It was bought on 25 Nov and made 1.25 times its risk.", MoneyWords.Read("It was bought on 25 Nov and made 1.25 times its risk."));
+    }
+
     // Two lines of one card stand in two marks with nothing between them, so the second is read as opening on its own word: a reward
     // drawn twice in one cell, and a stock's name over what it closed at. A word a mark parts from its own punctuation is read whole.
     [Fact]

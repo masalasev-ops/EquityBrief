@@ -86,12 +86,25 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
         selling <= 0 ? string.Empty : FormattableString.Invariant($"{selling} of them {(selling == 1 ? "sells" : "sell")} at {MarkRenderer.OpenDay(night)} open");
 
     // From the operator's order of 2026-11-14 Tonight's line on the open trades in their words: how many are open on the index,
-    // every setup's live or provisional rule under any version, and how many of them the current rules bought, since the day
-    // they started.
-    public string OpenLine(string index) =>
-        FormattableString.Invariant($"{System.Open} {(System.Open == 1 ? "trade is" : "trades are")} open on the {index}, {ThisVersion.Open} of them {CurrentWords}{(VersionSince is { } since ? " since " + Day(since) : string.Empty)}.");
+    // every setup's live or provisional rule under any version, how many of them the current rules bought, since the day they
+    // started, and how many a rule bought before its first registration, on a night before that registration.
+    public string OpenLine(string index)
+    {
+        var current = FormattableString.Invariant($"{Registered} of them {CurrentWords}{(VersionSince is { } since ? " since " + Day(since) : string.Empty)}");
+        var before = $"bought {(Unregistered == 1 ? "before its rule's" : "before their rules'")} first registration";
+        var said = Unregistered == 0 ? current
+            : Registered == 0 ? FormattableString.Invariant($"{Unregistered} of them {before}")
+            : FormattableString.Invariant($"{current} and {Unregistered} {before}");
+
+        return FormattableString.Invariant($"{System.Open} {(System.Open == 1 ? "trade is" : "trades are")} open on the {index}, {said}.");
+    }
 
     public const string CurrentWords = "bought under the current rules";
+
+    // This version's open trades that a rule not registered by the night bought, and those a registered one did.
+    public int Unregistered { get; init; }
+
+    public int Registered => ThisVersion.Open - Unregistered;
 
     // A stock to buy, or a trade that sells, at the open of the trading calendar's next session after the night.
     public static string ToBuyWords(DateOnly? night) => "to buy at " + MarkRenderer.OpenDay(night) + " open";

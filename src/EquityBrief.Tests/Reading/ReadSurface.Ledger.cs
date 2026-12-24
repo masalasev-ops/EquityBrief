@@ -114,7 +114,7 @@ public partial class ReadSurface
         Assert.Contains("<svg class=\"ledger-edge-bars\" data-family=\"pullback\"", page, StringComparison.Ordinal);
 
         // How spread out the results are: the middle of 2026's thirty at 0.5, the best tenth at 3 and the worst at -1.
-        Assert.Contains("<h4>How spread out the results are</h4><p class=\"ledger-deciles-said\">The middle setup made <span class=\"gain\">$0.50</span> against the alternative; the best tenth <span class=\"gain\">$3.00</span>, the worst tenth <span class=\"loss\">-$1.00</span>. Read over 2026's 30 settled setups, the cut points beneath.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<h4>How spread out the results are</h4><p class=\"ledger-deciles-said\">The middle past case made <span class=\"gain\">$0.50</span> against the alternative; the best tenth <span class=\"gain\">$3.00</span>, the worst tenth <span class=\"loss\">-$1.00</span>. Read over 2026's 30 settled past cases, the cut points beneath.</p>", page, StringComparison.Ordinal);
 
         // Each row in its tint, the type's newest settled setups newest first, each a link.
         Assert.Contains("<span class=\"fam-swatch\" data-family=\"heavyweight\"></span>Sector heavyweights</span>", page, StringComparison.Ordinal);
@@ -133,12 +133,12 @@ public partial class ReadSurface
         // BBB's bars sit in the pulled history, which the page does not read, and it says so; and no setup chosen asks
         // for one.
         Assert.Contains(
-            "The store holds 0 close(s) of BBB over this setup's trading days: its bars sit in the pulled history, which this page does not read.",
+            "The store holds 0 close(s) of BBB over this past case's trading days: its bars sit in the pulled history, which this page does not read.",
             WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?family=pullback&setup=BBB.2025-02-03")),
             StringComparison.Ordinal);
         var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger"));
 
-        Assert.Contains("Bounce in an uptrend's 2 newest settled setups, the newest on 9 Mar 2026; choose one to draw its path.", closed, StringComparison.Ordinal);
+        Assert.Contains("Bounce in an uptrend's 2 newest settled past cases, the newest on 9 Mar 2026; choose one to draw its path.", closed, StringComparison.Ordinal);
         Assert.DoesNotContain(" open>", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"ledger-path\"", closed, StringComparison.Ordinal);
 
@@ -153,7 +153,7 @@ public partial class ReadSurface
 
         // An index the ledger holds nothing for.
         Assert.Contains(
-            "The ledger holds no setup on this index yet.",
+            "The ledger holds no past case on this index yet.",
             WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?universe=400")),
             StringComparison.Ordinal);
     }

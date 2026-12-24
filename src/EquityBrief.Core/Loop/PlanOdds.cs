@@ -99,8 +99,10 @@ public static class PlanOdds
     // The past bar of a picker's pick made before its past cases' ends were kept, which no later run works.
     public const string NotWorked = "not worked for this pick";
 
-    // How the sentence comparing the two bars opens.
+    // How the sentence comparing the two bars opens, and how it does on a plan that takes no profit at a price.
     public const string ComparedOpening = "Past setups like it reached the take-profit";
+
+    public const string ComparedStops = "Past setups like it were stopped";
 
     // The standard normal's distribution, from the complementary error function to within about one part in ten million.
     public static double Normal(double x) => 0.5 * Erfc(-x / Math.Sqrt(2));
@@ -236,14 +238,22 @@ public static class PlanOdds
     // The whole of the two bars compared, each part in tenths: whether the past setups reached the take-profit more often, about
     // as often or less often than the same plan at random, and where they were stopped more or less often, by how many in 10;
     // "Past setups like it reached the take-profit about as often as chance, but were stopped 3 in 10 against 6 in 10 at
-    // random."
+    // random." A plan taking no profit at a price has none to reach, so its stops alone are compared.
     // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
-    public static string Compared(PlanChance past, PlanChance random)
+    // see: The sentence under a plan's two bars compares the whole bar, take-profits and stops each in tenths
+    public static string Compared(PlanChance past, PlanChance random, bool takesProfit)
     {
         int InTen(PlanChance chance, double part) => (int)Math.Round(Share(chance, part) * 10, MidpointRounding.AwayFromZero);
 
         var (pastTake, randomTake) = (InTen(past, past.Take), InTen(random, random.Take));
         var (pastStop, randomStop) = (InTen(past, past.Stop), InTen(random, random.Stop));
+
+        if (!takesProfit)
+        {
+            return ComparedStops + (pastStop == randomStop ? " about as often as chance."
+                : string.Create(CultureInfo.InvariantCulture, $"{(pastStop > randomStop ? " more often," : string.Empty)} {pastStop} in 10 against {randomStop} in 10 at random."));
+        }
+
         var better = pastTake > randomTake;
         var take = better ? "reached the take-profit more often than chance"
             : pastTake == randomTake ? "reached the take-profit about as often as chance"

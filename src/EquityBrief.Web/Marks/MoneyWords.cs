@@ -46,9 +46,9 @@ public static partial class MoneyWords
     // What a sentence says of the figure after it where that figure is a price.
     const string Priced =
         @"\b(?:resistance|[Ss]upport|retracement|[Ss]wing (?:high|low)|volume shelf|[Tt]ouch|[Ii]nvalidation,?|"
-        + @"[Cc]los(?:e|es|ed|ing)(?: (?:at or )?(?:below|above|under|over))?|"
+        + @"[Cc]los(?:e|es|ed|ing)(?: (?:at or )?(?:below|above|under|over))?|[Cc]lose of \d+ \w+(?: \d{4})?|"
         + @"[Ss]tops?(?: raised| rising)?|[Rr]ising stop from|[Tt]argets?|[Tt]akes? profit(?: on half)?|take-profit(?: of)?|"
-        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought|[Ss]old|sold \d+ \w+ \d+(?:, at \$[\d,]+\.\d\d and)?|Filled at the open of \d+ \w+ \d+|[Ee]nters?|[Ee]xit,?|"
+        + @"[Bb]uys?(?: lower,)?|[Bb]uy if it dips|[Ss]ells?(?: on half)?|[Bb]ought(?: it)?(?: on \d+ \w+(?: \d{4})?)?|[Ss]old|sold \d+ \w+ \d+(?:, at \$[\d,]+\.\d\d and)?|Filled at the open of \d+ \w+ \d+|[Ee]nters?|[Ee]xit,?|"
         + @"shares|dips to|[Pp]rice(?: now| drawn)?|[Oo]pens?|[Hh]igh|[Ll]ow|year's (?:high|low),?|[Tt]rail from|[Tt]rail begins,|(?<=stop: )from|"
         + @"day average (?:of|at)|session average|mean target|their median|[Yy]ield|[Dd]ividend of|[Ee]stimate(?: before it)?|in a day, from|back to|"
         + @"[Ee]arnings (?:a|per) share|(?:trading days|sessions) before it,|(?:This|Next) fiscal year:?|Tranche \d+(?: \(trail\))?,?|at risk a share:|struck at|[Aa]nswer's close for \d+ \w+ \d+|"

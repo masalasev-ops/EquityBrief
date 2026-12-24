@@ -18,7 +18,7 @@ public sealed partial class MarkRenderer
 
         lead.Append(Formatted($"<section class=\"lead\" data-ticker=\"{Escaped(ticker)}\">"));
         lead.Append(headline is { } said
-            ? Formatted($"<h1 class=\"lead-line\" data-written=\"{(said.Written ? "model" : "code")}\">{Escaped(said.Sentence)}</h1>")
+            ? Formatted($"<h1 class=\"lead-line\" data-written=\"{(said.Written ? "model" : "code")}\">{LeadSentence(said)}</h1>")
                 + (said.WrittenOn is { } on ? "<p class=\"written-by\">written on " + DateWords.Of(on) + "</p>" : string.Empty)
             : string.Empty);
 
@@ -26,6 +26,12 @@ public sealed partial class MarkRenderer
 
         return lead.Append("</section>").ToString();
     }
+
+    // The sentence with the company's name it opens on drawn as filed.
+    static string LeadSentence(HeadlineView said) =>
+        said.Company is { Length: > 0 } company && said.Sentence.StartsWith(company, StringComparison.Ordinal)
+            ? CompanyName.Drawn(company, CompanyName.InAHeading) + Escaped(said.Sentence[company.Length..])
+            : Escaped(said.Sentence);
 
     // The four tiles alone, which the page's script draws again at a newer quote.
     public string LeadTiles(TilesView tiles) =>

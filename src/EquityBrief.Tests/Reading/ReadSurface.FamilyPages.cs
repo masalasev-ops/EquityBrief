@@ -266,7 +266,8 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
-        // The tiles, by hand: the pullback lists F1 to F5, five, and holds HELD back for its trade still open; the breakout
+        // The tiles, by hand: the pullback lists F1 to F5, five, and holds HELD back for its order of the night before, which this
+        // store holds no fill of, so it still waits, as the list of every plan beneath draws it; the breakout
         // lists K1 and K2, two, holding none back; the drift lists nothing on a night the market check is open with
         // nothing forming and no stock one step short of it; and the sector heavyweights hold nothing, their card naming
         // its next rebalance on Tuesday 2026-10-06, which from Friday 2026-10-02 is Monday the 5th and Tuesday the 6th,
@@ -280,7 +281,7 @@ public partial class ReadSurface
         Assert.Contains("data-next-rebalance=\"2026-10-06\"", HeavyweightCardOf(page), StringComparison.Ordinal);
         Assert.Equal(
             [
-                ("pullback", "5", "5 picks tonight.", "1 held back by a trade still open"),
+                ("pullback", "5", "5 picks tonight.", "1 held back by an order still waiting"),
                 ("breakout", "2", "2 picks tonight.", "listing tonight"),
                 ("drift", "0", "No picks tonight.", "nothing tonight"),
                 ("improving", "0", "Its first night has not run yet.", "read nightly"),
@@ -288,6 +289,7 @@ public partial class ReadSurface
                 ("quality", "0", "Its first holdings are chosen on its first night.", "kept monthly"),
             ],
             setupRows.Select(match => (match.Groups[1].Value, match.Groups[2].Value, Regex.Matches(match.Groups[4].Value, "<td>(.*?)</td>", RegexOptions.Singleline)[2].Groups[1].Value, match.Groups[3].Value)));
+        Assert.Equal(["HELD"], Plans(page).Where(plan => plan.Group == "waiting").Select(plan => plan.Ticker));
 
         // From 22.13 the Fundamentals family's tile in the fundamentals-first family's slot, after the drift's.
         Assert.Equal(

@@ -494,7 +494,7 @@ public sealed partial class SinglePageApp
 
         if (view.Replayed is { } replayed)
         {
-            region.Append(Cards.Computed("Replayed", $"<p data-replayed=\"record\" data-summary>Replayed, {view.ReplayedNights} night{(view.ReplayedNights == 1 ? string.Empty : "s")}: {(replayed.PerDollar is { } made ? $"{replayed.Closed} trades closed, {Dollars(made)} made per $1 risked" : "no trade closed yet")}. This is not the live record and is never added to it.</p>", title: "Replayed nights, apart from the live record", region: "judge-replayed"));
+            region.Append(Cards.Computed("Replayed", $"<p data-replayed=\"record\" data-summary>Replayed, {view.ReplayedNights} night{(view.ReplayedNights == 1 ? string.Empty : "s")}: {(replayed.PerDollar is { } made ? $"{replayed.Closed} trades closed, {SignedDollars(made)} made per $1 risked" : "no trade closed yet")}. This is not the live record and is never added to it.</p>", title: "Replayed nights, apart from the live record", region: "judge-replayed"));
         }
 
         region.Append("</section>");
@@ -517,7 +517,7 @@ public sealed partial class SinglePageApp
             ? $"<p class=\"judge-home\" data-home=\"judge\" data-across=\"{across.Picked}\"><b>AI stock picker:</b> {Escaped(AcrossHomeWords(across.Night, across.Picked, past))} "
             : $"<p class=\"judge-home\" data-home=\"judge\"><b>AI stock picker</b> Picked {view.Picks.Count} stock{(view.Picks.Count == 1 ? string.Empty : "s")} {(past ? "that night" : "tonight")} {(view.PicksFrom is { } from ? $"in the account of {Escaped(VersionWords(from))}, kept apart from its record" : "in its own paper account")}. ")
         + (view.Score.PerDollar is { } made
-            ? $"Since it started: {Dollars(made)} per $1 risked, against {(view.RandomPerDollar is { } random ? Dollars(random) : "nothing yet")} for random picks. "
+            ? $"Since it started: {SignedDollars(made)} per $1 risked, against {(view.RandomPerDollar is { } random ? SignedDollars(random) : "nothing yet")} for random picks. "
             : "No trade of it has closed yet. ")
         + $"<a href=\"{(past && reading is { } index && (view.AcrossNight?.Night ?? view.Night) is { } night ? JudgeNightRoute + Cards.Day(night) + IndexQuery(index) : PickerTabRoute)}\">See the AI stock picker</a></p>";
 
@@ -579,36 +579,52 @@ public sealed partial class SinglePageApp
     static string ClosedWords(JudgeScoreboard score) =>
         score.Closed == 0
             ? "None of its trades has closed yet."
-            : string.Create(CultureInfo.InvariantCulture, $"{score.Closed} of its trades {(score.Closed == 1 ? "has" : "have")} closed, {score.Winners} of them winners") + (score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked." : ".");
+            : string.Create(CultureInfo.InvariantCulture, $"{score.Closed} of its trades {(score.Closed == 1 ? "has" : "have")} closed, {score.Winners} of them winners") + (score.PerDollar is { } made ? $", {SignedDollars(made)} made per $1 risked." : ".");
 
     // From the operator's correction of 2026-11-24, item 6, what an account's chart says until a night reads its first buy.
     public const string AccountLineWaits = "Its account's line starts once a night reads its first buy.";
 
     // From the operator's order of 2026-11-24, item 13, what an account did with its picks as the store holds it: bought,
     // waiting within the order a range places, bought at the open before the range began or not with no night having read that
-    // open, and not bought, by which side of its range it opened on or for want of cash.
+    // open, and not bought, by why its account did not take it, so its parts add up to its picks.
     // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
     public static string BoughtSoFarWords(IReadOnlyList<JudgeCardView> picks)
     {
         var bought = picks.Count(pick => pick.Held is { Skipped: null });
         var inRange = picks.Count(pick => pick.Held is null && pick.Range is not null);
         var atOpen = picks.Count(pick => pick.Held is null && pick.Range is null);
-        var above = picks.Count(pick => pick.Held is { Skipped: JudgeAccounts.OpenedAbove });
-        var below = picks.Count(pick => pick.Held is { Skipped: JudgeAccounts.OpenedBelow });
-        var cash = picks.Count(pick => pick.Held is { Skipped: Core.Cards.PaperAccount.UnderTheCash });
-        var sides = new List<string>();
-
-        sides.AddRange(above > 0 ? [string.Create(CultureInfo.InvariantCulture, $"{above} opened above its range")] : []);
-        sides.AddRange(below > 0 ? [string.Create(CultureInfo.InvariantCulture, $"{below} below it")] : []);
-        sides.AddRange(cash > 0 ? [string.Create(CultureInfo.InvariantCulture, $"{cash} for want of cash")] : []);
+        string[] passed = [.. picks.Select(pick => pick.Held?.Skipped).OfType<string>()];
+        string[] reasons =
+        [
+            .. NotTakenFor.Select(one => (one.Words, Count: passed.Count(why => why == one.Why)))
+                .Append((Words: OtherReason, Count: passed.Count(why => NotTakenFor.All(one => one.Why != why))))
+                .Where(one => one.Count > 0)
+                .Select(one => string.Create(CultureInfo.InvariantCulture, $"{one.Count} {one.Words}")),
+        ];
 
         return string.Create(CultureInfo.InvariantCulture, $"Bought so far: {bought} of {picks.Count}.")
             + (inRange > 0 ? string.Create(CultureInfo.InvariantCulture, $" Waiting within the {Core.Loop.BuyRanges.OrderSessions}-day order: {inRange}.") : string.Empty)
             + (atOpen > 0 ? string.Create(CultureInfo.InvariantCulture, $" Its open not yet read by a night: {atOpen}.") : string.Empty)
-            + string.Create(CultureInfo.InvariantCulture, $" Not bought: {above + below + cash}")
-            + (sides.Count > 0 ? " (" + string.Join(", ", sides) + ")" : string.Empty)
+            + string.Create(CultureInfo.InvariantCulture, $" Not bought: {passed.Length}")
+            + (reasons.Length > 0 ? " (" + string.Join(", ", reasons) + ")" : string.Empty)
             + ".";
     }
+
+    // Each reason an account takes none of a pick, in the words its tally counts it under.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    static IReadOnlyList<(string Why, string Words)> NotTakenFor { get; } =
+    [
+        (JudgeAccounts.OpenedAbove, "opened above its range"),
+        (JudgeAccounts.OpenedBelow, "opened below its range"),
+        (Core.Paper.OrderGates.OpenedUnder, "opened at or under its stop"),
+        (Core.Paper.OrderGates.TooClose, "with its stop too close to its buy price"),
+        (Core.Paper.OrderGates.BoughtTooClose, "with its stop too close to the price it would have paid"),
+        (Core.Cards.PaperAccount.HeldAlready, "because the account already held the stock"),
+        (Core.Cards.PaperAccount.NotSized, "its plan sized no shares for"),
+        (Core.Cards.PaperAccount.UnderTheCash, "for want of cash"),
+    ];
+
+    const string OtherReason = "for another reason";
 
     static string VersionSummary(JudgeVersionView version, int? recordNumber) =>
         $"<p class=\"judge-version\" data-version=\"{version.Number}\" data-summary>{Escaped(VersionSummaryWords(version, recordNumber))}</p>";
@@ -673,7 +689,8 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"{(past ? "That night" : "Tonight")} it shared {shared} of its picks with the version above; {differ} differ{(differ == 1 ? "s" : string.Empty)}, marked among the chips below.");
 
     // Why a fixed 5 and its version took what they took: the version takes the best quarter of what it marked and at most its
-    // limit, so where a quarter is above the limit the limit decided and the fixed 5 takes the same stocks.
+    // limit, so where a quarter is above the limit the limit decided and the fixed 5 takes the same stocks. Neither decided a
+    // night it picked fewer than both, which says the number alone.
     public static string FixedFiveWhy(int? marked, int picked)
     {
         if (marked is not { } count)
@@ -682,10 +699,11 @@ public sealed partial class SinglePageApp
         }
 
         var quarter = (count + JudgePrompt.QuarterOf - 1) / JudgePrompt.QuarterOf;
+        var decided = picked < JudgePrompt.Quarter(count) ? string.Create(CultureInfo.InvariantCulture, $"and it picked {picked}.")
+            : quarter > JudgePrompt.MostPicks ? string.Create(CultureInfo.InvariantCulture, $"so its limit of {JudgePrompt.MostPicks} decided.")
+            : string.Create(CultureInfo.InvariantCulture, $"so the quarter decided and it picked {picked}.");
 
-        return quarter > JudgePrompt.MostPicks
-            ? string.Create(CultureInfo.InvariantCulture, $"The version takes the best quarter of the stocks it marked, at most {JudgePrompt.MostPicks}. A quarter of {count} is {quarter}, so its limit of {JudgePrompt.MostPicks} decided.")
-            : string.Create(CultureInfo.InvariantCulture, $"The version takes the best quarter of the stocks it marked, at most {JudgePrompt.MostPicks}. A quarter of {count} is {quarter}, so the quarter decided and it picked {picked}.");
+        return string.Create(CultureInfo.InvariantCulture, $"The version takes the best quarter of the stocks it marked, at most {JudgePrompt.MostPicks}. A quarter of {count} is {quarter}, ") + decided;
     }
 
     // "Its own account: 0.0% since Tue 24 Nov, 0 open, 0 closed.", its open and closed trades those its own page lists.
@@ -769,7 +787,7 @@ public sealed partial class SinglePageApp
         html.Append(score.Closed == 0
             ? "<div class=\"tile\" data-tile=\"winners\"><b>None</b> closed yet</div>"
             : string.Create(CultureInfo.InvariantCulture, $"<div class=\"tile\" data-tile=\"winners\"><b>{100.0 * score.Winners / score.Closed:0}%</b> were winners</div>"));
-        html.Append(score.PerDollar is { } made ? $"<div class=\"tile\" data-tile=\"made\"><b>{Dollars(made)}</b> made per $1 risked</div>" : string.Empty);
+        html.Append(score.PerDollar is { } made ? $"<div class=\"tile\" data-tile=\"made\"><b>{SignedDollars(made)}</b> made per $1 risked</div>" : string.Empty);
         html.Append(score.OverSamePlan is { } over ? $"<div class=\"tile\" data-tile=\"over\">{OverThePlans(over)} per $1 than the same plans bought on every stock those nights</div>" : string.Empty);
         html.Append("</div>");
         html.Append($"<p class=\"judge-verdict\" data-verdict=\"{Escaped(view.AgainstRandom)}\"><b>{Escaped(view.AgainstRandom)}</b> against random picks so far: {Escaped(Core.Judge.PickerReviewed.DrawWords)} on each night the reviewer drew for, or every member on a night before its draws, each bought under the pick's own plan. Reads \"Better\", \"Worse\" or \"Not told apart yet\".</p>");
@@ -848,7 +866,7 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"Pick {pick.Rank} of {pick.Of} tonight, ") + chosen.Name;
 
         html.Append($"<article class=\"home-idea judge-card\" data-ticker=\"{Escaped(pick.Ticker)}\"{StateMarks(DrawnState(pick), pick.Status)}>");
-        html.Append($"<div class=\"home-idea-h\"><div><div class=\"judge-rank\">{Escaped(place)}</div><div class=\"home-ticker\"><a href=\"{MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></div><div class=\"home-co\">{Escaped(pick.Company ?? string.Empty)}</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span></div>");
+        html.Append($"<div class=\"home-idea-h\"><div><div class=\"judge-rank\">{Escaped(place)}</div><div class=\"home-ticker\"><a href=\"{MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></div>{CompanyName.Drawn(pick.Company, "home-co", "div")}</div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span></div>");
         html.Append($"<p class=\"judge-saw\">It saw: {Escaped(pick.Sector is null or JudgeFacts.NotOnFile ? "no sector on file" : pick.Sector)}, {Escaped(SizeWords(pick.Size))}. No name, ticker or date.</p>");
 
         if (pick.QualifiedBy is { } rule)
@@ -1001,7 +1019,7 @@ public sealed partial class SinglePageApp
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
         html.Append(pick.Odds is { } odds && held is null ? Marks.PlanOddsMark.Block(odds) : string.Empty);
         html.Append($"<p class=\"home-cond\">{(held is null ? "The prices are worked from the last close until it is bought, then again from the price it actually paid." : "The prices are worked from the price it paid.")} {Escaped(JudgeMenuLine)}</p>");
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"setup-record\"><span class=\"rec-h\">{(version is null ? "The AI stock picker's record" : Escaped(VersionWords(version)) + ": its own account")}</span><span>{(score.Closed == 0 ? $"Too early to tell: <b>0</b> of {score.Needed} picks closed." : $"<b>{score.Closed}</b> of {score.Needed} picks closed, each measured on its own{(score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked" : string.Empty)}.")} {(version is null ? "It is measured against the rules, 1,000 random picks and holding the index, with the same money, sizing and costs." : "Kept apart from the record, with the same money, sizing and costs.")}</span><span class=\"rec-sub\">{(version is null ? "The picker's record over every pick it made, not this stock's chance." : "This version's record over every pick it made, not this stock's chance.")}</span></div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"setup-record\"><span class=\"rec-h\">{(version is null ? "The AI stock picker's record" : Escaped(VersionWords(version)) + ": its own account")}</span><span>{(score.Closed == 0 ? $"Too early to tell: <b>0</b> of {score.Needed} picks closed." : $"<b>{score.Closed}</b> of {score.Needed} picks closed, each measured on its own{(score.PerDollar is { } made ? $", {SignedDollars(made)} made per $1 risked" : string.Empty)}.")} {(version is null ? "It is measured against the rules, 1,000 random picks and holding the index, with the same money, sizing and costs." : "Kept apart from the record, with the same money, sizing and costs.")}</span><span class=\"rec-sub\">{(version is null ? "The picker's record over every pick it made, not this stock's chance." : "This version's record over every pick it made, not this stock's chance.")}</span></div>");
 
         return html.ToString();
     }
@@ -1176,7 +1194,7 @@ public sealed partial class SinglePageApp
         var night = across.Picks[0].Night ?? across.First;
         var closed = across.Score.Closed == 0
             ? "None of its trades has closed yet."
-            : string.Create(CultureInfo.InvariantCulture, $"{across.Score.Closed} of its trades {(across.Score.Closed == 1 ? "has" : "have")} closed") + (across.Score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked." : ".");
+            : string.Create(CultureInfo.InvariantCulture, $"{across.Score.Closed} of its trades {(across.Score.Closed == 1 ? "has" : "have")} closed") + (across.Score.PerDollar is { } made ? $", {SignedDollars(made)} made per $1 risked." : ".");
         var summary = string.Create(CultureInfo.InvariantCulture, $"{count} pick{(count == 1 ? string.Empty : "s")} made on the night of {night:d MMM}, before the picker picked within each index, so none is an index's pick. They are bought and walked in an account of their own, never in an index's account. ") + closed;
 
         return Cards.Computed("The night of " + night.ToString("d MMM", CultureInfo.InvariantCulture), $"<p class=\"judge-version\" data-version=\"across\" data-summary>{Escaped(summary)}</p>" + Carousel(across.Picks, across.Score, Universes.Large, "judge-across-slide", "judge-across", across), title: AcrossTitle, region: "judge-across");
@@ -1199,7 +1217,7 @@ public sealed partial class SinglePageApp
         : $"<p class=\"judge-version\" data-version=\"across\" data-across=\"record\">{Escaped(AcrossName)}, an earlier version kept apart from this record: "
             + Escaped(across.Score.Closed == 0
                 ? "none of its trades has closed yet."
-                : string.Create(CultureInfo.InvariantCulture, $"{across.Score.Closed} of its {across.Picks.Count} trade{(across.Picks.Count == 1 ? string.Empty : "s")} closed, {across.Score.Winners} of them winners") + (across.Score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked." : "."))
+                : string.Create(CultureInfo.InvariantCulture, $"{across.Score.Closed} of its {across.Picks.Count} trade{(across.Picks.Count == 1 ? string.Empty : "s")} closed, {across.Score.Winners} of them winners") + (across.Score.PerDollar is { } made ? $", {SignedDollars(made)} made per $1 risked." : "."))
             + "</p>";
 
     // The picker's own rules for the index the page reads: none yet on any index.
@@ -1269,7 +1287,7 @@ public sealed partial class SinglePageApp
                 _ => "Stocks a rule chose that the AI did not keep.",
             };
 
-            html.Append(CultureInfo.InvariantCulture, $"<tr data-group=\"{Escaped(group.Group)}\"><td><b>{Escaped(group.Group)}</b><br>{Escaped(words)}</td><td>{group.Picks}</td><td>{group.Closed}</td><td>{(group.PerDollar is { } made ? Dollars(made) : "none closed")}</td></tr>");
+            html.Append(CultureInfo.InvariantCulture, $"<tr data-group=\"{Escaped(group.Group)}\"><td><b>{Escaped(group.Group)}</b><br>{Escaped(words)}</td><td>{group.Picks}</td><td>{group.Closed}</td><td>{(group.PerDollar is { } made ? SignedDollars(made) : "none closed")}</td></tr>");
         }
 
         html.Append("</tbody></table>");
@@ -1327,7 +1345,7 @@ public sealed partial class SinglePageApp
 
         svg.Append("</svg>");
 
-        var legend = string.Concat(returns.Select(line => string.Create(CultureInfo.InvariantCulture, $"<li class=\"judge-key-{line.Place}\">{Escaped(line.Name)}: {Figures.Share(line.Points[^1].Item2)}</li>")));
+        var legend = string.Concat(returns.Select(line => string.Create(CultureInfo.InvariantCulture, $"<li class=\"judge-key-{line.Place}\">{Escaped(line.Name)}: {SignedShare(line.Points[^1].Item2)}</li>")));
 
         return $"{svg}<ul class=\"judge-key\">{legend}</ul>";
     }

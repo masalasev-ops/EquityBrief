@@ -868,7 +868,13 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     // The stock's one page: the report's sections composed by the name page's own code, each under its tab.
     // see: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
     var tabs = new Dictionary<string, System.Text.StringBuilder>(StringComparer.Ordinal);
-    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying, StatusSettings(), indexCode), live: !copying, statusSettings: StatusSettings(), tabs: tabs);
+    var cardContext = await CardContextAsync(read, store, copying, StatusSettings(), indexCode);
+    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: cardContext, live: !copying, statusSettings: StatusSettings(), tabs: tabs);
+
+    // The entry check of the stock's own card, drawn where the report drew none, its stop the one of the plan that card draws.
+    var entryChecked = cards.FirstOrDefault(card => card.EntryCheck is not null) is { } picked && night is { } pickedOn
+        ? marks.EntryCheck(picked.EntryCheck, CardScreen.View(picked, cardContext with { Held = indexCode is { } heldOn ? (heldOn, await read.OrderStatusesAsync(heldOn, pickedOn, StatusSettings())) : null }))
+        : null;
 
     return Results.Content(
         await EarlierHoldingNoteAsync(read, ticker, indexCode, night) + await OwnIndexAsync(read, ticker, night ?? today) + page.ChartRegion(
@@ -882,7 +888,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             (await read.WatchedAsync()).Any(row => string.Equals(row.Ticker, ticker, StringComparison.Ordinal)),
             universe,
             await read.DividendWaitsAsync(ticker),
-            cards.FirstOrDefault(card => card.EntryCheck is not null) is { } picked ? marks.EntryCheck(picked.EntryCheck, picked.Entry, picked.Stop, picked.Family) : null,
+            entryChecked,
             report: tabs.ToDictionary(held => held.Key, held => held.Value.ToString(), StringComparer.Ordinal),
             reportRest: (copying ? string.Empty : ReportExporter.Link(ticker)) + name.Region,
             tab: tab),
@@ -1120,6 +1126,13 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
     before = before is { Count: > 0 } && night is { } stoodOn ? PickCells.AsTaken(before, await TakenOn(Universes.Large.Code, stoodOn)) : before;
     var nightCards = night is { } cardsOn ? await CardsOfTheName(read, ticker, cardsOn) : null;
 
+    // What the accounts of the stock's own index held and waited on at the end of the page's night, which a card of a stock met
+    // the rules again draws its trade or its order from.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    var heldThen = nightCards is { Count: > 0 } && night is { } heldBy && await read.IndexOfAsync(ticker, heldBy) is { } heldOf
+        ? (heldOf, await read.OrderStatusesAsync(heldOf, heldBy, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example))
+        : ((string, OrderStatusBook)?)null;
+
     // From the 22.1 correction of 2026-11-11 the short-term dip's open trade on the stock's own index, on any index, drawn as
     // a held trade where it is the newest open.
     var heldDip = nightCards is { Count: > 0 } || night is not { } dipOn || await read.IndexOfAsync(ticker, dipOn) is not { } dipIndex
@@ -1209,7 +1222,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         decisionCards: nightCards,
         // The account and the taken trades on tonight's page alone: an export and an earlier night's page draw neither, and
         // every page, those handed no context among them, draws the setup's record over the long history.
-        cardContext: export || cardContext is null ? CardContext.None with { LongRecords = cardContext?.LongRecords ?? await read.SetupRecordsAsync(), Register = cardContext?.Register ?? await read.RegisteredCandidatesAsync() } : cardContext,
+        cardContext: (export || cardContext is null ? CardContext.None with { LongRecords = cardContext?.LongRecords ?? await read.SetupRecordsAsync(), Register = cardContext?.Register ?? await read.RegisteredCandidatesAsync() } : cardContext) with { Held = heldThen },
         warmed: then.Averages(await read.ChartAveragesAsync(ticker)),
         // The regular session of the day the page is opened on and the newest quote stored inside it, which tonight's
         // page draws in its masthead while the session is open; an earlier night's page and the file draw the close.
@@ -2497,7 +2510,7 @@ async Task<IResult> TonightScreenAsync(
         var indexAsOf = TonightScreen.ReadAsOf(indexNight, dated);
         var indexAnswers = await read.SweepAnswersAsync(reading.Code, indexAsOf);
         var indexRegister = await read.RegisteredCandidatesAsync();
-        var indexCardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
+        var indexCardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated), Held = (reading.Code, await read.OrderStatusesAsync(reading.Code, dated, StatusSettings())) };
         // The short-term dip's own rows, its card drawn after every swing family's with its pick cards, funnel and numbers as
         // every family's, and its label on an earlier family's row where it gave way to that family.
         // see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades
@@ -2702,7 +2715,7 @@ async Task<IResult> TonightScreenAsync(
         // it was placed stored, the plan the address names and the setup the link opens.
         // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
         var indexMoves = await read.TypicalMovesAsync(dated);
-        var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
+        var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, dated, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
             Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
@@ -2903,7 +2916,7 @@ async Task<IResult> TonightScreenAsync(
     var answers = await read.SweepAnswersAsync(reading.Code, TonightScreen.PastTheNight(dated));
     // Each pick with the card the night stored for it, opened in place beneath its row.
     // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
-    var cardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated) };
+    var cardContext = await CardContextAsync(read, store, copying, StatusSettings(), reading.Code) with { NewestReports = await read.NewestReportsAsync(dated), ReportDays = await read.ReportDaysToAsync(dated), Held = (reading.Code, await read.OrderStatusesAsync(reading.Code, dated, StatusSettings())) };
     // Each card drawn by the rule the link chooses for it, the live rule where it names none, with its funnel, its
     // stretch line and, under a breakout card, the breakouts forming.
     // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
@@ -3013,8 +3026,10 @@ async Task<IResult> TonightScreenAsync(
     {
         var (family, pick) = cards!.SelectMany(card => card.Picks.Select(one => (card.Family, Pick: one))).First(one => one.Pick.Row.Ticker == ticker);
 
+        // The stop its trade sells below is the one of the plan its card draws, which a night's list does not hold.
+        // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
         bandsOf[ticker] = NameScreen.FlagBands(await read.LevelsAsync(ticker, dated));
-        plans[ticker] = NameScreen.EntryAndExitPlan(marks, ticker, await read.PlanLadderAsync(ticker, dated), universe.FirstOrDefault(row => row.Ticker == ticker)?.Close, MarkRenderer.SetupOf(family), pick.Stop, bandsOf[ticker]);
+        plans[ticker] = NameScreen.EntryAndExitPlan(marks, ticker, await read.PlanLadderAsync(ticker, dated), universe.FirstOrDefault(row => row.Ticker == ticker)?.Close, MarkRenderer.SetupOf(pick.Card?.PlanFamily ?? family), pick.Card is { } own ? own.Stop : pick.Stop, bandsOf[ticker], trades: pick.Card is not { Unplaced: true });
     }
 
     // Each pick's card with its plan's flags, read off the night's bands of its stock.
@@ -3142,7 +3157,7 @@ async Task<IResult> TonightScreenAsync(
     var largeMoves = await read.TypicalMovesAsync(dated);
     var largeExtras = cards is null || line is null
         ? null
-        : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
+        : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, dated, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
             Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
@@ -3190,9 +3205,10 @@ async Task<IResult> TonightScreenAsync(
 }
 
 // Each order still waiting for its price with the card the night it was placed stored for it, matched by its setup and stock,
-// none where that night stored no card; nothing is worked out again from tonight's figures.
+// none where that night stored no card; its plan and its checks are that night's, and the close its price is held to is the one of
+// the night drawn.
 // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
-static async Task<IReadOnlyDictionary<string, DecisionCardView>> PlacedCardsAsync(ReadApi read, string index, TradeGroupsView? groups, CardContext context)
+static async Task<IReadOnlyDictionary<string, DecisionCardView>> PlacedCardsAsync(ReadApi read, string index, DateOnly drawn, TradeGroupsView? groups, CardContext context)
 {
     var placed = new Dictionary<string, DecisionCardView>(StringComparer.Ordinal);
     var orders = groups?.StillWaitingOrders ?? [];
@@ -3207,7 +3223,7 @@ static async Task<IReadOnlyDictionary<string, DecisionCardView>> PlacedCardsAsyn
             // ordered it while another setup held it, a plain card first where the night stored both.
             if (stored.Where(row => row.Family == order.Family && row.Ticker == order.Ticker).OrderBy(row => row.HeldAgain is null ? 0 : 1).FirstOrDefault() is { } row)
             {
-                placed[SinglePageApp.TonightExtras.Key(order.Family, order.Ticker, night)] = CardScreen.View(row, context);
+                placed[SinglePageApp.TonightExtras.Key(order.Family, order.Ticker, night)] = CardScreen.View(row, context).DrawnAt(drawn, order.LastClose);
             }
         }
     }
@@ -4148,7 +4164,7 @@ async Task<IResult> HomeAsync(
         dated,
         running,
         ownShare ?? line?.Breadth,
-        ownShare is null ? line?.Floor : null,
+        checks is { Count: > 0 } ? null : line?.Floor,
         line?.Open ?? false,
         Moved(SeriesOf(reading)),
         [.. Universes.Offered.Where(choice => choice != reading).Select(choice => (choice.Name, Moved(SeriesOf(choice))))],
@@ -4516,10 +4532,7 @@ async Task<Func<string, string, EquityBrief.Core.Paper.OrderStatus?>> HeldOfAsyn
 {
     var book = await read.OrderStatusesAsync(index, night, StatusSettings());
 
-    return (family, ticker) => book.States
-        .Where(state => state.Family == family && state.Ticker == ticker && state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded)
-        .OrderByDescending(state => state.Listed)
-        .FirstOrDefault();
+    return book.HeldOn;
 }
 
 // The order a live rule's account placed in a stock on the night drawn, which its new idea's plan states the shares and money of.
@@ -4582,12 +4595,17 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
             }
         }
 
-        WaitingOrderView Named(WaitingOrderView order) => order with
+        WaitingOrderView Named(WaitingOrderView order)
         {
-            Company = named.TryGetValue(order.Ticker, out var stock) ? stock.Company : null,
-            LastClose = lastCloses.TryGetValue((order.Ticker, night), out var last) ? tradedThen.GetValueOrDefault(order.Ticker, TradedThen.AsStored).Price(last) : null,
-            Placing = placing.GetValueOrDefault((order.Listed, order.Family, order.Ticker)),
-        };
+            decimal? lastClose = lastCloses.TryGetValue((order.Ticker, night), out var last) ? tradedThen.GetValueOrDefault(order.Ticker, TradedThen.AsStored).Price(last) : null;
+
+            return order with
+            {
+                Company = named.TryGetValue(order.Ticker, out var stock) ? stock.Company : null,
+                LastClose = lastClose,
+                Placing = placing.GetValueOrDefault((order.Listed, order.Family, order.Ticker))?.DrawnAt(night, lastClose),
+            };
+        }
 
         stillWaiting = [.. stillWaiting.Select(Named)];
         boughtToday = [.. boughtToday.Select(Named)];
@@ -6268,6 +6286,7 @@ async Task<IReadOnlyList<StatusRow>> BoardAsync(ReadApi read, HttpContext? http 
 {
     var (store, clock) = (app.Services.GetRequiredService<StoreLocation>(), app.Services.GetRequiredService<IClock>());
     var (proofs, sweeps, night) = (await read.PicksProofsAsync(), await read.SiteSweepsAsync(), await BoardNightAsync(read, http, store, clock));
+    var schedule = EquityBrief.Core.Configuration.ScheduledTasks.Read(store.DataRoot);
     var notices = MorningNotices.Of(
         await read.QueueAsync(),
         OffPeakLog.Newest(store.DataRoot),
@@ -6275,7 +6294,8 @@ async Task<IReadOnlyList<StatusRow>> BoardAsync(ReadApi read, HttpContext? http 
         QueuePrices(builder.Configuration),
         clock.UtcNow,
         clock.SessionZone,
-        await read.OrderChangesFailedAsync());
+        await read.OrderChangesFailedAsync(),
+        schedule);
 
     // Whether a change has merged since each sweep whose findings the page draws, by the build the sweep's own row names, or for a
     // sweep kept before its row named one, the build its night recorded.
@@ -6291,7 +6311,7 @@ async Task<IReadOnlyList<StatusRow>> BoardAsync(ReadApi read, HttpContext? http 
     }
 
     return StatusScreen.Rows(
-        EquityBrief.Core.Configuration.ScheduledTasks.Read(store.DataRoot),
+        schedule,
         notices,
         proofs,
         sweeps,

@@ -4,13 +4,13 @@ using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Web.Marks;
 
-// One family's row in the Loop page's summary: its rule today as chips, the proposals the run tested, the strongest of
-// them by its adjusted p, the one put to the operator with its presses drawn, and where nothing was tested why and when it
-// next can be.
+// One family's row in the Loop page's summary: its rule today as chips, what the run tested and searched for it, the strongest
+// of its proposals by its adjusted p, the one put to the operator with its presses drawn, and where nothing was tested why and
+// when it next can be.
 public sealed record LoopSummaryRow(
     string Family,
     IReadOnlyList<string> Chips,
-    int Tested,
+    LoopTries Tries,
     LoopProposalRow? Strongest,
     LoopProposalRow? Put,
     string Presses,

@@ -36,8 +36,9 @@ public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopT
     public EquityBrief.Core.Paper.RevisionView? Trading { get; init; }
 }
 
-// The page's opening: how many changes each state holds, read off the run and the words given on it.
-public sealed record CheckUpState(int Tried, int Setups, int Put, int Waiting, IReadOnlyList<LoopDecisionRow> Words, DateOnly Next);
+// The page's opening: what the month tested and searched, and how many changes each state holds, read off the run and the words
+// given on it.
+public sealed record CheckUpState(LoopTries Tries, int Put, int Waiting, IReadOnlyList<LoopDecisionRow> Words, DateOnly Next);
 
 // The Monthly check-up's opening card, a change that reached the operator and a strategy's page of the changes tried. The
 // marks draw what the tester stored; the one working here is a stored chance read as one in so many.
@@ -64,9 +65,13 @@ public sealed partial class MarkRenderer
         {
             return (
                 "Nothing needs you this month.",
-                state.Tried == 0
-                    ? "No change was tried this month."
-                    : Formatted($"None of the {state.Tried} changes tried is put to you, so every strategy stays as it is."),
+                state.Tries switch
+                {
+                    { Searches: 0 } => "Nothing was tried this month.",
+                    { Tested: 0 } => "No search found anything better than today's rules, so every strategy stays as it is.",
+                    { Tested: 1 } => "The one change tested is not put to you, so every strategy stays as it is.",
+                    { Tested: var tested } => Formatted($"None of the {tested} changes tested is put to you, so every strategy stays as it is."),
+                },
                 "quiet");
         }
 
@@ -98,7 +103,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"cu-open\" data-state=\"{kind}\" data-waiting=\"{state.Waiting}\"><h3 class=\"cu-head\" data-summary>{Escaped(headline)}</h3><p class=\"cu-beneath\">{Escaped(beneath)}</p></div>"));
-        html.Append(Formatted($"<p class=\"lm-small\" data-month-counts data-tried=\"{state.Tried}\" data-put=\"{state.Put}\" data-strategies=\"{state.Setups}\">{Counted(state.Tried, "change", "changes")} tried, {state.Put} put to you, {Counted(state.Setups, "strategy", "strategies")} checked. The next check-up is on {LongDay(state.Next)}.</p>"));
+        html.Append(Formatted($"<p class=\"lm-small\" data-month-counts data-tested=\"{state.Tries.Tested}\" data-searches=\"{state.Tries.Quiet}\" data-put=\"{state.Put}\" data-strategies=\"{state.Tries.Strategies}\">{Counted(state.Tries.Tested, "change", "changes")} tested, {state.Put} put to you, {Counted(state.Tries.Strategies, "strategy", "strategies")} looked at.{state.Tries.QuietSaid} The next check-up is on {LongDay(state.Next)}.</p>"));
 
         return html.ToString();
     }
@@ -330,12 +335,13 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // What a year's figures are, what a point is, and what the dollars beside them are worked from.
+    // What a year's figures are, which leave no result out as a change's lead does, what a point is, and what the dollars beside
+    // them are worked from.
     static string YearsSaid(bool book, AccountSettings account) =>
-        (book ? "Each year's total points ahead of the easy alternative, one point being 1% of the money put into a holding. " : "Each year's total gain over the easy alternative, risking $1 on each trade. ")
+        (book ? "Each year's total points ahead of the easy alternative, with no result left out, one point being 1% of the money put into a holding. " : "Each year's total gain over the easy alternative, risking $1 on each trade, with no result left out. ")
         + $"The dollars are what the change adds to a year, {(book ? "each point" : "each $1")} counted as the ${RiskedATrade(account).ToString("#,##0.##", Invariant)} one trade puts at risk on your account of ${account.Size.ToString("#,##0", Invariant)}.";
 
-    // The changes tried for a strategy, under each kind of change, every row its own plain words and the tester's figures; and
+    // The changes tested for a strategy, under each kind of change, every row its own plain words and the tester's figures; and
     // beneath them one line naming every search that found nothing to change, as the month's page names them.
     // see: A repeated explanation is said once and a grouped row opens to every row it holds
     public string CheckUpGroups(IReadOnlyList<LoopProposalRow> proposals, LoopProposalRow? put, IReadOnlyList<LoopDecisionRow> words, LoopRunRow run, string family, Func<string, string?, string> route)
@@ -344,33 +350,26 @@ public sealed partial class MarkRenderer
 
         foreach (var group in LoopPlain.Groups)
         {
-            var own = proposals.Where(proposal => LoopPlain.GroupOf(proposal.Proposal) == group).ToArray();
+            var drawn = proposals.Where(proposal => LoopPlain.GroupOf(proposal.Proposal) == group && Changes(proposal)).OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Adjusted ?? 1).ToArray();
 
-            if (own.All(proposal => proposal.Words is null))
+            if (drawn.Length == 0)
             {
                 continue;
             }
 
-            var passed = own.Count(proposal => proposal.Passed);
-            var drawn = own.Where(proposal => proposal.Words is not null).OrderByDescending(proposal => proposal.Passed).ThenBy(proposal => proposal.Adjusted ?? 1).ToArray();
+            var passed = drawn.Count(proposal => proposal.Passed);
 
-            html.Append(Formatted($"<details class=\"cu-group\" data-group=\"{Escaped(group)}\" data-tried=\"{own.Length}\" data-passed=\"{passed}\"{(passed > 0 ? " open" : string.Empty)}><summary><b>{Escaped(group)}</b> <span class=\"cu-count\">{own.Length} tried, {(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span></summary>"));
+            html.Append(Formatted($"<details class=\"cu-group\" data-group=\"{Escaped(group)}\" data-tested=\"{drawn.Length}\" data-passed=\"{passed}\"{(passed > 0 ? " open" : string.Empty)}><summary><b>{Escaped(group)}</b> <span class=\"cu-count\">{drawn.Length} tested, {(passed == 0 ? "none" : passed.ToString(Invariant))} passed</span></summary>"));
+            html.Append($"<div class=\"tbl-wrap\"><table class=\"cu-tried\"><thead><tr><th>What it tried</th><th>Chance it is luck</th><th>Better years</th>{Meanings.Short(LoopLeadShort, LoopLeadHeading, "r")}<th>Result</th></tr></thead><tbody>");
 
-            if (drawn.Length > 0)
+            foreach (var proposal in drawn)
             {
-                html.Append("<div class=\"tbl-wrap\"><table class=\"cu-tried\"><thead><tr><th>What it tried</th><th>Chance it is luck</th><th>Better years</th><th class=\"r\">Ahead of today's rule</th><th>Result</th></tr></thead><tbody>");
+                var result = ResultOf(proposal, put, words);
 
-                foreach (var proposal in drawn)
-                {
-                    var result = ResultOf(proposal, put, words);
-
-                    html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td>{ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopTotal(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
-                }
-
-                html.Append("</tbody></table></div>");
+                html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td>{ChanceMark.Draw(proposal.Adjusted, LoopGate.Bar)}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopLead(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
             }
 
-            html.Append("</details>");
+            html.Append("</tbody></table></div></details>");
         }
 
         var quietAll = proposals.Where(proposal => proposal.Words is null).ToArray();
@@ -407,7 +406,7 @@ public sealed partial class MarkRenderer
     // What a strategy's month came to, for its line on the opening page.
     public static (string Words, string Kind) CheckUpResult(LoopSummaryRow row, LoopDecisionRow? word)
     {
-        if (row.Tested == 0)
+        if (row.Tries.Searches == 0)
         {
             return ("Nothing tried", "none");
         }

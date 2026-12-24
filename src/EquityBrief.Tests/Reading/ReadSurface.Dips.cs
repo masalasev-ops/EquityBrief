@@ -106,8 +106,8 @@ public partial class ReadSurface
 
         Assert.Contains("<span class=\"sp-p\" data-target=\"none\">Target over its 5-day average</span>", m2, StringComparison.Ordinal);
         Assert.Contains(RowProvisional, dip, StringComparison.Ordinal);
-        Assert.Contains("M1 also qualified here tonight and is shown once, under Breakouts to a new high, with both labels. One stock is one trade.", dip, StringComparison.Ordinal);
-        Assert.Contains("M3 qualified tonight but its Bounce in an uptrend trade from 2026-09-30 on the S&P 500's picks is still open, so it is not listed. One stock, one trade.", dip, StringComparison.Ordinal);
+        Assert.Contains("M1 also qualified here tonight and is shown once, under Breakouts to a new high, with both labels.</p>", dip, StringComparison.Ordinal);
+        Assert.Contains("M3 qualified tonight but its Bounce in an uptrend trade from 2026-09-30 on the S&P 500's picks is still open, so it is not listed.</p>", dip, StringComparison.Ordinal);
 
         // The cards in the page's order, the dip's after the drift's, the fundamentals-first family's drawn no more from 22.13,
         // each numbered among them.

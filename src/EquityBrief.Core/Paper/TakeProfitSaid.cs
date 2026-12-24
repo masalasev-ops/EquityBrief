@@ -15,8 +15,8 @@ public static class TakeProfitSaid
 
     public const string Late = "From 2019";
 
-    // The long test's sentences: each half's figure during the day against its figure after a close, the level that tests best
-    // where it is another than the rule's own, and how many trades were left out and how many days held both.
+    // The long test's sentences: each half's lead during the day against its lead after a close over the same picks, the level that
+    // tests best where it is another than the rule's own, and how many trades were left out and how many days held both.
     public static IReadOnlyList<string> Long(TakeProfitAccount account)
     {
         var book = BookSetups.IsBook(account.Account);
@@ -31,15 +31,29 @@ public static class TakeProfitSaid
                 continue;
             }
 
-            said.Add(string.Create(CultureInfo.InvariantCulture, $"{years}: {Figure(book, own.Day)} selling during the day, against {Figure(book, own.Close)} after a close, over {own.Counted:#,0} {(book ? "months" : "picks")}."));
+            said.Add(string.Create(CultureInfo.InvariantCulture, $"{years}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(book, own.Day)} selling during the day, and {LeadWords.Beside(book, own.Close)} after a close, over {own.Counted:#,0} {(book ? "months" : "picks")}."));
 
             if (TakeProfitAccount.Best(half) is { Level: > 0, Multiple: { } multiple } best)
             {
-                said.Add(string.Create(CultureInfo.InvariantCulture, $"{(years == Early ? $"Over {years}" : years)} a take-profit at {multiple:0.##} times the risk tests better during the day, {Figure(book, best.Day)}, where the rule's own stands at {own.Multiple:0.##}."));
+                said.Add(string.Create(CultureInfo.InvariantCulture, $"{(years == Early ? $"Over {years}" : years)} a take-profit at {multiple:0.##} times the risk tests better during the day, {LeadWords.Said(book, best.Day)}, where the rule's own stands at {own.Multiple:0.##}."));
             }
         }
 
         return said;
+    }
+
+    // Each half's lead selling after a close, over the picks its lead during the day is read over, so the two stand like with like.
+    public static IReadOnlyList<string> AfterAClose(TakeProfitAccount account)
+    {
+        var book = BookSetups.IsBook(account.Account);
+
+        return
+        [
+            .. new[] { (Years: Early, Half: account.Long), (Years: Late, Half: account.Recent) }.Select(one =>
+                one.Half.FirstOrDefault(level => level.Level == 0) is not { } own
+                    ? $"{one.Years}: not tested yet."
+                    : string.Create(CultureInfo.InvariantCulture, $"{one.Years}: {LeadWords.Said(book, own.Close)} {LeadWords.Than(account.Account)}, over {own.Counted:#,0} {(book ? "months" : "picks")}.")),
+        ];
     }
 
     // What the long test counted beside its figures, one line a half it walked.

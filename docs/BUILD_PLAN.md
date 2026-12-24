@@ -2466,3 +2466,17 @@ Decisions written here, each name with at most one comma:
 - "Both without dividends", under every strategy's account table, is not so: the stored prices of the stocks and of the funds both count every dividend (see: Stocks and funds are both counted with their dividends).
 - A pick of the S&P 500's dip never gets the reviewer's line on its card, because one list leaves it out.
 
+**What building phase 27 found of a page or its words alone:**
+- A night drawn by the swing filter calls the filter's dip check, and a price pattern, a strategy in its list's own words.
+- The AI stock picker's fixed-five card says "24 bought" beside "44 of its trades have closed", the second counting every pick measured on its own, bought or not.
+- The Improvement loop would also say "none beat luck" of a change that beat luck and failed another check.
+- Plans says "Its night stored no card for it" of an order bought or reached that day whose card is stored, because it looks up the waiting orders' cards alone.
+- The short version code writes for a new pick, on its page and in its plan, says it is bought at the next open at whatever price it opens where its plan waits for a price.
+- Home says the rules buy when at least 45% of an index's stocks are in long-term uptrends, and in the box beneath that they buy only above 45%.
+- A held trade's "Reward to risk planned at the close" is worked from its pick night's close, a price its plan never buys at: CHDN's reads 0.45 there and 1.50 at its fill.
+- The strategies' part of Plans counts a stock another strategy's order already waited for as met again, where the strategy placed an order of its own that night: DOCU on the S&P 400 on 10 Dec 2026.
+- A rule's page reads how a revision did against the other stocks from the last sums, so a trade closed since them reads "None closed yet" beside its result.
+- The sweep of every page ends at 6,000 pages, and over the store of 23 Dec 2026 that left four addresses undrawn.
+- Run says how slow pages are timed once under each sweep it draws, so three sweeps with slow pages say it three times.
+- A narrow part of the odds bar on a plan cuts its own words short.
+

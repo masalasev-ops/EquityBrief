@@ -21,15 +21,16 @@ public static partial class Headings
     const string OnThe = " on the ";
 
     // A page with each heading past its limit parted, its first part left as the heading and the rest on the line beneath. A word
-    // the heading marks after its text, as a rule's "(retired)", stays in the heading. A heading someone else wrote stands as they
-    // wrote it, and so does one with nowhere to part.
+    // the heading marks after its text, as a rule's "(retired)", stays in the heading, and so does the company's name it opens on,
+    // whose letters count with its own. A heading someone else wrote stands as they wrote it, and so does one with nowhere to part.
     public static string Parted(string markup) => Heading().Replace(markup, heading =>
     {
+        var name = WebUtility.HtmlDecode(Tags().Replace(heading.Groups["name"].Value, string.Empty));
         var text = WebUtility.HtmlDecode(heading.Groups["text"].Value);
         var marked = heading.Groups["marked"].Value.Trim();
         var mark = marked.Length == 0 ? string.Empty : " " + WebUtility.HtmlDecode(Tags().Replace(marked, string.Empty));
 
-        if ((text.Trim() + mark).Length <= Page || ByOthers().IsMatch(heading.Groups["opens"].Value) || PartedAt(text, Page - mark.Length) is not { } at)
+        if (((name + text).Trim() + mark).Length <= Page || ByOthers().IsMatch(heading.Groups["opens"].Value) || PartedAt(text, Page - mark.Length - name.Length) is not { } at)
         {
             return heading.Value;
         }
@@ -37,7 +38,7 @@ public static partial class Headings
         var rest = text[(at.Place + (at.Part == OnThe ? 0 : at.Part.Length))..].Trim();
         var more = string.Concat(rest[..1].ToUpperInvariant(), rest.AsSpan(1));
 
-        return heading.Groups["opens"].Value + WebUtility.HtmlEncode(text[..at.Place]) + (marked.Length == 0 ? string.Empty : " " + marked) + heading.Groups["shuts"].Value
+        return heading.Groups["opens"].Value + heading.Groups["name"].Value + WebUtility.HtmlEncode(text[..at.Place]) + (marked.Length == 0 ? string.Empty : " " + marked) + heading.Groups["shuts"].Value
             + "<span class=\"head-more\">" + WebUtility.HtmlEncode(more) + "</span>";
     });
 
@@ -46,7 +47,7 @@ public static partial class Headings
         foreach (var parts in Parts)
         {
             var last = parts
-                .Select(part => (Place: text.LastIndexOf(part, Math.Min(within + part.Length - 1, text.Length - 1), StringComparison.Ordinal), Part: part))
+                .Select(part => (Place: text.LastIndexOf(part, Math.Clamp(within + part.Length - 1, 0, text.Length - 1), StringComparison.Ordinal), Part: part))
                 .MaxBy(found => found.Place);
 
             if (last.Place > 0)
@@ -59,9 +60,11 @@ public static partial class Headings
     }
 
     // The column headings and the page headings of a page as its reader reads it that run past their limits, each as it is drawn.
-    // A heading's meaning is no part of it.
+    // A heading's meaning is no part of it, and the company's name its own sentence opens on is.
     public static (IReadOnlyList<string> Columns, IReadOnlyList<string> Pages) Past(string markup)
     {
+        markup = Named().Replace(markup, "$1");
+
         static string Said(string inner) => Spaces().Replace(WebUtility.HtmlDecode(Tags().Replace(Meaning().Replace(inner, string.Empty), string.Empty)), " ").Trim();
 
         return (
@@ -79,8 +82,13 @@ public static partial class Headings
             ]);
     }
 
-    [GeneratedRegex("(?<opens><h(?<level>[1-4])\\b[^>]*>)(?<text>[^<]{41,})(?<marked>(?:\\s*<(?<mark>b|i|em|strong)>[^<]*</\\k<mark>>)?)(?<shuts></h\\k<level>>)", RegexOptions.CultureInvariant)]
+    const string OpensNamed = "<span class=\"" + CompanyName.InAHeading + "\"" + ReaderText.AsFiledMark + ">";
+
+    [GeneratedRegex("(?<opens><h(?<level>[1-4])\\b[^>]*>)(?:(?<name>" + OpensNamed + "[^<]*</span>)(?<text>[^<]+)|(?<text>[^<]{41,}))(?<marked>(?:\\s*<(?<mark>b|i|em|strong)>[^<]*</\\k<mark>>)?)(?<shuts></h\\k<level>>)", RegexOptions.CultureInvariant)]
     private static partial Regex Heading();
+
+    [GeneratedRegex(OpensNamed + "([^<]*)</span>", RegexOptions.CultureInvariant)]
+    private static partial Regex Named();
 
     [GeneratedRegex("(?<opens><h(?<level>[1-4])\\b[^>]*>)(?<inner>.*?)</h\\k<level>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Any();

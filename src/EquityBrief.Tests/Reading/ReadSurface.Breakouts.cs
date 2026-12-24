@@ -116,7 +116,7 @@ public partial class ReadSurface
         Assert.Contains("data-target=\"110\">Target $110.00</span>", shared, StringComparison.Ordinal);
         Assert.DoesNotContain("also-family", PickRowOf(page, "F2"), StringComparison.Ordinal);
         Assert.Equal(
-            ["F1 also qualified here tonight and is shown once, under Pullbacks to support, with both labels. One stock is one trade."],
+            ["F1 also qualified here tonight and is shown once, under Pullbacks to support, with both labels."],
             Regex.Matches(card, "<p class=\"family-note\">(.*?)</p>").Select(match => match.Groups[1].Value));
 
         // Read back against the store in both directions: each card names the stocks the page's list holds as listed
