@@ -121,7 +121,10 @@ public static partial class TonightScreen
                 notes,
                 listed.Length > 0 ? null : IndexEmpty(universe, night, settings, own, [.. results.Where(result => result.Family == family.Name)], checks, family.Name),
                 HeldBack: own.Count(pick => pick.State == FamilyList.OpenTrade),
-                Passes: Passes(own)));
+                Passes: Passes(own))
+            {
+                HeldBackBy = HeldBackBy(family.Name, own),
+            });
         }
 
         return cards;

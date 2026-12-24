@@ -108,8 +108,9 @@ public static class EntryWords
         return parts.Count == 0 ? null : string.Join("; ", parts) + ".";
     }
 
-    // The gap, and where a pick's rule states a stop, that stop with its distance under the buy; the fall back into the gap is
-    // named only where the stop sits inside the gap or at its top.
+    // The gap, and where a pick's plan sets a stop, that stop with its distance under the price the plan buys at, which one raised
+    // to that price or over it no longer has; the fall back into the gap is named only where the stop sits inside the gap or at its
+    // top.
     public static string? Gap(EntryReading reading, decimal? buy, decimal? stop, string? rule)
     {
         if (reading is not { GapHigh: { } high, GapLow: { } low })
@@ -124,7 +125,7 @@ public static class EntryWords
             return said;
         }
 
-        var under = reading.TypicalDay is { } day && day > 0 ? I($", {Tenth((Statistic.FromPrice(entry) - Statistic.FromPrice(floor)) / day)} typical days under the buy") : string.Empty;
+        var under = reading.TypicalDay is { } day && day > 0 && entry > floor ? I($", {Tenth((Statistic.FromPrice(entry) - Statistic.FromPrice(floor)) / day)} typical days under the buy") : string.Empty;
 
         return said + I($" {(rule is null ? "The rule's" : "The " + rule + " rule's")} stop is {Dollars(floor)}{under}.") + (floor >= high && floor <= low ? " A fall back into the gap would reach it." : string.Empty);
     }

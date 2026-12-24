@@ -141,7 +141,7 @@ public partial class FixtureExpectations
 
         var summary = OrderChanges.Of(night, night.AddDays(-1), [index], [], reached);
 
-        Assert.Equal($"MTN, {PullbackOnTheMidCaps}: sold under revision 2 at $126.00 at the next open after closing under its stop of $127.25, -13.1%", Assert.Single(summary.Of(OrderChanges.Sold)).Words);
+        Assert.Equal($"MTN, {PullbackOnTheMidCaps}: sold under revision 2 at $126.00 at the next open after closing under its stop of $127.25, -13.1% in price", Assert.Single(summary.Of(OrderChanges.Sold)).Words);
         var filled = Assert.Single(summary.Of(OrderChanges.Filled));
 
         Assert.Equal((OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", (long?)60L), (filled.Row!.Rule, filled.Row.Shares));
@@ -274,7 +274,7 @@ public partial class FixtureExpectations
         var state = Assert.Single(OrderStatuses.Of(index, night, true));
         var stored = state with { StoredWords = "Sold on 3 Dec at $104.00, 10 shares, on left the index" };
 
-        Assert.Equal($"SN, {who}: sold at $104.00 as it left the index, +4.0%", Assert.Single(OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold)).Words);
+        Assert.Equal($"SN, {who}: sold at $104.00 as it left the index, +4.0% in price", Assert.Single(OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold)).Words);
         Assert.Equal("Sold on 3 Dec at $104.00, 10 shares, as it left the index", state.Words);
         Assert.Equal(state.Words, stored.Words);
         Assert.Equal(
@@ -317,7 +317,7 @@ public partial class FixtureExpectations
         const string Book = "at the close of the day it closed under its stop of $90.00";
 
         Assert.Equal(
-            [$"AAA, {PullbackOnTheMidCaps}: sold at $93.00 {Whole}, -7.0%", $"SN, {qualityWho}: sold at $89.00 {Book}, -11.0%"],
+            [$"AAA, {PullbackOnTheMidCaps}: sold at $93.00 {Whole}, -7.0% in price", $"SN, {qualityWho}: sold at $89.00 {Book}, -11.0% in price"],
             OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold).Select(change => change.Words).Order(StringComparer.Ordinal));
         Assert.Equal("Sold on 9 Dec at $93.00, 10 shares, " + Whole, states["AAA"].Words);
         Assert.Equal(states["AAA"].Words, (states["AAA"] with { StoredWords = "Sold on 9 Dec at $93.00, 10 shares, on its stop" }).Words);

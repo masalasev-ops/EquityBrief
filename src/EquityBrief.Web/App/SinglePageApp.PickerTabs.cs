@@ -483,7 +483,7 @@ public sealed partial class SinglePageApp
         string.Create(CultureInfo.InvariantCulture, $"<span data-count-of=\"{of}\" data-count=\"{count}\" data-count-at=\"{address}\">{Escaped(words)}</span>");
 
     static string Stock(JudgeCardView pick) =>
-        $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{(pick.Company is { Length: > 0 } company ? $"<small>{Escaped(company)}</small>" : string.Empty)}</td>";
+        $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{Marks.CompanyName.Drawn(pick.Company, tag: "small")}</td>";
 
     static string DayOf(DateOnly? day) => day?.ToString("d MMM", CultureInfo.InvariantCulture) ?? string.Empty;
 
@@ -679,7 +679,7 @@ public sealed partial class SinglePageApp
                 + (stated is not null
                     ? StatedCells(stated, "proceeds", pick.Status)
                     : $"<td class=\"r\">-</td><td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? Core.SignedFigure.Of(dollars, Core.SignedFigure.Money) : string.Empty)}</td>")
-                + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? Dollars(per) : string.Empty)}</td>"
+                + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? SignedDollars(per) : string.Empty)}</td>"
                 + NamedCell(pick)
                 + "</tr>";
         }

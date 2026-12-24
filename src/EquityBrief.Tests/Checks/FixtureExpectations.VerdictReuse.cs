@@ -639,4 +639,30 @@ public partial class FixtureExpectations
         Assert.All(JobLimits.Verbs, verb => Assert.Equal((true, true), (JobLimits.Holds(verb, byHand: true), JobLimits.Holds(verb, byHand: false))));
         Assert.All(["nightly", "migrate", "quote", "analysts", "analyst-ratings", "idea-box", "writers"], verb => Assert.False(JobLimits.Holds(verb, byHand: true), verb));
     }
+
+    // The accounts' printed check as the operator starts it: over a store holding no account it reads none, writes no row and ends
+    // clean, and any other option is refused by name before the accounts are asked for.
+    // see: An account naming another stock or giving another reason than its page is refused
+    [Fact]
+    public void TheAccountsCheckRunsByItsOwnOptionAloneAndAnyOtherIsRefused()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var worker = Repository.BuildOutput("EquityBrief.Worker", "EquityBrief.Worker.dll");
+
+        ShellResult Ran(params string[] options) => Shell.Run(Shell.Locate("dotnet")!, [worker, "trade-stories", .. options], store.Root, store.WorkerEnvironment());
+
+        var check = Ran("--check");
+
+        Assert.True(check.ExitCode == 0, check.StandardError);
+        Assert.Contains("trade-stories --check: 0 stored account(s) read and 0 refused. Nothing was asked of the model and nothing was written.", check.StandardOutput, StringComparison.Ordinal);
+        Assert.Equal(0L, Scalar(store, "SELECT COUNT(*) FROM run_log;"));
+
+        foreach (var options in new[] { new[] { "--chek" }, ["--check", "--word"] })
+        {
+            var refused = Ran(options);
+
+            Assert.Equal(2, refused.ExitCode);
+            Assert.Contains("trade-stories: it takes '--check' alone, or nothing.", refused.StandardError, StringComparison.Ordinal);
+        }
+    }
 }

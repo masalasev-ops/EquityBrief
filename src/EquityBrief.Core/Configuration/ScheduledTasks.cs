@@ -22,7 +22,11 @@ public sealed record NeededTask(string Name, string Words, string Job, bool Firs
 public sealed record TaskTime(bool Daily, DateTimeOffset Start, int Days);
 
 // A task as the scheduler stated it when it was last read.
-public sealed record TaskRead(string Name, bool On, DateTimeOffset? LastRun, long? LastResult, IReadOnlyList<TaskTime> Times);
+public sealed record TaskRead(string Name, bool On, DateTimeOffset? LastRun, long? LastResult, IReadOnlyList<TaskTime> Times)
+{
+    // The times whose start is switched off in the task, none in a reading made before a reading held them.
+    public IReadOnlyList<TaskTime> Held { get; init; } = [];
+}
 
 public sealed record ScheduleRead(
     DateTimeOffset ReadAt,
@@ -99,7 +103,7 @@ public static class ScheduledTasks
     public static readonly IReadOnlyList<NeededTask> Needed =
     [
         new("EquityBrief nightly", "The night", "nightly"),
-        new("EquityBrief offpeak", "The off-peak run, which writes the reports", "offpeak"),
+        new(OffPeak, "The off-peak run, which writes the reports", "offpeak"),
         new("EquityBrief publish", "The public copy's upload", "publish-site --upload"),
         new("EquityBrief backup", "The store's copy", "backup"),
         new("EquityBrief picker", "The AI stock picker", "judge-pick"),
@@ -112,6 +116,8 @@ public static class ScheduledTasks
         new(Monthly, "The verdict sums, after each monthly run", "verdict-sums", FirstWeekAlone: true, Key: "EquityBrief verdict sums", Follows: true),
         new("EquityBrief site sweep", "The Sunday sweep of the twenty nights", "site-sweep --nights"),
     ];
+
+    public const string OffPeak = "EquityBrief offpeak";
 
     public const string FillCheck = "EquityBrief fill check";
 
@@ -142,7 +148,10 @@ public static class ScheduledTasks
                     line[2] == On,
                     Instant(line[3]),
                     long.TryParse(line[4], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var result) ? result : null,
-                    Times(line[5]))),
+                    Times(line[5]))
+                {
+                    Held = line.Length >= 7 ? Times(line[6]) : [],
+                }),
             ],
             [.. Lines(Path.Combine(folder, ChangesFile)).Where(line => line.Length >= 3 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1], line[2]))],
             [.. Lines(Path.Combine(folder, StartsFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))])
@@ -380,12 +389,26 @@ public static class ScheduledTasks
         return new TaskRow(needed, state, null, last, failed is null ? null : 1, next, null) { Said = failed };
     }
 
-    // What a kept drawing stands on: which tasks are not on, which missed a run, which the operator paused, and whether the reading
-    // is stale.
+    // What a kept drawing stands on: which tasks are not on, which missed a run, which the operator paused, which starts of a task
+    // are switched off, and whether the reading is stale.
     public static string StandingOn(string dataRoot, DateTimeOffset now, TimeZoneInfo zone) =>
         Read(dataRoot) is not { } read ? "unread"
             : string.Join(',', Rows(read, now, zone).Where(row => !row.Task.Follows && (row.State != On || row.Missed is not null || row.PausedSince is not null)).Select(row => FormattableString.Invariant($"{row.Task.Id}:{row.State}:{row.Missed?.UtcTicks}:{row.PausedSince?.UtcTicks}")))
+                + string.Concat(read.Tasks.Where(task => task.Held.Count > 0).Select(task => FormattableString.Invariant($"|{task.Name} without {string.Join(',', task.Held.Select(time => time.Start.UtcTicks))}")))
                 + (now - read.ReadAt > Stale ? "|stale" : string.Empty);
+
+    // The time a task would have started at inside a stretch by the starts it holds switched on, and by those switched off, the
+    // first of each: none of either where the task holds no start there.
+    // see: A warning that a report is late names the start that is switched off
+    public static (DateTimeOffset? On, DateTimeOffset? Off) StartIn(TaskRead task, DateTimeOffset from, DateTimeOffset until, TimeZoneInfo zone)
+    {
+        var needed = Needed.FirstOrDefault(one => one.Name == task.Name) ?? new NeededTask(task.Name, task.Name, task.Name);
+
+        DateTimeOffset? First(IReadOnlyList<TaskTime> times) =>
+            Due(needed, task with { Times = times }, from - Early, until - Early, zone).Where(at => at < until - Early).Select(at => (DateTimeOffset?)at).FirstOrDefault();
+
+        return (First(task.Times), First(task.Held));
+    }
 
     // Each time a task is due within a span, both ends in it, oldest first.
     static IReadOnlyList<DateTimeOffset> Due(NeededTask needed, TaskRead task, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone)

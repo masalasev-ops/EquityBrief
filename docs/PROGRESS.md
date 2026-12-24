@@ -18866,3 +18866,76 @@ Carried:    - the question is corrected on 27.2's branch and the same trades are
               stops fewer wrongly over the 301 and misses no more of the 100.
             - 27.2 brings the four starts, the line on the pages and the account that follows the answers.
             - the four sign-offs 27.0's planning carries, unchanged.
+
+### 27.1a - Phase 26's findings: a card draws the trade or the order its account holds and works its figures on that plan, a lead is said as a lead, and two checks refuse an account naming another stock or another reason   2026-12-24
+
+Queue:      done, 27.0, 27.0a and 27.1; in progress, this; next, 27.2, the news check goes live, and 27.3, the rows.
+Ordered:    by the operator on 2026-12-23, word for word in `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: 22 of
+            the 27 findings of phase 26's fourth review and six of their ten answers, in one pull request, and nothing beside them.
+            The review's report is `prompts/2026-12-23-26.21-phase-26-signoff-fourth-review-report.md`.
+Built:      - findings 1 to 7. A card draws the trade its rule's account holds in the stock, or the order that still waits, with the
+              price and the day that account's own record gives, sold since the night drawn or not. Its notes, its costs, its
+              dates and its figures in the plan's risk are worked on that plan. One piece says when a hold ends, counted from the
+              buy. A past night's page draws the exits a trade had that night, and one given later under "Since then".
+            - findings 8, 21, 24, 25, 26 and 27, the counts and the groups. An order replaced says the day it was cancelled, and
+              one that waits is called waiting. The AI stock picker's tally counts the picks it already held. A reshuffle counts
+              its own night's picks. Home draws the market's level Plans reads. A note points at a card only where the page draws
+              it. Trades bought before a rule's first registration are named so.
+            - findings 9, 13, 17, 18, 19, 20, 22 and 23, the words. Plans' word list says each rule as it stood on the night drawn. A
+              lead over other stocks is said as a lead. History says which years chose what and what it counts. The Improvement
+              loop has one count of changes tested, its searches apart, and each total says it leaves out the five biggest
+              results on each side. No pick is called a strategy, and the sweep looks for those shapes. One piece draws every
+              company's name as filed. The per cent beside a trade's money is that money over its cost. A holding's replay draws
+              what its account says it risked.
+            - finding 12. The heavyweights' comparison sells a stock that left the index at its last close in it.
+            - answers 3, 4, 7 and 9: the replay's figure above; each of the case's two long tests of how an account sells names the
+              study it is; a late report's notice names the start that is off; and a plus on the picker's gains.
+            - answers 5 and 6. An account naming a word in capitals that is neither its stock's symbol nor in its facts, or giving
+              another reason for the sale than its page, is refused. AES's and NTNX's are to be written once more, the first of
+              each on its page until its second has passed. `trade-stories --check` reads every stored account and prints what the
+              two refuse, asking and writing nothing.
+Found:      - Plans drew UPS as held since 28 Oct, 94 shares at $105.39, where its account bought none for want of cash. The
+              strategy's own list held it, which keeps its rules from picking it again. It is said to be held back by that list.
+            - AES's account gave its take-profit because the code worked a sale's reason off its price before it read the one its
+              book stored. The stored one stands first now, on the pages and in the facts.
+            - read on the pages, four more faults of the same cards and of this checkpoint's own words, each put right with a test:
+              MSCI's held card gave "2 times the risk" for $47.90 up against $18.22 down, tonight's multiple on a trade placed
+              under no plan; the notes under a new pick read that night's close and its rule's stop where its plan buys at a price
+              of its own, as 3M's "Its stop is 0.86 typical days below the buy" of a plan whose stop is 4; three new sentences drew
+              a price with no dollar sign; and on a phone a longer result broke a sold stock's name letter by letter.
+            - the sweep of every page found two more of this checkpoint's own. A waiting order's card on a later night's page says no
+              ex-dividend date was held for it and that one is not ruled out, and a list of them said both on every card: the
+              second stands once over the list now, and the first on each card as a label, as History's lines on which years chose
+              what now do. And a run's old line counted "596244 strategies of the long ledger", past cases a job writes as
+              "setup(s)", a form the check over the source's own lines had not read.
+Measured:   - each of the 22 read on the page and the night the review names, over the copy of the store at the night of 23 Dec, and
+              gone from each.
+            - every page swept once over that copy by this branch's own worker, before those two were put right, at below-normal
+              priority on 8 of 16 processors in 1 hour 52 minutes: 6,000 screens, 140,648 assertions and 2,372 findings. 2,355
+              were those two, and each of the 1,198 pages they stood on, opened again over the corrected build, draws neither, the
+              run's own page but where it quotes what the sweep found. 16 were pages of 3.2 to 4.4 seconds, which 27.1's own
+              build takes as long over the same copy, and one that the sweep ends at 6,000 pages with four left.
+            - `trade-stories --check` over the copy: 352 accounts read and 2 refused, AES's and NTNX's, at below-normal priority on
+              8 of 16 processors, 18 seconds of work after 7 minutes of waiting for the trial's read.
+            - 24 pages at 1440 and a true 390, in both palettes, and two waiting orders' cards again over the last build.
+Moved:      the sums' fingerprint, to 59653f03849989c5, so the next sums work every line once. No rule's pin, order, paper account or
+            stored row moves, and the store's version stands at 221.
+Guide:      ten lines of `docs/HOW_IT_WORKS.html`: the plan a card's dates and jolts are measured on, changes tested apart from
+            searches, the five results left out on each side, the two refusals, a plan with no take-profit compared by its stop,
+            and History's counts as every stock near a pattern.
+Tests:      5840, 78 more than 27.1's.
+Mutated:    61, by the rule stated before the run: each of the 22 corrections, each check the answers asked for, each fault found on
+            the pages and each part of what the sweep asked for, taken back on its own at the line that does the work, to the
+            form it was found in. 54 went red at once. Seven did not. Five had been pointed at a test that does not read the line
+            broken, and went red on the one that does. One broke a line that could never run, which is gone. And no test drew a
+            heavyweight's card at its size, which its test does now. All 61 are red.
+Claims:     1930, the same as 27.1's: the rows changed stood already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5840 of 5840 tests ran with none failed,
+            migrations 0 to 221 with none pending, schema version 221, against `data-ci` and never `data`; the phase report
+            73 tables, 1930 claims, 1930 passing, none out of scope and none unexamined, 1948 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    - findings 10, 11 and 14, at 27.3, whose entry names the commit phase 26's next review reads.
+            - AES's and NTNX's accounts, written once more by the local run's next slot after the merge.
+            - twelve lines of a page or its words alone, on phase 28's list.
+            - the four sign-offs 27.0's planning carries, unchanged.

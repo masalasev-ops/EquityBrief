@@ -45,7 +45,8 @@ public static class MorningNotices
         IReadOnlyList<ResearchPricing> pricings,
         DateTimeOffset now,
         TimeZoneInfo zone,
-        OrderChangesFailure? changes = null)
+        OrderChangesFailure? changes = null,
+        ScheduleRead? schedule = null)
     {
         var notices = new List<MorningNotice>();
 
@@ -57,7 +58,7 @@ public static class MorningNotices
                 $"The run writing them stopped at {OffPeakScreen.Stated(failed.At, now, zone)}, so Orders and every page saying where an order or trade stands may be missing what it would have written. The next off-peak run tries again, and this line goes once a run writes them or the next night is in."));
         }
 
-        if (Waiting(queue, run, pricings, now, zone) is { } waiting)
+        if (Waiting(queue, run, pricings, now, zone, schedule) is { } waiting)
         {
             notices.Add(waiting);
         }
@@ -77,7 +78,7 @@ public static class MorningNotices
 
     // The requests an off-peak run was due to have written: each asked for before a run whose start is past by more than the time
     // it is given, with nothing being written now. The oldest one's first run is the one named.
-    static MorningNotice? Waiting(IReadOnlyList<RequestRow> queue, OffPeakRead? run, IReadOnlyList<ResearchPricing> pricings, DateTimeOffset now, TimeZoneInfo zone)
+    static MorningNotice? Waiting(IReadOnlyList<RequestRow> queue, OffPeakRead? run, IReadOnlyList<ResearchPricing> pricings, DateTimeOffset now, TimeZoneInfo zone, ScheduleRead? schedule)
     {
         if (run is { Going: true } || queue.Any(row => row.State == ResearchRequests.Writing))
         {
@@ -102,8 +103,8 @@ public static class MorningNotices
         var due = late[0].Due;
         var why = run switch
         {
-            null => "No off-peak run has been kept, so its scheduled task may be switched off.",
-            _ when run.Started < late[0].Row.AskedAt => $"No off-peak run has started since the one due at {OffPeakScreen.Stated(due, now, zone)}, so its scheduled task may be switched off.",
+            null => $"No off-peak run has been kept, {NotStarted(schedule, pricings, due, zone)}",
+            _ when run.Started < late[0].Row.AskedAt => $"No off-peak run has started since the one due at {OffPeakScreen.Stated(due, now, zone)}, {NotStarted(schedule, pricings, due, zone)}",
             { Ended: null } => $"The off-peak run started at {OffPeakScreen.Stated(run.Started, now, zone)} was stopped before its end.",
             _ when run.Steps.FirstOrDefault(step => step.Step.Name == OffPeakSteps.Drain) is { ExitCode: { } exit and not 0 } =>
                 string.Create(CultureInfo.InvariantCulture, $"The off-peak run started at {OffPeakScreen.Stated(run.Started, now, zone)} stopped on an error, {exit}, while writing the queued reports."),
@@ -114,6 +115,35 @@ public static class MorningNotices
             ReportWaits,
             late.Length == 1 ? "A research report is late." : $"{late.Length.ToString(CultureInfo.InvariantCulture)} research reports are late.",
             $"{Named(late.Select(one => one.Row.Ticker))} {(late.Length == 1 ? "was" : "were")} due in the off-peak run at {OffPeakScreen.Stated(due, now, zone)}. {why}");
+    }
+
+    // Why no run started at a time one was due, read off the scheduler's last reading: its task gone or switched off, the start
+    // that was its own switched off, or no start of it standing there. A reading that names a start switched on says so, since the
+    // run then failed to start for another reason. With no reading of a scheduler holding several starts, what it may be.
+    // see: A warning that a report is late names the start that is switched off
+    static string NotStarted(ScheduleRead? schedule, IReadOnlyList<ResearchPricing> pricings, DateTimeOffset due, TimeZoneInfo zone)
+    {
+        if (schedule is not { System: ScheduledTasks.Windows })
+        {
+            return "so its scheduled task may be switched off.";
+        }
+
+        if (schedule.Tasks.FirstOrDefault(task => task.Name == ScheduledTasks.OffPeak) is not { } task)
+        {
+            return "and its scheduled task is not in the scheduler.";
+        }
+
+        if (!task.On)
+        {
+            return "and its scheduled task is switched off.";
+        }
+
+        // A run's start is the task's first from its due time to the next run's.
+        var (on, off) = ScheduledTasks.StartIn(task, due, OffPeakRun.NextAt(pricings, due.AddTicks(1)) ?? due.AddDays(1), zone);
+
+        return on is { } standing ? $"though its {OffPeakScreen.Clock(standing, zone)} start is switched on."
+            : off is { } held ? $"and its {OffPeakScreen.Clock(held, zone)} start is switched off."
+            : "and its scheduled task has no start switched on for it.";
     }
 
     static MorningNotice? Refused(IReadOnlyList<RequestRow> queue, DateTimeOffset now, TimeZoneInfo zone)

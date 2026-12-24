@@ -126,7 +126,7 @@ public sealed partial class MarkRenderer
 
             if (heldCard.Cap is { } heldCap)
             {
-                exits.Add(Formatted($"after {heldCap} trading days") + (heldCard.Hits is { } heldHits ? FormattableString.Invariant($", about {heldHits.Through:d MMM yyyy}") : string.Empty));
+                exits.Add(Formatted($"after {heldCap} trading days") + (holding.LastDay is { } heldLast ? FormattableString.Invariant($", about {heldLast:d MMM yyyy}") : string.Empty));
             }
 
             if (exits.Count > 0)
@@ -146,30 +146,42 @@ public sealed partial class MarkRenderer
 
         if (pick is { } card)
         {
-            var parts = new List<string>
+            // A stock its rules met again says what stands behind it and states no buy of its own.
+            // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+            var strategy = FamilyName(card.PlanFamily);
+            var opens = card.HeldAgain is not { Ordered: false } ? FormattableString.Invariant($"{FamilyName(card.Family)} picked it on {card.Night:d MMM yyyy}")
+                : FormattableString.Invariant($"It met the {FamilyName(card.Family)} rules again on {card.Night:d MMM yyyy} and {(card.Trade is not null ? "is not bought again" : card.Waits is not null ? "no second order was placed" : "no order was placed for it")}");
+            var parts = new List<string>();
+
+            if (card.Trade is { } trade)
+            {
+                parts.Add(strategy + " holds it, bought" + (trade.Paid is { } paid ? " at " + Figures.Dollars(paid) : string.Empty) + (trade.BoughtOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty));
+            }
+            else if (!card.Unplaced)
             {
                 // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
-                card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
-                : card.Zone is { } zone ? Formatted($"buy if the price dips to about {Figures.Dollars(zone.Price)} within {zone.Within} trading days, its last close {Figures.Dollars(zone.Close)}")
-                : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Figures.Dollars(entry)}") : "buy at the next open, at whatever price it opens",
-            };
+                parts.Add(
+                    card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
+                    : card.Zone is { } zone ? Formatted($"{(card.Waits is null ? "buy" : strategy + "'s order still waits to buy")} if the price dips to about {Figures.Dollars(zone.Price)} {zone.WithinWords}, its last close {Figures.Dollars(zone.LastClose)}")
+                    : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Figures.Dollars(entry)}") : "buy at the next open, at whatever price it opens");
+            }
 
             if (card.Stop is { } stop)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} below {Figures.Dollars(stop)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} below {Figures.Dollars(stop)}"));
             }
 
             if (card.Target is { } target)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} at or above {Figures.Dollars(target)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} at or above {Figures.Dollars(target)}"));
             }
 
             if (card.Cap is { } cap)
             {
-                parts.Add(Formatted($"otherwise sell after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty));
+                parts.Add(Formatted($"otherwise sell after {cap} trading days") + (LimitNote(card) is { } ends ? ", " + ends : string.Empty));
             }
 
-            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"pick\"><b>The pick.</b> {Escaped(FamilyName(card.Family))} picked it on {card.Night:d MMM yyyy}: {Escaped(string.Join("; ", parts))}.</p>"));
+            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"pick\"><b>The pick.</b> {Escaped(opens)}{(parts.Count > 0 ? ": " + Escaped(string.Join("; ", parts)) : string.Empty)}.</p>"));
         }
 
         if (quarter is { } latest)

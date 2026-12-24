@@ -22,7 +22,7 @@ public sealed record BuyRangeTableView(string Day, IReadOnlyList<RangeWidthRow> 
 // see: Every buy at the next open carries a range from its last close, its widths chosen by test on the early years for each index
 public sealed partial class SinglePageApp
 {
-    public const string BuyRangeLede = "Every plan buying at the next open will carry a range from its last close: a ceiling some typical daily moves above it and a floor some under it, or none. An open above the ceiling waits up to 2 days for the price to come back to it; an open under the floor buys nothing. Each width is walked over the index's setups from 2005, chosen on 2005 to 2018 and checked from 2019. No plan uses a width before you approve one.";
+    public const string BuyRangeLede = "Every plan buying at the next open will carry a range from its last close: a ceiling some typical daily moves above it and a floor some under it, or none. An open above the ceiling waits up to 2 days for the price to come back to it; an open under the floor buys nothing. Each width is walked over the index's past cases from 2005, chosen on 2005 to 2018 and checked from 2019. No plan uses a width before you approve one.";
 
     public const string BuyRangeProvisional = "Provisional: walked as the AI stock picker buys, under each plan of its menu, over every stock and session the four price families flagged, since the picker has no history of its own. It runs again over every member on every session once that table is rebuilt, and that width replaces this one from the next night.";
 

@@ -64,31 +64,31 @@ public sealed partial class MarkRenderer
     public static string ChecksKey() =>
         Formatted($"<p class=\"lm-small\" data-checks-key>Checks: <b>L</b> unlikely to be luck ({ChanceWords.Odds(LoopGate.Bar, LoopGate.Bar)} or rarer) · <b>Y</b> better in at least {LoopScreens.StableOf} of {LoopScreens.StableIn} full test years, the latest among them · <b>T</b> still ahead with the {LoopScreens.LeftOut} biggest results on each side taken out · <b>C</b> enough history ({LoopScreens.SwingTrades} trades, or {LoopScreens.BookMonths} months for a strategy that holds companies).</p>");
 
-    // The month's changes from those tried to those that passed, each step a count of the run's stored rows.
-    public static string LoopFunnel(IReadOnlyList<LoopProposalRow> tried, int strategies)
+    // The month's work from every search it ran to the changes that passed, each step a count of the run's stored rows.
+    public static string LoopFunnel(IReadOnlyList<LoopProposalRow> tried)
     {
-        var real = tried.Where(Changes).ToArray();
+        var tries = LoopTries.Of(tried);
 
         static string Step(string key, int count, string words) =>
             Formatted($"<div class=\"lp-step\" data-step=\"{key}\" data-count=\"{count}\"><b>{count}</b><span>{words}</span></div>");
 
         return "<div class=\"lp-funnel\" data-funnel>"
-            + Step("tried", tried.Count, Formatted($"{(tried.Count == 1 ? "change" : "changes")} tried across {strategies} {(strategies == 1 ? "strategy" : "strategies")}"))
-            + Step("nothing", tried.Count - real.Length, "found nothing better than today's rule, so tested no change")
-            + Step("real", real.Length, real.Length == 1 ? "real change tested" : "real changes tested")
-            + Step("short", real.Count(OneCheckShort.Change), "one check short")
+            + Step("tried", tries.Searches, Formatted($"{(tries.Searches == 1 ? "search" : "searches")} across {Counted(tries.Strategies, "strategy", "strategies")}"))
+            + Step("nothing", tries.Quiet, "found nothing better than today's rule, so tested no change")
+            + Step("real", tries.Tested, tries.Tested == 1 ? "change tested" : "changes tested")
+            + Step("short", tried.Count(one => Changes(one) && OneCheckShort.Change(one)), "one check short")
             + Step("passed", tried.Count(one => one.Passed), "passed all four checks")
             + "</div>";
     }
 
-    // Each strategy's row: the rule it runs, how many changes the month tried for it and how many searches found nothing, the
+    // Each strategy's row: the rule it runs, how many changes the month tested for it and how many searches found nothing, the
     // nearest change with its odds, its lead and its checks, what the month came to, and its nearest change of each of the last
     // runs on the same scale.
     public string LoopStrategies(LoopRunRow run, IReadOnlyList<LoopSummaryRow> rows, IReadOnlyDictionary<string, IReadOnlyList<LoopProposalRow>> tried, IReadOnlyDictionary<string, LoopStanding> standings, IReadOnlyDictionary<string, IReadOnlyList<LoopNearest>> runs, Func<string, string?, string> route)
     {
         var html = new StringBuilder();
 
-        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"loop-summary lp-strategies\" data-families=\"{rows.Count}\"><thead><tr><th>Strategy</th><th>Today's rule</th><th class=\"r\">Tried</th><th class=\"r\">Found nothing</th><th>Nearest change</th><th>Chance it is luck</th><th class=\"r\">Ahead of today's rule</th><th>Checks</th><th>This month</th><th>Nearest, last {RunsDrawn} runs</th></tr></thead><tbody>"));
+        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"loop-summary lp-strategies\" data-families=\"{rows.Count}\"><thead><tr><th>Strategy</th><th>Today's rule</th><th class=\"r\">Changes tested</th><th class=\"r\">Searches that found nothing</th><th>Nearest change</th><th>Chance it is luck</th>{Meanings.Short(LoopLeadShort, LoopLeadHeading, "r")}<th>Checks</th><th>This month</th><th>Nearest, last {RunsDrawn} runs</th></tr></thead><tbody>"));
 
         foreach (var row in rows)
         {
@@ -97,15 +97,15 @@ public sealed partial class MarkRenderer
             var (result, kind) = CheckUpResult(row, row.Word);
             var standing = standings.GetValueOrDefault(row.Family);
 
-            html.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-tested=\"{row.Tested}\" data-strongest=\"{Escaped(nearest?.Proposal ?? "none")}\" data-put=\"{Escaped(row.Put?.Proposal ?? "none")}\"{ChangeMark(run, nearest)}>");
+            html.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-tested=\"{row.Tries.Tested}\" data-strongest=\"{Escaped(nearest?.Proposal ?? "none")}\" data-put=\"{Escaped(row.Put?.Proposal ?? "none")}\"{ChangeMark(run, nearest)}>");
             html.Append(Invariant, $"<td data-h=\"Strategy\"><a class=\"cu-open-link\" href=\"{route(row.Family, null)}\" data-family-page=\"{Escaped(row.Family)}\">{FamilyMark(row.Family)}</a></td>");
             html.Append($"<td data-h=\"Today's rule\">{(standing?.Trading is { } trading ? $"<b data-revision=\"{trading.Number.ToString(Invariant)}\">{Escaped(trading.Name)}</b>, since {Escaped(RevisionView.Day(trading.From))}<br>" : string.Empty)}<span class=\"muted\">{Escaped(LoopPlain.Does(row.Family))}</span>{MeasuredNote(standing)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\" data-h=\"Tried\">{row.Tested}</td><td class=\"r num\" data-h=\"Found nothing\">{own.Count(one => !Changes(one))}</td>");
+            html.Append(Invariant, $"<td class=\"r num\" data-h=\"Changes tested\">{row.Tries.Tested}</td><td class=\"r num\" data-h=\"Searches that found nothing\">{row.Tries.Quiet}</td>");
             html.Append(nearest is null
                 ? $"<td data-h=\"Nearest change\"><span class=\"muted\">{(own.Count == 0 ? "Nothing was tried." : "Every search found nothing better than today's rule.")}</span></td>"
                 : $"<td data-h=\"Nearest change\"><a href=\"{route(row.Family, nearest.Proposal)}\">{Escaped(LoopPlain.Tried(nearest))}</a></td>");
             html.Append($"<td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td>");
-            html.Append($"<td class=\"r num\" data-h=\"Ahead of today's rule\">{(nearest is null ? "none" : LoopTotal(nearest.Unit, nearest.Trimmed))}</td>");
+            html.Append($"<td class=\"r num\" data-h=\"{LoopLeadHeading}\">{(nearest is null ? "none" : LoopLead(nearest.Unit, nearest.Trimmed))}</td>");
             html.Append($"<td data-h=\"Checks\">{CheckLetters(nearest)}{(nearest is null ? string.Empty : $"<div class=\"lp-verdict\">{Escaped(MonthVerdict(nearest))}</div>")}</td>");
             html.Append($"<td class=\"cu-result\" data-h=\"This month\" data-result=\"{kind}\">{Escaped(result)}</td>");
             html.Append($"<td data-h=\"Nearest, last runs\">{RunsLine(runs.GetValueOrDefault(row.Family) ?? [])}</td></tr>");
@@ -152,7 +152,7 @@ public sealed partial class MarkRenderer
     public static string FamilyMark(string family) =>
         $"<span class=\"fam-tag\" data-family=\"{Escaped(family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))}</span>";
 
-    // Every real change of the month placed by its chance of luck and its lead over today's rule, a swing strategy's in money per
+    // Every change the month tested placed by its chance of luck and its lead over today's rule, a swing strategy's in money per
     // $1 risked and a holding one's in points, each kind on a scale of its own since the two are not one unit.
     public string LoopScatter(LoopRunRow run, IReadOnlyList<LoopProposalRow> proposals, Func<string, string?, string> route)
     {
@@ -160,14 +160,15 @@ public sealed partial class MarkRenderer
 
         if (real.Length == 0)
         {
-            return "<p class=\"empty\" data-summary>No real change was tested this month, so there is none to place.</p>";
+            return "<p class=\"empty\" data-summary>No change was tested this month, so there is none to place.</p>";
         }
 
-        var html = new StringBuilder(Formatted($"<p class=\"lm-small\" data-summary><span data-count=\"{real.Length}\">{Counted(real.Length, "real change", "real changes")}</span>, each a dot, placed by how likely it is to be luck and how far ahead of today's rule it was. Only the shaded corner, past the bar and above the line, can pass.</p><div class=\"lp-plots\">"));
+        var html = new StringBuilder(Formatted($"<p class=\"lm-small\" data-summary><span data-count=\"{real.Length}\">{Counted(real.Length, "change", "changes")}</span> tested, each a dot, placed by how likely it is to be luck and how far ahead of today's rule it was. Only the shaded corner, past the bar and above the line, can pass.</p><div class=\"lp-plots\">"));
 
-        foreach (var (book, title) in new[] { (false, "Strategies that trade in and out: total gain risking $1 on each trade"), (true, "Strategies that hold companies: total points") })
+        foreach (var (book, kind) in new[] { (false, "Strategies that trade in and out: how far ahead, risking $1 on each trade, "), (true, "Strategies that hold companies: how far ahead, in points, ") })
         {
             var own = real.Where(one => one.Unit == LoopPoints == book).ToArray();
+            var title = kind + LoopLeavesOut;
 
             if (own.Length > 0)
             {
@@ -203,7 +204,7 @@ public sealed partial class MarkRenderer
 
             foreach (var one in own)
             {
-                svg.Append(Formatted($"<a href=\"{route(one.Family, one.Proposal)}\"><circle class=\"lp-mark\" data-family=\"{Escaped(one.Family)}\" data-proposal=\"{Escaped(one.Proposal)}\" data-adjusted=\"{one.Adjusted!.Value.ToString("R", Invariant)}\" data-trimmed=\"{one.Trimmed!.Value.ToString("R", Invariant)}\"{ChangeMark(run, one)} cx=\"{Number(X(one.Adjusted.Value))}\" cy=\"{Number(Y(Lead(one)))}\" r=\"5.5\"><title>{Escaped(FamilyName(one.Family))}: {Escaped(LoopPlain.Tried(one))}. The chance it is luck: {ChanceWords.Said(one.Adjusted, LoopGate.Bar)}. {Escaped(LoopTotalSaid(one.Unit, one.Trimmed.Value, null))}. {Escaped(MonthVerdict(one))}.</title></circle></a>"));
+                svg.Append(Formatted($"<a href=\"{route(one.Family, one.Proposal)}\"><circle class=\"lp-mark\" data-family=\"{Escaped(one.Family)}\" data-proposal=\"{Escaped(one.Proposal)}\" data-adjusted=\"{one.Adjusted!.Value.ToString("R", Invariant)}\" data-trimmed=\"{one.Trimmed!.Value.ToString("R", Invariant)}\"{ChangeMark(run, one)} cx=\"{Number(X(one.Adjusted.Value))}\" cy=\"{Number(Y(Lead(one)))}\" r=\"5.5\"><title>{Escaped(FamilyName(one.Family))}: {Escaped(LoopPlain.Tried(one))}. The chance it is luck: {ChanceWords.Said(one.Adjusted, LoopGate.Bar)}. {Escaped(LoopLeadSaid(one.Unit, one.Trimmed.Value))}. {Escaped(MonthVerdict(one))}.</title></circle></a>"));
             }
 
             return svg.Append("</svg>").ToString();

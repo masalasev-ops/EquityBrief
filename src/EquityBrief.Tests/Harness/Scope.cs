@@ -6295,7 +6295,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.25 History", "Each family by year")] = new Scoped(
             Verdict.Pass,
-            "each family's years read back off the page over a constructed store, each index's and the pooled trades, share at target and edge with the last price beside it, 2008 marked, the years chosen on and never seen, the drift's survivors line and the lower coverage label, and a store not written saying so",
+            "each family's years read back off the page over a constructed store, each index's and the pooled trades, share at target and edge with the last price beside it, 2008 marked, what was chosen on each year, the drift's survivors line and the lower coverage label, and a store not written saying so",
             ByReadSurface),
         [CheckReach.Key("15.25 History", "Members back to 2005")] = new Scoped(
             Verdict.Pass,

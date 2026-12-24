@@ -378,6 +378,39 @@ public partial class ReadSurface
             $"0, '{SetupNames.WhoOf("breakout", "S&P 600")}', 'OTH', '2026-09-15', 'sold', 'breakout', NULL, 0, NULL, '2026-09-25', '2026-09-16', '50.00', 100, '47.20', 'its stop', 'stop', NULL, 0, NULL, 0, NULL, '48', '60', '100 shares, -$290.00', 'Sold on 25 Sep at $47.20, 100 shares: its stop'");
     }
 
+    // The two finished trades whose accounts the operator had written again, over prices of their own days, as a night of 22 Dec
+    // stored them: the dip's NTNX sold on its time limit, and the Fundamentals holding AES sold as it left the index.
+    internal static void ToldAgainTradesStored(TemporaryStore store)
+    {
+        foreach (var (ticker, day, open, high, low, close) in new[]
+        {
+            ("NTNX", "2026-11-02", "67.06", "67.52", "64.36", "64.43"), ("NTNX", "2026-11-03", "63.88", "65.10", "63.50", "64.68"),
+            ("NTNX", "2026-11-04", "64.40", "64.90", "63.20", "63.71"), ("NTNX", "2026-11-05", "62.00", "62.10", "58.20", "58.55"),
+            ("NTNX", "2026-11-06", "58.60", "59.30", "57.90", "58.37"), ("NTNX", "2026-11-09", "58.37", "60.63", "58.07", "59.49"),
+            ("AES", "2026-11-04", "14.90", "14.95", "14.88", "14.90"), ("AES", "2026-11-05", "14.92", "14.96", "14.90", "14.93"),
+            ("AES", "2026-11-06", "14.90", "14.92", "14.85", "14.87"), ("AES", "2026-11-18", "14.98", "15.03", "14.97", "15.02"),
+            ("AES", "2026-11-30", "15.02", "15.05", "15.01", "15.03"), ("AES", "2026-12-01", "15.04", "15.05", "15.03", "15.04"),
+        })
+        {
+            store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, raw_close, volume, source, observed_at) VALUES ('{ticker}', '{day}', '{open}', '{high}', '{low}', '{close}', '{close}', 1000, 'constructed', '{day}T21:00:00Z');");
+        }
+
+        NightStored(
+            store,
+            "MID",
+            "states-december",
+            "2026-12-22",
+            AccountSettings.Example,
+            "0, 'Short-term dip on the S&P 400', 'NTNX', '2026-11-02', 'sold', 'dip', NULL, 0, NULL, '2026-11-09', '2026-11-03', '63.88', 136, '59.49', 'its time limit', 'time', NULL, 0, NULL, 0, NULL, '57.13', NULL, '136 shares, -$597.04', 'Sold on 9 Nov at $59.49, 136 shares: its time limit'");
+        NightStored(
+            store,
+            "GSPC",
+            "states-december",
+            "2026-12-22",
+            AccountSettings.Example,
+            "0, 'Getting stronger as a business on the S&P 500', 'AES', '2026-11-04', 'sold', 'improving', NULL, 0, NULL, '2026-12-01', '2026-11-05', '14.92', 305, '15.04', 'left the index', 'left the index', NULL, 0, NULL, 0, NULL, '14.82', '15.07', '305 shares, +$36.60', 'Sold on 1 Dec at $15.04, 305 shares: left the index'");
+    }
+
     [Fact]
     public async Task AReplaysPageDrawsTheTradeDayByDayWithItsResultAsEveryOtherPageStatesIt()
     {

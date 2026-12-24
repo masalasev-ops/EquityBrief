@@ -41,7 +41,7 @@ public static class TradeWords
     public static string? Made(OrderStatus state) =>
         state is { Kind: OrderStatus.Sold, Money: { } money } && money.LastIndexOf(", ", StringComparison.Ordinal) is >= 0 and var at ? money[(at + 2)..] : null;
 
-    // What it made for each dollar its own plan put at risk; none for a book's, which puts up no such risk.
+    // What it made for each dollar its own plan put at risk; none for a book's, whose rule's page and replay read it off its account.
     // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
     public static double? PerDollar(OrderStatus state) =>
         state is { Kind: OrderStatus.Sold, Books: false } ? PaperAccount.PerDollar(state.Paid, state.Stop, state.SoldAt) : null;

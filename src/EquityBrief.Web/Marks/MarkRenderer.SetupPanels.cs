@@ -14,6 +14,19 @@ public sealed partial class MarkRenderer
     // How the note on a stock qualifying again while its trade is open ends, as the screen writes it.
     public static readonly string OpenTradeNoteEnd = "its card is under " + HeldAgainView.NoteGroup + ".";
 
+    // A setup's notes as a page draws them: a stock whose order still waits, or bought nothing, said so, and the words pointing at
+    // a stock's card left off where the page draws no card of it, on a night that stored none or the read-only copy, which draws
+    // no such group.
+    static IEnumerable<string> NotesOf(FamilyCardView card, bool drawsAgain)
+    {
+        var drawn = card.HeldAgain.Where(held => drawsAgain && held.HeldAgain is not null).Select(held => held.Ticker).ToHashSet(StringComparer.Ordinal);
+        var pointer = "; " + OpenTradeNoteEnd;
+
+        return card.Notes
+            .Select(note => card.HeldBackBy.FirstOrDefault(held => held.Open == note) is { } held ? card.NoteOf(held) : note)
+            .Select(note => note.EndsWith(pointer, StringComparison.Ordinal) && !drawn.Contains(note.Split(' ')[0]) ? note[..^pointer.Length] + "." : note);
+    }
+
     // The Showing selector of a book's panel, as its card's head drew it.
     public static string ShowingOf(string family, RuleView rule) => RuleTabs(family, rule);
 
@@ -49,9 +62,7 @@ public sealed partial class MarkRenderer
         {
             // A stock qualifying again while its trade is open is said by its row under the heading below, and its note goes;
             // one whose night stored no card keeps its note, having no row.
-            var again = card.HeldAgain.Where(held => held.HeldAgain is not null).Select(held => held.Ticker).ToHashSet(StringComparer.Ordinal);
-
-            foreach (var note in card.Notes.Where(note => !(note.EndsWith(OpenTradeNoteEnd, StringComparison.Ordinal) && again.Contains(note.Split(' ')[0]))))
+            foreach (var note in NotesOf(card, drawsAgain: true).Where(note => !note.EndsWith(OpenTradeNoteEnd, StringComparison.Ordinal)))
             {
                 body.Append(Invariant, $"<p class=\"family-note\">{WithSignedFigures(ReaderWords.Plain(note))}</p>");
             }
@@ -92,7 +103,7 @@ public sealed partial class MarkRenderer
                 : (pick.Buy, pick.Stop, pick.Card?.TakeProfit is { } taking ? Dollars(taking.Price) : pick.Target is { } aim ? Dollars(aim) : pick.Trailing ? "rising stop, no target" : pick.Exit is { } exit ? ReaderWords.Plain(exit) : "none", pick.Card?.TakeProfit?.Price ?? pick.Target);
 
             body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(pick.Row.Ticker)}\" href=\"{Escaped(PlanHref(pick.Row.Ticker, universeWord))}\">");
-            body.Append(Invariant, $"<b class=\"sp-t\">{Escaped(pick.Row.Ticker)}</b>{(pick.Row.Distance?.Name is { Length: > 0 } company ? Formatted($"<span class=\"sp-co\">{Escaped(company)}</span>") : string.Empty)}");
+            body.Append(Invariant, $"<b class=\"sp-t\">{Escaped(pick.Row.Ticker)}</b>{CompanyName.Drawn(pick.Row.Distance?.Name, "sp-co")}");
             body.Append(Invariant, $"<span class=\"sp-why\">{Escaped(WhyWords(family, pick.Why))}</span>");
             body.Append(Invariant, $"<span class=\"sp-p\" data-buy=\"{Stored(buy)}\">Buy {Escaped(Dollars(buy))}</span><span class=\"sp-p\" data-stop=\"{Stored(stop)}\">Stop {Escaped(Dollars(stop))}</span><span class=\"sp-p\" data-target=\"{Stored(aimed)}\">Target {Escaped(target)}</span></a></li>");
         }

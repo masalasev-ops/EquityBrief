@@ -53,6 +53,48 @@ public sealed record FamilyCardView(
     // From the operator's order of 2026-11-14 the cards of the stocks its rules met again tonight while a trade holds them.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
     public IReadOnlyList<DecisionCardView> HeldAgain { get; init; } = [];
+
+    // The stocks that qualified and an earlier night's pick holds back, as many as HeldBack counts.
+    public IReadOnlyList<HeldBackView> HeldBackBy { get; init; } = [];
+
+    // Of those, how many were bought, how many wait for their price and how many have an order that ended with nothing bought: a
+    // night that stored no card of a stock is read off the page's own list of the orders still waiting.
+    public (int Bought, int Waiting, int Ended) HeldApart
+    {
+        get
+        {
+            var carded = HeldAgain.Where(card => card.HeldAgain is not null).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal);
+            var waiting = Math.Min(HeldBack, HeldAgain.Count(card => card.HeldAgain is { Waiting: true }) + HeldBackBy.Count(held => held.Waits && !carded.Contains(held.Ticker)));
+            var ended = Math.Min(HeldBack - waiting, HeldAgain.Count(card => card.HeldAgain is { Bought: false, Ended: not null }));
+
+            return (HeldBack - waiting - ended, waiting, ended);
+        }
+    }
+
+    // The card with each of those stocks an order of an earlier night still waits on marked so, by the night's own list of them.
+    public FamilyCardView WithWaiting(IReadOnlyList<WaitingOrderView>? orders) =>
+        orders is not { Count: > 0 } ? this : this with
+        {
+            HeldBackBy = [.. HeldBackBy.Select(held => held with { Waits = orders.Any(order => order.Ticker == held.Ticker && order.Family == held.Family) })],
+        };
+
+    // The note on one of those stocks, by what became of the pick that holds it: its own card says so where the night stored one.
+    public string NoteOf(HeldBackView held) =>
+        HeldAgain.FirstOrDefault(card => card.Ticker == held.Ticker)?.HeldAgain switch
+        {
+            { Waiting: true } => held.Waiting,
+            { Bought: false } => held.Ended,
+            null when held.Waits => held.Waiting,
+            _ => held.Open,
+        };
+}
+
+// A stock that qualified and an earlier night's pick holds back: the strategy whose pick that is; the note that says so where its
+// trade is open, where its order still waits for its price and where that order ended with nothing bought; and whether the
+// night's own list of waiting orders holds it.
+public sealed record HeldBackView(string Ticker, string Family, string Open, string Waiting, string Ended)
+{
+    public bool Waits { get; init; }
 }
 
 // What a frozen card states of the sweep its freeze followed: the day it was frozen, the run and the answer it stated,
@@ -673,7 +715,7 @@ public sealed partial class MarkRenderer
             body.Append(Formatted($"<p class=\"card-summary\" data-summary>{(card.Picks.Count > 0 ? Escaped(PickedSaid(card with { RuleChoice = null })) : PlainEmptyLine(card))}</p>"));
             body.Append(card.Picks.Count > 0 ? LivePicks(card.Picks, card.Family) : string.Empty);
 
-            foreach (var note in card.Notes)
+            foreach (var note in NotesOf(card, drawsAgain: false))
             {
                 body.Append(Invariant, $"<p class=\"family-note\">{WithSignedFigures(ReaderWords.Plain(note))}</p>");
             }
@@ -701,7 +743,7 @@ public sealed partial class MarkRenderer
         // The notes beneath the live setup's picks alone: a chosen version is drawn as that version saw the night.
         if (variant is null)
         {
-            foreach (var note in card.Notes)
+            foreach (var note in NotesOf(card, drawsAgain: true))
             {
                 body.Append(Invariant, $"<p class=\"family-note\">{WithSignedFigures(ReaderWords.Plain(note))}</p>");
             }
@@ -790,13 +832,19 @@ public sealed partial class MarkRenderer
 
         if (funnel is not { Length: > 0 } || card.RuleChoice?.Reached is not { } reached)
         {
-            return (picks == 1 ? "It picked 1 stock tonight" : Formatted($"It picked {picks} stocks tonight"))
-                + (card.HeldBack switch
+            var (bought, waiting, ended) = card.HeldApart;
+            string[] held =
+            [
+                .. new[]
                 {
-                    0 => string.Empty,
-                    1 => "; 1 more qualified but was already bought on an earlier night, named beneath",
-                    var held => Formatted($"; {held} more qualified but were already bought on earlier nights, named beneath"),
-                })
+                    bought switch { 0 => null, 1 => "1 more qualified but was already bought on an earlier night", _ => Formatted($"{bought} more qualified but were already bought on earlier nights") },
+                    waiting switch { 0 => null, 1 => "1 more qualified but its order from an earlier night still waits", _ => Formatted($"{waiting} more qualified but their orders from earlier nights still wait") },
+                    ended switch { 0 => null, 1 => "1 more qualified but its order from an earlier night ended with nothing bought", _ => Formatted($"{ended} more qualified but their orders from earlier nights ended with nothing bought") },
+                }.OfType<string>(),
+            ];
+
+            return (picks == 1 ? "It picked 1 stock tonight" : Formatted($"It picked {picks} stocks tonight"))
+                + (held.Length == 0 ? string.Empty : "; " + string.Join(", and ", held) + ", named beneath")
                 + ".";
         }
 
@@ -810,7 +858,18 @@ public sealed partial class MarkRenderer
         if (others > 0)
         {
             said += others == 1 ? " The other 1 also qualified" : Formatted($" The other {others} also qualified");
-            said += card.HeldBack > 0 ? Formatted($": {card.HeldBack} already bought on earlier nights with their trades still open, named beneath with the rest.") : ", named beneath.";
+            var (bought, waiting, ended) = card.HeldApart;
+            string[] held =
+            [
+                .. new[]
+                {
+                    bought == 0 ? null : Formatted($"{bought} already bought on earlier nights with their trades still open"),
+                    waiting == 0 ? null : Formatted($"{waiting} with an order from an earlier night still waiting"),
+                    ended == 0 ? null : Formatted($"{ended} whose order from an earlier night ended with nothing bought"),
+                }.OfType<string>(),
+            ];
+
+            said += held.Length > 0 ? ": " + string.Join(" and ", held) + ", named beneath with the rest." : ", named beneath.";
         }
 
         return said;
@@ -918,7 +977,7 @@ public sealed partial class MarkRenderer
             var row = pick.Row;
 
             body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-card-pick=\"true\"><td class=\"place\" data-place=\"{place}\">{place}</td>");
-            body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Distance?.Name is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+            body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.Drawn(row.Distance?.Name, "co")}</td>");
             body.Append(Invariant, $"<td class=\"why\">{Escaped(WhyWords(family, pick.Why))}</td>");
 
             // A pick whose plan buys at a price draws the plan's price, its stop and its one exit, as its card and tomorrow's buys
@@ -981,8 +1040,7 @@ public sealed partial class MarkRenderer
         // whose order is not yet filled said apart, never as bought.
         if (card.HeldBack > 0)
         {
-            var waiting = Math.Min(card.HeldBack, card.HeldAgain.Count(held => held.HeldAgain is { Waiting: true }));
-            var bought = card.HeldBack - waiting;
+            var (bought, waiting, ended) = card.HeldApart;
             var parts = new List<string>();
 
             if (bought > 0)
@@ -997,6 +1055,13 @@ public sealed partial class MarkRenderer
                 parts.Add(waiting == 1
                     ? "1 stock qualified but its order from an earlier night has not been filled"
                     : Formatted($"{waiting} stocks qualified but their orders from earlier nights have not been filled"));
+            }
+
+            if (ended > 0)
+            {
+                parts.Add(ended == 1
+                    ? "1 stock qualified but its order from an earlier night ended with nothing bought"
+                    : Formatted($"{ended} stocks qualified but their orders from earlier nights ended with nothing bought"));
             }
 
             said += " " + Capital(string.Join(", and ", parts.Select((part, at) => at == 0 ? part : char.ToLowerInvariant(part[0]) + part[1..]))) + ", named beneath.";
@@ -1197,7 +1262,7 @@ public sealed partial class MarkRenderer
             var missed = StepMissed(family, row.Gate, row.Words);
 
             body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-gate=\"{Escaped(row.Gate)}\"><td class=\"place\">{at}</td>");
-            body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+            body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.Drawn(row.Company, "co")}</td>");
             body.Append(Invariant, $"<td class=\"missed-gate\" title=\"{Escaped(ReaderWords.Plain(StoredWords(row.Words)))}\"><b>{Escaped(char.ToUpperInvariant(missed[0]) + missed[1..])}</b></td>");
             body.Append(NumberCells(family, row.Ticker, numbers));
             body.Append("</tr>");
@@ -1364,10 +1429,7 @@ public sealed partial class MarkRenderer
         cells.Append(control);
         cells.Append(ReportPart(row));
 
-        if (row.Distance?.Name is { Length: > 0 } company)
-        {
-            cells.Append(Invariant, $"<span class=\"co\">{Escaped(company)}</span>");
-        }
+        cells.Append(CompanyName.Drawn(row.Distance?.Name, "co"));
 
         cells.Append(row.Suspect is { } suspect ? SuspectMark(suspect) + "</td>" : "</td>");
 

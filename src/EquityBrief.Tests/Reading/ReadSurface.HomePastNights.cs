@@ -40,17 +40,18 @@ public partial class ReadSurface
         EquityBrief.Core.Paper.OrderStatus Sold(decimal sale, string why) =>
             SinceStatus(EquityBrief.Core.Paper.OrderStatus.Sold) with { BoughtOn = bought, Paid = 51m, On = sold, SoldAt = sale, Reason = why };
 
-        // Open, the newest close 52.53: 52.53 / 51 = 1.03, up 3.0%.
-        Assert.Equal("Bought on 3 Nov at $51.00 and open, +3.0% so far.", HomeSince.Words(SinceRow(bought, 51m), open, 52.53m));
+        // Open, the newest close 52.53: 52.53 / 51 = 1.03, up 3.0%. No money stands beside any of these moves, so each is named
+        // a move in price.
+        Assert.Equal("Bought on 3 Nov at $51.00 and open, +3.0% in price, so far.", HomeSince.Words(SinceRow(bought, 51m), open, 52.53m));
 
         // Sold at 57.00 on its take-profit: 57 / 51 = 1.1176, up 11.8%.
-        Assert.Equal("Bought on 3 Nov at $51.00; took profit on 10 Nov at $57.00, +11.8%.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 57m), Sold(57m, "its take-profit"), null));
+        Assert.Equal("Bought on 3 Nov at $51.00; took profit on 10 Nov at $57.00, +11.8% in price.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 57m), Sold(57m, "its take-profit"), null));
 
         // Sold at 47.50 on its stop: 47.5 / 51 = 0.9314, down 6.9%.
-        Assert.Equal("Bought on 3 Nov at $51.00; stopped out on 10 Nov at $47.50, -6.9%.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 47.5m), Sold(47.5m, "its stop"), null));
+        Assert.Equal("Bought on 3 Nov at $51.00; stopped out on 10 Nov at $47.50, -6.9% in price.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 47.5m), Sold(47.5m, "its stop"), null));
 
         // Sold at 52.00 on its time limit, "sold".
-        Assert.Equal("Bought on 3 Nov at $51.00; sold on 10 Nov at $52.00, +2.0%.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 52m), Sold(52m, "its time limit"), null));
+        Assert.Equal("Bought on 3 Nov at $51.00; sold on 10 Nov at $52.00, +2.0% in price.", HomeSince.Words(SinceRow(bought, 51m, endedOn: sold, sale: 52m), Sold(52m, "its time limit"), null));
 
         // An order buying at 48 for 5 sessions from 2 Nov, its last day 9 Nov: not bought by the account's reason, still waiting,
         // or not recorded yet while the night writes, whatever its plan's own row says.
@@ -65,7 +66,7 @@ public partial class ReadSurface
         var lines = HomeSince.Of([SinceRow(bought, 51m), SinceRow(bought, 51m) with { Listed = new DateOnly(2026, 11, 3), Ticker = "BBB" }], new DateOnly(2026, 11, 2), book, new Dictionary<string, decimal> { ["AAA"] = 52.53m });
 
         Assert.Equal(["breakout|AAA"], lines.Keys);
-        Assert.Equal("Bought on 3 Nov at $51.00 and open, +3.0% so far.", lines["breakout|AAA"]);
+        Assert.Equal("Bought on 3 Nov at $51.00 and open, +3.0% in price, so far.", lines["breakout|AAA"]);
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public partial class ReadSurface
         // M1's card as it was listed, with what happened since.
         var m1 = Assert.Single(Blocks(past, "<article class=\"home-idea fam-edge\" data-family=\"breakout\" data-ticker=\"M1\"[^>]*>.*?</article>"));
 
-        Assert.Contains("<p class=\"home-since\" data-since><b>Since then:</b> Bought on 5 Oct at $48.00 and open, +2.5% so far.</p>", m1, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"home-since\" data-since><b>Since then:</b> Bought on 5 Oct at $48.00 and open, +2.5% in price, so far.</p>", m1, StringComparison.Ordinal);
 
         // Its ideas under that night's own name and none called the latest, each way to a plan opening that night's Plans and the
         // AI stock picker's line that night's picks.
@@ -133,11 +134,14 @@ public partial class ReadSurface
         Assert.Contains("data-night=\"2026-10-05\"", tonight, StringComparison.Ordinal);
 
         // M1's order left the waiting list when it filled on 5 Oct: from the operator's correction of 2026-11-25 the newest night's
-        // line counts its buy and Paper trading's last five trading days list it, and the night of 2 Oct, drawn as it stood
-        // then, counts no buy.
-        Assert.Matches("<p class=\"recent-line\" data-bought=\"1\" ", tonight);
-        Assert.DoesNotMatch("<p class=\"recent-line\" data-bought=\"[1-9]", past);
-        Assert.Contains("<tr data-ticker=\"M1\" data-kind=\"bought\" data-family=\"breakout\" data-on=\"2026-10-05\" data-state=\"bought\"", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&tab=" + EquityBrief.Web.Marks.MarkRenderer.RecentTab)), StringComparison.Ordinal);
+        // line counts its buy, beside the heavyweights' of M2 on 2 Oct, bought before that rule's first registration, and Paper
+        // trading's last five trading days list both; and the night of 2 Oct, drawn as it stood then, counts M2's alone.
+        var recent = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&tab=" + EquityBrief.Web.Marks.MarkRenderer.RecentTab));
+
+        Assert.Matches("<p class=\"recent-line\" data-bought=\"2\" ", tonight);
+        Assert.Matches("<p class=\"recent-line\" data-bought=\"1\" ", past);
+        Assert.Contains("<tr data-ticker=\"M1\" data-kind=\"bought\" data-family=\"breakout\" data-on=\"2026-10-05\" data-state=\"bought\"", recent, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-ticker=\"M2\" data-kind=\"bought\" data-family=\"heavyweight\" data-on=\"2026-10-02\" data-under=\"{EquityBrief.Core.Paper.PaperBooks.BeforeRegistration}\"", recent, StringComparison.Ordinal);
 
         // And on the store as PlanTradesStore lists it, Home tonight as before: the night of 2 Oct with no banner and no line.
         using var before = PlanTradesStore();

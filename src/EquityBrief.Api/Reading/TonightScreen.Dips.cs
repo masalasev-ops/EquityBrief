@@ -204,8 +204,14 @@ public static partial class TonightScreen
             listed.Length > 0 ? null : DipEmpty(universe, night, picks, results),
             HeldBack: picks.Count(pick => pick.State == FamilyList.OpenTrade),
             Passes: [.. picks.OrderBy(pick => pick.Place ?? int.MaxValue).ThenBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => pick.Ticker)],
-            NotComputed: night.Fault is not null);
+            NotComputed: night.Fault is not null)
+        {
+            HeldBackBy = DipHeldBack(picks),
+        };
     }
+
+    static IReadOnlyList<HeldBackView> DipHeldBack(IReadOnlyList<DipPickRow> picks) =>
+        [.. picks.Where(pick => pick.State == FamilyList.OpenTrade).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => HeldBackOf(DipRule.Name, pick.Ticker, pick.HeldFamily, pick.HeldNight, pick.HeldIndex))];
 
     // The exit a dip pick sells on, in the words its row draws where a target would stand, by its exit's dial.
     public static string ExitWords(DipSetting setting) =>
@@ -241,22 +247,13 @@ public static partial class TonightScreen
     {
         var notes = new List<string>();
 
-        foreach (var held in picks.Where(pick => pick.State == FamilyList.OpenTrade).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
-        {
-            var from = held.HeldNight is { } listed ? listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night";
-            var where = held.HeldIndex is { } code ? $" on the {Universes.ByCode(code)?.Possessive ?? code} list" : string.Empty;
-            var whose = held.HeldFamily is { } holder && holder != DipRule.Name && !OutOfSight(holder)
-                ? $"its {EquityBrief.Core.Paper.StrategyNames.Of(holder)} trade from {from}{where}"
-                : $"its trade from {from}{where}";
-
-            notes.Add($"{held.Ticker} qualified tonight but {whose} is still open, so it is not listed. One stock, one trade.");
-        }
+        notes.AddRange(DipHeldBack(picks).Select(held => held.Open));
 
         foreach (var shared in picks.Where(pick => pick.State == FamilyList.UnderAnother).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
         {
             notes.Add(shared.ListedUnder is { } first && OutOfSight(first)
-                ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first. One stock is one trade."
-                : $"{shared.Ticker} also qualified here tonight and is shown once, under {(shared.ListedUnder is { } under ? SetupFamilies.Named(under)?.Heading ?? under : "another setup")}, with both labels. One stock is one trade.");
+                ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first."
+                : $"{shared.Ticker} also qualified here tonight and is shown once, under {(shared.ListedUnder is { } under ? SetupFamilies.Named(under)?.Heading ?? under : "another setup")}, with both labels.");
         }
 
         var past = picks.Where(pick => pick.State == FamilyList.PastFive).Select(pick => pick.Ticker).Order(StringComparer.Ordinal).ToArray();

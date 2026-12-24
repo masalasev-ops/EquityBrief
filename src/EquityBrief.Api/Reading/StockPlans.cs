@@ -296,7 +296,7 @@ public static class StockPlans
             Result = result,
             Hue = hue,
             Flag = FlagOf(state, picker, own),
-            Until = state.Kind is OrderStatus.Sold || state.Unbought ? state.On : null,
+            Until = state.EndedOn,
             StatusKey = OrderStatuses.Key(state.Who, state.Ticker, state.Listed),
             Words = state.Words,
             // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row

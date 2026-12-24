@@ -334,11 +334,13 @@ public sealed partial class PaperReads
     const string Story = @"
         SELECT facts, words, cause, tries, model, written_at FROM trade_story
         WHERE index_code = $index AND who = $who AND ticker = $ticker AND listed = $listed
-        ORDER BY telling DESC LIMIT 1;";
+        ORDER BY telling DESC;";
+
+    const string Stories = "SELECT facts, words, cause, tries, model, written_at, index_code, who, ticker, listed, telling FROM trade_story ORDER BY index_code, who, ticker, listed, telling DESC;";
 
     const string Told = "SELECT index_code, who, ticker, listed, bought_on, telling, facts FROM trade_story ORDER BY telling;";
 
-    // A finished trade's newest account, none where none was asked for yet.
+    // The account a finished trade's page draws, none where none was asked for yet.
     public async Task<StoredTradeStory?> StoryAsync(OrderStatus state)
     {
         await using var connection = Open();
@@ -352,18 +354,56 @@ public sealed partial class PaperReads
 
         await using var reader = await command.ExecuteReaderAsync();
 
-        return !await reader.ReadAsync() ? null : new StoredTradeStory(
-            System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(0)) ?? [],
-            reader.IsDBNull(1) ? null : System.Text.Json.JsonSerializer.Deserialize<TradeStoryWords>(reader.GetString(1)),
-            reader.IsDBNull(2) ? null : reader.GetString(2),
-            reader.GetInt32(3),
-            reader.GetString(4),
-            DateTimeOffset.Parse(reader.GetString(5), CultureInfo.InvariantCulture));
+        var tellings = new List<StoredTradeStory>();
+
+        while (await reader.ReadAsync())
+        {
+            tellings.Add(StoryOf(reader));
+        }
+
+        return StoredTradeStory.Drawn(tellings, TradeStoryFacts.IsAskedAgain(state.Index, state.Who, state.Ticker, state.Listed));
     }
 
+    // Every account stored, each trade's newest telling first, with whether its page draws it.
+    public async Task<IReadOnlyList<StoredAccount>> StoriesAsync()
+    {
+        var stored = new List<StoredAccount>();
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = Stories;
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            stored.Add(new StoredAccount(reader.GetString(6), reader.GetString(7), reader.GetString(8), Day(reader.GetString(9)), reader.GetInt32(10), StoryOf(reader), false));
+        }
+
+        return
+        [
+            .. stored.GroupBy(one => (one.Index, one.Who, one.Ticker, one.Listed)).SelectMany(trade =>
+            {
+                var drawn = StoredTradeStory.Drawn([.. trade.Select(one => one.Story)], TradeStoryFacts.IsAskedAgain(trade.Key.Index, trade.Key.Who, trade.Key.Ticker, trade.Key.Listed));
+
+                return trade.Select(one => one with { IsDrawn = ReferenceEquals(one.Story, drawn) });
+            }),
+        ];
+    }
+
+    static StoredTradeStory StoryOf(Microsoft.Data.Sqlite.SqliteDataReader reader) => new(
+        System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(0)) ?? [],
+        reader.IsDBNull(1) ? null : System.Text.Json.JsonSerializer.Deserialize<TradeStoryWords>(reader.GetString(1)),
+        reader.IsDBNull(2) ? null : reader.GetString(2),
+        reader.GetInt32(3),
+        reader.GetString(4),
+        DateTimeOffset.Parse(reader.GetString(5), CultureInfo.InvariantCulture));
+
     // Every finished trade an account was asked for, told or not, with whether it is owed a second: its one account's facts name
-    // the day of the buy as its largest day.
+    // the day of the buy as its largest day, or it is one of the two the operator had written again.
     // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+    // see: An account naming another stock or giving another reason than its page is refused
     public async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), bool>> ToldAsync()
     {
         var told = new Dictionary<(string, string, string, DateOnly), bool>();
@@ -377,8 +417,11 @@ public sealed partial class PaperReads
 
         while (await reader.ReadAsync())
         {
-            told[(reader.GetString(0), reader.GetString(1), reader.GetString(2), Day(reader.GetString(3)))] =
-                reader.GetInt32(5) == 1 && TradeStoryFacts.NameTheBuyDay(System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? [], Day(reader.GetString(4)));
+            var (index, who, ticker, listed) = (reader.GetString(0), reader.GetString(1), reader.GetString(2), Day(reader.GetString(3)));
+
+            told[(index, who, ticker, listed)] = reader.GetInt32(5) == 1
+                && (TradeStoryFacts.IsAskedAgain(index, who, ticker, listed)
+                    || TradeStoryFacts.NameTheBuyDay(System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(6)) ?? [], Day(reader.GetString(4))));
         }
 
         return told;

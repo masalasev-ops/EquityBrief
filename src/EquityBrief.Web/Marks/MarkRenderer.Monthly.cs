@@ -15,12 +15,12 @@ public sealed record MonthlyRunView(
     int Wanted,
     string? Version);
 
-// One family in the newest monthly run: the proposals the tester's newest run tested for it and how many passed, the one
-// put to the operator, none where none is, the live or provisional rule's verdict in the per-rule test, none where the
-// test read none, and its variants' verdicts counted by their words.
+// One family in the newest monthly run: what the tester's newest run tested and searched for it, counted as the Improvement
+// loop counts it, and how many passed, the one put to the operator, none where none is, the live or provisional rule's verdict
+// in the per-rule test, none where the test read none, and its variants' verdicts counted by their words.
 public sealed record MonthlyFamilyView(
     string Family,
-    int Tested,
+    LoopTries Tries,
     int Passed,
     string? Put,
     string? Head,
@@ -50,16 +50,16 @@ public sealed partial class MarkRenderer
         {
             html.Append("<div class=\"tbl-wrap\"><table class=\"monthly-table\"><thead><tr>");
             html.Append(TippedHeading("Setup", "the setup family the tester read"));
-            html.Append(TippedHeading("Tested", "the proposals the tester's newest run on the S&P 500 tested against the rule today, and how many passed", "r"));
+            html.Append(TippedHeading("Tested", "the changes the tester's newest run on the S&P 500 tested against the rule today, and how many passed; a search that found nothing better tested no change and is not counted", "r"));
             html.Append(TippedHeading("Put to you", "the strongest proposal that passed and states a change, which waits for your word on the Improvement loop"));
             html.Append(TippedHeading("Each rule's verdict", "the per-rule test of each registered rule over the ledger's test years: the live or provisional rule against its benchmark, each variant against it"));
             html.Append("</tr></thead><tbody>");
 
             foreach (var family in view.Families)
             {
-                html.Append(Invariant, $"<tr data-family=\"{Escaped(family.Family)}\" data-tested=\"{family.Tested}\" data-passed=\"{family.Passed}\" data-put=\"{Escaped(family.Put ?? "none")}\">");
+                html.Append(Invariant, $"<tr data-family=\"{Escaped(family.Family)}\" data-tested=\"{family.Tries.Tested}\" data-searches=\"{family.Tries.Quiet}\" data-passed=\"{family.Passed}\" data-put=\"{Escaped(family.Put ?? "none")}\">");
                 html.Append(Invariant, $"<td>{FamilyMark(family.Family)}</td>");
-                html.Append(Invariant, $"<td class=\"r num\">{family.Tested} · {family.Passed} passed</td>");
+                html.Append(Invariant, $"<td class=\"r num\">{family.Tries.Tested} · {family.Passed} passed</td>");
                 html.Append(family.Put is { } put ? $"<td>{Escaped(Capitalised(put))}</td>" : "<td class=\"degraded\">none</td>");
                 html.Append("<td>");
                 html.Append(family.Head is { } head ? $"<span data-head=\"{Escaped(head)}\">the rule today: {Escaped(head)}</span>" : "<span class=\"degraded\" data-head=\"none\">the rule today: not tested yet</span>");

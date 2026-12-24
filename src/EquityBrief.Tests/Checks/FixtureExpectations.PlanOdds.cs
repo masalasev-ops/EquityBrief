@@ -543,12 +543,17 @@ public partial class FixtureExpectations
         Assert.Equal("On average, setups like it made $0.31 per $1 risked after costs.", PlanOdds.MeanLine(0.3149));
         Assert.Equal("On average, setups like it made -$0.12 per $1 risked after costs.", PlanOdds.MeanLine(-0.1151));
         // The whole bar compared by hand, each part in tenths: 5 take-profits against 3 at random and 2 stops against 3.
-        Assert.Equal("Past setups like it reached the take-profit more often than chance, and were stopped 2 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(5, 3, 2), new PlanChance(0.3, 0.4, 0.3)));
-        Assert.Equal("Past setups like it reached the take-profit about as often as chance.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.4, 0.3)));
+        Assert.Equal("Past setups like it reached the take-profit more often than chance, and were stopped 2 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(5, 3, 2), new PlanChance(0.3, 0.4, 0.3), takesProfit: true));
+        Assert.Equal("Past setups like it reached the take-profit about as often as chance.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.4, 0.3), takesProfit: true));
 
         // The operator's own case: 3 take-profits each, and 3 stops against 6 at random.
-        Assert.Equal("Past setups like it reached the take-profit about as often as chance, but were stopped 3 in 10 against 6 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.1, 0.6)));
-        Assert.Equal("Past setups like it reached the take-profit less often than chance, and were stopped more often, 5 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(2, 3, 5), new PlanChance(0.3, 0.4, 0.3)));
+        Assert.Equal("Past setups like it reached the take-profit about as often as chance, but were stopped 3 in 10 against 6 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.1, 0.6), takesProfit: true));
+        Assert.Equal("Past setups like it reached the take-profit less often than chance, and were stopped more often, 5 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(2, 3, 5), new PlanChance(0.3, 0.4, 0.3), takesProfit: true));
+
+        // A plan that takes no profit at a price has none to reach, so its stops alone are compared.
+        Assert.Equal("Past setups like it were stopped 3 in 10 against 6 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(0, 7, 3), new PlanChance(0, 0.4, 0.6), takesProfit: false));
+        Assert.Equal("Past setups like it were stopped more often, 5 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(0, 5, 5), new PlanChance(0, 0.7, 0.3), takesProfit: false));
+        Assert.Equal("Past setups like it were stopped about as often as chance.", PlanOdds.Compared(PlanOdds.Of(0, 7, 3), new PlanChance(0, 0.7, 0.3), takesProfit: false));
     }
 
     // The plan sized to the stock by hand: a buy at 100 with a typical move of 2 stops 2 moves under it at 96, or at the band's

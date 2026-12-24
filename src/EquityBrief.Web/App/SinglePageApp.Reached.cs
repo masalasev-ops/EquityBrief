@@ -452,7 +452,7 @@ public sealed partial class SinglePageApp
 
     // The stock's name with its light beside it, the light's centre on the name's own line however many lines the row holds.
     static string Stock(ReachedRowView row, string lamp) =>
-        Invariant($"<b><i class=\"{lamp}\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i>{Escaped(row.Ticker)}</b>{(row.Company is { Length: > 0 } company ? Invariant($"<small>{Escaped(company)}</small>") : string.Empty)}");
+        Invariant($"<b><i class=\"{lamp}\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i>{Escaped(row.Ticker)}</b>{Marks.CompanyName.Drawn(row.Company, tag: "small")}");
 
     // Who placed it in the page's words: its setup without the index the page already names, or the AI stock picker or the
     // trained partner named as such.

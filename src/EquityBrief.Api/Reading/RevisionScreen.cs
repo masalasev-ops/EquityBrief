@@ -163,13 +163,19 @@ public static class RevisionScreen
         }
 
         // The trades of a revision since replaced as well, those a replay
-        // reproduced among them, each labelled with the revision it was made under: a sale is never left out of a trade list.
+        // reproduced among them, each labelled with the revision it was made under: a sale is never left out of a trade list. So
+        // are those a rule bought before its first registration, on a night before that registration all of them, the same trades
+        // the night's count of open trades reads.
         // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
-        foreach (var account in (accounts ?? []).Where(one => one.Standing is PaperAccountView.Live))
+        foreach (var account in (accounts ?? []).Where(one => one.Standing is PaperAccountView.Live or PaperAccountView.Provisional))
         {
             var runningRevision = account.Revisions.Count > 0 ? account.Revisions[^1].Number : (int?)null;
             string? UnderOf(DateOnly listed) =>
-                runningRevision is { } running && account.Revisions.LastOrDefault(revision => revision.From <= listed) is { } at && at.Number != running ? at.Name : null;
+                account.Standing is PaperAccountView.Provisional ? PaperBooks.BeforeRegistration
+                : runningRevision is not { } running ? null
+                : account.Revisions.LastOrDefault(revision => revision.From <= listed) is not { } at ? PaperBooks.BeforeRegistration
+                : at.Number != running ? at.Name
+                : null;
             var held = account.Trades.Select(one => (one.Trade, (string?)null))
                 .Concat((account.Earlier ?? []).Select(one => (one.Trade, (string?)one.Version)))
                 .Concat(account.Same.Select(one => (one.Trade, (string?)PaperBooks.VersionAt(account.Revisions, one.Trade.Listed ?? one.Trade.Bought))));
@@ -200,7 +206,7 @@ public static class RevisionScreen
                 {
                     var soldSince = trade.Ended is { } sold && sold <= night;
 
-                    left.Add(new LeftOrderView(trade.Ticker, trade.Bought, true, LeftOrderView.BoughtAtOpenWords(trade.Ticker, trade.Bought, trade.Buy, soldSince), version ?? string.Empty)
+                    left.Add(new LeftOrderView(trade.Ticker, trade.Bought, true, LeftOrderView.BoughtAtOpenWords(trade.Ticker, trade.Bought, trade.Buy, soldSince, under), version ?? string.Empty)
                     {
                         Family = account.Family,
                         Listed = listed,

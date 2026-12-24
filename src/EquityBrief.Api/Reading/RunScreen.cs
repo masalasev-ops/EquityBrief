@@ -2148,13 +2148,13 @@ public static class RunScreen
 
                 return new MonthlyFamilyView(
                     family,
-                    own.Length,
+                    LoopTries.Of(own),
                     own.Count(proposal => proposal.Passed),
                     EquityBrief.Core.Loop.LoopDecisions.PutOf(own, heldBack)?.Proposal,
                     head is null ? null : Verdict(head),
                     [.. tested.Where(row => row.Standing == PaperAccountView.Variant && !EquityBrief.Core.Loop.VersionChoices.Is(row.Rule)).GroupBy(Verdict).OrderBy(group => EquityBrief.Core.Loop.RuleVerdict.Rank(group.Key)).Select(group => (group.Key, group.Count()))]);
             })
-            .Where(family => family.Tested > 0 || family.Head is not null || family.Variants.Count > 0)
+            .Where(family => family.Tries.Searches > 0 || family.Head is not null || family.Variants.Count > 0)
             .ToArray();
 
         return new MonthlyRunView(

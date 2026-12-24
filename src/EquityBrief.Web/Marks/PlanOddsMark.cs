@@ -78,7 +78,7 @@ public static class PlanOddsMark
 
         if (counted && random is { } against)
         {
-            lines.Add(PlanOdds.Compared(past.Chance, against));
+            lines.Add(PlanOdds.Compared(past.Chance, against, odds.TakeMoves is not null));
         }
 
         if (PlanOdds.Weeks(odds.TakeMoves) is { } weeks)

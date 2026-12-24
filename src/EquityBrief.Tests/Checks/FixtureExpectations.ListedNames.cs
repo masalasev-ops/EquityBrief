@@ -114,7 +114,7 @@ public partial class FixtureExpectations
 
         Assert.Equal([("ZZZ", "Zebra Zone Holdings")], after.Unlisted);
         Assert.Contains("<h3>Members the symbol list names none of (1)</h3>", listed, StringComparison.Ordinal);
-        Assert.Contains("<li data-ticker=\"ZZZ\">ZZZ: Zebra Zone Holdings</li>", listed, StringComparison.Ordinal);
+        Assert.Contains("<li data-ticker=\"ZZZ\">ZZZ: <span data-as-filed>Zebra Zone Holdings</span></li>", listed, StringComparison.Ordinal);
 
         // The universe's rows carry the name the page draws and, apart, the name a story is matched against.
         var ktos = (await read.UniverseAsync("MID", night)).Single(row => row.Ticker == "KTOS");

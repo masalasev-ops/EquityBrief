@@ -100,7 +100,7 @@ public partial class FixtureExpectations
             ],
             summary.Of(OrderChanges.NewOrders).Select(change => change.Words));
         Assert.Equal(["EEE, New high on the S&P 500: bought at $20.00; sells at the next open after a close below $19.00 or at or above $22.00"], summary.Of(OrderChanges.Filled).Select(change => change.Words));
-        Assert.Equal(["FFF, New high on the S&P 500: sold at $33.00 on its take-profit, +10.0%"], summary.Of(OrderChanges.Sold).Select(change => change.Words));
+        Assert.Equal(["FFF, New high on the S&P 500: sold at $33.00 on its take-profit, +10.0% in price"], summary.Of(OrderChanges.Sold).Select(change => change.Words));
         Assert.Equal(
             [
                 "BBB, Bounce in an uptrend on the S&P 500: its window passed with no fill",

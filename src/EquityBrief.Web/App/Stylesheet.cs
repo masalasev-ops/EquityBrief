@@ -698,7 +698,7 @@ nav.rule-links{margin-top:14px}
 .nc-figure{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .nc-more>summary{padding:9px 0;border-top:1px solid var(--hair);cursor:pointer;font-weight:600}
 .nc-empty{margin:4px 0 0;font-size:15px;color:var(--ink-2)}
-@media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) auto}.nc-figure{grid-column:2;grid-row:1}.nc-account,.nc-what{grid-column:1/-1}}
+@media (max-width:760px){.nc-line{grid-template-columns:minmax(0,1fr) fit-content(60%)}.nc-figure{grid-column:2;grid-row:1}.nc-account,.nc-what{grid-column:1/-1}}
 /* a finished trade replayed: its four figures, why it sold, its days drawn and stepped, the day beside them and its account */
 .rpl-crumb{font-size:13px;color:var(--soft);margin:10px 0 0}
 .rpl-link{white-space:nowrap}

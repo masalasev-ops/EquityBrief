@@ -126,7 +126,7 @@ public sealed partial class MarkRenderer
             foreach (var cell in card.Cells)
             {
                 body.Append(Invariant, $"<tr data-ticker=\"{Escaped(cell.Ticker)}\" data-chosen-on=\"{DayOf(cell.ChosenOn)}\" data-since-bought=\"{(cell.SinceBought is { } since ? since.ToString("R", Invariant) : "none")}\">");
-                body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(cell.Ticker)}\">{Escaped(cell.Ticker)}</a>{(cell.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+                body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(cell.Ticker)}\">{Escaped(cell.Ticker)}</a>{CompanyName.Drawn(cell.Company, "co")}</td>");
                 body.Append(cell is { Passed: { } passed, Applied: { } applied }
                     ? Formatted($"<td class=\"r num quality-score\">{passed} of {applied}</td>")
                     : "<td class=\"r num quality-score\"><span class=\"degraded\">not read</span></td>");
@@ -167,7 +167,7 @@ public sealed partial class MarkRenderer
 
             foreach (var named in card.Next)
             {
-                body.Append(Invariant, $"<li data-ticker=\"{Escaped(named.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(named.Ticker)}\">{Escaped(named.Ticker)}</a>{(named.Company is { Length: > 0 } company ? Formatted($" {Escaped(company)}") : string.Empty)}: a score of {named.Passed} of {named.Applied}, {Escaped(PlaceWords(named.Place))}.</li>");
+                body.Append(Invariant, $"<li data-ticker=\"{Escaped(named.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(named.Ticker)}\">{Escaped(named.Ticker)}</a>{CompanyName.After(named.Company)}: a score of {named.Passed} of {named.Applied}, {Escaped(PlaceWords(named.Place))}.</li>");
             }
 
             body.Append("</ol></details>");

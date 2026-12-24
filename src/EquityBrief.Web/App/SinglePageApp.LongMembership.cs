@@ -74,7 +74,7 @@ public sealed partial class SinglePageApp
         if (view.Named.Count > 0)
         {
             body.Append("<p class=\"named\">Left out by name: ");
-            body.Append(string.Join("; ", view.Named.Select(company => $"{Escaped(company.Name)}, {Escaped(LongIndices.First(pair => pair.Index == company.Index).Name)}, {Escaped(company.NamedAs)}")));
+            body.Append(string.Join("; ", view.Named.Select(company => $"{Marks.CompanyName.Drawn(company.Name)}, {Escaped(LongIndices.First(pair => pair.Index == company.Index).Name)}, {Escaped(company.NamedAs)}")));
             body.Append(".</p>");
         }
 

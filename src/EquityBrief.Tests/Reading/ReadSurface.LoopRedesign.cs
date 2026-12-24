@@ -219,7 +219,7 @@ public partial class ReadSurface
             "data-card=\"loop-month\"", "data-row-of=\"loop-month loop-month-breakout\"", "data-month-pills", "data-month-group=\"breakout\"", "data-search=\"winners against losers, ranked 1\"", "data-untried", "data-month-counts", "data-card=\"loop-decisions\"", "data-card=\"loop-alarm\"", "data-card=\"loop-survivors\"", "data-guide", "data-words",
         ]),
         ("&strategy=breakout", [
-            "data-tried=\"1\"", "data-passed=\"0\"", "data-card=\"loop-rule\"", "data-rule-results", "data-result=\"early\"", "data-result=\"late\"", "data-result=\"units\"", "class=\"rule-chips\"", "data-waiting=", "data-pooled-line",
+            "data-tested=\"1\"", "data-passed=\"0\"", "data-card=\"loop-rule\"", "data-rule-results", "data-result=\"early\"", "data-result=\"late\"", "data-result=\"units\"", "class=\"rule-chips\"", "data-waiting=", "data-pooled-line",
             "data-group=\"Different settings or market checks\"", "class=\"month-quiet\" data-quiet=\"1\"", "class=\"month-search\"", "class=\"chance\"", "data-card=\"loop-years\"", "data-year=\"2025\"", "data-year=\"2026\"", "data-card=\"loop-runs\"",
             "data-card=\"loop-workings\"", "data-detectable=", "data-stable-folds=", "data-figure=\"best\"", "data-reading=\"rsi\"", "data-deciles=", "data-choice=", "data-card=\"loop-survivors\"",
         ]),
@@ -333,7 +333,7 @@ public partial class ReadSurface
         // them, over the 88 the scale runs from 4.
         Assert.Contains("<line class=\"ch-needs\" x1=\"56.36\" y1=\"0\" x2=\"56.36\" y2=\"12\"></line><circle class=\"ch-dot unmet\" cx=\"48\" cy=\"6\" r=\"4\"></circle></svg><span class=\"chance-said\">about 1 in 100, needs about 1 in 240</span>", breakout, StringComparison.Ordinal);
         Assert.Equal(["L false", "Y true", "T true", "C true"], Regex.Matches(breakout, "data-check=\"([A-Z])\" data-met=\"([a-z]+)\"").Select(check => check.Groups[1].Value + " " + check.Groups[2].Value));
-        Assert.Contains("<td class=\"r num\" data-h=\"Tried\">2</td><td class=\"r num\" data-h=\"Found nothing\">1</td>", breakout, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\" data-h=\"Changes tested\">1</td><td class=\"r num\" data-h=\"Searches that found nothing\">1</td>", breakout, StringComparison.Ordinal);
         Assert.Contains("<span class=\"gain\">+$1.25</span>", breakout, StringComparison.Ordinal);
         Assert.Equal(["2026-09 0.2", "2026-10 0.01"], Regex.Matches(breakout, "data-month=\"([0-9-]+)\" data-adjusted=\"([0-9.]+)\"").Select(run => run.Groups[1].Value + " " + run.Groups[2].Value));
 

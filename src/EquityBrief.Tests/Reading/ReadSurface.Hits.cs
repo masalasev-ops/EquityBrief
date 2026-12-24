@@ -115,7 +115,7 @@ public partial class ReadSurface
             using var client = host.CreateClient();
 
             Assert.Contains(
-                "<li data-hit=\"dividend\" data-declared=\"unread\"><span class=\"hit-when\">No date</span><span class=\"hit-what\">No ex-dividend date is declared for the days the calendar is asked for, and none of the company's is stored to estimate one from.<span class=\"hit-why\">One inside the trade is not ruled out.</span></span></li>",
+                "<li data-hit=\"dividend\" data-declared=\"unread\"><span class=\"hit-when\">No date</span><span class=\"hit-what\">No ex-dividend date is declared for the days the calendar is asked for, and none of the company's is stored to estimate one from.<span class=\"hit-why\">An ex-dividend date inside the trade is not ruled out.</span></span></li>",
                 await CardRowOf(client, "MID", "breakout", "M1"),
                 StringComparison.Ordinal);
         }
@@ -191,7 +191,7 @@ public partial class ReadSurface
         const string Kept = "INSERT INTO dividend_reading (ticker, fetched_at, forward_rate, last_ex_date, by_year) VALUES ('M1', '2026-10-01T23:00:00Z', '1.08', '2026-08-10', '[{\"year\":2026,\"count\":3}]');";
         const string KeptNoDate = "INSERT INTO dividend_reading (ticker, fetched_at, forward_rate, last_ex_date, by_year) VALUES ('M1', '2026-10-01T23:00:00Z', '1.08', NULL, '[{\"year\":2025,\"count\":4}]');";
         const string Estimated = "<li data-hit=\"dividend\" data-declared=\"no\"><span class=\"hit-when\">9 Nov</span><span class=\"hit-what\">Ex-dividend, estimated from the company's last declared date and its usual interval, about $0.27 a share, 0.10 of the plan's risk<span class=\"hit-why\">The price drops by the dividend that morning.</span></span></li>";
-        const string Unread = "<li data-hit=\"dividend\" data-declared=\"unread\"><span class=\"hit-when\">No date</span><span class=\"hit-what\">No ex-dividend date is declared for the days the calendar is asked for, and none of the company's is stored to estimate one from.<span class=\"hit-why\">One inside the trade is not ruled out.</span></span></li>";
+        const string Unread = "<li data-hit=\"dividend\" data-declared=\"unread\"><span class=\"hit-when\">No date</span><span class=\"hit-what\">No ex-dividend date is declared for the days the calendar is asked for, and none of the company's is stored to estimate one from.<span class=\"hit-why\">An ex-dividend date inside the trade is not ruled out.</span></span></li>";
 
         (string[] Rows, string Expected)[] cases =
         [

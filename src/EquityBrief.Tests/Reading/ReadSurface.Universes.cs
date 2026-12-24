@@ -116,7 +116,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"g-s\">1 new pick to buy at Monday's open, all from Breakout.</span>", glance, StringComparison.Ordinal);
         Assert.Contains("Bounce in an uptrend and Strong earnings found nothing tonight.", setups, StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", glance, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought under the current rules since 28 Sep. See them on <a href=\"#/paper/accounts?universe=400\">Paper trading's Accounts</a></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought before their rules' first registration. See them on <a href=\"#/paper/accounts?universe=400\">Paper trading's Accounts</a></p>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>Which stocks are one step from qualifying is not read tonight.</b></p><p class=\"minute-said\">This index's night stores only the first step each stock missed.</p></div>", setups, StringComparison.Ordinal);
         Assert.DoesNotContain("S&P 500 members", page, StringComparison.Ordinal);
 
@@ -129,14 +129,14 @@ public partial class ReadSurface
 
         Assert.Contains($"<p class=\"rule-words\">{MidBreakoutWords}</p>", breakout, StringComparison.Ordinal);
         Assert.Contains("data-plan=\"M1\" data-g=\"new\" data-family=\"breakout\"", PickRowOf(page, "M1"), StringComparison.Ordinal);
-        Assert.Contains("<span class=\"sp-co\">Mid One</span>", PickRowOf(page, "M1"), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"sp-co\" data-as-filed>Mid One</span>", PickRowOf(page, "M1"), StringComparison.Ordinal);
         Assert.Equal(["M1"], CardPicksOf(breakout));
 
         // The pullback passed M3 and holds it back for its trade on the S&P 500's list, naming that list.
         var pullback = FamilyCardOf(page, "pullback");
 
         Assert.Contains("No picks tonight. 1 stock qualified but was already bought on an earlier night and its trade is still open, named beneath.", pullback, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"family-note\">M3 qualified again tonight but its trade from 2026-09-30 on the S&P 500's picks is still open, so it is not bought again; its card is under Met the rules again.</p>", pullback, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"family-note\">M3 qualified again tonight but its trade from 2026-09-30 on the S&P 500's picks is still open, so it is not bought again.</p>", pullback, StringComparison.Ordinal);
 
         // The drift carries its line of evidence and says how far the S&P 400's members got.
         var drift = FamilyCardOf(page, "drift");
@@ -374,7 +374,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
-        Assert.Contains("on the S&P 400's picks is still open, so it is not bought again; its card is under Met the rules again.", FamilyCardOf(page, "pullback"), StringComparison.Ordinal);
+        Assert.Contains("on the S&P 400's picks is still open, so it is not bought again.</p>", FamilyCardOf(page, "pullback"), StringComparison.Ordinal);
         Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&P 500 large cap\">", page, StringComparison.Ordinal);
         Assert.Contains("<span class=\"page-index\" data-page-index=\"500\" data-index-route=\"", page, StringComparison.Ordinal);
     }

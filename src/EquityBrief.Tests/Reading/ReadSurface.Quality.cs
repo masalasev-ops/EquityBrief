@@ -107,7 +107,7 @@ public partial class ReadSurface
         // What the last reshuffle chose, and M3 next in line at 9 of 9.
         Assert.Contains("The last reshuffle, on 1 Oct 2026, chose M1, M2.", section, StringComparison.Ordinal);
         Assert.Contains("<summary>Next in line (1)</summary>", section, StringComparison.Ordinal);
-        Assert.Contains("M3</a> Mid Three: a score of 9 of 9, cheaper than in 3 of its own last 12 quarters.", section, StringComparison.Ordinal);
+        Assert.Contains("M3</a> <span data-as-filed>Mid Three</span>: a score of 9 of 9, cheaper than in 3 of its own last 12 quarters.", section, StringComparison.Ordinal);
 
         // Its rule in words a click away, from the settings it runs on.
         Assert.Contains("<summary>The full rule, and how it will be tested</summary>", section, StringComparison.Ordinal);

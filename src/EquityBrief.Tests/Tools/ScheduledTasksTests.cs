@@ -681,6 +681,64 @@ public class ScheduledTasksTests
         Assert.Equal((1, 1), (ScheduledTasks.Read(data)!.Tasks.Count, ScheduledTasks.Read(data)!.Starts.Count));
     }
 
+    // The script's own words to the scheduler over two stand-in tasks: the off-peak run with its 11:10 pm start switched off and its
+    // 5:10 am one on, and the night with its one start on. Each line names the starts on and, last, the starts off, and is read back
+    // as both.
+    // see: A warning that a report is late names the start that is switched off
+    [Fact]
+    public void TheReadingNamesTheStartsOfATaskThatAreSwitchedOff()
+    {
+        var host = Shell.PowerShellHost();
+
+        if (host is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines carry a PowerShell.");
+            return;
+        }
+
+        const string StandIn = """
+            function New-Start($Kind, $At, $Days, $On) { [pscustomobject]@{ Enabled = $On; StartBoundary = $At; DaysOfWeek = $Days; CimClass = [pscustomobject]@{ CimClassName = 'MSFT_Task' + $Kind + 'Trigger' } } }
+            function Get-ScheduledTask($TaskPath) {
+                [pscustomobject]@{ TaskName = 'EquityBrief offpeak'; State = 'Ready'; Triggers = @((New-Start 'Daily' '2026-10-14T04:10:00Z' 0 $false), (New-Start 'Daily' '2026-10-14T10:10:00Z' 0 $true)) }
+                [pscustomobject]@{ TaskName = 'EquityBrief nightly'; State = 'Ready'; Triggers = @(New-Start 'Weekly' '2026-09-14T23:00:00Z' 62 $true) }
+                [pscustomobject]@{ TaskName = 'EquityBrief publish'; State = 'Ready'; Triggers = @(New-Start 'Weekly' '2026-10-29T05:50:00Z' 126 $false) }
+            }
+            function Get-ScheduledTaskInfo { process { [pscustomobject]@{ LastRunTime = ([datetimeoffset]'2026-12-04T10:10:01Z').LocalDateTime; LastTaskResult = 0 } } }
+
+            """;
+
+        using var root = new TemporaryDirectory();
+        var script = Path.Combine(root.Path, "asked.ps1");
+        var whole = File.ReadAllText(Repository.Tool("schedule")).ReplaceLineEndings("\n");
+        var asked = whole[(whole.IndexOf("<<'PS' || true\n", StringComparison.Ordinal) + "<<'PS' || true\n".Length)..whole.IndexOf("\nPS\n", StringComparison.Ordinal)];
+
+        // Handed to PowerShell as one argument, which a double quote would end and a slash would have rewritten.
+        Assert.DoesNotContain("\"", asked, StringComparison.Ordinal);
+        Assert.DoesNotContain("/", asked, StringComparison.Ordinal);
+
+        File.WriteAllText(script, StandIn.ReplaceLineEndings("\n") + asked + "\n");
+
+        var ran = Shell.Run(host, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script]);
+
+        Assert.True(ran.ExitCode == 0, ran.Output);
+
+        string[] lines = [.. ran.StandardOutput.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries)];
+
+        Assert.Equal(
+            [
+                "task\tEquityBrief nightly\ton\t2026-12-04T10:10:01Z\t0\tweekly|2026-09-14T23:00:00Z|62\t-",
+                "task\tEquityBrief offpeak\ton\t2026-12-04T10:10:01Z\t0\tdaily|2026-10-14T10:10:00Z|0\tdaily|2026-10-14T04:10:00Z|0",
+                "task\tEquityBrief publish\toff\t2026-12-04T10:10:01Z\t0\t-\tweekly|2026-10-29T05:50:00Z|126",
+            ],
+            lines);
+
+        Written(root.Path, ["read\t2026-12-04T10:10:02Z\twindows", .. lines], [], []);
+
+        var offpeak = Assert.Single(ScheduledTasks.Read(root.Path)!.Tasks, task => task.Name == ScheduledTasks.OffPeak);
+
+        Assert.Equal((At("2026-10-14T10:10:00Z"), At("2026-10-14T04:10:00Z")), (Assert.Single(offpeak.Times).Start, Assert.Single(offpeak.Held).Start));
+    }
+
     // The script the scheduler calls hands the job's words on to the reader as it starts, and the night's script its own.
     [Fact]
     public void EachScheduledJobWritesDownThatItStarted()

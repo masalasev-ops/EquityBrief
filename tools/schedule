@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reads the machine's own scheduler and writes what it says of each EquityBrief task under the data root, where the Run page and
-# Home read it: whether the task is on, when it last ran and what that came to, and the times it starts at. Run by tools/scheduled
-# and tools/nightly as each job starts, so it is read several times a day, and by hand.
+# Home read it: whether the task is on, when it last ran and what that came to, the times it starts at, and on Windows, last on its
+# line, the times whose start is switched off. Run by tools/scheduled and tools/nightly as each job starts, so it is read several
+# times a day, and by hand.
 #
 #   tools/schedule                      read the tasks, and print what was read
 #   tools/schedule started <job words>  write down that the job started, then read the tasks
@@ -40,17 +41,22 @@ case "$(uname -s)" in
         read -r -d '' asked <<'PS' || true
 $ErrorActionPreference = 'Stop'
 $tab = [string][char]9
-Get-ScheduledTask -TaskPath '\EquityBrief\' | Sort-Object TaskName | ForEach-Object {
-    $said = $_ | Get-ScheduledTaskInfo
-    $times = @($_.Triggers | Where-Object { $_.Enabled } | ForEach-Object {
+function Join-Starts($Triggers) {
+    @($Triggers | ForEach-Object {
         $kind = $_.CimClass.CimClassName
         $kind = if ($kind -like '*Weekly*') { 'weekly' } elseif ($kind -like '*Daily*') { 'daily' } else { 'other' }
         $kind + '|' + $_.StartBoundary + '|' + [int]$_.DaysOfWeek
     }) -join ';'
+}
+Get-ScheduledTask -TaskPath '\EquityBrief\' | Sort-Object TaskName | ForEach-Object {
+    $said = $_ | Get-ScheduledTaskInfo
+    $times = Join-Starts @($_.Triggers | Where-Object { $_.Enabled })
+    $held = Join-Starts @($_.Triggers | Where-Object { -not $_.Enabled })
     $state = if ([string]$_.State -eq 'Disabled' -or $times -eq '') { 'off' } else { 'on' }
     $last = if ($said.LastRunTime -and $said.LastRunTime.Year -gt 2000) { $said.LastRunTime.ToUniversalTime().ToString('yyyy-MM-dd\THH:mm:ss\Z') } else { '-' }
     if ($times -eq '') { $times = '-' }
-    @('task', $_.TaskName, $state, $last, [string]$said.LastTaskResult, $times) -join $tab
+    if ($held -eq '') { $held = '-' }
+    @('task', $_.TaskName, $state, $last, [string]$said.LastTaskResult, $times, $held) -join $tab
 }
 PS
         tasks="$(timeout 60 powershell.exe -NoProfile -NonInteractive -Command "$asked" 2>/dev/null | tr -d '\r')"

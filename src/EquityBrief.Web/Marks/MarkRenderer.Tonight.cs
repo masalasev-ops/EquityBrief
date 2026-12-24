@@ -262,8 +262,12 @@ public sealed partial class MarkRenderer
     // The setups that found nothing tonight, or the stocks met again, as the one-minute card's line beneath the picks said it.
     public static string QuietWords(OneMinuteView view) => PicksWords(view).Said;
 
-    // How many words the page's fold holds, the read-only copy's leaving out the two it draws none of.
-    public int WordsCount => Copying ? TonightWords.Count(word => word.Term is not ("Variant" or "One step short")) : TonightWords.Count;
+    // The words the page's fold holds, the read-only copy's leaving out a variant and a stock one step short, which it draws
+    // none of.
+    (string Term, string Meaning)[] WordsOf(DateOnly night, string universe) =>
+        [.. TonightWords(night, universe).Where(word => !Copying || word.Term is not ("Variant" or "One step short"))];
+
+    public int WordsCount(DateOnly night, string universe) => WordsOf(night, universe).Length;
 
     // The stocks one step from qualifying in a sentence, which from 22.17 the read-only copy draws none of.
     public string OneStepLine(MarketLineView line)
@@ -695,7 +699,7 @@ public sealed partial class MarkRenderer
         var row = new StringBuilder();
 
         row.Append(Invariant, $"<tr data-ticker=\"{Escaped(buy.Ticker)}\" data-family=\"{Escaped(buy.Family)}\" data-place=\"{number}\" data-planless>");
-        row.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(buy.Ticker)}\">{Escaped(buy.Ticker)}</a> <a class=\"how-sells\" href=\"{buy.Href}\">How it sells</a>{(buy.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+        row.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(buy.Ticker)}\">{Escaped(buy.Ticker)}</a> <a class=\"how-sells\" href=\"{buy.Href}\">How it sells</a>{CompanyName.Drawn(buy.Company, "co")}</td>");
         row.Append(Invariant, $"<td class=\"setup\"><span class=\"tag-stack\">{FamilyMark(buy.Family)}{RevisionTags.ForThen(buy.Family)}</span></td>");
         row.Append(Invariant, $"<td class=\"why\">{Escaped(buy.Why)}{EntryCheckLine(buy.EntryCheck, buy.Ticker)}{SetupRecordBox(buy.LongRecord)}</td>");
         row.Append(Invariant, $"<td class=\"business-cell\">{Escaped(buy.Business)}</td>");
@@ -721,19 +725,33 @@ public sealed partial class MarkRenderer
         return row.Append("</tr>").ToString();
     }
 
-    // The words this page uses, each with what it means here: what each card's guide said, in one place at the page's
-    // foot.
-    public static IReadOnlyList<(string Term, string Meaning)> TonightWords { get; } =
+    // The words this page uses, each with what it means on the night drawn: what each card's guide said, in one place at the
+    // page's foot. A night before the restart that gave every rule an account, a stop and a take-profit reads as the rules stood,
+    // and one before every account was held to one holding a stock leaves that rule out.
+    // see: One function states how an account sells and every page states an exit by it
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    public static IReadOnlyList<(string Term, string Meaning)> TonightWords(DateOnly night, string universe) =>
     [
-        ("Stop", "The price that says the idea was wrong. If the stock closes below it, the trade is sold at the next day's open."),
-        ("Target", "The price that says the idea worked. If the stock closes at or above it, the trade is sold at the next day's open. A breakout has none: its stop rises as the price climbs."),
+        ("Stop", night < RuleFreeze.From
+            ? "The price that says the idea was wrong. If the stock closes below it, the trade is sold at the next day's open. The sector heavyweights, quality and fundamentals placed none on this night."
+            : "The price that says the idea was wrong. If the stock closes below it, the trade is sold. " + EquityBrief.Core.Paper.HowItSells.EveryAccount),
+        ("Target", night < RuleFreeze.From
+            ? "The price that says the idea worked. If the stock closes at or above it, the trade is sold at the next day's open. A breakout had none on this night: its stop rose as the price climbed. The sector heavyweights, quality and fundamentals had none either."
+            : "The price that says the idea worked. If the stock closes at or above it, the trade is sold, or the part of it its plan names. " + EquityBrief.Core.Paper.HowItSells.EveryAccount),
         ("Risk $1 to make", "How far the target is compared with the stop. $2.50 means the target is 2.5 times as far away as the stop. It is a fact about the chart and not a chance of anything."),
         ("Typical day's move", "How much this stock usually moves in a day. Measuring jumps and distances in these units makes calm and jumpy stocks comparable."),
         ("Running", "The revision whose settings were chosen from years of history and fixed; its record counts only the nights from the day it started running."),
         ("Not yet tested", "Running on starting settings while its history test is done. Its picks count toward nothing yet."),
         ("Revision", "A rule changes only through a new revision, numbered, one running at a time, each with the dates it ran."),
         ("Variant", "The revision running now with one thing changed, traded on paper beside it so the two can be compared fairly. A variant is never tonight's pick."),
-        ("One stock, one trade", "A stock already bought on an earlier night is not bought again until that trade ends, across every setup on every index."),
+        ("One stock, one trade", night < RuleFreeze.From
+            ? "A stock already bought on an earlier night is not bought again until that trade ends, across every setup on every index."
+            : "Each strategy buys into an account of its own"
+                + (night < EquityBrief.Core.Paper.OrderChanges.OneHoldingFrom ? "." : ", and an account never buys a stock it holds or is waiting to buy.")
+                + " Another strategy's account may hold the same stock, and its card then says so."
+                + (App.Universes.Of(universe) == App.Universes.Large ? " On the S&P 500, Bounce in an uptrend, Breakout and Strong earnings share one list, so a stock one of them holds is not listed by the other two." : string.Empty)
+                + " Short-term dip lists no stock that Bounce in an uptrend, Breakout or Strong earnings holds or waits to buy, on any index."),
         ("The business", "How the company's reported quarters read: improving, steady or getting worse, from sales and margins. It orders nothing and removes no pick."),
         ("Quiet night", "A night a setup finds nothing. Each setup shows how long its quiet runs usually last, so a long one stands out."),
         ("One step short", "A stock that passed every step of its setup but one. It is not a pick and is counted as none."),
@@ -741,12 +759,10 @@ public sealed partial class MarkRenderer
     ];
 
     // The page's words at its foot, as a glossary.
-    public string WordsOnThisPage()
+    public string WordsOnThisPage(DateOnly night, string universe)
     {
         var body = new StringBuilder();
-
-        // The read-only copy's words leave out a variant and a stock one step short, which it draws none of.
-        (string Term, string Meaning)[] words = [.. TonightWords.Where(word => !Copying || word.Term is not ("Variant" or "One step short"))];
+        var words = WordsOf(night, universe);
 
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>The {words.Length} words this page uses most, each with what it means here.</p>");
         body.Append(Invariant, $"<dl class=\"gloss tonight-words\" {Meanings.Glossary}>");

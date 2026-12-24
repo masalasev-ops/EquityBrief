@@ -123,7 +123,7 @@ public sealed partial class MarkRenderer
             ComingUp.LastDay => BuysNext(view, one) ? string.Empty : view.Close(one.Ticker!) is { } now ? Escaped("Its price now is " + DollarsOf(now)) : string.Empty,
             _ => beneath,
         };
-        var company = one.Ticker is { } ticker && view.Companies.GetValueOrDefault(ticker) is { Length: > 0 } named ? FormattableString.Invariant($"<small data-copy-company>{Escaped(named)}</small>") : string.Empty;
+        var company = one.Ticker is { } ticker ? CompanyName.Drawn(view.Companies.GetValueOrDefault(ticker), tag: "small", marks: " data-copy-company") : string.Empty;
         var stock = one.Ticker is { } of ? $"<a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(of)}\">{Escaped(of)}</a>{company}" : $"<b>{Escaped(Holdings(one.Held.Count))}</b>";
         var accounts = one.Family is { } family ? FamilyMark(family) : ComingAccounts(view, one.Held);
         var keys = string.Join('\n', one.Held.Select(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed)));

@@ -90,6 +90,7 @@ public static partial class Explained
         // What could go wrong, and the checks beside it.
         new("Advice only", "These advise and never remove a pick."),
         new("Why it matters", "Market-wide moves are common on these days."),
+        new("One may still come", "An ex-dividend date inside the trade is not ruled out."),
         new("How to read the bars", "Each bar is where the stock ranks among", 2),
         new("What a report can do", "Reports can move a stock past its stop in a day."),
         new("Why this figure reads high", "The buy price and stop were set partly from these same years"),
@@ -149,7 +150,7 @@ public static partial class Explained
     public static IReadOnlyList<string> Facts { get; } =
     [
         // A plan's odds, its prices and its days.
-        "Past cases like it reached the take-profit", "On average, past cases like it made", "A move of this size usually takes this stock about",
+        "Past cases like it reached the take-profit", "Past cases like it were stopped", "On average, past cases like it made", "A move of this size usually takes this stock about",
         "past cases most like this one under this strategy", "Past cases most like this one: of the", "Too few past cases like this one to count",
         "This pick's order ended without a buy", "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled",
         "It is worth taking if it reaches its", "shares are the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
@@ -161,13 +162,13 @@ public static partial class Explained
         "Take-profit added at the rules restart", "uys and sells by the plan the test of its buy and sell points chose", "Sells at the take-profit during the day", "Sells at its stop during the day",
 
         // What its strategy's record and settings are.
-        "and on average it made about", "and on average each returned", "A trade was usually over in", "more for every $1 risked, over", "less for every $1 risked, over", "The strategy's settings: ", "Its settings were fixed on",
+        "and on average it made about", "and on average each returned", "A trade was usually over in", "more for every $1 risked, over", "less for every $1 risked, over", "The strategy's settings: ", "Its settings were fixed on", "Its settings were chosen on the years from",
         "Beside it, the same rule replayed", "Followed forward from", "started running on", "Since then it has finished", "Its trades are on Paper trading", "Its strategy's record: ", "Its rule, ", ", this account made ", ", this account lost ", "Chosen at the reshuffle as one of the largest companies leading", "'s record is above", "finished trades its record needs",
 
         // What its checks and its dates say.
         "The rule's checks at tonight's close", "The rule's checks on the night of", "The market check", "Price and trading high enough: ", "In a long uptrend: ", "In a strong enough uptrend: ",
         "A sharp drop: ", "Dipped to a bounce price: ", "Turned back up: ", "No report too close: ", "No Fed rate decision or inflation report", "No ex-dividend date inside the trade",
-        "The next date isn't announced yet", "Reported on ", "Reported in its last few trading days: ", "over its last four quarters", "cover cannot be read from fewer than", "of your open trades are in",
+        "No ex-dividend date is declared for the days", "held no ex-dividend date for it", "has passed, and this card holds no later", "The next date isn't announced yet", "Reported on ", "Reported in its last few trading days: ", "over its last four quarters", "cover cannot be read from fewer than", "of your open trades are in",
         "Its price is cheaper than in", "Its price over earnings is not read", "Market and sector", "results release of", "comes first in its own order", " rules tonight.",
 
         // What a stock's new filing changed, and where that leaves it.
@@ -251,7 +252,7 @@ public static partial class Explained
             edits.InsertRange(0, tops.Values.OrderBy(top => top.At).Select(top => (top.At, top.At, Drawn(top.Said))));
         }
 
-        edits.AddRange(Labels(sentences));
+        edits.AddRange(Labels(markup, sentences));
 
         if (edits.Count == 0)
         {
@@ -277,8 +278,8 @@ public static partial class Explained
     }
 
     // Each fact's full stop left off where the page states its kind past the limit, and each one's after it in its line, so the
-    // line reads as a label to its end; what follows one in the line is set apart.
-    static IEnumerable<(int Start, int End, string Put)> Labels(IReadOnlyList<PageSentences.Read> sentences)
+    // line reads as a label to its end; what follows one in the line is set apart, unless it is drawn on a line of its own.
+    static IEnumerable<(int Start, int End, string Put)> Labels(string markup, IReadOnlyList<PageSentences.Read> sentences)
     {
         var from = sentences
             .Where(sentence => !OnEachCard(sentence) && sentence.Text.AsSpan().ContainsAny(AnyFact))
@@ -290,7 +291,7 @@ public static partial class Explained
 
         return sentences
             .Where(sentence => from.TryGetValue(sentence.Block, out var place) && sentence.Place >= place && !OnEachCard(sentence))
-            .Select(sentence => (sentence.End - 1, sentence.End, sentence.Followed ? " ·" : string.Empty));
+            .Select(sentence => (sentence.End - 1, sentence.End, sentence.Followed && !markup.AsSpan(sentence.End).StartsWith(MarkRenderer.HitWhy, StringComparison.Ordinal) ? " ·" : string.Empty));
     }
 
     static bool OnEachCard(PageSentences.Read sentence) => RepeatedSentences.SaidOnEach(sentence.Text);

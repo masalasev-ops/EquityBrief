@@ -35,7 +35,12 @@ public sealed partial class MarkRenderer
     public static string AgainLine(WaitingOrderView order, DecisionCardView again) =>
         FormattableString.Invariant($"Its order of {order.Listed:d MMM}") + (order.Price is { } price ? " at " + Dollars(price) : string.Empty)
         + " stands; no second order was placed."
-        + (again.Zone is { NoBuy: false } zone ? " Tonight's rules would have placed it at " + Dollars(zone.Price) + "." : string.Empty);
+        + (TonightsPrice(again) is { } tonight ? " Tonight's rules would have placed it at " + Dollars(tonight) + "." : string.Empty);
+
+    // The price tonight's rules set for a stock met the rules again, whose card draws its waiting order's plan where one waits; none
+    // where they buy at the next open.
+    static decimal? TonightsPrice(DecisionCardView again) =>
+        again.Waits is not null ? again.HeldAgain?.TonightAt : again.Zone is { NoBuy: false } zone ? zone.Price : null;
 
     // Tonight's checks folded under one line, "Why it qualified again on 24 Nov (5 checks)", the count read off the card's
     // checklist; none where the card holds no checklist. An idea's own fold says "Why it qualified".
@@ -141,7 +146,7 @@ public sealed partial class MarkRenderer
 
         card.Append(Invariant, $"<article class=\"bt-card fam-edge\" data-family=\"{family}\" data-ticker=\"{Escaped(order.Ticker)}\" data-listed=\"{DayOf(order.Listed)}\" data-paid=\"{(order.Paid is { } paid ? paid.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\"{App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, status)}>");
         card.Append(Invariant, $"<a class=\"home-ticker name-link\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>");
-        card.Append(order.Company is { Length: > 0 } company ? Formatted($"<div class=\"home-co wo-co\" title=\"{Escaped(company)}\">{Escaped(company)}</div>") : string.Empty);
+        card.Append(order.Company is { Length: > 0 } company ? CompanyName.Drawn(company, "home-co wo-co", "div", CompanyName.Whole(company)) : string.Empty);
         card.Append(Invariant, $"<div class=\"wo-badge\">{FamilyMark(order.Family)}<span class=\"bt-state\">{Escaped(BoughtState)}</span></div>");
         card.Append(Invariant, $"<div class=\"wo-rev\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"bt-box\" data-bought>{Escaped(BoughtBox(order))}</p>");
@@ -316,7 +321,7 @@ public sealed partial class MarkRenderer
         card.Append(Invariant, $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{Escaped(order.Ticker)}\" data-listed=\"{DayOf(order.Listed)}\" data-price=\"{price}\" data-close=\"{close}\" data-last-day=\"{DayOf(order.LastDay)}\" data-gap=\"{(gap is { } apart ? apart.ToString("0.0000", CultureInfo.InvariantCulture) : "none")}\" data-met-again=\"{(again is null ? "false" : "true")}\"{App.SinglePageApp.WaitingMarks(order.Status)}>");
         card.Append(Invariant, $"<a class=\"home-ticker name-link\" data-row=\"ticker\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>");
         card.Append(order.Company is { Length: > 0 } company
-            ? Formatted($"<div class=\"home-co wo-co\" data-row=\"company\" title=\"{Escaped(company)}\">{Escaped(company)}</div>")
+            ? CompanyName.Drawn(company, "home-co wo-co", "div", " data-row=\"company\"" + CompanyName.Whole(company))
             : "<div class=\"home-co wo-co\" data-row=\"company\">&#160;</div>");
         card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\">{FamilyMark(order.Family)}<span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
@@ -474,8 +479,8 @@ public sealed partial class MarkRenderer
     // distance from their answers of 2026-11-28, item 5.
     public static string ZoneBox(ZoneBuy zone, DateOnly night)
     {
-        var last = PlanOrderWords.LastDay(night, zone.Within);
+        var last = PlanOrderWords.LastDay(zone.PlacedOn ?? night, zone.Within);
 
-        return FormattableString.Invariant($"Not bought unless the price falls to {Dollars(zone.Price)} by {last:d MMM yyyy}. {PlanOrderWords.ToFall(zone.Price, zone.Close)} If it rises from here, there is no trade.");
+        return FormattableString.Invariant($"Not bought unless the price falls to {Dollars(zone.Price)} by {last:d MMM yyyy}. {PlanOrderWords.ToFall(zone.Price, zone.LastClose)} If it rises from here, there is no trade.");
     }
 }

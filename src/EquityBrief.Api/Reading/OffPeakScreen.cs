@@ -73,7 +73,8 @@ public static partial class OffPeakScreen
             : string.Create(CultureInfo.InvariantCulture, $"{seconds / 3600} h {seconds / 60 % 60} min");
     }
 
-    static string Clock(DateTimeOffset instant, TimeZoneInfo zone) =>
+    // An instant's time of day alone in New York's time.
+    public static string Clock(DateTimeOffset instant, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(instant, zone).ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant();
 
     // An instant in New York's time, its day named where it is not the page's own.

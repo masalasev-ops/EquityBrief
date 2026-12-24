@@ -43,7 +43,7 @@ public sealed partial class SinglePageApp
             html.Append(CultureInfo.InvariantCulture, $"<div class=\"on-test\" data-on-test=\"{test.Survivor}\" data-live=\"false\"><p class=\"lm-p\">{Escaped(Marks.ReaderText.Words(test.Words))}</p>");
             html.Append(test.Picks.Count == 0
                 ? "<p class=\"empty\" data-on-test-picks=\"0\">It picked no stock tonight.</p>"
-                : $"<p class=\"lm-p\" data-on-test-picks=\"{Number(test.Picks.Count)}\">Tonight, on test: {string.Join(", ", test.Picks.Select(pick => $"<a href=\"#/chart/{Uri.EscapeDataString(pick.Ticker)}\">{Escaped(pick.Ticker)}</a>{(pick.Company is { } company ? " " + Escaped(company) : string.Empty)}"))}.</p>");
+                : $"<p class=\"lm-p\" data-on-test-picks=\"{Number(test.Picks.Count)}\">Tonight, on test: {string.Join(", ", test.Picks.Select(pick => $"<a href=\"#/chart/{Uri.EscapeDataString(pick.Ticker)}\">{Escaped(pick.Ticker)}</a>{Marks.CompanyName.After(pick.Company)}"))}.</p>");
             html.Append($"<p class=\"lm-small\" data-on-test-record>{Escaped(OnTestRecord(test))}</p></div>");
         }
 

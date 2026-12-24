@@ -109,7 +109,7 @@ public sealed partial class SinglePageApp
         return html.ToString();
     }
 
-    static string PerDollar(double? value) => value is { } one ? Dollars(one) : "no result yet";
+    static string PerDollar(double? value) => value is { } one ? SignedDollars(one) : "no result yet";
 
     static string DidPanel(PickerVersionView version, UniverseChoice chosen)
     {

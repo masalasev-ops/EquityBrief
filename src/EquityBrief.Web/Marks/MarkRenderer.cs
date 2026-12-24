@@ -3291,7 +3291,7 @@ public sealed partial class MarkRenderer : IComponent
 
             region.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-night=\"{DayOf(trade.Night)}\" data-status=\"{trade.Status}\">");
             region.Append(Invariant, $"<td class=\"place\" data-place=\"{place}\">{place}</td>");
-            region.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"{page}\">{Escaped(row.Ticker)}</a>{(trade.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+            region.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"{page}\">{Escaped(row.Ticker)}</a>{CompanyName.Drawn(trade.Company, "co")}</td>");
             region.Append(Invariant, $"<td class=\"num\">{DayOf(trade.Night)}</td>");
             region.Append(Invariant, $"<td>{TradeLine(trade)}</td>");
             region.Append(Invariant, $"<td class=\"stands\" data-now=\"{StoredPrice(trade.NowClose)}\" data-stop=\"{StoredPrice(trade.Stop)}\" data-target=\"{StoredPrice(trade.Target)}\">{Escaped(Stands(trade))}</td></tr>");
@@ -3522,10 +3522,7 @@ public sealed partial class MarkRenderer : IComponent
                 list.Append(Invariant, $"<span class=\"report-state\" data-report-state=\"{Escaped(queued.State)}\" data-at=\"{Escaped(queued.At ?? string.Empty)}\">{Escaped(queued.Words)}</span>");
             }
 
-            if (row.Distance?.Name is { Length: > 0 } company)
-            {
-                list.Append(Invariant, $"<span class=\"co\">{Escaped(company)}</span>");
-            }
+            list.Append(CompanyName.Drawn(row.Distance?.Name, "co"));
 
             // Beside the name, where its stored series is suspect, so a row read from the
             // list does not pass for one whose prices carry every action's adjustment. The
@@ -3829,7 +3826,7 @@ public sealed partial class MarkRenderer : IComponent
     // The counts in words, so the picture is never the only channel.
     static string Words(ReasonTrackRow row) =>
         row.Total == 0
-            ? "no setup on this reason yet"
+            ? "no pick on this reason yet"
             : row.ResolvedUnsplit > 0
                 ? Formatted($"{row.ResolvedUnsplit} resolved and {row.Unresolved} unresolved, of {row.Total}")
                 : Formatted($"{row.Won} won, {row.Lost} lost and {row.Unresolved} unresolved, of {row.Total}");
@@ -3908,8 +3905,8 @@ public sealed partial class MarkRenderer : IComponent
         // a reader wonder which of the three is missing.
         // see: The `setup` horizon has no universe base rate, and the column is null for it
         table.Append("<p class=\"base-rate\" data-window=\"setup\" data-base-rate=\"none by rule\">");
-        table.Append("the setup horizon has no universe base rate: target before stop is a question about a plan, ");
-        table.Append("and a name with no plan that night has no answer to it. A setup is judged against the ");
+        table.Append("how each pick ended has no universe base rate: target before stop is a question about a plan, ");
+        table.Append("and a name with no plan that night has no answer to it. A pick is judged against the ");
         table.Append("break-even its own plan demanded</p>");
 
         table.Append(Invariant, $"<p class=\"nights\" data-nights=\"{nights}\">the record below stands on {nights} night(s) of listings{FewerNights(records, nights)}</p>");
@@ -4707,6 +4704,15 @@ public sealed partial class MarkRenderer : IComponent
             ? Formatted($"{Capitalised(PlanWords(gates.LivePlan!))}, the plan the trade gate read: in at {Price(buy)}, stop {Price(exit)}, target {Price(sell)}.")
             : gates is { LivePlan: FilterSettings.LadderWord, LadderRewardToRisk: { } ratio, LadderStopMoves: { } moves }
                 ? Formatted($"{Capitalised(PlanWords(FilterSettings.LadderWord))}, the plan the trade gate read: reward to risk {ratio:0.00}, its stop {moves:0.00} typical moves below the entry.")
+                : card is { HeldAgain.Ordered: false }
+                    // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+                    ? card.Trade is { } behind
+                        ? Formatted($"Its trade is the one {FamilyName(card.PlanFamily)} holds{(behind.Paid is { } paid ? ", bought at " + Price(paid) : string.Empty)}{(behind.BoughtOn is { } since ? FormattableString.Invariant($" on {since:d MMM yyyy}") : string.Empty)}, drawn on its card below with its exits.")
+                        : card.Waits is { } waits
+                            ? FormattableString.Invariant($"Its order is the one {FamilyName(card.PlanFamily)} placed on {waits.Listed:d MMM yyyy}, which still waits, drawn on its card below with its exits.")
+                            : card.HeldAgain is { Waiting: true, Night: { } placed }
+                                ? FormattableString.Invariant($"Its order is the one {FamilyName(card.HeldAgain.Family)} placed on {placed:d MMM yyyy}, which has not been filled, as its card below says.")
+                                : "It has no trade and no order, and its card below says why."
                 : card is not null
                     ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
@@ -5209,8 +5215,8 @@ public sealed partial class MarkRenderer : IComponent
             return region.ToString();
         }
 
-        region.Append(Invariant, $"<p>Over the rows filter version {Escaped(view.Version)} has stored{(view.From is { } from ? " from " + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty)}: the setups the filter admitted, and beside each gate and each exclusion the setups it alone rejected, every other gate passing and no other exclusion applying. Each group is its own population, read against its own planned break-even and calibrated null, and no figure is drawn below {Blocks.Floor} non-empty blocks. A member the setup gate rejects has no band to stop below, so it has no plan to score.</p>");
-        region.Append("<div class=\"tbl-wrap\"><table class=\"near-miss-table\"><tr><th>Setups</th><th class=\"num\">Rows</th><th class=\"num\">Resolved</th><th class=\"num\">Blocks</th>" + Meanings.Short("Verdict", "Against its break-even and null") + "</tr>");
+        region.Append(Invariant, $"<p>Over the rows filter version {Escaped(view.Version)} has stored{(view.From is { } from ? " from " + from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty)}: the past cases the filter admitted, and beside each gate and each exclusion the past cases it alone rejected, every other gate passing and no other exclusion applying. Each group is its own population, read against its own planned break-even and calibrated null, and no figure is drawn below {Blocks.Floor} non-empty blocks. A member the setup gate rejects has no band to stop below, so it has no plan to score.</p>");
+        region.Append("<div class=\"tbl-wrap\"><table class=\"near-miss-table\"><tr><th>Past cases</th><th class=\"num\">Rows</th><th class=\"num\">Resolved</th><th class=\"num\">Blocks</th>" + Meanings.Short("Verdict", "Against its break-even and null") + "</tr>");
 
         foreach (var group in view.Groups)
         {
@@ -5399,10 +5405,10 @@ public sealed partial class MarkRenderer : IComponent
         region.Append("</tbody></table></div>");
 
         region.Append(due
-            ? Formatted($"<p data-compared=\"due\">every order holds at least {comparison.Floor} blocks with a setup whose whole window has closed, so the comparison against the benchmark is due; switching needs it to reject over both challengers at 0.05</p>")
-            : Formatted($"<p data-compared=\"false\">no comparison is drawn: it needs every order to hold {comparison.Floor} blocks of {comparison.BlockSessions} sessions with a setup whose whole window has closed, and the fewest any order holds is {fewest}</p>"));
+            ? Formatted($"<p data-compared=\"due\">every order holds at least {comparison.Floor} blocks with a pick whose whole window has closed, so the comparison against the benchmark is due; switching needs it to reject over both challengers at 0.05</p>")
+            : Formatted($"<p data-compared=\"false\">no comparison is drawn: it needs every order to hold {comparison.Floor} blocks of {comparison.BlockSessions} sessions with a pick whose whole window has closed, and the fewest any order holds is {fewest}</p>"));
 
-        region.Append("<p data-measure=\"true\">each order is measured by the wins among those setups over what the calibrated null says a setup with no edge wins, block by block, the same excess a candidate is judged on</p>");
+        region.Append("<p data-measure=\"true\">each order is measured by the wins among those picks over what the calibrated null says a pick with no edge wins, block by block, the same excess a candidate is judged on</p>");
         region.Append("</section>");
 
         return region.ToString();
@@ -5468,7 +5474,7 @@ public sealed partial class MarkRenderer : IComponent
                 drawn.Append(Invariant, $"<p data-field=\"verdict\" data-blocks=\"{record.Blocks}\" data-floor=\"{record.Floor}\" ");
                 drawn.Append(Invariant, $"data-live-setups=\"{record.LiveSetups}\" data-version-setups=\"{record.VersionSetups}\" ");
                 drawn.Append(Invariant, $"data-excess=\"{Figure(record.Excess)}\" data-p=\"{Figure(record.PValue)}\" data-verdict=\"{Escaped(record.Verdict)}\">");
-                drawn.Append(Invariant, $"{Escaped(record.Verdict)}. {record.VersionSetups} setup(s) against the live rule's {record.LiveSetups}, ");
+                drawn.Append(Invariant, $"{Escaped(record.Verdict)}. {record.VersionSetups} past case(s) against the live rule's {record.LiveSetups}, ");
                 drawn.Append(Invariant, $"over {record.Blocks} block(s) of the {record.Floor} a verdict is read at.</p>");
             }
 
@@ -5552,15 +5558,15 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(Invariant, $"<p data-monitoring=\"true\" data-share=\"{Figure(record.Share)}\" data-null=\"{Figure(record.NullShare)}\" ");
             drawn.Append(Invariant, $"data-excess=\"{Figure(record.Excess)}\" data-p=\"{Figure(record.PValue)}\" data-poisson-binomial=\"{Figure(record.PoissonBinomial)}\">");
             drawn.Append(record.Share is { } share && record.NullShare is { } bar
-                ? Formatted($"Monitoring, not the verdict: {record.Setups} setup(s) over {record.Blocks} whole block(s), winning {share:0.0}% against the {bar:0.0}% a setup with no edge wins")
+                ? Formatted($"Monitoring, not the verdict: {record.Setups} past case(s) over {record.Blocks} whole block(s), winning {share:0.0}% against the {bar:0.0}% a pick with no edge wins")
                 : Formatted($"Monitoring, not the verdict: no setup has had its whole outcome window inside a whole block yet"));
             drawn.Append(record.PValue is { } running ? $", the chance that it is luck {EquityBrief.Core.Cards.ChanceWords.Odds(running)} by the sign-flip test" : string.Empty);
-            drawn.Append(record.PoissonBinomial is { } beside ? Formatted($", and {EquityBrief.Core.Cards.ChanceWords.Odds(beside)} on the Poisson binomial, which assumes the setups are independent and decides nothing") : string.Empty);
-            drawn.Append(Invariant, $". {record.NotYetInABlock} closed setup(s) sit in a block that is not whole yet.</p>");
+            drawn.Append(record.PoissonBinomial is { } beside ? Formatted($", and {EquityBrief.Core.Cards.ChanceWords.Odds(beside)} on the Poisson binomial, which assumes the past cases are independent and decides nothing") : string.Empty);
+            drawn.Append(Invariant, $". {record.NotYetInABlock} closed case(s) sit in a block that is not whole yet.</p>");
 
             if (record.Looks.Count > 0)
             {
-                drawn.Append("<div class=\"tbl-wrap\"><table class=\"looks\"><thead><tr><th>Look</th><th class=\"r\">Setups</th><th class=\"r\">Won</th>");
+                drawn.Append("<div class=\"tbl-wrap\"><table class=\"looks\"><thead><tr><th>Look</th><th class=\"r\">Past cases</th><th class=\"r\">Won</th>");
                 drawn.Append("<th class=\"r\">The bar</th><th class=\"r\">Chance it is luck</th><th class=\"r\">Level spent</th><th class=\"r\">Smallest excess it could detect</th><th>Read</th></tr></thead><tbody>");
 
                 foreach (var look in record.Looks)
@@ -5580,7 +5586,7 @@ public sealed partial class MarkRenderer : IComponent
                 }
 
                 drawn.Append("</tbody></table></div>");
-                drawn.Append("<p data-approximation=\"true\">the smallest excess a look could detect is a normal approximation over the setups its blocks hold, widened by the design effect, where every other figure here is counted or enumerated whole</p>");
+                drawn.Append("<p data-approximation=\"true\">the smallest excess a look could detect is a normal approximation over the past cases its blocks hold, widened by the design effect, where every other figure here is counted or enumerated whole</p>");
             }
 
             drawn.Append(Invariant, $"<p data-reported=\"true\" data-design-effect=\"{Figure(record.DesignEffect)}\" data-realized-loss=\"{Figure(record.RealizedLoss)}\" ");
@@ -6181,7 +6187,7 @@ public sealed partial class MarkRenderer : IComponent
 
         foreach (var row in peers.Rows)
         {
-            var company = row.Company is { Length: > 0 } called ? Formatted($" <span class=\"co\">{Escaped(called)}</span>") : string.Empty;
+            var company = row.Company is { Length: > 0 } called ? " " + CompanyName.Drawn(called, "co") : string.Empty;
             var industry = row.Likeness is { SameIndustry: true } ? " <span class=\"pill same-industry\">same industry</span>" : string.Empty;
 
             table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-own=\"{(row.Own ? "true" : "false")}\">");
@@ -6543,7 +6549,7 @@ public sealed partial class MarkRenderer : IComponent
         .. oneGateShort
             ? new[] { ("Gate missed", GateMissedSays) }
             : byFilter
-            ? new[] { ("Gates", "How the swing filter passed the stock: the setup's family, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.") }
+            ? new[] { ("Gates", "How the swing filter passed the stock: the strategy it matched, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.") }
             : Array.Empty<(string, string)>(),
     ];
 
@@ -6646,7 +6652,7 @@ public sealed partial class MarkRenderer : IComponent
             var moved = closes is { Count: >= 2 } ? EquityBrief.Core.Returns.ForwardReturnSeries.ChangeFromEntry(closes[^2], closes[^1]) : null;
 
             table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-sector=\"{Escaped(row.Sector)}\" data-picked=\"{Flag(picked.Contains(row.Ticker))}\">");
-            table.Append(Invariant, $"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartOf(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Name is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+            table.Append(Invariant, $"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartOf(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.Drawn(row.Name, "co")}</td>");
             table.Append(Formatted($"<td>{Escaped(row.Sector)}</td>"));
             table.Append(Invariant, $"<td class=\"num\">{(row.Close is { } close ? Price(close) : "not stored")}</td>");
             table.Append(moved is { } change ? Formatted($"<td class=\"num\">{WithSignedFigures(change.ToString("+0.00;-0.00;0.00", Invariant) + "%")}</td>") : "<td class=\"num\"><span class=\"degraded\">not stored</span></td>");
@@ -6703,7 +6709,7 @@ public sealed partial class MarkRenderer : IComponent
             // day its research was written where it holds any, and its year line with its nearest
             // bands, which the stylesheet shows while the pointer is over the cell or it has focus.
             table.Append(Invariant, $"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartOf(row.Ticker)}\">{Escaped(row.Ticker)}</a>");
-            table.Append(row.Name is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty);
+            table.Append(CompanyName.Drawn(row.Name, "co"));
             table.Append(row.Researched is { } written
                 ? $"<span class=\"researched-on\" data-researched=\"{written.ToString("yyyy-MM-dd", Invariant)}\">researched {written.ToString("yyyy-MM-dd", Invariant)}</span>"
                 : string.Empty);
@@ -7611,7 +7617,7 @@ public sealed partial class MarkRenderer : IComponent
 
             table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-night=\"{DayOf(row.Night)}\" data-status=\"{row.Status}\" data-plan=\"{Escaped(row.Plan)}\" data-row-of=\"{PicksCounted}\"{(row.RepeatOf is { } again ? Formatted($" data-repeat-of=\"{DayOf(again)}\"") : string.Empty)}>");
             table.Append(named
-                ? Formatted($"<td class=\"num\">{DayOf(row.Night)}</td><td class=\"c-nm\"><a class=\"nm\" href=\"{ChartOf(row.Ticker)}\"><span class=\"tk\">{Escaped(row.Ticker)}</span>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</a></td>")
+                ? Formatted($"<td class=\"num\">{DayOf(row.Night)}</td><td class=\"c-nm\"><a class=\"nm\" href=\"{ChartOf(row.Ticker)}\"><span class=\"tk\">{Escaped(row.Ticker)}</span>{CompanyName.Drawn(row.Company, "co")}</a></td>")
                 : Formatted($"<td class=\"num\"><a href=\"{page}\">{DayOf(row.Night)}</a></td>"));
 
             // The state the trade carried on its listing night, and a night before the readings existed says

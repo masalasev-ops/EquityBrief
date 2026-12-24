@@ -139,11 +139,16 @@ public partial class ReadSurface
         // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
         Assert.Contains("This is more than a rule's own account buys: it is sized for you, by your own limit on one stock, and a rule's account keeps to 10%.", sized, StringComparison.Ordinal);
 
-        // The sector heavyweights' buy, which sets no stop: an equal share across the 22 holdings its book can hold, 9.
+        // The sector heavyweights' pick, which sets no stop: an equal share across the 22 holdings its book can hold, 9. Once its
+        // book holds it the card draws what the rule's own account, worked at the size they saved, paid for it, and sizes no buy.
+        // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+        var picked = new EquityBrief.Web.Marks.MarkRenderer().DecisionCard(CardScreen.View(HeavyweightsPick("MID"), CardContext.None with { Account = new AccountSettings(10_000m, 1m, AccountSettings.ProposedCap) }));
         var bought = await CardRowOf(client, "MID", HeavyweightRule.Name, "M2");
 
         Assert.Equal(22, GicsSectors.Eleven.Count * IndexHeavyweights.Provisional.Leaders);
-        Assert.Contains("<p class=\"card-money\" data-shares=\"9\" data-at-risk=\"450.00\">In your money: 9 shares at 50.00, a position of $450.00, 4.5% of your account. The whole position is at risk", bought, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-money\" data-shares=\"9\" data-at-risk=\"450.00\">In your money: 9 shares at 50.00, a position of $450.00, 4.5% of your account. The whole position is at risk", picked, StringComparison.Ordinal);
+        Assert.Equal("On the rule's account: 9 shares, $450, before trading costs.", Read(Assert.Single(Blocks(bought, "<p class=\"card-money\" data-rule-account>.*?</p>"))));
+        Assert.DoesNotContain("In your money", bought, StringComparison.Ordinal);
 
         // A stop 0.50 under the buy: the risk buys 200 and the cap 40, and the card says the cap cut it.
         store.Execute("UPDATE decision_card SET stop = '49.50' WHERE ticker = 'M1';");
@@ -184,14 +189,22 @@ public partial class ReadSurface
                 "Otherwise sell at the close 63 trading days after the buy.",
             ],
             ManagementOf(await CardRowOf(client, "MID", "breakout", "M1")));
-        Assert.Equal(
-            [
-                "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.",
-                "Sell at its last close as a member if it leaves the index.",
-                "Its stop is set when it is bought, 3 typical daily moves under the buy, and it sells at the close of a day that closes below it.",
-                "Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.",
-            ],
-            ManagementOf(await CardRowOf(client, "MID", HeavyweightRule.Name, "M2")));
+
+        // The heavyweights' pick says how its stop and take-profit will be set; the holding its book gave neither says neither.
+        string[] kept =
+        [
+            "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.",
+            "Sell at its last close as a member if it leaves the index.",
+        ];
+        string[] picked =
+        [
+            .. kept,
+            "Its stop is set when it is bought, 3 typical daily moves under the buy, and it sells at the close of a day that closes below it.",
+            "Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.",
+        ];
+
+        Assert.Equal(picked, CardScreen.View(HeavyweightsPick("MID"), CardContext.None with { Register = [] }).Management);
+        Assert.Equal(kept, ManagementOf(await CardRowOf(client, "MID", HeavyweightRule.Name, "M2")));
 
         // The same pick once the index's live rule stands registered to sell at a close under the 200-day average and never at a
         // reshuffle: its card says that on Tonight and on the stock's own page, whose page names no reshuffle it sells at.
@@ -257,14 +270,8 @@ public partial class ReadSurface
         using var largeHost = new Host(large.Root);
         using var largeClient = largeHost.CreateClient();
 
-        Assert.Equal(
-            [
-                "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.",
-                "Sell at its last close as a member if it leaves the index.",
-                "Its stop is set when it is bought, 3 typical daily moves under the buy, and it sells at the close of a day that closes below it.",
-                "Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.",
-            ],
-            ManagementOf(await CardRowOf(largeClient, "GSPC", HeavyweightRule.Name, "HW", TheSwitch)));
+        // No session of HW's is stored, so no account's trade in it stands behind the card, which says what the pick's own says.
+        Assert.Equal(picked, ManagementOf(await CardRowOf(largeClient, "GSPC", HeavyweightRule.Name, "HW", TheSwitch)));
 
         var plans = WatchRows(large, $"SELECT family || '|' || ticker || '|' || entry || '|' || stop || '|' || IFNULL(target, '') FROM decision_card WHERE index_code = 'GSPC' AND family <> '{HeavyweightRule.Name}' AND held_again IS NULL ORDER BY family, ticker;");
 
@@ -610,6 +617,10 @@ public partial class ReadSurface
     // a book's holding's off the plan drawn at its own address.
     internal static Match PlanOf(string page, string index, string family, string ticker) =>
         Regex.Match(page, $"<article class=\"pl-plan[^\"]*\" id=\"[^\"]+\" data-plan=\"{Regex.Escape(ticker)}\" data-g=\"(?:new|held)\" data-family=\"{Regex.Escape(family)}\"[^>]*>.*?(<div class=\"decision-card\" data-index=\"{Regex.Escape(index)}\" data-family=\"{Regex.Escape(family)}\" data-ticker=\"{Regex.Escape(ticker)}\".*?)</article>", RegexOptions.Singleline);
+
+    // The sector heavyweights' pick of 2 Oct on an index as its card's row is stored, before its book holds it.
+    static DecisionCardRow HeavyweightsPick(string index) =>
+        new(index, new DateOnly(2026, 10, 2), HeavyweightRule.Name, "M2", 1, 50m, null, null, "the rule", "{}", "[]", null, BookHoldings: 22);
 
     // The management a card states, step by step.
     static string[] ManagementOf(string card) =>

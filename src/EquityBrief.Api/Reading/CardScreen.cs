@@ -23,6 +23,11 @@ public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account
     // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
     public (string Index, EquityBrief.Core.Paper.OrderStatusBook Orders)? Became { get; init; }
 
+    // What the rules' accounts of the page's index held and waited on at the end of the night the page draws, which a card reads the
+    // trade behind it from and the day its figures are drawn on; none where a page hands none, whose cards read what is stored.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public (string Index, EquityBrief.Core.Paper.OrderStatusBook Orders)? Held { get; init; }
+
     // How each card's plan tends to end, handed to the cards as the reviews are.
     public PlanOddsHeld Odds { get; init; } = PlanOddsHeld.None;
 
@@ -91,10 +96,19 @@ public static class CardScreen
             : given.Register is { } register ? EquityBrief.Core.Paper.RuleRegister.HeavyweightSalesOn(row.Index, row.Night, register)
             : null;
 
+        // A stock its rules met again draws the plan of the order that waits for it, or of the trade its account holds it on, and none
+        // of its own, which no order was placed on.
+        // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
+        var (again, trade, placed) = Behind(row, given.Held);
+        var standing = placed is null ? null : PlannedOf(row, placed);
+        var waits = standing is null ? null : placed;
+        var ordered = standing?.Order ?? EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan);
+        var cap = standing?.Cap ?? row.Cap;
+
         // From 23.10 a card whose family's live rule trades a plan buying at a level draws that level, how long it waits, the
         // plan's stop placed from it and its target, and is sized on them.
         // see: A plan that buys at a zone draws the price it waits for and how long it waits beside tonight's close on every card
-        var zone = ZoneOf(row.Plan, row.Entry);
+        var zone = ordered is { } waited && row.Entry is { } tonight ? ZoneOfOrder(waited, tonight) : null;
         var (sizedEntry, stopDrawn, targetDrawn) = zone is { } planned
             ? (planned.Zone.NoBuy ? default(decimal?) : planned.Zone.Price, planned.Stop, planned.Target)
             : (row.Entry, row.Stop, row.Target);
@@ -104,7 +118,7 @@ public static class CardScreen
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
         var takeProfit = BookTakeProfit(row)
             ?? zone?.Zone.Sale?.TakeProfit
-            ?? (zone is null && EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan) is { TakeProfit: not null } order && row.Entry is { } close
+            ?? (zone is null && ordered is { TakeProfit: not null } order && row.Entry is { } close
                 && EquityBrief.Core.Loop.PlanPoints.StopOf(order.Stop, EquityBrief.Core.Prices.Statistic.FromPrice(close), order.RuleStop, order.ZoneStop, order.TypicalDay) is { } placedStop
                 ? TakeProfitOf(order, EquityBrief.Core.Prices.Statistic.FromPrice(close), placedStop)
                 : null);
@@ -116,7 +130,7 @@ public static class CardScreen
             ? EquityBrief.Core.Cards.PositionSize.AsItsAccountBuys(account, sizedEntry, stopDrawn, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(row.Family, row.BookHoldings), row.RoundTrip)
             : null;
 
-        return new DecisionCardView(
+        var card = new DecisionCardView(
             row.Index,
             row.Night,
             row.Family,
@@ -131,8 +145,8 @@ public static class CardScreen
             // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
             zone?.Zone.Sale is { } planSale ? planSale.Steps()
             : dip
-                ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, row.Cap, takeProfit?.Price)
-                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, row.Cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true),
+                ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, cap, takeProfit?.Price)
+                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true),
             money is { } plan && sizedOn is { } held
                 ? new CardMoneyView(
                     plan.Shares,
@@ -148,8 +162,8 @@ public static class CardScreen
                 : null,
             [
                 .. given.Taken
-                    .Where(trade => trade.Ticker == row.Ticker && trade.Index == row.Index && trade.Family == row.Family && trade.Night == row.Night)
-                    .Select(trade => new CardTakenView(trade.TakenAt, trade.Fill, trade.FillDate, trade.Provisional, trade.ExitPrice, trade.ExitDate, trade.FollowedThrough is not null, trade.EndedOn, trade.EndReason, trade.EndPrice)),
+                    .Where(taken => taken.Ticker == row.Ticker && taken.Index == row.Index && taken.Family == row.Family && taken.Night == row.Night)
+                    .Select(taken => new CardTakenView(taken.TakenAt, taken.Fill, taken.FillDate, taken.Provisional, taken.ExitPrice, taken.ExitDate, taken.FollowedThrough is not null, taken.EndedOn, taken.EndReason, taken.EndPrice)),
             ],
             given.Pressable,
             row.Hits is { } hitsStored ? Hits(hitsStored) : null,
@@ -159,24 +173,30 @@ public static class CardScreen
                 : null,
             row.Similar is { } similar ? new CardScoreView(row.ScoreRank, EquityBrief.Core.Cards.CardSimilar.Read(similar)) : null,
             row.Approved,
-            Cap: row.Cap,
+            Cap: cap,
             Trail: row.Trail,
             OpenFloor: row.Index == ReadApi.OpenFloorIndex && string.Equals(row.Family, EquityBrief.Core.Families.DriftRule.Name, StringComparison.Ordinal) ? given.OpenFloor : null)
         {
             EntryCheck = row.EntryCheck,
             LongRecord = given.LongRecords.Of(row.Index, row.Family),
-            Zone = zone?.Zone,
+            Zone = waits is { } since && zone is { } waitedFor ? waitedFor.Zone with { PlacedOn = since.Listed } : zone?.Zone,
             Sales = sales,
             TimeLimit = given.Register is null ? null : EquityBrief.Core.Paper.RuleRegister.CardTimeLimit(row.Family, row.Index, row.Night, given.Register),
             TakeProfit = takeProfit,
-            HeldAgain = HeldAgainView.Of(row.HeldAgain) is { } heldAgain
-                ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry, Ended = row.HeldTrade?.Ended }
-                : null,
-            // An order buying at the open is read against the price it pays, which its night's card cannot say.
+            HeldAgain = waits is null ? again : again! with { TonightAt = ZoneOf(row.Plan, row.Entry) is { Zone: { NoBuy: false } own } ? own.Price : null },
+            Waits = waits,
+            DrawnOn = given.Held?.Orders.Day,
+            ReportMoves = row.ReportMoves,
+            TypicalDay = ordered?.TypicalDay,
+            TripEach = row.RoundTrip,
+            TripWarnsAt = RoundTripWarnsAt(row.Settings),
+            // An order buying at the open is read against the price it pays, which its night's card cannot say. One that waits was
+            // placed, and is read no more.
             // see: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
-            NotPlaced = row.Night >= EquityBrief.Core.Paper.OrderGates.TooCloseFrom
+            NotPlaced = waits is null
+                && row.Night >= EquityBrief.Core.Paper.OrderGates.TooCloseFrom
                 && sizedEntry is { } buyAt
-                && EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan) is { Level: not null } placing
+                && ordered is { Level: not null } placing
                 && EquityBrief.Core.Paper.OrderGates.StopTooClose(buyAt, stopDrawn, placing.TypicalDay)
                     ? EquityBrief.Core.Paper.OrderGates.TooClose
                     : null,
@@ -185,6 +205,94 @@ public static class CardScreen
                 : null,
             Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker, row.Plan, row.Entry, row.Stop, row.Target, row.Cap),
         };
+
+        return trade is not null ? AsHeld(card, row, trade) : card.Unplaced ? card.WithNoOrder() : card;
+    }
+
+    // The card with the trade its rule's account holds in the stock in its plan's place, sold as that trade's own plan sells it from
+    // the price paid, by the order as it stood on the night drawn.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public static DecisionCardView AsHeld(DecisionCardView card, DecisionCardRow row, EquityBrief.Core.Paper.OrderStatus trade)
+    {
+        var planned = PlannedOf(row, trade) is { } kept ? EquityBrief.Core.Paper.PlannedTrades.StandingOn(kept, card.Drawn) : null;
+        var sale = planned is not null && trade.Paid is { } paid
+            ? PlanOf(planned.Order with { Level = EquityBrief.Core.Prices.Statistic.FromPrice(paid) }).Sale
+            : null;
+        var limit = HeldAgainView.Of(row.HeldAgain) is { } marked && marked.Night == trade.Listed && marked.Family == trade.Family ? row.HeldTrade?.Cap : null;
+
+        return card.AsHeld(trade, planned, sale, limit);
+    }
+
+    // The order a stock's live rule placed under a plan for a trade or an order of its account's, none for a book's.
+    static EquityBrief.Core.Paper.PlannedTradeRow? PlannedOf(DecisionCardRow row, EquityBrief.Core.Paper.OrderStatus state) =>
+        row.Planned.FirstOrDefault(one => one.Family == state.Family && one.Listed == state.Listed);
+
+    // The mark of a stock its rules met again, with what the account holding it had made of the trade by the end of the night drawn,
+    // and that trade or the order still waiting, neither for a stock its own rule ordered all the same. A page handed no accounts, or
+    // one whose account holds nothing on it, reads the trade its rule keeps.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    static (HeldAgainView? Again, EquityBrief.Core.Paper.OrderStatus? Trade, EquityBrief.Core.Paper.OrderStatus? Waits) Behind(DecisionCardRow row, (string Index, EquityBrief.Core.Paper.OrderStatusBook Orders)? accounts)
+    {
+        if (HeldAgainView.Of(row.HeldAgain) is not { } marked)
+        {
+            return (null, null, null);
+        }
+
+        var kept = row.HeldTrade;
+        var again = marked with { LastClose = row.Entry };
+
+        // A page of a later night draws the mark as the card's own night left it, which the accounts of that later night do not say.
+        if (accounts is { } held && held.Orders.Day == row.Night && (marked.Index.Length == 0 || marked.Index == held.Index))
+        {
+            var placed = marked.Night is { } night ? held.Orders.OfFamily(marked.Family, row.Ticker, night) : null;
+
+            if (placed is not null && held.Orders.StillWaited(placed))
+            {
+                return (again with { Stop = placed.Stop ?? kept?.Stop, TakeProfit = placed.TakeProfit ?? kept?.Sale }, null, marked.Ordered ? null : placed);
+            }
+
+            if (held.Orders.HeldOn(marked.Family, row.Ticker) is { Paid: { } paid } trade)
+            {
+                return (again with { Night = trade.Listed, Fill = paid, BoughtOn = trade.BoughtOn, Stop = trade.Stop ?? kept?.Stop, TakeProfit = trade.TakeProfit ?? kept?.Sale }, marked.Ordered ? null : trade, null);
+            }
+
+            if (placed is { Unbought: true })
+            {
+                return (again with { Ended = placed.Reason ?? kept?.Ended ?? placed.Words }, null, null);
+            }
+        }
+
+        again = again with { Fill = kept?.Fill, BoughtOn = kept?.FilledOn, Stop = kept?.Stop, TakeProfit = kept?.Sale, Ended = kept?.Ended };
+
+        if (kept is not { Ended: null } || marked is not { Ordered: false, Night: { } listed })
+        {
+            return (again, null, null);
+        }
+
+        var own = new EquityBrief.Core.Paper.OrderStatus(marked.Index.Length > 0 ? marked.Index : row.Index, string.Empty, row.Ticker, listed, kept.Fill is null ? EquityBrief.Core.Paper.OrderStatus.Waiting : EquityBrief.Core.Paper.OrderStatus.NotRecorded)
+        {
+            Family = marked.Family,
+            BoughtOn = kept.FilledOn,
+            Paid = kept.Fill,
+            On = kept.FilledOn,
+            Stop = kept.Stop,
+            TakeProfit = kept.Sale,
+        };
+
+        return kept.Fill is null ? (again, null, own) : (again, own, null);
+    }
+
+    // The share of its risk a trade's round trip is warned at, as the settings of the card's own night state it.
+    static double RoundTripWarnsAt(string settings)
+    {
+        using var stored = JsonDocument.Parse(settings.Length == 0 ? "{}" : settings);
+
+        return stored.RootElement.ValueKind == JsonValueKind.Object
+            && stored.RootElement.TryGetProperty("roundTripRisks", out var at)
+            && at.ValueKind == JsonValueKind.String
+            && double.TryParse(at.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var share)
+                ? share
+                : EquityBrief.Core.Cards.CardSettings.DefaultRoundTripRisks;
     }
 
     // From 23.10 the zone a card's traded plan buys at: the price its level waits for, the trading days it waits, tonight's

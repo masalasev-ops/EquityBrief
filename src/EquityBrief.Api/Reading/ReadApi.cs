@@ -523,6 +523,14 @@ public sealed record DecisionCardRow(
     // And that trade as its rule keeps it: the price paid and the session, and its stop and its sale, each placed from that
     // fill where a plan bought it; none before the trade is read.
     public HeldTradeFigures? HeldTrade { get; init; }
+
+    // The orders its stock's live rules had placed under a plan by the card's night, each with its fill and what it had sold by
+    // then, which a card reads the plan of the trade or the order behind its stock from.
+    public IReadOnlyList<EquityBrief.Core.Paper.PlannedTradeRow> Planned { get; init; } = [];
+
+    // What each of the stock's reports to the card's night moved it by, in per cent of the close before, oldest first, which the
+    // plan a card draws is held to.
+    public IReadOnlyList<double> ReportMoves { get; init; } = [];
 }
 
 // The open trade holding a stock its setup's rules met again: the price paid and the session it was paid on, and its stop and
@@ -531,6 +539,9 @@ public sealed record HeldTradeFigures(decimal? Fill, DateOnly? FilledOn, decimal
 {
     // Why the account's order bought nothing where the fill step ended it unfilled, as a revision's replacement cancelling it.
     public string? Ended { get; init; }
+
+    // The trading days its rule holds it at most; none for a dip's, whose table keeps no limit of a trade's own.
+    public int? Cap { get; init; }
 }
 
 // The operator's own record of one family on one index as the night's follower wrote it: the unit its results are read
@@ -3980,7 +3991,8 @@ public sealed partial class ReadApi : IComponent
     // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
     const string CardColumns = "index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, sector, trail, cap, round_trip, "
         + "COALESCE(book_holdings, CASE WHEN family = '" + EquityBrief.Core.Families.QualityRule.Name + "' THEN (SELECT json_extract(q.settings, '$.holdings') FROM quality_night q "
-        + "WHERE q.index_code = decision_card.index_code AND q.session_date = decision_card.session_date ORDER BY q.rule LIKE '" + EquityBrief.Core.Candidates.FamilyRecords.LivePrefix + "%' DESC, q.rule LIMIT 1) END), hits, score_rank, similar, approved, plan, take_profit_from, held_again";
+        + "WHERE q.index_code = decision_card.index_code AND q.session_date = decision_card.session_date ORDER BY q.rule LIKE '" + EquityBrief.Core.Candidates.FamilyRecords.LivePrefix + "%' DESC, q.rule LIMIT 1) END), hits, score_rank, similar, approved, plan, take_profit_from, held_again, "
+        + "(SELECT json_group_array(move_pct) FROM (SELECT r.move_pct FROM earnings_reaction r WHERE r.ticker = decision_card.ticker AND r.reaction_session <= decision_card.session_date ORDER BY r.report_date))";
 
     const string DecisionCardsOn = "SELECT " + CardColumns + @" FROM decision_card
         WHERE index_code = $index AND session_date = $on
@@ -4054,6 +4066,7 @@ public sealed partial class ReadApi : IComponent
                 Plan = reader.IsDBNull(21) ? null : reader.GetString(21),
                 TakeProfitFrom = reader.IsDBNull(22) ? null : reader.GetString(22),
                 HeldAgain = reader.IsDBNull(23) ? null : reader.GetString(23),
+                ReportMoves = System.Text.Json.JsonSerializer.Deserialize<double[]>(reader.GetString(24)) ?? [],
             });
         }
 
@@ -4083,6 +4096,8 @@ public sealed partial class ReadApi : IComponent
                     trade[HeldAgainView.OrderedKey] = EquityBrief.Core.Paper.PlannedTrades.Price(ordered) is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
                     rows[at] = row with { HeldAgain = System.Text.Json.JsonSerializer.Serialize(trade) };
                 }
+
+                rows[at] = rows[at] with { Planned = [.. planned.Where(one => one.Live && one.Ticker == row.Ticker)] };
             }
         }
 
@@ -4114,19 +4129,19 @@ public sealed partial class ReadApi : IComponent
     // The card is its night's, so a buy or an ending of a later session is not read: the order still waited that night.
     // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
     const string HeldTrade = @"
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM family_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM family_trade t
         LEFT JOIN trade_fill f ON f.source = 'family_trade' AND f.index_code = 'GSPC' AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE $index = 'GSPC' AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM index_rule_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM index_rule_trade t
         LEFT JOIN trade_fill f ON f.source = 'index_rule_trade' AND f.index_code = t.index_code AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at FROM rule_pick t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM rule_pick t
         LEFT JOIN trade_fill f ON f.source = 'rule_pick' AND f.index_code = t.index_code AND f.owner = t.rule AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL, NULL FROM dip_trade t
+        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL, NULL, NULL FROM dip_trade t
         WHERE t.index_code = $index AND t.ticker = $ticker AND $family = 'dip' AND t.session_date = $night
         ORDER BY live DESC, candidate
         LIMIT 1;
@@ -4198,7 +4213,7 @@ public sealed partial class ReadApi : IComponent
             target = EquityBrief.Core.Loop.TradeExit.Of(order, EquityBrief.Core.Prices.Statistic.FromPrice(paid), placed).First is { } first ? EquityBrief.Core.Prices.Statistic.ToPrice(first) : null;
         }
 
-        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = ended };
+        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = ended, Cap = order?.Cap ?? (reader.IsDBNull(9) ? null : reader.GetInt32(9)) };
     }
 
     // ---- the operator's taken trades, written by a card's presses alone ----

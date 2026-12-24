@@ -43,11 +43,11 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     public string Words => PlanOrderWords.Waiting(Price, LastDay);
 
     // The row in the operator's words: what it buys at, how far it must fall from the last close to reach it, and when it was
-    // placed by which setup and when it is cancelled.
+    // placed by which setup and when it is cancelled. Its company stands beside it, drawn as filed, and never in its words.
     // see: A waiting order's distance is said in one measure everywhere, the fall from its last close to its buy price
+    // see: A company's name and a filer's words are drawn as filed, and never in the reader's words
     public string Row(string setup)
     {
-        var name = Company is { Length: > 0 } company ? Ticker + ", " + CompanyWords.Short(company) : Ticker;
         var buys = Price is { } price
             ? FormattableString.Invariant($"buys if it falls to ${price.ToString("#,##0.00", CultureInfo.InvariantCulture)}.")
             : "buys if it falls to a set level, which its plan could not place tonight.";
@@ -57,7 +57,7 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
                 : FormattableString.Invariant($" Last close ${last.ToString("#,##0.00", CultureInfo.InvariantCulture)}.")
             : string.Empty;
 
-        return FormattableString.Invariant($"{name}: {buys}{close} Placed {Listed.ToString("d MMM", CultureInfo.InvariantCulture)} by {setup.ToLowerInvariant()}; cancelled if not filled by {LastDay.ToString("d MMM", CultureInfo.InvariantCulture)}.");
+        return FormattableString.Invariant($"{Ticker}: {buys}{close} Placed {Listed.ToString("d MMM", CultureInfo.InvariantCulture)} by {setup.ToLowerInvariant()}; cancelled if not filled by {LastDay.ToString("d MMM", CultureInfo.InvariantCulture)}.");
     }
 }
 
@@ -156,9 +156,10 @@ public sealed partial class MarkRenderer
         {
             var setup = EquityBrief.Core.Families.SetupFamilies.Named(order.Family)?.Label ?? order.Family;
             var row = order.Row(setup);
+            var named = order.Company is { Length: > 0 } company ? ", " + CompanyName.Drawn(CompanyWords.Short(company)) : string.Empty;
             var rest = row[order.Ticker.Length..];
 
-            body.Append(FormattableString.Invariant($"<li data-ticker=\"{Escaped(order.Ticker)}\" data-family=\"{Escaped(order.Family)}\" data-listed=\"{DayOf(order.Listed)}\" data-price=\"{(order.Price is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\" data-close=\"{(order.LastClose is { } close ? close.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\" data-last-day=\"{DayOf(order.LastDay)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>{Escaped(rest)}{(RevisionTags.For(order.Family, order.Listed, order: true) is { Length: > 0 } tag ? FormattableString.Invariant($" <span class=\"wo-revision\">{tag} {Escaped(RevisionTags.BuysInto(order.Family, order.Listed))}</span>") : string.Empty)}</li>"));
+            body.Append(FormattableString.Invariant($"<li data-ticker=\"{Escaped(order.Ticker)}\" data-family=\"{Escaped(order.Family)}\" data-listed=\"{DayOf(order.Listed)}\" data-price=\"{(order.Price is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\" data-close=\"{(order.LastClose is { } close ? close.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\" data-last-day=\"{DayOf(order.LastDay)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>{named}{Escaped(rest)}{(RevisionTags.For(order.Family, order.Listed, order: true) is { Length: > 0 } tag ? FormattableString.Invariant($" <span class=\"wo-revision\">{tag} {Escaped(RevisionTags.BuysInto(order.Family, order.Listed))}</span>") : string.Empty)}</li>"));
         }
 
         body.Append("</ol></div>");

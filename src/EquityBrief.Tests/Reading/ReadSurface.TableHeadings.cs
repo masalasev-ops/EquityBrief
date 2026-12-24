@@ -61,7 +61,7 @@ public partial class ReadSurface
         (string Heading, string Classes, string Shown, string Says) news = ("News", "tipped", "News", MarkRenderer.NewsSays);
 
         (string Heading, string Classes, string Shown, string Says) gates =
-            ("Gates", "tipped", "Gates", "How the swing filter passed the stock: the setup's family, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.");
+            ("Gates", "tipped", "Gates", "How the swing filter passed the stock: the strategy it matched, the session its trigger arrived on, and the plan the trade gate read with its reward to risk and how far its stop sits below the entry in typical days' moves. Hold the pointer on the cell for each gate's reason.");
 
         // An evening the reasons listed draws no gates' column, and one the swing filter listed draws it after
         // the reward to risk; every heading either way carries its sentence, one to each column a row draws.

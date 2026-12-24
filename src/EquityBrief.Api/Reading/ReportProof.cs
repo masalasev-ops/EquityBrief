@@ -469,9 +469,10 @@ public static partial class ReportProof
             heldCard.Success ? plannedRow : null,
             !heldCard.Success ? "no family holds a trade in it" : !plannedRow ? "the held card states no reward to risk planned at the close" : null);
 
-        // The next report placed against the hold, in the calendar and in the plan's block.
+        // The next report placed against the hold, in the calendar and in the plan's block. A card its night placed no order on, or whose
+        // levels set no price to buy at, has no hold.
         // see: The calendar and the plan's block around the next report list it declared or estimated and place it against the hold
-        var holding = picked || heldOn;
+        var holding = (picked && !page.Contains(EquityBrief.Web.Marks.MarkRenderer.NoOrderMark, StringComparison.Ordinal) && !page.Contains("data-no-buy=\"true\"", StringComparison.Ordinal)) || heldOn;
         var calendarPlaced = Regex.IsMatch(page, "<tr data-date=\"[^\"]+\" data-kind=\"results\" data-declared=\"(?:yes|no)\" data-inside-hold=\"(?:yes|no)\"");
         var planPlaced = Regex.IsMatch(page, "<p class=\"next-report-around\"[^>]*data-inside-hold=\"(?:yes|no)\"");
         var reportListed = CalendarResults().IsMatch(page);

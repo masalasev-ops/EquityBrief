@@ -34,7 +34,7 @@ public static class StopsSaid
     public static string ChosenBy(StopAccount account) =>
         StopVariants.OwnChoice(account) is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
 
-    // A setting's figure in each half against selling as the account does today over the same trades.
+    // A setting's lead in each half against selling as the account does today over the same trades.
     public static IReadOnlyList<string> Long(StopAccount account, StopSetting setting)
     {
         var book = IsBook(account);
@@ -54,7 +54,7 @@ public static class StopsSaid
                 continue;
             }
 
-            said.Add(string.Create(CultureInfo.InvariantCulture, $"{Years(account, early)}: {TakeProfitSaid.Figure(book, own.Edge)}, against {TakeProfitSaid.Figure(book, today.Edge)} as it sells today, over {own.Counted:#,0} {(book ? "months" : account.IsPicker ? "trades" : "picks")}."));
+            said.Add(string.Create(CultureInfo.InvariantCulture, $"{Years(account, early)}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(book, own.Edge)}, and {LeadWords.Beside(book, today.Edge)} as it sells today, over {own.Counted:#,0} {(book ? "months" : account.IsPicker ? "trades" : "picks")}."));
         }
 
         return said;
@@ -73,7 +73,7 @@ public static class StopsSaid
 
         var said = new[] { (Early: true, Half: account.Long), (Early: false, Half: account.Recent) }
             .Where(one => one.Half?.At(StopSetting.AsToday)?.Edge is not null && one.Half.At(NextOpen)?.Edge is not null)
-            .Select(one => $"{Years(account, one.Early)}: {TakeProfitSaid.Figure(true, one.Half!.At(StopSetting.AsToday)!.Edge)} sold at the close under its stop, {TakeProfitSaid.Figure(true, one.Half.At(NextOpen)!.Edge)} sold at the next open")
+            .Select(one => $"{Years(account, one.Early)}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(true, one.Half!.At(StopSetting.AsToday)!.Edge)} sold at the close under its stop, {LeadWords.Beside(true, one.Half.At(NextOpen)!.Edge)} sold at the next open")
             .ToArray();
 
         return said.Length == 0 ? null : "Its stop today sells at the close that closed under it, a price known only once the market has shut. " + string.Join("; ", said) + ".";

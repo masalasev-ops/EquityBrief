@@ -45,6 +45,13 @@ public static class PlanOrderWords
 
     public static bool IsReplaced(string? why) => why is not null && why.StartsWith(ReplacedOpening, StringComparison.Ordinal);
 
+    // The day those words name, in the year of the order's listing or the next where the day falls before it; none for an order
+    // not cancelled with its revision.
+    public static DateOnly? ReplacedDay(string? why, DateOnly listed) =>
+        IsReplaced(why) && DateOnly.TryParseExact(why![ReplacedOpening.Length..].TrimEnd('.') + " " + listed.Year.ToString(CultureInfo.InvariantCulture), "d MMM yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day < listed ? day.AddYears(1) : day
+            : null;
+
     // The session each live rule's revision that listed an order was replaced on, read off the register: the first session
     // of the revision after it, none while it runs. A revision of a family's live rule on its index is a run of its
     // registrations stating the same settings.

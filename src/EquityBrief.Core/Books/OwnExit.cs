@@ -189,9 +189,10 @@ public static class OwnExit
 
         foreach (var night in nights.Where(night => night.Night >= since).OrderBy(night => night.Night))
         {
+            // The store keeps a stock's prices after it leaves the index, so whether it is still a member is asked first.
             for (var at = 0; at < open.Count; at++)
             {
-                if (closeOn(open[at].Ticker, night.Night) is not null)
+                if (member(open[at].Ticker, night.Night) && closeOn(open[at].Ticker, night.Night) is not null)
                 {
                     open[at] = open[at] with { Through = night.Night };
                 }

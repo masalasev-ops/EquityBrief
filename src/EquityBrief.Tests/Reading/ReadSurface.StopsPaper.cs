@@ -186,10 +186,10 @@ public partial class ReadSurface
         Assert.Equal(Blocks(page, "<table class=\"lm-table tp-stops\" data-index=\"[^\"]*\">").Distinct().Count(), Regex.Matches(page, "<h4 class=\"lm-h\">S&P \\d{3}</h4><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\"").Count);
 
         Assert.Contains("Sells at its stop during the day.", stop, StringComparison.Ordinal);
-        Assert.Contains("2005 to 2018: +$0.09, against +$0.12 as it sells today, over 1,200 picks. From 2019: +$0.04, against +$0.05 as it sells today, over 300 picks.", stop, StringComparison.Ordinal);
+        Assert.Contains("2005 to 2018, against the index's other stocks: $0.09 more per $1 risked, and $0.12 more as it sells today, over 1,200 picks. From 2019, against the index's other stocks: $0.04 more per $1 risked, and $0.05 more as it sells today, over 300 picks.", stop, StringComparison.Ordinal);
         Assert.Contains("2005 to 2018: 900 sold during a day, 11 met the stop and the take-profit on one day and count as stopped; 37 left out, since the accounts would refuse them.", stop, StringComparison.Ordinal);
         Assert.Contains("Adds a stop that follows the highest price 3% behind, from the buy, and sells during the day. Chosen by its own years 2005 to 2018.", chosen, StringComparison.Ordinal);
-        Assert.Contains("From 2019: -$0.02, against +$0.05 as it sells today, over 298 picks.", chosen, StringComparison.Ordinal);
+        Assert.Contains("From 2019, against the index's other stocks: $0.02 less per $1 risked, and $0.05 more as it sells today, over 298 picks.", chosen, StringComparison.Ordinal);
         Assert.All(new[] { stop, chosen }, row => Assert.Contains("Trading since 5 Oct 2026; no trade has ended yet.", row, StringComparison.Ordinal));
 
         var picker = Blocks(entry, "<tr data-family=\"picker\" data-version=\"chosen\".*?</tr>").Single();
@@ -213,6 +213,6 @@ public partial class ReadSurface
 
         Assert.Contains(StopsSaid.Title, report, StringComparison.Ordinal);
         Assert.True(report.IndexOf(TakeProfitDue.Title, StringComparison.Ordinal) < report.IndexOf(StopsSaid.Title, StringComparison.Ordinal));
-        Assert.Contains("From 2019: -$0.02, against +$0.05 as it sells today, over 298 picks.", report, StringComparison.Ordinal);
+        Assert.Contains("From 2019, against the index's other stocks: $0.02 less per $1 risked, and $0.05 more as it sells today, over 298 picks.", report, StringComparison.Ordinal);
     }
 }

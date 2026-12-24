@@ -115,6 +115,10 @@ public sealed record IndexOrders(
     // Each stock's typical daily move on the night, which a live book's buy in its range reads its range from.
     public IReadOnlyDictionary<string, double> Moves { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
 
+    // The stop and the take-profit the rules restart gave each book's holding after the night, by its family, stock and the night
+    // that chose it.
+    public IReadOnlyDictionary<(string Family, string Ticker, DateOnly Listed), AddedExit> AddedLater { get; init; } = new Dictionary<(string, string, DateOnly), AddedExit>();
+
     // A live book's buy kept on the night as its range from the night's close, none before the first ranged night or with no
     // close or move read.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
@@ -525,12 +529,14 @@ public static class OrderChanges
             foreach (var trade in account.Taken.Where(trade => trade.Ended == night && trade.Sale is not null))
             {
                 var raised = TrailStops.Before(index.Raised, account.Family, trade, trade.FiredOn ?? night);
-                var words = SoldWords(trade, account.Who, account.Book, raised);
+                var said = SoldWords(trade, account.Who, account.Book, raised);
+                var words = said + MovedInPrice(trade);
+                var sized = account.SharesOf(trade) is { } shares ? said + "; " + SoldFigures(shares, trade) : null;
 
                 yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
                 {
-                    Sized = account.SharesOf(trade) is { } shares ? words + "; " + SoldMoney(shares, trade) : null,
-                    Row = new OrderRow { Rule = RuleOf(account.Who), Shares = account.SharesOf(trade), Note = NoteOf(account.SharesOf(trade) is { } held ? words + "; " + SoldMoney(held, trade) : words, trade.Ticker, account.Who) },
+                    Sized = sized,
+                    Row = new OrderRow { Rule = RuleOf(account.Who), Shares = account.SharesOf(trade), Note = NoteOf(sized ?? words, trade.Ticker, account.Who) },
                 };
             }
 
@@ -540,12 +546,13 @@ public static class OrderChanges
             {
                 var trade = taken.Trade;
                 var raised = TrailStops.Before(index.Raised, account.Family, trade, trade.FiredOn ?? night);
-                var words = SoldWords(trade, account.Who, account.Book, raised, revision);
+                var said = SoldWords(trade, account.Who, account.Book, raised, revision);
+                var sized = said + "; " + SoldFigures(taken.Shares, trade);
 
-                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
+                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, said + MovedInPrice(trade))
                 {
-                    Sized = words + "; " + SoldMoney(taken.Shares, trade),
-                    Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Shares = taken.Shares, Note = NoteOf(words + "; " + SoldMoney(taken.Shares, trade), trade.Ticker, account.Who) },
+                    Sized = sized,
+                    Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Shares = taken.Shares, Note = NoteOf(sized, trade.Ticker, account.Who) },
                 };
             }
         }
@@ -559,12 +566,13 @@ public static class OrderChanges
 
             foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Skipped is null && pick.Shares is not null && pick.Trade is { Sale: not null } trade && trade.Ended == night))
             {
-                var words = SoldWords(pick.Trade!, picker.Who, false);
+                var said = SoldWords(pick.Trade!, picker.Who, false);
+                var sized = said + "; " + SoldFigures(pick.Shares!.Value, pick.Trade!);
 
-                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, words)
+                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, said + MovedInPrice(pick.Trade!))
                 {
-                    Sized = words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!),
-                    Row = new OrderRow { Rule = RuleOf(picker.Who), Shares = pick.Shares, Note = NoteOf(words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!), pick.Ticker, picker.Who) },
+                    Sized = sized,
+                    Row = new OrderRow { Rule = RuleOf(picker.Who), Shares = pick.Shares, Note = NoteOf(sized, pick.Ticker, picker.Who) },
                 };
             }
         }
@@ -741,6 +749,68 @@ public static class OrderChanges
 
         return $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {SignedFigure.Of(made, SignedFigure.Money)}";
     }
+
+    // The same with that money over what the trade cost, the one per cent that stands beside a trade's money.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    static string SoldFigures(long shares, PaperTrade trade) =>
+        SoldMoney(shares, trade) + (PartSales.Made(trade, shares) is { } made ? OfItsCost(made, StatementTrade.CostOf(trade, shares), trade.RoundTrip is not null) : string.Empty);
+
+    static string OfItsCost(decimal made, decimal cost, bool charged) =>
+        cost > 0m ? ", " + SignedFigure.Of(Statistic.FromRatio(made / cost) * 100, "0.0") + "% " + (charged ? StatementTrade.OfCostWords : StatementTrade.OfCostBeforeWords) : string.Empty;
+
+    // A line's sale with no money beside it: how far its price moved from the buy, named so.
+    static string MovedInPrice(PaperTrade trade) =>
+        ", " + SignedFigure.Of(trade.Buy > 0 ? Statistic.FromRatio((trade.Sale!.Value / trade.Buy) - 1m) * 100 : 0, "0.0") + InPriceWords;
+
+    const string InPriceWords = "% in price";
+
+    // A sale's figures as a stored line ends on them: the move of its price an older night wrote before the money, its shares and
+    // its money, and the per cent of cost a later one writes after.
+    static readonly System.Text.RegularExpressions.Regex SaleFigures = new(
+        @"(?:, [+-]?\d+\.\d%)?; (?<held>(?<shares>\d[\d,]*) shares, (?<made>[+-]?\$\d[\d,]*(?:\.\d{2})?))(?:, [+-]?\d+\.\d% (?<of>of cost, (?:with|before) trading costs))?$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex MoveAlone = new(@", [+-]?\d+\.\d%$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static OrderChange SaleWithItsPerCent(OrderChange change, IReadOnlyList<OrderStatus> sold) =>
+        change with
+        {
+            Words = SaleWithItsPerCent(change.Words, sold),
+            Row = change.Row is { Note: { } note } row ? row with { Note = SaleWithItsPerCent(note, sold) } : change.Row,
+        };
+
+    // A sale's line a night stored, its per cent worded as every page words one: beside its money, that money over what the trade
+    // cost, worked from the line's own money and the prices its state holds; the move of its price where the line holds no money.
+    // What the trade was charged is what its money stands under the two prices by, and a trade a part of which sold first says it
+    // was charged unless a replaced revision bought it, since its one stored price cannot say. A line whose state is not found
+    // among the ones its account sold of the stock that night keeps its money alone.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+    public static string SaleWithItsPerCent(string words, IReadOnlyList<OrderStatus> sold)
+    {
+        if (SaleFigures.Match(words) is not { Success: true } figures)
+        {
+            return MoveAlone.IsMatch(words) ? words[..^1] + InPriceWords : words;
+        }
+
+        var head = words[..figures.Index] + "; " + figures.Groups["held"].Value;
+        var shares = long.Parse(figures.Groups["shares"].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
+        var made = decimal.Parse(figures.Groups["made"].Value.Replace("$", string.Empty, StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture);
+
+        if ((sold.FirstOrDefault(one => one.Shares == shares) ?? (sold.Count == 1 ? sold[0] : null)) is not { Paid: { } paid, SoldAt: { } at } state)
+        {
+            return head;
+        }
+
+        var charge = Math.Max(0m, (shares * (at - paid)) - made);
+        var charged = figures.Groups["of"].Success ? figures.Groups["of"].Value == StatementTrade.OfCostWords
+            : state.Reason is { } why && SaysAPartSoldFirst(why) ? !words.Contains("sold under ", StringComparison.OrdinalIgnoreCase)
+            : charge >= LeastCharge;
+
+        return head + OfItsCost(made, (shares * paid) + (charge / 2m), charged);
+    }
+
+    // A stored line's money stands to the cent, so what its trade was charged is read to one.
+    const decimal LeastCharge = 0.01m;
 
     // A trade that sold part of itself on the night and holds the rest: the price, what the part came to over the buy after its
     // round trip, the shares left and the stop they stand at; none where it sold no part that night or sold the whole.
@@ -967,16 +1037,13 @@ public static class OrderChanges
 
     // Why a sale came: from the operator's answers of 2026-11-28, item 4, a trailing trade's trailing stop where it sold above
     // its first stop or a night stored its stop above that, with the stop stored the night before its sale fired; its stop
-    // where it sold at or under it, its take-profit where at or over it, a book's own reason, and its time limit otherwise;
-    // with what it came to in per cent of the price paid.
+    // where it sold at or under it, its take-profit where at or over it, a book's own reason, and its time limit otherwise.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
     static string SoldWords(PaperTrade trade, string who, bool book, decimal? raised = null, string? revision = null)
     {
-        var sale = trade.Sale!.Value;
-        var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
         var sold = revision is null ? SoldAt : "sold " + Under(revision) + " at $";
 
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book)}, {made:+0.0;-0.0;0.0}%");
+        return $"{trade.Ticker}, {who}: {sold}{Price(trade.Sale!.Value)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book)}";
     }
 
     // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2".
@@ -1008,7 +1075,10 @@ public static class OrderChanges
             (_, PaperAccount.OnItsSignal) => "its own exit signal",
             _ => null,
         };
-        var why = !onItsStop && PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
+        // A book sells a stock its rule drops at that day's close wherever the close stands, so the reason its own row stores comes
+        // before one read off the price: a stock that left the index at a price past its take-profit sold as it left the index.
+        var why = book && SoldForAReasonOfItsOwn(trade.Outcome) ? trade.Outcome!
+            : !onItsStop && PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
             ? trailing
             : known
             ?? ((trade.Stop ?? trade.ExitStop) is { } stop && (book ? trade.RestSale ?? sale : sale) <= stop ? "its stop"
@@ -1056,6 +1126,8 @@ public static class OrderChanges
     // Whether a sale's reason says a part sold that moved the stop on the rest up to the buy.
     public static bool SaysTheStopWasRaised(string why) => why.Contains(OnItsTakeProfitFor, StringComparison.Ordinal);
 
+    static bool SaysAPartSoldFirst(string why) => SaysTheStopWasRaised(why) || why.Contains(OnItsFirstPriceFor, StringComparison.Ordinal);
+
     // A book's own reasons for a sale, as its store keeps them, that "sold at $x on" does not read before, each with the words
     // that do.
     static readonly (string Reason, string Words)[] BookReasons =
@@ -1071,6 +1143,12 @@ public static class OrderChanges
         (ImprovingRule.TimeLimit, "on its time limit"),
         (RuleWording.TakeProfit.TookProfit, "on its take-profit"),
     ];
+
+    // Whether a book sold a stock, or the rest of one, because its rule dropped it, the stock leaving the index or the list among
+    // them, and not at a price its exit placed.
+    public static bool SoldForAReasonOfItsOwn(string? why) =>
+        why is not null && BookReasons.Any(one => one.Reason != RuleWording.TakeProfit.TookProfit
+            && (one.Reason == why || why.Contains(", and the rest " + one.Words, StringComparison.Ordinal)));
 
     // Why a sale came as a sentence says it after its price: "at the next open after closing under its stop of $98.50", "on its
     // take-profit", "as it left the index". The level is the stop the sale's close was under, none where the reader holds none; a

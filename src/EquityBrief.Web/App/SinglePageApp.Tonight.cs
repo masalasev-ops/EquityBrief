@@ -36,7 +36,7 @@ public sealed partial class SinglePageApp
         // The fundamentals-first family's card, tile, buy points and stocks one step short are drawn no more, its rule
         // running out of sight; the Fundamentals family's tile stands in its slot and its card in its place.
         // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-        families = [.. families.Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
+        families = [.. families.Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name).Select(card => card.WithWaiting(line.Groups?.StillWaitingOrders))];
         closeToBuy = closeToBuy is null ? null : [.. closeToBuy.Where(row => row.Cell.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
 
         // From 22.17 the read-only copy draws no stock one step short, on its card or in a tile's line.
@@ -77,22 +77,16 @@ public sealed partial class SinglePageApp
 
         PlanEntryView[] addressed = [.. booked.Where(holding => !entries.Any(entry => entry.Ticker == holding.Ticker)).Select(holding => new PlanEntryView(PlanEntryView.Held, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker) { Company = holding.Company, Card = holding.Card, Since = holding.HeldSince, Close = holding.Close, Holding = true })];
 
-        // A held trade's card reads the trade its account holds, held since the day it was bought.
+        // A held trade's card reads the trade its account holds, held since the day it was bought. A card of a stock met again names
+        // that trade by itself, whichever setup holds it, and a book's holding takes it here.
         // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
         PlanEntryView Traded(PlanEntryView entry) =>
-            entry.Group == PlanEntryView.Held && extras?.HeldOf?.Invoke(entry.Family, entry.Ticker) is { } held
+            entry.Group == PlanEntryView.Held && (entry.Card?.Trade ?? extras?.HeldOf?.Invoke(entry.Family, entry.Ticker)) is { } held
                 ? entry with
                 {
                     Trade = held,
                     Since = held.BoughtOn ?? entry.Since,
-                    Card = entry.Card is { } card
-                        ? card with
-                        {
-                            Stop = held.Stop,
-                            Target = held.TakeProfit,
-                            TakeProfit = held.TakeProfit is { } price && card.TakeProfit is { } taking ? taking with { Price = price } : null,
-                        }
-                        : null,
+                    Card = entry.Card is { Trade: null } card ? card.AsHeld(held) : entry.Card,
                 }
                 : entry.Group == PlanEntryView.New && extras?.PlacedOn?.Invoke(entry.Family, entry.Ticker) is { } placed
                     ? entry with { Placed = placed }
@@ -167,7 +161,7 @@ public sealed partial class SinglePageApp
         region.Append(SetupsTable(marks, shown, liveSince, tonight, line.FirstLive, panels, extras?.Setup, view, line));
         region.Append(marks.Copying ? string.Empty : OnTestRegion(Universes.Of(universe), extras?.OnTest ?? []));
         region.Append(marks.Copying ? string.Empty : marks.CloseToBuy(line.CloseRead ? closeToBuy ?? [] : null, closeOpen, newest, universe));
-        region.Append(Invariant($"<section class=\"card tn-words\" id=\"words\" data-card=\"words\"><details><summary><h2>Words used on this page ({marks.WordsCount})</h2></summary><div class=\"card-b\">{marks.WordsOnThisPage()}</div></details></section>"));
+        region.Append(Invariant($"<section class=\"card tn-words\" id=\"words\" data-card=\"words\"><details><summary><h2>Words used on this page ({marks.WordsCount(night, universe)})</h2></summary><div class=\"card-b\">{marks.WordsOnThisPage(night, universe)}</div></details></section>"));
         region.Append("</div>");
 
         return region.ToString();

@@ -49,7 +49,7 @@ public static class StatusScreen
 
     public const string StoreCopyTask = "EquityBrief backup";
 
-    public const string OffPeakTask = "EquityBrief offpeak";
+    public const string OffPeakTask = ScheduledTasks.OffPeak;
 
     // The Sunday sweep's task, whose run ends with a failing code when it found something, which is a run that finished.
     public const string SweepTask = "EquityBrief site sweep";

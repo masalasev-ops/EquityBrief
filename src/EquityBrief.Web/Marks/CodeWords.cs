@@ -73,6 +73,14 @@ public static partial class CodeWords
         // see: An approval the operator did not give is never counted as theirs and its entry says so
         Of(@"the approval withdrawn on (?:the operator's|your) word", _ => "an approval you had not given undone on your word"),
 
+        // A line of a job's counts as "setup(s)" the stocks a strategy found, each on one day, and never the strategies.
+        Of(@"\b(?<own>(?:finished|history|settled(?: \w+){0,2}?|tonight['’]s) |long )?setup\(s\)", found => found.Groups["own"].Value switch
+        {
+            "" => "past case(s)",
+            "long " => "long-history case(s)",
+            var own => own + "case(s)",
+        }),
+
         // A word counted: "1 finding", "2 findings", and one with no figure before it as several.
         Of(@"(?<n>\d[\d,]*(?:\.\d+)?)(?<on>\s+(?:[^\s\d.;:,()][^\s.;:,()]*\s+){0,4}?)(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => found.Groups["n"].Value + found.Groups["on"].Value + Counted(found.Groups["word"].Value, found.Groups["many"].Value, found.Groups["n"].Value is "1")),
         Of(@"(?<word>[A-Za-z][A-Za-z-]*?)\((?<many>s|es|ies)\)", found => Counted(found.Groups["word"].Value, found.Groups["many"].Value, one: false)),
@@ -101,7 +109,7 @@ public static partial class CodeWords
         Said(@"the 95th percentile of the mean's size with the results shuffled within each night", "the size of gain that shuffling the same nights' results reached 1 time in 20"),
         Of(@"ranks at the (?<n>\d+)(?:st|nd|rd|th) percentile of (?<whom>[^.;]+?)'s stocks\b", found => "is higher than " + found.Groups["n"].Value + "% of " + found.Groups["whom"].Value + "'s stocks"),
         Of(@"(?<n>\d+)(?:st|nd|rd|th) percentile", found => "place above " + found.Groups["n"].Value + "%"),
-        Said(@"what the calibrated null says a setup with no edge wins", "what a strategy with no edge would win by luck"),
+        Said(@"what the calibrated null says a (setup|pick) with no edge wins", "what a pick with no edge would win by luck"),
         Said(@"calibrated null", "what luck alone would do"),
         Said(@"break-even and null", "break-even and luck alone"),
 
@@ -181,6 +189,9 @@ public static partial class CodeWords
         Said(@"setup ledger", "ledger"),
         Said(@"near-setups", "near cases"),
         Said(@"near-setup", "near case"),
+        Of(@"\b(?<e>[Ee])very setup (?=(?:its|the family's|the strategy's) loose (?:gates|steps)\b)", found => Cased("every past case ", found.Groups["e"].Value)),
+        Said(@"every setup it keeps", "every stock it keeps"),
+        Said(@"every setup the price families flagged", "every stock the price strategies flagged"),
         Said(@"every figure in these setups", "every figure in these plans"),
         Said(@"the setups it alone rejected", "the cases it alone rejected"),
         Said(@"no setup has had", "no case has had"),

@@ -259,7 +259,7 @@ public partial class ReadSurface
         };
         var put = new LoopProposalRow("quality", Score, "the change", "today", "risks", 400, 19, 0.002, true, true, 4, 3, 1.5, true, 0.1, 3, true, null, "{\"hooks\":{\"score_rsi\":0.5}}");
 
-        Assert.Equal(("No change, not approved by you", "none"), MarkRenderer.CheckUpResult(new LoopSummaryRow("quality", [], 3, put, put, string.Empty, null), word));
+        Assert.Equal(("No change, not approved by you", "none"), MarkRenderer.CheckUpResult(new LoopSummaryRow("quality", [], new LoopTries(3, 0, 1), put, put, string.Empty, null), word));
 
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().LoopDecision("GSPC", new LoopRunRow(Run, "2026-11", "GSPC", new DateOnly(2026, 11, 6), "2026-11-07T19:20:31Z", 10), put, new LoopDecided([word], [], [], null), trading: new RevisionView(4, new DateOnly(2026, 12, 1), null, null)));
 

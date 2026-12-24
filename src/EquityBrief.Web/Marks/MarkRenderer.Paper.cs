@@ -788,10 +788,8 @@ public sealed partial class MarkRenderer
             : moved ?? "<span class=\"degraded\">not read</span>";
     }
 
-    // A company's name is the filer's own words, drawn as filed and never in the reader's words.
-    // see: A company's name and a filer's words are drawn as filed, and never in the reader's words
     static string StockCell(string ticker, string? company, string? also) =>
-        Formatted($"<td class=\"pb-stock\"><a href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(company is { } name ? Formatted($"<span class=\"pb-co\"{ReaderText.AsFiledMark}>{Escaped(name)}</span>") : string.Empty)}{(also is { } said ? Formatted($"<span class=\"pb-also\">{Escaped(said)}</span>") : string.Empty)}</td>");
+        Formatted($"<td class=\"pb-stock\"><a href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{CompanyName.Drawn(company, "pb-co")}{(also is { } said ? Formatted($"<span class=\"pb-also\">{Escaped(said)}</span>") : string.Empty)}</td>");
 
     static string FamilyCell(string family) =>
         Formatted($"<td>{FamilyMark(family)}</td>");

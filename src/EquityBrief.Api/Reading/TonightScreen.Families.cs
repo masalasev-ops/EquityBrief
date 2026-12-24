@@ -126,7 +126,10 @@ public static partial class TonightScreen
                 Notes(family, own, listedUnder),
                 listed.Length > 0 ? null : Empty(family, own, rule, [.. (results ?? []).Where(result => result.Family == family.Name)]),
                 HeldBack: own.Count(pick => pick.State == FamilyList.OpenTrade),
-                Passes: Passes(own)));
+                Passes: Passes(own))
+            {
+                HeldBackBy = HeldBackBy(family.Name, own),
+            });
         }
 
         return cards;
@@ -483,6 +486,33 @@ public static partial class TonightScreen
     public static string[] AlsoLabels(IEnumerable<string> also) =>
         [.. also.Where(name => !OutOfSight(name)).Select(name => SetupFamilies.Named(name)?.Label ?? name)];
 
+    // The stocks a family passed on the night that an earlier night's pick holds back, by ticker, each with the three notes a page
+    // draws one of: its trade still open, its order still waiting, or that order ended with nothing bought.
+    static IReadOnlyList<HeldBackView> HeldBackBy(string family, IEnumerable<FamilyPickRow> own) =>
+        [.. own.Where(pick => pick.State == FamilyList.OpenTrade).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => HeldBackOf(family, pick.Ticker, pick.HeldFamily, pick.HeldNight, pick.HeldIndex))];
+
+    static HeldBackView HeldBackOf(string matched, string ticker, string? heldFamily, DateOnly? heldNight, string? heldIndex)
+    {
+        var from = (heldNight is { } listed ? listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night")
+            + (heldIndex is { } code ? $" on the {Universes.ByCode(code)?.Possessive ?? code} list" : string.Empty);
+        var its = heldFamily is { } holder && holder != matched && !OutOfSight(holder) ? "its " + EquityBrief.Core.Paper.StrategyNames.Of(holder) : "its";
+
+        // The dip names no card, its own picks alone being drawn beneath it.
+        return matched == DipRule.Name
+            ? new HeldBackView(
+                ticker,
+                heldFamily ?? matched,
+                $"{ticker} qualified tonight but {its} trade from {from} is still open, so it is not listed.",
+                $"{ticker} qualified tonight but {its} order from {from} still waits for its price, so it is not listed.",
+                $"{ticker} qualified tonight but {its} list still holds it from {from}, though that order ended with nothing bought, so it is not listed.")
+            : new HeldBackView(
+                ticker,
+                heldFamily ?? matched,
+                $"{ticker} qualified again tonight but {its} trade from {from} is still open, so it is not bought again; its card is under {HeldAgainView.NoteGroup}.",
+                $"{ticker} qualified again tonight but {its} order from {from} still waits for its price, so no second one is placed; its card is under {HeldAgainView.NoteGroup}.",
+                $"{ticker} qualified again tonight but {its} list still holds it from {from}, though that order ended with nothing bought, so it is not picked again; its card is under {HeldAgainView.NoteGroup}.");
+    }
+
     // The notes beneath a family's picks: each stock it passed that a trade still open holds back, each one
     // the page lists under an earlier family, and how many it passed beyond the five it lists.
     // see: A stock holds one trade across every swing family, and one qualifying under two is listed once under the first in the page's order
@@ -490,23 +520,13 @@ public static partial class TonightScreen
     {
         var notes = new List<string>();
 
-        foreach (var held in own.Where(pick => pick.State == FamilyList.OpenTrade).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
-        {
-            var from = held.HeldNight is { } listed ? listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night";
-            var where = held.HeldIndex is { } code ? $" on the {Universes.ByCode(code)?.Possessive ?? code} list" : string.Empty;
-            var whose = held.HeldFamily is { } holder && holder != family.Name && !OutOfSight(holder)
-                ? $"its {EquityBrief.Core.Paper.StrategyNames.Of(holder)} trade from {from}{where}"
-                : $"its trade from {from}{where}";
-
-            // From the operator's order of 2026-11-14 its ending in their words, the card drawn in the group beneath.
-            notes.Add($"{held.Ticker} qualified again tonight but {whose} is still open, so it is not bought again; its card is under {HeldAgainView.NoteGroup}.");
-        }
+        notes.AddRange(HeldBackBy(family.Name, own).Select(held => held.Open));
 
         foreach (var shared in own.Where(pick => pick.State == FamilyList.UnderAnother).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
         {
             notes.Add(listedUnder.TryGetValue(shared.Ticker, out var first) && OutOfSight(first)
-                ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first. One stock is one trade."
-                : $"{shared.Ticker} also qualified here tonight and is shown once, under {(first is null ? "another setup" : SetupFamilies.Named(first)?.Heading ?? first)}, with both labels. One stock is one trade.");
+                ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first."
+                : $"{shared.Ticker} also qualified here tonight and is shown once, under {(first is null ? "another setup" : SetupFamilies.Named(first)?.Heading ?? first)}, with both labels.");
         }
 
         var past = own.Where(pick => pick.State == FamilyList.PastFive).Select(pick => pick.Ticker).Order(StringComparer.Ordinal).ToArray();

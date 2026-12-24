@@ -125,7 +125,7 @@ public partial class ReadSurface
 
         var body = SinglePageApp.TakeProfitDueBody(rows);
 
-        Assert.Contains("<td data-h=\"Long test, selling after a close\">+$0.21</td>", body, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Long test, selling after a close\">From 2019: $0.21 more per $1 risked than the index's other stocks bought the same way, over 1,214 trades.</td>", body, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Paper record, selling after a close\">+$0.06 over 61 closed, since 23 Nov 2026</td>", body, StringComparison.Ordinal);
         Assert.Contains($">{TakeProfitDue.NotTested}</td>", body, StringComparison.Ordinal);
         Assert.Contains($">{TakeProfitDue.NotTrading}</td>", body, StringComparison.Ordinal);

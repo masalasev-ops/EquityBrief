@@ -328,7 +328,7 @@ public sealed partial class MarkRenderer
                 ? FormattableString.Invariant($"<td>{MoneyOfCost(stated, OfCostKey(row.Status))}, on its buy of ${Figures.Price(stated.Trade.Buy)}.</td>")
                 : FormattableString.Invariant($"<td>{WithSignedFigures(row.Result)}</td>"));
             html.Append(row.Family is { } family ? FamilyCell(family) : "<td></td>");
-            html.Append(FormattableString.Invariant($"<td>{(row.Family is { } tagged && row.Listed is { } listed ? RevisionTags.For(tagged, listed) : Escaped(row.Revision))}</td>"));
+            html.Append(FormattableString.Invariant($"<td>{(row.Unregistered ? Escaped(Capitalised(row.Under!)) : row.Family is { } tagged && row.Listed is { } listed ? RevisionTags.For(tagged, listed) : Escaped(row.Revision))}</td>"));
             html.Append("</tr>");
         }
 
@@ -477,7 +477,7 @@ public sealed partial class MarkRenderer
     }
 
     static string StockTd(string ticker, string? company) =>
-        FormattableString.Invariant($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(company is { Length: > 0 } named ? FormattableString.Invariant($"<span class=\"co\">{Escaped(named)}</span>") : string.Empty)}</td>");
+        FormattableString.Invariant($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{CompanyName.Drawn(company, "co")}</td>");
 
     static string MoneyTd(decimal? price, string? note = null, string? fact = null) =>
         price is { } at ? FormattableString.Invariant($"<td class=\"r num\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}>${Figures.Price(at)}{(note is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(note)}</span>"))}</td>") : FormattableString.Invariant($"<td class=\"r\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}><span class=\"degraded\">{Escaped(note ?? "none")}</span></td>");
@@ -615,15 +615,22 @@ public sealed partial class MarkRenderer
 
     public const int HeavyweightsExitThrough = 2022;
 
+    public static string SettingsChosenOn { get; } = FormattableString.Invariant($"Its settings were chosen on the years from {EquityBrief.Core.History.LongLedger.StandingFrom.Year}.");
+
+    // The years a strategy's own test chose its stop and take-profit on, or its take-profit alone, said the same on its page
+    // and on History's table by year.
+    public static string ExitChosenOn(string family) =>
+        family == HeavyweightRule.Name
+            ? FormattableString.Invariant($"Its stop and take-profit were chosen on {HeavyweightsExitFrom} to {HeavyweightsExitThrough}.")
+            : family is QualityRule.Name or ImprovingRule.Name
+                ? FormattableString.Invariant($"Its stop and take-profit were chosen on the years before {EquityBrief.Core.History.LongLedger.StandingFrom.Year}.")
+                : FormattableString.Invariant($"Its take-profit was chosen on {EquityBrief.Core.History.LongLedger.From.Year} to {EquityBrief.Core.History.LongLedger.Through.Year}.");
+
     public static string ChosenOn(string family, IReadOnlyList<int> testYears, PaperLongVerdict? longRecord)
     {
         var standingFrom = EquityBrief.Core.History.LongLedger.StandingFrom.Year;
-        var settings = testYears.Count > 0 ? FormattableString.Invariant($"Its settings were chosen on {standingFrom} to {testYears.Max()}.") : FormattableString.Invariant($"Its settings were chosen on the years from {standingFrom}.");
-        var exit = family == HeavyweightRule.Name
-            ? FormattableString.Invariant($" Its stop and take-profit were chosen on {HeavyweightsExitFrom} to {HeavyweightsExitThrough}.")
-            : family is QualityRule.Name or ImprovingRule.Name
-                ? FormattableString.Invariant($" Its stop and take-profit were chosen on the years before {standingFrom}.")
-                : FormattableString.Invariant($" Its take-profit was chosen on {EquityBrief.Core.History.LongLedger.From.Year} to {EquityBrief.Core.History.LongLedger.Through.Year}.");
+        var settings = testYears.Count > 0 ? FormattableString.Invariant($"Its settings were chosen on {standingFrom} to {testYears.Max()}.") : SettingsChosenOn;
+        var exit = " " + ExitChosenOn(family);
         var monthly = testYears.Count > 0
             ? FormattableString.Invariant($" The monthly test judges it over {testYears.Min()} to {testYears.Max()}")
             : " No monthly test has judged it yet";
@@ -791,10 +798,10 @@ public sealed partial class MarkRenderer
 
             if (own.NeverSeenUnits > 0)
             {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {own.NeverSeenUnits.ToString("N0", Invariant)} {unit}, {MeanGain(own.NeverSeenTotal / own.NeverSeenUnits, book)} each after costs.</p>"));
+                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {Escaped(UnitsWithLead(own.Family, own.NeverSeenUnits, own.NeverSeenTotal, book))}.</p>"));
             }
 
-            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {own.ChosenUnits.ToString("N0", Invariant)} {unit}{(own.ChosenUnits > 0 ? FormattableString.Invariant($", {MeanGain(own.ChosenTotal / own.ChosenUnits, book)} each after costs") : string.Empty)}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {Escaped(UnitsWithLead(own.Family, own.ChosenUnits, own.ChosenTotal, book))}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
         }
 
         if (pooled is not null)

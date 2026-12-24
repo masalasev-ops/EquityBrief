@@ -75,7 +75,7 @@ public sealed partial class MarkRenderer
 
             html.Append(Invariant, $"<tr data-ticker=\"{Escaped(cell.Ticker)}\" data-family=\"{Escaped(cell.Family)}\" data-gate=\"{Escaped(cell.Gate)}\" data-watched=\"{Flag(row.Watched)}\">");
             html.Append(Invariant, $"<td>{FamilyMark(cell.Family)}</td>");
-            html.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(cell.Ticker)}\">{Escaped(cell.Ticker)}</a>{(cell.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
+            html.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(cell.Ticker)}\">{Escaped(cell.Ticker)}</a>{CompanyName.Drawn(cell.Company, "co")}</td>");
             html.Append(Invariant, $"<td class=\"missed-gate\"><b>{Escaped(char.ToUpperInvariant(missed[0]) + missed[1..])}</b></td>");
             html.Append(Invariant, $"<td class=\"close-had\">{Escaped(ReaderWords.Plain(StoredWords(cell.Words)))}</td>");
             html.Append(row.SessionsToReport is { } sessions

@@ -9,17 +9,17 @@ public sealed partial class MarkRenderer
 {
     public static string LedgerFamilySaid(string named, IReadOnlyList<LedgerYear> years) =>
         years.Count == 0
-            ? Formatted($"{named} holds no past setup on this index yet.")
-            : Formatted($"{named}: {years.Sum(year => year.Setups):N0} past setups from {years.Min(year => year.Year)} to {years.Max(year => year.Year)}, {years.Sum(year => year.Settled):N0} of them settled.");
+            ? Formatted($"{named} holds no past case on this index yet.")
+            : Formatted($"{named}: {years.Sum(year => year.Setups):N0} past cases from {years.Min(year => year.Year)} to {years.Max(year => year.Year)}, {years.Sum(year => year.Settled):N0} of them settled.");
 
     public static string LedgerPathSaid(string? named, IReadOnlyList<LedgerSetupRow> settled, LedgerPath? path) =>
         path is { } drawn
-            ? Formatted($"{drawn.Setup.Ticker}'s setup of {drawn.Setup.Session.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}, drawn from ten trading days before it to its end.")
+            ? Formatted($"{drawn.Setup.Ticker}'s past case of {drawn.Setup.Session.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}, drawn from ten trading days before it to its end.")
             : named is null
-                ? "Choose a setup above to list its newest settled setups."
+                ? "Choose a strategy above to list its newest settled past cases."
                 : settled.Count == 0
-                    ? Formatted($"{named} has no settled setup on this index yet.")
-                    : Formatted($"{named}'s {settled.Count} newest settled setups, the newest on {settled.Max(row => row.Session).ToString("d MMM yyyy", CultureInfo.InvariantCulture)}; choose one to draw its path.");
+                    ? Formatted($"{named} has no settled past case on this index yet.")
+                    : Formatted($"{named}'s {settled.Count} newest settled past cases, the newest on {settled.Max(row => row.Session).ToString("d MMM yyyy", CultureInfo.InvariantCulture)}; choose one to draw its path.");
 
     public static string LedgerLinksSaid(LinkTable? links) =>
         links is not { } table

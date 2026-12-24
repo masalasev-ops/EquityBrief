@@ -38,7 +38,11 @@ public sealed record QuoteSession(DateTimeOffset Open, DateTimeOffset Close, boo
 
 // The one sentence under the masthead, carrying no figure, whether a model wrote it or code did, which it says, and the
 // day a written one was written.
-public sealed record HeadlineView(string Sentence, bool Written, DateOnly? WrittenOn = null);
+public sealed record HeadlineView(string Sentence, bool Written, DateOnly? WrittenOn = null)
+{
+    // The company's name a sentence written by code opens on, which the page draws as filed.
+    public string? Company { get; init; }
+}
 
 // The four tiles under the headline, worked at the price the masthead draws, whether that price is the quote, and whether
 // the company pays no dividend.
@@ -351,7 +355,18 @@ public sealed partial class SinglePageApp : IComponent
         var tiles = new List<SetupTileView>();
         var points = new List<BuyPointView>();
 
-        static string HeldBack(int held) => Invariant($"{held} held back by a trade still open");
+        // An order still waiting is no trade, and one that ended with nothing bought is neither.
+        static string HeldBack(FamilyCardView card)
+        {
+            var (bought, waiting, ended) = card.HeldApart;
+
+            return string.Join(", ", new[]
+            {
+                bought == 0 ? null : Invariant($"{bought} held back by a trade still open"),
+                waiting == 0 ? null : Invariant($"{waiting} held back by an order still waiting"),
+                ended == 0 ? null : Invariant($"{ended} held back by an order that ended with nothing bought"),
+            }.OfType<string>());
+        }
 
         foreach (var card in families.OrderBy(card => EquityBrief.Core.Families.SetupFamilies.OrderOf(card.Family)))
         {
@@ -363,10 +378,10 @@ public sealed partial class SinglePageApp : IComponent
             var open = card.Family == EquityBrief.Core.Families.DipRule.Name ? dipOpen ?? true
                 : checks?.FirstOrDefault(check => check.Family == card.Family) is { } own ? own.Open : marketOpen;
             var state = card.Picks.Count > 0
-                ? card.HeldBack > 0 ? HeldBack(card.HeldBack) : "listing tonight"
+                ? card.HeldBack > 0 ? HeldBack(card) : "listing tonight"
                 : card.NotComputed ? "not computed tonight"
                 : !open ? "the market check closed"
-                : card.HeldBack > 0 ? HeldBack(card.HeldBack)
+                : card.HeldBack > 0 ? HeldBack(card)
                 : forming > 0 ? Invariant($"{forming} forming")
                 : "nothing tonight";
 
@@ -2229,7 +2244,7 @@ public sealed partial class SinglePageApp : IComponent
         var chart = new StringBuilder();
 
         chart.Append("<div class=\"fig row-fig\">");
-        chart.Append(marks.LevelChart(ticker, bars, averages, bands, new ChartFrame(Scale: Scale, Markers: MarkRenderer.MovesOnTheChart(ticker, moves), Events: history?.Events, Pick: (decision ?? held?.Card) is { } chartPick ? new ChartPick(chartPick.Family, chartPick.Stop, chartPick.Target) : null)));
+        chart.Append(marks.LevelChart(ticker, bars, averages, bands, new ChartFrame(Scale: Scale, Markers: MarkRenderer.MovesOnTheChart(ticker, moves), Events: history?.Events, Pick: (decision ?? held?.Card) is { } chartPick ? new ChartPick(chartPick.PlanFamily, chartPick.Stop, chartPick.Target) : null)));
 
         if (bars.Count > 0 && profile.Count > 0)
         {
@@ -2395,7 +2410,7 @@ public sealed partial class SinglePageApp : IComponent
 
             if (traded is not null)
             {
-                planned.Append(Invariant($"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops([.. plan.Where(row => row.Stop is not null).Select(row => row.Stop!.Value)], traded.Stop, MarkRenderer.SetupOf(traded.Family)))}</p>"));
+                planned.Append(Invariant($"<p class=\"another-stops\">{Escaped(EquityBrief.Core.Cards.PlanWords.OwnStops([.. plan.Where(row => row.Stop is not null).Select(row => row.Stop!.Value)], traded.Stop, traded.Unplaced ? null : MarkRenderer.SetupOf(traded.PlanFamily)))}</p>"));
             }
 
             // The block opens on the next report, declared or estimated, placed against the hold of a trade a family picked or
@@ -2467,7 +2482,7 @@ public sealed partial class SinglePageApp : IComponent
                     Invariant($"Each row is an article naming {Escaped(ticker)} from the thirty days before this night, newest first, with the kind of story and the way it cuts for the company as the news labeller read it, and its one-sentence reason while the row is under the pointer or holds focus. The bar counts positive against negative over the window; an opinion piece sits in the opinion tab alone and counts in neither. A row the labeller could not read, or an article admissibility refused, says so."),
                     "The labels are context for a reader and decide nothing: no gate, reason, plan or candidate reads them."),
                 title: "What was written in the thirty days before",
-                lede: Invariant($"About {Escaped(company)}."),
+                lede: Invariant($"About {Marks.CompanyName.Drawn(company)}."),
                 stamp: Cards.Night(session),
                 id: "news",
                 region: "news"));
@@ -2799,7 +2814,7 @@ public sealed partial class SinglePageApp : IComponent
         {
             // The stock's one page draws the entry check once, under Value and technicals, and takes the report's, whose flags read
             // the bands the page's own does not.
-            (tabs is null ? region : Tab(tabs, EntryCheckPart)).Append(marks.EntryCheck(entryCheck, decision.Entry, decision.Stop, decision.Family, MarkRenderer.FlagBandsOf(summary)));
+            (tabs is null ? region : Tab(tabs, EntryCheckPart)).Append(marks.EntryCheck(entryCheck, decision, MarkRenderer.FlagBandsOf(summary)));
             Card("card", "card", "The decision card", Invariant($"<section class=\"card name-card\" id=\"card\" data-role=\"{Cards.Buy}\" data-family=\"{Escaped(decision.Family)}\" data-index=\"{Escaped(decision.Index)}\">{marks.DecisionCard(decision)}</section>"));
         }
         else if (held is not null)
@@ -2930,9 +2945,9 @@ public sealed partial class SinglePageApp : IComponent
     // see: Four readings of a member's reported quarters are worked out every night by rules the measured split settled, and its state is read from sales and operating margin alone
     // see: The plan places a position and never sizes one
     static string Intro(string ticker, string company) =>
-        $"<section class=\"intro\" aria-label=\"About this page\"><p class=\"intro-p\">This page finds the prices {Escaped(company)} has repeatedly stopped falling or rising at, and sets out what to do if it reaches one of them again. " +
+        $"<section class=\"intro\" aria-label=\"About this page\"><p class=\"intro-p\">This page finds the prices {Marks.CompanyName.Drawn(company)} has repeatedly stopped falling or rising at, and sets out what to do if it reaches one of them again. " +
         "The chart, the levels and the plan are recomputed every evening; the written sections further down carry their own dates. " +
-        $"It carries no forecast, what it says of the business is read from {Escaped(company)}'s reported quarters by fixed rules, and it gives no opinion on how much of your money to put in.</p>" +
+        $"It carries no forecast, what it says of the business is read from {Marks.CompanyName.Drawn(company)}'s reported quarters by fixed rules, and it gives no opinion on how much of your money to put in.</p>" +
         $"<ul class=\"refuse\"><li>It does not predict where the price will go.</li><li>It {RankRefusal}.</li>" +
         "<li>It does not say how much to buy: the sizing near the end only divides the amount you choose to risk.</li></ul>" +
         "<details class=\"gloss\"><summary>Glossary of terms</summary>" +
@@ -2946,7 +2961,7 @@ public sealed partial class SinglePageApp : IComponent
             ("Stop", "The price at which a purchase is sold to limit the loss. It is where you admit that part of the plan was wrong."),
             ("Invalidation", "The lowest stop. Below it the reason for owning the stock is gone, and everything is sold."),
             ("Reason", "One of the six stated conditions, which chose tonight's list before the swing filter did and stand beside its names as context from it."),
-            ("Break-even", "The share of setups that must reach their target, given how far away their targets and stops sit, for the whole set to neither make nor lose money.")) +
+            ("Break-even", "The share of picks that must reach their target, given how far away their targets and stops sit, for the whole set to neither make nor lose money.")) +
         "</details></section>";
 
     // The places of the name page's regions, in the order the page draws them, which is section 4's: how to read the
@@ -3121,7 +3136,7 @@ public sealed partial class SinglePageApp : IComponent
             {
                 body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-written=\"{Cards.Day(row.Written)}\" data-sections=\"{row.Sections}\" data-stale=\"{(row.Stale is { } stale ? (stale ? "true" : "false") : "none")}\" data-why=\"{Escaped(row.Why ?? "none")}\" data-move=\"{(row.Move is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
                 body.Append(Invariant($"<td class=\"c-nm\"><a class=\"tk\" href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>"));
-                body.Append(row.Name is { Length: > 0 } company ? Invariant($"<span class=\"co\">{Escaped(company)}</span></td>") : "</td>");
+                body.Append(Marks.CompanyName.Drawn(row.Name, "co") + "</td>");
                 body.Append(Invariant($"<td>{Escaped(row.Sector ?? "sector not filed")}</td><td class=\"num\">{Cards.Day(row.Written)}</td><td>{Escaped(row.Why ?? "not read")}</td>"));
                 body.Append(row.Stale switch
                 {
@@ -3800,7 +3815,7 @@ public sealed partial class SinglePageApp : IComponent
             "Reason records",
             marks.ReasonRecords(records, tracks, baseRates, nights) + Cards.Key(
                 "How to read a record.",
-                "Each bar is every setup the reason has produced. The dark part reached its target before its stop, the lighter part hit its stop first, and the dashed part has not resolved yet, which is not a smaller amount of losing. A record below either minimum shows its count against the minimum and no share at all.",
+                "Each bar is every pick the reason has produced. The dark part reached its target before its stop, the lighter part hit its stop first, and the dashed part has not resolved yet, which is not a smaller amount of losing. A record below either minimum shows its count against the minimum and no share at all.",
                 "The dashed part has not finished yet and is not a loss. A share appears only once enough setups have finished to say something, and the base rate above the table is what any name on any night did, so a reason is worth something only if it beats it."),
             title: "How each reason's setups have ended",
             lede: "The base rate sits above the rows, so no reason's figure stands alone.",
@@ -3992,7 +4007,7 @@ public sealed partial class SinglePageApp : IComponent
                 var row = one.Row;
 
                 body.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-listed=\"{(one.Listed ? "true" : "false")}\" data-nearest=\"{Escaped(one.Nearest?.Family ?? "none")}\" data-missed=\"{(one.Nearest is { } near ? near.Missed.ToString(CultureInfo.InvariantCulture) : "none")}\"><td class=\"num\">{at + 1}</td>"));
-                body.Append(Invariant($"<td><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{(one.Company is { Length: > 0 } company ? Invariant($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>"));
+                body.Append(Invariant($"<td><a href=\"{ChartRoute}{Escaped(row.Ticker)}\"><b>{Escaped(row.Ticker)}</b></a>{Marks.CompanyName.Drawn(one.Company, "co")}</td>"));
                 body.Append(one.Nearest is { } nearest
                     ? Invariant($"<td>{MarkRenderer.FamilyMark(nearest.Family)} ")
                         + (nearest.Missed == 0
@@ -4068,7 +4083,7 @@ public sealed partial class SinglePageApp : IComponent
         {
             region.Append(Cards.Computed(
                 LedgerEntry,
-                "<p class=\"degraded\" data-summary data-ledger=\"none\">The ledger holds no setup on this index yet. Each night appends the setups its families' loose gates pass, and the history build writes the years before the store's own.</p>",
+                "<p class=\"degraded\" data-summary data-ledger=\"none\">The ledger holds no past case on this index yet. Each night appends the stocks its families' loose gates pass, and the history build writes the years before the store's own.</p>",
                 title: "Every near-setup",
                 stamp: Cards.Night(night),
                 region: "ledger-none"));
@@ -4153,19 +4168,19 @@ public sealed partial class SinglePageApp : IComponent
 
     // What the table's columns mean, said once under it.
     public const string LedgerColumnsMeaning =
-        "Near-setups are the stock-sessions a setup type's loose gates passed since 2019, and the live rule takes the share of them its own setting passes. The gain is each settled setup's result less buying the index's other stocks the same way that session, averaged over the settled setups of the years named, in dollars a $1 risked; a sector heavyweights' gain is in dollars a $1 bought, since its trades hold no stop. The verdict reads the years before this one alone: at or under nothing it loses to buying any stock, under 5 cents it barely beats it, and from 5 cents it beats it.";
+        "Near cases are the stock-sessions a strategy's loose gates passed since 2019, and the live rule takes the share of them its own setting passes. The gain is each settled past case's result less buying the index's other stocks the same way that session, averaged over the settled past cases of the years named, in dollars a $1 risked; a sector heavyweights' gain is in dollars a $1 bought, since its trades hold no stop. The verdict reads the years before this one alone: at or under nothing it loses to buying any stock, under 5 cents it barely beats it, and from 5 cents it beats it.";
 
     // How the Ledger page is read, opened from its fold.
     public const string LedgerGuide =
-        "Each setup type's years count its setups a year on this index, the member-sessions its loose gates passed, with the share the live rule passes, the share the night's list picked of the rows a night wrote, and the mean result and edge of the settled ones, its edge a bar a year in green above nothing and red beneath. A setup type whose live rule passes few of its setups is choosing, and its edge against the same plan on every member says whether the choice paid. The strip draws the edge at each tenth of the newest year's settled setups; a wide strip is a setup type whose setups differ a great deal, which is what the loop's engines read. A settled setup chosen draws its closes from about ten sessions before it to where its path ended, with its buy, its stop and its target across.";
+        "Each strategy's years count its past cases a year on this index, the member-sessions its loose gates passed, with the share the live rule passes, the share the night's list picked of the rows a night wrote, and the mean result and edge of the settled ones, its edge a bar a year in green above nothing and red beneath. A strategy whose live rule passes few of its past cases is choosing, and its edge against the same plan on every member says whether the choice paid. The strip draws the edge at each tenth of the newest year's settled past cases; a wide strip is a strategy whose past cases differ a great deal, which is what the loop's engines read. A settled past case chosen draws its closes from about ten sessions before it to where its path ended, with its buy, its stop and its target across.";
 
     // How the readings that go with winners are read.
     public const string LedgerLinksMeaning =
-        "Which readings go with winners: each row is one of the ledger's readings on the setup type's settled setups, how strongly its value at entry ranked with the setup's result in each test year, the mean of those years, how many of them pointed the same way, and how large the same mean comes out with the results shuffled among the setups of each night. A reading goes with winners where higher values went with better results beyond that shuffle, and with losers where they went with worse. The words inform only: no reading is removed and no rule or proposal changes because of them, and the loop's engines read every reading whatever its row says.";
+        "Which readings go with winners: each row is one of the ledger's readings on the strategy's settled past cases, how strongly its value at entry ranked with the past case's result in each test year, the mean of those years, how many of them pointed the same way, and how large the same mean comes out with the results shuffled among the past cases of each night. A reading goes with winners where higher values went with better results beyond that shuffle, and with losers where they went with worse. The words inform only: no reading is removed and no rule or proposal changes because of them, and the loop's engines read every reading whatever its row says.";
 
     // How the release readings are read.
     public const string LedgerAnswersMeaning =
-        "What the release readings came to: each row is one answer the local model gave to one of its four questions on the newest results release of each settled setup, read with the release's names and dates removed: how many setups held it, how many of them won, a winner one whose edge was above nothing, and their mean result and edge in the unit each heading names, first over the releases the SEC accepted after the model's cutoff and beside them over those before. A setup whose release holds no reading stands under not read. The model was trained on text up to its cutoff, so before it it may have known what followed a release: the columns after the cutoff are the ones to rely on. Nothing here changes a rule.";
+        "What the release readings came to: each row is one answer the local model gave to one of its four questions on the newest results release of each settled past case, read with the release's names and dates removed: how many past cases held it, how many of them won, a winner one whose edge was above nothing, and their mean result and edge in the unit each heading names, first over the releases the SEC accepted after the model's cutoff and beside them over those before. A past case whose release holds no reading stands under not read. The model was trained on text up to its cutoff, so before it it may have known what followed a release: the columns after the cutoff are the ones to rely on. Nothing here changes a rule.";
 
     // A gain in dollars a $1, signed, none where no setup settled.
     static string LedgerDollars(string family, double? gain, int settled) =>
@@ -4182,8 +4197,8 @@ public sealed partial class SinglePageApp : IComponent
     // How spread out a setup type's results are, read off the tenths of its newest year holding settled setups.
     static string LedgerSpreadSaid(EquityBrief.Core.Ledger.LedgerYear? newest) =>
         newest?.EdgeDeciles is not { Count: EquityBrief.Core.Ledger.LedgerSummaries.CutPoints } edges
-            ? "No year of this setup type holds a settled setup yet."
-            : Invariant($"The middle setup made {LedgerTinted(edges[EquityBrief.Core.Ledger.LedgerSummaries.CutPoints / 2])} against the alternative; the best tenth {LedgerTinted(edges[^1])}, the worst tenth {LedgerTinted(edges[0])}. Read over {newest.Year}'s {newest.Settled:N0} settled setups, the cut points beneath.");
+            ? "No year of this strategy holds a settled past case yet."
+            : Invariant($"The middle past case made {LedgerTinted(edges[EquityBrief.Core.Ledger.LedgerSummaries.CutPoints / 2])} against the alternative; the best tenth {LedgerTinted(edges[^1])}, the worst tenth {LedgerTinted(edges[0])}. Read over {newest.Year}'s {newest.Settled:N0} settled past cases, the cut points beneath.");
 
     // The families the Loop page draws, in the one order every page lists them in.
     // From 21.5 the seven families the monthly loop proposes for, in the order Tonight draws their cards.
@@ -4339,7 +4354,7 @@ public sealed partial class SinglePageApp : IComponent
             var row = new LoopSummaryRow(
                 family,
                 chips?.GetValueOrDefault(family) ?? [],
-                own.Length,
+                LoopTries.Of(own),
                 own.Where(proposal => proposal.Adjusted is not null).MinBy(proposal => proposal.Adjusted) ?? own.FirstOrDefault(),
                 put,
                 presses,
@@ -4372,7 +4387,7 @@ public sealed partial class SinglePageApp : IComponent
 
             var standing = standings?.GetValueOrDefault(family);
             var nearest = MarkRenderer.NearestOf(own);
-            var body = new StringBuilder(MarkRenderer.CardSummary(MarkRenderer.LoopTriedSaid(own.Length, own.Count(proposal => proposal.Passed), put is not null, word is null)));
+            var body = new StringBuilder(MarkRenderer.CardSummary(MarkRenderer.LoopTriedSaid(row.Tries, own.Count(proposal => proposal.Passed), put is not null, word is null)));
 
             region.Append(StrategyPills(family, To));
             region.Append(Invariant($"<div class=\"loop-strategy-head\" data-strategy=\"{Escaped(family)}\"><h3>{MarkRenderer.FamilyMark(family)} on the {Escaped(reading.Name)}, {Escaped(MarkRenderer.FittedMonth(run.Month))}</h3><p class=\"cu-does\">{Escaped(LoopPlain.Does(family))}</p>"));
@@ -4445,23 +4460,22 @@ public sealed partial class SinglePageApp : IComponent
         }
         else if (shown is null)
         {
+            // The fundamentals-first family's changes are put to no one, so the page draws the loop's own families alone, and every
+            // sentence counts what was tried for them once.
+            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
+            var tries = LoopTries.Of(tried);
             var state = new CheckUpState(
-                proposals.Count,
-                LoopFamilies.Count,
+                tries,
                 summary.Count(row => row.Put is not null),
                 summary.Count(row => row.Put is not null && row.Word is null),
                 [.. summary.Where(row => row.Word is not null).Select(row => row.Word!)],
                 NextMonthlyRun(run.Month));
-
-            // The fundamentals-first family's changes are put to no one, so the page draws the loop's own families alone.
-            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
             var byFamily = tried.GroupBy(one => one.Family, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (IReadOnlyList<EquityBrief.Core.Loop.LoopProposalRow>)[.. group], StringComparer.Ordinal);
             var month = MarkRenderer.FittedMonth(run.Month);
-            var tested = tried.Count(MarkRenderer.Changes);
 
             region.Append(Cards.Computed(
                 "The month in one line",
-                MarkRenderer.CheckUpHeadline(state) + $"<p class=\"guide-b\" data-guide>{Escaped(LoopGuide)}</p>" + MarkRenderer.LoopFunnel(tried, LoopFamilies.Count)
+                MarkRenderer.CheckUpHeadline(state) + $"<p class=\"guide-b\" data-guide>{Escaped(LoopGuide)}</p>" + MarkRenderer.LoopFunnel(tried)
                     + (pooled is { Count: > 0 } summed ? MarkRenderer.PooledLuckLine(MarkRenderer.PooledSetups(summed)) : string.Empty),
                 title: Invariant($"{month}: {(state.Put > 0 ? (state.Put == 1 ? "one change passed all four checks" : $"{state.Put} changes passed all four checks") : "no change passed all four checks")}"),
                 lede: "Once a month the system tries small changes to each strategy on past years. A change only reaches you if it clearly beats what we do today.",
@@ -4481,7 +4495,7 @@ public sealed partial class SinglePageApp : IComponent
 
             region.Append(Cards.Computed(
                 Invariant($"All {LoopFamilies.Count} strategies"),
-                MarkRenderer.CardSummary(MarkRenderer.LoopSummarySaid(run.Month, summary))
+                MarkRenderer.CardSummary(MarkRenderer.LoopSummarySaid(run.Month, tries, summary))
                     + marks.LoopStrategies(run, summary, byFamily, standings ?? new Dictionary<string, LoopStanding>(StringComparer.Ordinal), runs ?? new Dictionary<string, IReadOnlyList<LoopNearest>>(StringComparer.Ordinal), To)
                     + MarkRenderer.ChecksKey() + MarkRenderer.LoopChangeLine()
                     + "<p class=\"cu-hint\">Open a strategy to see every change tried for it.</p>",
@@ -4506,7 +4520,7 @@ public sealed partial class SinglePageApp : IComponent
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 marks.CheckUpMonthTable(run, tried, To, family => Here(family is null ? string.Empty : "&amp;" + MonthChangesKey + "=" + Uri.EscapeDataString(family)), monthChanges is not null && LoopFamilies.Contains(monthChanges, StringComparer.Ordinal) ? monthChanges : null),
-                title: Invariant($"{month}'s run: {tested} {(tested == 1 ? "change" : "changes")} tested, nearest the bar first"),
+                title: Invariant($"{month}'s run: {tries.Tested} {(tries.Tested == 1 ? "change" : "changes")} tested, nearest the bar first"),
                 stamp: Cards.Night(night),
                 region: "loop-month"));
 
@@ -4565,9 +4579,19 @@ public sealed partial class SinglePageApp : IComponent
             return "Its passing proposal was declined; it is put to you again once a later run reads a new complete block of 63 sessions and it passes with that block.";
         }
 
-        return decided is { Cutoff: { } cutoff } && own.Any(one => one.Passed && one.Change is not null && MarkRenderer.HeldByCutoff(one, decided))
-            ? Invariant($"Its passing proposal reads a release reading. {EquityBrief.Core.Loop.LoopDecisions.HeldByCutoffWords(cutoff)} The next check-up is on {next:d MMM yyyy}.")
-            : Invariant($"{(own.Count == 1 ? "Its one change did not pass" : $"None of its {own.Count} changes passed")}, so it stays as it is. The next check-up is on {next:d MMM yyyy}.");
+        if (decided is { Cutoff: { } cutoff } && own.Any(one => one.Passed && one.Change is not null && MarkRenderer.HeldByCutoff(one, decided)))
+        {
+            return Invariant($"Its passing proposal reads a release reading. {EquityBrief.Core.Loop.LoopDecisions.HeldByCutoffWords(cutoff)} The next check-up is on {next:d MMM yyyy}.");
+        }
+
+        var came = LoopTries.Of(own).Tested switch
+        {
+            0 => "No search found anything better than its rule today",
+            1 => "Its one change did not pass",
+            var tested => Invariant($"None of its {tested} changes passed"),
+        };
+
+        return Invariant($"{came}, so it stays as it is. The next check-up is on {next:d MMM yyyy}.");
     }
 
     // The first Saturday of the month after a run's month, the day the monthly run is scheduled on.

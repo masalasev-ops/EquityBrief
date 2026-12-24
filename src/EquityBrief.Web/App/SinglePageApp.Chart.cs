@@ -149,7 +149,7 @@ public sealed partial class SinglePageApp
         var live = closed ? null : drawnQuote;
 
         identity.Append(FormattableString.Invariant($"<span class=\"m-tk\">{Escaped(ticker)}</span>"));
-        identity.Append(mast?.Company is { Length: > 0 } name ? FormattableString.Invariant($"<span class=\"m-co\">{Escaped(name)}</span>") : string.Empty);
+        identity.Append(Marks.CompanyName.Drawn(mast?.Company, "m-co"));
         identity.Append(mast?.Index is { Length: > 0 } || mast?.Sector is { Length: > 0 }
             ? FormattableString.Invariant($"<span class=\"m-ix\">{string.Join(" · ", new[] { mast?.Index, mast?.Sector }.Where(part => part is { Length: > 0 }).Select(part => Escaped(part!)))}</span>")
             : string.Empty);

@@ -49,6 +49,11 @@ public sealed record PlannedTradeRow(
     // Once filled, what it has sold of itself while it holds the rest, read off its stock's sessions as its walk sells it.
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public PlanParts Parts { get; init; } = PlanParts.None;
+
+    // Its order as it stands now, where the rules restart gave it a take-profit after the night read, which `Order` leaves out;
+    // none for every other.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public PlanOrder? Since { get; init; }
 }
 
 // One trade a list or a book kept, in the one shape every paper account reads: the account it belongs to, by the
@@ -103,8 +108,25 @@ public sealed record PaperRow(
     // other book, as each book's own night reads it.
     public static decimal StopAfterHalf(string family, decimal chosen, decimal buy) => family == HeavyweightRule.Name ? chosen : buy;
 
-    // The row as a night read it: a half sold at a later close had not sold yet.
-    public PaperRow AsOf(DateOnly night) => HalfSoldOn > night ? this with { HalfSoldOn = null } : this;
+    // The night a holding bought before the rules restart was given its stop and its take-profit, none for one bought with them; and
+    // whether that take-profit sells half.
+    public DateOnly? ExitAddedOn { get; init; }
+
+    public bool TakesHalf { get; init; }
+
+    // What it was given after the night read, none where that night held it already or it was given nothing.
+    public AddedExit? AddedLater { get; init; }
+
+    // The row as a night read it: a half sold at a later close had not sold yet, and a stop and a take-profit given on a later night
+    // did not stand, though a holding sold since keeps those it was sold by.
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public PaperRow AsOf(DateOnly night)
+    {
+        var read = HalfSoldOn > night ? this with { HalfSoldOn = null } : this;
+
+        return ExitAddedOn is not { } added || added <= night ? read
+            : (Ended is null ? read with { ExitStop = null, Target = null } : read) with { AddedLater = new AddedExit(ExitStop, Target, TakesHalf, added) };
+    }
 
     // Why its comparison never comes, none while it holds one or waits on it.
     public string? Uncompared { get; init; }

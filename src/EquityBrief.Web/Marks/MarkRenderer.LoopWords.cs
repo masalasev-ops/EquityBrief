@@ -3,7 +3,7 @@ using EquityBrief.Core.Loop;
 namespace EquityBrief.Web.Marks;
 
 // From 21.13 each card of the Loop page opens on one sentence from its numbers, and each row of its summary on how many
-// changes were tried for the setup and whether one beat luck, in the reader's words.
+// changes were tested for the setup and whether one beat luck, in the reader's words.
 // see: A redesigned page speaks in the reader's words: every card opens on a sentence from its numbers, and no internal term reaches the screen outside the glossary
 public sealed partial class MarkRenderer
 {
@@ -33,36 +33,48 @@ public sealed partial class MarkRenderer
                 ? Formatted($"Quiet {quiet.Stretch} {(quiet.Stretch == 1 ? "night" : "nights")}; up to {level} in its history")
                 : Formatted($"Quiet {quiet.Stretch} {(quiet.Stretch == 1 ? "night" : "nights")}; too new to know its usual");
 
-    // A strategy's month: how many changes were tried for it, how many passed, and whether the strongest waits for the
-    // operator's word or holds it already.
-    public static string LoopTriedSaid(int tried, int passed, bool put, bool waiting)
+    // A strategy's month: how many changes were tested for it, how many passed, whether the strongest waits for the operator's
+    // word or holds it already, and how many searches found nothing to test.
+    public static string LoopTriedSaid(LoopTries tries, int passed, bool put, bool waiting)
     {
-        if (tried == 0)
+        if (tries.Searches == 0)
         {
-            return "No change was tried for this strategy this month.";
+            return "Nothing was tried for this strategy this month.";
         }
 
-        var opening = Formatted($"{(tried == 1 ? "1 change was" : Formatted($"{tried} changes were"))} tried for this strategy this month; ");
+        if (tries.Tested == 0)
+        {
+            return "No change was tested for this strategy this month." + tries.QuietSaid;
+        }
+
+        var opening = $"{Counted(tries.Tested, "change was", "changes were")} tested for this strategy this month; ";
         var did = passed == 1 ? "one passed" : Formatted($"{passed} passed");
 
         return opening + (passed == 0
-            ? (tried == 1 ? "it did not beat luck." : "none beat luck.")
+            ? (tries.Tested == 1 ? "it did not beat luck." : "none beat luck.")
             : !put
                 ? did + ", and none is put to you this month."
                 : waiting
                     ? did + (passed == 1 ? ", and waits for your word." : ", and the strongest waits for your word.")
-                    : did + (passed == 1 ? ", and you have decided on it." : ", and you have decided on the strongest."));
+                    : did + (passed == 1 ? ", and you have decided on it." : ", and you have decided on the strongest."))
+            + tries.QuietSaid;
     }
 
-    public static string LoopSummarySaid(string month, IReadOnlyList<LoopSummaryRow> rows)
+    public static string LoopSummarySaid(string month, LoopTries tries, IReadOnlyList<LoopSummaryRow> rows)
     {
-        var tried = rows.Sum(row => row.Tested);
+        if (tries.Searches == 0)
+        {
+            return $"Nothing was tried for any strategy in the run for {month}.";
+        }
+
         var put = rows.Count(row => row.Put is not null);
         var waiting = rows.Count(row => row.Put is not null && row.Word is null);
+        var came = put == 0 ? (tries.Tested == 1 ? "it did not beat luck" : "none beat luck")
+            : waiting == 0 ? (put == 1 ? "one beat luck and you have decided on it" : Formatted($"{put} beat luck and you have decided on them"))
+            : waiting == 1 ? "one beat luck and waits for your word"
+            : Formatted($"{waiting} beat luck and wait for your word");
 
-        return tried == 0
-            ? Formatted($"No change was tried for any strategy in the run for {month}.")
-            : Formatted($"The run for {month} tried {tried} changes across {rows.Count(row => row.Tested > 0)} strategies; {(put == 0 ? "none beat luck" : waiting == 0 ? (put == 1 ? "one beat luck and you have decided on it" : Formatted($"{put} beat luck and you have decided on them")) : waiting == 1 ? "one beat luck and waits for your word" : Formatted($"{waiting} beat luck and wait for your word"))}.");
+        return $"The run for {month} looked at {Counted(tries.Strategies, "strategy", "strategies")} and tested {(tries.Tested == 0 ? "no change" : Counted(tries.Tested, "change", "changes") + "; " + came)}." + tries.QuietSaid;
     }
 
     // The words given on the index counted, an approval the operator did not give among none of them.

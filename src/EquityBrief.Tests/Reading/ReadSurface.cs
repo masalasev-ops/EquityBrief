@@ -3786,7 +3786,7 @@ public partial class ReadSurface
         // A reason that fired on nothing draws its rule rather than nothing, so
         // a reason that never fires is visible as one that never fires rather
         // than absent from the picture.
-        Assert.Contains("no setup on this reason yet", track, StringComparison.Ordinal);
+        Assert.Contains("no pick on this reason yet", track, StringComparison.Ordinal);
         Assert.Contains("data-reason=\"never fired\" data-total=\"0\"", track, StringComparison.Ordinal);
 
         // The rule itself, and not only the words on the title. A group holding

@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -34,7 +35,7 @@ public static class HomeSince
             case { Kind: OrderStatus.Bought, BoughtOn: { } bought, Paid: { } fill }:
                 var head = "Bought on " + Day(bought) + " at " + Price(fill);
 
-                return close is { } held ? head + " and open, " + Change(fill, held) + " so far." : head + " and open.";
+                return close is { } held ? head + " and open, " + Change(fill, held) + MarkRenderer.SoFarWords + "." : head + " and open.";
             case { Kind: OrderStatus.Sold, BoughtOn: { } on, Paid: { } paid, On: { } sold, SoldAt: { } sale }:
                 var how = status.Reason == "its take-profit" ? "took profit"
                     : status.Reason is { } why && why.StartsWith("its stop", StringComparison.Ordinal) ? "stopped out"
@@ -51,11 +52,13 @@ public static class HomeSince
 
     static string Price(decimal price) => "$" + price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
-    // The move from what it paid as a signed percent to one place, worked in decimal.
+    // The move from what it paid as a signed percent to one place, worked in decimal and named a move in price, since no money
+    // stands beside it.
+    // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     static string Change(decimal paid, decimal now)
     {
         var move = paid > 0 ? Math.Round((now / paid - 1m) * 100m, 1, MidpointRounding.AwayFromZero) : 0m;
 
-        return (move > 0 ? "+" : string.Empty) + move.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+        return (move > 0 ? "+" : string.Empty) + move.ToString("0.0", CultureInfo.InvariantCulture) + "% in price";
     }
 }

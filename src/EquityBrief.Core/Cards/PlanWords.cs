@@ -13,7 +13,8 @@ public static class PlanWords
 
     // That way's stops as its own: "Its stop, 54.70, is its own" or "Its stops, 57.91, 54.70 and 52.49, are its own", then
     // the stop the pick's trade is sold below, or that the pick's trade sells by its own exits where its rule states no stop.
-    public static string OwnStops(IReadOnlyList<decimal> stops, decimal? traded, string setup)
+    // Where no order was placed on the pick there is no trade to set them beside, and the line says no more than that.
+    public static string OwnStops(IReadOnlyList<decimal> stops, decimal? traded, string? setup)
     {
         var drawn = stops.Distinct().Select(stop => stop.ToString("0.00", CultureInfo.InvariantCulture)).ToArray();
         var named = drawn.Length switch
@@ -22,6 +23,12 @@ public static class PlanWords
             1 => $"Its stop, {drawn[0]}, is its own",
             _ => $"Its stops, {string.Join(", ", drawn[..^1])} and {drawn[^1]}, are its own",
         };
+
+        if (setup is null)
+        {
+            return $"{named}.";
+        }
+
         var sold = traded is { } stop
             ? $"the {setup}'s trade is sold on a close below {stop.ToString("0.00", CultureInfo.InvariantCulture)}"
             : $"the {setup}'s trade is sold by its own exits";

@@ -72,7 +72,7 @@ public partial class ReadSurface
         Assert.DoesNotContain(LongFloors.LowerLabel, Row("MID", 2009), StringComparison.Ordinal);
 
         // The companies left out by name, with how each is named, and no table for an index the run wrote nothing of.
-        Assert.Contains("Left out by name: Countrywide Financial Corp., S&P 500, bought out.", page, StringComparison.Ordinal);
+        Assert.Contains("Left out by name: <span data-as-filed>Countrywide Financial Corp.</span>, S&P 500, bought out.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-index=\"SML\"", page, StringComparison.Ordinal);
     }
 }

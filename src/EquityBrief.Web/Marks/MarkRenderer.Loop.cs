@@ -53,6 +53,25 @@ public sealed partial class MarkRenderer
     static string LoopTotalSaid(string unit, double total, int? units) =>
         LoopAmount(unit, total) + (unit == LoopPoints ? " points" : string.Empty) + LoopOver(unit, units);
 
+    // What a change's lead over today's rule is drawn without, said wherever a lead is drawn.
+    public static string LoopLeavesOut => Formatted($"with the {LoopScreens.LeftOut} biggest results on each side left out");
+
+    // The columns a lead stands in are headed short on a wide screen, the whole wording opened by the heading and drawn on a phone.
+    static string LoopLeadShort => Formatted($"Ahead, {LoopScreens.LeftOut} biggest left out");
+
+    static string LoopLeadHeading => "Ahead of today's rule, " + LoopLeavesOut;
+
+    // A change's lead over today's rule as the tester stores it, its biggest results left out, so it is never said to be in all.
+    static string LoopLead(string unit, double? lead) =>
+        lead is not { } held
+            ? "<span class=\"degraded\">none</span>"
+            : SignedFigure(unit == LoopPoints ? held * 100 : held, 2, LoopAmount(unit, held)) + LeadUnit(unit);
+
+    static string LoopLeadSaid(string unit, double lead) =>
+        LoopAmount(unit, lead) + LeadUnit(unit) + " against today's rule " + LoopLeavesOut;
+
+    static string LeadUnit(string unit) => unit == LoopPoints ? " points" : " risking $1 on each trade";
+
     static string LoopAmount(string unit, double total) =>
         unit == LoopPoints
             ? Unsigned(total * 100, 2).ToString("+#,##0.00;-#,##0.00;0.00", Invariant)

@@ -252,7 +252,8 @@ public partial class ReadSurface
 
         Assert.Contains("data-during=\"tested\"", breakout, StringComparison.Ordinal);
         Assert.Contains("data-during=\"trading\"", breakout, StringComparison.Ordinal);
-        Assert.Contains("2005 to 2018: +$0.10 selling during the day, against +$0.12 after a close, over 1,200 picks. Over 2005 to 2018 a take-profit at 2 times the risk tests better during the day, +$0.16, where the rule's own stands at 1.5. From 2019: +$0.07 selling during the day, against +$0.05 after a close, over 300 picks.", breakout, StringComparison.Ordinal);
+        Assert.Contains("2005 to 2018, against the index's other stocks: $0.10 more per $1 risked selling during the day, and $0.12 more after a close, over 1,200 picks. Over 2005 to 2018 a take-profit at 2 times the risk tests better during the day, $0.16 more per $1 risked, where the rule's own stands at 1.5. From 2019, against the index's other stocks: $0.07 more per $1 risked selling during the day, and $0.05 more after a close, over 300 picks.", breakout, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Long test, selling after a close\">2005 to 2018: $0.12 more per $1 risked than the index's other stocks bought the same way, over 1,200 picks. From 2019: $0.05 more per $1 risked than the index's other stocks bought the same way, over 300 picks.</td>", breakout, StringComparison.Ordinal);
         Assert.DoesNotContain("From 2019 a take-profit", breakout, StringComparison.Ordinal);
         Assert.Contains("2005 to 2018: 640 sold during a day, 11 met the stop and the take-profit on one day and count as stopped; 37 left out, since the accounts would refuse them.", breakout, StringComparison.Ordinal);
         Assert.Contains("; 3 not walked again, in neither figure.", breakout, StringComparison.Ordinal);
@@ -267,7 +268,7 @@ public partial class ReadSurface
         var rule = Blocks(loop, "<div class=\"cu-today\" data-take-profit=\"breakout\">.*?</div>").Single();
 
         Assert.Contains($"<h4>{TakeProfitVariants.Label}</h4>", rule, StringComparison.Ordinal);
-        Assert.Contains("+$0.10 selling during the day, against +$0.12 after a close", rule, StringComparison.Ordinal);
+        Assert.Contains("$0.10 more per $1 risked selling during the day, and $0.12 more after a close", rule, StringComparison.Ordinal);
         Assert.Single(Blocks(rule, TakeProfitVariants.Label));
         Assert.All(new[] { rule, breakout }, drawn => Assert.Single(Blocks(drawn, "<small class=\"tp-counts\">2005 to 2018: 640 sold during a day")));
         Assert.Contains(TakeProfitDue.Title, loop, StringComparison.Ordinal);
@@ -337,7 +338,7 @@ public partial class ReadSurface
 
         Assert.InRange(opens, 0, 2);
         Assert.True(breakout > opens);
-        Assert.StartsWith("    Long test. 2005 to 2018: +$0.10 selling during the day, against +$0.12 after a close", report[breakout + 1], StringComparison.Ordinal);
+        Assert.StartsWith("    Long test. 2005 to 2018, against the index's other stocks: $0.10 more per $1 risked selling during the day, and $0.12 more after a close", report[breakout + 1], StringComparison.Ordinal);
         Assert.Equal("    On paper. Trading since 5 Oct 2026; no trade has ended yet.", report[breakout + 2]);
         Assert.DoesNotContain(TakeProfitDue.Title + ".", await ReportAsync("2027-01"));
     }

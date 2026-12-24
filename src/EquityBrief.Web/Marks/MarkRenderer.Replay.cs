@@ -83,7 +83,10 @@ public sealed partial class MarkRenderer
         var state = view.Replay.State;
         var moved = TradeWords.Moved(state, null) ?? 0;
         var lost = Lost(view);
-        var each = TradeWords.PerDollar(state);
+
+        // A book's holding risked what its account stores, the figure its rule's page draws for it.
+        // see: A replay draws what its account says a holding risked
+        var each = TradeWords.PerDollar(state) ?? (state.Books ? view.Stated?.PerDollar : null);
         var days = TradeWords.Days(state, state.On!.Value) ?? 0;
 
         static string Tile(string label, string figure, string? hue, string beneath) =>

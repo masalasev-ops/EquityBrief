@@ -193,7 +193,7 @@ public sealed partial class MarkRenderer
         var status = drawn?.Status;
         var stopSaid = drawn is { Trails: true } ? "give-up price" : "stop";
         var days = drawn?.Open?.Held is not { } held ? null : drawn.Cap is { } cap ? FormattableString.Invariant($"day {held} of {cap}") : FormattableString.Invariant($"held {held} {(held == 1 ? "day" : "days")}");
-        var beneath = string.Join(" \u00b7 ", new[] { drawn?.Company, FormattableString.Invariant($"{trade.Shares:#,0} {(trade.Shares == 1 ? "share" : "shares")}"), days }.OfType<string>().Where(part => part.Length > 0));
+        var beneath = string.Join(" \u00b7 ", new[] { CompanyName.Drawn(drawn?.Company), FormattableString.Invariant($"{trade.Shares:#,0} {(trade.Shares == 1 ? "share" : "shares")}"), days }.OfType<string>().Where(part => part.Length > 0));
         var tag = one.Near == PaperAccount.NearStop ? "near-stop" : one.Near == PaperAccount.NearTarget ? "near-target" : null;
         var tagged = drawn?.Stop is { } at && trade.Marked && trade.Price < at ? $"under its {stopSaid}" : tag == "near-stop" ? $"near its {stopSaid}" : drawn?.Target is { } to && trade.Price >= to ? "past its take-profit" : "near its take-profit";
         var hover = string.Join(", ", new[]
@@ -209,7 +209,7 @@ public sealed partial class MarkRenderer
             ? SignedMoney(trade.Result) + $"<small>{OfCost(trade, OfCostKey(status), string.Empty)}{(reshuffle is { } next ? " \u00b7 reshuffle " + ShortDay(next) : string.Empty)}</small>"
             : $"{Money(trade.Cost)}<small>cost, its price not read</small>";
 
-        return FormattableString.Invariant($"<div class=\"ot-line\" data-row-of=\"ot-lines ot-{Escaped(one.Row.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\" data-family=\"{Escaped(one.Row.Family)}\" data-listed=\"{own.ListedOn:yyyy-MM-dd}\" data-result=\"{trade.Result:0.00}\"{Sums([one])}{App.SinglePageApp.StateMarks(status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, status)} title=\"{Escaped(own.Ticker + ": " + hover)}\"><span class=\"ot-stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(own.Ticker)}\">{Escaped(own.Ticker)}</a>{(tag is null ? string.Empty : $" <span class=\"pb-standing {tag}\">{tagged}</span>")}<small>{Escaped(beneath)}</small></span>{Track(trade, drawn, stopSaid)}<span class=\"ot-figure\">{made}</span></div>");
+        return FormattableString.Invariant($"<div class=\"ot-line\" data-row-of=\"ot-lines ot-{Escaped(one.Row.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\" data-family=\"{Escaped(one.Row.Family)}\" data-listed=\"{own.ListedOn:yyyy-MM-dd}\" data-result=\"{trade.Result:0.00}\"{Sums([one])}{App.SinglePageApp.StateMarks(status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, status)} title=\"{Escaped(own.Ticker + ": " + hover)}\"><span class=\"ot-stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(own.Ticker)}\">{Escaped(own.Ticker)}</a>{(tag is null ? string.Empty : $" <span class=\"pb-standing {tag}\">{tagged}</span>")}<small>{beneath}</small></span>{Track(trade, drawn, stopSaid)}<span class=\"ot-figure\">{made}</span></div>");
     }
 
     static string DollarsOf(decimal price) => "$" + Figures.Price(price);

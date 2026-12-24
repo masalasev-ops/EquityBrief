@@ -138,6 +138,33 @@ public partial class ReadSurface
         }
     }
 
+    // Three waiting cards that name no ex-dividend date ahead: on a later night's page none was held or the one held has passed, and
+    // on the night's own none is declared or kept. Each says so of its own stock as a label, and their list says once, at its
+    // top, that one may still come.
+    [Theory]
+    [InlineData("none", "The night of 4 Nov held no ex-dividend date for it, declared or estimated")]
+    [InlineData("passed", "Its ex-dividend date of 10 Nov has passed, and this card holds no later one")]
+    [InlineData("unread", "No ex-dividend date is declared for the days the calendar is asked for, and none of the company's is stored to estimate one from")]
+    public void CardsThatNameNoExDividendDateAheadSayOnceThatOneMayStillCome(string holds, string fact)
+    {
+        const string Says = "An ex-dividend date inside the trade is not ruled out.";
+
+        var waits = DcxWaits();
+        var none = waits with { Hits = waits.Hits! with { DividendDate = null, DividendUnread = holds == "unread" } };
+        var card = holds switch
+        {
+            "none" => none.DrawnAt(new DateOnly(2026, 11, 11), 101m),
+            "passed" => waits.DrawnAt(new DateOnly(2026, 11, 11), 101m),
+            _ => none,
+        };
+
+        var page = WebUtility.HtmlDecode(PageWords.Sent(ListOf(3, new MarkRenderer().DecisionCard(card))));
+
+        Assert.Equal(1, Regex.Count(page, Regex.Escape(Says)));
+        Assert.Equal(3, Regex.Count(page, Regex.Escape(fact) + "<span class=\"hit-why\"><span class=\"tipped\" tabindex=\"0\" data-explains aria-describedby=\"said-[0-9a-f]{10}\">One may still come</span></span>"));
+        Assert.DoesNotContain(RepeatedSentences.Past(page), said => said.ToString().Contains("ex-dividend", StringComparison.Ordinal));
+    }
+
     // The sentence the hard rule asks of a pick's card, in each wording the pages draw, stands whole on every card, beside a fact and
     // an explanation each of them repeats, and is no finding however many cards a page holds.
     [Fact]

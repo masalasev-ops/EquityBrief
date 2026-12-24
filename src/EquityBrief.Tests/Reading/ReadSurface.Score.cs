@@ -254,7 +254,7 @@ public partial class ReadSurface
         (named, loop) = await ScorePagesAsync(store);
         part = ScorePart(named);
 
-        Assert.Contains("<p class=\"card-rank\" data-rank=\"59\">The score fitted to past setups by code, which passed its test on this index, ranks it 59 of 100 among the setups it learned from here.</p>", part, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-rank\" data-rank=\"59\">The score fitted to past setups by code, which passed its test on this index, ranks it 59 of 100 among the past cases it learned from here.</p>", part, StringComparison.Ordinal);
         Assert.DoesNotContain("card-rank degraded", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-verdict\" data-distinguishable=\"true\">", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-similar\" data-similar=\"250\"", part, StringComparison.Ordinal);
@@ -357,7 +357,7 @@ public partial class ReadSurface
 
         // From 22.6 worked by hand in the reader's words: the 250 setups most like K1 made 0.2 of the risk, $20.00 a $100
         // risked, nine times in ten between 0.1 and 0.3, against 0.05 over all 3,120, so the range leaves the usual out.
-        Assert.Contains("<p class=\"card-rank\" data-rank=\"83\">The score fitted to past setups by code, which passed its test on this index, ranks it 83 of 100 among the setups it learned from here.</p>", part, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-rank\" data-rank=\"83\">The score fitted to past setups by code, which passed its test on this index, ranks it 83 of 100 among the past cases it learned from here.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-similar\" data-similar=\"250\" data-distance=\"0.125\" data-readings=\"close_over_twenty,liquidity\" data-mean=\"0.2\" data-low=\"0.1\" data-high=\"0.3\" data-rule-mean=\"0.05\">The 250 past breakout setups on the S&P 500 most like this one did better than the setup's usual: they came to $20.00 for every $100 risked beyond the same plan on every stock that day, before costs, against $5.00 for all 3,120 of its finished setups. Nine times in ten the figure for setups like these falls between $10.00 and $30.00.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-verdict\" data-distinguishable=\"true\">That range leaves out the setup's usual, so these setups are told apart from its record.</p>", part, StringComparison.Ordinal);
         Assert.Contains("<p class=\"card-note\">Matched on 2 readings: its price against its average price over 20 days; how many dollars of it trade in a usual day over the last 50.</p>", part, StringComparison.Ordinal);

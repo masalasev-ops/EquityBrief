@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
@@ -199,12 +200,13 @@ public partial class ReadSurface
 
         // From the 18.4 correction of 2026-10-28 the short version code writes for M1, which no trade gate read a plan for,
         // says its trade is the breakout's, drawn on its card below, where it said no plan was stored above that card. From the
-        // operator's order of 2026-11-14 M3, met again while its pullback trade is open, has its card too, and says the same.
+        // operator's order of 2026-11-14 M3, met again while its pullback's order of 30 Sep has no fill stored, has its card too,
+        // and names that order where it stated a second buy.
         var m1Plan = Part(CodeSummary(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M1/{IndexNight}"))), "plan");
 
         Assert.StartsWith("Its trade is the one Breakout picked it for, bought at the next open at whatever price it opens, its last close ", m1Plan, StringComparison.Ordinal);
         Assert.EndsWith(", drawn on its card below with its exit.", m1Plan, StringComparison.Ordinal);
-        Assert.StartsWith("Its trade is the one Bounce in an uptrend picked it for", Part(CodeSummary(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M3/{IndexNight}"))), "plan"), StringComparison.Ordinal);
+        Assert.Equal("Its order is the one Bounce in an uptrend placed on 30 Sep 2026, which has not been filled, as its card below says.", Part(CodeSummary(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M3/{IndexNight}"))), "plan"));
 
         // The S&P 500's Tonight, whose families drew nothing on the night, draws no card, and M3, which no family listed,
         // has none on its page.
@@ -358,11 +360,13 @@ public partial class ReadSurface
     // A card's stored lines read back off it as 22.6 draws them: the first line's steps each a tick naming its step as the
     // night stored it, every step the line names drawn and no other; the earnings line among what could go wrong, its mark
     // and its words kept; every other line among the other checks in its order with its mark and its words said plainly;
-    // and where the card draws its presses, the sixth after them.
+    // and where the card draws its presses, the sixth after them. The heavyweights' card on Tonight stands on the trade its book
+    // holds, so its steps are headed as the rule's checks and not the trade's.
     static void LinesReadBack(StoredCard card, string body, bool pressed)
     {
         var first = card.Lines.Single(line => line.Number == 1);
-        var why = Regex.Match(body, $"<section class=\"card-why\" data-line=\"1\" data-verdict=\"{first.Verdict}\"><h5>Why it qualified</h5><ul class=\"card-ticks\">(.*?)</ul></section>", RegexOptions.Singleline);
+        var heading = pressed && card.Family == HeavyweightRule.Name ? "The rule's checks, at tonight's close" : "Why it qualified";
+        var why = Regex.Match(body, $"<section class=\"card-why\" data-line=\"1\" data-verdict=\"{first.Verdict}\"><h5>{heading}</h5><ul class=\"card-ticks\">(.*?)</ul></section>", RegexOptions.Singleline);
 
         Assert.True(why.Success, $"{card.Ticker}'s card draws no tick for the steps it passed.");
 

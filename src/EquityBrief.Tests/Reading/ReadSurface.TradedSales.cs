@@ -195,14 +195,14 @@ public partial class ReadSurface
         var who = SetupNames.WhoOf("breakout", "S&P 400");
 
         store.Execute($"INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, price, ranged, last_day, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, untaken, bought_again, revision, replaced, close_stop, stop, take_profit, money, words, written_at) VALUES ('states-second', '{StatesDay}', '{PlanStateSettings.Text(AccountSettings.Example.Size)}', '{PlanStateSettings.Text(AccountSettings.Example.RiskPercent)}', '{PlanStateSettings.Text(AccountSettings.Example.PositionCap)}', 'MID', 9, '{who}', 'DVD', '2026-09-28', 'sold', 'breakout', NULL, 0, NULL, '{StatesDay}', '2026-09-29', '100', 10, '91.8367', 'stop', 'stop', NULL, 0, NULL, 0, NULL, '90', '120', '10 shares, -$81.63', 'Sold 5 Oct at $91.84: stop', '2099-01-02T00:00:00Z');");
-        store.Execute($"INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES ('order-changes-dividend', '{StatesDay}', 'sold', 0, 'MID', '{who}', 'DVD', 'DVD, {who}: sold at $91.84, -8.2%, 10 shares, -$81.63', 0, '2099-01-02T00:00:00Z', NULL);");
+        store.Execute($"INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES ('order-changes-dividend', '{StatesDay}', 'sold', 0, 'MID', '{who}', 'DVD', 'DVD, {who}: sold at $91.84 on its stop, -8.2%; 10 shares, -$81.63', 0, '2099-01-02T00:00:00Z', NULL);");
 
         var api = new ReadApi(store.DatabaseFile, SystemClock.ForUnitedStatesSessions());
         var day = DateOnly.Parse(StatesDay, System.Globalization.CultureInfo.InvariantCulture);
         var state = (await api.OrderStatusesAsync("MID", day, AccountSettings.Example)).OfFamily("breakout", "DVD", DividendDay(28))!;
 
         Assert.Equal((90m, "10 shares, -$100.00", "Sold 5 Oct at $90.00: stop"), (state.SoldAt!.Value, state.Money, state.StoredWords));
-        Assert.Contains((await api.OrderChangesAsync(day))!.Changes, change => change.Words.EndsWith(": sold at $90.00, -10.0%, 10 shares, -$100.00", StringComparison.Ordinal));
+        Assert.Contains((await api.OrderChangesAsync(day))!.Changes, change => change.Words.EndsWith(": sold at $90.00 on its stop; 10 shares, -$100.00, -10.0% of cost, before trading costs", StringComparison.Ordinal));
 
         using var connection = store.Open();
         using var stands = connection.CreateCommand();

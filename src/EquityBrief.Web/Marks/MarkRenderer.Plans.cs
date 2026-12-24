@@ -283,7 +283,7 @@ public sealed partial class MarkRenderer
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
         var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(FamilyName(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}{AlsoHeldMark(entry, "r-again r-also")}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span>{CompanyName.Drawn(company, "r-co")}<span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(FamilyName(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}{AlsoHeldMark(entry, "r-again r-also")}</span><span class=\"r-fig\">{figure}</span></a>");
     }
 
     // From the operator's ruling of 2026-12-05 a new idea another setup's account holds or has ordered names that setup.
@@ -365,7 +365,7 @@ public sealed partial class MarkRenderer
         body.Append("<button type=\"button\" class=\"pl-back\" data-ld-back>← All plans</button>");
         body.Append(place is { } sits ? PlaceNav(sits) : string.Empty);
         body.Append("<header class=\"pp-h\"><div>");
-        body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> <span class=\"pp-co\">{Escaped(company ?? string.Empty)}</span></h3>");
+        body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> {CompanyName.Drawn(company, "pp-co")}</h3>");
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
         var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">{Escaped(AlsoWords(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
 
@@ -378,7 +378,11 @@ public sealed partial class MarkRenderer
         }
 
         body.Append(Invariant, $"<p class=\"pp-cond\">{Escaped(Condition(entry, night))}</p>");
-        body.Append(entry.Again?.HeldAgain is { } metAgain ? Formatted($"<p class=\"pp-note pp-again\">{Escaped(metAgain.Line(entry.Ticker, entry.Again.Family))}</p>") : string.Empty);
+        body.Append(entry.Again is { HeldAgain: { } metAgain } metTonight ? Formatted($"<p class=\"pp-note pp-again\">{Escaped(metAgain.Line(entry.Ticker, metTonight.Family, OtherNight(metTonight, night)))}</p>") : string.Empty);
+
+        // An earlier night's page draws the exits the plan had that night, and says apart what it was given since.
+        // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+        body.Append(entry.Status?.AddedLater is { } added ? Formatted($"<p class=\"pp-note\" data-since><b>Since then:</b> {Escaped(added.Words)}</p>") : string.Empty);
         var ladder = Ladder(entry);
         var captioned = ladder.Contains("<figcaption", StringComparison.Ordinal);
 
@@ -410,20 +414,25 @@ public sealed partial class MarkRenderer
             return body.Append("</article>").ToString();
         }
 
-        var thatNight = entry.Group == PlanEntryView.Waiting;
+        // A waiting order's checks are those of the night it was placed and a book's holding's those of its pick's night, each said as
+        // that night's.
+        var thatNight = OtherNight(card, night);
         var checks = ChecksAndPlanApart(card) + OtherChecks(card);
 
-        // A waiting order's checks are the night it was placed, said as that night's.
-        if (thatNight)
+        if (thatNight is not null)
         {
-            checks = AsThatNight(checks.Replace(RulesChecksHeading, "The rule's checks on the night of " + card.Night.ToString("d MMM", Invariant), StringComparison.Ordinal));
+            checks = AsThatNight(checks);
         }
+
+        var checkedOn = thatNight is { } on
+            ? "The rule's checks on the night of " + on.ToString("d MMM yyyy", Invariant) + (entry.Holding ? ", when it was picked" : ", when its order was placed") + ", each against its floor."
+            : "The rule's checks at tonight's close, each against its floor.";
 
         var panels = new (string Key, string Tab, string Html)[]
         {
-            ("size", "Sizing and exits", ThePlan(card, setup, entry.Pick, levels is not null, rewardLines: !captioned) + (levels ?? string.Empty) + (card.HeldAgain is { } held ? Formatted($"<p class=\"pp-note\">{Escaped(thatNight ? AsThatNight(held.Line(entry.Ticker, card.Family)) : held.Line(entry.Ticker, card.Family))}</p>") : string.Empty)),
-            ("checks", "Why it qualified", Formatted($"<p class=\"pp-note\" data-checks-when=\"{(thatNight ? DayOf(card.Night) : "tonight")}\">{Escaped(thatNight ? "The rule's checks on the night of " + card.Night.ToString("d MMM yyyy", Invariant) + ", when its order was placed, each against its floor." :"The rule's checks at tonight's close, each against its floor.")}</p>") + (checks.Length > 0 ? checks : "<p class=\"pp-note\">Its card holds no line of checks.</p>")),
-            ("risks", "What could go wrong", Hits(card) is { Length: > 0 } hits ? hits : "<p class=\"pp-note\">Nothing the store holds falls inside this trade's hold.</p>"),
+            ("size", "Sizing and exits", ThePlan(card, setup, entry.Pick, levels is not null, rewardLines: !captioned) + (levels ?? string.Empty) + (card.HeldAgain is { } held ? Formatted($"<p class=\"pp-note\">{Escaped(held.Line(entry.Ticker, card.Family, thatNight))}</p>") : string.Empty)),
+            ("checks", "Why it qualified", Formatted($"<p class=\"pp-note\" data-checks-when=\"{(thatNight is { } read ? DayOf(read) : "tonight")}\">{Escaped(checkedOn)}</p>") + (checks.Length > 0 ? checks : "<p class=\"pp-note\">Its card holds no line of checks.</p>")),
+            ("risks", "What could go wrong", card.Unplaced ? NoOrderLine(card) : Hits(card) is { Length: > 0 } hits ? hits : "<p class=\"pp-note\">Nothing the store holds falls inside this trade's hold.</p>"),
             ("record", "Its setup's record", RuleRecord(card) + SetupRecordBox(card.LongRecord) + ScorePart(card, setup) + (card.Behind is { } behind ? Compares(behind) : string.Empty) + Formatted($"<p class=\"pp-note\">{Escaped(RecordNote)}</p>")),
             ("mine", "Your trade", OperatorRecord(card) + Taken(card) + (card.Fill is { } fill ? Formatted($"<p class=\"card-fill\" data-fill>{Escaped(fill)}</p>") : string.Empty) is { Length: > 0 } mine ? mine : "<p class=\"pp-note\">Bought this stock? Record it on the stock's full page, and each night follows your trade by the setup's own exits.</p>"),
         };
@@ -433,7 +442,7 @@ public sealed partial class MarkRenderer
         // price line's caption says them, the traded plan's reward line, its risk of $1 against what it makes and the share it
         // must reach its take-profit first.
         // see: A plan view says each thing once, the card's sentence and the traded plan's reward line left to the parts above that say them
-        body.Append(Invariant, $"<div class=\"decision-card\" data-index=\"{Escaped(card.Index)}\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-night=\"{DayOf(card.Night)}\">");
+        body.Append(Invariant, $"<div class=\"decision-card\" data-index=\"{Escaped(card.Index)}\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-night=\"{DayOf(card.Night)}\"{(card.Unplaced ? NoOrderMark : string.Empty)}>");
         body.Append("<nav class=\"pp-tabs\" role=\"tablist\">");
 
         foreach (var (key, tab, _) in panels)
@@ -450,6 +459,9 @@ public sealed partial class MarkRenderer
 
         return body.Append("</div></article>").ToString();
     }
+
+    // The night a card is of where that is not the night drawn.
+    static DateOnly? OtherNight(DecisionCardView card, DateOnly night) => card.Night == night ? null : card.Night;
 
     // Words a card stored on an earlier night, said as that night's.
     public static string AsThatNight(string html) =>
@@ -475,6 +487,8 @@ public sealed partial class MarkRenderer
         return entry.MetAgain || entry.Group == PlanEntryView.Held && !entry.Holding ? state + " · met the rules again tonight" : state;
     }
 
+    const string NotYetFilled = "Its order has not been filled, so nothing is bought yet and no second order is placed.";
+
     // The buy condition in one sentence: the price a plan waits for and its last day with tonight's close, a buy at the next
     // open at whatever price it opens, a held trade's fill and where tonight's close stands from it.
     static string Condition(PlanEntryView entry, DateOnly night)
@@ -489,7 +503,7 @@ public sealed partial class MarkRenderer
         {
             return held.Fill is { } fill
                 ? Formatted($"Bought on {(held.BoughtOn ?? held.Night)?.ToString("d MMM", Invariant) ?? "an earlier night"} at ${Price(fill)}.{((held.LastClose ?? entry.Close) is { } close ? Formatted($" Tonight's close was ${Price(close)}.") : string.Empty)} It is sold by its own exits; nothing buys it again until that trade ends.")
-                : "Its order has not been filled, so nothing is held yet and no second order is placed.";
+                : NotYetFilled;
         }
 
         // From the operator's order of 2026-11-28 an order filled on the night says it was bought, and one still waiting how often
@@ -523,6 +537,12 @@ public sealed partial class MarkRenderer
         if (entry.Card?.Zone is { NoBuy: true })
         {
             return NoBuyTonight;
+        }
+
+        // A stock met again on an order no account's record holds is bought by nothing tonight.
+        if (entry.Card is { Unplaced: true })
+        {
+            return NotYetFilled;
         }
 
         var last = entry.Close ?? entry.Card?.Entry ?? entry.Pick?.Buy ?? entry.Planless?.Close;
@@ -561,7 +581,7 @@ public sealed partial class MarkRenderer
 
         if (entry.Order is { } order)
         {
-            return (order.Stop ?? order.Sale?.Stop ?? card?.Stop, order.Price, order.LastClose, order.Sale?.TakeProfit?.Price ?? order.Sale?.Aim ?? card?.Zone?.Sale?.TakeProfit?.Price ?? card?.TakeProfit?.Price);
+            return (order.Stop ?? order.Sale?.Stop ?? card?.Stop, order.Price, order.LastClose, SellsAt(order.Sale ?? card?.Sale, card?.TakeProfit?.Price));
         }
 
         if (entry.Planless is { } book)
@@ -569,7 +589,7 @@ public sealed partial class MarkRenderer
             return (book.Stop, book.Ceiling, book.Close, book.TakeProfit?.Price);
         }
 
-        var sale = card?.Zone?.Sale;
+        var sale = card?.Sale;
         decimal? buy = card?.Zone is { NoBuy: false } zone ? zone.Price : null;
 
         // A new idea its account placed an order for stands at that order's exits, which Orders and Home draw.
@@ -577,8 +597,13 @@ public sealed partial class MarkRenderer
             entry.Placed?.Stop ?? sale?.Stop ?? card?.Stop ?? entry.Pick?.Stop,
             buy,
             entry.Close ?? card?.Entry ?? entry.Pick?.Buy,
-            entry.Placed?.TakeProfit ?? sale?.TakeProfit?.Price ?? sale?.Aim ?? card?.TakeProfit?.Price ?? card?.Target ?? entry.Pick?.Target);
+            entry.Placed?.TakeProfit ?? SellsAt(sale, card?.TakeProfit?.Price ?? card?.Target ?? entry.Pick?.Target));
     }
+
+    // The price a plan takes profit at: its order's own, and none where that order takes none, whatever price its rule names. A plan
+    // holding no order is read as given.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    static decimal? SellsAt(PlanSaleView? sale, decimal? named) => sale is { } own ? own.TakeProfit?.Price ?? own.Aim : named;
 
     // The price line: where the stop, the buy, the last close and the take-profit sit against one another, and beneath it the
     // reward against the risk from the buy and the share of the time it must reach its take-profit first to break even.
@@ -628,11 +653,12 @@ public sealed partial class MarkRenderer
     public static string SoldAfter(string? family) =>
         EquityBrief.Core.Paper.HowItSells.IsBook(family) ? "sold " + EquityBrief.Core.Paper.HowItSells.Short(true) : "sold at the next day's open";
 
-    // The state a plan is drawn in by its group, with its record's key; none where no account holds an order or trade of it.
+    // The state a plan is drawn in by its group, with its record's key; none where no account holds an order or trade of it, a trade
+    // its rule's own list alone keeps among them.
     // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
     static string StatusMarks(PlanEntryView entry)
     {
-        if (entry.Status is not { } held)
+        if (entry.Status is not { Who.Length: > 0 } held)
         {
             return string.Empty;
         }
@@ -656,6 +682,15 @@ public sealed partial class MarkRenderer
         void Figure(string kind, string term, string value, string? note, string? fact = null) =>
             html.Append(Invariant, $"<div data-figure=\"{kind}\"><dt>{Escaped(term)}</dt><dd class=\"{kind}\"{(fact is null ? string.Empty : App.SinglePageApp.FactMark(fact))}>{Escaped(value)}</dd>{(note is null ? string.Empty : Formatted($"<small>{Escaped(note)}</small>"))}</div>");
 
+        // A stock met again on an order no account's record holds has no plan of its own to state a figure of.
+        // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
+        if (entry is { Order: null, Trade: null, Card.Unplaced: true })
+        {
+            Figure("buy", "Buy", "Not bought yet", entry.Since is { } listed ? "its order of " + listed.ToString("d MMM", Invariant) + " has not been filled" : "its order has not been filled");
+
+            return html.Append("</dl>").ToString();
+        }
+
         if (entry.Group == PlanEntryView.Held)
         {
             Figure("buy", "Bought at", buy is { } fill ? "$" + Price(fill) : "not stored", (entry.Trade?.BoughtOn ?? card?.HeldAgain?.BoughtOn) is { } on ? "on " + on.ToString("d MMM", Invariant) : null);
@@ -674,7 +709,7 @@ public sealed partial class MarkRenderer
         }
         else if (card?.Zone is { NoBuy: false } zone)
         {
-            Figure("buy", "Buy if it dips to", "$" + Price(zone.Price), Formatted($"within {zone.Within} trading days, by ") + PlanOrderWords.LastDay(card.Night, zone.Within).ToString("d MMM", Invariant));
+            Figure("buy", "Buy if it dips to", "$" + Price(zone.Price), Formatted($"within {zone.Within} trading days, by ") + PlanOrderWords.LastDay(zone.PlacedOn ?? card.Night, zone.Within).ToString("d MMM", Invariant));
         }
         else if (entry.Planless is { Ceiling: { } ceiling } ranged)
         {
@@ -695,14 +730,16 @@ public sealed partial class MarkRenderer
 
         var onTheTrade = entry.Group == PlanEntryView.BoughtToday;
 
-        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : entry.Planless is { } book ? "None" : "None", onTheTrade ? SetOnTheTrade : stop is null && entry.Planless is { } sells ? sells.Sells : stop is { } placed && Distance(placed) is { } away ? away + "; " + SoldAfter(entry.Family) : SoldAfter(entry.Family), App.SinglePageApp.StopFact);
+        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : "None", onTheTrade ? SetOnTheTrade : stop is null && entry.Planless is { } sells ? sells.Sells : stop is { } placed && Distance(placed) is { } away ? away + "; " + SoldAfter(entry.Family) : stop is null && !trailing ? null : SoldAfter(entry.Family), App.SinglePageApp.StopFact);
 
-        var multiple = card?.TakeProfit?.Multiple ?? card?.Zone?.Sale?.TakeProfit?.Multiple ?? entry.Order?.Sale?.TakeProfit?.Multiple;
+        // How its order or its trade sells, the one its own plan states, and its take-profit as a multiple of what that plan risks.
+        var sale = entry.Order?.Sale ?? card?.Sale;
+        var multiple = (sale is { } registered ? registered.TakeProfit : card?.TakeProfit)?.Multiple;
 
         // From the operator's correction of 2026-11-24, item 4, a waiting order's notes on how it takes profit leave its card on
         // Home for its plan here, under its take-profit.
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
-        Figure("target", "Take profit at", take is { } aim ? "$" + Price(aim) : card?.Zone?.Sale is { OnTimeAlone: true } ? "None" : trailing ? "None" : "None", onTheTrade ? SetOnTheTrade : entry.Group == PlanEntryView.Waiting && WaitingTargetNote(entry.Order) is { } said ? said : take is null ? (trailing ? "its stop rises with the price" : card?.Zone?.Sale is { OnTimeAlone: true } ? "it sells on its time limit" : entry.Pick?.Exit is { } exit ? ReaderWords.Plain(exit) : null) : string.Join("; ", new[] { take is { } aimed ? Distance(aimed) : null, multiple is { } times ? Formatted($"{times:0.##} times the risk") : null }.OfType<string>()) is { Length: > 0 } notes ? notes : null, App.SinglePageApp.TakeProfitFact);
+        Figure("target", "Take profit at", take is { } aim ? "$" + Price(aim) : "None", onTheTrade ? SetOnTheTrade : entry.Group == PlanEntryView.Waiting && WaitingTargetNote(entry.Order) is { } said ? said : take is null ? (trailing ? "its stop rises with the price" : sale is { OnTimeAlone: true } ? "it sells on its time limit" : entry.Pick?.Exit is { } exit ? ReaderWords.Plain(exit) : null) : string.Join("; ", new[] { take is { } aimed ? Distance(aimed) : null, multiple is { } times ? Formatted($"{times:0.##} times the risk") : null }.OfType<string>()) is { Length: > 0 } notes ? notes : null, App.SinglePageApp.TakeProfitFact);
 
         // The probable price at the time limit, right under the take-profit, its value in the take-profit's or the stop's colour.
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
@@ -713,15 +750,17 @@ public sealed partial class MarkRenderer
 
         // A Fundamentals buy sells after the rule's most sessions held, never at a reshuffle.
         // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
-        var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap ?? entry.Planless?.TimeLimit ?? card?.TimeLimit;
+        var cap = sale?.Cap ?? card?.Cap ?? entry.Planless?.TimeLimit ?? card?.TimeLimit;
 
-        // A monthly setup with no time limit sells as its rule was registered. The card's hold ends at its own time limit, or a
-        // month on where it sets none, so it names the day of that limit or of a next reshuffle and of no other sale.
+        // A monthly setup with no time limit sells as its rule was registered. The day it names is the last of a hold counted from
+        // its buy, or of a next reshuffle where that is how it sells, and none for an order still waiting for its price.
         // see: One function states how an account sells and every page states an exit by it
         var sales = entry.Planless?.Sales ?? card?.Sales;
-        var dated = card?.Cap is not null || (cap is null && sales is not { AtTheReshuffle: false });
+        var last = entry.Group == PlanEntryView.BoughtToday && card is not null && cap is { } held ? EquityBrief.Core.Paper.ComingUp.LimitEnds(night, held)
+            : cap is not null || sales is not { AtTheReshuffle: false } ? card?.LastExit
+            : null;
 
-        Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : sales?.After ?? "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting && dated ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
+        Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : sales?.After ?? "No limit stated", entry.Group != PlanEntryView.Waiting && last is { } ends ? "about " + ends.ToString("d MMM", Invariant) : null);
 
         // First what the rule's own account holds or would buy, which its stock's page, Orders and Accounts state alike.
         // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
@@ -767,7 +806,7 @@ public sealed partial class MarkRenderer
     {
         var why = entry.Pick is { } pick ? WhyWords(entry.Family, pick.Why)
             : entry.Planless is { } book ? book.Why
-            : entry.Card?.HeldAgain is { } held ? held.Line(entry.Ticker, entry.Family)
+            : entry.Card is { HeldAgain: { } held } again ? held.Line(entry.Ticker, entry.Family, OtherNight(again, night))
             : entry.Order is { } settled && entry.Group is PlanEntryView.BoughtToday or PlanEntryView.Reached ? SettledWhy(settled)
             : entry.Card is { } card ? CardSummary(card, SetupOf(entry.Family))
             : entry.Order is { } order ? order.Row(SetupOf(entry.Family))

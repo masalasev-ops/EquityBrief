@@ -58,8 +58,9 @@ public static class PlannedTrades
         var filled = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Owner, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
         var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.ToArray());
 
-        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row)
+        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow kept)
         {
+            var row = trade.Ended is null ? kept : AsSold(kept);
             var sells = trade with { Stop = StopOf(row), Target = TakeProfitNow(row), Parts = row.Parts.Sold, StandsAt = trade.Ended is null ? row.Parts.Stands : null, Trail = TrailOf(row), TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
 
             return sells with { Outcome = sells.Trail is null && sells.Ended is not null ? trade.Outcome ?? EndedAs(row) : trade.Outcome };
@@ -125,10 +126,50 @@ public static class PlannedTrades
         return AccountAudit.CancelledOn(why, listed)?.AddDays(1) is { } replaced && replaced < written ? replaced : written;
     }
 
-    // A row as it stood on the night read: an order that ended unfilled on a later session still waited on it.
+    // A row as it stood on the night read: an order that ended unfilled on a later session still waited on it, and a take-profit the
+    // rules restart gave on a later day was not on it yet.
     // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
-    public static PlannedTradeRow AsOf(PlannedTradeRow row, DateOnly night) =>
-        row.NotFilled && !row.Order.PlacesNoPrice() && EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn) > night ? row with { NotFilled = false, Why = null, WhyOn = null } : row;
+    // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
+    public static PlannedTradeRow AsOf(PlannedTradeRow row, DateOnly night)
+    {
+        var read = row.NotFilled && !row.Order.PlacesNoPrice() && EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn) > night ? row with { NotFilled = false, Why = null, WhyOn = null } : row;
+
+        return read.Order.TakeProfitAddedOn > night
+            ? read with { Order = read.Order with { TakeProfit = null, Placing = default, Half = false, TurnedDown = [], TakeProfitAddedOn = null }, Since = read.Order }
+            : read;
+    }
+
+    // Such a row as a later night's page draws it, the take-profit standing from the day it was given.
+    public static PlannedTradeRow StandingOn(PlannedTradeRow row, DateOnly night) =>
+        row.Since is { } since && !(since.TakeProfitAddedOn > night) ? row with { Order = since, Since = null } : row;
+
+    // Such a row by the order its trade was sold by since.
+    public static PlannedTradeRow AsSold(PlannedTradeRow row) => row.Since is { } since ? row with { Order = since, Since = null } : row;
+
+    // The take-profit the rules restart gave it after the night read, worked from its buy or from the price it waits for as its walk
+    // works it; none where it was given none, and where its own sale sells it whole at or under that price.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    public static AddedExit? AddedSince(PlannedTradeRow row)
+    {
+        if (row.Since is not { TakeProfitAddedOn: { } added } since
+            || (row.Fill is { } fill ? Statistic.FromPrice(fill) : row.Order.Level) is not { } buy
+            || PlanPoints.StopOf(since.Stop, buy, since.RuleStop, since.ZoneStop, since.TypicalDay) is not { } stop
+            || !(buy > stop))
+        {
+            return null;
+        }
+
+        var exit = TradeExit.Of(since, buy, stop);
+        var given = since.Half ? exit.Half : exit.Whole != TradeExit.Of(row.Order, buy, stop).Whole ? exit.Whole : null;
+
+        return given is { } price ? new AddedExit(null, Statistic.ToPrice(price), since.Half, added) : null;
+    }
+
+    // A filled row as the day left it: one whose trade sold on a later day held it still, at the stop and the take-profit it stood
+    // at then.
+    // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
+    public static PlannedTradeRow OpenOn(PlannedTradeRow row, DateOnly day) =>
+        row.EndedOn > day ? row with { EndedOn = null, Result = null, Sale = null } : row;
 
     // An order its window passed unfilled, or one its levels set no price for, which the walk never fills: from its own night
     // the latter is never drawn as waiting or as buying at the next open.

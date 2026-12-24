@@ -20,11 +20,12 @@ namespace EquityBrief.Worker.Local;
 // trade at a time under the local lock, after the newest pin's check of the model and its file. An answer whose every sentence
 // holds to the facts it names is stored as the trade's account; one that does not is asked again naming each thing refused, and
 // after its last retry the trade is stored as not written with its cause. A trade is asked once and its row never changes, but one
-// told from facts that named the day of its buy as its largest day is asked once more, the second account beside the first. It asks
-// nothing past the slot's last instant, nor while a night holds its lock or is about to start, and what is left waits for the next
-// slot. Each row is written as it is answered, with the drain's lock held.
+// told from facts that named the day of its buy as its largest day is asked once more, the second account beside the first, as are
+// the two the operator had written again. It asks nothing past the slot's last instant, nor while a night holds its lock or is about
+// to start, and what is left waits for the next slot. Each row is written as it is answered, with the drain's lock held.
 // see: A finished trade's account is written by the local model from figures code supplies
 // see: An account whose facts named the day of the buy as the largest day is written once more and stands beside the first
+// see: An account naming another stock or giving another reason than its page is refused
 // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
 public sealed class TradeStoryWriter(
     IReadingModelFeed feed,
@@ -46,12 +47,14 @@ public sealed class TradeStoryWriter(
 
     public const string Verb = "trade-stories";
 
+    public const string CheckFlag = "--check";
+
     public const string Kind = "trade stories";
 
     public const string Written = "written";
     public const string NotWritten = "not-written";
 
-    const string Named = "SELECT ticker, name FROM membership;";
+    const string Named = "SELECT DISTINCT name FROM membership WHERE name IS NOT NULL;";
 
     const string InsertStory = @"
         INSERT INTO trade_story (index_code, who, ticker, listed, telling, bought_on, sold_on, facts, outcome, cause, words, answer, tries, pin, version, model, seconds, written_at, run_id)
@@ -76,13 +79,29 @@ public sealed class TradeStoryWriter(
 
     string? guarded;
 
-    // Each finished trade of every account no account was asked for yet, and each owed a second, the newest sale first, as the
-    // newest night recorded them under the operator's settings and under the example account's the read-only copy draws.
+    // Each finished trade no account was asked for yet, and each owed a second, the newest sale first.
     public async Task<IReadOnlyList<(DateOnly Night, OrderStatus State, int Telling)>> WaitingAsync(CancellationToken cancellation = default)
     {
         var reads = new PaperReads(databaseFile);
         var told = await reads.ToldAsync();
-        var waiting = new Dictionary<(string, string, string, DateOnly), (DateOnly Night, OrderStatus State, int Telling)>();
+
+        return
+        [
+            .. (await FinishedAsync(reads, cancellation))
+                .Where(one => !told.TryGetValue(one.Key, out var again) || again)
+                .Select(one => (one.Value.Night, one.Value.State, Telling: told.ContainsKey(one.Key) ? 2 : 1))
+                .OrderByDescending(one => one.State.On)
+                .ThenBy(one => one.State.Index, StringComparer.Ordinal)
+                .ThenBy(one => one.State.Who, StringComparer.Ordinal)
+                .ThenBy(one => one.State.Ticker, StringComparer.Ordinal),
+        ];
+    }
+
+    // Every finished trade of every account as the newest night recorded it, under the operator's settings and under the example
+    // account's the read-only copy draws.
+    async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), (DateOnly Night, OrderStatus State)>> FinishedAsync(PaperReads reads, CancellationToken cancellation)
+    {
+        var finished = new Dictionary<(string, string, string, DateOnly), (DateOnly Night, OrderStatus State)>();
         var today = DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
 
         foreach (var index in PaperFiguresRun.Indices)
@@ -98,19 +117,57 @@ public sealed class TradeStoryWriter(
 
                 foreach (var state in held.States.Where(one => one is { Kind: OrderStatus.Sold, On: not null, BoughtOn: not null }))
                 {
-                    var key = (state.Index, state.Who, state.Ticker, state.Listed);
-
-                    var before = told.TryGetValue(key, out var again);
-
-                    if (!before || again)
-                    {
-                        waiting.TryAdd(key, (held.Night, state, before ? 2 : 1));
-                    }
+                    finished.TryAdd((state.Index, state.Who, state.Ticker, state.Listed), (held.Night, state));
                 }
             }
         }
 
-        return [.. waiting.Values.OrderByDescending(one => one.State.On).ThenBy(one => one.State.Index, StringComparer.Ordinal).ThenBy(one => one.State.Who, StringComparer.Ordinal).ThenBy(one => one.State.Ticker, StringComparer.Ordinal)];
+        return finished;
+    }
+
+    // Every account already written, held by the two checks beside its figures to its trade's facts as they are worked today, and
+    // each one refused printed with what for and whether its page draws it. A trade the newest night no longer holds is held to the
+    // facts its account was written from. It asks the model nothing, writes nothing and takes no account off a page.
+    // see: An account naming another stock or giving another reason than its page is refused
+    public async Task<(int Read, int Refused)> CheckAsync(TextWriter output, CancellationToken cancellation = default)
+    {
+        var reads = new PaperReads(databaseFile);
+        var finished = await FinishedAsync(reads, cancellation);
+        var (read, refused) = (0, 0);
+
+        foreach (var account in await reads.StoriesAsync())
+        {
+            cancellation.ThrowIfCancellationRequested();
+
+            if (account.Story.Words is not { } words)
+            {
+                continue;
+            }
+
+            read++;
+
+            var facts = finished.TryGetValue((account.Index, account.Who, account.Ticker, account.Listed), out var trade) && await reads.ReplayAsync(trade.State) is { } replay
+                ? TradeStoryFacts.Of(await reads.StorySourceAsync(replay, trade.Night))
+                : account.Story.Facts;
+
+            if (TradeStoryPrompt.AnotherStockOrReason(words, facts, account.Ticker) is not { Count: > 0 } faults)
+            {
+                continue;
+            }
+
+            refused++;
+
+            await output.WriteLineAsync($"{refused}. {account.Ticker}, {account.Who}, picked {Day(account.Listed)}, account {account.Telling}, {(account.IsDrawn ? "drawn on its page" : "kept and not drawn")}");
+
+            foreach (var (cause, said) in faults)
+            {
+                await output.WriteLineAsync($"   {cause}: {said}");
+            }
+        }
+
+        await output.WriteLineAsync(FormattableString.Invariant($"{Verb} {CheckFlag}: {read} stored account(s) read and {refused} refused. Nothing was asked of the model and nothing was written."));
+
+        return (read, refused);
     }
 
     public async Task<LocalRunOutcome> RunAsync(TextWriter output, DateTimeOffset? limit = null, CancellationToken cancellation = default)
@@ -162,7 +219,7 @@ public sealed class TradeStoryWriter(
             return await EndAsync(runId, started, LocalRun.Ended(Kind, gone.Outcome, gone.Message) with { Pin = pin, FileCheck = ready.Check, HashSeconds = ready.HashSeconds }, 0, output, cancellation);
         }
 
-        var (tickers, names) = await NamesAsync(cancellation);
+        var names = await NamesAsync(cancellation);
         var reads = new PaperReads(databaseFile);
         var seconds = new List<double>();
         var causes = new List<string>();
@@ -205,7 +262,7 @@ public sealed class TradeStoryWriter(
                     continue;
                 }
 
-                var told = await AskAsync(pin, state, TradeStoryFacts.Of(await reads.StorySourceAsync(replay, night)), tickers, names, cancellation);
+                var told = await AskAsync(pin, state, TradeStoryFacts.Of(await reads.StorySourceAsync(replay, night)), names, cancellation);
 
                 await InsertAsync(runId, pin, told, telling, cancellation);
                 asked++;
@@ -239,10 +296,9 @@ public sealed class TradeStoryWriter(
         return await EndAsync(runId, started, ended, asked, output, cancellation);
     }
 
-    // Every ticker and company the indices hold, none of which an account may name but its own.
-    async Task<(IReadOnlySet<string> Tickers, IReadOnlyCollection<string> Names)> NamesAsync(CancellationToken cancellation)
+    // Every company the indices hold, none of which an account may name but its own.
+    async Task<IReadOnlyCollection<string>> NamesAsync(CancellationToken cancellation)
     {
-        var tickers = new HashSet<string>(StringComparer.Ordinal);
         var names = new HashSet<string>(StringComparer.Ordinal);
 
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
@@ -257,20 +313,15 @@ public sealed class TradeStoryWriter(
 
         while (await reader.ReadAsync(cancellation))
         {
-            tickers.Add(reader.GetString(0));
-
-            if (!reader.IsDBNull(1))
-            {
-                names.Add(reader.GetString(1));
-            }
+            names.Add(reader.GetString(0));
         }
 
-        return (tickers, names);
+        return names;
     }
 
     // One trade asked under the pin: its facts, and after an answer refused its facts again with each thing refused, up to the
     // retries; an answer the runtime refuses is kept refused at once, and one neither the pin's model nor its runtime gave ends the run.
-    async Task<Told> AskAsync(ReadingPin pin, OrderStatus state, IReadOnlyList<string> facts, IReadOnlySet<string> tickers, IReadOnlyCollection<string> names, CancellationToken cancellation)
+    async Task<Told> AskAsync(ReadingPin pin, OrderStatus state, IReadOnlyList<string> facts, IReadOnlyCollection<string> names, CancellationToken cancellation)
     {
         IReadOnlyList<string>? refused = null;
         var seconds = 0.0;
@@ -295,7 +346,7 @@ public sealed class TradeStoryWriter(
                 throw new PinBroken($"an answer came from {part} the pin does not name: {reply.Model ?? "no model"} on {reply.RuntimeName ?? "no runtime"} {reply.RuntimeVersion}");
             }
 
-            var read = TradeStoryPrompt.Read(reply.Content, reply.FinishReason, facts, state.Ticker, tickers, names);
+            var read = TradeStoryPrompt.Read(reply.Content, reply.FinishReason, facts, state.Ticker, names);
 
             if (read.Cause is null || tries > TradeStoryPrompt.Retries)
             {

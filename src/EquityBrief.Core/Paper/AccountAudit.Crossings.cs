@@ -120,18 +120,8 @@ public static partial class AccountAudit
         return Sold(row.Index, row.Owner, row.Ticker, sessions, closes, fillBar, price, placed, order.SaleWalked(price, placed, takeProfitFrom), row.EndedOn);
     }
 
-    // The session before the day an order was cancelled with its revision, as its row's words name the day, the year its
-    // listing's or the next where the day falls before it; none for an order not cancelled.
-    internal static DateOnly? CancelledOn(string? words, DateOnly listed)
-    {
-        if (words is not { } why || !why.StartsWith(PlanOrderWords.ReplacedOpening, StringComparison.Ordinal)
-            || !DateOnly.TryParseExact(why[PlanOrderWords.ReplacedOpening.Length..].TrimEnd('.') + " " + listed.Year.ToString(CultureInfo.InvariantCulture), "d MMM yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
-        {
-            return null;
-        }
-
-        return (day < listed ? day.AddYears(1) : day).AddDays(-1);
-    }
+    // The day before an order was cancelled with its revision, as its row's words name the day; none for an order not cancelled.
+    internal static DateOnly? CancelledOn(string? words, DateOnly listed) => PlanOrderWords.ReplacedDay(words, listed)?.AddDays(-1);
 
     static Breach? PickerCrossing(Account account, PaperTrade trade, IReadOnlyList<StoredSession> stored, DateOnly night)
     {

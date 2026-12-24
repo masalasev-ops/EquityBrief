@@ -24,7 +24,16 @@ public sealed record TradeStoryRead(TradeStoryWords? Words, string? Cause, IRead
 
 // A finished trade's account as the local run stored it: its words or why none could be written, the facts they were held to, and
 // when and by which model.
-public sealed record StoredTradeStory(IReadOnlyList<string> Facts, TradeStoryWords? Words, string? Cause, int Tries, string Model, DateTimeOffset WrittenAt);
+public sealed record StoredTradeStory(IReadOnlyList<string> Facts, TradeStoryWords? Words, string? Cause, int Tries, string Model, DateTimeOffset WrittenAt)
+{
+    // The one a trade's page draws of its tellings, the newest first: the newest, but for a trade whose first stays until its
+    // second has passed, which draws the newest that was written.
+    public static StoredTradeStory? Drawn(IReadOnlyList<StoredTradeStory> tellings, bool keepsUntilWritten) =>
+        (keepsUntilWritten ? tellings.FirstOrDefault(one => one.Words is not null) : null) ?? tellings.FirstOrDefault();
+}
+
+// One stored account and the trade it tells: which telling it is, and whether it is the one its page draws.
+public sealed record StoredAccount(string Index, string Who, string Ticker, DateOnly Listed, int Telling, StoredTradeStory Story, bool IsDrawn);
 
 // What a finished trade's account is told from beside the trade itself: its strategy by the word the store keeps, its index's
 // name with the closes of the fund holding it, its sector with the closes of that sector's fund, the days the company reported
@@ -99,7 +108,7 @@ public static class TradeStoryFacts
         }
         else if (source.Replay.Parts.Count > 0 && TradeReplays.RestReason(state) is { } rest)
         {
-            facts.Add($"What made the rest of it sell was {rest}");
+            facts.Add(MadeTheRestSell + rest);
         }
         else if (state.SoldOn is { } why)
         {
@@ -143,8 +152,23 @@ public static class TradeStoryFacts
     public static bool NameTheBuyDay(IReadOnlyList<string> facts, DateOnly bought) =>
         facts.Any(fact => fact.StartsWith($"Its largest rise in one day was on {Day(bought)},", StringComparison.Ordinal) || fact.StartsWith($"Its largest fall in one day was on {Day(bought)},", StringComparison.Ordinal));
 
+    // The two accounts written once more on the operator's word, each by its trade: one named another stock, and one gave another
+    // reason for its sale than its page. No rule finds them, so no other stored account is written again or leaves its page.
+    // see: An account naming another stock or giving another reason than its page is refused
+    static readonly (string Index, string Who, string Ticker, DateOnly Listed)[] AskedAgain =
+    [
+        ("MID", "Short-term dip on the S&P 400", "NTNX", new DateOnly(2026, 11, 2)),
+        ("GSPC", "Getting stronger as a business on the S&P 500", "AES", new DateOnly(2026, 11, 4)),
+    ];
+
+    // Whether a trade's first account is one of the two, which stays on its page until its second has passed.
+    public static bool IsAskedAgain(string index, string who, string ticker, DateOnly listed) => AskedAgain.Contains((index, who, ticker, listed));
+
     // What a fact ends on where it says why a trade sold, which is the one cause an account may give.
     public const string MadeItSell = "which is what made it sell";
+
+    // What a fact opens on where it says why the rest of a trade sold in parts did.
+    public const string MadeTheRestSell = "What made the rest of it sell was ";
 
     // Where a fund's move beside a trade's is counted from, one close before the day the trade was bought.
     const string FromTheCloseBefore = ", counted from the close before it was bought";
@@ -261,7 +285,7 @@ public static partial class TradeStoryPrompt
     // The causes read off the answer, each asked again with what it was refused for.
     public static IReadOnlyList<string> AnswerCauses { get; } =
     [
-        ReleaseAnswers.Empty, ReleaseAnswers.CutOff, ReleaseAnswers.NotOneObject, NoAccount, TooLong, NoFact, FigureNotHeld, TheWrongWay, GivesACause, AnotherStock, Unfit, StoredWording,
+        ReleaseAnswers.Empty, ReleaseAnswers.CutOff, ReleaseAnswers.NotOneObject, NoAccount, TooLong, NoFact, FigureNotHeld, TheWrongWay, GivesACause, AnotherStock, AnotherReason, Unfit, StoredWording,
     ];
 
     public static IReadOnlyList<string> Causes { get; } = [.. AnswerCauses, ReleaseAnswers.RuntimeRefused, ReleaseAnswers.NotAnsweredInTime];
@@ -335,9 +359,9 @@ public static partial class TradeStoryPrompt
     }
 
     // An answer read into its words, or the cause it cannot be with each thing refused: every sentence names a fact listed, states
-    // no figure its facts do not hold, says no move the other way and no cause, names no other stock, and writes no date or word
-    // as the store keeps it.
-    public static TradeStoryRead Read(string? content, string? finishReason, IReadOnlyList<string> facts, string ticker, IReadOnlySet<string> tickers, IReadOnlyCollection<string> companies)
+    // no figure its facts do not hold, says no move the other way and no cause, names no other stock, gives no other reason for the
+    // sale, and writes no date or word as the store keeps it.
+    public static TradeStoryRead Read(string? content, string? finishReason, IReadOnlyList<string> facts, string ticker, IReadOnlyCollection<string> companies)
     {
         static TradeStoryRead No(string cause, string said) => new(null, cause, [said]);
 
@@ -380,7 +404,7 @@ public static partial class TradeStoryPrompt
             return No(TooLong, "Write at most five sentences under \"happened\" and two under \"why\", each a short one.");
         }
 
-        (string Cause, string Said)[] refused = [.. words.All.SelectMany(one => Refusals(one, facts, ticker, tickers, companies))];
+        (string Cause, string Said)[] refused = [.. words.All.SelectMany(one => Refusals(one, facts, ticker, companies))];
 
         return refused.Length == 0 ? new(words, null, []) : new(null, refused[0].Cause, [.. refused.Select(one => one.Said)]);
     }
@@ -425,7 +449,7 @@ public static partial class TradeStoryPrompt
     }
 
     // Everything one sentence is refused for, each with the words a retry names it by.
-    static IEnumerable<(string Cause, string Said)> Refusals(TradeStorySentence sentence, IReadOnlyList<string> facts, string ticker, IReadOnlySet<string> tickers, IReadOnlyCollection<string> companies)
+    static IEnumerable<(string Cause, string Said)> Refusals(TradeStorySentence sentence, IReadOnlyList<string> facts, string ticker, IReadOnlyCollection<string> companies)
     {
         if (sentence.Facts.Count == 0 || sentence.Facts.Any(number => number < 1 || number > facts.Count))
         {
@@ -457,11 +481,6 @@ public static partial class TradeStoryPrompt
             yield return (GivesACause, $"\"{sentence.Text}\" gives a cause with \"{cause.Value}\", and no fact states one.");
         }
 
-        if (Capitals().Matches(sentence.Text).Select(match => match.Value).FirstOrDefault(word => word != ticker && tickers.Contains(word) && !cited.Any(fact => fact.Contains(word, StringComparison.Ordinal))) is { } other)
-        {
-            yield return (AnotherStock, $"\"{sentence.Text}\" names {other}, another stock.");
-        }
-
         if (companies.FirstOrDefault(name => Loop.CasePrompt.Refusal(sentence.Text, NoTickers, [name]) == Loop.CasePrompt.HoldsName && !cited.Any(fact => fact.Contains(Loop.CasePrompt.Shorn(name), StringComparison.Ordinal))) is { } company)
         {
             yield return (AnotherStock, $"\"{sentence.Text}\" names {company}, which no fact does.");
@@ -483,6 +502,11 @@ public static partial class TradeStoryPrompt
         if (StoredWords.Left(sentence.Text) is { } word)
         {
             yield return (StoredWording, $"\"{sentence.Text}\" says \"{word}\", a word the pages do not use. Use the facts' own words.");
+        }
+
+        foreach (var other in AnotherStockOrReason(sentence, facts, ticker))
+        {
+            yield return other;
         }
     }
 

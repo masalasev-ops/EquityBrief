@@ -286,13 +286,13 @@ public partial class ReadSurface
         foreach (var name in names)
         {
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/{name}"));
-            var headline = Regex.Match(page, "<h1 class=\"lead-line\" data-written=\"code\">([^<]*)</h1>");
-            var company = Regex.Match(page, "<span class=\"m-co\">([^<]*)</span>").Groups[1].Value;
+            var headline = Regex.Match(page, "<h1 class=\"lead-line\" data-written=\"code\"><span class=\"lead-co\" data-as-filed>[^<]+</span>(?<says>[^<]*)</h1>");
 
-            // One sentence written by code until a written one is accepted, holding no digit outside the company's name.
+            // One sentence written by code until a written one is accepted, opening on the company's name as filed and holding no
+            // digit outside it.
             Assert.True(headline.Success, $"{name}'s page draws no headline.");
-            Assert.DoesNotMatch("[0-9]", headline.Groups[1].Value.Replace(company, string.Empty, StringComparison.Ordinal));
-            Assert.EndsWith(".", headline.Groups[1].Value, StringComparison.Ordinal);
+            Assert.DoesNotMatch("[0-9]", headline.Groups["says"].Value);
+            Assert.EndsWith(".", headline.Groups["says"].Value, StringComparison.Ordinal);
 
             // A computed region's entry carries no day, so the script marks it nothing.
             Assert.Contains("<li><a href=\"#chart\">", page, StringComparison.Ordinal);
