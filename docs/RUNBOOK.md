@@ -616,6 +616,44 @@ It makes the same dated query for each of the last days, stores every article na
 
 **Where to look.** The labeller's rows on the run log sit under one run, `label-news-<instant>`: one `research call: news label, <TICKER> <article>` row per paid call, a retry's named for its round, and `news-labels` last, whose detail names the profile and the model, the names and how many it reached, the labels, the unreadable answers by cause, the articles refused by admissibility and the ones labelled before, the cost and the month's, and the stop. The night's own row for the step, `label-news`, says the off-peak run labels its list and nothing else; a labeller that could not start, its key missing or its model not answering, writes a `news-labels` row of its own with `refused` and the reason. The labels are drawn under News on the stock's page, the positive and negative counts beside each row of tonight's list, and the labeller's own line sits in the run page's research and spend region, with its nights counted toward twenty under what else is waiting on a count.
 
+### The read before a buy
+
+The news, the SEC filings and the next results date of every stock an order could buy on a day, read before it buys on the pinned local model and with no paid call (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). No task starts it and nothing it finds stops a buy yet: each order's answer is printed and kept. With no option it prints the orders it would read, the last day each may buy on and the day its news is read from, and asks nothing:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news
+```
+
+The question has a version of its own, written by hand once, and again whenever the model, its file, the question or the window moves. With none written, or where one of the four differs from it, the model is asked nothing and every order reads as not read:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news --pin
+```
+
+`--now` reads the day's orders until the close and the next trading day's after it. `--word` is the morning's own read: it refuses before 8:30 am in New York, reads until 9:25 and answers every order it has not reached by then as not read, and on a day the exchange is closed it asks nothing:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news --now
+dotnet run --project src/EquityBrief.Worker -- order-news --word
+```
+
+A read asks the provider 5 weighted calls for each month of news of a stock and one request for the calendar of results, and the SEC what it needs against no allowance. A later read asks only for what is new. Started by hand it waits for the night and the runs that come first, and lets the model and its lock go while it stands aside.
+
+**Trying the question,** on the operator's word, before it stops a buy (see: The news question is tried on every paper trade before it stops a buy). It is run over a copy of the store, so no answer of a trial stands in the live one: `EquityBrief__DataRoot` names the copy's folder, `EquityBrief__BesideDataRoot` the live one, whose jobs it then waits for and whose lock on the model it shares, and the account's settings file is copied beside the store, since the accounts are worked at its sizes. Its steps, in order, each going on from what the ones before kept:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --fetch --word
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --draw
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --text <number> --ticker <stock>
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --word
+dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --tally --marks <file>
+```
+
+The first prints the trades and the waiting orders it would read and what the fetch would still ask, asking nothing. The fetch keeps each stock's stories and filings and asks the model nothing; cut short, it goes on from where it stopped. The draw prints the stories of the hundred trades to be marked, each under its number with its opening, and nothing of the model's; `--text` prints one whole. The marks are a file kept outside the store, a line a story: the stock, the start of the story's number, `bad` or `not`, and why, a tab between each. `--word` then puts every story to the model and answers for every trade as on the morning of its buy. The tally sets the newest version's reading against the marks, or the version `--version <number>` names, and prints both counts by strategy and index and by how many stories a stock had, then every story that stopped a buy and every trade missed, each by its number; `--since yyyy-MM-dd` counts the trades listed from that day, and the orders waiting, apart.
+
+**Where to look.** Each run writes one row under the stage `order-news` and its own run, `order-news-<instant>`: which read it was, the orders and stocks, how many could buy, would be held and were the AI stock picker's, how many were not read, had bad company news or results due, the stories kept and asked, the version it asked under, how the model's file was checked, and what stopped it. The stories, the model's answers and each order's answer stand in `order_story`, `order_story_answer` and `order_news`, which nothing is ever deleted from.
+
 ### The delayed quote on a name's page
 
 A name's page for tonight, open in the regular session, from 09:30 to 16:00 in New York or to 13:00 on the exchange's early closes, asks for the provider's delayed quote from its own script at most every 5 minutes while it is shown, and draws the newest one stored inside the session in its masthead, its tiles and each band's distance (see: The name page draws a delayed quote in the regular session, asked by a worker job at most every five minutes under a day's cap). The read surface writes the ask to `quote_request` and starts the worker's `quote` verb as a process of its own, from a copy of the worker's build as it starts the drain; an ask inside the interval of the name's newest writes nothing and starts nothing, so two pages open on one name ask once between them. Outside the session, on a page for an earlier night and in the exported file nothing is asked. Once the session has closed, tonight's page draws the session's last quote marked CLOSED with its own time until the night stores the session's close, and the last stored close marked CLOSED after it (see: The masthead marks its price LIVE while the session is open and CLOSED outside it, the session's last quote standing until the bars hold its close). The verb runs by hand the same way, with the name and the instant to answer for:

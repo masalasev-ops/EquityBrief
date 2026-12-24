@@ -73,6 +73,7 @@ public partial class RulesChooseTheStocks
         (DataStore.ResearchSection, "research_section"),
         (DataStore.ThemeSection, "theme_section"),
         (DataStore.NewsLabel, "news_label"),
+        (DataStore.OrderStoryAnswer, "order_story_answer"),
     ];
 
     // The feeds that are a model or a search a model is handed.
@@ -92,9 +93,11 @@ public partial class RulesChooseTheStocks
             .Select(word => $"{file} names {word}"),
     ];
 
-    static string[] SourcesUnderTheFolders() =>
+    static string[] SourcesUnderTheFolders() => SourcesUnder(Folders);
+
+    static string[] SourcesUnder(IEnumerable<string> folders) =>
     [
-        .. Folders
+        .. folders
             .Select(folder => Path.Combine(Repository.Root, folder))
             .Where(Directory.Exists)
             .SelectMany(folder => Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))

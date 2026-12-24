@@ -314,6 +314,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Trade story writer"),
     ];
 
+    // The read of a stock's news, filings and results date before an order for it could buy.
+    internal static string[] OrderNewsReaderRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Order news reader"),
+        CheckReach.Key(Scope.MatrixTable, "Order news reader"),
+    ];
+
     // The night's swap of a running revision and its variant on the operator's press.
     internal static string[] SwapRows =>
     [
@@ -598,6 +605,7 @@ public partial class ComponentAccess
             .. PaperReadsRows,
             .. CaseRows,
             .. TradeStoryRows,
+            .. OrderNewsReaderRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,

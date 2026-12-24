@@ -89,5 +89,9 @@ public static class HandRuns
     // The run going now that this one, started by hand, waits for; none for the scheduler's.
     public static string? MustGiveWay(string dataRoot, Marks? marks = null) =>
         !ByHand(marks) ? null
-            : Going(dataRoot) ?? ((marks ?? Own).Read(BesideKey) is { Length: > 0 } root && Directory.Exists(root) ? Going(root) : null);
+            : Going(dataRoot) ?? (Beside(marks) is { } root ? Going(root) : null);
+
+    // The data root the store a run works on was copied from, where the run was told of one that stands; none for any other run.
+    public static string? Beside(Marks? marks = null) =>
+        (marks ?? Own).Read(BesideKey) is { Length: > 0 } root && Directory.Exists(root) ? root : null;
 }

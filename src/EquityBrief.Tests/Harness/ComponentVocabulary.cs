@@ -86,7 +86,9 @@ internal static class ComponentVocabulary
     // nights and trades sit the same way. From 21.6 the fundamentals column holds the night's estimate trends and FINRA's
     // short interest, each a source's answer about a company. The bars column holds the Treasury's 3-month bill a session
     // the verdict sums keep, a fetched series of sessions as the 10-year is, and the forward returns column each rule's picks,
-    // accounts, weeks, years and markets as a sums run walked them, each a record of what became of the trades.
+    // accounts, weeks, years and markets as a sums run walked them, each a record of what became of the trades. The news
+    // column holds the stories and filings read before a buy beside the articles, with the version of the question asked of
+    // each, the model's answer to it and each order's, as the labels and their pin sit there.
     internal static readonly (string Column, DataStore[] Stores)[] Columns =
     [
         ("Membership", [DataStore.Membership, DataStore.TickerJoin, DataStore.ListedName]),
@@ -98,7 +100,7 @@ internal static class ComponentVocabulary
         ("Forward returns", [DataStore.ForwardReturn, DataStore.FamilyTrade, DataStore.HeavyweightHolding, DataStore.HeavyweightRuleHolding, DataStore.IndexFamilyTrade, DataStore.DipTrade, DataStore.IndexHeavyweightHolding, DataStore.IndexRuleTrade, DataStore.IndexHeavyweightRuleHolding, DataStore.RuleRecord, DataStore.RulePick, DataStore.TradeFill, DataStore.Setup, DataStore.SetupNight, DataStore.LedgerSummary, DataStore.LedgerReading, DataStore.SessionReading, DataStore.SessionReadingYear, DataStore.OrderChange, DataStore.PlanState, DataStore.FillCheck, DataStore.ReachCheck, DataStore.FillOdds, DataStore.TrailStop, DataStore.PicksProof, DataStore.SiteSweep, DataStore.UnreliableMark, DataStore.PriceCheck, DataStore.CheckSettled, DataStore.LoopRun, DataStore.LoopProposal, DataStore.LoopTest, DataStore.LoopFinding, DataStore.LoopReading, DataStore.LoopModel, DataStore.LoopReference, DataStore.LoopRule, DataStore.LoopRuleYear, DataStore.LoopRuleUnit, DataStore.BookRecord, DataStore.LoopPooled, DataStore.LoopLink, DataStore.ReleaseAnswerEdge, DataStore.LoopApplied, DataStore.PromotionSwap, DataStore.ProvisionalSetting, DataStore.LoopAlarm, DataStore.QualityHolding, DataStore.ImprovingTrade, DataStore.LongSetup, DataStore.LongReading, DataStore.DepartedSetup, DataStore.LongSearch, DataStore.PlanPoint, DataStore.LongOutlier, DataStore.Notebook, DataStore.Survivor, DataStore.SurvivorState, DataStore.SurvivorPick, DataStore.SurvivorBookNight, DataStore.BuyRangeWidth, DataStore.WaitingVariant, DataStore.WaitingVariantTrade, DataStore.Recipe, DataStore.RecipeRun, DataStore.RecipeReading, DataStore.DataRequest, DataStore.PartnerRun, DataStore.PartnerCell, DataStore.Review, DataStore.PlanOdds, DataStore.VerdictTrade, DataStore.VerdictAccount, DataStore.VerdictWeek, DataStore.VerdictYear, DataStore.VerdictMarket, DataStore.VerdictRevision, DataStore.VerdictBasis, DataStore.TakeProfitDay, DataStore.TakeProfitVariant, DataStore.TakeProfitTrade, DataStore.StopDay, DataStore.StopVariant, DataStore.StopTrade]),
         ("Facts", [DataStore.Facts]),
         ("Fundamentals", [DataStore.Fundamentals, DataStore.FundamentalsSnapshot, DataStore.ReportedQuarter, DataStore.QuarterAsk, DataStore.Company, DataStore.EstimateReading, DataStore.DividendReading, DataStore.EstimateTrend, DataStore.DividendEvent, DataStore.FiledFact, DataStore.FiledFactPull, DataStore.FallbackFact, DataStore.FilingDay, DataStore.InsiderTrade, DataStore.InsiderRead, DataStore.SecTicker, DataStore.AnalystView, DataStore.AnalystRating, DataStore.EstimateTrendNight, DataStore.ShortInterest]),
-        ("News", [DataStore.NewsPulse, DataStore.NewsArticle, DataStore.NewsLabel, DataStore.LabelPin]),
+        ("News", [DataStore.NewsPulse, DataStore.NewsArticle, DataStore.NewsLabel, DataStore.LabelPin, DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews]),
         ("Research and readings", [DataStore.ResearchSection, DataStore.ThemeSection, DataStore.ReadingPin, DataStore.ReleaseReading, DataStore.ReleaseProbe, DataStore.LoopIdea, DataStore.JudgeFact, DataStore.JudgeNaming, DataStore.JudgePin, DataStore.JudgeRun, DataStore.JudgeAsk, DataStore.JudgePick, DataStore.PromotionCase, DataStore.PromotionCaseWords, DataStore.TradeStory, DataStore.ResearchAsk, DataStore.ResearchFailure, DataStore.ResearchIdea, DataStore.IdeaBoxAnswer, DataStore.PickerRuleAsk, DataStore.PickerRule, DataStore.PickerVersion, DataStore.PickerVersionEvent, DataStore.PickerPastCase, DataStore.PartnerPick, DataStore.JudgeReview, DataStore.JudgeReviewAsk, DataStore.PickerLesson, DataStore.PickerDraw]),
         ("Sources", [DataStore.SourceDocument, DataStore.ReleaseDocument, DataStore.ReleaseCheck, DataStore.ReleaseDay, DataStore.ReleaseFiler]),
         ("Candidate register", [DataStore.CandidateRegister]),
@@ -323,6 +325,11 @@ internal static class ComponentVocabulary
         ["promotion cases"] = DataStore.PromotionCase,
         ["promotion case words"] = DataStore.PromotionCaseWords,
         ["trade stories"] = DataStore.TradeStory,
+        ["order news pins"] = DataStore.OrderNewsPin,
+        ["order news reads"] = DataStore.OrderNewsRead,
+        ["order stories"] = DataStore.OrderStory,
+        ["order story answers"] = DataStore.OrderStoryAnswer,
+        ["order news"] = DataStore.OrderNews,
         ["promotion presses"] = DataStore.PromotionPress,
         ["promotion swaps"] = DataStore.PromotionSwap,
         ["notebook"] = DataStore.Notebook,

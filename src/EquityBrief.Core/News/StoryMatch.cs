@@ -76,7 +76,7 @@ public static class StoryMatch
     {
         var story = ForeignListing.Replace(Plain(title + " " + (text.Length > Opening ? text[..Opening] : text)), " ");
 
-        foreach (var key in NameKeys(company).Concat(TradesAs.TryGetValue(ticker, out var names) ? names : []))
+        foreach (var key in NamesOf(ticker, company))
         {
             if (Regex.IsMatch(story, $@"(?<![A-Za-z0-9]){Regex.Escape(key)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase))
             {
@@ -113,6 +113,10 @@ public static class StoryMatch
     static readonly HashSet<string> Common = new(
         ["First", "General", "American", "United", "International", "National", "Universal", "Public", "Southern", "Northern", "Eastern", "Western", "Advanced", "Applied", "Global", "Digital", "Federal", "Royal", "Pacific", "Atlantic", "Consolidated", "Allied", "Old", "New", "Best", "Live", "Real", "Republic", "Equity", "Host", "Bank", "Energy", "Home", "Health", "Texas", "Life"],
         StringComparer.OrdinalIgnoreCase);
+
+    // Every name a story names a member's company by: its own keys, and what it trades under where its legal name says neither.
+    public static IReadOnlyList<string> NamesOf(string ticker, string? company) =>
+        [.. NameKeys(company), .. TradesAs.TryGetValue(ticker, out var names) ? names : []];
 
     // The names a company trades under that its legal name does not carry, where the stories name it by them alone.
     static readonly IReadOnlyDictionary<string, string[]> TradesAs = new Dictionary<string, string[]>(StringComparer.Ordinal)

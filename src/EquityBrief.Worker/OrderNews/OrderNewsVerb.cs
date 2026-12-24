@@ -1,0 +1,182 @@
+using System.Globalization;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.OrderNews;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Core.Releases;
+using EquityBrief.Core.Time;
+
+namespace EquityBrief.Worker.OrderNews;
+
+// How the read before a buy is started: with no option the orders it would read, printed with nothing asked; '--word' the
+// morning's own read, from 8:30 am on a trading day to 9:25 am; '--now' a read by hand at any hour, of the day's orders until its
+// close and the next day's after it; '--pin' a version of the question; and '--paper-trades' the steps of its trial.
+// see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+// see: The news question is tried on every paper trade before it stops a buy
+public static class OrderNewsVerb
+{
+    public const string PaperTrades = "--paper-trades";
+
+    const string Word = "--word";
+
+    static readonly VerbForm[] Reads = [new(Word, [], [], [Word]), new("--now", [], [], ["--now"]), new("--pin", [], [], ["--pin"])];
+
+    static readonly VerbForm[] Trial = [new(PaperTrades, [], ["--text", "--ticker", "--marks", "--since", "--version"], [PaperTrades, Word, "--fetch", "--draw", "--tally"])];
+
+    public static async Task<int> RunAsync(string[] args, OrderNewsReader reader, IClock clock, TextWriter output, TextWriter error, CancellationToken cancellation = default)
+    {
+        var now = clock.UtcNow;
+        var today = clock.SessionDateAt(now);
+
+        if (args.Length == 1)
+        {
+            await ListAsync(reader, DayOf(now, clock), output, cancellation);
+
+            return 0;
+        }
+
+        var (form, refusal) = VerbArguments.FormOf(args, VerbArguments.Has(args, PaperTrades) ? Trial : Reads);
+
+        if (form is null)
+        {
+            await error.WriteLineAsync($"{OrderNewsReader.Stage}: {refusal}");
+
+            return 1;
+        }
+
+        if (form.Flag == PaperTrades)
+        {
+            return await TrialAsync(args, reader, output, error, cancellation);
+        }
+
+        if (form.Flag == "--pin")
+        {
+            await reader.PinAsync(output, cancellation);
+
+            return 0;
+        }
+
+        if (form.Flag == "--now")
+        {
+            return (await reader.ReadAsync(DayOf(now, clock), OrderNewsReader.Hand, null, output, cancellation)).Stop is null ? 0 : 1;
+        }
+
+        if (ReleaseCalendar.Exchange.IsSession(today) != true)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"{OrderNewsReader.Stage}: {today:yyyy-MM-dd} is no trading day, so nothing is asked"));
+
+            return 0;
+        }
+
+        if (now < OrderNewsDays.At(today, OrderNewsDays.ReadsFrom, clock.SessionZone))
+        {
+            await error.WriteLineAsync($"{OrderNewsReader.Stage}: the morning's read begins at 8:30 am in New York, so nothing is asked before it; '--now' reads at any hour");
+
+            return 1;
+        }
+
+        return (await reader.ReadAsync(today, OrderNewsReader.Morning, OrderNewsDays.At(today, OrderNewsDays.ReadsUntil, clock.SessionZone), output, cancellation)).Stop is null ? 0 : 1;
+    }
+
+    // The day a read by hand is for: today until its close, and the next trading day from then on.
+    public static DateOnly DayOf(DateTimeOffset at, IClock clock)
+    {
+        var today = clock.SessionDateAt(at);
+
+        return RegularSession.On(today, clock.SessionZone) is { } session && at < session.Close ? today : ReleaseCalendar.Exchange.SessionAfter(today)!.Value;
+    }
+
+    static async Task ListAsync(OrderNewsReader reader, DateOnly day, TextWriter output, CancellationToken cancellation)
+    {
+        var (orders, night) = await reader.OrdersAsync(day, cancellation);
+
+        await output.WriteLineAsync(FormattableString.Invariant($"{OrderNewsReader.Stage}: {orders.Count} order(s) of {orders.Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Count()} stock(s) could buy on {day:yyyy-MM-dd}, as the night of {night:yyyy-MM-dd} left them; nothing is asked"));
+
+        foreach (var order in orders)
+        {
+            var price = order.Price is { } at ? (order.Ranged ? "at $" + at.ToString("0.00", CultureInfo.InvariantCulture) + " or less" : "at $" + at.ToString("0.00", CultureInfo.InvariantCulture)) : "at the next open";
+
+            await output.WriteLineAsync(FormattableString.Invariant($"  {order.Ticker,-6} {OrderChanges.AsDrawn(order.Who)}, picked {order.Listed:d MMM}, buys {price} to {order.LastDay:d MMM}; news from {OrderNewsDays.From(order.Listed):d MMM}") + (order.Stops ? string.Empty : "; shown, never held"));
+        }
+    }
+
+    // One step of the trial a run: what stands and is still to ask with no step named.
+    static async Task<int> TrialAsync(string[] args, OrderNewsReader reader, TextWriter output, TextWriter error, CancellationToken cancellation)
+    {
+        var (fetch, draw, tally, word, text) = (VerbArguments.Has(args, "--fetch"), VerbArguments.Has(args, "--draw"), VerbArguments.Has(args, "--tally"), VerbArguments.Has(args, Word), VerbArguments.Value(args, "--text"));
+
+        if (new[] { fetch, draw, tally, text is not null }.Count(named => named) > 1 || (word && (draw || tally || text is not null)) || (text is null) != (VerbArguments.Value(args, "--ticker") is null))
+        {
+            await error.WriteLineAsync($"{OrderNewsReader.Stage}: the trial takes one step a run: '--fetch {Word}', '--draw', '--text <number> --ticker <stock>', '{Word}' to read, or '--tally --marks <file>'");
+
+            return 1;
+        }
+
+        if (draw)
+        {
+            return await reader.TrialDrawAsync(output, cancellation) ? 0 : 1;
+        }
+
+        if (text is not null)
+        {
+            return await reader.TrialTextAsync(VerbArguments.Value(args, "--ticker")!, text, output, cancellation) ? 0 : 1;
+        }
+
+        if (tally)
+        {
+            return await TallyAsync(args, reader, output, error, cancellation);
+        }
+
+        if (!word)
+        {
+            await reader.TrialPlanAsync(output, cancellation);
+
+            return 0;
+        }
+
+        return await (fetch ? reader.TrialFetchAsync(output, cancellation) : reader.TrialReadAsync(output, cancellation)) ? 0 : 1;
+    }
+
+    static async Task<int> TallyAsync(string[] args, OrderNewsReader reader, TextWriter output, TextWriter error, CancellationToken cancellation)
+    {
+        DateOnly? since = null;
+        long? version = null;
+
+        if (VerbArguments.Value(args, "--since") is { } from)
+        {
+            if (!DateOnly.TryParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                await error.WriteLineAsync($"{OrderNewsReader.Stage}: '--since {from}' is not a date in yyyy-MM-dd");
+
+                return 1;
+            }
+
+            since = day;
+        }
+
+        if (VerbArguments.Value(args, "--version") is { } named)
+        {
+            if (!long.TryParse(named, NumberStyles.None, CultureInfo.InvariantCulture, out var number))
+            {
+                await error.WriteLineAsync($"{OrderNewsReader.Stage}: '--version {named}' is not a version's number");
+
+                return 1;
+            }
+
+            version = number;
+        }
+
+        try
+        {
+            var marks = VerbArguments.Value(args, "--marks") is { } file ? TrialMark.Read(await File.ReadAllLinesAsync(file, cancellation)) : [];
+
+            return await reader.TrialTallyAsync(marks, since, version, output, cancellation) ? 0 : 1;
+        }
+        catch (Exception unread) when (unread is FormatException or IOException)
+        {
+            await error.WriteLineAsync($"{OrderNewsReader.Stage}: the marks could not be read: {unread.Message}");
+
+            return 1;
+        }
+    }
+}

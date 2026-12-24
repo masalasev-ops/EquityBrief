@@ -1,0 +1,199 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace EquityBrief.Core.OrderNews;
+
+// One story or filing of a stock as a morning's answer reads it: what the model's two answers come to, the kind of news and the
+// sentence it rests on as it was written. Its date is the earliest any copy of it carried.
+public sealed record StoryRead(string Id, DateTimeOffset At, string Title, string? Link, string Source, string State, string? Kind = null, string? Sentence = null)
+{
+    // A yes to both looks, of a kind that stops a buy.
+    public const string Bad = "bad";
+
+    // A yes to both looks, of the kind that is an opinion and stops none.
+    public const string Opinion = "opinion";
+
+    public const string Clear = "clear";
+
+    // One the model could not tell about, or whose yes its second look did not hold.
+    public const string Unclear = "unclear";
+
+    // One the model has not answered in a way code can read.
+    public const string Unread = "unread";
+
+    // One code kept from the model, whose words are why, which only the trial of the question reads.
+    public const string Dropped = "dropped";
+
+    [JsonIgnore]
+    public DateOnly On => OrderNewsDays.DayOf(At);
+
+    // What the two answers come to, the second look left out where it is not asked about.
+    public static string StateOf(string? answer, string? kind, string? second, bool secondLook = true) => answer switch
+    {
+        null => Unread,
+        OrderNewsQuestion.No => Clear,
+        OrderNewsQuestion.Yes when secondLook && second is null => Unread,
+        OrderNewsQuestion.Yes when !secondLook || second == OrderNewsQuestion.Yes => OrderNewsKinds.Stops(kind) ? Bad : Opinion,
+        _ => Unclear,
+    };
+}
+
+// A stock's next results as the read finds them: the day, and whether it is an estimate.
+public sealed record NextResults(DateOnly On, bool Estimated = false)
+{
+    // The first date the provider's calendar states from a day on, or the estimate where it states none; the day itself is passed
+    // over by both where its results came out before the read.
+    // see: Results due within 5 trading days stop a buy
+    public static NextResults? Of(DateOnly day, IEnumerable<DateOnly> stated, bool outToday, DateOnly? estimated)
+    {
+        bool Due(DateOnly on) => on > day || (on == day && !outToday);
+
+        return stated.Where(Due).Order().Select(on => new NextResults(on)).FirstOrDefault()
+            ?? (estimated is { } about && Due(about) ? new NextResults(about, Estimated: true) : null);
+    }
+}
+
+// Everything one morning's read found of one stock: the instant it was read at, its stories and filings, what of it could not be
+// read and why, why the model could not be asked, whether the SEC holds it under a number on file, its next results, and the
+// fund it fell with.
+public sealed record StockRead(string Ticker, DateTimeOffset At, IReadOnlyList<StoryRead> Stories)
+{
+    public IReadOnlyList<string> NotRead { get; init; } = [];
+
+    public string? ModelCause { get; init; }
+
+    public bool Filer { get; init; } = true;
+
+    public NextResults? Results { get; init; }
+
+    public string? FellWith { get; init; }
+}
+
+// The answer of one morning for one order: every reason it does not buy that day, each kept, and what else its line says. An
+// order that was not read has no answer but that.
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, DateTimeOffset At, bool Stops)
+{
+    public const string ClearState = "clear";
+
+    public const string HeldState = "held";
+
+    // A reason was found on an order the news does not stop, the AI stock picker's or its partner's.
+    public const string ShownState = "shown";
+
+    public static IReadOnlyList<string> States { get; } = [ClearState, HeldState, ShownState];
+
+    public const string NotReadReason = "not-read";
+
+    public const string ResultsReason = "results";
+
+    public const string BadNewsReason = "bad-news";
+
+    // What of its stock could not be read, each part with why.
+    public IReadOnlyList<string> NotRead { get; init; } = [];
+
+    // Its next results where a date or an estimate is on file and they are not out already.
+    public NextResults? Results { get; init; }
+
+    // The trading days from the day to them, today counting as nought.
+    public int? ResultsIn { get; init; }
+
+    // Its bad stories and filings still within their 10 trading days, the newest first, and those past them.
+    public IReadOnlyList<StoryRead> Bad { get; init; } = [];
+
+    public IReadOnlyList<StoryRead> Past { get; init; } = [];
+
+    public IReadOnlyList<StoryRead> Opinions { get; init; } = [];
+
+    public int Unclear { get; init; }
+
+    public string? FellWith { get; init; }
+
+    public bool Filer { get; init; } = true;
+
+    [JsonIgnore]
+    public bool ResultsStop => ResultsIn <= OrderNewsDays.ResultsWithin;
+
+    // The last day its bad news stops a buy on, none where none is still within its days.
+    [JsonIgnore]
+    public DateOnly? BadThrough => Bad.Count == 0 ? null : Bad.Max(story => OrderNewsDays.Through(story.On));
+
+    // Every reason that applies, in the order the line gives them.
+    [JsonIgnore]
+    public IReadOnlyList<string> Reasons =>
+    [
+        .. NotRead.Count > 0 ? [NotReadReason] : Array.Empty<string>(),
+        .. Bad.Count > 0 ? [BadNewsReason] : Array.Empty<string>(),
+        .. ResultsStop ? [ResultsReason] : Array.Empty<string>(),
+    ];
+
+    [JsonIgnore]
+    public string State => Reasons.Count == 0 ? ClearState : Stops ? HeldState : ShownState;
+
+    // An order's answer from what the morning's read found of its stock: the stories from the tenth trading day before its pick to
+    // the read, each bad one stopping it for its own 10 trading days. A story the model gave no answer to leaves it unread only
+    // while that story could still have stopped the day.
+    // see: Bad company news stops a buy for 10 trading days from the story's own date
+    // see: Results due within 5 trading days stop a buy
+    public static OrderMorning Of(OrderToRead order, StockRead stock)
+    {
+        var from = OrderNewsDays.From(order.Listed);
+        StoryRead[] stories = [.. stock.Stories.Where(story => story.On >= from && story.At <= stock.At).OrderByDescending(story => story.At).ThenBy(story => story.Id, StringComparer.Ordinal)];
+        var unread = stories.Count(story => story.State == StoryRead.Unread && OrderNewsDays.StopsOn(story.On, order.Day));
+
+        return new OrderMorning(order.Day, order.Listed, from, stock.At, order.Stops)
+        {
+            NotRead = unread == 0
+                ? stock.NotRead
+                : [.. stock.NotRead, (unread == 1 ? "the model gave no answer to 1 story" : FormattableString.Invariant($"the model gave no answer to {unread} stories")) + (stock.ModelCause is { } cause ? ": " + cause : string.Empty)],
+            Results = stock.Results,
+            ResultsIn = stock.Results is { } due ? OrderNewsDays.To(order.Day, due.On) : null,
+            Bad = [.. stories.Where(story => story.State == StoryRead.Bad && OrderNewsDays.StopsOn(story.On, order.Day))],
+            Past = [.. stories.Where(story => story.State == StoryRead.Bad && !OrderNewsDays.StopsOn(story.On, order.Day))],
+            Opinions = [.. stories.Where(story => story.State == StoryRead.Opinion)],
+            Unclear = stories.Count(story => story.State == StoryRead.Unclear || (story.State == StoryRead.Unread && !OrderNewsDays.StopsOn(story.On, order.Day))),
+            FellWith = stock.FellWith,
+            Filer = stock.Filer,
+        };
+    }
+
+    // An order whose stock was never reached, with why.
+    public static OrderMorning Unreached(OrderToRead order, DateTimeOffset at, string why) =>
+        new(order.Day, order.Listed, OrderNewsDays.From(order.Listed), at, order.Stops) { NotRead = [why] };
+
+    // The answer as its row holds it, and read back from it.
+    public string ToJson() => JsonSerializer.Serialize(this, Json);
+
+    public static OrderMorning FromJson(string json) => JsonSerializer.Deserialize<OrderMorning>(json, Json) ?? throw new FormatException("A stored morning's answer holds nothing.");
+
+    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+}
+
+// Whether a stock fell with its industry or the market over the days its news was read: down at least a typical daily move, its
+// sector's fund or its index's down at least half as much in per cent over the same days. It explains a fall and stops nothing.
+public static class FellWith
+{
+    public const string Sector = "sector";
+
+    public const string Index = "index";
+
+    // How much of the stock's own fall a fund's has to be.
+    public const double Share = 0.5;
+
+    // The first and the last close of a stretch, as traded on one count of shares.
+    public static string? Of((double First, double Last)? stock, double? typicalMove, (double First, double Last)? sector, (double First, double Last)? index)
+    {
+        if (stock is not { First: > 0 } own || typicalMove is not > 0 || own.First - own.Last < typicalMove)
+        {
+            return null;
+        }
+
+        var fell = Fall(own);
+
+        return sector is { First: > 0 } industry && Fall(industry) >= Share * fell ? Sector
+            : index is { First: > 0 } market && Fall(market) >= Share * fell ? Index
+            : null;
+    }
+
+    static double Fall((double First, double Last) closes) => (closes.First - closes.Last) / closes.First;
+}

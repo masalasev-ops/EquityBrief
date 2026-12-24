@@ -34,9 +34,9 @@ public partial class ArchitectureConformance
     ];
 
     // The rows the document gains and loses after phase 25's report, which every earlier phase's figure names beside its own.
-    internal static string[] AfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Added)];
+    internal static string[] AfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Added), .. AfterPhaseTwentySix];
 
-    internal static string[] TakenOutAfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Taken)];
+    internal static string[] TakenOutAfterPhaseTwentyFive => [.. PhaseTwentySixLanded.SelectMany(part => part.Taken), .. TakenOutAfterPhaseTwentySix];
 
     [Fact]
     public void EveryRowPhaseTwentySixLandedIsReachedOnceAndPassingAndEveryRowItTookOutIsInNoClaim()

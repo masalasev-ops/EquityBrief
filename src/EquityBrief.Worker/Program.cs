@@ -18,6 +18,7 @@ using EquityBrief.Worker.Indices;
 using EquityBrief.Worker.Local;
 using EquityBrief.Worker.News;
 using EquityBrief.Worker.Nights;
+using EquityBrief.Worker.OrderNews;
 using EquityBrief.Worker.Research;
 using EquityBrief.Worker.Rules;
 using Microsoft.Extensions.Configuration;
@@ -169,6 +170,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
+    "order-news" => await OrderNewsVerbRun(args),
     "picks-proof" => await PicksProofVerb(args),
     "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
@@ -2450,7 +2452,7 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 122 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 123 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2750,6 +2752,11 @@ static int NoVerb()
         "'paper-figures --session <yyyy-MM-dd>' prints every paper account's figures on each index as Paper trading draws them, or with '--index <code>' one, writing nothing, " +
         "'case-words' asks the local model for the case for and the case against of each case the newest monthly run stored that holds no words for its figures, as each local run slot does after its releases, " +
         "'trade-stories' asks the local model for the account in words of each finished trade no account was asked for yet, the newest sale first, as the local run's late slot does, stopping before a night starts, " +
+        "'order-news' prints every order that could buy that day, whose stock's news the read before a buy reads, asking nothing, with '--word' the morning's own read " +
+        "between 8:30 and 9:25 am in New York and '--now' the same by hand at any hour, each order's answer written and none of them stopping a buy, '--pin' a version of " +
+        "its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
+        "those of the hundred trades drawn for marking, '--text <number> --ticker <TICKER>' one story whole, '--word' puts them to the local model and '--tally --marks <file>' " +
+        "counts its reading against the marks, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
         "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, or with '--picks <file>' writes each pick it walked to the file, a line the notebook holds among them, and nothing to the store, " +
         "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +
@@ -5518,6 +5525,52 @@ static async Task<int> CaseWordsVerb()
     var outcome = await new CaseWords(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
 
     return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead ? 0 : 1;
+}
+
+// The read before a buy: the news, the filings and the next results of every stock an order could buy that day, each story put to
+// the pinned local model, and each order's answer written, which stops nothing.
+// see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+// see: The news question is tried on every paper trade before it stops a buy
+static async Task<int> OrderNewsVerbRun(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    IClock clock = SystemClock.ForUnitedStatesSessions();
+
+    if (!File.Exists(store.DatabaseFile))
+    {
+        Console.Error.WriteLine($"order-news: no store at '{store.DatabaseFile}'.");
+
+        return 1;
+    }
+
+    LocalModelSettings local;
+
+    try
+    {
+        local = LocalLane.Settings(configuration);
+    }
+    catch (InvalidOperationException refused)
+    {
+        Console.Error.WriteLine("order-news: " + refused.Message);
+
+        return 1;
+    }
+
+    var stated = configuration[EodhdBulkPriceFeed.BaseAddressKey];
+    var address = string.IsNullOrWhiteSpace(stated) ? EodhdBulkPriceFeed.DefaultBaseAddress : stated;
+    var credentials = new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty);
+    var reader = new OrderNewsReader(
+        EodhdNameNewsFeed.Live(address, credentials),
+        SecEdgarFilingsArchiveFeed.Live(new ArchiveAgent(configuration[ArchiveAgent.ContactName] ?? string.Empty)),
+        EodhdEarningsCalendarFeed.Live(address, credentials),
+        LmStudioReadingFeed.Live(local),
+        local,
+        clock,
+        store.DatabaseFile,
+        store.DataRoot);
+
+    return await OrderNewsVerb.RunAsync(args, reader, clock, Console.Out, Console.Error);
 }
 
 // The finished trades' accounts by hand: each finished trade no account was asked for yet asked of the local model, the newest

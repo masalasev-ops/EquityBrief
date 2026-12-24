@@ -18799,3 +18799,70 @@ Carried:    - Bounce's and Strong earnings' verdicts across the three, printed b
               the operator, a read of the store that waits for their word and goes to them before the merge.
             - the operator runs `tools/register-tasks.ps1` once after the merge, by Fri 1 Jan, 6 pm Eastern.
             - the four sign-offs 27.0's planning carries, unchanged.
+
+### 27.1 - The morning read, stopping nothing: the news, filings and results dates of every stock an order could buy read and kept, and one fixed question put to the local model   2026-12-24
+
+Queue:      done, 27.0 and 27.0a; in progress, this; next, 27.1a, phase 26's findings, built beside it.
+Ordered:    by the operator on 2026-12-22 and 2026-12-23, word for word in
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`, the trial's runs over a copy of the store and their
+            limit of 5,000 calls to EODHD among it.
+Built:      - one list of every order that could buy on a day, read off each order's own state: the seven strategies' on the three
+              indexes, the books' on both their mornings, the orders at the open first, and the AI stock picker's and its
+              partner's last, shown and never stopped.
+            - for each stock, its news from the tenth trading day before its pick, every filing of the same days, an 8-K read with
+              its press release and a late notice read, and its next results. Another company's story, and one the tool's test of a
+              source refuses, is dropped by code with why, and a copy counts under the first one's date.
+            - the question, put to the local model a story at a time with the company's name out, and the second look a yes must
+              hold. Code reads both answers, keeps the sentence as it was written, and works each order's answer.
+            - five tables that take inserts alone: the question's version, each fetch, each story, each answer and each order's
+              answer.
+            - `order-news`, by hand: the list with nothing asked, `--word` the morning's read, `--now` one at any hour, `--pin` a
+              version of the question, and `--paper-trades` the steps of its trial. No task starts it, and nothing it finds stops
+              a buy.
+Found:      - each option of the new command was refused as unknown, because a verb's own option was not among those it takes.
+            - a morning the provider returned no story for any stock was kept as read, so the next would not have asked for its days
+              again. It is a feed that failed, and its days are asked for again.
+            - the check that reads `SCHEMA.md` found a table's section by the start of its name, so `order_news` was held to the
+              columns of `order_news_pin`. It reads the whole name now.
+            - the first full run went red on three small things, each put right: the run log's new step had no words of its own,
+              three new files read the pulled companies and stood on no list of the files that do, and a test's name spelled the
+              banned word across two of its words.
+            - the trial's lists gave how a sold trade ended as a bare per cent. It reads "in price" now.
+Measured:   - the trial's first reading, over a copy of the store on the night of 23 December's trades, each step at below-normal
+              priority on 8 of 16 processors. `order-news --paper-trades --fetch --word`, 8 minutes 36 seconds: 308 stocks, 17,333
+              stories and filings, 1,800 calls to EODHD and 1,120 requests of the SEC. `--draw`, 100 of the 301 trades. Their 3,316
+              stories and filings were marked before any answer was seen, 159 marks with 55 bad, on 16 trades. `--word`, 2 hours 11
+              minutes, 16 of them standing aside: 7,828 answers and 2,151 second looks, every trade read whole, the graphics card
+              at 390 watts for the first 21 minutes and at 250 after, on the operator's word.
+            - with the second look, bad news stopped 184 of the 301 buys, 138 of them wrongly. With the first look alone it stopped
+              244, 198 of them wrongly. Neither missed one of the 16. Results due within 5 trading days stopped 17, 7 of them
+              stopped by news too. The limit is 1 in 10, so the question is corrected before the 8:30 start is put to the operator.
+            - both counts by strategy and index, and by how many stories a stock had, stand in
+              `prompts/2026-12-24-27.1-news-check-trial-first-reading.md` with every story that stopped a buy and why each was right
+              or wrong. A shortfall was not counted as bad news on a day the shares rose by a typical day's move or more. With
+              every stated shortfall counted as bad whatever the shares did, 83 of the 184 would still be wrong.
+            - 27.0a's two prints of December's stored long tests across the three indexes, over the live store on the operator's
+              word, nothing written, 2 minutes 4 seconds at every core with `main`'s code and 4 minutes 17 seconds at half with
+              27.0a's: Bounce and Strong earnings pass both ways and the other five neither.
+Moved:      the store's version, to 221. No rule's pin, order, paper account, page or stored row moves, and the sums' fingerprint
+            stands.
+Guide:      no change: a reader of the pages sees nothing new until the read stops a buy.
+Tests:      5762, 125 more than 27.0a's.
+Mutated:    40, by the rule stated before the run: each rule the decisions and the done condition state, and each planted failure,
+            broken once at the line that does the work and turned to its nearest wrong form. The days, the hours and the share a
+            fund's fall must be; the second look; an answer that never came; whose story one is and which are copies; the kinds;
+            the name taken out and the sentence kept as written; the filings read; the list's last day and the books in it; the
+            trial's draw, its limit, its smallest count and its two counts; the version, the model and the time-outs; a source that
+            failed or came back empty; the ends of the morning; a row that binds; a row deleted; and the two checks widened for
+            this. 37 went red at once. Three did not, the draw by how a trade ended, the sentence as sent and a story later than
+            its buy, because no case told them apart: each test has one now, and the three went red.
+Claims:     1930, ten more than 27.0a's: the reader, its five tables, its two rows of limits and its row of failures.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 5762 of 5762 tests ran with none failed,
+            migrations 0 to 221 with none pending, schema version 221, against `data-ci` and never `data`; the phase report
+            73 tables, 1930 claims, 1930 passing, none out of scope and none unexamined, 1948 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    - the question is corrected on 27.2's branch and the same trades are read again. The corrected one is taken only where it
+              stops fewer wrongly over the 301 and misses no more of the 100.
+            - 27.2 brings the four starts, the line on the pages and the account that follows the answers.
+            - the four sign-offs 27.0's planning carries, unchanged.

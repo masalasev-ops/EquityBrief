@@ -1,0 +1,422 @@
+using System.Globalization;
+using System.Text.Json;
+using EquityBrief.Core.Components;
+using EquityBrief.Core.Configuration;
+using EquityBrief.Core.OrderNews;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Providers;
+using EquityBrief.Core.Releases;
+using EquityBrief.Core.Time;
+using EquityBrief.Data;
+using EquityBrief.Worker.Paper;
+using Microsoft.Data.Sqlite;
+
+namespace EquityBrief.Worker.OrderNews;
+
+// One order with what a read found of its stock's news, its filings and its next results.
+public sealed record OrderRead(OrderToRead Order, OrderMorning Morning);
+
+// What one read came to: its run, the day it was for, the slot its answers stand under, the night that placed the orders, each
+// order with its answer, and what stopped it short or none.
+public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateOnly Night, IReadOnlyList<OrderRead> Orders, string? Stop)
+{
+    public int Stories { get; init; }
+
+    public int Asked { get; init; }
+
+    public int SecondLooks { get; init; }
+}
+
+// The read before a buy. For every order that could buy on a day, off the orders' own states, it fetches its stock's news from the
+// tenth trading day before its pick and its company's SEC filings over the same days, asks the provider again when its results are
+// due, keeps every story and filing for good with what code made of it, puts each that is the stock's own to the local model one
+// at a time with the company's name out, and has code answer for the order: whether it could buy that day and every reason it could
+// not. One stock is finished before the next is begun, the orders that buy soonest first, so a read cut short has answered the
+// most urgent. What cannot be read leaves its orders not read, whatever else is known of them.
+// It writes its own tables alone, and no order, account or page reads one of them.
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+// see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
+// see: Every story and filing read before a buy is kept for good
+// see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+public sealed partial class OrderNewsReader(
+    INameNewsFeed news,
+    IReleaseArchiveFeed archive,
+    IEarningsCalendarFeed calendar,
+    IReadingModelFeed model,
+    LocalModelSettings settings,
+    IClock clock,
+    string databaseFile,
+    string dataRoot,
+    Func<TimeSpan, CancellationToken, Task>? wait = null) : IComponent
+{
+    public const string Stage = "order-news";
+
+    // The slots an answer stands under: the morning's own, a read by hand at any hour, and a paper trade's buy tried afterwards.
+    public const string Morning = "08:30";
+    public const string Hand = "hand";
+    public const string Trade = "trade";
+
+    public const string TooLate = "not reached by 9:25 am";
+    public const string NoStoryAtAll = "the provider returned no story for any stock";
+
+    // How far ahead the results dates are asked for: past a quarter, so a company's next report is always within it.
+    public const int ResultsAhead = 120;
+
+    public static ComponentAccess Access => new(
+        Stores:
+        [
+            new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.Indicator, Touch.Read),
+            new StoreTouch(Store.PulledCompany, Touch.Read),
+            new StoreTouch(Store.Company, Touch.Read),
+            new StoreTouch(Store.SecTicker, Touch.Read),
+            new StoreTouch(Store.ReleaseFiler, Touch.Read),
+            new StoreTouch(Store.InsiderTrade, Touch.Read),
+            new StoreTouch(Store.ReportedQuarter, Touch.Read),
+            new StoreTouch(Store.Calendar, Touch.Read),
+            new StoreTouch(Store.OrderNewsPin, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderNewsRead, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderStory, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderStoryAnswer, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderNews, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
+        ],
+        Feeds: [Feed.News, Feed.FilingsArchive, Feed.EarningsCalendar, Feed.LocalModel]);
+
+    readonly Func<TimeSpan, CancellationToken, Task> wait = wait ?? Task.Delay;
+
+    public static string RunIdFor(DateTimeOffset at) => Stage + "-" + at.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+
+    // What one run keeps as it goes: when it has to end, where it says what it does, whether the provider has returned a story for
+    // any stock, what it wrote and asked, and the model as it was made ready.
+    sealed class Working(string runId, DateTimeOffset started, DateTimeOffset? until, TextWriter output)
+    {
+        public string RunId => runId;
+
+        public DateTimeOffset Started => started;
+
+        public DateTimeOffset? Until => until;
+
+        public TextWriter Output => output;
+
+        public bool AnyStory { get; set; }
+
+        public int Rows { get; set; }
+
+        public int Stories { get; set; }
+
+        public int Asked { get; set; }
+
+        public int SecondLooks { get; set; }
+
+        public string? Stop { get; set; }
+
+        public ModelHeld Model { get; } = new();
+    }
+
+    // Every order that could buy on a day, as the night before it left them, with that night.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public async Task<(IReadOnlyList<OrderToRead> Orders, DateOnly Night)> OrdersAsync(DateOnly day, CancellationToken cancellation = default)
+    {
+        var night = await NightBeforeAsync(day, cancellation);
+        var (indices, _) = await AccountOrderWork.IndicesAsync(new PaperReads(databaseFile), night, PaperFiguresRun.SettingsOf(dataRoot));
+
+        return (OrdersToRead.Of(indices, night, day), night);
+    }
+
+    // The read of a day's orders, each answer written and printed. Past its end every order not yet answered reads not read, and a
+    // run that begins past it answers for all of them so.
+    public async Task<OrderNewsRun> ReadAsync(DateOnly day, string slot, DateTimeOffset? until, TextWriter output, CancellationToken cancellation = default)
+    {
+        var working = new Working(RunIdFor(clock.UtcNow), clock.UtcNow, until, output);
+        var (orders, night) = await OrdersAsync(day, cancellation);
+        var answered = new List<OrderRead>();
+
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+
+        if (until is { } end && end > clock.UtcNow)
+        {
+            limit.CancelAfter(end - clock.UtcNow);
+        }
+
+        await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: {orders.Count} order(s) of {orders.Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Count()} stock(s) could buy on {day:yyyy-MM-dd}, as the night of {night:yyyy-MM-dd} left them"));
+
+        if (ReleaseCalendar.Exchange.SessionBefore(day) is { } expected && night < expected)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: the night of {expected:yyyy-MM-dd} is not stored, so an order it placed is not among them"));
+        }
+
+        try
+        {
+            if (orders.Count > 0 && !Over(working))
+            {
+                await ReadOrdersAsync(working, orders, day, night, slot, answered, limit.Token);
+            }
+        }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            working.Stop = TooLate;
+        }
+        finally
+        {
+            await ReleaseModelAsync(working, CancellationToken.None);
+        }
+
+        var left = orders.Except(answered.Select(read => read.Order)).ToArray();
+
+        if (left.Length > 0)
+        {
+            working.Stop ??= TooLate;
+
+            var at = clock.UtcNow;
+
+            await AnswerAsync(working, slot, [.. left.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, TooLate)))], answered, cancellation);
+        }
+
+        var run = new OrderNewsRun(working.RunId, day, slot, night, answered, working.Stop) { Stories = working.Stories, Asked = working.Asked, SecondLooks = working.SecondLooks };
+
+        await output.WriteLineAsync($"{Stage}: {Said(run)}");
+        await RecordAsync(working, run, cancellation);
+
+        return run;
+    }
+
+    bool Over(Working working) => working.Until is { } end && clock.UtcNow >= end;
+
+    // Each stock of the list in turn. A stock the provider returned no story for is answered once it has returned one for any, since
+    // an answer holding none for every stock is a feed that failed and not a morning without news; where none came for any, each is
+    // asked again over all its days, and where none comes then either not one of them was read.
+    async Task ReadOrdersAsync(Working working, IReadOnlyList<OrderToRead> orders, DateOnly day, DateOnly night, string slot, List<OrderRead> answered, CancellationToken cancellation)
+    {
+        var known = await KnownAsync(orders, (day, day.AddDays(ResultsAhead)), night, cancellation);
+        var pending = new List<(OrderToRead[] Orders, Fetched Fetched)>();
+
+        foreach (var stock in orders.GroupBy(order => order.Ticker, StringComparer.Ordinal).Select(group => group.ToArray()))
+        {
+            await StandAsideAsync(working, cancellation);
+
+            if (Over(working))
+            {
+                return;
+            }
+
+            var fetched = await FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), OrderNewsDays.AskedAgain, cancellation);
+
+            if (!working.AnyStory && fetched.NewsCause is null)
+            {
+                pending.Add((stock, fetched));
+
+                continue;
+            }
+
+            if (working.AnyStory)
+            {
+                await SettleAsync(pending);
+                pending.Clear();
+            }
+
+            await SettleAsync([(stock, fetched)]);
+        }
+
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        var whole = new List<(OrderToRead[] Orders, Fetched Fetched)>();
+
+        foreach (var (stock, fetched) in pending)
+        {
+            whole.Add((stock, fetched.From == NeededFrom(stock) ? fetched : await FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), again: null, cancellation)));
+        }
+
+        await SettleAsync([.. whole.Select(one => working.AnyStory ? one : (one.Orders, one.Fetched with { NewsCause = one.Fetched.NewsCause ?? NoStoryAtAll }))]);
+
+        async Task SettleAsync(IReadOnlyList<(OrderToRead[] Orders, Fetched Fetched)> stocks)
+        {
+            foreach (var (stock, fetched) in stocks)
+            {
+                var read = await StockAsync(working, known, stock[0].Ticker, day, NeededFrom(stock), fetched, cancellation);
+
+                await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Of(order, read with { FellWith = known.FellWith(order) })))], answered, cancellation);
+            }
+        }
+    }
+
+    // The first day any of a stock's orders needs its news from.
+    static DateOnly NeededFrom(IEnumerable<OrderToRead> orders) => orders.Min(order => OrderNewsDays.From(order.Listed));
+
+    // The day the provider files a story of this instant under, which is UTC's.
+    DateOnly Today() => DateOnly.FromDateTime(clock.UtcNow.UtcDateTime);
+
+    // Every write of the reader's stands in this file, the one the check of who writes a table reads as this component's own.
+    const string InsertPin = @"
+        INSERT INTO order_news_pin (model, model_file, sha256, size, modified, runtime_name, runtime_version, question_version, question_sha256,
+                                    temperature, seed, answer_tokens, context, written_at, run_id)
+        VALUES ($model, $model_file, $sha256, $size, $modified, $runtime_name, $runtime_version, $question_version, $question_sha256,
+                $temperature, $seed, $answer_tokens, $context, $written_at, $run_id);";
+
+    const string InsertFetch = @"
+        INSERT INTO order_news_read (run_id, ticker, from_day, through, stories, news_cause, cik, filings, filings_cause, read_at)
+        VALUES ($run_id, $ticker, $from, $through, $stories, $news_cause, $cik, $filings, $filings_cause, $at);";
+
+    const string InsertStory = @"
+        INSERT INTO order_story (ticker, story_id, source, published_at, title, link, site, form, items, state, why, copy_of, text_gzip, text_sha256, characters, fetched_at, run_id)
+        VALUES ($ticker, $story, $source, $published, $title, $link, $site, $form, $items, $state, $why, $copy_of, $text, $sha256, $characters, $at, $run_id);";
+
+    const string InsertAnswer = @"
+        INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, sentences, whole, prompt_tokens, seconds, asked_at)
+        VALUES ($ticker, $story, $pin, $run_id, $answer, $kind, $sentence, $words, $cause, $second, $second_cause, $sentences, $whole, $tokens, $seconds, $at);";
+
+    const string InsertOrder = @"
+        INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
+        VALUES ($day, $slot, $index, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, 0, $state, $reasons, $detail, $pin, $at);";
+
+    // Each answer written, all in one step, and said.
+    async Task AnswerAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, List<OrderRead> answered, CancellationToken cancellation)
+    {
+        await KeepOrdersAsync(working, slot, reads, cancellation);
+
+        answered.AddRange(reads);
+
+        foreach (var read in reads)
+        {
+            await working.Output.WriteLineAsync(LineOf(read));
+        }
+    }
+
+    async Task KeepOrdersAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(cancellation);
+
+        foreach (var (order, morning) in reads)
+        {
+            await using var insert = connection.CreateCommand();
+
+            insert.CommandText = InsertOrder;
+            insert.Parameters.AddWithValue("$day", Text(order.Day));
+            insert.Parameters.AddWithValue("$slot", slot);
+            insert.Parameters.AddWithValue("$index", order.Index);
+            insert.Parameters.AddWithValue("$who", order.Who);
+            insert.Parameters.AddWithValue("$ticker", order.Ticker);
+            insert.Parameters.AddWithValue("$listed", Text(order.Listed));
+            insert.Parameters.AddWithValue("$run_id", working.RunId);
+            insert.Parameters.AddWithValue("$family", (object?)order.Family ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$last_day", Text(order.LastDay));
+            insert.Parameters.AddWithValue("$price", order.Price is { } price ? Money.ToStorage(price) : DBNull.Value);
+            insert.Parameters.AddWithValue("$stops", order.Stops ? 1 : 0);
+            insert.Parameters.AddWithValue("$state", morning.State);
+            insert.Parameters.AddWithValue("$reasons", string.Join(',', morning.Reasons));
+            insert.Parameters.AddWithValue("$detail", morning.ToJson());
+            insert.Parameters.AddWithValue("$pin", (object?)working.Model.Pin?.Id ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$at", Instant(morning.At));
+
+            working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
+        }
+
+        await transaction.CommitAsync(cancellation);
+    }
+
+    // An order's answer as it is printed: its stock, who placed it and when, what it comes to, and the line a page would draw.
+    public static string LineOf(OrderRead read) =>
+        FormattableString.Invariant($"  {read.Order.Ticker,-6} {OrderChanges.AsDrawn(read.Order.Who)}, picked {read.Order.Listed:d MMM}: {StateWords(read.Morning)}\n         {OrderNewsWords.Text(OrderNewsWords.Line(read.Morning))}")
+        + (read.Morning.NotRead.Count == 0 ? string.Empty : "\n         Not read: " + string.Join("; ", read.Morning.NotRead));
+
+    static string StateWords(OrderMorning morning) => morning.State switch
+    {
+        OrderMorning.ClearState => "could buy",
+        OrderMorning.HeldState => "would be held",
+        _ => "shown, never held",
+    };
+
+    static string Said(OrderNewsRun run) =>
+        FormattableString.Invariant($"{run.Orders.Count(read => read.Morning.State == OrderMorning.ClearState)} could buy, {run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState)} would be held and {run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState)} of the AI stock picker's shown; ")
+        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {With(run, OrderMorning.BadNewsReason)} with bad company news, {With(run, OrderMorning.ResultsReason)} with results due; {run.Stories} new stories and filings, {run.Asked} put to the local model, {run.SecondLooks} looked at twice")
+        + (run.Stop is { } stop ? "; stopped: " + stop : string.Empty);
+
+    static int With(OrderNewsRun run, string reason) => run.Orders.Count(read => read.Morning.Reasons.Contains(reason, StringComparer.Ordinal));
+
+    const string InsertRun = @"
+        INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
+        VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows, $calls, $requests, '0', $detail);";
+
+    Task RecordAsync(Working working, OrderNewsRun run, CancellationToken cancellation) => RecordAsync(
+        working,
+        run.Stop is null ? "ok" : "stopped",
+        new
+        {
+            kind = run.Slot,
+            session = Text(run.Day),
+            night = Text(run.Night),
+            orders = run.Orders.Count,
+            stocks = run.Orders.Select(read => read.Order.Ticker).Distinct(StringComparer.Ordinal).Count(),
+            clear = run.Orders.Count(read => read.Morning.State == OrderMorning.ClearState),
+            held = run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState),
+            shown = run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState),
+            notRead = With(run, OrderMorning.NotReadReason),
+            badNews = With(run, OrderMorning.BadNewsReason),
+            results = With(run, OrderMorning.ResultsReason),
+            stories = run.Stories,
+            asked = run.Asked,
+            secondLooks = run.SecondLooks,
+            pin = working.Model.Pin?.Id,
+            model = working.Model.Why,
+            fileCheck = working.Model.FileCheck,
+            hashSeconds = working.Model.HashSeconds,
+            stop = run.Stop,
+        },
+        cancellation);
+
+    async Task RecordAsync(Working working, string outcome, object detail, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var insert = connection.CreateCommand();
+
+        insert.CommandText = InsertRun;
+        insert.Parameters.AddWithValue("$run_id", working.RunId);
+        insert.Parameters.AddWithValue("$stage", Stage);
+        insert.Parameters.AddWithValue("$started_at", Instant(working.Started));
+        insert.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
+        insert.Parameters.AddWithValue("$outcome", outcome);
+        insert.Parameters.AddWithValue("$rows", working.Rows);
+        insert.Parameters.AddWithValue("$calls", model.Requests);
+        insert.Parameters.AddWithValue("$requests", news.Requests + archive.Documents + calendar.Requests);
+        insert.Parameters.AddWithValue("$detail", JsonSerializer.Serialize(detail, Kept));
+
+        await insert.ExecuteNonQueryAsync(cancellation);
+    }
+
+    static readonly JsonSerializerOptions Kept = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
+
+    // The newest stored night before a day, whose orders the day's read is for.
+    async Task<DateOnly> NightBeforeAsync(DateOnly day, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT MAX(session_date) FROM bar WHERE session_date < $day;";
+        select.Parameters.AddWithValue("$day", Text(day));
+
+        return await select.ExecuteScalarAsync(cancellation) is string newest
+            ? Day(newest)
+            : throw new InvalidOperationException($"The store holds no night before {Text(day)}, so no order can be read.");
+    }
+
+    async Task<SqliteConnection> OpenAsync(CancellationToken cancellation)
+    {
+        var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+
+        await connection.OpenAsync(cancellation);
+
+        return connection;
+    }
+
+    static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+    static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+}
