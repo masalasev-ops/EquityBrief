@@ -1,6 +1,7 @@
 using System.Globalization;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Core.Paper;
@@ -26,13 +27,13 @@ public static partial class AccountAudit
 {
     public const string Crossed = "An order or trade acts on the first session its prices as traded cross its price";
 
-    public static IReadOnlyList<Breach> Crossings(IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<Account> accounts, IReadOnlyDictionary<string, IReadOnlyList<StoredSession>> bars, DateOnly night)
+    public static IReadOnlyList<Breach> Crossings(IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<Account> accounts, IReadOnlyDictionary<string, IReadOnlyList<StoredSession>> bars, DateOnly night, HeldMornings? mornings = null)
     {
         var breaches = new List<Breach>();
 
         foreach (var row in planned)
         {
-            if (bars.TryGetValue(row.Ticker, out var stored) && Crossing(row, stored, night) is { } breach)
+            if (bars.TryGetValue(row.Ticker, out var stored) && Crossing(row, stored, night, mornings?.Of(row.Index, row.Family, row.Ticker)) is { } breach)
             {
                 breaches.Add(breach);
             }
@@ -65,7 +66,7 @@ public static partial class AccountAudit
             [.. through.Select((one, at) => one.Close * multipliers[at])]);
     }
 
-    static Breach? Crossing(PlannedTradeRow row, IReadOnlyList<StoredSession> stored, DateOnly night)
+    static Breach? Crossing(PlannedTradeRow row, IReadOnlyList<StoredSession> stored, DateOnly night, HeldDays? held)
     {
         var order = row.Order;
         var pick = stored.Select(one => one.Session).ToList().IndexOf(row.Listed);
@@ -83,7 +84,9 @@ public static partial class AccountAudit
         {
             for (var bar = pick + 1; bar <= Math.Min(pick + order.Window, last); bar++)
             {
-                if (!(opens[bar] > 0) || (opens[bar] > level && lows[bar] > level))
+                // A session whose morning's read stopped the buy is no session its account could buy on.
+                // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+                if (!(opens[bar] > 0) || (opens[bar] > level && lows[bar] > level) || held?.Holds(sessions[bar]) == true)
                 {
                     continue;
                 }

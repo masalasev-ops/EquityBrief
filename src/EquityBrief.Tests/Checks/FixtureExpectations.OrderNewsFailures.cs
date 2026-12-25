@@ -191,7 +191,8 @@ public partial class FixtureExpectations
     }
 
     // The orders that buy at the open are read first, so a run cut short has answered the most urgent: with each answer taking 20
-    // minutes the first stock's two stories and its second look take the run past 9:25, and every order after it is not read.
+    // minutes the first stock's two stories and the second and third look at one of them take the run past 9:25, and every order
+    // after it is not read.
     [Fact]
     public async Task ARunCutShortHasAnsweredTheOrdersThatBuySoonestFirst()
     {
@@ -201,7 +202,7 @@ public partial class FixtureExpectations
         var run = await ReadTheMorning(NewsReader(store, clock, new StockNews(NewsStories()), model), OrderReadDay);
 
         OnlyTheseWereRead(run, _ => OrderNewsReader.TooLate, "IMPA");
-        Assert.Equal((OrderNewsReader.TooLate, 3), (run.Stop, model.Requests));
+        Assert.Equal((OrderNewsReader.TooLate, 4), (run.Stop, model.Requests));
         Assert.Equal("IMPA", run.Orders[0].Order.Ticker);
         Assert.Equal(1, model.Released);
     }

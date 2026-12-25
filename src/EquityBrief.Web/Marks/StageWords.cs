@@ -123,6 +123,7 @@ public static class StageWords
         ["names"] = "The list of symbols and company names",
         ["fill-check"] = "The session's check of orders and trades",
         ["order-news"] = "News read before a buy",
+        ["account-fill"] = "What the accounts bought after the news",
         ["quote"] = "A delayed price",
         ["read-api"] = "The app",
         ["session-mark"] = "A session marked",

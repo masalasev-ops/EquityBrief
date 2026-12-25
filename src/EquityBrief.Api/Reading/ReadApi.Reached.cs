@@ -12,8 +12,9 @@ public sealed record ShortCheck(DateOnly Day, TimeOnly Slot, string Words);
 // read, so a day's rows stay until the next trading day's first check; every check of that day on one index, each order and
 // trade by what it watched, who placed it, its stock and its night; the check that first saw a buy price or a take-profit
 // reached with the low or high that reached it, a stop below by the newest check that read it so, and the rest of the newest
-// check as not reached; the newest night the store holds, and once it has written the day what that night's order changes
-// recorded for each row; and the trading days the picker offers, the copy's the current day and the 20 before it.
+// check as not reached; each order's news that day, a buy it held back drawn apart; the newest night the store holds, and once it
+// has written the day what that night's order changes recorded for each row; and the trading days the picker offers, the copy's
+// the current day and the 20 before it.
 // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
 public sealed partial class ReadApi
 {
@@ -256,6 +257,10 @@ public sealed partial class ReadApi
         // Until then, each open trade's shares and money as the newest night the account recorded left it.
         // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
         var before = !recorded && newest is { } recordedLast && rows.Any(row => row.Held is not null) ? await OrderStatusesAsync(index, recordedLast, settings ?? EquityBrief.Core.Cards.AccountSettings.Example) : null;
+
+        // Each order's news as the day's reads before the open and at its checks found it.
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        var news = await OrderNewsOnAsync(day, now);
         var lastRun = rows[^1].Run;
         var newestRows = rows.Where(row => row.Run == lastRun).ToArray();
         var buys = new List<ReachedRowView>();
@@ -263,6 +268,7 @@ public sealed partial class ReadApi
         var below = new List<ReachedRowView>();
         var notYet = new List<ReachedRowView>();
         var outside = new List<ReachedRowView>();
+        var heldBack = new List<ReachedRowView>();
         var reached = new HashSet<(string, string, string, DateOnly)>();
 
         // Each row with the open its check read, the delayed price then, what an order placed before the open paid, and once
@@ -281,8 +287,9 @@ public sealed partial class ReadApi
             // the 4:30 pm check read after the close; none while the session is still trading.
             // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
             var close = barred ? bar.Close : rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last;
+            var said = row.Kind == ReachChecks.Buy ? news.Of(index, row.Who, row.Ticker, row.Listed) : null;
             var record = statuses is { } book
-                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, book.Recorded ? book.Of(row.Who, row.Ticker, row.Listed) : null, close)
+                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, book.Recorded ? book.Of(row.Who, row.Ticker, row.Listed) : null, close, said is { Held: true })
                 : null;
             var open = OpenOf(row);
 
@@ -298,25 +305,32 @@ public sealed partial class ReadApi
                 Holding = row.Held is not null && before is { Recorded: true } prior && prior.Of(row.Who, row.Ticker, row.Listed) is { Kind: EquityBrief.Core.Paper.OrderStatus.Bought, Money: { } money } ? money : null,
                 Account = IsAccount(row.Who),
                 FromBar = barred,
+                News = said,
             };
         }
 
         // A ranged buy that opened under its floor on its first session, by the check that first saw it: no trade, read by its
-        // open and never by its day's low alone; once the night has written the day, by the day's bar's open.
+        // open and never by its day's low alone; once the night has written the day, by the day's bar's open. One the news held
+        // back that morning is drawn as held, since its floor is read on the first open its account could buy at.
         foreach (var row in rows.Where(row => row.Kind == ReachChecks.Buy && ReachChecks.OpenedUnder(row.Floor, OpenOf(row))))
         {
             if (reached.Add((row.Kind, row.Who, row.Ticker, row.Listed)))
             {
-                outside.Add(View(row, row.Low, opened: true));
+                var drawn = View(row, row.Low, opened: true);
+
+                (drawn.News is { Held: true } ? heldBack : outside).Add(drawn);
             }
         }
 
-        // A buy price or a take-profit reached by the check that first saw it, with the low or high that reached it.
+        // A buy price or a take-profit reached by the check that first saw it, with the low or high that reached it; a buy the
+        // news held back that morning apart.
         foreach (var row in rows.Where(row => row.State == ReachChecks.Reached))
         {
             if (reached.Add((row.Kind, row.Who, row.Ticker, row.Listed)))
             {
-                (row.Kind == ReachChecks.TakeProfit ? takeProfits : buys).Add(View(row, row.Kind == ReachChecks.TakeProfit ? row.High : row.Low));
+                var drawn = View(row, row.Kind == ReachChecks.TakeProfit ? row.High : row.Low);
+
+                (row.Kind == ReachChecks.TakeProfit ? takeProfits : drawn.News is { Held: true } ? heldBack : buys).Add(drawn);
             }
         }
 
@@ -354,6 +368,7 @@ public sealed partial class ReadApi
         return new ReachedView(day, session, newest, rows[^1].Slot, next, orders, trades, buys, takeProfits, below, notYet)
         {
             Outside = outside,
+            HeldBack = heldBack,
             Today = today,
             Current = day == current,
             First = first,

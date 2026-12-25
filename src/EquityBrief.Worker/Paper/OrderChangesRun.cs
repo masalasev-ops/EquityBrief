@@ -307,6 +307,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         var rows = new List<FillCheckRow>();
         var ran = false;
+        var news = await new PaperReads(databaseFile).OrderNewsOnAsync(night, clock.UtcNow, startSet: false);
 
         await using var read = await select.ExecuteReaderAsync(cancellation);
 
@@ -319,7 +320,9 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
             if (low is null || low <= price)
             {
-                rows.Add(new FillCheckRow(read.GetString(0), read.GetString(1), read.GetString(2), Day(read.GetString(3)), price, low));
+                var (index, who, ticker, listed) = (read.GetString(0), read.GetString(1), read.GetString(2), Day(read.GetString(3)));
+
+                rows.Add(new FillCheckRow(index, who, ticker, listed, price, low) { Held = news.Of(index, who, ticker, listed) is { Held: true } });
             }
         }
 

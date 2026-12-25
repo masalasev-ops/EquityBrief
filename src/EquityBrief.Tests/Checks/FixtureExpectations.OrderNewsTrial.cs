@@ -194,6 +194,7 @@ public partial class FixtureExpectations
         var lines = OrderNewsTrialPage.Lines(new TrialReading(
             1,
             "the local model",
+            false,
             OrderReadDay,
             [.. TenReads.Select(read => (read, read.Trade.Order.Ticker != "FFF"))],
             [(TenReads[0] with { Trade = new TrialTrade(TradeOf(DriftRule.Name, "MID", "ZZZ").Order with { Day = OrderSecondDay }, "waiting") }, true)],
@@ -235,6 +236,49 @@ public partial class FixtureExpectations
         Assert.Contains("1 order: every one waiting now. 1 is stopped by news, 0 of them wrongly and 1 resting on stories not marked yet. Their misses are not counted.", lines);
         Assert.StartsWith("| 8 | ZZZ | ", lines[^1], StringComparison.Ordinal);
         Assert.Contains("waiting for 6 Jan: waiting", lines[^1], StringComparison.Ordinal);
+    }
+
+    // A version that puts each yes both looks held to a third: what each story came to stands beside it, one counted from the results
+    // it tells of, one its buy waits a morning for, one code let go, one whose days were over, and one its second look did not hold.
+    [Fact]
+    public void ATrialWithAThirdLookSaysWhatEachStoryCameToAndWhy()
+    {
+        TrialRead With(string ticker, Func<StoryRead, StoryRead> third)
+        {
+            var read = ReadOf(ticker, [("a", "bad", "bad", 22)]);
+
+            return read with { Stories = [third(read.Stories[0])] };
+        }
+
+        TrialRead[] reads =
+        [
+            With("AAA", story => story with { From = OnDay("21 Dec 2026") }),
+            With("BBB", story => story with { State = StoryRead.Waits, Why = OrderStoryRule.ItsClose, Settled = OrderReadDay }),
+            With("CCC", story => story with { State = StoryRead.LetGo, Why = OrderStoryRule.ToldAgain }),
+            With("DDD", story => story with { From = OnDay("15 Dec 2026") }),
+            With("EEE", story => story with { State = StoryRead.Unclear }),
+        ];
+
+        var lines = OrderNewsTrialPage.Lines(new TrialReading(
+            2, "the local model", true, OrderReadDay, [.. reads.Select(read => (read, true))], [], null, reads.Select(read => read.Trade.Key).ToHashSet(StringComparer.Ordinal), TenMarks));
+
+        // The 10 trading days of 21 December run to 6 January, and those of the 15th were over on 30 December. One that waits stops
+        // its buy as one that is bad does, and neither it nor one whose days are over is missed.
+        Assert.Contains("| | With its later looks | The first look alone |", lines);
+        Assert.Contains("| Buys stopped by news, of 5 | 2 | 5 |", lines);
+        Assert.Contains("| Of those, missed | 2 | 0 |", lines);
+        Assert.Contains("| Of the 5 marked, rightly stopped | 2 | 5 |", lines);
+
+        var stops = lines.SkipWhile(line => line != "## Every story or filing that would have stopped a buy").Skip(2).TakeWhile(line => line.Length > 0).ToArray();
+
+        Assert.Contains("| Its later looks hold |", stops[0], StringComparison.Ordinal);
+        Assert.Equal(
+            ["yes, counted from its results of 21 Dec", "yes, to 5 Jan: its shares have not closed since", "no: told again", "no: its 10 trading days are over", "no, so it stops nothing"],
+            stops[2..].Select(line => line.Split(" | ")[6]));
+
+        Assert.Equal(
+            ["CCC: let go by code: told again", "EEE: its yes failed the second look"],
+            reads.SelectMany(read => OrderNewsTrial.Missed(read, TenMarks).Select(story => read.Trade.Order.Ticker + ": " + OrderNewsTrial.LostAt(read, story))));
     }
 
     // ---- the trial's steps over the constructed store -----------------------------

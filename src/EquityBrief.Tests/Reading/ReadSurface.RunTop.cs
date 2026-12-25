@@ -490,8 +490,9 @@ public partial class ReadSurface
             // and a step of the off-peak run that stopped on an error, a status and never a level; and the bar's light, a status
             // and never a level; and the dots of an open trade's price now
             // and of what is coming up, which are no levels either; and a finished trade's replay, its buy, the day stepped to and
-            // its account's numbered facts, where its stop and its take-profit take the colours of a loss and a gain.
-            Assert.All(users, rule => Assert.Contains(pictures.Append(".rpl-").Append(".ot-").Append(".cg-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
+            // its account's numbered facts, where its stop and its take-profit take the colours of a loss and a gain; and the tag of
+            // the orders a morning's news holds back, a status and never a level.
+            Assert.All(users, rule => Assert.Contains(pictures.Append(".oc-tag-back").Append(".rpl-").Append(".ot-").Append(".cg-").Append(".m-light").Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
         }
     }
 }

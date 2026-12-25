@@ -46,14 +46,6 @@ public static class RevisionTags
         : FirstRan(family) is { } first ? "First ran " + RevisionView.Day(first)
         : "Running since " + RevisionView.Day(registered);
 
-    // The freeze beside that tag: only on a night inside the freeze, and only beside the revision still running, since one
-    // replaced since was not frozen until the freeze's end.
-    public static string FrozenThen(string family, DateOnly registered) =>
-        Held.Value is { Night: { } night } && !EquityBrief.Core.Candidates.RuleFreezeDates.Holds(night)
-        || Held.Value is { } held && held.Families.ContainsKey(family) && Then(family) is not { Running: true }
-            ? string.Empty
-            : RuleFreeze.Beside(registered);
-
     // Each family's revisions from its running rule's account.
     public static IReadOnlyDictionary<string, IReadOnlyList<RevisionView>> Of(IEnumerable<PaperAccountView> accounts) =>
         accounts.Where(account => account.Head && account.Revisions.Count > 0).GroupBy(account => account.Family, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Revisions, StringComparer.Ordinal);

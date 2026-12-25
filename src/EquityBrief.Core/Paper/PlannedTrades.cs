@@ -33,7 +33,7 @@ public static class PlannedTrades
                     Unfilled =
                     [
                         .. unfilled.Select(one => byKey.TryGetValue((owner, one.Ticker, one.Listed), out var row) && row.Fill is null
-                            ? (one.Ticker, one.Listed, Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row))
+                            ? (one.Ticker, one.Listed, Unfilled(row) ? PlanOrderWords.NotFilledOf(row) : WaitingWords(row))
                             : one),
                     ],
                     Unbought =
@@ -180,11 +180,14 @@ public static class PlannedTrades
     // night: a trade it bought and has not sold, or an order still waiting for its price. A stock so held is never a new pick of
     // that rule; every page draws it as met again.
     // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
+    // So is a stock the news kept its account from, until the strategy's own trade of it has ended.
+    // see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended
     public static IReadOnlyDictionary<(string Family, string Ticker), PlannedTradeRow> HeldOn(IReadOnlyList<PlannedTradeRow> planned, DateOnly night) =>
         planned
             .Where(row => row.Live && row.Listed < night
                 && ((IsWaiting(row) && !row.Order.PlacesNoPrice() && LastDay(row.Listed, row.Order.Window) >= night)
-                    || (row.FilledOn is { } filled && filled <= night && (row.EndedOn is not { } ended || ended > night))))
+                    || (row.FilledOn is { } filled && filled <= night && (row.EndedOn is not { } ended || ended > night))
+                    || (row.Missed is { } missed && missed.Bought <= night && !(missed.Sold <= night))))
             .GroupBy(row => (row.Family, row.Ticker))
             .ToDictionary(group => group.Key, group => group.OrderByDescending(row => row.Listed).First());
 
@@ -371,7 +374,7 @@ public static class PlannedTrades
                 NowOn = null,
                 NowClose = null,
                 Past = null,
-                Unfilled = Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
+                Unfilled = Unfilled(row) ? PlanOrderWords.NotFilledOf(row) : WaitingWords(row),
                 Waiting = false,
                 FilledOn = null,
                 FiredAs = null,

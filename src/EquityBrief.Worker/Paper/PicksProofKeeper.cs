@@ -159,7 +159,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
 
         var stored = bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<StoredSession>)pair.Value, StringComparer.Ordinal);
 
-        return (AccountAudit.Crossings(planned, accounts, stored, night), AccountAudit.Explained(lines, checks, stored, night), lines);
+        return (AccountAudit.Crossings(planned, accounts, stored, night, await reads.HeldMorningsAsync()), AccountAudit.Explained(lines, checks, stored, night), lines);
 
         static double? PriceOrNone(SqliteDataReader rows, int at) => rows.IsDBNull(at) ? null : Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(at)));
     }
@@ -347,10 +347,11 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         // Reached today's Recorded column as its page reads it, from the one read of each order's state the night has written.
         // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
         var books = indices.ToDictionary(index => index.Index, index => new OrderStatusBook(night, true, OrderStatuses.Of(index, night, true)), StringComparer.Ordinal);
+        var news = await new PaperReads(databaseFile).OrderNewsOnAsync(night, clock.UtcNow, startSet: false);
 
         foreach (var (index, who, ticker, state, price, slot, listed) in checks)
         {
-            reached.Add(new AccountProof.ReachedBuy(index, who, ticker, AccountProof.RecordedOf(state, price, slot, books.TryGetValue(index, out var book) ? book.Of(who, ticker, listed) : null)));
+            reached.Add(new AccountProof.ReachedBuy(index, who, ticker, AccountProof.RecordedOf(state, price, slot, books.TryGetValue(index, out var book) ? book.Of(who, ticker, listed) : null, news.Of(index, who, ticker, listed) is { Held: true })));
         }
 
         return AccountProof.Check(night, indices, stored, reached);

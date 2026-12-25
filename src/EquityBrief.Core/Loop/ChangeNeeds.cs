@@ -12,8 +12,8 @@ public sealed record ChangeNeed(string State, string Words)
 // One monthly run's test of a change, with the years it was tested over.
 public sealed record ChangeTest(LoopRunRow Run, LoopProposalRow Proposal, IReadOnlyList<LoopTestRow> Years);
 
-// What each change on the Improvement loop needs from the operator, read from its newest run's verdict, the rule freeze and the
-// word given on it.
+// What each change on the Improvement loop needs from the operator, read from its newest run's verdict, whether every change of a
+// strategy is refused and the word given on it.
 // see: Each change on the Improvement loop says first whether anything is needed from the operator, and draws its newest run first
 public static class ChangeNeeds
 {
@@ -27,19 +27,17 @@ public static class ChangeNeeds
 
     public const string NeedsYourWord = "Needs your word";
 
-    // A change running on paper beside today's rule: its newest run's pass waits for the review while the rules are frozen and for
-    // the operator's word once they are not, and one its newest run did not pass waits for the next run.
-    public static ChangeNeed Of(bool passed, DateOnly nextRun, DateOnly? frozenUntil) => (passed, frozenUntil) switch
-    {
-        (true, { } until) => new(Passed, FormattableString.Invariant($"Nothing for you to do until {Short(until)}. It has passed; at the {Short(until)} review the case for a promotion asks you whether to make it the rule.")),
-        (true, null) => new(Word, NeedsYourWord),
-        (false, { } until) when nextRun < until => new(OnPaper, Again(nextRun) + " before " + Short(until) + "."),
-        _ => new(OnPaper, Again(nextRun) + "."),
-    };
+    // A change running on paper beside today's rule: its newest run's pass waits for the page a strategy is changed from while every
+    // change is refused and for the operator's word once none is, and one its newest run did not pass waits for the next run.
+    // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+    public static ChangeNeed Of(bool passed, DateOnly nextRun, bool refused) =>
+        !passed ? new(OnPaper, Again(nextRun) + ".")
+        : refused ? new(Passed, "Nothing for you to do yet. It has passed, but " + Candidates.RuleFreezeDates.ChangeRefused + ".")
+        : new(Word, NeedsYourWord);
 
     // How each sentence of an opening line starts, which the sweep's check of a repeated sentence passes over.
     public static IReadOnlyList<string> Openings { get; } =
-        ["Nothing for you to do", "It runs on paper beside today's rule and is tested again", "If it passes, it comes to you on the case for a promotion", "It has passed; at the "];
+        ["Nothing for you to do", "It runs on paper beside today's rule and is tested again", "If it passes, it comes to you on the case for a promotion", "It has passed, but a strategy changes only from "];
 
     static string Again(DateOnly nextRun) =>
         FormattableString.Invariant($"Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of {nextRun.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}. If it passes, it comes to you on the case for a promotion");
@@ -65,6 +63,4 @@ public static class ChangeNeeds
     }
 
     static bool Refitted(LoopProposalRow proposal) => proposal.Proposal.StartsWith(RidgeScore.Proposal, StringComparison.Ordinal);
-
-    static string Short(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 }

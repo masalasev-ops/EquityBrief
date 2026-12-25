@@ -301,9 +301,9 @@ public sealed partial class ReadApi
             return new RequestWritten(false, $"Nothing was approved. {LeftOutCounts.CountsThem}. Decline still records your reason.");
         }
 
-        if (FrozenUntil() is not null)
+        if (RefusesChanges())
         {
-            return new RequestWritten(false, $"Nothing was approved: {RuleFreezeDates.ApprovalRefused}. Decline still records your reason.");
+            return new RequestWritten(false, $"Nothing was approved: {RuleFreezeDates.ChangeRefused}. Decline still records your reason.");
         }
 
         if (!held.Passed || held.Change is null)
@@ -352,11 +352,11 @@ public sealed partial class ReadApi
                 : "Approved. The change is applied before the next night, on this index alone, and the family reads it from that night on.");
     }
 
-    // The day the rule freeze ends while the day the clock reads falls inside it, none once it has ended, which refuses an
-    // approval and a restore and which the Monthly check-up says in Approve's place.
+    // Whether every change of a strategy is refused on the day the clock reads, which refuses an approval, a restore and a press on a
+    // case and which the Monthly check-up and the case for a promotion say in their place.
+    // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
     // see: An approval inside the rule freeze is refused and replaces no live rule
-    public DateOnly? FrozenUntil() =>
-        RuleFreezeDates.Holds(DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)) ? RuleFreezeDates.Until : null;
+    public bool RefusesChanges() => RuleFreezeDates.RefusesChanges(DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));
 
     // From 21.5 whether the family's live rule stands registered on the index, which a family keeping no stored setting is
     // changed through alone, read off the register as it stands.
@@ -376,9 +376,9 @@ public sealed partial class ReadApi
     // the family's newest period is not flagged, and where no apply could apply it.
     public async Task<RequestWritten> RestoreAsync(string index, string family, long setting)
     {
-        if (FrozenUntil() is not null)
+        if (RefusesChanges())
         {
-            return new RequestWritten(false, $"Nothing was restored: {RuleFreezeDates.ApprovalRefused}.");
+            return new RequestWritten(false, $"Nothing was restored: {RuleFreezeDates.ChangeRefused}.");
         }
 
         if (LoopDecisions.Refusal(index, family) is { } refused)

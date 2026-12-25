@@ -234,38 +234,6 @@ public sealed partial class ReadApi
         return new OwnExitPrices(bars, under);
     }
 
-    // Each live position open on a night or chosen since, as its book stored it: the stock, the night it was chosen, its gap
-    // to the fill, its end and its result where it ended by the newest night.
-    const string QualityLiveSince = @"
-        SELECT ticker, chosen_on, CASE WHEN bought_on <= $on THEN gap END,
-               CASE WHEN ended_on <= $on THEN ended_on END, CASE WHEN ended_on <= $on THEN result END
-        FROM quality_holding
-        WHERE rule = $rule AND index_code = $index AND chosen_on <= $on AND (ended_on IS NULL OR ended_on >= $since)
-        ORDER BY chosen_on, ticker;
-    ";
-
-    const string ImprovingLiveSince = @"
-        SELECT ticker, chosen_on, CASE WHEN bought_on <= $on THEN gap END,
-               CASE WHEN ended_on <= $on THEN ended_on END, CASE WHEN ended_on <= $on THEN result END
-        FROM improving_trade
-        WHERE rule = $rule AND index_code = $index AND chosen_on <= $on AND (ended_on IS NULL OR ended_on >= $since)
-        ORDER BY chosen_on, ticker;
-    ";
-
-    const string HeavyweightLiveSince = @"
-        SELECT ticker, entered_on, 0.0, CASE WHEN ended_on <= $on THEN ended_on END, CASE WHEN ended_on <= $on THEN result END
-        FROM heavyweight_holding
-        WHERE entered_on <= $on AND (ended_on IS NULL OR ended_on >= $since)
-        ORDER BY entered_on, ticker;
-    ";
-
-    const string IndexHeavyweightLiveSince = @"
-        SELECT ticker, entered_on, 0.0, CASE WHEN ended_on <= $on THEN ended_on END, CASE WHEN ended_on <= $on THEN result END
-        FROM index_heavyweight_rule_holding
-        WHERE candidate = $rule AND index_code = $index AND entered_on <= $on AND (ended_on IS NULL OR ended_on >= $since)
-        ORDER BY entered_on, ticker;
-    ";
-
     // The carried growth on a member's stored answer on a night, for the nights the live positions were chosen on.
     const string QualityCarriedOn = @"
         SELECT ticker, carried FROM quality_result WHERE rule = $rule AND index_code = $index AND session_date = $on;
@@ -294,38 +262,20 @@ public sealed partial class ReadApi
         IndexHeavyweights,
     }
 
-    public async Task<IReadOnlyList<OwnExitLive>> OwnExitLiveAsync(OwnExitBook book, string index, string rule, DateOnly since, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = book switch
-        {
-            OwnExitBook.Quality => QualityLiveSince,
-            OwnExitBook.Improving => ImprovingLiveSince,
-            OwnExitBook.Heavyweights => HeavyweightLiveSince,
-            _ => IndexHeavyweightLiveSince,
-        };
-        command.Parameters.AddWithValue("$rule", rule);
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$since", Day(since));
-        command.Parameters.AddWithValue("$on", Day(on));
-
-        await using var reader = await command.ExecuteReaderAsync();
-        var rows = new List<OwnExitLive>();
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new OwnExitLive(
-                reader.GetString(0),
-                OwnExitDate(reader.GetString(1)),
-                reader.IsDBNull(2) ? null : reader.GetDouble(2),
-                reader.IsDBNull(3) ? null : OwnExitDate(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : reader.GetDouble(4)));
-        }
-
-        return rows;
-    }
+    // Each live position open on a night or chosen since, as its book stored it: the stock, the night it was chosen, its gap
+    // to the fill, its end and its result where it ended by the newest night.
+    public Task<IReadOnlyList<OwnExitLive>> OwnExitLiveAsync(OwnExitBook book, string index, string rule, DateOnly since, DateOnly on) =>
+        Paper.OwnExitLiveAsync(
+            book switch
+            {
+                OwnExitBook.Quality => Core.Families.QualityRule.Name,
+                OwnExitBook.Improving => Core.Families.ImprovingRule.Name,
+                _ => Core.Families.HeavyweightRule.Name,
+            },
+            index,
+            rule,
+            since,
+            on);
 
     // The carried growth each member's stored answer held on each of the nights given.
     public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), double>> OwnExitCarriedAsync(OwnExitBook book, string index, string rule, IEnumerable<DateOnly> nights)
@@ -392,7 +342,3 @@ public sealed partial class ReadApi
 
     static DateOnly OwnExitDate(string stored) => DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
-
-// A live position as its book stored it: the stock, the night it was chosen, its gap to the fill, and its end and result
-// where it ended by the newest night.
-public sealed record OwnExitLive(string Ticker, DateOnly ChosenOn, double? Gap, DateOnly? EndedOn, double? Result);

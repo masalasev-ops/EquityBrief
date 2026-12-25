@@ -107,7 +107,8 @@ public static class ScheduledTasks
         new("EquityBrief publish", "The public copy's upload", "publish-site --upload"),
         new("EquityBrief backup", "The store's copy", "backup"),
         new("EquityBrief picker", "The AI stock picker", "judge-pick"),
-        new(FillCheck, "The morning's fill check", "fill-check --word", From: TimeOnly.MinValue, Until: new(12, 0), Key: FillCheck + " morning"),
+        new(FillCheck, "The news read before the open", "fill-check --word", From: TimeOnly.MinValue, Until: new(9, 0), Key: FillCheck + " before the open"),
+        new(FillCheck, "The morning's fill check", "fill-check --word", From: new(9, 0), Until: new(12, 0), Key: FillCheck + " morning"),
         new(FillCheck, "The afternoon's fill check", "fill-check --word", From: new(12, 0), Until: new(16, 0), Key: FillCheck + " afternoon"),
         new(FillCheck, "The fill check after the close", "fill-check --word", From: new(16, 0), Until: TimeOnly.MaxValue),
         new("EquityBrief localrun", "The local model's run", "localrun --slot late"),
@@ -409,6 +410,11 @@ public static class ScheduledTasks
 
         return (First(task.Times), First(task.Held));
     }
+
+    // Whether a task is on with a start switched on at a time of the day in a zone.
+    public static bool StartsAt(ScheduleRead? read, string name, TimeOnly at, TimeZoneInfo zone) =>
+        read?.Tasks.FirstOrDefault(one => one.Name == name) is { On: true } task
+        && task.Times.Any(time => TimeOnly.FromTimeSpan(TimeZoneInfo.ConvertTime(time.Start, zone).TimeOfDay) == at);
 
     // Each time a task is due within a span, both ends in it, oldest first.
     static IReadOnlyList<DateTimeOffset> Due(NeededTask needed, TaskRead task, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone)

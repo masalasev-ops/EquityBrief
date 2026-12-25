@@ -60,9 +60,10 @@ public static partial class CountsProof
             new("The system's trades are this version's, the same before it and the earlier versions'", groups.System.Bought == groups.ThisVersion.Bought + groups.SameTrades.Bought + groups.EarlierVersions.Bought && groups.System.Open == groups.ThisVersion.Open + groups.SameTrades.Open + groups.EarlierVersions.Open ? Pass : Fail),
 
             // From the 23.10 correction of 2026-11-13 the orders earlier nights placed still waiting for their price, a group
-            // of their own on Home beneath its heading and on Tonight beneath the open trades.
+            // of their own on Home beneath its heading and on Tonight beneath the open trades. Home's holds the monthly books' orders
+            // of the night's own reshuffle too, which Plans counts among its new plans.
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-            Same("Home's orders still waiting are those earlier nights placed", Read(onHome, StillWaitingCount, "Latest ideas:"), groups.StillWaiting),
+            Same("Home's orders waiting are those earlier nights placed and tonight's reshuffle's", Read(onHome, StillWaitingCount, "Latest ideas:"), groups.StillWaiting + groups.ToBuyFromReshuffles),
             // The night's list of earlier orders holds those still waiting and those bought on the night, which Plans counts
             // apart.
             // see: A stock bought on the night is drawn as bought on every page that night and never as waiting

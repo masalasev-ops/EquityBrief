@@ -215,7 +215,7 @@ public partial class ReadSurface
     [
         ("", [
             "data-due=\"2027-02-06\"", "data-monthly=\"2026-10\"", "data-card=\"loop-headline\"", "data-card=\"loop-passed\"", "data-card=\"loop-still\"", "data-card=\"loop-summary\"", "data-families=\"7\"",
-            "data-part=\"gate\"", "data-part=\"stable\"", "data-part=\"trimmed\"", "data-part=\"counts\"", "data-loop-sums", "data-paper-since=", "data-left-out=\"14 9\"", "data-decision=\"frozen\"",
+            "data-part=\"gate\"", "data-part=\"stable\"", "data-part=\"trimmed\"", "data-part=\"counts\"", "data-loop-sums", "data-paper-since=", "data-left-out=\"14 9\"", "data-decision=\"changes-refused\"",
             "data-card=\"loop-month\"", "data-row-of=\"loop-month loop-month-breakout\"", "data-month-pills", "data-month-group=\"breakout\"", "data-search=\"winners against losers, ranked 1\"", "data-untried", "data-month-counts", "data-card=\"loop-decisions\"", "data-card=\"loop-alarm\"", "data-card=\"loop-survivors\"", "data-guide", "data-words",
         ]),
         ("&strategy=breakout", [
@@ -234,7 +234,7 @@ public partial class ReadSurface
             "data-card=\"loop-long\"", "data-table=\"long-search\"", "data-left-out=\"31 6\"", "data-card=\"loop-plans\"", "data-table=\"plan-points\"", "data-long-note=\"chosen\"", "data-card=\"loop-recipes\"", "data-recipe=", "data-requests=",
             "data-card=\"loop-ranges\"", "data-ranges=\"setups\"", "data-ranges=\"plan\"", "data-chosen", "data-card=\"loop-pullbacks\"", "data-today-rule", "data-differs=",
         ]),
-        ("/case", ["data-card=\"take-profit-due\"", "data-during=\"untested\"", "data-during=\"not-trading\"", "data-card=\"case-none\"", "data-nearest", "data-frozen=", "data-card=\"case-table\"", "data-meets=\"no\"", "data-variant="]),
+        ("/case", ["data-card=\"take-profit-due\"", "data-during=\"untested\"", "data-during=\"not-trading\"", "data-card=\"case-none\"", "data-nearest", "data-changes=\"refused\"", "data-card=\"case-table\"", "data-meets=\"no\"", "data-variant="]),
         ("/review", ["data-card=\"review\"", "data-sentence", "data-part=\"loses\"", "data-part=\"reasons\"", "data-part=\"rules\"", "data-reading=", "data-fact=", "data-made=", "data-kind=\"a new rule\"", "data-card=\"review-earlier\""]),
         ("&part=ideas", ["data-card=\"loop-idea-box\"", "data-idea-key=\"idea-box\"", "data-idea=\"waiting\""]),
     ];

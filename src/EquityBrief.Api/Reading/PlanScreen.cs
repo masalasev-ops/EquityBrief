@@ -61,7 +61,7 @@ public static class PlanScreen
             row.Fill is not null ? row.Result : null,
             null,
             row.Fill,
-            row.Fill is not null ? null : Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
+            row.Fill is not null ? null : Unfilled(row) ? PlanOrderWords.NotFilledOf(row) : WaitingWords(row),
             null,
             row.Fill is not null ? row.Sale : null)
         {
@@ -137,10 +137,11 @@ public static class PlanScreen
         };
 
     // A waiting card's fill odds as of a night: its distance above its buy price in the typical daily move its plan was placed
-    // with, the trading days it has left after the night, and the cell of its rule's past orders on the index matching both.
+    // with, the trading days it has left after the night, and the cell of its rule's past orders on the index matching both. A
+    // book's order, which buys at an open in its range, holds none.
     public static WaitingOrderView WithOdds(WaitingOrderView order, DateOnly night, IReadOnlyDictionary<string, IReadOnlyList<FillOddsCell>> odds)
     {
-        if (order.Bought is not null || order.Price is not { } price || order.LastClose is not { } close)
+        if (order.Bought is not null || order.IsBook || order.Price is not { } price || order.LastClose is not { } close)
         {
             return order;
         }

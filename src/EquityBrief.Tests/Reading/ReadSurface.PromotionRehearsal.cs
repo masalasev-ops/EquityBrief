@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
@@ -9,14 +10,16 @@ using EquityBrief.Worker.Loop;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.23 the rehearsal of a promotion, in code with the clock set on both sides of the run of 2027-02-06: over the
-// constructed store by default, and over a copy of the operator's store where `EquityBrief__Rehearsal__Store` names the copy's
-// folder, which the rehearsal migrates and writes to and the operator's store never is. The case is worked through the case
-// code from a real variant's records as of the copy's newest night, only its three conditions set to stand; inside the
-// freeze the press is refused; after it Promote waits, the next night swaps, and an Undo swaps back the night after. Where
+// From 24.23 the rehearsal of a promotion, in code with the clock set from the store's own newest night: over the constructed
+// store by default, and over a copy of the operator's store where `EquityBrief__Rehearsal__Store` names the copy's folder, which
+// the rehearsal migrates and writes to and the operator's store never is. The case is worked through the case code from a real
+// variant's records as of the copy's newest night, only its three conditions set to stand; Promote waits, the next night swaps,
+// and an Undo swaps back the night after. While every change of a strategy is refused the press is refused with nothing
+// written, so over a copy whose newest night falls there the rehearsal reads that refusal alone. Where
 // `EquityBrief__Rehearsal__Shots` names a folder, Paper trading's Accounts and the rule's page after Promote and after Undo are
 // written there as pages carrying the site's stylesheet, in both palettes, for screenshots.
 // see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record
+// see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
 public partial class ReadSurface
 {
     public const string RehearsalStore = "EquityBrief__Rehearsal__Store";
@@ -24,7 +27,7 @@ public partial class ReadSurface
     public const string RehearsalShots = "EquityBrief__Rehearsal__Shots";
 
     [Fact]
-    public async Task APromotionIsRehearsedOnBothSidesOfTheRunThatEndsTheFreezeOverARealVariantsRecords()
+    public async Task APromotionIsRehearsedOverARealVariantsRecordsAndRefusedWhileEveryChangeOfAStrategyIs()
     {
         using var constructed = Environment.GetEnvironmentVariable(RehearsalStore) is { Length: > 0 } ? null : await PaperVariantsStore();
         var root = constructed?.Root ?? Environment.GetEnvironmentVariable(RehearsalStore)!;
@@ -51,37 +54,50 @@ public partial class ReadSurface
         var standing = one with { Conditions = new PromotionConditions(true, true, true), LeftOut = new LeftOutCounts(14, 9) };
         var figures = PromotionCases.Figures(standing);
 
-        Execute(database, "INSERT INTO promotion_case (month, index_code, family, variant, night, figures, figures_key, stored_at, run_id) VALUES ('2027-02', 'GSPC', $family, $variant, $night, $figures, $key, '2027-02-06T13:00:00Z', 'rehearsal') ON CONFLICT DO NOTHING;",
-            ("$family", standing.Family), ("$variant", standing.Variant), ("$night", Stamp(newest)), ("$figures", figures), ("$key", PromotionCases.FiguresKey(figures)));
+        // The press on the day after the newest night, the swap on the next night and the undo on the one after it.
+        var pressDay = newest.AddDays(1);
+        var swapNight = PromotionSwaps.NextNight(newest);
+        var undoNight = PromotionSwaps.NextNight(swapNight);
+
+        Execute(database, "INSERT INTO promotion_case (month, index_code, family, variant, night, figures, figures_key, stored_at, run_id) VALUES ($month, 'GSPC', $family, $variant, $night, $figures, $key, $stored, 'rehearsal') ON CONFLICT DO NOTHING;",
+            ("$month", Stamp(pressDay)[..7]), ("$family", standing.Family), ("$variant", standing.Variant), ("$night", Stamp(newest)), ("$figures", figures), ("$key", PromotionCases.FiguresKey(figures)), ("$stored", Stamp(pressDay) + "T13:00:00Z"));
 
         var route = SinglePageApp.CasePostRoute + "GSPC/" + standing.Family;
-        var pressed = Convert.ToInt64(Scalar(database, "SELECT COUNT(*) FROM promotion_press;"), CultureInfo.InvariantCulture);
 
-        rehearsalMinute = (int)(Convert.ToInt64(Scalar(database, "SELECT COUNT(*) FROM run_log WHERE run_id LIKE 'read-api-2027%';"), CultureInfo.InvariantCulture) % 60);
+        rehearsalMinute = (int)(Convert.ToInt64(Scalar(database, $"SELECT COUNT(*) FROM run_log WHERE stage = '{EquityBrief.Api.Reading.ReadApi.Stage}';"), CultureInfo.InvariantCulture) % 60);
 
-        // Before the run that ends the freeze the press is refused and nothing is written.
-        using (var host = new Host(root, At(2027, 2, 5, 22)))
-        using (var client = host.CreateClient())
+        // While every change of a strategy is refused the press is refused and nothing is written.
+        async Task RefusedOn(DateOnly day)
         {
-            Assert.Contains("Nothing was promoted: the rules are frozen", (await CardPress(client, route, [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
+            var pressed = Convert.ToInt64(Scalar(database, "SELECT COUNT(*) FROM promotion_press;"), CultureInfo.InvariantCulture);
+
+            using var host = new Host(root, At(day, 22));
+            using var client = host.CreateClient();
+
+            Assert.Contains("Nothing was promoted: a strategy changes only from the page", (await CardPress(client, route, [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
             Assert.Equal(pressed, Convert.ToInt64(Scalar(database, "SELECT COUNT(*) FROM promotion_press;"), CultureInfo.InvariantCulture));
         }
 
-        // After it: Promote waits, the next night swaps, and the pages are drawn as of that night.
-        using (var host = new Host(root, At(2027, 2, 6, 14)))
+        if (RuleFreezeDates.RefusesChanges(pressDay))
+        {
+            await RefusedOn(pressDay);
+
+            return;
+        }
+
+        // Promote waits, the next night swaps, and the pages are drawn as of that night.
+        using (var host = new Host(root, At(pressDay, 14)))
         using (var client = host.CreateClient())
         {
             Assert.Contains(">Waiting: becomes revision ", (await CardPress(client, route, [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
         }
 
-        var swapNight = new DateOnly(2027, 2, 8);
-
         Night(database, newest, swapNight);
-        Assert.True(Assert.Single((await new PromotionSwap(At(2027, 2, 8, 23), database).NightAsync($"rehearsal-swap-{rehearsalMinute}", swapNight)).Answers).Applied);
-        await ShotsAsync(root, standing.Family, "after-promote", At(2027, 2, 9, 1));
+        Assert.True(Assert.Single((await new PromotionSwap(At(swapNight, 23), database).NightAsync($"rehearsal-swap-{rehearsalMinute}", swapNight)).Answers).Applied);
+        await ShotsAsync(root, standing.Family, "after-promote", At(swapNight.AddDays(1), 1));
 
         // Paper trading draws the promoted variant's trades under the revision it became, named as carried at its promotion.
-        using (var host = new Host(root, At(2027, 2, 9, 2)))
+        using (var host = new Host(root, At(swapNight.AddDays(1), 2)))
         using (var client = host.CreateClient())
         {
             Assert.Contains("The trades carried to this account at a promotion", WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?rule={standing.Family}")), StringComparison.Ordinal);
@@ -96,7 +112,7 @@ public partial class ReadSurface
             head.Same.Where(trade => trade.Trade.ListedOn >= FamilyStart(worked, standing)).Select(trade => (trade.Trade.Ticker, trade.Trade.ListedOn)).ToHashSet());
 
         // The Undo swaps them back the night after.
-        using (var host = new Host(root, At(2027, 2, 9, 14)))
+        using (var host = new Host(root, At(undoNight, 14)))
         using (var client = host.CreateClient())
         {
             var press = Convert.ToInt64(Scalar(database, "SELECT MAX(id) FROM promotion_press WHERE press = 'promote';"), CultureInfo.InvariantCulture);
@@ -104,11 +120,9 @@ public partial class ReadSurface
             Assert.Contains(">Waiting: the promotion is undone from the night of ", (await CardPress(client, route, [("variant", standing.Variant), ("press", "undo"), ("undoes", press.ToString(CultureInfo.InvariantCulture))])).Said, StringComparison.Ordinal);
         }
 
-        var undoNight = new DateOnly(2027, 2, 9);
-
         Night(database, newest, undoNight);
-        Assert.True(Assert.Single((await new PromotionSwap(At(2027, 2, 9, 23), database).NightAsync($"rehearsal-undo-{rehearsalMinute}", undoNight)).Answers).Applied);
-        await ShotsAsync(root, standing.Family, "after-undo", At(2027, 2, 10, 1));
+        Assert.True(Assert.Single((await new PromotionSwap(At(undoNight, 23), database).NightAsync($"rehearsal-undo-{rehearsalMinute}", undoNight)).Answers).Applied);
+        await ShotsAsync(root, standing.Family, "after-undo", At(undoNight.AddDays(1), 1));
 
         var undone = (await PaperWork.SourcesAsync(reads, "GSPC", "S&P 500", true, undoNight, yours: false)).Accounts;
 
@@ -116,6 +130,10 @@ public partial class ReadSurface
         Assert.Equal(
             worked.Sources.Single(source => source.Key == standing.Variant).Trades.Select(trade => (trade.Trade.Ticker, trade.Trade.ListedOn)).ToHashSet(),
             undone.Single(account => account.Key == standing.Variant).Same.Select(trade => (trade.Trade.Ticker, trade.Trade.ListedOn)).ToHashSet());
+
+        // The day before the run of 6 Feb 2027 the hold was first given to end at, and the first trading day after it.
+        await RefusedOn(new DateOnly(2027, 2, 5));
+        await RefusedOn(new DateOnly(2027, 2, 8));
     }
 
     static DateOnly FamilyStart(PaperWorked worked, PromotionCaseView one) =>
@@ -125,8 +143,8 @@ public partial class ReadSurface
     // it, so no row it writes meets one an earlier run wrote at the same instant.
     static int rehearsalMinute;
 
-    static FixedClock At(int year, int month, int day, int hour) =>
-        FixedClock.At(new DateTimeOffset(year, month, day, hour, rehearsalMinute, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+    static FixedClock At(DateOnly day, int hour) =>
+        FixedClock.At(new DateTimeOffset(day, new TimeOnly(hour, rehearsalMinute), TimeSpan.Zero), SessionZones.UnitedStates);
 
     // A night the rehearsal reads its pages as of: one listing row of the newest night copied to the night given, so the
     // pages read that night as the newest.

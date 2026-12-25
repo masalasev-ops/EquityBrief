@@ -83,6 +83,15 @@ public sealed record HomeView(
     // the heading does not count and a line beneath it names.
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
 
+    // The monthly books' orders placed at tonight's reshuffle, each a card among the waiting orders; the line on the reshuffle names
+    // their stocks beneath.
+    public IReadOnlyList<WaitingOrderView> MonthlyOrders { get; init; } = [];
+
+    // What was read of the news of the order a family's account placed in a stock on the night drawn, for the next morning it could
+    // buy on; none where it placed none or no morning has read it.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public Func<string, string, EquityBrief.Core.OrderNews.OrderNewsSaid?> NewsOf { get; init; } = static (_, _) => null;
+
     // From the operator's correction of 2026-12-01 the orders of earlier nights the account bought on the night drawn, the
     // latest trading day, in a group of their own above the waiting orders.
     // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
@@ -340,12 +349,13 @@ public sealed partial class SinglePageApp
 
     // The monthly books' buys at tonight's reshuffle, named apart from the new picks: "The monthly books reshuffled tonight
     // and also buy 3: XOM and CVX (Leader of its sector), AAPL (Strong business at a fair price). These come from the
-    // reshuffle, not from tonight's new picks."; none on a night no book buys.
+    // reshuffle, not from tonight's new picks.", with how many of them the next morning's news holds back; none on a night no book
+    // buys.
     // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
-    public static string? ReshuffleLine(IReadOnlyList<(string Family, string Ticker)> reshuffled) =>
+    public static string? ReshuffleLine(IReadOnlyList<(string Family, string Ticker)> reshuffled, string? heldBack = null) =>
         reshuffled.Count == 0
             ? null
-            : Invariant($"The monthly books reshuffled tonight and also buy {reshuffled.Count}: {Grouped(reshuffled)}. {(reshuffled.Count == 1 ? "It comes" : "These come")} from the reshuffle, not from tonight's new picks.");
+            : Invariant($"The monthly books reshuffled tonight and also buy {reshuffled.Count}: {Grouped(reshuffled)}. {(reshuffled.Count == 1 ? "It comes" : "These come")} from the reshuffle, not from tonight's new picks.{(heldBack is null ? string.Empty : " " + heldBack)}");
 
     // A family whose buys sell on no price set in advance: the Fundamentals family's on its filings and a monthly book's at a
     // reshuffle, which draw How it sells in a plan's place.
@@ -378,11 +388,12 @@ public sealed partial class SinglePageApp
             };
 
     // On a night the market check closed, what still buys and what does not: a new idea of a strategy whose own check let it buy,
-    // as the short-term dip's does, and an order placed on an earlier night, which fills if the price comes to it; and no new
-    // pick of a strategy the check closed. Home and Plans draw the same line.
+    // as the short-term dip's does, and an order placed on an earlier night, which fills if the price comes to it, less those the
+    // next morning's news holds back; and no new pick of a strategy the check closed. Home and Plans draw the same line.
     // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
-    public static string StillBuysLine(int ideas, int waiting)
+    public static string StillBuysLine(int ideas, int waiting, IReadOnlyCollection<EquityBrief.Core.OrderNews.OrderNewsSaid?>? news = null)
     {
+        var heldBack = EquityBrief.Core.OrderNews.HeldWords.OfThem(news ?? [], ideas + waiting);
         var still = (ideas, waiting) switch
         {
             (0, 0) => "Nothing still buys tonight: no strategy whose own check let it buy found a new idea, and no order from an earlier night is waiting.",
@@ -393,7 +404,7 @@ public sealed partial class SinglePageApp
                 + ".",
         };
 
-        return Invariant($"<p class=\"still-buys\" data-still-buys data-ideas=\"{ideas}\" data-waiting=\"{waiting}\">{Escaped(still)} Not buying: a new pick of any strategy the market check closed.</p>");
+        return Invariant($"<p class=\"still-buys\" data-still-buys data-ideas=\"{ideas}\" data-waiting=\"{waiting}\">{Escaped(still)}{(heldBack is null ? string.Empty : " " + Escaped(heldBack))} Not buying: a new pick of any strategy the market check closed.</p>");
     }
 
     // The line saying how many of an S&P 400's or 600's rules are open to buy.
@@ -489,7 +500,7 @@ public sealed partial class SinglePageApp
 
         if (!view.Running && HomeMarket(view) == "weak")
         {
-            region.Append(StillBuysLine(view.IdeasCount, view.StillWaiting.Count));
+            region.Append(StillBuysLine(view.IdeasCount, view.StillWaiting.Count, [.. IdeasNews(view), .. view.StillWaiting.Select(order => order.News)]));
         }
         region.Append(HomeReachedLine(view.Reached, view.Reading));
         region.Append(HomeDueLine(view.Today, view.TakeProfitDecided));
@@ -580,7 +591,7 @@ public sealed partial class SinglePageApp
         var (waitingAgain, heldAgain) = MetAgainOf(view);
 
         region.Append(MarkRenderer.BoughtGroup(view.BoughtToday, view.Reading.Name, view.Night, plain: marks.Copying));
-        region.Append(MarkRenderer.WaitingCarousel(view.StillWaiting, view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, plain: marks.Copying));
+        region.Append(MarkRenderer.WaitingCarousel([.. view.StillWaiting, .. view.MonthlyOrders], view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, plain: marks.Copying));
 
         // From the operator's correction of 2026-11-25 the last five trading days' moves in one line, their list on Paper trading.
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
@@ -604,7 +615,7 @@ public sealed partial class SinglePageApp
             region.Append(HeldAgainRows(heldAgain, view.Reading, view.HeldCompanies));
         }
 
-        region.Append(ReshuffleLine(view.Reshuffled) is { } reshuffle ? Invariant($"<p class=\"home-more home-reshuffle\" data-reshuffled=\"{view.Reshuffled.Count}\">{Escaped(reshuffle)}</p>") : string.Empty);
+        region.Append(ReshuffleLine(view.Reshuffled, EquityBrief.Core.OrderNews.HeldWords.OfThem(view.MonthlyOrders.Select(order => order.News), view.Reshuffled.Count)) is { } reshuffle ? Invariant($"<p class=\"home-more home-reshuffle\" data-reshuffled=\"{view.Reshuffled.Count}\">{Escaped(reshuffle)}</p>") : string.Empty);
 
         region.Append(Invariant($"<p class=\"home-note\">{Escaped(IdeasNote)}</p>"));
         region.Append("</div></section>");
@@ -666,8 +677,15 @@ public sealed partial class SinglePageApp
         var onDip = OnDipOf(view);
         var whose = view.Newest is null ? "Latest ideas" : "Ideas of the night of " + view.Night.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
+        // Those the next morning's news holds back are counted among them and said apart, since that morning buys none of them.
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        var heldBack = IdeasNews(view).Count(news => news is { Held: true });
+        var held = heldBack == 0
+            ? string.Empty
+            : (heldBack < view.IdeasCount ? Invariant($", {heldBack} of them ") : heldBack == 1 ? ", " : ", all ") + ByTheNews;
+
         return MarkRenderer.ToBuyCounted(view.IdeasCount - onDip, onDip, view.Night) is { } counted
-            ? whose + ": " + counted
+            ? whose + ": " + counted + held
             : Invariant($"{whose}: {view.IdeasCount} {(view.IdeasCount == 1 ? "stock" : "stocks")} to buy {(view.Newest is null ? view.OpensOn : MarkRenderer.NextSessionOwned(view.Night).Replace("'s", string.Empty, StringComparison.Ordinal))} morning");
     }
 
@@ -706,15 +724,28 @@ public sealed partial class SinglePageApp
     public static int OnDipOf(HomeView view) =>
         view.Ideas.Count(idea => idea.Zone is not null) + AlsoHeldOf(view).Count(card => card.HeldAgain!.OrderedAt is not null);
 
+    // What was read of the news of each idea to buy the heading counts, tonight's own and those another setup holds too.
+    public static IReadOnlyList<EquityBrief.Core.OrderNews.OrderNewsSaid?> IdeasNews(HomeView view) =>
+        [.. view.Ideas.Select(idea => view.NewsOf(idea.Family, idea.Ticker)), .. AlsoHeldOf(view).Select(card => view.NewsOf(card.Family, card.Ticker))];
+
+    // The marks at the right of an idea's header: that another setup holds its stock too, and that the news holds its order back.
+    static string IdeaMarks(string? also, EquityBrief.Core.OrderNews.OrderNewsSaid? news)
+    {
+        var marks = (also is null ? string.Empty : Invariant($"<b class=\"wo-again wo-also\">{Escaped(also)}</b>")) + (news is { Held: true } ? MarkRenderer.HeldBackMark() : string.Empty);
+
+        return also is not null && news is { Held: true } ? "<div class=\"home-marks\">" + marks + "</div>" : marks;
+    }
+
     // Tonight's ideas the night's list held back for another setup's trade, its own setup's rule ordering each all the same.
-    public static string AlsoIdea(DecisionCardView card, string? company, string universeWord = "500")
+    public static string AlsoIdea(DecisionCardView card, string? company, string universeWord = "500", EquityBrief.Core.OrderNews.OrderNewsSaid? news = null)
     {
         var held = card.HeldAgain!;
         var also = held.AlsoWords;
 
         return Invariant($"<article class=\"home-idea fam-edge also-held\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-also-held=\"{Escaped(also is null ? string.Empty : held.Family)}\">")
-            + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{CompanyName.Drawn(company, "home-co", "div")}</div>{(also is null ? string.Empty : Invariant($"<b class=\"wo-again wo-also\">{Escaped(also)}</b>"))}</div>")
+            + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{CompanyName.Drawn(company, "home-co", "div")}</div>{IdeaMarks(also, news)}</div>")
             + Invariant($"<p class=\"again-line\">{Escaped(held.Line(card.Ticker, card.Family))}</p>")
+            + (news is null ? string.Empty : OrderNewsLine.Drawn(news))
             + MarkRenderer.AgainFold(card, MarkRenderer.QualifiedHeading)
             + Invariant($"<a class=\"home-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, universeWord))}\">See the plan</a></article>");
     }
@@ -813,7 +844,7 @@ public sealed partial class SinglePageApp
             html.Append(Invariant($"<div class=\"setup-switch-panel\" data-setup=\"{Escaped(family + (watched ? "-watched" : string.Empty))}\"{(at == 0 ? string.Empty : " hidden")}>"));
             html.Append(watched && watchingLine is not null ? watchingLine : string.Empty);
             html.Append(Invariant($"<div class=\"home-ideas\" data-group=\"{(watched ? "watch" : "buy")}\">"));
-            html.Append(SetupGroups(ideas, copying, view.Reading, watched, view.Night, watched ? null : view.Since, metAgain, family, view.HeldCompanies, alsoHeld));
+            html.Append(SetupGroups(ideas, copying, view.Reading, watched, view.Night, watched ? null : view.Since, metAgain, family, view.HeldCompanies, alsoHeld, view.NewsOf));
             html.Append("</div></div>");
         }
 
@@ -845,7 +876,7 @@ public sealed partial class SinglePageApp
     // picked tonight, the sentence its cards share, its verdict, for a watched setup why it is not bought, and its record; then
     // its cards, a carousel where it holds more than one, four across on a wide screen and one at a time on a phone.
     // see: Home draws each setup's ideas under one header saying once what they share, its cards a carousel beneath it
-    public static string SetupGroups(IReadOnlyList<HomeIdea> ideas, bool copying, UniverseChoice reading, bool watched, DateOnly? night, IReadOnlyDictionary<string, string>? since, IReadOnlyList<(DecisionCardView Card, WaitingOrderView Order)>? again = null, string? againFamily = null, IReadOnlyDictionary<string, string>? companies = null, IReadOnlyList<DecisionCardView>? alsoHeld = null)
+    public static string SetupGroups(IReadOnlyList<HomeIdea> ideas, bool copying, UniverseChoice reading, bool watched, DateOnly? night, IReadOnlyDictionary<string, string>? since, IReadOnlyList<(DecisionCardView Card, WaitingOrderView Order)>? again = null, string? againFamily = null, IReadOnlyDictionary<string, string>? companies = null, IReadOnlyList<DecisionCardView>? alsoHeld = null, Func<string, string, EquityBrief.Core.OrderNews.OrderNewsSaid?>? newsOf = null)
     {
         var html = new StringBuilder();
         var families = ideas.Select(idea => idea.Family).Concat((again is { Count: > 0 } || alsoHeld is { Count: > 0 }) && againFamily is { } only ? [only] : []).Distinct(StringComparer.Ordinal);
@@ -894,12 +925,12 @@ public sealed partial class SinglePageApp
 
             foreach (var idea in cards)
             {
-                html.Append(Idea(idea, copying, reading, watched, header, shared is not null, night, since?.GetValueOrDefault(idea.Family + "|" + idea.Ticker)));
+                html.Append(Idea(idea, copying, reading, watched, header, shared is not null, night, since?.GetValueOrDefault(idea.Family + "|" + idea.Ticker), newsOf?.Invoke(idea.Family, idea.Ticker)));
             }
 
             foreach (var card in also)
             {
-                html.Append(AlsoIdea(card, companies?.GetValueOrDefault(card.Ticker), reading.Word));
+                html.Append(AlsoIdea(card, companies?.GetValueOrDefault(card.Ticker), reading.Word, newsOf?.Invoke(card.Family, card.Ticker)));
             }
 
             foreach (var (card, order) in metAgain)
@@ -927,15 +958,15 @@ public sealed partial class SinglePageApp
 
     // A pick's card under its setup's header: what is its own, an idea to buy or a pick watched whose buy price reads as bought
     // on paper, its setup's record in one line with the way up to the header; from 24.15 on a past night with its line on what
-    // has happened since.
-    static string Idea(HomeIdea idea, bool copying, UniverseChoice reading, bool watched, string header, bool sharedWhy, DateOnly? night = null, string? since = null)
+    // has happened since; and what was read of its order's news for the next morning, right above its prices.
+    static string Idea(HomeIdea idea, bool copying, UniverseChoice reading, bool watched, string header, bool sharedWhy, DateOnly? night = null, string? since = null, EquityBrief.Core.OrderNews.OrderNewsSaid? news = null)
     {
         var card = new StringBuilder();
         var family = Escaped(idea.Family);
         var buying = watched ? "Paper buy" : "Buy";
 
         card.Append(Invariant($"<article class=\"home-idea fam-edge{(watched ? " watched" : string.Empty)}\" data-family=\"{family}\" data-ticker=\"{Escaped(idea.Ticker)}\"{(idea.OrderKey is { } order ? Invariant($" data-key=\"{Escaped(order)}\"") : string.Empty)}>"));
-        card.Append(Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(idea.Ticker)}</div>{CompanyName.Drawn(idea.Company, "home-co", "div")}</div></div>"));
+        card.Append(Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(idea.Ticker)}</div>{CompanyName.Drawn(idea.Company, "home-co", "div")}</div>{IdeaMarks(null, news)}</div>"));
         card.Append(since is { } happened ? Invariant($"<p class=\"home-since\" data-since><b>Since then:</b> {Escaped(happened)}</p>") : string.Empty);
 
         // A card's sentence where its setup's cards do not all share one.
@@ -948,6 +979,9 @@ public sealed partial class SinglePageApp
         // A watched card's plan that its kind's test recommends, priced on its own levels and not traded.
         // see: A watched pick on Home draws the plan the long test recommends for its kind of pick, priced on its own levels and not traded
         card.Append(watched && idea.Alternative is { } alternative ? AlternativeBlock(alternative, reading) : string.Empty);
+
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        var read = news is null ? string.Empty : OrderNewsLine.Drawn(news);
 
         // From the 22.16 correction of 2026-11-09 a plan that buys at a zone: the price it waits for, the close that sells it,
         // its target or its time limit, and beneath them how long the buy waits from tonight's close.
@@ -963,6 +997,7 @@ public sealed partial class SinglePageApp
             // only if the price falls to it by its last day.
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
             card.Append(!watched && night is { } placed ? Invariant($"<p class=\"wo-box\" data-zone-box>{Escaped(MarkRenderer.ZoneBox(zone, placed))}</p>") : string.Empty);
+            card.Append(read);
             card.Append(zone.Sale is { } parted ? MarkRenderer.SalePartsMark(parted) : string.Empty);
             card.Append("<div class=\"home-prices\">");
             card.Append(Invariant($"<div><span>{buying} if it dips to about</span><b>{Dollars(zone.Price)}</b></div>"));
@@ -1015,7 +1050,8 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            card.Append(PricesOf(idea, buying));
+            card.Append(read);
+            card.Append(PricesOf(idea, buying, night, news));
         }
 
         // How the plan tends to end, under its prices.
@@ -1029,16 +1065,21 @@ public sealed partial class SinglePageApp
         return Rest(idea, card, copying, reading);
     }
 
-    // An idea's three prices bought at the next open, its buy named as a paper buy on a watched pick's card.
-    static string PricesOf(HomeIdea idea, string buying)
+    // An idea's three prices bought at the next open, its buy named as a paper buy on a watched pick's card. A book's order the news
+    // holds back on the first of its two mornings says when it may still buy.
+    static string PricesOf(HomeIdea idea, string buying, DateOnly? night, EquityBrief.Core.OrderNews.OrderNewsSaid? news)
     {
         var card = new StringBuilder();
+
+        string Within(decimal top) => night is { } placed
+            ? BookOrderWords.Buys(top, idea.Floor, PlanOrderWords.LastDay(placed, EquityBrief.Core.Loop.BuyRanges.OrderSessions), onItsNight: true, heldFirst: false, news)
+            : EquityBrief.Core.Loop.BookRanges.CardWords(top, idea.Floor);
 
         card.Append("<div class=\"home-prices\">");
         // From the 24.0 correction of 2026-11-20 the buy at the open with the last close beside it, never a price it opens at.
         // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
         card.Append(idea is { Ranged: true, Buy: { } ceiling }
-            ? Invariant($"<div><span>{buying} at up to</span><b>{Dollars(ceiling)}</b><span class=\"aim-from\">{Escaped(EquityBrief.Core.Loop.BookRanges.CardWords(ceiling, idea.Floor))}</span></div>")
+            ? Invariant($"<div><span>{buying} at up to</span><b>{Dollars(ceiling)}</b><span class=\"aim-from\">{Escaped(Within(ceiling))}</span></div>")
             : Invariant($"<div><span>{buying} at the next open, at whatever price it opens; last close</span><b>{(idea.Buy is { } buy ? Dollars(buy) : NoFigure)}</b></div>"));
         // On the operator's ruling of 2026-11-15 on the review of PR 699 a book's buy draws the stop its card placed, and how it
         // sells only on a night before its card held one.

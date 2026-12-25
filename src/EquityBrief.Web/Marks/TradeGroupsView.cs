@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.OrderNews;
 
 namespace EquityBrief.Web.Marks;
 
@@ -33,12 +34,17 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
 
     public TradeCountView SameTrades { get; init; } = new(0, 0, 0, 0, 0, 0, null);
 
-    // From the 23.10 correction of 2026-11-13 the orders a plan placed on an earlier night still waiting for their price, in
-    // none of the groups above and not among tonight's to buy.
+    // From the 23.10 correction of 2026-11-13 the orders placed on an earlier night still waiting to buy, a plan's for its price and
+    // a book's on the second of its two mornings, in none of the groups above and not among tonight's to buy.
     public int StillWaiting { get; init; }
 
     // Those orders, each with its price and its last session, which Tonight names as a group of their own.
     public IReadOnlyList<WaitingOrderView> StillWaitingOrders { get; init; } = [];
+
+    // The monthly books' orders placed at the night's reshuffle, which Home draws a card of each among its waiting orders and
+    // Plans among the night's new plans.
+    // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
+    public IReadOnlyList<WaitingOrderView> ReshuffledOrders { get; init; } = [];
 
     // From the operator's correction of 2026-12-01 the orders of earlier nights the account bought on the latest trading day,
     // which every page draws in a group of their own above the waiting orders.
@@ -110,6 +116,20 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     public static string ToBuyWords(DateOnly? night) => "to buy at " + MarkRenderer.OpenDay(night) + " open";
 
     public static string SellsWords(DateOnly? night) => "sells at " + MarkRenderer.OpenDay(night) + " open";
+
+    // A book's holdings in words: those its account bought, and those chosen and still to buy, which nothing holds yet, with how many of
+    // these the news of the next morning holds back.
+    // see: Every count of trades names its group and one function works the four groups
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public static string HoldingsWords(int chosen, int toBuy, DateOnly night, IEnumerable<OrderNewsSaid?>? news = null)
+    {
+        var bought = chosen - toBuy;
+        var held = bought == 1 ? "1 holding" : FormattableString.Invariant($"{bought} holdings");
+
+        return toBuy == 0
+            ? held + "."
+            : FormattableString.Invariant($"{(bought == 0 ? string.Empty : held + ", ")}{toBuy} {ToBuyWords(night)}{HeldWords.Among(news ?? [], toBuy)}.");
+    }
 
     static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 

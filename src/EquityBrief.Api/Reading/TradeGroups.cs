@@ -33,7 +33,7 @@ public static class TradeGroups
         (PaperTrade Trade, double? Result)[] same = [.. heads.SelectMany(head => head.Same.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)];
 
         // From the 23.10 correction of 2026-11-13 an order a plan placed tonight waits for its price as tonight's pick, and one
-        // placed on an earlier night still waiting is in a group of its own.
+        // placed on an earlier night still waiting is in a group of its own, a book's on the second of its two mornings among them.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
         // Only the night's own picks are counted: the accounts are read as they stand today, so a past night's page also finds
         // the picks and the buys of every night after it.
@@ -88,7 +88,7 @@ public static class TradeGroups
                     .OrderBy(one => one.Ticker, StringComparer.Ordinal)
                     .ThenBy(one => one.Who, StringComparer.Ordinal),
             ],
-            StillWaiting = heads.Sum(head => (head.Unfilled ?? []).Count(one => PlanOrderWords.IsWaiting(one.Why) && one.Listed < night)),
+            StillWaiting = heads.Sum(head => (head.Unfilled ?? []).Count(one => one.Listed < night && (PlanOrderWords.IsWaiting(one.Why) || (head.Book && one.Why == PaperAccount.Waiting && Core.Loop.BookRanges.LastDay(head.Family, one.Listed) > night)))),
         };
     }
 

@@ -117,7 +117,9 @@ public sealed partial class PaperReads
             }, on));
         }
 
-        return await FiredAsync(connection, rows, on);
+        var held = await HeldOnAsync(on);
+
+        return await FiredAsync(connection, held is null ? rows : [.. rows.Select(held.Over)], on);
     }
 
     // The session an order's reason was written for: a fill's write, an instant in UTC, read as the session its night was for, and

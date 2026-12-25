@@ -60,6 +60,7 @@ public static partial class TonightScreen
                     ExitsRead = holding.Exit.Read,
                     Stop = holding.Exit.Stop,
                     TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.Fill, holding.Exit.Stop, HeavyweightRule.Name, "GSPC", holding.Exit.AddedOn) : null,
+                    HeldOn = holding.HeldOn,
                 };
             }),
         ];
@@ -118,7 +119,8 @@ public static partial class TonightScreen
     // A heavyweights card with its standing tonight: each holding's return since bought off its own book's growth carried
     // to the night and its standing off tonight's closes by the rule's own functions, design (b)'s read for no design of
     // its own; the eleven sectors in order with each fund's return over the look-back and why a sector holding nothing
-    // holds none; and the four tiles.
+    // holds none; and the four tiles, which count apart the stocks its account has still to buy, and read a return since the
+    // last rebalance for none of an earlier night's.
     // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
     public static HeavyweightCardView WithStanding(
         HeavyweightCardView card,
@@ -171,28 +173,33 @@ public static partial class TonightScreen
                 }),
         ];
 
-        string[] heldFunds = [.. holdings.Select(holding => GicsSectors.Funds.GetValueOrDefault(holding.Sector)).OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        HeavyweightHoldingCell[] bought = [.. holdings.Where(holding => holding.ToBuy is not true)];
+        HeavyweightHoldingCell[] since = [.. holdings.Where(holding => holding.ToBuy is not true || holding.HeldSince == night)];
+        string[] heldFunds = [.. since.Select(holding => GicsSectors.Funds.GetValueOrDefault(holding.Sector)).OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
         return card with
         {
             Holdings = holdings,
             Sectors = sectors,
             Tiles = new HeavyweightTilesView(
-                holdings.Length,
-                GicsSectors.Eleven.Count(sector => holdings.Any(holding => holding.Sector == sector)),
+                bought.Length,
+                GicsSectors.Eleven.Count(sector => bought.Any(holding => holding.Sector == sector)),
                 GicsSectors.Eleven.Count,
-                card.LastRebalance is null ? null : HeavyweightStandings.EqualWeighted(holdings.Select(holding => stocks.GetValueOrDefault(holding.Ticker) is { } closes ? SinceRebalance(closes) : (null, null))),
+                card.LastRebalance is null ? null : HeavyweightStandings.EqualWeighted(since.Select(holding => stocks.GetValueOrDefault(holding.Ticker) is { } closes ? SinceRebalance(closes) : (null, null))),
                 card.LastRebalance is null ? null : HeavyweightStandings.EqualWeighted(heldFunds.Select(fund => funds.GetValueOrDefault(fund) is { } closes ? SinceRebalance(closes) : (null, null))),
                 heldFunds,
-                card.NextRebalance is { } next ? EquityBrief.Core.Bars.ExchangeClosures.SessionsUntil(night, next) : null),
+                card.NextRebalance is { } next ? EquityBrief.Core.Bars.ExchangeClosures.SessionsUntil(night, next) : null)
+            {
+                ToBuy = holdings.Length - bought.Length,
+            },
         };
     }
 
     // Why a sector the S&P 500's book, or one of its registered books, bought nothing in holds nothing, in words a reader
     // needs no rule to follow, read off the book's own rows of its last rebalance: none of its largest companies beat the
     // sector's return, naming the closest; none of those that beat it was in an uptrend, naming the strongest; those that
-    // were moved less than the market, naming the strongest and its beta; or what it bought was sold since, naming it.
-    // Each closes on the next rebalance where the card knows it.
+    // were moved less than the market, naming the strongest and its beta; what it chose there its account never bought, with
+    // why; or what it bought was sold since, naming it. Each closes on the next rebalance where the card knows it.
     // see: A heavyweight is bought where it leads its sector above nothing and passes the trend gate, and sold where the rule would not buy it
     public static string? EmptySectorReason(
         string sector,
@@ -201,7 +208,8 @@ public static partial class TonightScreen
         bool highBeta,
         int lookBack = HeavyweightRule.LookBack,
         IReadOnlyList<HeavyweightHoldingRow>? holdings = null,
-        DateOnly? next = null)
+        DateOnly? next = null,
+        IReadOnlyList<(string Ticker, string Why)>? neverBought = null)
     {
         var rows = read.Where(row => row.Sector == sector).ToArray();
 
@@ -252,6 +260,15 @@ public static partial class TonightScreen
         }
 
         var sold = (holdings ?? []).Where(holding => holding.Sector == sector && holding.EnteredOn == rows[0].Session && holding.EndedOn is not null).OrderBy(holding => holding.Ticker, StringComparer.Ordinal).ToArray();
+        var never = (neverBought ?? []).Where(one => rows.Any(row => row.Ticker == one.Ticker)).ToArray();
+
+        if (never.Length > 0)
+        {
+            return $"Nothing held: the {on} rebalance chose {string.Join(" and ", never.Select(one => one.Ticker))}."
+                + string.Concat(never.Select(one => " " + (never.Length == 1 ? string.Empty : one.Ticker + ": ") + EquityBrief.Core.OrderNews.HeldWords.Sentence(one.Why)))
+                + string.Concat(sold.Select(holding => $" It bought {holding.Ticker}, sold since on {Day(holding.EndedOn!.Value)}."))
+                + after;
+        }
 
         return (sold.Length == 0
             ? $"Nothing held: what the {on} rebalance bought here has been sold since."
@@ -264,10 +281,12 @@ public static partial class TonightScreen
     public static IReadOnlyList<string> OpenHoldings(IReadOnlyList<HeavyweightHoldingRow> holdings) =>
         [.. holdings.Where(holding => holding.EndedOn is null).OrderBy(holding => holding.Sector, StringComparer.Ordinal).ThenBy(holding => holding.Ticker, StringComparer.Ordinal).Select(holding => holding.Ticker)];
 
-    // What a name's page says where the sector heavyweights hold the name at its night's close, and nothing where
-    // they do not.
-    public static string? HeldAsAHeavyweight(string ticker, IReadOnlyList<HeavyweightHoldingRow> holdings) =>
-        holdings.FirstOrDefault(holding => holding.Ticker == ticker && holding.EndedOn is null) is { } held
-            ? FormattableString.Invariant($"Held by the sector heavyweights since {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}, while it leads.")
-            : null;
+    // What a name's page says where the sector heavyweights hold the name at its night's close or chose it and have still to
+    // buy it, and nothing where they do neither.
+    public static string? HeldAsAHeavyweight(string ticker, IReadOnlyList<HeavyweightHoldingRow> holdings, StillToBuy? waits = null) =>
+        holdings.FirstOrDefault(holding => holding.Ticker == ticker && holding.EndedOn is null) is not { } held
+            ? null
+            : waits is null
+                ? FormattableString.Invariant($"Held by the sector heavyweights since {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}, while it leads.")
+                : FormattableString.Invariant($"The sector heavyweights chose it on {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}") + waits.Ending(" and buy it at the next open.", " and have not bought it yet: ");
 }

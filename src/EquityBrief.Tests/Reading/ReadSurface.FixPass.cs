@@ -178,7 +178,7 @@ public partial class ReadSurface
         var drawn = new MarkRenderer().ImprovingCard(FundamentalsCard(rows));
         var fold = drawn.IndexOf("<details class=\"fold improving-more\"", StringComparison.Ordinal);
 
-        Assert.Contains("<p class=\"improving-bought-h\"><b>Bought at tomorrow's open</b></p>", WebUtility.HtmlDecode(drawn), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"improving-bought-h\"><b>To buy at tomorrow's open</b></p>", WebUtility.HtmlDecode(drawn), StringComparison.Ordinal);
         Assert.Contains("<li data-ticker=\"LATE\">", drawn, StringComparison.Ordinal);
         Assert.Contains("data-more=\"1\"", drawn, StringComparison.Ordinal);
 

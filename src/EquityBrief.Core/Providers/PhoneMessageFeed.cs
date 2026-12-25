@@ -21,7 +21,9 @@ public sealed class NtfyTopic(string topic)
     public static NtfyTopic? Read(string? stated) => string.IsNullOrWhiteSpace(stated) ? null : new NtfyTopic(stated);
 }
 
-// One message to the operator's phone: a title and its text, tickers, prices and dates alone.
+// One message to the operator's phone: a title and its text, of tickers, prices, dates and what stops an order, and never a share
+// count or a sum of money.
+// see: A phone message may carry an order's news line with its story's title and source, and still no share count or sum of money
 public interface IPhoneMessageFeed
 {
     // Whether a topic is saved to send to.

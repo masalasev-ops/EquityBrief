@@ -11,7 +11,17 @@ public sealed record ImprovingRowCell(string Ticker, string? Company, int Passed
     public decimal? Stop { get; init; }
 
     public TakeProfitView? TakeProfit { get; init; }
+
+    // The last morning its news kept its account from it where it has still to buy it, and what was read of its news for the next.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public DateOnly? HeldOn { get; init; }
+
+    public EquityBrief.Core.OrderNews.OrderNewsSaid? News { get; init; }
 }
+
+// One stock it chose on an earlier night that its account has still to buy: the stock, its company, that night, the last morning its
+// news kept its account from it and what was read of its news for the next.
+public sealed record ImprovingOrderCell(string Ticker, string? Company, DateOnly ChosenOn, DateOnly? HeldOn, EquityBrief.Core.OrderNews.OrderNewsSaid? News = null);
 
 // One stock on its "Strongest businesses" tab: the stock, its company, its score tonight, its business in one sentence, its
 // price against its own past, and what the quality book says of it, none where it says nothing.
@@ -42,6 +52,16 @@ public sealed record ImprovingCardView(
 {
     // On the operator's ruling of 2026-11-16 the book's own exit beside it, a record only; none without a live rule.
     public OwnExitView? OwnExit { get; init; }
+
+    // The stocks chosen on an earlier night that its account has still to buy, held by nothing yet.
+    // see: Every count of trades names its group and one function works the four groups
+    public IReadOnlyList<ImprovingOrderCell> Earlier { get; init; } = [];
+
+    // The stocks whose order its account ended on the night with nothing bought, each with why.
+    public IReadOnlyList<(string Ticker, string Why)> NeverBought { get; init; } = [];
+
+    // Everything its account has still to buy, those chosen on the night first.
+    public int ToBuy => Bought + Earlier.Count;
 }
 
 // see: The Fundamentals family buys a company whose newly read filing lifts its scorecard to eight in nine, and flags one whose release reads better
@@ -68,10 +88,15 @@ public sealed partial class MarkRenderer
     public static string ChecksApply(int passed, int applied) => Formatted($"{passed} of {applied} apply");
 
     // A row's status, in the reader's words.
-    public const string BoughtWords = "Bought at the next trading day's open";
+    public const string BoughtWords = "To buy at the next trading day's open";
     public const string FlaggedWords = "Flagged, waiting for its filing";
     public const string ImprovedWords = "Improved, short of the bar";
     public const string HeldWords = "Bought earlier";
+    public const string WaitsWords = "Chosen earlier, not bought yet";
+    public const string NeverWords = "Not bought";
+
+    // A row chosen tonight whose news holds it back the next morning, in place of its status.
+    const string ChosenWords = "Chosen tonight";
 
     // What Quality at a fair price says of a strong business, in the reader's words, its book being its holdings.
     public const string InTheQualityBook = "Among Quality at a fair price's holdings";
@@ -107,7 +132,7 @@ public sealed partial class MarkRenderer
 
         body.Append("<header class=\"fam-head\" data-family=\"improving\">").Append(FamilyMark(EquityBrief.Core.Families.ImprovingRule.Name));
         body.Append(card.LiveSince is { } since
-            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.ImprovingRule.Name, since))}{RevisionTags.FrozenThen(EquityBrief.Core.Families.ImprovingRule.Name, since)}</span>")
+            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.ImprovingRule.Name, since))}</span>")
             : FormattableString.Invariant($" <span class=\"status-pill provisional\" title=\"{Escaped(EquityBrief.Core.Families.SetupFamilies.ProvisionalStatus)}\">Not yet tested</span>"));
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(card.Bought == 1 ? "1 pick tonight" : Formatted($"{card.Bought} picks tonight"))}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(EquityBrief.Core.Families.ImprovingRule.Description)}<br>{Escaped(CheckedNightly)}</p>");
@@ -255,9 +280,10 @@ public sealed partial class MarkRenderer
             {
                 BoughtWords => "bought",
                 FlaggedWords => "flagged",
-                HeldWords => "earlier",
+                HeldWords or WaitsWords or NeverWords => "earlier",
                 _ => "improved",
             };
+            var said = state == "bought" && cell.News is { Held: true } ? ChosenWords : cell.Status;
             var now = cell.Applied == 0
                 ? Formatted($"<b>{NoChecksRead}</b>")
                 : state == "flagged"
@@ -276,7 +302,7 @@ public sealed partial class MarkRenderer
             // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
             var exits = cell.Stop is null && cell.TakeProfit is null ? string.Empty : BookExitCell(cell.Stop, cell.TakeProfit).Replace("<td class=\"book-exit\"", "<span class=\"book-exit\"", StringComparison.Ordinal).Replace("</td>", "</span>", StringComparison.Ordinal);
 
-            body.Append(Invariant, $"<td class=\"improving-status\" data-state=\"{state}\"><b>{Escaped(cell.Status)}</b><span>{Escaped(cell.Line)}</span>{exits}{(state == "bought" ? EntryCheckLine(cell.EntryCheck, cell.Ticker) : string.Empty)}</td></tr>");
+            body.Append(Invariant, $"<td class=\"improving-status\" data-state=\"{state}\"><b>{Escaped(said)}</b><span>{Escaped(cell.Line)}</span>{NotBoughtNote(cell.News, cell.HeldOn)}{exits}{(state == "bought" ? EntryCheckLine(cell.EntryCheck, cell.Ticker) : string.Empty)}</td></tr>");
         }
 
         return body.Append("</tbody></table></div>").ToString();
@@ -286,27 +312,32 @@ public sealed partial class MarkRenderer
     static string ImprovingStock(string ticker, string? company, bool bought = false) =>
         Formatted($"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(bought ? " <span class=\"buy-mark\" data-buy>Buy</span>" : string.Empty)}{CompanyName.Drawn(company, "co")}</td>");
 
-    // The card's list of tonight's buys, opening what it finds: each stock, its company and its count of the checks that
-    // apply, none where nothing is bought.
+    // The card's list of what its account has still to buy, opening what it finds: each stock chosen tonight, its company and its count
+    // of the checks that apply, then each chosen on an earlier night, with the news that holds or held one back; and beneath it each
+    // whose order ended tonight with nothing bought. None where there is neither.
     static string ImprovingBoughtList(ImprovingCardView card)
     {
         var bought = card.Improving.Where(row => row.Status == BoughtWords).ToArray();
-
-        if (bought.Length == 0)
-        {
-            return string.Empty;
-        }
-
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<div class=\"improving-bought\" data-bought=\"{bought.Length}\"><p class=\"improving-bought-h\"><b>Bought at {OpenDay(card.Night)} open</b></p><ol class=\"improving-bought-list\">");
-
-        foreach (var row in bought)
+        if (bought.Length + card.Earlier.Count > 0)
         {
-            body.Append(Invariant, $"<li data-ticker=\"{Escaped(row.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.After(row.Company)}, {Escaped(ChecksApply(row.Passed, row.Applied))}</li>");
+            body.Append(Invariant, $"<div class=\"improving-bought\" data-bought=\"{bought.Length}\" data-earlier=\"{card.Earlier.Count}\"><p class=\"improving-bought-h\"><b>To buy at {OpenDay(card.Night)} open</b></p><ol class=\"improving-bought-list\">");
+
+            foreach (var row in bought)
+            {
+                body.Append(Invariant, $"<li data-ticker=\"{Escaped(row.Ticker)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{CompanyName.After(row.Company)}, {Escaped(ChecksApply(row.Passed, row.Applied))}{NotBoughtNote(row.News, row.HeldOn)}</li>");
+            }
+
+            foreach (var order in card.Earlier)
+            {
+                body.Append(FormattableString.Invariant($"<li data-ticker=\"{Escaped(order.Ticker)}\" data-chosen-on=\"{DayOf(order.ChosenOn)}\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>{CompanyName.After(order.Company)}, chosen on {order.ChosenOn:d MMM}{NotBoughtNote(order.News, order.HeldOn)}</li>"));
+            }
+
+            body.Append("</ol></div>");
         }
 
-        return body.Append("</ol></div>").ToString();
+        return body.Append(NeverBoughtLines(card.NeverBought)).ToString();
     }
 
     // The card's sentence from tonight's figures.
@@ -335,17 +366,26 @@ public sealed partial class MarkRenderer
             : improved == 1
                 ? "Tonight 1 company's business improved on a new report."
                 : Formatted($"Tonight {improved} companies' businesses improved on a new report.");
-        var opens = OpenDay(card.Night);
-        var bought = card.Bought == 1 ? "1 is bought at " + opens + " open" : Formatted($"{card.Bought} are bought at {opens} open");
+        var earlier = card.Earlier.Count;
+        var bought = (card.ToBuy == 1 ? "1 is to buy at " : Formatted($"{card.ToBuy} are to buy at ")) + OpenDay(card.Night) + " open"
+            + (earlier == 0 ? string.Empty : earlier == card.ToBuy ? ", chosen on an earlier night" : Formatted($", {earlier} of them chosen on an earlier night"))
+            + ToBuyHeldBack(card);
         var flagged = card.Flagged == 1
             ? "1 more is flagged from its results release and waits for its filing"
             : Formatted($"{card.Flagged} more are flagged from their results release and wait for their filing");
 
-        return improved == 0 ? opening : opening + " " + bought + "; " + flagged + ".";
+        return improved > 0
+            ? opening + " " + bought + "; " + flagged + "."
+            : earlier > 0 ? opening + " " + bought + "." : opening;
     }
 
-    // The four tiles, each a count with a line beneath: bought at tomorrow's open, flagged and waiting for the filing, the
-    // trades held with their change since bought beside the index's stocks, and the index's stocks reporting this week.
+    // How many of the stocks its account has still to buy the next morning's news holds back, as its sentence and its tile add it.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    static string ToBuyHeldBack(ImprovingCardView card) =>
+        EquityBrief.Core.OrderNews.HeldWords.Among(card.Improving.Where(row => row.Status == BoughtWords).Select(row => row.News).Concat(card.Earlier.Select(order => order.News)), card.ToBuy);
+
+    // The four tiles, each a count with a line beneath: to buy at tomorrow's open, flagged and waiting for the filing, the
+    // trades its account holds with their change since bought beside the index's stocks, and the index's stocks reporting this week.
     static string ImprovingTiles(ImprovingCardView card)
     {
         static string Percent(double? figure) =>
@@ -354,7 +394,7 @@ public sealed partial class MarkRenderer
         var body = new StringBuilder();
 
         body.Append(Invariant, $"<div class=\"hw-tiles improving-tiles\" data-bought=\"{card.Bought}\" data-flagged=\"{card.Flagged}\" data-holding=\"{card.Holding}\" data-holding-since=\"{(card.HoldingSince is { } since ? since.ToString("R", Invariant) : "none")}\" data-members-since=\"{(card.MembersSince is { } members ? members.ToString("R", Invariant) : "none")}\" data-reporting=\"{(card.Reporting is { } reporting ? reporting.ToString(Invariant) : "none")}\">");
-        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Bought at {OpenDay(card.Night)} open</span><b data-state=\"bought\">{card.Bought}</b><span>{(card.Bought switch { 0 => "no new filing lifted one over the bar", 1 => "its filing confirmed the improvement", _ => "their filing confirmed the improvement" })}</span></div>");
+        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">To buy at {OpenDay(card.Night)} open</span><b data-state=\"bought\">{card.ToBuy}</b><span>{(card.ToBuy switch { 0 => "no new filing lifted one over the bar", 1 => "its filing confirmed the improvement", _ => "their filing confirmed the improvement" })}{ToBuyHeldBack(card)}</span></div>");
         body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Flagged, waiting for the filing</span><b data-state=\"flagged\">{card.Flagged}</b><span>results release read; filing usually within weeks</span></div>");
         body.Append(card.Holding == 0
             ? "<div class=\"hw-tile\"><span class=\"tile-label\">Holding</span><b>0</b><span>none bought yet</span></div>"

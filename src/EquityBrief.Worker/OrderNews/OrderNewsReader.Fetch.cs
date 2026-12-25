@@ -61,13 +61,19 @@ public sealed partial class OrderNewsReader
 
         public required IReadOnlyDictionary<string, string> Ciks { get; init; }
 
-        // Every day each stock is known to have reported on, stored quarters' and the stored calendar's.
-        public required ILookup<string, DateOnly> Reported { get; init; }
+        // Every day each stock is known to have reported on, stored quarters' and the stored calendar's, with the hour the calendar
+        // states for it.
+        public required ILookup<string, (DateOnly On, EventTiming Timing)> Reported { get; init; }
 
-        // The provider's calendar as it answered now, each date with whether it states the result, and why it could not be read.
-        public required ILookup<string, (DateOnly On, bool Out)> Events { get; init; }
+        // The provider's calendar as it answered now, each date with whether it states the result and the hour it states, and why it
+        // could not be read.
+        public required ILookup<string, (DateOnly On, bool Out, EventTiming Timing)> Events { get; init; }
 
         public string? EventsCause { get; init; }
+
+        // Each stock's sessions as the store holds them, the oldest first, from far enough before its news to say what a typical day
+        // was at the results before it.
+        public required IReadOnlyDictionary<string, IReadOnlyList<StoryBar>> Bars { get; init; }
 
         public required IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> Closes { get; init; }
 
@@ -149,9 +155,10 @@ public sealed partial class OrderNewsReader
         {
             Stocks = stocks,
             Ciks = await CiksAsync(connection, cancellation),
-            Reported = (await ReportedAsync(connection, tickers, orders.Min(order => order.Day).AddDays(-CardLines.EstimateReach), cancellation)).ToLookup(one => one.Ticker, one => one.On, StringComparer.Ordinal),
-            Events = events.ToLookup(one => one.Ticker, one => (one.EventDate, !string.IsNullOrWhiteSpace(one.Actual)), StringComparer.Ordinal),
+            Reported = (await ReportedAsync(connection, tickers, orders.Min(order => order.Day).AddDays(-CardLines.EstimateReach), cancellation)).ToLookup(one => one.Ticker, one => (one.On, one.Timing), StringComparer.Ordinal),
+            Events = events.ToLookup(one => one.Ticker, one => (one.EventDate, !string.IsNullOrWhiteSpace(one.Actual), one.Timing), StringComparer.Ordinal),
             EventsCause = eventsCause,
+            Bars = await BarsAsync(connection, tickers, first.AddDays(-BarsBefore), cancellation),
             Closes = await reads.ClosesAsync(tickers, first),
             Funds = funds,
             Moves = await MovesAsync(connection, tickers, first, cancellation),
@@ -185,16 +192,16 @@ public sealed partial class OrderNewsReader
         return ciks;
     }
 
-    // Every day a stock reported on since a day, from the same two sources a card reads them from.
+    // Every day a stock reported on since a day, from the same two sources a card reads them from, with the hour the calendar states.
     // see: A page draws one next report date, the calendar's where it stands and otherwise one estimate stated with its source
     const string ReportedDays = @"
-        SELECT DISTINCT ticker, day FROM (
-            SELECT ticker, report_date AS day FROM reported_quarter WHERE report_date >= $from AND ticker IN (SELECT value FROM json_each($names))
+        SELECT ticker, day, MAX(before), MAX(after) FROM (
+            SELECT ticker, report_date AS day, 0 AS before, 0 AS after FROM reported_quarter WHERE report_date >= $from AND ticker IN (SELECT value FROM json_each($names))
             UNION ALL
-            SELECT ticker, event_date AS day FROM calendar WHERE kind = 'earnings' AND event_date >= $from AND ticker IN (SELECT value FROM json_each($names)))
-        ORDER BY ticker, day;";
+            SELECT ticker, event_date AS day, timing = 'before' AS before, timing = 'after' AS after FROM calendar WHERE kind = 'earnings' AND event_date >= $from AND ticker IN (SELECT value FROM json_each($names)))
+        GROUP BY ticker, day ORDER BY ticker, day;";
 
-    static async Task<IReadOnlyList<(string Ticker, DateOnly On)>> ReportedAsync(SqliteConnection connection, IReadOnlyList<string> tickers, DateOnly from, CancellationToken cancellation)
+    static async Task<IReadOnlyList<(string Ticker, DateOnly On, EventTiming Timing)>> ReportedAsync(SqliteConnection connection, IReadOnlyList<string> tickers, DateOnly from, CancellationToken cancellation)
     {
         await using var command = connection.CreateCommand();
 
@@ -202,16 +209,47 @@ public sealed partial class OrderNewsReader
         command.Parameters.AddWithValue("$from", Text(from));
         command.Parameters.AddWithValue("$names", JsonSerializer.Serialize(tickers));
 
-        var days = new List<(string, DateOnly)>();
+        var days = new List<(string, DateOnly, EventTiming)>();
 
         await using var reader = await command.ExecuteReaderAsync(cancellation);
 
         while (await reader.ReadAsync(cancellation))
         {
-            days.Add((reader.GetString(0), Day(reader.GetString(1))));
+            days.Add((reader.GetString(0), Day(reader.GetString(1)), reader.GetBoolean(3) ? EventTiming.After : reader.GetBoolean(2) ? EventTiming.Before : EventTiming.Unstated));
         }
 
         return days;
+    }
+
+    // How far before the first day read of a stock's news its sessions are read from: the ten trading days a shortfall's results may
+    // stand before the story that tells of it, and the fifteen sessions before those that say what a typical day was.
+    const int BarsBefore = 60;
+
+    const string BarsFrom = @"
+        SELECT ticker, session_date, high, low, close FROM bar
+        WHERE session_date >= $from AND ticker IN (SELECT value FROM json_each($names))
+        ORDER BY ticker, session_date;";
+
+    static async Task<IReadOnlyDictionary<string, IReadOnlyList<StoryBar>>> BarsAsync(SqliteConnection connection, IReadOnlyList<string> tickers, DateOnly from, CancellationToken cancellation)
+    {
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = BarsFrom;
+        command.Parameters.AddWithValue("$from", Text(from));
+        command.Parameters.AddWithValue("$names", JsonSerializer.Serialize(tickers));
+
+        var bars = new List<(string Ticker, StoryBar Bar)>();
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            double Price(int at) => Statistic.FromPrice(Money.FromStorage(reader.GetString(at)));
+
+            bars.Add((reader.GetString(0), new StoryBar(Day(reader.GetString(1)), Price(2), Price(3), Price(4))));
+        }
+
+        return bars.GroupBy(one => one.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (IReadOnlyList<StoryBar>)[.. group.Select(one => one.Bar)], StringComparer.Ordinal);
     }
 
     static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), double>> MovesAsync(SqliteConnection connection, IReadOnlyList<string> tickers, DateOnly from, CancellationToken cancellation)
@@ -323,10 +361,17 @@ public sealed partial class OrderNewsReader
     static string? WhyDropped(Stored story, string ticker, string? company) =>
         story.Why == OrderStories.NotListed ? OrderStories.NotListed : OrderStories.Dropped(story.Title, story.Text, story.Link, OrderNewsDays.DayOf(story.At), ticker, company);
 
-    // The filings of a company's over the days needed that are not kept yet, or why they could not be read.
+    // The filings of a company's over the days needed that are not kept yet, or why they could not be read, with each prospectus of
+    // the days before them that a sale told of on the first of them could rest on.
     async Task<string?> FilingsAsync(string cik, DateOnly need, DateOnly through, IReadOnlySet<string> kept, List<Stored> rows, CancellationToken cancellation)
     {
-        var missing = 0;
+        var (missing, sales) = (0, OrderStoryRule.SaleDays(need).From);
+
+        bool Wanted(ListedFiling filing) =>
+            !kept.Contains(filing.Accession)
+            && OrderNewsDays.DayOf(filing.Accepted) is var day
+            && day <= through
+            && (day >= need || (day >= sales && OrderFilings.IsProspectus(filing.Form)));
 
         try
         {
@@ -335,7 +380,7 @@ public sealed partial class OrderNewsReader
                 return NoListOfFilings;
             }
 
-            foreach (var filing in OrderFilings.Listed(submissions).Filings.Where(filing => OrderNewsDays.DayOf(filing.Accepted) >= need && OrderNewsDays.DayOf(filing.Accepted) <= through && !kept.Contains(filing.Accession)).DistinctBy(filing => filing.Accession))
+            foreach (var filing in OrderFilings.Listed(submissions).Filings.Where(Wanted).DistinctBy(filing => filing.Accession))
             {
                 var words = OrderFilings.IsRead(filing.Form) ? await WordsAsync(filing, cancellation) : null;
 

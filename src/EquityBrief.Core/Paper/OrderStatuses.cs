@@ -327,7 +327,7 @@ public static class OrderStatuses
                         range is { } ceiling ? Statistic.ToPrice(ceiling.Ceiling) : index.Closes.TryGetValue(ticker, out var closed) ? closed : null,
                         null,
                         account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null) ?? (account.Book ? PaperBooks.BookHoldings : null))
-                    : state with { Kind = OrderStatus.UnboughtKind(why), Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, 1) });
+                    : state with { Kind = OrderStatus.UnboughtKind(why), Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, StoodToItsEnd(why) ? BuyRanges.OrderSessions : 1) });
             }
         }
 
@@ -609,6 +609,13 @@ public static class OrderStatuses
             : state),
     ];
 
+    // Whether a book's order that bought nothing stood for both the mornings it could buy on: its price opened above its range and never
+    // came to it, or the news held it back. One that opened under its range ended on its first.
+    public static bool StoodToItsEnd(string? why) => why == BuyRanges.NotBoughtWords(BuyRanges.Above) || OrderNews.HeldWords.Is(why);
+
+    // Whether it bought nothing for its range or its news, which its strategy's own record knows nothing of.
+    public static bool StoodOrOpenedOutside(string? why) => StoodToItsEnd(why) || why == BuyRanges.NotBoughtWords(BuyRanges.Below);
+
     // An account's reason in the words its state reads.
     public static string ReasonOf(string why) => why switch
     {
@@ -688,4 +695,18 @@ public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<O
     // Whether an order still waited to buy at the end of the day, one bought, ended or replaced on a later day among them.
     // see: An order a fill step ended unfilled is drawn as ended on every page and never as waiting
     public bool StillWaited(OrderStatus state) => state.BoughtOn is { } bought ? bought > Day : !state.Unbought || state.EndedOn > Day;
+
+    // The books' orders that can still buy after the day, each on both the mornings it stands. One whose last day has gone by buys
+    // nothing more, whatever record of it its account still waits on.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public IReadOnlyList<OrderStatus> WaitingOfBooks =>
+        [.. States.Where(state => HowItSells.IsBook(state.Family) && state.Listed <= Day && StillWaited(state) && (state.LastDay ?? BookRanges.LastDay(state.Family!, state.Listed)) > Day)];
+
+    // The orders a book's account ended by the day with nothing bought, for the news or for its range, which its card names among no
+    // holding.
+    public IReadOnlyList<OrderStatus> NeverBoughtOf(string family) =>
+        [.. States
+            .Where(state => state.Family == family && state.Listed <= Day && state.Unbought && !StillWaited(state) && OrderStatuses.StoodOrOpenedOutside(state.RawReason))
+            .OrderBy(state => state.Listed)
+            .ThenBy(state => state.Ticker, StringComparer.Ordinal)];
 }

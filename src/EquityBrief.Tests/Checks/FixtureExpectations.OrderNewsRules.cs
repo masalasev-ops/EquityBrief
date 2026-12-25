@@ -141,8 +141,9 @@ public partial class FixtureExpectations
     }
 
     // Placed on 21 Dec and read at 8:31 am on 5 Jan, so its stories run from 7 Dec: one of 4 Dec is too old and one of 9:00 am that
-    // day not out yet. A bad story of 15 Dec stopped it to 30 Dec, those of 18 and 30 Dec still do, and of two the model gave no
-    // answer to, the one of 16 Dec could stop nothing by 5 Jan.
+    // day not out yet. A bad story of 15 Dec stopped it to 30 Dec, and so does one of the 29th that tells again of the 15th's
+    // results; those of 18 and 30 Dec still do; one out after the last close waits for the day's own; one code let go stops
+    // nothing; and of two the model gave no answer to, the one of 16 Dec could stop nothing by 5 Jan.
     [Fact]
     public void AnOrdersAnswerIsWorkedFromTheStoriesOfItsOwnDaysAndEveryReasonThatHoldsIsKept()
     {
@@ -156,6 +157,9 @@ public partial class FixtureExpectations
                 Found(StoryRead.Bad, "2026-12-18T15:00:00Z", "last-day", "legal"),
                 Found(StoryRead.Bad, "2026-12-30T15:00:00Z", "newest", "legal"),
                 Found(StoryRead.Bad, "2027-01-05T14:00:00Z", "after", "legal"),
+                Found(StoryRead.Bad, "2026-12-29T18:00:00Z", "told-again", "results") with { From = OnDay("15 Dec 2026") },
+                Found(StoryRead.Waits, "2027-01-04T21:30:00Z", "waits", "deal") with { Why = OrderStoryRule.ItsClose, Settled = OrderReadDay },
+                Found(StoryRead.LetGo, "2026-12-29T17:00:00Z", "let-go", "legal") with { Why = OrderStoryRule.ToldAgain },
                 Found(StoryRead.Opinion, "2026-12-29T15:00:00Z", "cut", "analyst"),
                 Found(StoryRead.Unclear, "2026-12-28T15:00:00Z", "unclear"),
                 Found(StoryRead.Clear, "2026-12-28T16:00:00Z", "clear"),
@@ -173,11 +177,13 @@ public partial class FixtureExpectations
 
         Assert.Equal(OnDay("7 Dec 2026"), morning.From);
         Assert.Equal(["newest", "last-day"], morning.Bad.Select(story => story.Id));
-        Assert.Equal(["past"], morning.Past.Select(story => story.Id));
+        Assert.Equal(["told-again", "past"], morning.Past.Select(story => story.Id));
+        Assert.Equal([("waits", OrderStoryRule.ItsClose)], morning.Waiting.Select(story => (story.Id, story.Why)));
+        Assert.Equal([("let-go", OrderStoryRule.ToldAgain)], morning.LetGo.Select(story => (story.Id, story.Why)));
         Assert.Equal(["cut"], morning.Opinions.Select(story => story.Id));
         Assert.Equal(2, morning.Unclear);
         Assert.Equal(["the calendar gave no answer", "the model gave no answer to 1 story: it was busy"], morning.NotRead);
-        Assert.Equal([OrderMorning.NotReadReason, OrderMorning.BadNewsReason, OrderMorning.ResultsReason], morning.Reasons);
+        Assert.Equal([OrderMorning.NotReadReason, OrderMorning.BadNewsReason, OrderMorning.NotSettledReason, OrderMorning.ResultsReason], morning.Reasons);
         Assert.Equal((OrderMorning.HeldState, OnDay("14 Jan 2027"), 2), (morning.State, morning.BadThrough!.Value, morning.ResultsIn!.Value));
 
         // The picker's order of the same stock carries the same findings and is never held.
@@ -303,6 +309,13 @@ public partial class FixtureExpectations
         Assert.Equal((2, false), (Within(35).Written.Count, Within(35).Whole));
         Assert.Equal((2, false), (Within(5).Written.Count, Within(5).Whole));
 
+        // A story is read to 8,000 characters and a filing to its end: 400 sentences of 21 with the line's end after each hold 380
+        // of them within that. The sentences as they were written are the ones it is sent, whether or not its names are out.
+        var many = string.Join(' ', Enumerable.Repeat("Acme sells a widget.", 400));
+
+        Assert.Equal((381, false, 401, true), (OrderNewsText.Of("A title", many, filer, filing: false).Written.Count, OrderNewsText.Of("A title", many, filer, filing: false).Whole, OrderNewsText.Of("A title", many, filer, filing: true).Written.Count, OrderNewsText.Of("A title", many, filer, filing: true).Whole));
+        Assert.All([false, true], filing => Assert.Equal(OrderNewsText.Of("A title", many, filer, filing).Written, OrderNewsText.Written("A title", many, filing)));
+
         // A row of 130 five-letter words, 779 characters: cut at the last space by 600, after 100 of them.
         Assert.Equal([599, 179], OrderNewsText.Sentences(string.Join(' ', Enumerable.Repeat("costs", 130))).Select(part => part.Length));
     }
@@ -352,11 +365,12 @@ public partial class FixtureExpectations
         Assert.Equal("Title: [company] cuts", OrderNewsQuestion.SecondText(text, 0));
     }
 
-    // Anything that changes what the model is sent or how its answer is read moves this hash, and a moved hash is a new version of
-    // the question with a pin of its own.
+    // Anything that changes what the model is sent or how its answer is read moves the version's hash, and a moved hash is a new
+    // version of the question with a pin of its own. Its first two looks have a hash of their own, the first version's still, so
+    // what was answered at them under that version stands under this one.
     [Fact]
     public void TheQuestionsVersionStandsForEverythingThatDecidesWhatTheModelIsSent() =>
-        Assert.Equal((1, "9b5d0bff17a1"), (OrderNewsQuestion.Version, OrderNewsQuestion.Hash[..12]));
+        Assert.Equal((2, "9b5d0bff17a1", "62666b077cb8"), (OrderNewsQuestion.Version, OrderNewsQuestion.BaseHash[..12], OrderNewsQuestion.Hash[..12]));
 
     // The SEC's own list of a filer's filings, the newest first: which are read, what each is called and where it leads.
     [Fact]
@@ -455,7 +469,9 @@ public partial class FixtureExpectations
             [
                 new PickerAccountOrders(OrderChanges.Picker + " on the S&P 500", [Pick("PICK")]),
                 new PickerAccountOrders(OrderChanges.PartnerWhoOn("S&P 500"), [Pick("PART")]),
-                new PickerAccountOrders("version 9 on paper", [Pick("PAPER")]),
+                new PickerAccountOrders(OrderChanges.VersionWho(9, "S&P 500"), [Pick("PAPER")]),
+                new PickerAccountOrders(OrderChanges.EarlierWho("p1", "S&P 500"), [Pick("PAPER")]),
+                new PickerAccountOrders(OrderChanges.FixedFiveWho("p2", "S&P 500"), [Pick("PAPER")]),
             ],
         };
 
@@ -471,6 +487,23 @@ public partial class FixtureExpectations
 
         Assert.Equal(["OPEN", "BOOK", "NEXT", "NEAR", "FAR", "PICK", "PART"], listed.Select(order => order.Ticker));
         Assert.Equal([true, true, true, true, true, false, false], listed.Select(order => order.Stops));
+
+        // Who placed an order says the same, on each index, and a day's news says nothing of one that is not read.
+        foreach (var name in new[] { "S&P 500", "S&P 400", "S&P 600" })
+        {
+            string[] strategies = [.. LoopDecisions.LoopFamilies.Select(family => SetupNames.WhoOf(family, name))];
+
+            Assert.Equal(7, strategies.Length);
+            Assert.All(strategies, who => Assert.Equal((true, false), (OrdersToRead.Stopped(who), OrdersToRead.ShownAlone(who))));
+            Assert.All(new[] { OrderChanges.Picker + " on the " + name, OrderChanges.PartnerWhoOn(name) }, who => Assert.Equal((false, true), (OrdersToRead.Stopped(who), OrdersToRead.ShownAlone(who))));
+            Assert.All(
+                new[] { OrderChanges.VersionWho(9, name), OrderChanges.EarlierWho("p1", name), OrderChanges.FixedFiveWho("p2", name) },
+                who =>
+                {
+                    Assert.Equal((false, false), (OrdersToRead.Stopped(who), OrdersToRead.ShownAlone(who)));
+                    Assert.Null(new OrderNewsBook(OrderReadDay, true, false, new Dictionary<(string, string, string, DateOnly), OrderDayNews>()).Of("GSPC", who, "PAPER", OrderReadNight));
+                });
+        }
 
         // The book's waits at half a typical move over its close for two trading days, and the one for the open has no price.
         Assert.Equal((101m, true, new DateOnly(2027, 1, 6)), (listed[1].Price!.Value, listed[1].Ranged, listed[1].LastDay));
@@ -500,6 +533,29 @@ public partial class FixtureExpectations
         Assert.Equal(
             "News read from 7 Dec. Bad company news of 15 Dec, which stopped buys to 30 Dec: \"Company is sued\", finance.yahoo.com",
             Said(clear with { Listed = OrderPickNight, From = OnDay("7 Dec 2026"), Past = [older with { At = InUtc("2026-12-15T15:00:00Z") }] }));
+
+        // One that tells of its company's results counts from their day and says so, while it stops a buy and after.
+        Assert.Equal(
+            "News read from 17 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 5 Jan, counted from its results of 18 Dec",
+            Said(clear with { Bad = [bad with { From = OnDay("18 Dec 2026") }] }));
+        Assert.Equal(
+            "News read from 7 Dec. Bad company news of 22 Dec, which stopped buys to 30 Dec, counted from its results of 15 Dec: \"Company cuts its full-year forecast\", finance.yahoo.com",
+            Said(clear with { Listed = OrderPickNight, From = OnDay("7 Dec 2026"), Past = [bad with { From = OnDay("15 Dec 2026") }] }));
+
+        // News that would stop it by what is still to come, a close or a filing, and how many more wait.
+        var deal = Found(StoryRead.Waits, "2027-01-04T22:00:00Z", "s4", "deal", "Company ends its merger") with { Why = OrderStoryRule.ItsClose, Settled = OrderReadDay };
+        var sale = Found(StoryRead.Waits, "2027-01-05T12:00:00Z", "s5", "shares", "Company sells new shares") with { Why = OrderStoryRule.ItsFiling, Settled = OrderSecondDay };
+
+        Assert.Equal(
+            "News read from 17 Dec. News not settled yet: \"Company ends its merger\", finance.yahoo.com, 4 Jan, before it was picked. It stops buys until its shares have closed on 5 Jan",
+            Said(clear with { Waiting = [deal] }));
+        Assert.Equal(
+            "News read from 17 Dec. News not settled yet: \"Company sells new shares\", finance.yahoo.com, 5 Jan. It stops buys until its SEC filing is in, to 6 Jan at the latest. 1 more story not settled yet",
+            Said(clear with { Waiting = [sale, deal] }));
+        Assert.Equal(
+            "News read from 17 Dec. News not settled yet: \"Company sells new shares\", finance.yahoo.com, 5 Jan. It stops buys until its SEC filing is in, to 6 Jan at the latest. 2 more stories not settled yet",
+            Said(clear with { Waiting = [sale, deal, deal] }));
+
         Assert.Equal("News read from 17 Dec. Results due on 7 Jan, in 2 trading days", Said(clear with { Results = new NextResults(OnDay("7 Jan 2027")), ResultsIn = 2 }));
         Assert.Equal("News read from 17 Dec. Results due on 6 Jan, in 1 trading day", Said(clear with { Results = new NextResults(OnDay("6 Jan 2027")), ResultsIn = 1 }));
         Assert.Equal("News read from 17 Dec. Results due today, 5 Jan", Said(clear with { Results = new NextResults(OrderReadDay), ResultsIn = 0 }));
@@ -515,18 +571,18 @@ public partial class FixtureExpectations
         Assert.Equal("News not read, so not bought", Said(clear with { NotRead = ["the news gave no answer"] }));
 
         // Every reason that holds is said, and on the picker's row that none of them stops it.
-        var all = clear with { NotRead = ["the news gave no answer"], Bad = [bad], Results = new NextResults(OnDay("7 Jan 2027")), ResultsIn = 2 };
+        var all = clear with { NotRead = ["the news gave no answer"], Bad = [bad], Waiting = [deal], Results = new NextResults(OnDay("7 Jan 2027")), ResultsIn = 2 };
+        const string Each = "Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan. "
+            + "News not settled yet: \"Company ends its merger\", finance.yahoo.com, 4 Jan, before it was picked. It stops buys until its shares have closed on 5 Jan. "
+            + "Results due on 7 Jan, in 2 trading days";
 
-        Assert.Equal(
-            "News not read, so not bought. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan. Results due on 7 Jan, in 2 trading days",
-            Said(all));
-        Assert.Equal(
-            "News not read. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan. Results due on 7 Jan, in 2 trading days. It does not stop the AI stock picker",
-            Said(all with { Stops = false }));
+        Assert.Equal("News not read, so not bought. " + Each, Said(all));
+        Assert.Equal("News not read. " + Each + ". It does not stop the AI stock picker", Said(all with { Stops = false }));
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am", Said(clear with { Stops = false }));
 
-        // The title alone leads to its story.
-        Assert.Equal([new LinePart("\"Company cuts its full-year forecast\"", "https://finance.yahoo.com/s1")], OrderNewsWords.Line(clear with { Bad = [bad] }).Where(part => part.Link is not null));
+        // The title alone leads to its story, and it is a title still where no address is on file.
+        Assert.Equal([new LinePart("\"Company cuts its full-year forecast\"", "https://finance.yahoo.com/s1", true)], OrderNewsWords.Line(clear with { Bad = [bad] }).Where(part => part.Link is not null));
+        Assert.Equal([new LinePart("\"Company cuts its full-year forecast\"", null, true)], OrderNewsWords.Line(clear with { Bad = [bad with { Link = null }] }).Where(part => part.Title));
         Assert.Equal("News to be read at 8:30 am on 24 Dec", OrderNewsWords.ToBeRead(OnDay("24 Dec 2026")));
     }
 }

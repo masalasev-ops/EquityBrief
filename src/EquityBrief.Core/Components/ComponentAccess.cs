@@ -341,6 +341,8 @@ public enum Store
     OrderStory,
     OrderStoryAnswer,
     OrderNews,
+    // What an account did where the news kept it from a buy its strategy's own record made, one row each time it moved on.
+    AccountFill,
     RunLog,
 }
 

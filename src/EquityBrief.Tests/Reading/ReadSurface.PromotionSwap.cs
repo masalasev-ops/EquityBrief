@@ -10,23 +10,25 @@ using EquityBrief.Worker.Loop;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.23 the swap a promotion makes, over the S&P 500's breakout with one variant and its trades: inside the rule freeze a
-// press is refused and a press the night finds is answered refused, nothing written; after it the variant's case, worked
-// through the case code from its own records with only its figures set to stand, is pressed, waits with the night it runs
-// from and can be undone; the next night's own build retires the variant's row and the running revision's and registers the
-// variant's settings as revision 2 and revision 1's as a variant, the variant's trades counted to revision 2 and revision
-// 1's to the variant it became, worked by hand; and an Undo swaps them back the next night, each record back where it was.
+// From 24.23 the swap a promotion makes, over the S&P 500's breakout with one variant and its trades: before the hold on rule
+// changes began the variant's case, worked through the case code from its own records with only its figures set to stand, is
+// pressed, waits with the night it runs from and can be undone; the next night's own build retires the variant's row and the
+// running revision's and registers the variant's settings as revision 2 and revision 1's as a variant, the variant's trades
+// counted to revision 2 and revision 1's to the variant it became, worked by hand; and an Undo swaps them back the next night,
+// each record back where it was. From the hold's first day on, whatever the date, a press is refused with nothing written and a
+// press the night finds is answered refused.
 // see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record
+// see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
 public partial class ReadSurface
 {
     static readonly DateOnly CaseNight = new(2026, 10, 2);
 
-    static readonly DateOnly SwapNight = new(2027, 2, 8);
+    static readonly DateOnly SwapNight = new(2026, 11, 9);
 
-    static readonly DateOnly UndoNight = new(2027, 2, 9);
+    static readonly DateOnly UndoNight = new(2026, 11, 10);
 
     // The variant's case on the S&P 500 worked by the case code from its own records on the store, with only its three
-    // conditions set to stand, and stored at the monthly run of 2027-02.
+    // conditions set to stand, and stored at the monthly run of 2026-11.
     static async Task<PromotionCaseView> StandingCaseAsync(TemporaryStore store)
     {
         var reads = new PaperReads(store.DatabaseFile);
@@ -38,7 +40,7 @@ public partial class ReadSurface
 
         store.Execute(
             "INSERT INTO promotion_case (month, index_code, family, variant, night, figures, figures_key, stored_at, run_id) VALUES " +
-            $"('2027-02', 'GSPC', 'breakout', '{standing.Variant}', '2026-10-02', '{figures.Replace("'", "''", StringComparison.Ordinal)}', '{PromotionCases.FiguresKey(figures)}', '2027-02-06T13:00:00Z', 'loop-month-2027-02');");
+            $"('2026-11', 'GSPC', 'breakout', '{standing.Variant}', '2026-10-02', '{figures.Replace("'", "''", StringComparison.Ordinal)}', '{PromotionCases.FiguresKey(figures)}', '2026-11-07T13:00:00Z', 'loop-month-2026-11');");
 
         return standing;
     }
@@ -80,23 +82,8 @@ public partial class ReadSurface
         var liveTrades = (await AccountsOn(store, CaseNight)).Single(account => KeptUnder(account, LiveBreakout));
         long Presses() => SwapCount(store, "SELECT COUNT(*) FROM promotion_press;");
 
-        // Inside the freeze, on its last day, a press is refused and writes nothing, and a press the night finds is refused.
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 5, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
-        using (var client = host.CreateClient())
-        {
-            Assert.Contains("Nothing was promoted: the rules are frozen", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
-            Assert.Equal(0L, Presses());
-        }
-
-        store.Execute($"INSERT INTO promotion_press (index_code, family, variant, press, month, pressed_at) VALUES ('GSPC', 'breakout', '{standing.Variant}', 'promote', '2027-02', '2027-02-05T22:00:00Z');");
-        var frozen = await new PromotionSwap(FixedClock.At(new DateTimeOffset(2027, 2, 5, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-frozen", new DateOnly(2027, 2, 5));
-
-        Assert.StartsWith("refused: the rules are frozen", Assert.Single(frozen.Answers).Words, StringComparison.Ordinal);
-        Assert.Null(frozen.WroteFrom);
-        Assert.Equal([(LiveBreakout, liveParameters), (ProvisionalBreakout, variantParameters)], StandingBreakouts(store, new DateTimeOffset(2027, 2, 6, 0, 0, 0, TimeSpan.Zero)));
-
-        // After the freeze the press waits for the next night, which the page names, and can be undone there.
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 6, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
+        // The press waits for the next night, which the page names, and can be undone there.
+        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2026, 11, 7, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
         using (var client = host.CreateClient())
         {
             var said = (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", "promote")])).Said;
@@ -114,14 +101,14 @@ public partial class ReadSurface
 
         // The next night swaps them at its start: the variant's settings under the running revision's name as revision 2, and
         // revision 1's as the variant it became.
-        var swap = await new PromotionSwap(FixedClock.At(new DateTimeOffset(2027, 2, 8, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-swap", SwapNight);
+        var swap = await new PromotionSwap(FixedClock.At(new DateTimeOffset(2026, 11, 9, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-swap", SwapNight);
         var applied = Assert.Single(swap.Answers);
 
         Assert.True(applied.Applied);
         Assert.Equal(2, applied.Revision);
-        Assert.Equal("Promoted: revision 2 from the night of 8 Feb 2027, revision 1 running on as a variant, each carrying its own record.", applied.Words);
+        Assert.Equal("Promoted: revision 2 from the night of 9 Nov 2026, revision 1 running on as a variant, each carrying its own record.", applied.Words);
         Assert.NotNull(swap.WroteFrom);
-        Assert.Equal([(LiveBreakout, variantParameters), (PromotionSwaps.ReplacedName(LiveBreakout, 1), liveParameters)], StandingBreakouts(store, new DateTimeOffset(2027, 2, 9, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal([(LiveBreakout, variantParameters), (PromotionSwaps.ReplacedName(LiveBreakout, 1), liveParameters)], StandingBreakouts(store, new DateTimeOffset(2026, 11, 10, 0, 0, 0, TimeSpan.Zero)));
 
         // The variant's trades count to revision 2 and revision 1's to the variant it became, worked by hand from the trades
         // each listed before the swap.
@@ -138,7 +125,7 @@ public partial class ReadSurface
         Assert.DoesNotContain(after, account => KeptUnder(account, ProvisionalBreakout));
 
         // An Undo swaps them back from the next night, each record back under the name it was kept under.
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 9, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
+        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2026, 11, 10, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
         using (var client = host.CreateClient())
         {
             var press = SwapCount(store, "SELECT MAX(id) FROM promotion_press WHERE press = 'promote';");
@@ -146,26 +133,53 @@ public partial class ReadSurface
             Assert.Contains(">Waiting: the promotion is undone from the night of ", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", "undo"), ("undoes", press.ToString(System.Globalization.CultureInfo.InvariantCulture))])).Said, StringComparison.Ordinal);
         }
 
-        var undo = await new PromotionSwap(FixedClock.At(new DateTimeOffset(2027, 2, 9, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-undo", UndoNight);
+        var undo = await new PromotionSwap(FixedClock.At(new DateTimeOffset(2026, 11, 10, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync("night-undo", UndoNight);
 
         Assert.True(Assert.Single(undo.Answers).Applied);
-        Assert.Equal([(LiveBreakout, liveParameters), (ProvisionalBreakout, variantParameters)], StandingBreakouts(store, new DateTimeOffset(2027, 2, 10, 0, 0, 0, TimeSpan.Zero)));
+        Assert.Equal([(LiveBreakout, liveParameters), (ProvisionalBreakout, variantParameters)], StandingBreakouts(store, new DateTimeOffset(2026, 11, 11, 0, 0, 0, TimeSpan.Zero)));
 
         var back = await AccountsOn(store, UndoNight);
 
         Assert.Equal(variantTrades, back.Single(account => KeptUnder(account, ProvisionalBreakout)).Same.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).ToHashSet());
         Assert.DoesNotContain(back, account => KeptUnder(account, PromotionSwaps.ReplacedName(LiveBreakout, 1)));
         Assert.DoesNotContain(back.Single(account => KeptUnder(account, LiveBreakout)).Same, one => variantTrades.Contains((one.Trade.Ticker, one.Trade.ListedOn)) && !liveTrades.Trades.Any(live => live.Trade.Ticker == one.Trade.Ticker && live.Trade.ListedOn == one.Trade.ListedOn));
+
+        // From the hold's first day on, whatever the date, a press is refused and writes nothing, and a press a night finds is
+        // answered refused, both rules standing as they stood.
+        var written = Presses();
+
+        foreach (var day in new[] { new DateOnly(2026, 11, 16), new DateOnly(2027, 2, 5), new DateOnly(2027, 2, 8) })
+        {
+            using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(day, new TimeOnly(14, 0), TimeSpan.Zero), SessionZones.UnitedStates)))
+            using (var client = host.CreateClient())
+            {
+                foreach (var (press, said) in new[] { ("promote", "promoted"), ("undo", "undone") })
+                {
+                    Assert.Contains($"Nothing was {said}: a strategy changes only from the page", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", press), ("undoes", "1")])).Said, StringComparison.Ordinal);
+                }
+
+                Assert.Equal(written, Presses());
+            }
+
+            store.Execute(FormattableString.Invariant($"INSERT INTO promotion_press (index_code, family, variant, press, month, pressed_at) VALUES ('GSPC', 'breakout', '{standing.Variant}', 'promote', '2026-11', '{day:yyyy-MM-dd}T22:00:00Z');"));
+            written++;
+
+            var refused = await new PromotionSwap(FixedClock.At(new DateTimeOffset(day, new TimeOnly(23, 0), TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync(FormattableString.Invariant($"night-refused-{day:yyyyMMdd}"), day);
+
+            Assert.StartsWith("refused: a strategy changes only from the page", Assert.Single(refused.Answers).Words, StringComparison.Ordinal);
+            Assert.Null(refused.WroteFrom);
+            Assert.Equal([(LiveBreakout, liveParameters), (ProvisionalBreakout, variantParameters)], StandingBreakouts(store, new DateTimeOffset(day.AddDays(1), TimeOnly.MinValue, TimeSpan.Zero)));
+        }
     }
 
     [Fact]
     public void APromotionsCarriesReadBackAsWrittenAndAnUndoneSwapsCarriesStopAtTheUndo()
     {
-        PromotionCarry[] carries = [new("the live a", "the a, b", new DateOnly(2026, 11, 16), SwapNight), new("the a, as revision 1 ran", "the live a", new DateOnly(2026, 11, 16), SwapNight)];
+        PromotionCarry[] carries = [new("the live a", "the a, b", new DateOnly(2026, 11, 2), SwapNight), new("the a, as revision 1 ran", "the live a", new DateOnly(2026, 11, 2), SwapNight)];
 
         Assert.Equal(carries, PromotionSwaps.ReadCarries(PromotionSwaps.WriteCarries(carries)));
 
-        PromotionPressRow[] presses = [new(1, "GSPC", "breakout", "v", "promote", null, "2027-02", DateTimeOffset.UnixEpoch), new(2, "GSPC", "breakout", "v", "undo", 1, "2027-02", DateTimeOffset.UnixEpoch)];
+        PromotionPressRow[] presses = [new(1, "GSPC", "breakout", "v", "promote", null, "2026-11", DateTimeOffset.UnixEpoch), new(2, "GSPC", "breakout", "v", "undo", 1, "2026-11", DateTimeOffset.UnixEpoch)];
         PromotionSwapRow[] answers = [new(1, "GSPC", "breakout", true, "w", 2, "the a, b", "the live a", "the a, as revision 1 ran", carries, SwapNight, DateTimeOffset.UnixEpoch), new(2, "GSPC", "breakout", true, "w", 3, null, null, null, [], UndoNight, DateTimeOffset.UnixEpoch.AddSeconds(1))];
 
         Assert.Equal(carries, PromotionSwaps.CarriesOf(presses, answers, "GSPC", SwapNight));

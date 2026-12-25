@@ -321,6 +321,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Order news reader"),
     ];
 
+    // What each strategy's account did with an order the news held back.
+    internal static string[] AccountFillerRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Account filler"),
+        CheckReach.Key(Scope.MatrixTable, "Account filler"),
+    ];
+
     // The night's swap of a running revision and its variant on the operator's press.
     internal static string[] SwapRows =>
     [
@@ -606,6 +613,7 @@ public partial class ComponentAccess
             .. CaseRows,
             .. TradeStoryRows,
             .. OrderNewsReaderRows,
+            .. AccountFillerRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,
@@ -1212,6 +1220,84 @@ public partial class ComponentAccess
         Assert.True(folder.Length >= 12, $"Read {folder.Length} source(s) of the verdict sums' folder, expected at least 12.");
         Assert.True(read.Select(one => one.Store).Distinct().Count() >= 20, $"Found {read.Select(one => one.Store).Distinct().Count()} store(s) read in them, expected at least 20.");
         Assert.Subset(read.Select(one => one.Store).ToHashSet(), new HashSet<DataStore> { DataStore.FiledFact, DataStore.LongFact, DataStore.ReleaseDocument, DataStore.ReleaseReading, DataStore.ReadingPin });
+    }
+
+    // Every store that holds a pick, a buy or a sale of a strategy's or of its account's. The picker's own and the operator's marked
+    // trades stand in stores of their own, which no order's news holds back.
+    static readonly DataStore[] BuysAndSales =
+    [
+        DataStore.RulePick,
+        DataStore.TradeFill,
+        DataStore.AccountFill,
+        DataStore.FamilyTrade,
+        DataStore.IndexFamilyTrade,
+        DataStore.IndexRuleTrade,
+        DataStore.DipTrade,
+        DataStore.QualityHolding,
+        DataStore.ImprovingTrade,
+        DataStore.HeavyweightHolding,
+        DataStore.HeavyweightRuleHolding,
+        DataStore.IndexHeavyweightHolding,
+        DataStore.IndexHeavyweightRuleHolding,
+    ];
+
+    // The one page source that asks for the accounts with no news read, which a strategy's own page sets its account beside. Two more
+    // pages read them through it, the case for promotion and the Improvement loop, because no morning reads a variant's orders.
+    // see: Each strategy runs on paper without the news check beside its account
+    const string SetBesideTheAccounts = "ReadApi.NewsCheck.cs";
+
+    // What a page's source reads of those by itself, or asks of the reader as though no order's news were read.
+    static IEnumerable<string> ReadPastTheAccounts(string name, string source)
+    {
+        var tables = BuysAndSales.Select(ComponentVocabulary.TableName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return SourceStatements.ReadsIn(source).Where(read => tables.Contains(read.Table)).Select(read => $"{name} reads {read.Table}")
+            .Concat(SourceStatements.WithoutComments(source).Contains(nameof(Data.PaperReads.WithoutTheNewsCheck), StringComparison.Ordinal) ? [$"{name} asks for the accounts without the check"] : [])
+            .Distinct();
+    }
+
+    // Every page answers a buy and a sale through the one reader the accounts are worked from, which lays what the news kept an account
+    // from over its strategy's own record. A page with a query of its own would draw the buy the account never made.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    [Fact]
+    public void NoPageReadsAPickABuyOrASaleButThroughTheOneReaderOfTheAccounts()
+    {
+        var pages = Repository.SourceFiles()
+            .Where(path => path.Replace('\\', '/') is var file && (file.Contains("/EquityBrief.Api/", StringComparison.Ordinal) || file.Contains("/EquityBrief.Web/", StringComparison.Ordinal)))
+            .Select(path => (Name: Path.GetFileName(path), Source: File.ReadAllText(path)))
+            .ToArray();
+
+        Assert.Equal([SetBesideTheAccounts + " asks for the accounts without the check"], pages.SelectMany(page => ReadPastTheAccounts(page.Name, page.Source)).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["Program.cs", "Program.cs"],
+            pages.Where(page => page.Name != SetBesideTheAccounts)
+                .SelectMany(page => Enumerable.Repeat(page.Name, SourceStatements.WithoutComments(page.Source).Split(nameof(EquityBrief.Api.Reading.ReadApi.PaperWorkedWithoutTheNewsAsync)).Length - 1)));
+
+        // The population: the pages' sources, and the queries they do make of other stores, so the reader is seen to read them.
+        Assert.True(pages.Length >= 150, $"Read {pages.Length} source(s) of the pages, expected at least 150.");
+        Assert.True(pages.Sum(page => SourceStatements.ReadsIn(page.Source).Count) >= 100, "Found fewer than 100 reads of a table in the pages' sources.");
+
+        // The one reader does read each of them.
+        var reader = Repository.SourceFiles().Where(path => Path.GetFileName(path).StartsWith(nameof(Data.PaperReads), StringComparison.Ordinal)).SelectMany(path => SourceStatements.ReadsIn(File.ReadAllText(path))).Select(read => read.Table).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Equal([], BuysAndSales.Select(ComponentVocabulary.TableName).Where(table => !reader.Contains(table)));
+    }
+
+    [Fact]
+    public void APageWithItsOwnQueryOfABuyOrAskingForTheAccountsWithoutTheCheckIsNamed()
+    {
+        const string Planted = """
+            // SELECT fill FROM quality_holding is what this page must not do
+            const string A = @"SELECT c.ticker, t.fill FROM decision_card c LEFT JOIN trade_fill t ON t.ticker = c.ticker;";
+            const string B = @"SELECT ticker, bought_on FROM improving_trade WHERE index_code = $index;";
+            var reads = new PaperReads(databaseFile) { WithoutTheNewsCheck = true };
+            """;
+
+        Assert.Equal(
+            ["Planted.cs asks for the accounts without the check", "Planted.cs reads improving_trade", "Planted.cs reads trade_fill"],
+            ReadPastTheAccounts("Planted.cs", Planted).Order(StringComparer.Ordinal));
+        Assert.Empty(ReadPastTheAccounts("Clean.cs", """const string A = @"SELECT ticker FROM decision_card WHERE session_date = $night;"; // WithoutTheNewsCheck"""));
     }
 
     [Fact]

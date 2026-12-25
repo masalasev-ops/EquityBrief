@@ -87,35 +87,33 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
     {
         var walked = walk.Values.Select(one => one.Session).ToHashSet();
         var last = walk.Values.Count > 0 ? walk.Values[^1].Session : (DateOnly?)null;
-        var trades = new List<StatementTrade>();
-
-        foreach (var taken in walk.Trades.Where(one => one.Skipped is null && one.Shares > 0))
-        {
-            var trade = taken.Trade;
-            var cost = StatementTrade.CostOf(trade, taken.Shares);
-
-            if (trade.Ended is { } ended && ended >= trade.Bought && walked.Contains(ended) && PartSales.Proceeds(trade, taken.Shares) is { } proceeds)
-            {
-                trades.Add(new StatementTrade(trade, taken.Shares, cost, proceeds, false, true) { Version = version, LeftOut = taken.LeftOut });
-
-                continue;
-            }
-
-            var left = last is { } by ? PartSales.Left(trade, taken.Shares, by) : taken.Shares;
-            decimal? worth = last is { } on && close(trade.Ticker, on) is { } now && trade.MarkedAt is var then && then > 0m
-                ? left * trade.Buy * (now / then)
-                : null;
-
-            trades.Add(new StatementTrade(trade, taken.Shares, cost, worth ?? left * trade.Buy, true, worth is not null)
-            {
-                Version = version,
-                LeftOut = taken.LeftOut,
-                Left = left,
-                Paid = last is { } until ? PartSales.Paid(trade, taken.Shares, until) : 0m,
-            });
-        }
+        StatementTrade[] trades = [.. walk.Trades.Where(one => one.Skipped is null && one.Shares > 0).Select(one => Stated(one, last, walked.Contains, close) with { Version = version })];
 
         return new PaperStatement(started, walk.Values.Count > 0 ? walk.Held ?? walk.Values[^1].Value : started, walk.Cash, trades, walk.FundReturn);
+    }
+
+    // One trade in the shares bought of it: sold where it ended on a session reached, and otherwise marked at the last.
+    public static StatementTrade Stated(PaperTaken taken, DateOnly? last, Func<DateOnly, bool> reached, Func<string, DateOnly, decimal?> close)
+    {
+        var trade = taken.Trade;
+        var cost = StatementTrade.CostOf(trade, taken.Shares);
+
+        if (trade.Ended is { } ended && ended >= trade.Bought && reached(ended) && PartSales.Proceeds(trade, taken.Shares) is { } proceeds)
+        {
+            return new StatementTrade(trade, taken.Shares, cost, proceeds, false, true) { LeftOut = taken.LeftOut };
+        }
+
+        var left = last is { } by ? PartSales.Left(trade, taken.Shares, by) : taken.Shares;
+        decimal? worth = last is { } on && close(trade.Ticker, on) is { } now && trade.MarkedAt is var then && then > 0m
+            ? left * trade.Buy * (now / then)
+            : null;
+
+        return new StatementTrade(trade, taken.Shares, cost, worth ?? left * trade.Buy, true, worth is not null)
+        {
+            LeftOut = taken.LeftOut,
+            Left = left,
+            Paid = last is { } until ? PartSales.Paid(trade, taken.Shares, until) : 0m,
+        };
     }
 
     // Several accounts as one statement: what each started with, holds and has free added, and every trade of each.

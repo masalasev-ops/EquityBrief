@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using System.Globalization;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Configuration;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Releases;
 using EquityBrief.Core.Research;
@@ -446,11 +447,13 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
 
 // The session's checks, a process of its own outside the night: a run reads at once when it starts, whatever second, as the
 // newest of the day's checks at 10 am, 3 pm and 4:30 pm in New York its start has passed, and never waits for a later one; it
-// reads every waiting order and open trade from the provider's live quote a page of symbols a request, and with '--word'
-// writes them, sends the messages and publishes the read-only copy's Reached today again where a copy is held. '--now', the
-// same, is still taken.
+// reads every waiting order and open trade from the provider's live quote a page of symbols a request, the news again of each
+// stock that reached its buy price, and with '--word' writes them, sends the messages and publishes the read-only copy's
+// Reached today again where a copy is held. '--now', the same, is still taken. A start before the day's first check is the
+// morning's read before the open and none of the checks.
 // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
 // see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one
+// see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 static async Task<int> FillCheckVerb(string[] args)
 {
     var configuration = Configuration();
@@ -466,8 +469,16 @@ static async Task<int> FillCheckVerb(string[] args)
     }
 
     var slot = check.Slot;
+    var beforeTheChecks = OrderNewsDays.BeforeTheChecks(clock.UtcNow, clock.SessionZone);
 
     using var held = RunningWork.Begin(store.DataRoot, args[0], waited: true);
+
+    var phone = PhoneOf(configuration, EquityBrief.Worker.Paper.FillCheck.Stage);
+
+    if (beforeTheChecks)
+    {
+        return await BeforeTheOpen(configuration, store, clock, phone, word);
+    }
 
     var watched = await EquityBrief.Worker.Paper.FillCheck.WatchedAsync(clock, store.DatabaseFile, store.DataRoot, check.Day);
     var feed = EodhdDayLowFeed.Live(configuration[EodhdBulkPriceFeed.BaseAddressKey], new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty));
@@ -475,7 +486,13 @@ static async Task<int> FillCheckVerb(string[] args)
 
     try
     {
-        ran = await new EquityBrief.Worker.Paper.FillCheck(clock, store.DatabaseFile, feed, PhoneOf(configuration, EquityBrief.Worker.Paper.FillCheck.Stage))
+        ran = await new EquityBrief.Worker.Paper.FillCheck(
+                clock,
+                store.DatabaseFile,
+                feed,
+                phone,
+                (day, at, stocks, stop) => NewsReaderOf(configuration, store, clock, phone)
+                    .ReadAsync(day, EquityBrief.Core.Quotes.ReachChecks.Key(at), clock.UtcNow + EquityBrief.Worker.Paper.FillCheck.NewsWithin, Console.Out, stop, stocks))
             .RunAsync(check.Day, slot, watched, word, Console.Out);
     }
     catch (ProviderRefusal refusal)
@@ -493,6 +510,32 @@ static async Task<int> FillCheckVerb(string[] args)
     }
 
     return ran;
+}
+
+// The morning's read as the price checks' task starts it before the day's first check. Where the local model's settings are
+// refused nothing can be read, which the phone is told as of a read that broke off.
+// see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+static async Task<int> BeforeTheOpen(Microsoft.Extensions.Configuration.IConfiguration configuration, StoreLocation store, IClock clock, NtfyMessages phone, bool word)
+{
+    OrderNewsReader reader;
+
+    try
+    {
+        reader = NewsReaderOf(configuration, store, clock, phone);
+    }
+    catch (InvalidOperationException refused)
+    {
+        Console.Error.WriteLine("order-news: " + refused.Message);
+
+        if (word)
+        {
+            Console.WriteLine("order-news: broken off" + PhoneMessages.After(await OrderNewsReader.BrokenOffAsync(phone, clock.SessionDateAt(clock.UtcNow))));
+        }
+
+        return 1;
+    }
+
+    return await OrderNewsVerb.BeforeTheChecksAsync(reader, clock, word, Console.Out, Console.Error);
 }
 
 // The fill odds of an index's live rules from the ledger's past orders, by hand: the orders printed, and with '--word' walked
@@ -2754,8 +2797,8 @@ static int NoVerb()
         "'trade-stories' asks the local model for the account in words of each finished trade no account was asked for yet, the newest sale first, as the local run's late slot does, stopping before a night starts, " +
         "or with '--check' prints each account already written that names another stock or gives another reason for the sale than its page, asking and writing nothing, " +
         "'order-news' prints every order that could buy that day, whose stock's news the read before a buy reads, asking nothing, with '--word' the morning's own read " +
-        "between 8:30 and 9:25 am in New York and '--now' the same by hand at any hour, each order's answer written and none of them stopping a buy, '--pin' a version of " +
-        "its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
+        "between 8:30 and 9:25 am in New York, each order's answer written, one held buying nothing that day and one phone message naming them, '--now' the same by hand at any hour, whose answers stop nothing, " +
+        "'--pin' a version of its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
         "those of the hundred trades drawn for marking, '--text <number> --ticker <TICKER>' one story whole, '--word' puts them to the local model and '--tally --marks <file>' " +
         "counts its reading against the marks, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
@@ -2772,7 +2815,7 @@ static int NoVerb()
         "'picker-lessons' asks the local model for each index's lessons from the picker's closed picks as the monthly run does, each written month making the index's version from them on paper, and with '--measure' asks constructed months once and writes nothing, " +
         "'long-fill' prints the holes inside each code's own prices on the three indices and what it would ask, and with '--word' asks Yahoo, then Tiingo for them and keeps a source's sessions only where its closes hold one ratio to the store's on each side, with '--again <codes>' those codes alone, their open holes asked once more, and with '--settle --unasked' the check's differences off their own prices listed and, with '--word', marked unreliable asking no source, " +
         "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the work after the night does, or with '--word --quiet' writes a night's lists again and sends nothing, " +
-        "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
+        "'fill-check' prints the waiting orders and open trades the newest of the day's checks at 10 am, 3 pm and 4:30 pm in New York would read, and with '--word' reads them at once a page of symbols a request, reads the news again of each stock that reached its buy price and sends the phone messages, or where it starts before the day's first check reads the morning's news as 'order-news --word' does, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the work after the night does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
@@ -3330,9 +3373,9 @@ static async Task<int> LedgerCheckRun(string[] args)
         : await ledger.CheckAsync(index, Console.Out);
 }
 
-// The fill step by hand, over every stored trade, writing the fills and its run log row alone; the remedy runs it with
-// '--again', or with '--trade' and one trade named as source|index|owner|ticker|night, which prices that trade again and
-// no other, printing its row before and after, a name no stored trade holds refused.
+// The fill step by hand, over every stored trade, writing the fills, what the accounts did where the news held them, and a run
+// log row for each; the remedy runs it with '--again', or with '--trade' and one trade named as source|index|owner|ticker|night,
+// which prices that trade again and no other, printing its row before and after, a name no stored trade holds refused.
 // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
 static async Task<int> FillRun(string[] args)
 {
@@ -3378,6 +3421,11 @@ static async Task<int> FillRun(string[] args)
     {
         Console.WriteLine($"fill: {priced.Ticker} of {priced.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} under '{priced.Owner}', after: {await EquityBrief.Worker.Fills.TradeFiller.RowAsync(store.DatabaseFile, priced)}");
     }
+
+    // The accounts' own step after it, as the night runs it, every order worked again where the trades were priced again.
+    var accounts = await new EquityBrief.Worker.Fills.AccountFiller(clock, store.DatabaseFile).RunAsync(runId, again: args.Contains("--again", StringComparer.Ordinal) || named is not null);
+
+    Console.WriteLine("fill: the accounts: " + accounts.Detail);
 
     return 0;
 }
@@ -5528,8 +5576,28 @@ static async Task<int> CaseWordsVerb()
     return outcome.Outcome is LocalRun.Finished or LocalRun.NothingToRead ? 0 : 1;
 }
 
+// The read before a buy over the live feeds, refused where the local model's settings are.
+static OrderNewsReader NewsReaderOf(Microsoft.Extensions.Configuration.IConfiguration configuration, StoreLocation store, IClock clock, NtfyMessages phone)
+{
+    var local = LocalLane.Settings(configuration);
+    var stated = configuration[EodhdBulkPriceFeed.BaseAddressKey];
+    var address = string.IsNullOrWhiteSpace(stated) ? EodhdBulkPriceFeed.DefaultBaseAddress : stated;
+    var credentials = new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty);
+
+    return new OrderNewsReader(
+        EodhdNameNewsFeed.Live(address, credentials),
+        SecEdgarFilingsArchiveFeed.Live(new ArchiveAgent(configuration[ArchiveAgent.ContactName] ?? string.Empty)),
+        EodhdEarningsCalendarFeed.Live(address, credentials),
+        LmStudioReadingFeed.Live(local),
+        local,
+        clock,
+        store.DatabaseFile,
+        store.DataRoot,
+        phone: phone);
+}
+
 // The read before a buy: the news, the filings and the next results of every stock an order could buy that day, each story put to
-// the pinned local model, and each order's answer written, which stops nothing.
+// the pinned local model, and each order's answer written, which stops a buy where it is the morning's own.
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 // see: The news question is tried on every paper trade before it stops a buy
 static async Task<int> OrderNewsVerbRun(string[] args)
@@ -5545,11 +5613,11 @@ static async Task<int> OrderNewsVerbRun(string[] args)
         return 1;
     }
 
-    LocalModelSettings local;
+    OrderNewsReader reader;
 
     try
     {
-        local = LocalLane.Settings(configuration);
+        reader = NewsReaderOf(configuration, store, clock, PhoneOf(configuration, OrderNewsReader.Stage));
     }
     catch (InvalidOperationException refused)
     {
@@ -5557,19 +5625,6 @@ static async Task<int> OrderNewsVerbRun(string[] args)
 
         return 1;
     }
-
-    var stated = configuration[EodhdBulkPriceFeed.BaseAddressKey];
-    var address = string.IsNullOrWhiteSpace(stated) ? EodhdBulkPriceFeed.DefaultBaseAddress : stated;
-    var credentials = new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty);
-    var reader = new OrderNewsReader(
-        EodhdNameNewsFeed.Live(address, credentials),
-        SecEdgarFilingsArchiveFeed.Live(new ArchiveAgent(configuration[ArchiveAgent.ContactName] ?? string.Empty)),
-        EodhdEarningsCalendarFeed.Live(address, credentials),
-        LmStudioReadingFeed.Live(local),
-        local,
-        clock,
-        store.DatabaseFile,
-        store.DataRoot);
 
     return await OrderNewsVerb.RunAsync(args, reader, clock, Console.Out, Console.Error);
 }

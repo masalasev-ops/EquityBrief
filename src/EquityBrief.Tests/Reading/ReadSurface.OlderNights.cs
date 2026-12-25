@@ -55,7 +55,7 @@ public partial class ReadSurface
     [InlineData("Its new filing lifted it over the bar.")]
     [InlineData("Chosen on 2 Nov; it holds one trade a stock.")]
     [InlineData("It holds one trade a stock.")]
-    [InlineData("Bought because its newest filing passes at least 7 in every 9 of the checks that apply to the company: 7 of 9 apply, up from 5.")]
+    [InlineData("Chosen because its newest filing passes at least 7 in every 9 of the checks that apply to the company: 7 of 9 apply, up from 5.")]
     [InlineData("Reported in its last few trading days: the report of 22 Oct 2026 reacted on 22 Oct 2026, 1 trading day before tonight.")]
     [InlineData("Its filing of 4 Nov confirmed the release of 4 Nov.")]
     [InlineData("Its strategy's record is above.")]

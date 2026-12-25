@@ -107,6 +107,15 @@ public static class PaperBooks
     // The name the S&P 500's page list's trades are kept under, beside each family's name.
     public const string PageList = "list";
 
+    // Whether a stored row is one its strategy's own account on the index reads: its live rule's, and for the S&P 500's sector
+    // heavyweights the page's book.
+    public static bool IsTheAccounts(string index, PaperRow row) => IsTheAccounts(index, row.Account, row.Family);
+
+    public static bool IsTheAccounts(string index, string owner, string family) =>
+        index == "GSPC" && family == HeavyweightRule.Name
+            ? owner == PageList + " " + HeavyweightRule.Name
+            : FamilyRecords.IsLive(owner);
+
     // The unit a book's record is read in.
     public const string Points = "points";
 
@@ -1054,6 +1063,16 @@ public static class PaperBooks
         ];
     }
 
+    // An account walked from its start to a night, none before it starts and where no settings are set. A rule's account caps each
+    // position at a tenth of its value whatever the settings state; the operator's own walks the settings their cards size by. A
+    // trade listed from the night the rule binds, of a stock the account holds, is not bought.
+    // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    public static PaperWalk? Walked(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close, Func<DateOnly, decimal?>? fund = null) =>
+        settings is { } held && account.Since is { } from
+            ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: LeavesOutHeldTwice(account.Standing))
+            : null;
+
     // Each account walked and drawn: its verdict off the newest per-rule test, its test years, its walk where the account
     // settings are set, and its record's label, in the one family order, each family's live or provisional rule first and
     // its variants by their numbers; and beside them the figures the core works for its page, its trades against its
@@ -1079,14 +1098,7 @@ public static class PaperBooks
             var verdict = account.Standing == PaperAccountView.You
                 ? RuleVerdict.Yours
                 : test is null ? RuleVerdict.NotTested : RuleVerdict.Of(test.Passed, test.Why, test.Adjusted, test.Gate, test.Stable, test.Trimmed, test.Counts);
-            // A rule's account caps each position at a tenth of its value whatever the settings state; the operator's own walks
-            // the settings their cards size by.
-            // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at
-            // A trade listed from the night the rule binds, of a stock the account holds, is not bought.
-            // see: No account holds one stock twice or places an order for a stock it holds or waits on
-            var walked = settings is { } held && account.Since is { } from
-                ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: LeavesOutHeldTwice(account.Standing))
-                : null;
+            var walked = Walked(account, settings, sessions, night, close, fund);
             // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
             var results = PaperAccount.InResults(account.Trades, walked);
             var ended = results.Count(one => PaperAccount.FinishedBy(one.Trade, night));

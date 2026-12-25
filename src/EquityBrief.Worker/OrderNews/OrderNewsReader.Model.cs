@@ -12,8 +12,8 @@ namespace EquityBrief.Worker.OrderNews;
 
 // The version the question is asked under, as its pin's row holds it: the model, its file by its path under LM Studio's models
 // folder with the file's SHA-256, its size and the instant it was last modified, the runtime that answered the probe, kept as a
-// record, the question's version and the hash of everything that decides what the model is sent, the seed, the answer's budget
-// and the window the model is loaded at.
+// record, the question's version and the hash of everything that decides what the model is sent, the hash of its first two looks'
+// share of that alone, the seed, the answer's budget and the window the model is loaded at.
 public sealed record OrderNewsPin(
     long Id,
     string Model,
@@ -25,6 +25,7 @@ public sealed record OrderNewsPin(
     string RuntimeVersion,
     int QuestionVersion,
     string QuestionSha256,
+    string BaseSha256,
     int Seed,
     int AnswerTokens,
     int Context,
@@ -32,13 +33,16 @@ public sealed record OrderNewsPin(
 {
     // Whether the question it was written for is the one this build asks, so an answer kept under it answers the same one.
     public bool HoldsTheQuestion => QuestionVersion == OrderNewsQuestion.Version && string.Equals(QuestionSha256, OrderNewsQuestion.Hash, StringComparison.Ordinal);
+
+    // Whether a yes to its first two looks is put to a third, which code decides from.
+    public bool ThirdLook => QuestionVersion >= OrderNewsQuestion.ThirdLookFrom;
 }
 
 // How a run puts a stock's stories to the local model: under the newest pin alone, with nothing asked where the model, its file,
 // the question or the window is not the pin's; the file hashed whole on a week's first run; one local run at a time by the
-// model's own lock; each story asked with the company's name out, a yes put to a second look, and each answer kept as it
-// arrives, so a run cut short asks none of them again. The first thing that ends the asking is kept with why, and every story
-// left without an answer reads as not read.
+// model's own lock; each story asked with the company's name out, a yes put to a second look and one that holds of a kind that
+// stops a buy to a third, and each answer kept as it arrives, so a run cut short asks none of them again. The first thing that
+// ends the asking is kept with why, and every story left without an answer reads as not read.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 // see: A reading is taken only at the window its pin names, and the model is loaded again at it wherever it is held at another
 public sealed partial class OrderNewsReader
@@ -77,11 +81,15 @@ public sealed partial class OrderNewsReader
         public List<FileStream> Locks { get; } = [];
     }
 
-    // What the model's two looks at a story came to: its answer, none where code could not read one, the kind and the sentence a
-    // yes rests on, and the second look's answer where there was one.
-    sealed record Answered(string? Answer, string? Kind, string? Words, string? Second)
+    // What the model's looks at a story came to: its answer, none where code could not read one, the kind and the sentence a yes
+    // rests on by its number and its words, the second look's answer and the third's where there was one, and the version and the
+    // run its row stands under.
+    sealed record Answered(string? Answer, string? Kind, int? Sentence, string? Words, string? Second, ThirdAnswer? Third, long Pin, string RunId)
     {
-        public static Answered None { get; } = new(null, null, null, null);
+        public static Answered None { get; } = new(null, null, null, null, null, null, 0, string.Empty);
+
+        // Whether both looks held it of a kind that stops a buy, which is what a third look is put to.
+        public bool Held => StoryRead.StateOf(Answer, Kind, Second) == StoryRead.Bad;
     }
 
     // One look as it was read: the answer or why there is none, the prompt's tokens, the seconds it took, how many sentences
@@ -296,7 +304,7 @@ public sealed partial class OrderNewsReader
 
             try
             {
-                answers[story.Id] = await AskAsync(working, ticker, story, filer, cancellation);
+                answers[story.Id] = await AskAsync(working, ticker, story, answers.GetValueOrDefault(story.Id), filer, cancellation);
             }
             catch (Exception ended) when (ended is ReadingRuntimeUnavailable or NotThePins)
             {
@@ -307,11 +315,22 @@ public sealed partial class OrderNewsReader
         }
     }
 
-    // One story asked the question and, where the answer is yes, the title and the sentence it rests on alone shown to the model
-    // again. A yes its second look does not hold stops nothing.
-    async Task<Answered> AskAsync(Working working, string ticker, Stored story, ReleaseFiler filer, CancellationToken cancellation)
+    // One story asked the question; where the answer is yes, the title and the sentence it rests on alone shown to the model again,
+    // and a yes that look does not hold stops nothing; and where it holds one of a kind that stops a buy, its whole text put to the
+    // third look. A story whose first two answers are kept already is asked the third alone.
+    async Task<Answered> AskAsync(Working working, string ticker, Stored story, Answered? kept, ReleaseFiler filer, CancellationToken cancellation)
     {
-        var text = OrderNewsText.Of(story.Title, story.Text, filer, story.Filing ? null : OrderNewsText.StoryCharacters);
+        var text = OrderNewsText.Of(story.Title, story.Text, filer, story.Filing);
+        var pin = working.Model.Pin!;
+
+        if (kept is { Held: true })
+        {
+            var again = await ThirdAsync(working, text, kept.Kind!, kept.Sentence!.Value, cancellation);
+
+            await KeepThirdAsync(working, ticker, story.Id, kept, again, cancellation);
+
+            return kept with { Third = again.Answer, Pin = pin.Id, RunId = working.RunId };
+        }
 
         working.Asked++;
 
@@ -337,10 +356,19 @@ public sealed partial class OrderNewsReader
         }
 
         var words = first.Answer is { Sentence: >= 0 and var at } && at < text.Written.Count ? text.Written[at] : null;
+        var answered = new Answered(first.Answer?.Answer, first.Answer?.Kind, first.Answer?.Sentence, words, second?.Answer, null, pin.Id, working.RunId);
+        var third = pin.ThirdLook && answered.Held ? await ThirdAsync(working, text, answered.Kind!, answered.Sentence!.Value, cancellation) : null;
 
-        await KeepAnswerAsync(working, ticker, story.Id, first, words, second, text.Whole, cancellation);
+        await KeepAnswerAsync(working, ticker, story.Id, first, words, second, third, text.Whole, cancellation);
 
-        return new Answered(first.Answer?.Answer, first.Answer?.Kind, words, second?.Answer);
+        return answered with { Third = third?.Answer };
+    }
+
+    Task<Look<ThirdAnswer>> ThirdAsync(Working working, NumberedText text, string kind, int sentence, CancellationToken cancellation)
+    {
+        working.ThirdLooks++;
+
+        return LookAsync(working, OrderNewsThird.Instruction(kind, sentence), text.Text, OrderNewsThird.Schema(kind), (reply, _) => OrderNewsThird.Read(kind, reply.Content, reply.FinishReason), cancellation);
     }
 
     // One text put to the model at the pin's settings: asked once more where code cannot read its answer, cut to the window on
@@ -417,7 +445,27 @@ public sealed partial class OrderNewsReader
         }
     }
 
-    async Task KeepAnswerAsync(Working working, string ticker, string story, Look<OrderNewsAnswer> first, string? words, Look<string>? second, bool whole, CancellationToken cancellation)
+    async Task KeepThirdAsync(Working working, string ticker, string story, Answered kept, Look<ThirdAnswer> third, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var insert = connection.CreateCommand();
+
+        insert.CommandText = InsertThird;
+        insert.Parameters.AddWithValue("$ticker", ticker);
+        insert.Parameters.AddWithValue("$story", story);
+        insert.Parameters.AddWithValue("$pin", working.Model.Pin!.Id);
+        insert.Parameters.AddWithValue("$run_id", working.RunId);
+        insert.Parameters.AddWithValue("$from_pin", kept.Pin);
+        insert.Parameters.AddWithValue("$from_run", kept.RunId);
+        insert.Parameters.AddWithValue("$third", (object?)third.Answer?.ToJson() ?? DBNull.Value);
+        insert.Parameters.AddWithValue("$third_cause", (object?)third.Cause ?? DBNull.Value);
+        insert.Parameters.AddWithValue("$seconds", third.Seconds);
+        insert.Parameters.AddWithValue("$at", Instant(clock.UtcNow));
+
+        working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
+    }
+
+    async Task KeepAnswerAsync(Working working, string ticker, string story, Look<OrderNewsAnswer> first, string? words, Look<string>? second, Look<ThirdAnswer>? third, bool whole, CancellationToken cancellation)
     {
         await using var connection = await OpenAsync(cancellation);
         await using var insert = connection.CreateCommand();
@@ -434,21 +482,34 @@ public sealed partial class OrderNewsReader
         insert.Parameters.AddWithValue("$cause", (object?)first.Cause ?? DBNull.Value);
         insert.Parameters.AddWithValue("$second", (object?)second?.Answer ?? DBNull.Value);
         insert.Parameters.AddWithValue("$second_cause", (object?)second?.Cause ?? DBNull.Value);
+        insert.Parameters.AddWithValue("$third", (object?)third?.Answer?.ToJson() ?? DBNull.Value);
+        insert.Parameters.AddWithValue("$third_cause", (object?)third?.Cause ?? DBNull.Value);
         insert.Parameters.AddWithValue("$sentences", first.Sentences);
         insert.Parameters.AddWithValue("$whole", whole && !first.Cut ? 1 : 0);
         insert.Parameters.AddWithValue("$tokens", (object?)first.Tokens ?? DBNull.Value);
-        insert.Parameters.AddWithValue("$seconds", first.Seconds + (second?.Seconds ?? 0));
+        insert.Parameters.AddWithValue("$seconds", first.Seconds + (second?.Seconds ?? 0) + (third?.Seconds ?? 0));
         insert.Parameters.AddWithValue("$at", Instant(clock.UtcNow));
 
         working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
     }
 
+    // An answer to the first two looks stands under every version that sends them the same to the same model at the same settings,
+    // and one to the third under the versions of the same whole question alone.
     const string AnswersKept = @"
-        SELECT story_id, answer, kind, words, second FROM order_story_answer
-        WHERE ticker = $ticker AND pin = $pin AND answer IS NOT NULL AND (answer <> 'yes' OR second IS NOT NULL)
-        ORDER BY asked_at, rowid;";
+        SELECT one.story_id, one.answer, one.kind, one.sentence, one.words, one.second,
+               CASE WHEN given.question_version = asked.question_version AND given.question_sha256 = asked.question_sha256 THEN one.third END,
+               one.pin, one.run_id
+        FROM order_story_answer AS one
+        JOIN order_news_pin AS given ON given.id = one.pin
+        JOIN order_news_pin AS asked ON asked.id = $pin
+        WHERE one.ticker = $ticker AND one.answer IS NOT NULL AND (one.answer <> 'yes' OR one.second IS NOT NULL)
+          AND COALESCE(given.base_sha256, given.question_sha256) = COALESCE(asked.base_sha256, asked.question_sha256)
+          AND given.model = asked.model AND given.sha256 = asked.sha256 AND given.seed = asked.seed
+          AND given.temperature = asked.temperature AND given.answer_tokens = asked.answer_tokens AND given.context = asked.context
+        ORDER BY one.asked_at, one.rowid;";
 
-    // Each of a stock's stories the model has answered under a pin in a way code can read, by the newest such answer.
+    // Each of a stock's stories the model has answered in a way code can read, as a version holds it: by the newest such answer, and
+    // by the newest that holds a third look where any does.
     static async Task<Dictionary<string, Answered>> AnswersAsync(SqliteConnection connection, string ticker, long pin, CancellationToken cancellation)
     {
         await using var command = connection.CreateCommand();
@@ -465,7 +526,12 @@ public sealed partial class OrderNewsReader
         {
             string? Column(int at) => reader.IsDBNull(at) ? null : reader.GetString(at);
 
-            answers[reader.GetString(0)] = new Answered(Column(1), Column(2), Column(3), Column(4));
+            var (story, third) = (reader.GetString(0), Column(6) is { } json ? ThirdAnswer.FromJson(json) : null);
+
+            if (third is not null || answers.GetValueOrDefault(story)?.Third is null)
+            {
+                answers[story] = new Answered(Column(1), Column(2), reader.IsDBNull(3) ? null : reader.GetInt32(3), Column(4), Column(5), third, reader.GetInt64(7), reader.GetString(8));
+            }
         }
 
         return answers;
@@ -546,7 +612,7 @@ public sealed partial class OrderNewsReader
 
     const string NewestPin = @"
         SELECT id, model, model_file, sha256, size, modified, runtime_name, runtime_version, question_version, question_sha256,
-               seed, answer_tokens, context, written_at
+               COALESCE(base_sha256, question_sha256), seed, answer_tokens, context, written_at
         FROM order_news_pin WHERE id = $id OR $id IS NULL ORDER BY id DESC LIMIT 1;";
 
     public static Task<OrderNewsPin?> NewestPinAsync(SqliteConnection connection, CancellationToken cancellation = default) => PinNumberedAsync(connection, null, cancellation);
@@ -573,10 +639,11 @@ public sealed partial class OrderNewsReader
                 reader.GetString(7),
                 reader.GetInt32(8),
                 reader.GetString(9),
-                reader.GetInt32(10),
+                reader.GetString(10),
                 reader.GetInt32(11),
                 reader.GetInt32(12),
-                At(reader.GetString(13)))
+                reader.GetInt32(13),
+                At(reader.GetString(14)))
             : null;
     }
 
@@ -636,7 +703,9 @@ public sealed partial class OrderNewsReader
             return false;
         }
 
-        var candidate = new OrderNewsPin(0, settings.Model, relative, sha, facts.Size, facts.Modified, runtime, version, OrderNewsQuestion.Version, OrderNewsQuestion.Hash, ReadingSettings.Seed, OrderNewsQuestion.AnswerTokens, settings.ContextTokens, working.Started);
+        var candidate = new OrderNewsPin(
+            0, settings.Model, relative, sha, facts.Size, facts.Modified, runtime, version, OrderNewsQuestion.Version, OrderNewsQuestion.Hash, OrderNewsQuestion.BaseHash,
+            ReadingSettings.Seed, OrderNewsQuestion.AnswerTokens, settings.ContextTokens, working.Started);
 
         await using var connection = await OpenAsync(cancellation);
 
@@ -660,6 +729,7 @@ public sealed partial class OrderNewsReader
             insert.Parameters.AddWithValue("$runtime_version", candidate.RuntimeVersion);
             insert.Parameters.AddWithValue("$question_version", candidate.QuestionVersion);
             insert.Parameters.AddWithValue("$question_sha256", candidate.QuestionSha256);
+            insert.Parameters.AddWithValue("$base_sha256", candidate.BaseSha256);
             insert.Parameters.AddWithValue("$temperature", ReadingSettings.Temperature);
             insert.Parameters.AddWithValue("$seed", candidate.Seed);
             insert.Parameters.AddWithValue("$answer_tokens", candidate.AnswerTokens);
@@ -675,7 +745,11 @@ public sealed partial class OrderNewsReader
         working.Model.Pin = written;
         working.Model.FileCheck = ReadingPins.WholeHash;
 
-        await RecordAsync(working, "ok", new { kind = "pin", pin = written.Id, fileCheck = working.Model.FileCheck, hashSeconds = working.Model.HashSeconds }, cancellation);
+        await RecordAsync(
+            working,
+            "ok",
+            new { said = FormattableString.Invariant($"The news question stored as version {written.Id}, with the local model and the settings it is asked with"), kind = "pin", pin = written.Id, fileCheck = working.Model.FileCheck, hashSeconds = working.Model.HashSeconds },
+            cancellation);
         await working.Output.WriteLineAsync(FormattableString.Invariant($"{Stage}: version {written.Id} written for {candidate.Model}, its file {candidate.File} of {candidate.Size} bytes, question version {candidate.QuestionVersion}, seed {candidate.Seed}, an answer's budget of {candidate.AnswerTokens} tokens and a window of {candidate.Context}, answered on {candidate.RuntimeName} {candidate.RuntimeVersion}"));
 
         return true;

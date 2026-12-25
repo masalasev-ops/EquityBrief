@@ -152,8 +152,8 @@ public partial class ReadSurface
             "Design (a): a sector's return is its members' mean within the S&P 400, since no sector fund is read at the index's level. Unlike the S&P 500's rules,",
             page,
             StringComparison.Ordinal);
-        Assert.Contains("<tr data-ticker=\"M2\" data-sector=\"Energy\" data-held-since=\"2026-10-02\"", page, StringComparison.Ordinal);
-        Assert.Contains("The last reshuffle, on 2 Oct 2026, bought M2.", page, StringComparison.Ordinal);
+        Assert.Contains("<tr data-ticker=\"M2\" data-sector=\"Energy\" data-to-buy=\"false\" data-held-since=\"2026-10-02\"", page, StringComparison.Ordinal);
+        Assert.Contains("The last reshuffle, on 2 Oct 2026, chose M2.", page, StringComparison.Ordinal);
         Assert.Contains("<dl class=\"gloss tonight-words\" data-glossary>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("month's first close", page, StringComparison.Ordinal);
 
@@ -182,9 +182,9 @@ public partial class ReadSurface
 
         var card = HeavyweightCardOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")));
 
-        Assert.Contains("<tr data-ticker=\"M2\" data-sector=\"Energy\" data-held-since=\"2026-10-02\" title=\"held since 2026-10-02\" data-lead=\"0.0412\"", card, StringComparison.Ordinal);
+        Assert.Contains("<tr data-ticker=\"M2\" data-sector=\"Energy\" data-to-buy=\"false\" data-held-since=\"2026-10-02\" title=\"held since 2026-10-02\" data-lead=\"0.0412\"", card, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num heavyweight-lead\" title=\"over 251 sessions, at the rebalance of 2026-10-02\"><span class=\"hw-bar\"><span class=\"hw-fill gain\" style=\"width:100%\"></span></span> <span class=\"gain\">+4.1</span> points</td>", card, StringComparison.Ordinal);
-        Assert.Contains("<tr data-ticker=\"M3\" data-sector=\"Energy\" data-held-since=\"2026-09-01\" title=\"held since 2026-09-01\" data-lead=\"none\"", card, StringComparison.Ordinal);
+        Assert.Contains("<tr data-ticker=\"M3\" data-sector=\"Energy\" data-to-buy=\"false\" data-held-since=\"2026-09-01\" title=\"held since 2026-09-01\" data-lead=\"none\"", card, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num heavyweight-lead\"><span class=\"degraded\">bought before its holdings stored a lead</span></td>", card, StringComparison.Ordinal);
         Assert.All(Regex.Matches(card, "<td class=\"r num heavyweight-lead\".*?</td>").Select(match => match.Value), lead => Assert.DoesNotContain("not read", lead, StringComparison.Ordinal));
 

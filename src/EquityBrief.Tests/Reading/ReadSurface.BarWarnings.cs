@@ -133,6 +133,7 @@ public partial class ReadSurface
             [.. changes, "2026-12-04T14:00:02Z\tEquityBrief backup\ton"],
             [
                 .. Tools.ScheduledTasksTests.Starts,
+                "2026-12-04T13:30:01Z\tfill-check --word",
                 "2026-12-04T14:00:01Z\tfill-check --word",
                 "2026-12-04T19:00:01Z\tfill-check --word",
                 "2026-12-04T21:30:01Z\tfill-check --word",

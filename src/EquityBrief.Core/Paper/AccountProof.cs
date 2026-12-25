@@ -137,6 +137,6 @@ public static class AccountProof
 
     // Reached today's Recorded words for a buy row, as its page reads them from the one read of each order's state.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
-    public static string RecordedOf(string state, decimal price, TimeOnly slot, OrderStatus? status) =>
-        ReachRecords.Of(ReachChecks.Buy, state, false, price, null, slot, status).Words;
+    public static string RecordedOf(string state, decimal price, TimeOnly slot, OrderStatus? status, bool held = false) =>
+        ReachRecords.Of(ReachChecks.Buy, state, false, price, null, slot, status, held: held).Words;
 }

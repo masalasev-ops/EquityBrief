@@ -1,5 +1,6 @@
 using System.Globalization;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.OrderNews;
 
 namespace EquityBrief.Core.Paper;
 
@@ -21,6 +22,7 @@ public static class RemoveReasons
         ("limit", false),
         (PlanOrderWords.NoPrice, false),
         (PlanOrderWords.ReplacedOpening, true),
+        (HeldWords.Opening, true),
         (RuleWording.BuyRanges.NotBoughtAbove, false),
         (RuleWording.BuyRanges.NotBoughtBelow, false),
         (Judge.PickerAccounts.NoCashOrder, false),
@@ -54,6 +56,11 @@ public static class RemoveReasons
         if (said.StartsWith(PlanOrderWords.ReplacedOpening, StringComparison.OrdinalIgnoreCase))
         {
             return $"The rule's revision that placed it was replaced on {said[PlanOrderWords.ReplacedOpening.Length..]}, and its unfilled orders ended with it. {Cancel}";
+        }
+
+        if (HeldWords.Is(said))
+        {
+            return $"{HeldWords.Sentence(said)} {Cancel}";
         }
 
         if (Is(RuleWording.BuyRanges.NotBoughtAbove))

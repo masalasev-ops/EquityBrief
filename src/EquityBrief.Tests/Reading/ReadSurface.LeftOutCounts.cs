@@ -76,7 +76,7 @@ public partial class ReadSurface
     public void ACaseDrawsWhatItsLongTestLeftOutAndOneWhoseTestCountsRefusedTradesOffersNoPromotion()
     {
         static string Drawn(PromotionCaseView one) =>
-            new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 6), null, [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one])], 1214, 3));
+            new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 6), false, [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one])], 1214, 3));
 
         var held = ConstructedCase();
         var gated = Drawn(held);
@@ -105,7 +105,7 @@ public partial class ReadSurface
 
         store.Execute($"UPDATE promotion_case SET figures = '{Literal(figures)}', figures_key = '{PromotionCases.FiguresKey(figures)}' WHERE variant = '{standing.Variant}';");
 
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 6, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
+        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2026, 11, 7, 14, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
         using (var client = host.CreateClient())
         {
             Assert.Contains($"Nothing was promoted. {CountsSuch}.", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);

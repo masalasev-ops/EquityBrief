@@ -292,12 +292,21 @@ public class PriceStorageForm
         // `Statistic.ToPrice`; and `TradeStoryFacts.OnDay` and `Over` read a fund's move in a day and over the trade's days off its
         // closes, through `Statistic.FromRatio`.
         // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
+        //
+        // `AccountFiller.Price` joined it with the account's own fills: a buy, a stop, a take-profit or a sale as the walk of a held
+        // order worked it in, the price its row stores out, through `Statistic.ToPrice`, none where the walk has none.
+        // `HeldFill.GapOver` reads that buy back over the close its order was placed on as the gap a book's own table keeps,
+        // and `PaperReads.GrowthAtFill` a holding's growth since the close it was chosen at as its growth since the price paid,
+        // each through `Statistic.FromRatio`.
+        // see: Each strategy runs on paper without the news check beside its account
         Assert.Equal(
             [
+                "AccountFiller.cs: Price",
                 "Distances.cs: InTypicalDays",
                 "ForwardReturnSeries.cs: BreakEven",
                 "ForwardReturnSeries.cs: ChangeFromEntry",
                 "FundamentalScorecard.cs: Ratio",
+                "HeldFill.cs: GapOver",
                 "JudgeFacts.cs: HighRatio",
                 "JudgeFacts.cs: ReturnTwelveLessOne",
                 "JudgeFacts.cs: RewardToRisk",
@@ -310,6 +319,7 @@ public class PriceStorageForm
                 "PaperAccount.Figures.cs: PerDollar",
                 "PaperAccount.cs: RoundTripOf",
                 "PaperAccount.cs: SaleOf",
+                "PaperReads.Strategies.cs: GrowthAtFill",
                 "Percents.cs: FromFraction",
                 "PickerVersions.cs: FundResult",
                 "PlanOdds.cs: PriceAt",

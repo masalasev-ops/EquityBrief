@@ -1099,7 +1099,7 @@ public static class RunScreen
         ("Plans and moves", ["ladders", "moves", "entry-readings", "split-names"]),
         ("Readings and the list", ["swing-readings", "fundamental-readings", "member-readings", "fundamental-scores", "listings", "swing-filter", "estimates", "trends", "family-rules", "families", "family-records", "heavyweights", "loop-apply", "index-families", "dip-family", "decision-cards", "rule-cards", "match-check", "live-alarm", "taken-follower", "ledger", "shape-proposal"]),
         ("Records", ["facts", "changes", "forward-returns", "fills", "news-pulse", "rule-versions", "close"]),
-        ("After the close", ["quarters", "filings", "fundamental-scores-again", "quality", "improving", "book-cards", "treasury", QueueStage, "report", "label-news", "backup", "survivors", "waiting-variants", "after-night"]),
+        ("After the close", ["quarters", "filings", "fundamental-scores-again", "quality", "improving", "book-cards", "account-fill", "treasury", QueueStage, "report", "label-news", "backup", "survivors", "waiting-variants", "after-night"]),
     ];
 
     // A step a night wrote under a name it has since given up, read under its name now: the night's last step was written as

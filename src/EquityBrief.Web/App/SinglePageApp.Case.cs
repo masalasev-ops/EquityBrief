@@ -21,13 +21,16 @@ public sealed record TakeProfitEntryView(IReadOnlyList<TakeProfitAccount> Accoun
     public IReadOnlyList<StopAccount> Stops { get; init; } = [];
 }
 
-// The case for promotion's page: the night it is read for, the day the rule freeze ends while the day falls inside it, every
+// The case for promotion's page: the night it is read for, whether every change of a strategy is refused, every
 // running revision with its variants, the ideas the monthly runs have tested to date with those that passed, and the local
 // model's words over each stored case by its variant, and from 24.23 each Promote pressed with its state.
-public sealed record PromotionPageView(DateOnly? Night, DateOnly? FrozenUntil, IReadOnlyList<PromotionRowView> Rows, int Tested, int Passed, IReadOnlyDictionary<string, CaseWordsView>? Words = null, IReadOnlyList<EquityBrief.Core.Paper.PromotionState>? Promotions = null)
+public sealed record PromotionPageView(DateOnly? Night, bool Refused, IReadOnlyList<PromotionRowView> Rows, int Tested, int Passed, IReadOnlyDictionary<string, CaseWordsView>? Words = null, IReadOnlyList<EquityBrief.Core.Paper.PromotionState>? Promotions = null)
 {
     // What the decision due at the monthly run is read from, none given drawing every account as not tested and not trading.
     public TakeProfitEntryView TakeProfit { get; init; } = new([], null, false);
+
+    // Whether the rows are read without the news check while the running revisions' accounts trade with it, which the page says.
+    public bool NewsUnread { get; init; }
 
     // The night a press waiting now runs from: the session after the newest night, named again each time the page is read.
     public DateOnly? NextNight => Night is { } night ? EquityBrief.Core.Paper.PromotionSwaps.NextNight(night) : null;
@@ -47,9 +50,9 @@ public sealed record PromotionPageView(DateOnly? Night, DateOnly? FrozenUntil, I
 
 // The case for promotion, under the Improvement loop. For each variant meeting the rule a case read in two minutes: what
 // changes, the figures over the same nights and over the long history, what its picks looked like, the case for and the case
-// against, its counted part code's, and what would change on Tonight's cards, with Promote and Keep, a press refused inside
-// the rule freeze. Under the cases every running revision against its variants over the same nights, a book's own exit
-// beside it; and with no case why none stands and the nearest misses.
+// against, its counted part code's, and what would change on Tonight's cards, with Promote and Keep, a press refused while
+// every change of a strategy is. Under the cases every running revision against its variants over the same nights, a book's own
+// exit beside it; and with no case why none stands and the nearest misses.
 // see: A background version replaces a live rule at a monthly run only where it beat it over the same nights and over the long history and closed 50 trades or a book's 12 months
 // see: The Improvement loop names a setup's revision and its variants in Paper trading's words
 public sealed partial class SinglePageApp
@@ -60,7 +63,16 @@ public sealed partial class SinglePageApp
 
     public const string CaseName = "The case for promotion";
 
-    public const string CaseLede = "From the monthly run of 6 Feb 2027, a variant can become its setup's running revision only where it beat that revision over the same nights and over the long history, and closed 50 trades, or 12 months for a book. You decide; nothing changes without your click.";
+    public const string CaseLede = "A variant can become its setup's running revision only where it beat that revision over the same nights and over the long history, and closed 50 trades, or 12 months for a book. You decide; nothing changes without your click.";
+
+    // What stands in place of a press while every change of a strategy is refused: once above the buttons, and beside each of them.
+    // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+    public static string RefusedNote =>
+        "<p class=\"lm-refused\" data-changes=\"refused\"><b>No press here changes a strategy.</b> "
+        + Escaped(char.ToUpperInvariant(Core.Candidates.RuleFreezeDates.ChangeRefused[0]) + Core.Candidates.RuleFreezeDates.ChangeRefused[1..])
+        + ". The buttons are drawn, and a press is refused.</p>";
+
+    public const string RefusedAsSaid = "Refused, as said above.";
 
     // The case for and the case against in code's own words, until the local model's are written; each holds no figure.
     public const string CodeFor = "It did better than the running revision over the same nights, and over the later years of the long history it was not chosen on.";
@@ -79,9 +91,8 @@ public sealed partial class SinglePageApp
         region.Append(selector);
         region.Append(LoopTop(reading ?? Universes.Large, LoopCaseTab, frame ?? new LoopFrame([], [])));
 
-        var freeze = view.FrozenUntil is { } until
-            ? $"<p class=\"lm-freeze\" data-frozen=\"{Cards.Day(until)}\"><b>The rules are frozen until the monthly run of {Day(until)}.</b> Until then the buttons are drawn and a press is refused.</p>"
-            : string.Empty;
+        // Said on the first card with buttons alone.
+        var refused = view.Refused ? RefusedNote : string.Empty;
 
         // The decision due at the monthly run stands first, until it is decided.
         // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
@@ -107,18 +118,19 @@ public sealed partial class SinglePageApp
         {
             region.Append(Cards.Computed(
                 "Improvement loop · " + CaseName,
-                freeze + CaseBody(one, view),
+                refused + CaseBody(one, view),
                 title: Escaped(CaseTitle(one)),
                 lede: Escaped(CaseLede),
                 region: "case",
                 id: "case-" + one.Index + "-" + one.Family));
+            refused = string.Empty;
         }
 
         if (view.Cases.Count == 0)
         {
             region.Append(Cards.Computed(
                 "Improvement loop · " + CaseName,
-                freeze + NoCase(view),
+                refused + NoCase(view),
                 title: "No variant meets the rule",
                 lede: Escaped(CaseLede),
                 region: "case-none"));
@@ -128,7 +140,7 @@ public sealed partial class SinglePageApp
             "Improvement loop · " + CaseName,
             string.Concat(view.Rows.Where(row => reading is null || row.Index == reading.Code).GroupBy(row => row.IndexName).Select(index => RevisionsTable(index.Key, [.. index]))),
             title: "Every running revision against its variants, over the same nights",
-            lede: "Each variant is read from its own first night, or from 15 Nov 2026 where it started then, beside the running revision over the same nights. The index is the one chosen at the top of the page.",
+            lede: "Each variant is read from its own first night, or from 15 Nov 2026 where it started then, beside the running revision over the same nights. " + (view.NewsUnread ? MarkRenderer.BothUnread + " " : string.Empty) + "The index is the one chosen at the top of the page.",
             region: "case-table"));
         region.Append("</section>");
 
@@ -206,7 +218,7 @@ public sealed partial class SinglePageApp
         html.Append($"<div data-part=\"tonight\"><h4>What would change on tonight's cards</h4><p>{Escaped(TonightLine(one))}</p></div>");
         html.Append("</div>");
 
-        var disabled = view.FrozenUntil is null ? string.Empty : " disabled";
+        var disabled = view.Refused ? " disabled" : string.Empty;
         var action = $"{CasePostRoute}{Uri.EscapeDataString(one.Index)}/{Uri.EscapeDataString(one.Family)}";
         var key = "case|" + one.Index + "|" + one.Family;
 
@@ -219,7 +231,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append($"<form class=\"loop-press\" method=\"post\" action=\"{Escaped(action)}\" data-loop-key=\"{Escaped(key)}\"><input type=\"hidden\" name=\"variant\" value=\"{Escaped(one.Variant)}\"><input type=\"hidden\" name=\"press\" value=\"keep\"><button type=\"submit\" class=\"btn-2\"{disabled}>Keep {Escaped(revision)}</button></form>");
-        html.Append($"</div><p class=\"lm-small\"{(one.LeftOut is null ? " data-decision=\"counts-refused\"" : string.Empty)}>{Escaped(one.LeftOut is null ? $"Promote is not offered. {EquityBrief.Core.Loop.LeftOutCounts.CountsThem}." : PromoteLine(one.Revision))}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
+        html.Append($"</div><p class=\"lm-small\"{(one.LeftOut is null ? " data-decision=\"counts-refused\"" : string.Empty)}>{Escaped(one.LeftOut is null ? $"Promote is not offered. {EquityBrief.Core.Loop.LeftOutCounts.CountsThem}." : (view.Refused ? RefusedAsSaid + " " : string.Empty) + PromoteLine(one.Revision))}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
 
         return html.ToString();
     }
@@ -332,8 +344,7 @@ public sealed partial class SinglePageApp
     }
 
     // Why a variant that does not meet the rule cannot be promoted, its button drawn and refused.
-    static string NotYetPromoted(PromotionPageView view) =>
-        view.FrozenUntil is { } until ? $"Refused until the monthly run of {Day(until)}, and only once it meets the rule." : "Refused until it meets the rule.";
+    static string NotYetPromoted(PromotionPageView view) => view.Refused ? RefusedAsSaid : "Refused until it meets the rule.";
 
     // A near miss in the operator's words: the setup, the index, the variant of its revision and its change, its count and
     // whether it is ahead over the same nights.

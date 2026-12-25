@@ -4,6 +4,7 @@ using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Sweep;
+using EquityBrief.Worker.Fills;
 using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Verdicts;
 
@@ -24,8 +25,10 @@ public sealed record LaidTrade(PlanBars Bars, PlanBars Traded, double[] Highs, i
     const double SamePrice = 0.001;
 
     // A trade bought under its rule's stored order, walked from that order over its stock's bars as they traded on its night's
-    // shares, as the order's own walk reads them; its result in the risk the rule's plan set at its night's close.
-    public static LaidTrade? OfOrder(PlanOrder order, decimal entry, decimal ruleStop, DateOnly listed, IReadOnlyList<SweepBar> stored)
+    // shares, as the order's own walk reads them; its result in the risk the rule's plan set at its night's close. One the news put
+    // off is walked from the session its account bought it on.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public static LaidTrade? OfOrder(PlanOrder order, decimal entry, decimal ruleStop, DateOnly listed, IReadOnlyList<SweepBar> stored, DateOnly? putOffTo = null)
     {
         var bars = PlanBars.Of(stored);
         var pick = bars.IndexOf(listed);
@@ -38,8 +41,9 @@ public sealed record LaidTrade(PlanBars Bars, PlanBars Traded, double[] Highs, i
 
         var traded = bars.AsTradedOn(pick);
         double[] rsi = order.RsiAbove is null ? [] : PlanPoints.RsiOf(bars.Closes);
+        var (placed, over) = putOffTo is { } bought ? HeldOrders.BoughtOn(order, traded, bought) : (order, traded);
 
-        return PlanHook.Walk(order, traded.Opens, traded.Lows, traded.Closes, pick, rsi) is { FillBar: { } at, Fill: { } fill, Stop: { } stop }
+        return PlanHook.Walk(placed, over.Opens, over.Lows, over.Closes, pick, rsi) is { FillBar: { } at, Fill: { } fill, Stop: { } stop }
             ? new LaidTrade(bars, traded, HighsOf(stored, bars, traded), at, fill, fill == traded.Opens[at], stop, order.SaleFrom(fill, stop), order.Cap, rsi, sold => (sold - fill) / risk, stored)
             : null;
     }

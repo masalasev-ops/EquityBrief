@@ -107,15 +107,18 @@ public static partial class TonightScreen
                     quality.GetValueOrDefault(score.Ticker))),
         ];
 
-        // The trades held after the night, each its change since bought beside the members answered on the night it was
-        // chosen over the same nights, both the mean of each trade's.
-        var held = trades.Where(trade => trade.EndReason == ImprovingRule.Open && trade.ChosenOn < night).ToArray();
+        // The trades its account holds after the night, each its change since bought beside the members answered on the night it
+        // was chosen over the same nights, both the mean of each trade's; and those an earlier night chose that it has still to
+        // buy, held by nothing yet.
+        // see: Every count of trades names its group and one function works the four groups
+        var kept = trades.Where(trade => trade.EndReason == ImprovingRule.Open && trade.ChosenOn < night).ToArray();
+        var held = kept.Where(trade => trade.BoughtOn is not null).ToArray();
         var since = new List<double>();
         var members = new List<double>();
 
         foreach (var trade in held)
         {
-            if (trade is not { BoughtOn: not null, Gap: { } gap, BenchGap: { } benchGap }
+            if (trade is not { Gap: { } gap, BenchGap: { } benchGap }
                 || !answersOn.TryGetValue(trade.ChosenOn, out var then)
                 || then.FirstOrDefault(row => row.Ticker == trade.Ticker) is not { Carried: > 0 } start
                 || !byTicker.TryGetValue(trade.Ticker, out var now))
@@ -159,7 +162,10 @@ public static partial class TonightScreen
             read?.Settings ?? ImprovingRule.Starting.Words,
             setting,
             liveSince,
-            fixedView);
+            fixedView)
+        {
+            Earlier = [.. kept.Where(trade => trade.BoughtOn is null).OrderBy(trade => trade.ChosenOn).ThenBy(trade => trade.Ticker, StringComparer.Ordinal).Select(trade => new ImprovingOrderCell(trade.Ticker, Company(trade.Ticker), trade.ChosenOn, trade.HeldOn))],
+        };
     }
 
     // An index's strategies on its Run page with the Fundamentals family's row beneath the earlier rule's, live since its
@@ -229,25 +235,25 @@ public static partial class TonightScreen
         }
     }
 
-    // What a stock's page says where the Fundamentals family bought it on its night, keeps a trade in it from an earlier
-    // night or flagged it on its results release, at the settings its index's live rule is registered at, and nothing where it
-    // did none of these.
-    public static string? OnTheFundamentalsCard(string ticker, DateOnly night, IReadOnlyList<ImprovingResultRow> tonight, IReadOnlyList<ImprovingTradeRow> trades, ImprovingSweepSetting settings)
+    // What a stock's page says where the Fundamentals family chose it on its night, keeps a trade in it from an earlier night or
+    // has still to buy it, or flagged it on its results release, at the settings its index's live rule is registered at, and
+    // nothing where it did none of these.
+    public static string? OnTheFundamentalsCard(string ticker, DateOnly night, IReadOnlyList<ImprovingResultRow> tonight, IReadOnlyList<ImprovingTradeRow> trades, ImprovingSweepSetting settings, StillToBuy? waits = null)
     {
         var row = tonight.FirstOrDefault(one => one.Ticker == ticker);
 
         if (row is { Status: ImprovingRule.Bought, Filed: { } filed })
         {
-            return FormattableString.Invariant($"Fundamentals buys it at the next open: its filing of {filed:yyyy-MM-dd} lifted its score to {MarkRenderer.ChecksApply(row.PassedChecks, row.Applied)}") +
-                (row is { BeforePassed: { } before, BeforeApplied: { } applied } ? FormattableString.Invariant($", from {before} of {applied}.") : ".");
+            return (waits?.KeptOut is { } kept ? "Fundamentals chose it, and " + kept : "Fundamentals buys it at the next open")
+                + FormattableString.Invariant($": its filing of {filed:yyyy-MM-dd} lifted its score to {MarkRenderer.ChecksApply(row.PassedChecks, row.Applied)}")
+                + (row is { BeforePassed: { } before, BeforeApplied: { } applied } ? FormattableString.Invariant($", from {before} of {applied}.") : ".");
         }
 
         if (trades.FirstOrDefault(one => one.Ticker == ticker && one.EndReason == ImprovingRule.Open && one.ChosenOn < night) is { } open)
         {
-            return (open.BoughtOn is { } bought
-                    ? FormattableString.Invariant($"Fundamentals bought it on {bought:yyyy-MM-dd}")
-                    : FormattableString.Invariant($"Fundamentals chose it on {open.ChosenOn:yyyy-MM-dd}"))
-                + $" and keeps it while its score stays at {MarkRenderer.InEveryNine(settings.HoldInNine)} or more.";
+            return open.BoughtOn is { } bought
+                ? FormattableString.Invariant($"Fundamentals bought it on {bought:yyyy-MM-dd} and keeps it while its score stays at {MarkRenderer.InEveryNine(settings.HoldInNine)} or more.")
+                : FormattableString.Invariant($"Fundamentals chose it on {open.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it at the next open.", " and has not bought it yet: ");
         }
 
         // A note of the Fundamentals family's own, which says so and that only that family's buy waits on the filing.

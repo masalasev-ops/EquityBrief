@@ -75,6 +75,13 @@ public static class AccountOrderWork
         return (new IndexOrders(index, name, worked.Read.Planned, accounts, pickers.Count > 0 ? pickers[0].Orders : [], closes, await reads.TrailStopsBeforeAsync(index, night.AddDays(-PickerDays), night))
         {
             Moves = await reads.TypicalMovesAsync(night),
+            PlacedOn = await PlacedOnAsync(
+                reads,
+                accounts
+                    .Where(account => account is { Book: true, Family: not null })
+                    .SelectMany(account => account.Unfilled.Where(one => one.Why == PaperAccount.Waiting && one.Listed < night && BookRanges.RangedFamily(account.Family!, one.Listed)))
+                    .Select(one => (one.Ticker, one.Listed)),
+                night),
             AddedLater = worked.Read.Rows
                 .Where(row => row.AddedLater is not null)
                 .GroupBy(row => (row.Family, row.Ticker, row.Bought))
@@ -82,6 +89,60 @@ public static class AccountOrderWork
             PickerAccounts = pickers,
             PageAccounts = await PageAccountsAsync(reads, index, name, night, settings),
         }, raised);
+    }
+
+    // The range each book's waiting order buys in on a night, by its stock and the night that placed it, its top the price its state
+    // names; none where that night stores no close or no typical move.
+    public static Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), BuyRange>> RangesAsync(IPaperReads reads, IEnumerable<OrderStatus> orders, DateOnly night) =>
+        RangesAsync(reads, orders.Where(order => order is { Kind: OrderStatus.Waiting, Ranged: true, Family: not null }).Select(order => (order.Ticker, order.Listed)), night);
+
+    // The same of the orders named, whatever state each stands in.
+    public static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), BuyRange>> RangesAsync(IPaperReads reads, IEnumerable<(string Ticker, DateOnly Listed)> orders, DateOnly night)
+    {
+        var placed = await PlacedOnAsync(reads, orders, night);
+
+        return placed
+            .Select(pair => (pair.Key, Range: pair.Value is { } on ? BookRanges.Of(on.Close, on.Move) : null))
+            .Where(one => one.Range is not null)
+            .ToDictionary(one => one.Key, one => one.Range!.Value);
+    }
+
+    // What each book's order was placed on: its own night's close as the stock traded that night, and its typical daily move then,
+    // both on the shares the stock trades in on the night given.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), (double Close, double Move)?>> PlacedOnAsync(IPaperReads reads, IEnumerable<(string Ticker, DateOnly Listed)> waiting, DateOnly night)
+    {
+        var placed = new Dictionary<(string Ticker, DateOnly Night), (double Close, double Move)?>();
+
+        foreach (var orders in waiting.GroupBy(one => one.Listed, one => one.Ticker))
+        {
+            string[] tickers = [.. orders.Distinct(StringComparer.Ordinal)];
+            var closes = await reads.ClosesAsync(tickers, orders.Key);
+            var traded = await reads.TradedClosesAsync(tickers, orders.Key);
+            var moves = await reads.TypicalMovesAsync(orders.Key);
+
+            foreach (var ticker in tickers)
+            {
+                (DateOnly Session, double Close, double Traded)[] since =
+                [
+                    .. closes.Where(pair => pair.Key.Ticker == ticker && pair.Key.Session <= night).OrderBy(pair => pair.Key.Session)
+                        .Select(pair => (pair.Key.Session, Statistic.FromPrice(pair.Value), traded.TryGetValue(pair.Key, out var asTraded) ? Statistic.FromPrice(asTraded) : 0)),
+                ];
+
+                if (since.Length == 0 || since[0].Session != orders.Key || !moves.TryGetValue(ticker, out var move))
+                {
+                    placed[(ticker, orders.Key)] = null;
+
+                    continue;
+                }
+
+                var splits = AsTraded.SplitsAfter([.. since.Select(one => (one.Close, one.Traded))])[0];
+
+                placed[(ticker, orders.Key)] = ((since[0].Traded > 0 ? since[0].Traded : since[0].Close) * splits, move * splits);
+            }
+        }
+
+        return placed;
     }
 
     // Each live rule's open trailing trades with the stop tonight raised each to, its earlier revisions' trades among them under the

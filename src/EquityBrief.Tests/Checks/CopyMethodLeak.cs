@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Cloudflare;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Providers;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
@@ -101,6 +102,38 @@ public class CopyMethodLeak
         Assert.Contains("Earnings came in at or above it.", worded, StringComparison.Ordinal);
         Assert.Contains("a close at 22.13 or higher", worded, StringComparison.Ordinal);
         Assert.Contains("Reads at it or higher.", SiteCopy.Worded(marks.Lead("DD", new HeadlineView("Reads at or above it.", Written: false), null)), StringComparison.Ordinal);
+    }
+
+    // A story's title on an order's news line, with its address on file and without: the two phrases a threshold is stated in are
+    // no leak in it and the copy leaves it as its writer wrote it, while the page's own words beside it are read and reworded, and
+    // a route to the Loop in it is still a leak.
+    // see: A story's title is its writer's words to the read-only copy, left as written and read for no rule's wording
+    [Fact]
+    public void AStorysTitleIsProseToTheCheckAndTheCopyLeavesItAsItsWriterWroteIt()
+    {
+        const string Title = "Dipford trades at or above $50.00 again, 3 times the risk of its peers, off the floor of its range";
+        var needles = Needles;
+
+        foreach (var link in new[] { "https://news.example/dipford", null })
+        {
+            string Line(string title) => OrderNewsLine.Drawn(new OrderNewsSaid(new DateOnly(2027, 1, 5), "held", [new LinePart("Bad company news: "), new LinePart(title, link, Title: true), new LinePart(". It stops buys to 7 Jan")]));
+
+            Assert.Contains(Title, Line(Title), StringComparison.Ordinal);
+            Assert.Empty(SiteCopy.Leaks(Page, Line(Title), needles));
+            Assert.Equal(Line(Title), SiteCopy.Worded(Line(Title)));
+            Assert.Equal([$"{Page} carries a Loop route: \"#/loop\""], SiteCopy.Leaks(Page, Line("See #/loop for this stock"), needles));
+
+            // The page's own words beside it, before and after.
+            Assert.Equal(
+                [$"{Page} carries a threshold's words: \"floor of\"", $"{Page} carries a threshold's words: \"at or above\""],
+                SiteCopy.Leaks(Page, "<p>strength 0.47 below its floor of 0.50</p>" + Line(Title) + "<p>a close at or above 22.13</p>", needles));
+            Assert.Equal("<p>a close at 22.13 or higher</p>" + Line(Title) + "<p>$94.69 up for $47.35 down.</p>", SiteCopy.Worded("<p>a close at or above 22.13</p>" + Line(Title) + "<p>2 times the risk: $94.69 up for $47.35 down.</p>"));
+        }
+
+        // A title standing inside other words a writer wrote is restored with them.
+        const string Inside = "<span data-as-filed>He said: <a href=\"https://news.example/a\" data-as-filed>at or above 40</a>, at or above 50</span>";
+
+        Assert.Equal(Inside + "<p>at 60 or higher</p>", SiteCopy.Worded(Inside + "<p>at or above 60</p>"));
     }
 
     [Fact]

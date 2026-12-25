@@ -116,7 +116,7 @@ public partial class ReadSurface
     {
         var one = ConstructedCase();
         PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one]) { Long = new PromotionLong(0.21, 1214) }];
-        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), null, rows, 1214, 3));
+        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), false, rows, 1214, 3));
         var entry = page.IndexOf("id=\"take-profit-due\"", StringComparison.Ordinal);
 
         Assert.True(entry >= 0);

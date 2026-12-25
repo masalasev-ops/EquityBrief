@@ -19,14 +19,13 @@ public sealed record PlanParts(IReadOnlyList<PartSale> Sold, decimal Firing, dec
     // How much of the whole it still holds.
     public decimal Held => Sold.Count > 0 ? 1m - Sold[^1].Sold : 1m;
 
-    public static PlanParts Of(PlannedTradeRow row, IReadOnlyList<TradedSession> sessions, DateOnly asOf)
-    {
-        if (row is not { FilledOn: { } filled, Fill: { } paid })
-        {
-            return None;
-        }
+    public static PlanParts Of(PlannedTradeRow row, IReadOnlyList<TradedSession> sessions, DateOnly asOf) =>
+        row is { FilledOn: { } filled, Fill: { } paid } ? Of(row.Order, filled, paid, row.EndedOn, sessions, asOf) : None;
 
-        var (order, fill) = (row.Order, Statistic.FromPrice(paid));
+    // The same of an order filled on a session at a price, sold on the session given or held still where none is.
+    public static PlanParts Of(PlanOrder order, DateOnly filled, decimal paid, DateOnly? endedOn, IReadOnlyList<TradedSession> sessions, DateOnly asOf)
+    {
+        var fill = Statistic.FromPrice(paid);
 
         if (PlanPoints.StopOf(order.Stop, fill, order.RuleStop, order.ZoneStop, order.TypicalDay) is not { } stop || !(fill > stop))
         {
@@ -61,7 +60,7 @@ public sealed record PlanParts(IReadOnlyList<PartSale> Sold, decimal Firing, dec
             highest = Math.Max(highest, close);
 
             // A close that sells all that is left sells no part apart from it.
-            if ((row.EndedOn is { } ended && after is { } open && open.Session >= ended)
+            if ((endedOn is { } ended && after is { } open && open.Session >= ended)
                 || close < standing
                 || (equal.Length > 0 && close >= equal[^1])
                 || (sale.Target is { } target && close >= target && (Counts(session) || target == order.Target))

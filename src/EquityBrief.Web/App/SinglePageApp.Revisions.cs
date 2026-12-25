@@ -176,6 +176,12 @@ public sealed partial class SinglePageApp
                 stamp: Cards.Night(night),
                 region: "paper-scorecard"));
 
+            // see: Each strategy runs on paper without the news check beside its account
+            if (page.News is { } news && night is { } on)
+            {
+                region.Append(Cards.Computed(family, MarkRenderer.NewsCheckCard(news, chosen, on), title: MarkRenderer.NewsCheckTitle, stamp: Cards.Night(night), region: "paper-news"));
+            }
+
             // The sums' three cards beside the record, none of them a check it has to pass.
             // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
             region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.AccountCard(page, chosen), title: MarkRenderer.AccountTitle, stamp: Cards.Night(night), region: "paper-sums-account"));

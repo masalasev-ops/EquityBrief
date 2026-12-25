@@ -1,6 +1,7 @@
 using System.Globalization;
 using EquityBrief.Core.Bars;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.OrderNews;
 
 namespace EquityBrief.Core.Paper;
 
@@ -31,6 +32,10 @@ public static class PlanOrderWords
     public const string NoPrice = "No price to buy at from its levels tonight, so no order was placed.";
 
     public static string NotFilledOf(PlanOrder order) => order.PlacesNoPrice() ? NoPrice : NotFilled;
+
+    // The same of an account's own order, which the news may have kept from its price to its end.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public static string NotFilledOf(PlannedTradeRow row) => HeldWords.Is(row.Why) ? row.Why! : NotFilledOf(row.Order);
 
     public static bool IsNotFilled(string? why) => string.Equals(why, NotFilled, StringComparison.Ordinal) || string.Equals(why, NoPrice, StringComparison.Ordinal);
 

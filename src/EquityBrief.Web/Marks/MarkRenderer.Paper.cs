@@ -120,6 +120,14 @@ public sealed record PaperPageView(
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatusBook? Statuses { get; init; }
 
+    // What the next trading morning's news changes at a broker, which Orders draws above the night's own lists.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public EquityBrief.Core.OrderNews.MorningOrders? Morning { get; init; }
+
+    // Each strategy's account on the index beside the same account with no news read before a buy, which a strategy's page draws.
+    // see: Each strategy runs on paper without the news check beside its account
+    public EquityBrief.Core.Paper.NewsComparisons? News { get; init; }
+
     // From 24.57 your own trades' rows, the AI accounts' cards, and each family's nights with whether its market check let it
     // buy, which a quiet rule's card says it is quiet by.
     public IReadOnlyList<PaperBoughtView> Yours { get; init; } = [];
@@ -201,6 +209,11 @@ public sealed record PaperPageView(
     // From the 19.4 correction of 2026-11-07 each live account's stocks not bought, named by its family, in the family order,
     // which the lines beneath what the system bought draw in the merged line's place.
     public IReadOnlyList<PaperAccountUnbought> Unbought { get; init; } = [];
+
+    // What the next morning's news says of a strategy's order by its family, its stock and its night, which those lines set the stocks
+    // it holds back apart by; none where nothing was read of it.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public Func<string, string, DateOnly, EquityBrief.Core.OrderNews.OrderNewsSaid?> OrderNews { get; init; } = (_, _, _) => null;
 
     // From the 19.4 correction of 2026-11-07 the index's fund's closes over the sessions the chart can draw, which it draws
     // as a line of its own.
@@ -693,19 +706,21 @@ public sealed partial class MarkRenderer
             // see: A listing waiting on its next session's open is drawn as to buy in its own account and never as not bought, nor where that account holds it
             foreach (var account in page.Unbought.Where(account => account.Waiting.Count > 0))
             {
-                html.Append(ToBuy(account));
+                html.Append(ToBuy(account, page.OrderNews));
             }
 
             if (page.Unbought.All(account => account.NotBought.Count == 0))
             {
-                html.Append(page.Unbought.Any(account => account.Waiting.Count > 0)
-                    ? "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought or is to buy at the next open.</p>"
-                    : "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought.</p>");
+                html.Append(page.Unbought.All(account => account.Waiting.Count == 0)
+                    ? "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought.</p>"
+                    : page.Unbought.Any(account => account.Waiting.Any(stock => page.OrderNews(account.Family, stock.Ticker, stock.Listed) is { Held: true }))
+                        ? "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought or is still to buy.</p>"
+                        : "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought or is to buy at the next open.</p>");
             }
 
             foreach (var account in page.Unbought.Where(account => account.NotBought.Count > 0))
             {
-                html.Append(NotBought(account.NotBought, 0, account.Family));
+                html.Append(NotBought(account.NotBought, 0, account.Family, page.OrderNews));
             }
         }
 
@@ -937,8 +952,13 @@ public sealed partial class MarkRenderer
     // From the 23.10 correction of 2026-11-13 an order a plan placed still waiting for its price is not a stock not bought: it
     // stands on a line of its own above them, each stock with its price and its last session.
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-    static string NotBought(PaperNotBought unbought, int reshuffled = 0, string? family = null)
+    // One the next morning's news holds back says so beside it.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    static string NotBought(PaperNotBought unbought, int reshuffled = 0, string? family = null, Func<string, string, DateOnly, EquityBrief.Core.OrderNews.OrderNewsSaid?>? news = null)
     {
+        string Held(string ticker, DateOnly listed) =>
+            family is not null && news?.Invoke(family, ticker, listed) is { Held: true } held ? Formatted($" ({Escaped(EquityBrief.Core.OrderNews.HeldWords.On(held.Day))})") : string.Empty;
+
         var waiting = unbought.Reasons.Where(reason => PlanOrderWords.IsWaiting(reason.Why)).ToArray();
 
         if (waiting.Length == 0)
@@ -950,7 +970,7 @@ public sealed partial class MarkRenderer
         var orders = waiting.SelectMany(reason => reason.Stocks.Select(stock => (stock.Ticker, stock.Listed, reason.Why))).OrderByDescending(one => one.Listed).ThenBy(one => one.Ticker, StringComparer.Ordinal).ToArray();
 
         return Formatted($"<p class=\"paper-waiting\" data-waiting=\"{orders.Length}\"{(family is null ? string.Empty : Formatted($" data-family=\"{Escaped(family)}\""))}>{(family is null ? string.Empty : Formatted($"<b>{Escaped(OwnAccount(family))}.</b> "))}{(orders.Length == 1 ? "An order placed and waiting, in no trade until it fills: " : "Orders placed and waiting, in no trade until they fill: ")}")
-            + string.Join("; ", orders.Select(order => Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\" title=\"listed {DayOf(order.Listed)}\">{Escaped(order.Ticker)}</a> {Escaped(order.Why)}")))
+            + string.Join("; ", orders.Select(order => Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\" title=\"listed {DayOf(order.Listed)}\">{Escaped(order.Ticker)}</a> {Escaped(order.Why)}{Held(order.Ticker, order.Listed)}")))
             + ".</p>"
             + (rest.Count == 0 ? string.Empty : NotBoughtLine(rest, reshuffled, family));
     }
@@ -972,11 +992,29 @@ public sealed partial class MarkRenderer
                 + ".</p>";
 
     // One account's listings waiting on the next session's open, as to buy: its setup's name, each stock linking to its chart,
-    // one another live account holds open named with that account, and a monthly setup's said to be its reshuffle's.
-    static string ToBuy(PaperAccountUnbought account) =>
-        Formatted($"<p class=\"paper-tobuy\" data-tobuy=\"{account.Waiting.Count}\" data-family=\"{Escaped(account.Family)}\"><b>{Escaped(OwnAccount(account.Family))}.</b> To buy at the next trading day's open{(account.Family is HeavyweightRule.Name or QualityRule.Name ? ", the monthly reshuffle's" : string.Empty)}: ")
-            + string.Join(", ", account.Waiting.Select(stock => Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(stock.Ticker)}\" title=\"listed {DayOf(stock.Listed)}\">{Escaped(stock.Ticker)}</a>{(stock.HeldBy.Count == 0 ? string.Empty : Formatted($" ({Escaped(string.Join(" and ", stock.HeldBy.Select(OwnAccount)))} already holds it)"))}")))
-            + ".</p>";
+    // one another live account holds open named with that account, and a monthly setup's said to be its reshuffle's. The stocks the
+    // news of that morning holds back stand after them, in no count of what buys at that open.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    static string ToBuy(PaperAccountUnbought account, Func<string, string, DateOnly, EquityBrief.Core.OrderNews.OrderNewsSaid?> news)
+    {
+        var said = account.Waiting.Select(stock => (Stock: stock, News: news(account.Family, stock.Ticker, stock.Listed))).ToArray();
+        var held = said.Where(one => one.News is { Held: true }).ToArray();
+        var buying = said.Where(one => one.News is not { Held: true }).ToArray();
+        var whose = account.Family is HeavyweightRule.Name or QualityRule.Name ? ", the monthly reshuffle's" : string.Empty;
+
+        string Stocks(string words, IEnumerable<((string Ticker, DateOnly Listed, IReadOnlyList<string> HeldBy) Stock, EquityBrief.Core.OrderNews.OrderNewsSaid? News)> of) =>
+            words + whose + ": "
+                + string.Join(", ", of.Select(one => Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(one.Stock.Ticker)}\" title=\"listed {DayOf(one.Stock.Listed)}\">{Escaped(one.Stock.Ticker)}</a>{(one.Stock.HeldBy.Count == 0 ? string.Empty : Formatted($" ({Escaped(string.Join(" and ", one.Stock.HeldBy.Select(OwnAccount)))} already holds it)"))}")))
+                + ".";
+
+        return Formatted($"<p class=\"paper-tobuy\" data-tobuy=\"{buying.Length}\"{(held.Length == 0 ? string.Empty : Formatted($" data-held-back=\"{held.Length}\""))} data-family=\"{Escaped(account.Family)}\"><b>{Escaped(OwnAccount(account.Family))}.</b> ")
+            + string.Join(' ', new[]
+            {
+                buying.Length == 0 ? null : Stocks("To buy at the next trading day's open", buying),
+                held.Length == 0 ? null : Stocks(Capitalised(EquityBrief.Core.OrderNews.HeldWords.On(held[0].News!.Day)), held),
+            }.OfType<string>())
+            + "</p>";
+    }
 
     // A family's own account in words, its name's possessive as English writes it.
     static string OwnAccount(string family) =>

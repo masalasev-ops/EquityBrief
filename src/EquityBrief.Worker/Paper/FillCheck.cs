@@ -3,11 +3,13 @@ using System.Text;
 using EquityBrief.Core.Bars;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
+using EquityBrief.Worker.OrderNews;
 using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Paper;
@@ -21,9 +23,18 @@ namespace EquityBrief.Worker.Paper;
 // low reached their buy price, to be confirmed by the night, whose run stays the record. A run waits for its check's time,
 // and on a day the exchange is closed it asks nothing. Without the word it states what it would ask and asks, writes and
 // sends nothing.
+// From the first morning whose news stops a buy, each stock an order reached its buy price in has its news read again before the
+// check's rows and messages go out, and each message says what was read: an order its morning's news held back reached its price
+// and bought nothing. What a check finds stops nothing more that day.
 // see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols
 // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
-public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed feed, IPhoneMessageFeed phone) : IComponent
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+public sealed class FillCheck(
+    IClock clock,
+    string databaseFile,
+    IDayLowFeed feed,
+    IPhoneMessageFeed phone,
+    Func<DateOnly, TimeOnly, IReadOnlySet<string>, CancellationToken, Task<OrderNewsRun>>? newsAgain = null) : IComponent
 {
     public const string Stage = "fill-check";
 
@@ -31,6 +42,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
     // The title of each stock's own message when a check first sees it reach its price.
     public const string ReachedTitle = "Reached today";
+
+    // How long a check waits for the news read again before its rows and messages go out with what the morning read.
+    public static readonly TimeSpan NewsWithin = TimeSpan.FromMinutes(10);
 
     // The time in New York the day's confirmation reads at: half an hour after the close.
     public static TimeOnly ReadsAt => ReachChecks.Confirmation;
@@ -95,6 +109,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         var run = new OrderChangesRun(clock, databaseFile, dataRoot, new NoPhoneMessages());
         var (indices, raisedThatNight) = await run.IndicesAsync(before, cancellation);
         var sessions = await SessionsAfterAsync(databaseFile, before, cancellation);
+        var mornings = await new PaperReads(databaseFile).HeldMorningsAsync();
 
         foreach (var index in indices)
         {
@@ -104,15 +119,17 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             {
                 watched.AddRange(await RuleTradesWatchedAsync(index.Index, account, raised, day, trade => StoredClosesAsync(databaseFile, trade.Ticker, trade.Listed ?? trade.Bought, before, cancellation)));
 
-                // A live book's buy in its range still waiting: its order at the ceiling, its floor read on the first session.
+                // A live book's buy in its range still waiting: its order at the ceiling, its floor read on the first session its
+                // account could have bought it on, which is its second where the news held it back on its first.
                 // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
                 foreach (var (ticker, listed, why) in account.Unfilled.Where(one => account.Book && one.Why == Core.Cards.PaperAccount.Waiting && account.Family is { } family && BookRanges.RangedFamily(family, one.Listed)))
                 {
-                    var at = sessions.Count(session => session > listed && session < day);
+                    DateOnly[] stood = [.. sessions.Where(session => session > listed && session < day)];
+                    var floored = stood.All(session => mornings?.Of(index.Index, account.Family!, ticker).Holds(session) == true);
 
-                    if (at < BuyRanges.OrderSessions && listed < day && await NightOfAsync(databaseFile, ticker, listed, cancellation) is { } kept && BookRanges.Of(kept.Close, kept.Move) is { } range)
+                    if (stood.Length < BuyRanges.OrderSessions && listed < day && await NightOfAsync(databaseFile, ticker, listed, cancellation) is { } kept && BookRanges.Of(kept.Close, kept.Move) is { } range)
                     {
-                        var order = new Watched(index.Index, ReachChecks.Buy, account.Who, ticker, listed, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null);
+                        var order = new Watched(index.Index, ReachChecks.Buy, account.Who, ticker, listed, null, Core.Prices.Statistic.ToPrice(range.Ceiling), floored && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null);
 
                         watched.AddRange(OnNewestShares([order], SplitsSince(await StoredClosesAsync(databaseFile, ticker, listed, before, cancellation))));
                     }
@@ -291,36 +308,79 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         var runId = FormattableString.Invariant($"{Stage}-{day:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}");
         (Watched Watched, string State)[] states = [.. watched.Select(one => (one, ReachChecks.StateOf(one, quotes.TryGetValue(one.Ticker, out var quote) ? quote.Quote : null)))];
         var seenBefore = await ReachedEarlierAsync(day, cancellation);
+        var accounts = new PaperReads(databaseFile);
+        var readAgain = await ReadAgainAsync(accounts, day, slot, states, output, cancellation);
 
         await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
 
+        // The news of each order as its morning and the day's checks, this one among them, have read it.
+        var news = await accounts.OrderNewsOnAsync(day, clock.UtcNow, startSet: false);
+
+        OrderNewsSaid? NewsOf(Watched one) => one.Kind == ReachChecks.Buy ? news.Of(one.Index, one.Who, one.Ticker, one.Listed) : null;
+        bool HeldBack(Watched one) => NewsOf(one) is { Held: true };
+
         // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
-        using var named = Core.Judge.PickerNames.Use(await new PaperReads(databaseFile).SkippingVersionsAsync());
+        using var named = Core.Judge.PickerNames.Use(await accounts.SkippingVersionsAsync());
 
         var sent = new List<string?>();
 
-        // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price.
-        foreach (var first in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, StringComparer.Ordinal).Select(group => group.First().Watched))
+        // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price, of an order
+        // the news held back only where it held back each the stock reached.
+        foreach (var stock in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, one => one.Watched, StringComparer.Ordinal))
         {
-            sent.Add(await PhoneMessages.SendAsync(phone, ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot, quotes.TryGetValue(first.Ticker, out var seen) ? seen.Quote : null), cancellation));
+            var first = stock.FirstOrDefault(one => !HeldBack(one)) ?? stock.First();
+            string[] alsoHeld = [.. stock.Where(one => one != first && HeldBack(one)).Select(one => OrderChanges.AsDrawn(one.Who)).Distinct(StringComparer.Ordinal)];
+
+            sent.Add(await PhoneMessages.SendAsync(phone, ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot, quotes.TryGetValue(first.Ticker, out var seen) ? seen.Quote : null, NewsOf(first), alsoHeld), cancellation));
         }
 
-        Watched[] filled = [.. states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached).Select(one => one.Watched)];
+        Watched[] reached = [.. states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached).Select(one => one.Watched)];
+        Watched[] held = [.. reached.Where(HeldBack)];
 
         if (slot == ReachChecks.Confirmation)
         {
-            var message = Message(day, filled, quotes);
+            var message = Message(day, [.. reached.Except(held)], quotes, held);
 
             output.Write(message);
             sent.Add(await PhoneMessages.SendAsync(phone, Title, message, cancellation));
         }
 
-        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {(ReachChecks.ShortWords(day, stocks, asked.Count) is { } left ? left[..1].ToLowerInvariant() + left[1..] + ", " : string.Empty)}{quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop{PhoneMessages.After(sent)}");
+        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {(ReachChecks.ShortWords(day, stocks, asked.Count) is { } left ? left[..1].ToLowerInvariant() + left[1..] + ", " : string.Empty)}{quotes.Count} answered, {reached.Length} reaching their buy price, {(held.Length == 0 ? string.Empty : FormattableString.Invariant($"{held.Length} of them held back by the news, "))}{states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop{readAgain}{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, watched.Count, feed.Requests + (phone.CanSend ? sent.Count : 0), detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");
 
         return 0;
+    }
+
+    // The news of every stock an order reached its buy price in read again, at each check of the day and not the first to see it
+    // alone, since a story may come out after that; nothing before the first morning whose news stops a buy. A read that fails or
+    // runs out of its time is said, and holds back neither a row nor a message.
+    async Task<string> ReadAgainAsync(PaperReads accounts, DateOnly day, TimeOnly slot, IReadOnlyList<(Watched Watched, string State)> states, TextWriter output, CancellationToken cancellation)
+    {
+        HashSet<string> stocks =
+        [
+            .. states.Where(one => one.State == ReachChecks.Reached && one.Watched.Kind == ReachChecks.Buy && (OrdersToRead.Stopped(one.Watched.Who) || OrdersToRead.ShownAlone(one.Watched.Who)))
+                .Select(one => one.Watched.Ticker),
+        ];
+
+        if (newsAgain is null || stocks.Count == 0 || await accounts.HeldMorningsAsync() is not { } mornings || mornings.From > day)
+        {
+            return string.Empty;
+        }
+
+        var read = FormattableString.Invariant($"; the news of {stocks.Count} stock(s) ");
+
+        try
+        {
+            return read + ((await newsAgain(day, slot, stocks, cancellation)).Stop is { } stop ? "read again in part: " + stop : "read again");
+        }
+        catch (Exception broke) when (broke is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            await output.WriteLineAsync($"{Stage}: the news was not read again: {broke.Message}");
+
+            return read + "not read again, which its log says why";
+        }
     }
 
     static string IndexNameOf(string index) => index switch
@@ -330,8 +390,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         _ => "S&P 500",
     };
 
-    // The day's confirmation message: the day, then each order whose low reached its buy price, or none.
-    public static string Message(DateOnly day, IReadOnlyList<Watched> filled, IReadOnlyDictionary<string, DayLow> lows)
+    // The day's confirmation message: the day, then each order whose low reached its buy price, or none, and apart from them each
+    // its morning's news held back, which bought nothing.
+    public static string Message(DateOnly day, IReadOnlyList<Watched> filled, IReadOnlyDictionary<string, DayLow> lows, IReadOnlyList<Watched>? held = null)
     {
         var text = new StringBuilder();
 
@@ -342,13 +403,24 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             text.Append("None today\n");
         }
 
-        foreach (var order in filled)
+        Each(filled);
+
+        if (held is { Count: > 0 })
         {
-            text.Append("- ").Append(order.Ticker).Append(", ").Append(OrderChanges.AsDrawn(order.Who)).Append(": low $").Append(OrderChanges.Price(lows[order.Ticker].Low))
-                .Append(", at or under its buy at $").Append(OrderChanges.Price(order.Price)).Append('\n');
+            text.Append("Reached their price and bought nothing, ").Append(HeldWords.Opening).Append(":\n");
+            Each(held);
         }
 
         return text.ToString();
+
+        void Each(IReadOnlyList<Watched> orders)
+        {
+            foreach (var order in orders)
+            {
+                text.Append("- ").Append(order.Ticker).Append(", ").Append(OrderChanges.AsDrawn(order.Who)).Append(": low $").Append(OrderChanges.Price(lows[order.Ticker].Low))
+                    .Append(", at or under its buy at $").Append(OrderChanges.Price(order.Price)).Append('\n');
+            }
+        }
     }
 
     // The newest stored night before the day, whose accounts the day's checks watch.

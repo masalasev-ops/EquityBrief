@@ -392,12 +392,13 @@ public sealed partial class SinglePageApp : IComponent
         if (heavyweights is not null)
         {
             var until = heavyweights.NextRebalance is { } next ? EquityBrief.Core.Bars.ExchangeClosures.SessionsUntil(night, next) : null;
+            var bought = heavyweights.Holdings.Count - heavyweights.ToBuy.Count;
 
             tiles.Add(new SetupTileView(
                 EquityBrief.Core.Families.HeavyweightRule.Name,
                 "Sector heavyweights",
-                heavyweights.Holdings.Count,
-                heavyweights.Holdings.Count == 1 ? "holding" : "holdings",
+                bought,
+                bought == 1 ? "holding" : "holdings",
                 heavyweights.LastRebalance == night ? "rebalanced tonight"
                     : until is { } sessions ? Invariant($"rebalance in {sessions} {(sessions == 1 ? "session" : "sessions")}")
                     : "its next rebalance not read"));

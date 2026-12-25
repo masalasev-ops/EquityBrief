@@ -1655,8 +1655,8 @@ public static partial class NameScreen
         NewsView? news = null,
         // The name's rows on the page's list for the night, on a night the setup families drew it.
         IReadOnlyList<FamilyPickRow>? familyPicks = null,
-        // The sector heavyweights' holdings as of the night, which say whether they hold the name.
-        IReadOnlyList<HeavyweightHoldingRow>? heavyweights = null,
+        // What the page says where the sector heavyweights hold the name as of the night, or chose it and have still to buy it.
+        string? heavyweight = null,
         // The name's member readings for the page's night, under the index that held it, and its company's rating counts
         // as its newest fetch on or before the night filed them.
         MemberReadingRow? memberReading = null,
@@ -2012,7 +2012,7 @@ public static partial class NameScreen
             says,
             news,
             TonightScreen.ListedUnder(ticker, familyPicks ?? []),
-            TonightScreen.HeldAsAHeavyweight(ticker, heavyweights ?? []),
+            heavyweight,
             memberReading is null ? null : Member(memberReading, ratings) with { SharesFiledOn = sharesFiledOn },
             cards,
             warmed is { Count: > 0 } ? new AveragesFrom(warmed[0].Pull, warmed[0].Reason) : null,

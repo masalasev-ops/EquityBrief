@@ -263,6 +263,27 @@ public static partial class PicksProof
         var extra = new List<(string Words, PicksProofLine Plain)>();
         PicksProofLine Plain(string ticker, string words) => new(index, ticker, ticker.Length == 0 ? words : ticker + ": " + words);
 
+        // Each order of a book its account still waits to buy with, on both the mornings it stands: a waiting card on Home, or its idea
+        // on the night a filing placed it; a new plan on Plans on the night that placed it, and a waiting row from the night after.
+        // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+        foreach (var order in accounts?.WaitingOfBooks ?? [])
+        {
+            var (family, placed) = (order.Family!, Day(order.Listed));
+            var own = order.Listed == night;
+
+            waitingOrders.Add((family, order.Ticker, placed));
+
+            if (own && family == Core.Families.ImprovingRule.Name ? !homeIdeas.Contains((family, order.Ticker)) : !homeWaiting.Contains((family, order.Ticker, placed)))
+            {
+                extra.Add((FormattableString.Invariant($"{family} {order.Ticker} placed {placed}: its account waits to buy it and Home draws no card of it"), Plain(order.Ticker, "Home does not show it waiting to buy; its account still waits to buy it.")));
+            }
+
+            if (own ? !Placed(planRows, family, order.Ticker, night) : !plansWaiting.Contains((family, order.Ticker, placed)))
+            {
+                extra.Add((FormattableString.Invariant($"{family} {order.Ticker} placed {placed}: its account waits to buy it and Plans draws no {(own ? "new plan" : "waiting row")} of it"), Plain(order.Ticker, "Plans does not show it waiting to buy; its account still waits to buy it.")));
+            }
+        }
+
         extra.AddRange(homeWaiting.Where(card => !waitingOrders.Contains(card)).Select(card => (FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: a waiting card no live order stands for"), Plain(card.Item2, "Home shows it waiting to buy; no order of its rule still waits for it."))));
         extra.AddRange(plansWaiting.Where(card => !waitingOrders.Contains(card)).Select(card => (FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: a waiting row on Plans no live order stands for"), Plain(card.Item2, "Plans shows it waiting to buy; no order of its rule still waits for it."))));
         extra.AddRange(homeIdeas.Where(idea => planFamilies.Contains(idea.Item1) && !tonightOrders.Contains(idea)).Select(idea => (FormattableString.Invariant($"{idea.Item1} {idea.Item2}: Home's idea tonight with no order of its live rule"), Plain(idea.Item2, "Home shows it as tonight's new idea; its rule placed no order for it."))));

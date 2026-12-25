@@ -3,12 +3,13 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Core.OrderNews;
 
-// One reading of the trial: the version of the question and the model it was read by, the night its trades stand as of, each trade
-// with whether every story of its days was answered, the orders counted apart, the day a trade is one of them from, the trades
-// drawn for marking, and each mark by the story it reads under.
+// One reading of the trial: the version of the question and the model it was read by, whether the version puts a yes to a third
+// look, the night its trades stand as of, each trade with whether every story of its days was answered, the orders counted apart,
+// the day a trade is one of them from, the trades drawn for marking, and each mark by the story it reads under.
 public sealed record TrialReading(
     long Version,
     string Model,
+    bool ThirdLook,
     DateOnly Night,
     IReadOnlyList<(TrialRead Read, bool Whole)> Trades,
     IReadOnlyList<(TrialRead Read, bool Whole)> Apart,
@@ -42,7 +43,7 @@ public static class OrderNewsTrialPage
             "**" + Capital(OrderNewsTrial.Verdict(both)) + ".**",
             .. both.Missed > both.Caught ? [string.Empty, Text($"**It missed more of the {both.Marked} marked trades than it rightly stopped among them: {both.Missed} missed, {both.Caught} rightly stopped.**")] : Array.Empty<string>(),
             string.Empty,
-            "| | With the second look | The first look alone |",
+            $"| | {(reading.ThirdLook ? "With its later looks" : "With the second look")} | The first look alone |",
             "|---|---|---|",
             Row($"Buys stopped by news, of {read.Length}", both.Stopped, first.Stopped),
             Row($"Of those, stopped wrongly", both.Wrongly, first.Wrongly),
@@ -54,6 +55,8 @@ public static class OrderNewsTrialPage
             string.Empty,
             Text($"Results due within {OrderNewsDays.ResultsWithin} trading days stop {Many(read.Count(one => one.Morning.ResultsStop), "buy", "buys")} of the {read.Length}, {read.Count(one => one.Morning.ResultsStop && OrderNewsTrial.Stopping(one).Count > 0)} of them stopped by news too. They are in neither count."),
             string.Empty,
+            Text($"A fall of {FirstClose.Large:0} typical days' moves or more on the company's own news stops {Many(read.Count(OrderNewsTrial.StoppedByAFall), "buy", "buys")} of the {read.Length}, {read.Count(one => OrderNewsTrial.StoppedByAFall(one) && OrderNewsTrial.Stopping(one).Count > 0)} of them stopped by news too. They are in neither count."),
+            string.Empty,
             "## By strategy and index",
             string.Empty,
             .. Table("Strategy and index", OrderNewsTrial.ByStrategy(read, one => one.Trade).Select(group => (OrderChanges.AsDrawn(group.First().Trade.Order.Who), group.ToArray()))),
@@ -64,7 +67,7 @@ public static class OrderNewsTrialPage
             string.Empty,
             "## Every story or filing that would have stopped a buy",
             string.Empty,
-            .. stopping.Count == 0 ? ["None."] : StoppingTable(stopping, 1),
+            .. stopping.Count == 0 ? ["None."] : StoppingTable(reading, stopping, 1),
             string.Empty,
             Text($"## Every one of the {both.Marked} marked trades whose bad news was missed"),
             string.Empty,
@@ -78,7 +81,7 @@ public static class OrderNewsTrialPage
             string.Empty,
             Text($"{Many(reading.Apart.Count, "order", "orders")}: every one waiting now") + (reading.Since is { } since ? FormattableString.Invariant($", and every trade picked from {since:d MMM yyyy} on") : string.Empty) + Text($". {Many(Count(apart, true).Stopped, "is", "are")} stopped by news, {Count(apart, true).Wrongly} of them wrongly and {Count(apart, true).Unmarked} resting on stories not marked yet. Their misses are not counted."),
             string.Empty,
-            .. stoppingApart.Count == 0 ? [] : StoppingTable(stoppingApart, stopping.Count + 1),
+            .. stoppingApart.Count == 0 ? [] : StoppingTable(reading, stoppingApart, stopping.Count + 1),
         ];
 
         TrialCount Count(IReadOnlyCollection<TrialRead> of, bool secondLook) => OrderNewsTrial.Count(of, reading.Drawn, reading.Marks, secondLook);
@@ -106,16 +109,31 @@ public static class OrderNewsTrialPage
             .Select(group =>
             {
                 var story = group.First().First;
-                var holds = OrderNewsTrial.Stopping(group.First().Read).Any(one => one.Id == story.Id);
                 var trades = string.Join("; ", group.Select(one => Text($"{OrderChanges.AsDrawn(one.Read.Trade.Order.Who)}, {(one.Read.Trade.Order.Day <= reading.Night ? "bought" : "waiting for")} {one.Read.Trade.Order.Day:d MMM}: {one.Read.Trade.Outcome}")));
 
-                return Text($"{group.Key.Ticker} | {Titled(story)} | {story.On:d MMM} | {story.Kind} | {Cell(story.Sentence ?? "none")} | {(holds ? "yes" : "no, so it stops nothing")} | {trades} | {Reading(reading, group.Key.Ticker, story.Id)} |");
+                return Text($"{group.Key.Ticker} | {Titled(story)} | {story.On:d MMM} | {story.Kind} | {Cell(story.Sentence ?? "none")} | {Held([.. group.Select(one => one.Read)], story.Id)} | {trades} | {Reading(reading, group.Key.Ticker, story.Id)} |");
             }),
     ];
 
-    static IEnumerable<string> StoppingTable(IReadOnlyList<string> rows, int from) =>
+    // Whether a story still stops a buy once its later looks are read, on the first of its buys it does stop, and why where it stops
+    // none of them.
+    static string Held(IReadOnlyList<TrialRead> reads, string id)
+    {
+        if (reads.SelectMany(read => OrderNewsTrial.Stopping(read)).FirstOrDefault(story => story.Id == id) is { } stops)
+        {
+            return stops.State == StoryRead.Waits
+                ? FormattableString.Invariant($"yes, to {stops.Settled:d MMM}: {stops.Why}")
+                : "yes" + (stops.From is { } results ? FormattableString.Invariant($", counted from its results of {results:d MMM}") : string.Empty);
+        }
+
+        return reads.SelectMany(read => read.Stories).FirstOrDefault(story => story.Id == id) is { State: StoryRead.LetGo or StoryRead.Bad } gone
+            ? "no: " + (gone.Why ?? "its 10 trading days are over")
+            : "no, so it stops nothing";
+    }
+
+    static IEnumerable<string> StoppingTable(TrialReading reading, IReadOnlyList<string> rows, int from) =>
     [
-        "| # | Stock | Story | Out | Kind | The sentence it rests on | Its second look holds | The buys it stopped | My reading |",
+        $"| # | Stock | Story | Out | Kind | The sentence it rests on | {(reading.ThirdLook ? "Its later looks hold" : "Its second look holds")} | The buys it stopped | My reading |",
         "|---|---|---|---|---|---|---|---|---|",
         .. rows.Select((row, at) => Text($"| {at + from} | {row}")),
     ];

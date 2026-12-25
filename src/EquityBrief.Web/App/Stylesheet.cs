@@ -1563,7 +1563,7 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .idea-box-ideas .idea-words{margin:2px 0 4px;font-weight:600}
 .idea-box-ideas .idea-line{display:block;margin:4px 0 8px;font:12.5px ui-monospace,Consolas,monospace;color:var(--soft);overflow-wrap:anywhere}
 .idea-box-ideas .idea-press{margin:0}
-.lm-freeze{margin:0 0 12px;padding:8px 12px;border:1px solid var(--warn);background:var(--warn-fill);border-radius:6px;font-size:14px;color:var(--ink)}
+.lm-refused{margin:0 0 12px;padding:8px 12px;border:1px solid var(--warn);background:var(--warn-fill);border-radius:6px;font-size:14px;color:var(--ink)}
 .lm-case{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 .lm-case > div{border:1px solid var(--hair);border-radius:8px;padding:10px 12px;background:var(--surface)}
 .lm-case > .lm-wide{grid-column:1/-1}
@@ -1674,6 +1674,11 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .reached .rt td small{display:block;color:var(--ink-2);font-size:12px}
 .reached .rt td small.rt-at-phone{display:none}
 .reached .rt a{text-decoration:underline;color:var(--ink)}
+.reached .rt tr.rt-news{border-top:0;padding-top:0}
+.reached .rt tr.rt-news td{border-top:0;padding-top:0}
+/* what the news before an order found, in one line wherever the order is drawn */
+.order-news{margin:0;font-size:13px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}
+.order-news[data-news='held']{color:var(--ink)}
 .home-reached{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .home-reached a{font-weight:600}
 @media (max-width:700px){.reached .rt,.reached .rt tbody{display:block}.reached .rt thead{display:none}.reached .rt tr{display:grid;grid-template-columns:26px minmax(0,1fr);gap:3px 8px;padding:12px;border-top:1px solid var(--hair)}.reached .rt td{display:block;grid-column:2;padding:0;border:0}.reached .rt td:first-child{grid-column:1;grid-row:1}.reached .grp:not(.quiet) .rt td:nth-child(5){display:none}.reached .rt td b .lamp{left:-34px}.reached .rt td[data-filled]:not([data-filled='none']):not([data-fill-words])::before{content:'Order filled at '}.reached .grp:not(.quiet) .rt td:nth-child(6)::before{content:'Seen by '}.reached .rt td small.rt-at-phone{display:block}}
@@ -1825,6 +1830,16 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
  .list-table.sums-history td:nth-child(7)::before{content:'Result'}
  .list-table.sums-history td:nth-child(8)::before{content:'Against the other stocks'}
  .list-table.sums-history td:nth-child(9)::before{content:'Did the change alter a trade?'}
+}
+/* the account with and without the news check: on a narrow screen a stock's row stacks, each cell under its heading */
+.news-check h4{font:600 14.5px var(--sans);margin:18px 0 4px}
+.news-more{margin:8px 0} .news-more>summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
+@media (max-width:700px){
+ .list-table.news-list,.list-table.news-list tbody,.list-table.news-list tr,.list-table.news-list td{display:block;width:auto}
+ .list-table.news-list thead{display:none}
+ .list-table.news-list tr{padding:10px 0;border-bottom:1px solid var(--hair)}
+ .list-table.news-list td{border:0;padding:3px 0;text-align:left}
+ .list-table.news-list td[data-h]::before{content:attr(data-h)}
 }
 .verdicts .v{font:600 30px var(--serif);font-variant-numeric:tabular-nums;display:block}
 .verdicts .x{font-size:12.5px;color:var(--soft);display:block;margin-top:2px}
@@ -2307,13 +2322,14 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .oc-lede{margin:0 0 12px;color:var(--ink-2);font-size:13.5px} .oc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px} .oc-btn{font:600 13px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--hair);border-radius:8px;padding:8px 14px;cursor:pointer} .oc-copied{font-size:12.5px;color:var(--up)}
 .oc-tabs{display:flex;border-bottom:1px solid var(--hair);overflow-x:auto;margin:0 0 12px} .oc-tab{background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 18px 9px;text-align:left;cursor:pointer;color:var(--ink-2);white-space:nowrap} .oc-tab.on{color:var(--ink);border-bottom-color:var(--ink)} .oc-tab-n{font:600 14px var(--sans)} .oc-tab small{display:block;font:400 12px var(--sans);color:var(--ink-2)} .oc-paper{font:600 10.5px var(--sans);border:1px dashed var(--hair);border-radius:999px;padding:0 6px;margin-left:6px}
 .oc-chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0} .oc-chip{background:transparent;border:1px solid var(--hair);border-radius:999px;padding:4px 12px;font:600 12.5px var(--sans);color:var(--ink-2);cursor:pointer} .oc-chip.on{color:var(--ink);border-color:var(--ink)}
-.oc-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--hair);border-radius:8px;margin:0 0 12px} .oc-n{padding:12px 14px;border-left:1px solid var(--hair)} .oc-n:first-child{border-left:0} .oc-n b{display:block;font-size:22px;font-family:var(--serif,inherit)} .oc-n span{font-size:13px;color:var(--ink-2)} .oc-n-new b{color:var(--up)} .oc-n-sold b{color:var(--wait)}
-.oc-group{display:flex;align-items:center;gap:10px;margin:14px 0 2px} .oc-group h3{margin:0;font-size:16px} .oc-count{font:700 12px var(--sans);border:1px solid var(--hair);border-radius:999px;padding:1px 9px} .oc-tag{font:700 11px var(--sans);border-radius:6px;padding:2px 8px;border:1px solid var(--hair)} .oc-group .oc-tag:first-child{background:var(--up-fill);color:var(--up);border-color:var(--up)} .oc-glede{margin:0 0 8px;color:var(--ink-2);font-size:13px}
+.oc-strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--hair);border-radius:8px;margin:0 0 12px} .oc-n{padding:12px 14px;border-left:1px solid var(--hair)} .oc-n:first-child{border-left:0} .oc-n b{display:block;font-size:22px;font-family:var(--serif,inherit)} .oc-n span{font-size:13px;color:var(--ink-2)} .oc-n-new b,.oc-n-clear-again b{color:var(--up)} .oc-n-sold b,.oc-n-held-back b{color:var(--wait)}
+.oc-group{display:flex;align-items:center;gap:10px;margin:14px 0 2px} .oc-group h3{margin:0;font-size:16px} .oc-count{font:700 12px var(--sans);border:1px solid var(--hair);border-radius:999px;padding:1px 9px} .oc-tag{font:700 11px var(--sans);border-radius:6px;padding:2px 8px;border:1px solid var(--hair)} .oc-group .oc-tag:first-child{background:var(--up-fill);color:var(--up);border-color:var(--up)} .oc-group .oc-tag.oc-tag-back:first-child{background:var(--wait-fill);color:var(--wait);border-color:var(--wait)} .oc-glede{margin:0 0 8px;color:var(--ink-2);font-size:13px}
+.oc-tbl tr.oc-told td{border-bottom:0;padding-bottom:2px} .oc-tbl tr.oc-news td{padding-top:0}
 .oc-tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px} .oc-tbl th{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);font-weight:600} .oc-tbl th.r{text-align:right} .oc-tbl td{padding:10px;border-bottom:1px solid var(--hair);vertical-align:top} .oc-tbl td small{display:block;color:var(--ink-2);font-size:12px} .oc-tbl td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .oc-order b{display:block} .oc-stock a{font-weight:700} .oc-stop{color:var(--down)} .oc-aim{color:var(--up)}
 .oc-nones{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;color:var(--ink-2);font-size:13.5px} .oc-nones b{color:var(--ink)} .oc-nones[hidden],.oc-none[hidden],.oc-list[hidden]{display:none} .oc-could{padding:12px 0;border-top:1px solid var(--hair);color:var(--ink-2);font-size:14px} .oc-could>summary{cursor:pointer} .oc-could b{color:var(--ink)}
-@media (max-width:700px){.oc-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible} .oc-tab{white-space:normal;padding:10px 8px 9px} .oc-strip{grid-template-columns:repeat(2,minmax(0,1fr))} .oc-n:nth-child(odd){border-left:0} .oc-n{border-top:1px solid var(--hair)} .oc-n:first-child,.oc-n:nth-child(2){border-top:0} .oc-tbl thead{display:none} .oc-tbl,.oc-tbl tbody{display:block} .oc-tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--hair)} .oc-tbl td{border:0;padding:0;text-align:left!important;white-space:normal!important} .oc-tbl td.oc-stock,.oc-tbl td[colspan]{grid-column:1/-1} .oc-tbl td:not(.oc-stock)::before{content:attr(data-label);display:block;font:600 10.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}}
+@media (max-width:700px){.oc-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible} .oc-tab{white-space:normal;padding:10px 8px 9px} .oc-strip{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))} .oc-tbl tr.oc-told{border-bottom:0;padding-bottom:4px} .oc-tbl tr.oc-news{padding-top:0} .oc-tbl tr.oc-news td::before{display:none} .oc-n:nth-child(odd){border-left:0} .oc-n{border-top:1px solid var(--hair)} .oc-n:first-child,.oc-n:nth-child(2){border-top:0} .oc-tbl thead{display:none} .oc-tbl,.oc-tbl tbody{display:block} .oc-tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--hair)} .oc-tbl td{border:0;padding:0;text-align:left!important;white-space:normal!important} .oc-tbl td.oc-stock,.oc-tbl td[colspan]{grid-column:1/-1} .oc-tbl td:not(.oc-stock)::before{content:attr(data-label);display:block;font:600 10.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}}
 @media print{body *{visibility:hidden} .oc-card,.oc-card *{visibility:visible} .oc-card{position:absolute;left:0;top:0;width:100%} .oc-actions,.oc-tabs,.oc-chips{display:none} .oc-could{display:none}}
-.wo-card{display:grid;grid-template-rows:subgrid;grid-row:span 13;row-gap:8px;align-items:start;position:relative;padding:14px 16px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);min-width:0}
+.wo-card{display:grid;grid-template-rows:subgrid;grid-row:span 14;row-gap:8px;align-items:start;position:relative;padding:14px 16px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);min-width:0}
 .wo-card.fam-edge{border-left-width:4px}
 .wo-card[hidden],.wo-chip[hidden]{display:none}
 .wo-card a.home-ticker{justify-self:start;text-decoration:none;color:var(--ink)}
@@ -2345,6 +2361,9 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 /* A waiting order whose stock met the rules again, and the stocks met again while a bought trade holds them, from the operator's correction of 2026-11-23 */
 .wo-again{display:inline-block;font:600 11px var(--sans);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 7px;white-space:nowrap}
 .wo-chip .wo-again{margin-left:6px}
+/* An order the news holds back on the next morning it could buy: its badge, and the mark on its chip, its idea's card and its row on Plans */
+.wo-state.wo-stopped{padding:1px 8px;border:1px solid var(--wait);border-radius:999px;background:var(--wait-fill)} .wo-again.wo-back,.r-again.r-back{color:var(--wait);border-color:var(--wait);background:var(--wait-fill)}
+.wo-chip[data-held-back=true]{border-style:dashed} .wo-news{min-width:0} .home-marks{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .wo-again-line{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
 .again-idea .home-idea-h,.also-held .home-idea-h{align-items:center} .again-line{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
 .again-fold summary{cursor:pointer;font:600 13.5px var(--sans);color:var(--ink-2)} .again-fold .card-why{margin:8px 0 0}
@@ -2360,7 +2379,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 @media (max-width:1100px){.wo-track{grid-auto-columns:calc((100% - 24px)/3)}}
 @media (max-width:600px){.wo-track{grid-auto-columns:84%}.wo-placed{font-size:12px}}
 /* waiting by setup: begin. Waiting to buy's row of setup chips and its cards' own rows; every class they write is selected here alone. */
-.waiting-orders .wo-track,.waiting-orders .wo-grid{grid-template-rows:repeat(13,auto)}
+.waiting-orders .wo-track,.waiting-orders .wo-grid{grid-template-rows:repeat(14,auto)}
 .wo-card .odds .glance>div{grid-template-columns:1fr;gap:3px}
 .wo-card .odds .mbar b{display:none}
 .wo-card .odds .mcap{display:block}

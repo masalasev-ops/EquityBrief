@@ -18939,3 +18939,177 @@ Carried:    - findings 10, 11 and 14, at 27.3, whose entry names the commit phas
             - AES's and NTNX's accounts, written once more by the local run's next slot after the merge.
             - twelve lines of a page or its words alone, on phase 28's list.
             - the four sign-offs 27.0's planning carries, unchanged.
+
+### 27.2 ruling - the report comes in two early parts, 27.3 is split for them, and no rule change is approved before the years to 2018   2026-12-24
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1 and 27.1a; in progress, 27.2, the news check goes live; next, 27.2a, the report's early part 1;
+            then 27.3, 27.3a, the report's early part 2, 27.3b, and 27.4 to 27.7 as planned.
+Ordered:    by the operator on 2026-12-24, about 5:33 and 5:36 pm Eastern, word for word in section 15 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "I will not wait until January for the report. Change
+            the plan's order so I get it in two early parts, each marked "Early"", and their word on bringing the two parts'
+            figures to the live store.
+Ruled:      - 27.2a, straight after the news check: why the paper trades lost money, every paper trade of the 21 under one cause,
+              with what was known before its buy.
+            - 27.3a, as soon as 27.3 has corrected the rows and the walks: each of the 21 from 2019 against its index's fund after
+              costs, from the runs on the copy. The years to 2018 and the chance of luck join the same page straight after, from
+              the copy too. No rule change is approved before they stand there.
+            - 27.3 is split so that nothing holds the second part back. One record for a card and its rule's page, findings 10, 11
+              and 14, and the monthly run keeping the rows built by hand are 27.3b, whose merge is the commit phase 26's next
+              review reads.
+            - both parts' figures, with the trial's answers on the news of the 301 trades, come from the copy by one command that
+              only adds rows to its new tables, refuses while a scheduled job writes, and stops and says so where it would change
+              or remove a row. The session runs it for both. The 301 trades are not read again on the live store, which the plan
+              had, about an hour of the local model and 3,000 of the provider's calls.
+            - nothing of the full report is dropped: 27.7 finishes the same page.
+            (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its
+            page)
+Told:       what the parts cannot say. The second cannot name the strategies that pass, since two of the finish line's three parts
+            need the years to 2018, and it reads better than it should, since many settings were chosen on those same years. The
+            first cannot name news that came after a buy. And 27.4 comes later for them, so the operator's own long runs most
+            likely start after the monthly run of 2 January and not before it.
+Changed:    `BUILD_PLAN.md`: 27.2a, 27.3a and 27.3b, the order, the runs, 27.7 and 27.13, named in the changelog.
+Verified:   with 27.2, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    phase 26's sign-off, which waits for 27.3b.
+
+### 27.2 ruling - only the settings running now are analysed, tested and reported, 27.5 is taken out, and two tests, a report by size and three pages come in   2026-12-25
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1 and 27.1a; in progress, 27.2, the news check goes live, with the first of 27.3's corrected
+            tests run beside it; next, 27.2a, the report's early part 1; then 27.3, 27.3a, 27.3b, 27.4, 27.6 and 27.7, and 27.3c,
+            the operator's three pages, in the waiting time of a long run once both early parts are out.
+Ordered:    by the operator on 2026-12-25, about 12:40, 12:41, 12:50, 12:58 and 1:03 am Eastern, word for word in section 16 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Change the plan for phase 27. From now on only the
+            settings running now are analysed, tested and reported."
+Ruled:      - taken out: the trading costs of the 215 trades earlier settings bought, with 27.5, whose number is not used again;
+              those trades from the step that follows every paper trade and from the record of what was known before a buy; and
+              those trades from the report's losing trades and its totals. (see: Only the settings running now are analysed and
+              tested and reported, and a replaced setting's trades stand on the Older settings page alone)
+            - kept: the tests over past years, and a replaced setting running on paper beside the new one after an approval, on
+              the change's own page and the Older settings page alone. A replaced setting's sale sends no phone message and
+              stands nowhere on Orders; a trade recorded with "I bought this" keeps its messages.
+            - 27.11c, new: a monthly reshuffle bought in 2 or 4 parts a week apart, and at most 10, 20 or 30 per cent of the
+              account in one industry, the second out of phase 28's list. (see: A monthly reshuffle bought in two or four parts a
+              week apart is tested against buying it all on the day) (see: A limit on one industry of 10 or 20 or 30 per cent of
+              the account is tested over all 21, brought forward from phase 28)
+            - the report's top shows large, mid and small caps apart and says each verdict rests on the past years. (see: The
+              report's top shows large and mid and small caps apart, and says each verdict rests on the past years)
+            - each strategy's corrected result from 2019 goes to the operator in one line as soon as its test has run, Quality at a
+              fair price, Bounce in an uptrend and Sector heavyweights first. (see: Each strategy's corrected result goes to the
+              operator in one line as soon as its own test has run)
+            - 27.3c, new: the AI stock picker's trades page, a stock's account tabs and the Older settings page, from the
+              operator's brief. (see: The picker's trades page and a stock's account tabs and the Older settings page are built from
+              the operator's brief, in the waiting time of a long run alone)
+Told:       what gets shorter, 86 paper trades followed and not 301, 22 losing trades listed and not 145 and no costs worked again;
+            what gets longer, two tests, a top by size and three pages; and what causes a problem. A limit of 30 or 40 per cent
+            stops no buy the running settings made and one of 20 per cent two, so 10, 20 and 30 were proposed and taken. Quality
+            has few holdings to 2018 to choose on, 72, 124 and 56, and Sector heavyweights on the S&P 500 none before October 2018.
+            Older results stay before trading costs, about $1,300 too good in all. And each setting tried makes the luck check
+            stricter for every other.
+Changed:    `BUILD_PLAN.md`'s phases 27 and 28, `ARCHITECTURE.html`'s row for the phase, named in the changelog, and phase 28's
+            draft in `prompts/`, which loses the industry cap.
+Verified:   with 27.2, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    nothing new.
+
+### 27.2 - The check goes live: an order buys only on a morning its news, filings and next results were read and stop nothing, its account stands beside the one without the check, and every page that draws an order draws its news   2026-12-25
+
+Queue:      done, 27.0, 27.0a, 27.1 and 27.1a; in progress, this, with the first of 27.3's corrected tests run beside it; next,
+            27.2a, the report's early part 1; then 27.3 and 27.3a.
+Ordered:    by the operator on 2026-12-23 and 2026-12-24, word for word in
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: the check goes live once its reading of the paper
+            trades held to their limit; a small miss stops a buy only where the shares fell on it and a lowered forecast always;
+            the S&P 500's sector heavyweights keep to the top price their orders state from January's reshuffle; and a fall of
+            three typical days or more on a company's own news stops a buy whatever the check makes of the words.
+Built:      - the question's second version: its two looks unchanged, a third at each story both hold bad, and code's own rule on
+              what the three find. Beside it the fall itself: a story or filing of the company's own on which its shares fell
+              three typical days or more stops a buy for 10 trading days, its words read bad or not.
+            - the account's own buys. A step of the night after the books' cards writes what each account did where the news held
+              its strategy's order: none, or the first later day it was clear, with its own stop, take-profit and sale, and the
+              picks each stopped buy cost it. The strategies' own tables stand as they were and are the account without the check.
+            - one reader of either account, with a check that no page or proof reads a pick, a buy or a sale past it.
+            - the 8:30 start: one function lists the orders that could buy that day, one message names those held and those clear
+              again, and the 10 am, 3 pm and 4:30 pm checks read the news again of each stock that reached its price, a minute
+              later than they answered before. `tools/register-tasks` adds the start; Run draws it as a row of its own.
+            - each order's news on Reached today, Orders, Plans, Home and its phone messages, a held order in a group of its own,
+              and a card on each strategy's page with both accounts, each buy stopped, each made instead and the net.
+            - a monthly book's order drawn on both its mornings on Home and Plans, and a stock an account has still to buy told
+              apart from one it holds on the books' cards, a stock's page and its brief.
+            - no page says a strategy is frozen. Every way to change one of the seven is refused whatever the date, until the page
+              that explains how a new revision beats the running one stands.
+Found:      - on its second morning a monthly order was read against the wrong night's close, so its stated top price was wrong.
+            - a sector heavyweights' plan stated its stop half a typical day too high, where its account sets both from the close
+              it was chosen at.
+            - a ranged order that never came to its price stood as waiting past its second day.
+            - NTNX's and AES's accounts, carried from 27.1a, were written again by the local run at 4:42 pm on 24 Dec. Both passed
+              and are drawn.
+            - reading a constructed morning's pages found four places that still said a held order buys at the next open: Coming up
+              on Accounts and on a stock's page, the stocks still to buy on Paper trading, and two tiles of the books. Each says
+              now what holds it and when it may buy.
+            - reading the pages of the last moment found one more. A monthly or quarterly order its account ended, by the news on
+              both its mornings or by its range, still stood as waiting on its strategy's page, and neither Home's line nor the
+              last five trading days named it. It stands among the orders that left now, and those lines count it as cancelled.
+            - the S&P 500's Bounce, Breakout and Strong earnings accounts buy every stock their page lists, also one their rule
+              placed no order for because it held it already, against "An account buys only what it ordered, so a pick of a stock
+              it held or waited on that night is never bought by its walk". Three of Bounce's 17 trades came so: SPGI on 18 Dec at
+              $453.96, and MO and MSCI a second time. A correction moves an account, so it goes to the operator first with its
+              figures. Until it is answered the accounts' step, which works the orders of the rules alone, would not hold such a
+              buy back; that matters from the first morning whose read stops a buy.
+            - the read of 8:30 would have started no redraw of the main screens, an order it held would have been called a
+              difference by the night's comparison, and the paper versions that sell during the day would have sold a buy at the
+              price of a morning the account did not buy on. Each follows the read now.
+            - the check that no page reads a result off a trades table's close columns read one file of the reader and not the
+              rest of it. It reads every one now, with two stated exceptions, the heavyweights' own-exit comparison.
+Settled:    - the replay's lists take no new table, where the plan named one. A replay runs the steps that decide a rule's picks,
+              trades and holdings, and compares those alone; what the news made an account do is none of them.
+            - one step after every strategy's writes the accounts' own buys, where the plan had the fill step write them in two
+              passes.
+            - a variant is set beside the account without the check everywhere, since its own picks have no news read.
+            - the news titles a page links are left as their writers wrote them by the read-only copy.
+Measured:   - the trial, over the same 301 paper trades and the same 100 marked before any answer was seen: 49 stopped by news, 3
+              of them wrongly, 1 in 16, and none of the 19 with real bad news missed, where the first version stopped 184, 131
+              wrongly. The fall by itself stops three more, BJ's, CVS's and ResMed's. 1,800 of the provider's calls in all, none
+              by the later readings.
+            - the picks proof over the copy, 0 mismatches on the three indexes, in 401 seconds; the counts proof, 18 of 21, 17 of
+              19 and 17 of 19 as `main`'s own app gives them, in 86.
+            - every page swept once over the copy by this branch's own worker, at below-normal priority on 8 of 16 processors,
+              from 11:20 pm on 24 Dec to 1:22 am: 6,000 screens, 140,628 assertions and 140 findings, none on the news check. 27
+              of Run's pages said three times that a start is off, this checkpoint's own new row and put right. The rest are
+              `main`'s: four older notes three times on the same pages, an old night's Plans at 3.8 seconds, first drawings kept
+              for later, and the sweep's end at 6,000 pages with five left.
+            - Home, Plans, Accounts, Closed trades, Orders and the last five trading days on each index, drawn over the copy by
+              `main`'s build and by this one: every figure is the same, on the newest night and on the one before, and no word
+              differs but this checkpoint's own. Home drew first in 13.7 seconds by `main`'s build and in 8.7 by this one.
+            - the pages of a constructed reshuffle at five moments, from the evening it was picked to a sale, at 1440 and a true
+              390 in both palettes, none wider than its screen.
+Moved:      the sums' fingerprint, a2fcc54f7db29c53, so the next sums work every line once. A first run of `tools/ci.ps1` went
+            red on it alone, 6,157 of 6,158 passing, since the rule on a large fall had moved it after it was last set.
+            Migrations 222, 223 and 224: the accounts' own buys, the third look and what each buy was worked from. No rule's pin
+            moves and no pinned file is edited. Accounts move from the first morning read on, where the news holds an order.
+Guide:      `docs/HOW_IT_WORKS.html`: the read before a buy, what stops one, the two accounts, a change of a strategy refused.
+            `CLAUDE.md`'s sentence on the hours in New York time names the news read before the open beside the fill checks.
+Tests:      6,158, 318 more than 27.1a's.
+Mutated:    49, by the rule stated before the run: each of the operator's rulings on the check, each place it reaches an account
+            or a page, each fault found and each message, broken on its own at the one line that does the work. 45 went red at
+            once. Four did not. One had been pointed at a test that does not read the line broken, and went red on the one that
+            does. Three had no test: that an order ended on both its mornings waits again after the next reshuffle, that a
+            check's message is of the order that may buy where another of the same stock is held, and that a repeated state
+            reads as a label. Each has one now. All 49 are red.
+Claims:     1,937, seven more than 27.1a's: the account filler, its store and its cells, and three rows of the pages.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 6,158 of 6,158 tests ran with none failed,
+            migrations 0 to 224 with none pending, schema version 224, against `data-ci` and never `data`; the phase report
+            73 tables, 1,937 claims, 1,937 passing, none out of scope and none unexamined, 1,955 placements and verdicts
+            reconciled against a floor of 34, 57 checks on the roster run and passed.
+Carried:    - to 27.2a: early part 1's page, and the trial's answers brought from the copy.
+            - to the operator's word: the buys no order placed, on the S&P 500's three accounts that read their page's list.
+            - to 27.13: a waiting book order's size, read off its account's first trade, which a change to how many stocks a book
+              holds would size wrong; the register's own refusal and its words; the one answer that refuses a change whatever the
+              date, with its words and the tests moved before 15 November 2026; the case page's counts, monthly run and Undo; and
+              a rehearsal of an approval over a copy.
+            - nine lines of a page or its words alone, on phase 28's list.
+            - the operator's second run of `tools/register-tasks`, for the 8:30 start, once the question's pin is stored.
+            - the four sign-offs 27.0's planning carries, unchanged.

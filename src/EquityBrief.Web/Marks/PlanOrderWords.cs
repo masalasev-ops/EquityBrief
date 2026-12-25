@@ -40,6 +40,40 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
     public EquityBrief.Core.Paper.StatementTrade? Stated { get; init; }
 
+    // What was read of its news for the next morning it could buy on; none for an order whose news is not read.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public EquityBrief.Core.OrderNews.OrderNewsSaid? News { get; init; }
+
+    public bool HeldBack => News is { Held: true };
+
+    // Where the news holds it back on its last day nothing is left to buy it, and its card says so in place of its price.
+    public string? HeldAtTheEnd => News is { Held: true, Day: var day } && day >= LastDay ? EquityBrief.Core.OrderNews.HeldWords.OnItsLastDay(day) : null;
+
+    // A book's order: the range it buys in, its price the most it pays, none before its book's first ranged night; its buy as the
+    // pages of the night that placed it draw it; and whether the news held it back on the first of its two mornings.
+    public EquityBrief.Core.Loop.BuyRange? Range { get; init; }
+
+    public PlanlessBuyView? Book { get; init; }
+
+    public bool HeldFirst { get; init; }
+
+    public bool IsBook => EquityBrief.Core.Paper.HowItSells.IsBook(Family);
+
+    decimal? Floor => Range?.Floor is { } under ? EquityBrief.Core.Prices.Statistic.ToPrice(under) : null;
+
+    // A book's order in its plan's words with where its last close stands from the most it pays, and when it buys beside that price.
+    public string BookCondition(DateOnly night) =>
+        BookOrderWords.Buys(Price, Floor, LastDay, Listed >= night, HeldFirst, News) + (Price is { } top && LastClose is { } last ? " " + PlanOrderWords.ToFall(top, last) : string.Empty);
+
+    public string BookWhen(DateOnly night) => BookOrderWords.When(Floor, LastDay, Listed >= night, HeldFirst, News);
+
+    // The stop, the take-profit and the odds its plan is drawn with, a book's off its buy as the night that placed it drew it.
+    public decimal? PlanStop => IsBook ? Book?.Stop : Stop;
+
+    public decimal? PlanTakes => IsBook ? Book?.TakeProfit?.Price : Sale?.TakeProfit?.Price ?? Sale?.Target;
+
+    public PlanOddsView? PlanOdds => IsBook ? Book?.Odds : Placing?.Odds;
+
     public string Words => PlanOrderWords.Waiting(Price, LastDay);
 
     // The row in the operator's words: what it buys at, how far it must fall from the last close to reach it, and when it was
@@ -61,16 +95,39 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     }
 }
 
-// On the operator's ruling of 2026-11-14 the rules the second restart sets are frozen until the monthly run of 6 Feb 2027: beside
-// a live version's first session from that restart on, and before the freeze ends, the page says so.
+// What a book's order says of its buy on every page that draws it: the range it buys in on the night that placed it, what is left of
+// it on its last day, and on a morning the news holds it back when it may still buy.
+// see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+public static class BookOrderWords
+{
+    public static string Buys(decimal? top, decimal? floor, DateOnly lastDay, bool onItsNight, bool heldFirst, EquityBrief.Core.OrderNews.OrderNewsSaid? news) =>
+        news is { Held: true } && news.Day >= lastDay ? EquityBrief.Core.OrderNews.HeldWords.OnItsLastDay(news.Day)
+        : top is not { } most ? EquityBrief.Core.Loop.BookRanges.AtAnyOpen
+        : news is { Held: true } ? EquityBrief.Core.Loop.BookRanges.AfterHeldWords(most, floor, news.Day, lastDay)
+        : onItsNight ? EquityBrief.Core.Loop.BookRanges.CardWords(most, floor)
+        : EquityBrief.Core.Loop.BookRanges.LastDayWords(most, floor, lastDay, heldFirst);
+
+    // When it buys, beside the most it pays: from the next open on, for as many days as its order has left.
+    public static string When(decimal? floor, DateOnly lastDay, bool onItsNight, bool heldFirst, EquityBrief.Core.OrderNews.OrderNewsSaid? news)
+    {
+        var last = lastDay.ToString("d MMM", CultureInfo.InvariantCulture) + ", its last day";
+
+        return news is { Held: true } && news.Day >= lastDay ? "not on " + last
+            : news is { Held: true } ? "on " + last + ", if its news is clear" + NoneUnder(floor)
+            : onItsNight ? FormattableString.Invariant($"at the next open, or within {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days") + NoneUnder(floor)
+            : heldFirst ? "at the next open, or that day, its last" + NoneUnder(floor)
+            : "on " + last;
+    }
+
+    static string NoneUnder(decimal? floor) =>
+        floor is { } under ? FormattableString.Invariant($"; none under ${under.ToString("#,##0.00", CultureInfo.InvariantCulture)}") : string.Empty;
+}
+
+// The first day of the rules the second restart set, from which a page says what its words mean as those rules have them.
 public static class RuleFreeze
 {
     public static DateOnly From => EquityBrief.Core.Candidates.RuleFreezeDates.From;
-
-    public static DateOnly Until => EquityBrief.Core.Candidates.RuleFreezeDates.Until;
-
-    public static string Beside(DateOnly since) =>
-        EquityBrief.Core.Candidates.RuleFreezeDates.Holds(since) ? "; rules frozen until " + Until.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : string.Empty;
 }
 
 // A company's name as a sentence and a search result read it, as the operator ordered: the legal words at its end,

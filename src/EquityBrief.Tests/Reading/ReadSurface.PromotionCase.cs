@@ -8,11 +8,12 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // read-surface, 24.17: the case for promotion under the Improvement loop. Over a constructed store the page draws every
-// running revision against its variants, the menu names it under the Improvement loop, and a press of Promote or Keep is
-// refused with nothing written on the freeze's last day and on the day it ends, the swap being its own checkpoint's. A case
-// read through its renderer over constructed records draws the operator's title, the figures code computed, code's words
-// for and against holding no digit, the counted part above, and the buttons drawn and refused inside the freeze.
+// running revision against its variants, the menu names it under the Improvement loop, and a press of Promote, Keep or Undo is
+// refused with nothing written from the first day of the hold on rule changes on, whatever the date. A case read through its
+// renderer over constructed records draws the operator's title, the figures code computed, code's words for and against holding
+// no digit, the counted part above, and the buttons drawn and refused while every change of a strategy is.
 // see: A background version replaces a live rule at a monthly run only where it beat it over the same nights and over the long history and closed 50 trades or a book's 12 months
+// see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
 // see: An approval inside the rule freeze is refused and replaces no live rule
 public partial class ReadSurface
 {
@@ -32,7 +33,7 @@ public partial class ReadSurface
     static readonly Regex CodeWordsDrawn = new(@"<p class=""ai-quote"" data-words=""code"">(?<words>[^<]*)<small>", RegexOptions.CultureInvariant);
 
     [Fact]
-    public async Task APressOnACaseWritesNothingOnTheFreezesLastDayOrOnTheDayItEnds()
+    public async Task APressOnACaseIsRefusedAndWritesNothingFromTheHoldsFirstDayOnWhateverTheDate()
     {
         using var store = await FamilyPagesStore();
 
@@ -47,27 +48,36 @@ public partial class ReadSurface
         }
 
         var before = Written();
-        const string Frozen = "the rules are frozen until the monthly run of 6 Feb 2027, so an approval changes no rule before it";
+        const string Refused = "a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet";
 
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 5, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
-        using (var client = host.CreateClient())
+        // The hold's first day, the last before the run of 6 Feb 2027 it was first given to end at, that run's own day, and a day a
+        // season on.
+        foreach (var at in new[] { "2026-11-15T14:00:00Z", "2027-02-05T23:00:00Z", "2027-02-06T12:00:00Z", "2027-05-01T14:00:00Z" })
         {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt(at), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
             var page = await client.GetStringAsync("/screens/loop/case");
 
             Assert.Contains("data-title=\"The case for promotion\"", page, StringComparison.Ordinal);
             Assert.Contains("Every running revision against its variants, over the same nights", page, StringComparison.Ordinal);
-            Assert.Contains("<p class=\"lm-freeze\" data-frozen=\"2027-02-06\">", page, StringComparison.Ordinal);
-            Assert.Contains($"Nothing was promoted: {Frozen}, so no press on a case changes a rule before it.", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/pullback", [("variant", "any"), ("press", "promote")])).Said, StringComparison.Ordinal);
-            Assert.Contains($"Nothing was kept: {Frozen}", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/pullback", [("variant", "any"), ("press", "keep")])).Said, StringComparison.Ordinal);
+            Assert.Single(Regex.Matches(page, "<p class=\"lm-refused\" data-changes=\"refused\">"));
+            Assert.DoesNotContain("frozen", page, StringComparison.OrdinalIgnoreCase);
+
+            foreach (var (press, said) in new[] { ("promote", "promoted"), ("keep", "kept"), ("undo", "undone") })
+            {
+                Assert.Contains($"Nothing was {said}: {Refused}, so no press here changes one.", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/pullback", [("variant", "any"), ("press", press), ("undoes", "1")])).Said, StringComparison.Ordinal);
+            }
+
             Assert.Equal(before, Written());
         }
 
-        using (var host = new Host(store.Root, FixedClock.At(new DateTimeOffset(2027, 2, 6, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates)))
+        using (var host = new Host(store.Root, FixedClock.At(UtcAt("2026-11-14T12:00:00Z"), SessionZones.UnitedStates)))
         using (var client = host.CreateClient())
         {
-            Assert.DoesNotContain("data-frozen", await client.GetStringAsync("/screens/loop/case"), StringComparison.Ordinal);
-            // After the freeze a Promote stands only on a variant whose case stands at the newest monthly run, and an Undo only
-            // on a promotion pressed; neither writes anything otherwise.
+            Assert.DoesNotContain("data-changes=\"refused\"", await client.GetStringAsync("/screens/loop/case"), StringComparison.Ordinal);
+
+            // The day before the hold a Promote stands only on a variant whose case stands at the newest monthly run, and an Undo
+            // only on a promotion pressed; neither writes anything otherwise.
             Assert.Contains($"Nothing was promoted: {EquityBrief.Api.Reading.ReadApi.NoCase}.", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/pullback", [("variant", "any"), ("press", "promote")])).Said, StringComparison.Ordinal);
             Assert.Contains($"Nothing was undone: {EquityBrief.Api.Reading.ReadApi.NothingToUndo}.", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/pullback", [("variant", "any"), ("press", "undo"), ("undoes", "1")])).Said, StringComparison.Ordinal);
             Assert.Equal(before, Written());
@@ -126,12 +136,12 @@ public partial class ReadSurface
     {
         var one = ConstructedCase() with { LongTestMonth = "2026-11", LongTestRun = "loop-rules-long-SML-20261109T095723Z" };
         PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one])];
-        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), null, rows, 1214, 3));
+        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), false, rows, 1214, 3));
 
         Assert.Equal("From the long test of November 2026, run on 9 Nov 2026", SinglePageApp.LongTestLine(one));
         Assert.Contains("<small data-part=\"long-test\">From the long test of November 2026, run on 9 Nov 2026</small>", page, StringComparison.Ordinal);
         Assert.Null(SinglePageApp.LongTestLine(ConstructedCase()));
-        Assert.DoesNotContain("data-part=\"long-test\"", new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), null, [rows[0] with { Variants = [ConstructedCase()] }], 1214, 3)), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-part=\"long-test\"", new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), false, [rows[0] with { Variants = [ConstructedCase()] }], 1214, 3)), StringComparison.Ordinal);
 
         var stored = PromotionCases.Figures(one);
         var read = PromotionCases.FromFigures(stored)!;
@@ -149,11 +159,11 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void ACaseDrawsTheOperatorsTitleCodesFiguresAndWordsHoldingNoDigitAndItsButtonsRefusedInsideTheFreeze()
+    public void ACaseDrawsTheOperatorsTitleCodesFiguresAndWordsHoldingNoDigitAndItsButtonsRefusedWhileEveryChangeOfAStrategyIs()
     {
         var one = ConstructedCase();
         PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one])];
-        var frozen = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), new DateOnly(2027, 2, 6), rows, 1214, 3));
+        var frozen = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), true, rows, 1214, 3));
 
         Assert.Equal($"{MarkRenderer.FamilyName("pullback")}, S&P 600: the variant 'only where its sector is rising' against revision 7", SinglePageApp.CaseTitle(one));
         Assert.Contains("This variant becomes revision 8; revision 7 runs on as a variant, each keeping its own record.", frozen, StringComparison.Ordinal);
@@ -175,10 +185,24 @@ public partial class ReadSurface
         Assert.All(words, said => Assert.DoesNotMatch("[0-9]", said));
         Assert.True(frozen.IndexOf("Counted by code:", StringComparison.Ordinal) < frozen.IndexOf(SinglePageApp.CodeAgainst, StringComparison.Ordinal));
 
-        var open = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 6), null, rows, 1214, 3));
+        // Why no press here changes anything is said once, on the first case, and beside every press that it is refused.
+        const string Note = "<p class=\"lm-refused\" data-changes=\"refused\"><b>No press here changes a strategy.</b> A strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet. The buttons are drawn, and a press is refused.</p>";
+        const string AsSaid = "Refused, as said above. This variant becomes revision 8; revision 7 runs on as a variant";
+
+        Assert.Contains(Note, frozen, StringComparison.Ordinal);
+        Assert.Contains(AsSaid, frozen, StringComparison.Ordinal);
+
+        var two = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), true, [.. rows, new("MID", "S&P 400", "breakout", false, 3, new DateOnly(2026, 11, 16), one.RunningSame, [one with { Index = "MID", IndexName = "S&P 400", Family = "breakout" }])], 1214, 3));
+        var cases = Regex.Split(two, "(?=<section class=\"card\"[^>]*data-card=\"case\")").Skip(1).ToArray();
+
+        Assert.Equal([true, false], cases.Select(card => card.Contains(Note, StringComparison.Ordinal)));
+        Assert.Equal([true, true], cases.Select(card => card.Contains(AsSaid, StringComparison.Ordinal)));
+
+        var open = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2026, 11, 13), false, rows, 1214, 3));
 
         Assert.Contains("<button type=\"submit\">Promote</button>", open, StringComparison.Ordinal);
-        Assert.DoesNotContain("lm-freeze", open, StringComparison.Ordinal);
+        Assert.DoesNotContain("lm-refused", open, StringComparison.Ordinal);
+        Assert.DoesNotContain("Refused, as said above.", open, StringComparison.Ordinal);
         Assert.Empty(Checks.RevisionPages.Faults(frozen));
     }
 
@@ -188,7 +212,7 @@ public partial class ReadSurface
         var one = ConstructedCase();
         var short22 = one with { Same = one.Same with { Closed = 22 }, Conditions = one.Conditions with { Enough = false } };
         PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [short22])];
-        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), null, rows, 1214, 3));
+        var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), false, rows, 1214, 3));
 
         Assert.Contains("No variant meets the rule this month. The nearest is:", page, StringComparison.Ordinal);
         Assert.Contains($"{MarkRenderer.FamilyName("pullback")}, S&amp;P 600, variant of revision 7: only where its sector is rising, 22 of its 50 trades closed, ahead of revision 7 over the same nights.", page, StringComparison.Ordinal);

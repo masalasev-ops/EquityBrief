@@ -25,12 +25,12 @@ public sealed partial class ReadApi
     }
 
     // The newest row of the runs whose writing changes what the pages draw: the night's order changes, its last writer after the
-    // picker, its proof and its sweep after them, and a fill check. The main screens are drawn again once it moves; the night's
-    // close moves nothing, since the picker and the order changes have still to write.
+    // picker, its proof and its sweep after them, the morning's news read and a fill check. The main screens are drawn again once
+    // it moves; the night's close moves nothing, since the picker and the order changes have still to write.
     // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
     const string NewestWork = @"
         SELECT run_id || ' ' || stage FROM run_log
-        WHERE stage IN ('order-changes', 'picks-proof', 'site-sweep', 'fill-check')
+        WHERE stage IN ('order-changes', 'picks-proof', 'site-sweep', 'order-news', 'fill-check')
         ORDER BY rowid DESC
         LIMIT 1;";
 
@@ -49,7 +49,7 @@ public sealed partial class ReadApi
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
     const string LastJobEnded = @"
         SELECT ended_at FROM run_log
-        WHERE stage IN ('order-changes', 'picks-proof', 'fill-check') AND ended_at IS NOT NULL
+        WHERE stage IN ('order-changes', 'picks-proof', 'order-news', 'fill-check') AND ended_at IS NOT NULL
         ORDER BY rowid DESC
         LIMIT 20;";
 

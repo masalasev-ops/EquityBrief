@@ -125,11 +125,12 @@ public partial class ReadSurface
     }
 
     // A row's state said alike on many rows reads as a label: the notebook's lines on What the AI stock picker learns and on the
-    // researcher's week, which the Sunday sweep of 20 Dec found said four and five times.
+    // researcher's week, which the Sunday sweep of 20 Dec found said four and five times, and the scheduler's line of each task that
+    // is off on Run.
     [Fact]
     public void ARowsStateSaidAlikeOnManyRowsReadsAsALabel()
     {
-        foreach (var says in new[] { "Not tested: the notebook holds this line already.", "Already in the notebook, so not tested again.", "Not tested: past the cap of 3 rules an index a run." })
+        foreach (var says in new[] { "Not tested: the notebook holds this line already.", "Already in the notebook, so not tested again.", "Not tested: past the cap of 3 rules an index a run.", "Next run: None while it is off." })
         {
             var page = Explained.Once(ListOf(5, says));
 

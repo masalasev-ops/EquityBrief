@@ -44,6 +44,10 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     // The trading day the checks read, which a take-profit reached and held on through the close names.
     public DateOnly? Day { get; init; }
 
+    // What the day's reads found of an order's news, none for a trade and none before a morning's read stopped any buy.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public Core.OrderNews.OrderNewsSaid? News { get; init; }
+
     // What the close decided for an open trade watched at its take-profit or its stop, none for a buy and before the close; a
     // take-profit the day's high reached that the close stood under says what a sell order at a broker would have done. A trade
     // the night recorded sold that day was not held after its open, so the day's close decides nothing for it.
@@ -118,6 +122,9 @@ public sealed record ReachedView(
     // The ranged buys that opened under their floor on their first session: no trade, a group of their own.
     public IReadOnlyList<ReachedRowView> Outside { get; init; } = [];
 
+    // The buys whose price was reached on a morning the news kept their account from buying: a group of their own.
+    public IReadOnlyList<ReachedRowView> HeldBack { get; init; } = [];
+
     // The night's run has written the day, so each row shows what it recorded; the rows stay.
     public bool Written => Newest is { } newest && newest >= Day;
 
@@ -134,8 +141,8 @@ public sealed record ReachedView(
     // Whether the heading names the day: once the night has written it, or on any day but today.
     public bool Named => Written || (Today is { } today && Day != today);
 
-    // The stocks that reached their price today, a buy price or a take-profit, each once.
-    public int Reached => Buys.Concat(TakeProfits).Select(row => row.Ticker).Distinct(StringComparer.Ordinal).Count();
+    // The stocks that reached their price today, a buy price, bought or held back, or a take-profit, each once.
+    public int Reached => Buys.Concat(HeldBack).Concat(TakeProfits).Select(row => row.Ticker).Distinct(StringComparer.Ordinal).Count();
 }
 
 // A page of its own under the latest ideas for every stock that reached its price
@@ -181,12 +188,17 @@ public sealed partial class SinglePageApp
 
     public const string OutsideTitle = "Opened outside its range";
 
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public const string HeldBackTitle = "Reached its price, held back by the news";
+
+    public const string HeldBackMeaning = "The day's low came down to the buy price, and that morning's read of its news, filings and results date kept the account from buying. Each order is read again every trading morning until its last day.";
+
     public const string SoldOnStopTitle = "Sold on its stop";
 
     // The accounts the day's rows belong to, the rules first, the AI stock picker's next, then each other in its order.
     static IReadOnlyList<string> AccountsOf(ReachedView view)
     {
-        var named = view.Buys.Concat(view.Outside).Concat(view.TakeProfits).Concat(view.Below).Select(row => Core.Paper.OrderChanges.AccountOf(row.Who)).Distinct(StringComparer.Ordinal).ToArray();
+        var named = view.Buys.Concat(view.HeldBack).Concat(view.Outside).Concat(view.TakeProfits).Concat(view.Below).Select(row => Core.Paper.OrderChanges.AccountOf(row.Who)).Distinct(StringComparer.Ordinal).ToArray();
 
         return
         [
@@ -273,7 +285,7 @@ public sealed partial class SinglePageApp
             html.Append(Invariant($"<div class=\"rt-status\"><i class=\"lamp\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i><span>Last checked at <b>{ReachChecks.Words(last)}</b>{(view.Current && view.Next.Day == view.Day ? " · next check at " + ReachChecks.Words(view.Next.Slot) : string.Empty)} · {view.Orders} waiting {(view.Orders == 1 ? "order" : "orders")} and {view.Trades} open {(view.Trades == 1 ? "trade" : "trades")} checked</span></div>"));
         }
 
-        if (view.Buys.Count + view.TakeProfits.Count + view.Below.Count + view.Outside.Count == 0)
+        if (view.Buys.Count + view.HeldBack.Count + view.TakeProfits.Count + view.Below.Count + view.Outside.Count == 0)
         {
             html.Append(Invariant($"<p class=\"rt-none\" data-reached-state=\"none\">{(view.Named ? "Nothing reached its price on " + day + "." : NothingYet)} Last checked at {ReachChecks.Words(last)}.</p>"));
         }
@@ -287,6 +299,7 @@ public sealed partial class SinglePageApp
             bool Of(ReachedRowView row) => Core.Paper.OrderChanges.AccountOf(row.Who) == account;
 
             ReachedRowView[] buys = [.. view.Buys.Where(Of)];
+            ReachedRowView[] heldBack = [.. view.HeldBack.Where(Of)];
             ReachedRowView[] outside = [.. view.Outside.Where(Of)];
             ReachedRowView[] takeProfits = [.. view.TakeProfits.Where(Of)];
 
@@ -295,7 +308,7 @@ public sealed partial class SinglePageApp
             ReachedRowView[] soldOnStop = [.. view.Below.Where(Of).Where(row => row.Recorded is { Sold: true })];
             ReachedRowView[] below = [.. view.Below.Where(Of).Where(row => row.Recorded is not { Sold: true })];
 
-            if (buys.Length + outside.Length + takeProfits.Length + soldOnStop.Length + below.Length == 0)
+            if (buys.Length + heldBack.Length + outside.Length + takeProfits.Length + soldOnStop.Length + below.Length == 0)
             {
                 continue;
             }
@@ -306,6 +319,12 @@ public sealed partial class SinglePageApp
             {
                 html.Append(Group("buy", "lamp", string.Empty, "Reached its buy price", "The day's low came down to the buy price. An order placed before the open would have filled.", buys.Length, buys.Length == 1 ? "stock" : "stocks",
                     ["Stock", "Picked", FillHeading, AtCheckHeading, SeenByHeading], buys, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written, fill: FillWords));
+            }
+
+            if (heldBack.Length > 0)
+            {
+                html.Append(Group("held-back", "lamp amber", " warnline", HeldBackTitle, HeldBackMeaning, heldBack.Length, heldBack.Length == 1 ? "stock" : "stocks",
+                    ["Stock", "Picked", FillHeading, AtCheckHeading, SeenByHeading], heldBack, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written, unbought: view.Named ? "Not bought that day" : "Not bought today"));
             }
 
             if (outside.Length > 0)
@@ -345,6 +364,7 @@ public sealed partial class SinglePageApp
             foreach (var row in view.NotYet)
             {
                 html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\"><td></td><td>{Stock(row, "lamp off")}</td><td>{Escaped(row.HeldSince is null ? Picked(row, chosen) : Held(row, chosen))}{HoldingWords(row)}</td><td>{Escaped(Watching(row.Kind))}</td><td class=\"num\">${Figures.Price(row.Price)}</td>{(written ? RecordedCell(row, chosen) : string.Empty)}</tr>"));
+                html.Append(NewsRow(row, written ? 5 : 4));
             }
 
             html.Append("</tbody></table></div>");
@@ -411,7 +431,12 @@ public sealed partial class SinglePageApp
 
     static string Dollars(decimal? price) => price is { } held ? "$" + Figures.Price(held) : NoFigure;
 
-    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false, Func<ReachedRowView, string>? fill = null, bool exit = false)
+    // An order's news in a row of its own beneath the order's, under every column but the light's.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    static string NewsRow(ReachedRowView row, int columns) =>
+        row.News is { } news ? Invariant($"<tr class=\"rt-news\" data-news-of=\"{Escaped(row.Ticker)}\"><td></td><td colspan=\"{columns}\">{OrderNewsLine.Drawn(news)}</td></tr>") : string.Empty;
+
+    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false, Func<ReachedRowView, string>? fill = null, bool exit = false, string? unbought = null)
     {
         var html = new StringBuilder();
 
@@ -430,9 +455,10 @@ public sealed partial class SinglePageApp
             html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td></td><td>{Stock(row, lamp)}</td><td>{Escaped(when(row))}{HoldingWords(row)}</td>"));
             html.Append(exit
                 ? Invariant($"<td class=\"num\" data-exit=\"{Figures.Price(row.Price)}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\">{Dollars(row.Price)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td><td data-at-close=\"{(row.Close is { } closed ? Figures.Price(closed) : "none")}\">{Escaped(row.ClosedWords ?? ReachedRowView.BeforeTheClose)}</td>")
-                : Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
+                : Invariant($"<td class=\"num\" data-filled=\"{(unbought is null && row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{unbought ?? Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
             html.Append(written ? RecordedCell(row, chosen) : string.Empty);
             html.Append(Invariant($"<td><a href=\"{Escaped(LinkOf(row, chosen))}\">{go}</a></td></tr>"));
+            html.Append(NewsRow(row, headings.Count + (written ? 2 : 1)));
         }
 
         html.Append("</tbody></table></div></section>");

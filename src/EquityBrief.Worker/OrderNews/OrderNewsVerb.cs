@@ -75,7 +75,31 @@ public static class OrderNewsVerb
             return 1;
         }
 
-        return (await reader.ReadAsync(today, OrderNewsReader.Morning, OrderNewsDays.At(today, OrderNewsDays.ReadsUntil, clock.SessionZone), output, cancellation)).Stop is null ? 0 : 1;
+        return await reader.MorningAsync(today, output, error, cancellation);
+    }
+
+    // The price checks' task started before the first check of a trading day, which is its morning's read: from its time, or the few
+    // minutes ahead of it a scheduler may start a job. Without the word it lists the orders and asks nothing.
+    public static async Task<int> BeforeTheChecksAsync(OrderNewsReader reader, IClock clock, bool word, TextWriter output, TextWriter error, CancellationToken cancellation = default)
+    {
+        var now = clock.UtcNow;
+        var today = clock.SessionDateAt(now);
+
+        if (!word)
+        {
+            await ListAsync(reader, today, output, cancellation);
+
+            return 2;
+        }
+
+        if (!OrderNewsDays.MayBegin(today, now, clock.SessionZone))
+        {
+            await error.WriteLineAsync($"{OrderNewsReader.Stage}: the morning's read begins at 8:30 am in New York and the day's first price check at 10 am, so nothing is asked before them");
+
+            return 1;
+        }
+
+        return await reader.MorningAsync(today, output, error, cancellation);
     }
 
     // The day a read by hand is for: today until its close, and the next trading day from then on.

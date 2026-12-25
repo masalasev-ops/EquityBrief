@@ -12,35 +12,6 @@ public sealed record QualityNightRow(string Index, DateOnly Session, int Members
 // applied, its valuation's place, why it did not qualify, and its growth carried from its first answer.
 public sealed record QualityResultRow(string Ticker, bool Passed, int? Place, int PassedChecks, int Applied, double? ValuePlace, string? Reason, double Carried);
 
-// One holding as stored, read as of a night: the night it was chosen and its close there, its fill and the gaps it and its
-// benchmark opened at, and its end, result, benchmark, round trip and edge where it ended by the night.
-public sealed record QualityHoldingRow(
-    string Ticker,
-    DateOnly ChosenOn,
-    decimal BuyClose,
-    DateOnly? BoughtOn,
-    decimal? Fill,
-    double? Gap,
-    double? BenchGap,
-    DateOnly? EndedOn,
-    string EndReason,
-    double? Result,
-    double? Benchmark,
-    double? Cost,
-    double? Edge)
-{
-    // From the operator's order of 2026-11-14 its stop under its buy, the price it takes profit at and where that came from,
-    // none before it was bought.
-    public decimal? Stop { get; init; }
-
-    public decimal? TakeProfit { get; init; }
-
-    public string? TakeProfitFrom { get; init; }
-
-    // On the operator's ruling of 2026-11-14, clause 5, the night its stop and take-profit were added at the rules restart.
-    public DateOnly? ExitAddedOn { get; init; }
-}
-
 // What the read surface reads of the quality family's own rows, which its step alone writes.
 // see: Quality at a fair price holds the companies the scorecard rates strongest that are not dear against their own history, reshuffled on each month's first session
 public sealed partial class ReadApi
@@ -71,25 +42,6 @@ public sealed partial class ReadApi
         SELECT ticker, passed, place, passed_checks, applied, value_place, reason, carried
         FROM quality_result WHERE rule = $rule AND index_code = $index AND session_date = $on
         ORDER BY place IS NULL, place, ticker;
-    ";
-
-    // Every holding chosen by the night that had not ended before a session, its buy only where it was bought by the night
-    // and its end and its figures only where it ended by the night.
-    const string QualityHoldingsFrom = @"
-        SELECT ticker, chosen_on, buy_close,
-               CASE WHEN bought_on <= $on THEN bought_on END, CASE WHEN bought_on <= $on THEN fill END,
-               CASE WHEN bought_on <= $on THEN gap END, CASE WHEN bought_on <= $on THEN bench_gap END,
-               CASE WHEN ended_on <= $on THEN ended_on END,
-               CASE WHEN ended_on <= $on THEN end_reason ELSE 'open' END,
-               CASE WHEN ended_on <= $on THEN result END, CASE WHEN ended_on <= $on THEN benchmark END,
-               CASE WHEN ended_on <= $on THEN cost END, CASE WHEN ended_on <= $on THEN edge END,
-               CASE WHEN bought_on <= $on AND (exit_added_on IS NULL OR exit_added_on <= $on) THEN stop END,
-               CASE WHEN bought_on <= $on AND (exit_added_on IS NULL OR exit_added_on <= $on) THEN take_profit END,
-               CASE WHEN bought_on <= $on AND (exit_added_on IS NULL OR exit_added_on <= $on) THEN take_profit_from END,
-               CASE WHEN exit_added_on <= $on THEN exit_added_on END
-        FROM quality_holding
-        WHERE rule = $rule AND index_code = $index AND chosen_on <= $on AND (ended_on IS NULL OR ended_on >= $since)
-        ORDER BY chosen_on, ticker;
     ";
 
     // The rule the card draws on a night: the live rule the night kept, or the provisional rule.
@@ -178,46 +130,8 @@ public sealed partial class ReadApi
     }
 
     // Every holding chosen by a night that was still open on a session or ended after it, read as of the night.
-    public async Task<IReadOnlyList<QualityHoldingRow>> QualityHoldingsAsync(string index, DateOnly on, DateOnly since, string rule = QualityProvisional)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = QualityHoldingsFrom;
-        command.Parameters.AddWithValue("$rule", rule);
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$on", Day(on));
-        command.Parameters.AddWithValue("$since", Day(since));
-
-        await using var reader = await command.ExecuteReaderAsync();
-        var rows = new List<QualityHoldingRow>();
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new QualityHoldingRow(
-                reader.GetString(0),
-                QualityDate(reader.GetString(1)),
-                Money.FromStorage(reader.GetString(2)),
-                reader.IsDBNull(3) ? null : QualityDate(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : Money.FromStorage(reader.GetString(4)),
-                reader.IsDBNull(5) ? null : reader.GetDouble(5),
-                reader.IsDBNull(6) ? null : reader.GetDouble(6),
-                reader.IsDBNull(7) ? null : QualityDate(reader.GetString(7)),
-                reader.GetString(8),
-                reader.IsDBNull(9) ? null : reader.GetDouble(9),
-                reader.IsDBNull(10) ? null : reader.GetDouble(10),
-                reader.IsDBNull(11) ? null : reader.GetDouble(11),
-                reader.IsDBNull(12) ? null : reader.GetDouble(12))
-            {
-                Stop = reader.IsDBNull(13) ? null : Money.FromStorage(reader.GetString(13)),
-                TakeProfit = reader.IsDBNull(14) ? null : Money.FromStorage(reader.GetString(14)),
-                TakeProfitFrom = reader.IsDBNull(15) ? null : reader.GetString(15),
-                ExitAddedOn = reader.IsDBNull(16) ? null : QualityDate(reader.GetString(16)),
-            });
-        }
-
-        return rows;
-    }
+    public Task<IReadOnlyList<QualityHoldingRow>> QualityHoldingsAsync(string index, DateOnly on, DateOnly since, string rule = QualityProvisional) =>
+        Paper.QualityHoldingsAsync(index, on, since, rule);
 
     static DateOnly QualityDate(string stored) => DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

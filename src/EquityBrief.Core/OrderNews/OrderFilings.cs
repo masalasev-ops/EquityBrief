@@ -59,6 +59,17 @@ public static class OrderFilings
     // Whether a filing announces the company's results.
     public static bool AnnouncesResults(ListedFiling filing) => IsRead(filing.Form) && filing.Items.Contains(SecEdgarArchive.ResultsItem, StringComparer.Ordinal);
 
+    // Whether a filing is one a company makes as it sells its own shares: a prospectus, the registration one is sold under, the
+    // offer's own terms, or an 8-K reporting the agreement it is sold by, shares sold privately or another event.
+    public static bool SellsShares(string form, IReadOnlyList<string> items) =>
+        IsProspectus(form) || (form.StartsWith("8-K", StringComparison.Ordinal) && items.Any(item => SaleItems.Contains(item, StringComparer.Ordinal)));
+
+    public static bool IsProspectus(string form) => Prospectuses.Any(start => form.StartsWith(start, StringComparison.Ordinal));
+
+    static readonly string[] Prospectuses = ["424B", "S-1", "S-3", "FWP"];
+
+    static readonly string[] SaleItems = ["1.01", "3.02", "8.01"];
+
     // The documents of a filing that are read, in the order filed: the filing's own body, and on an 8-K the press release beside it.
     public static IReadOnlyList<FiledDocument> Read(ListedFiling filing, IReadOnlyList<FiledDocument> documents)
     {

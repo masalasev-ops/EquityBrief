@@ -453,6 +453,7 @@ public static partial class TonightScreen
                         ExitsRead = holding.Exit.Read,
                         Stop = holding.Exit.Stop,
                         TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.Fill, holding.Exit.Stop, HeavyweightRule.Name, holding.Index, holding.Exit.AddedOn) : null,
+                        HeldOn = holding.HeldOn,
                     };
                 }),
         ];

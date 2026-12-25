@@ -51,10 +51,13 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             new StoreTouch(Store.IndexHeavyweightHolding, Touch.Read),
             new StoreTouch(Store.IndexHeavyweightRuleHolding, Touch.Read),
             new StoreTouch(Store.DipTrade, Touch.Read),
+            new StoreTouch(Store.DipNight, Touch.Read),
             new StoreTouch(Store.QualityNight, Touch.Read),
             new StoreTouch(Store.QualityHolding, Touch.Read),
             new StoreTouch(Store.ImprovingTrade, Touch.Read),
             new StoreTouch(Store.TradeFill, Touch.Read),
+            new StoreTouch(Store.AccountFill, Touch.Read),
+            new StoreTouch(Store.OrderNews, Touch.Read),
             new StoreTouch(Store.TakenTrade, Touch.Read),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.FilterVersion, Touch.Read),
@@ -245,8 +248,9 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     // Every trade the registered rules' lists and books on an index kept, and the page's own lists on every index but
     // the S&P 500's swing families, whose page list is read from the picks: an S&P 400's or 600's families and the
-    // fundamentals-first family on every index, and each index's own book of sector heavyweights.
-    public async Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index)
+    // fundamentals-first family on every index, and each index's own book of sector heavyweights. Each order the news kept its
+    // account from is read as the account holds it on the night given, or now where none is.
+    public async Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index, DateOnly? on = null)
     {
         var rows = new List<PaperRow>();
         var large = index == "GSPC";
@@ -359,7 +363,9 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             TakesHalf = HalfFrom(reader, 14),
         }));
 
-        return await EndedOnTheirClosesAsync(connection, rows);
+        var held = await HeldOnAsync(on ?? DateOnly.MaxValue);
+
+        return await EndedOnTheirClosesAsync(connection, held is null ? rows : [.. rows.Select(row => held.Over(index, row))]);
     }
 
     // The rows with each trade no plan sells told how it ended by the close its exit fired on, as the close traded on its night's

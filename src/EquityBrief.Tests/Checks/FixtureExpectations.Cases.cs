@@ -174,7 +174,7 @@ public partial class FixtureExpectations
         var words = await read.CaseWordsAsync();
         var refused = one with { Family = "breakout", Variant = "other" };
         PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one, refused])];
-        string Page() => new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 1, 4), null, rows, 1214, 3, words));
+        string Page() => new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 1, 4), false, rows, 1214, 3, words));
 
         var page = Page();
 

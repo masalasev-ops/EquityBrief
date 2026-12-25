@@ -16,7 +16,11 @@ public static class Uncompared
     // Its rule kept no trade of its own on the page's pick, which the comparison is worked on.
     public const string NoTrade = "no trade";
 
-    public static IReadOnlyList<string> Reasons { get; } = [NoPlan, NoStock, NoTrade];
+    // The news kept its account from the buy its rule's own record made, which the comparison is worked on, so it was bought later.
+    // see: Each strategy runs on paper without the news check beside its account
+    public const string HeldBack = "held back";
+
+    public static IReadOnlyList<string> Reasons { get; } = [NoPlan, NoStock, NoTrade, HeldBack];
 
     // Why, in words that follow "because", for one trade or for several.
     public static string Because(string reason, int trades) => reason switch
@@ -24,6 +28,7 @@ public static class Uncompared
         NoPlan => (trades == 1 ? "it was" : "they were") + " bought before the rule had a plan to compare with",
         NoStock => "none of the index's other stocks could be bought and sold the same way",
         NoTrade => "the rule kept no trade of its own on " + (trades == 1 ? "it" : "them"),
+        HeldBack => "the news held " + (trades == 1 ? "it" : "them") + " back to a later buy than the rule's own",
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "No closed trade goes uncompared for this reason."),
     };
 }
