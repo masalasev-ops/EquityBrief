@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Filter;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.OrderNews;
@@ -16,6 +18,7 @@ using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
+using EquityBrief.Worker.Indices;
 using EquityBrief.Worker.OrderNews;
 using EquityBrief.Worker.Paper;
 
@@ -37,6 +40,15 @@ public partial class FixtureExpectations
         CheckReach.Key(Scope.LimitsTable, "The read before a buy"),
         CheckReach.Key(Scope.LimitsTable, "The news question's trial"),
         CheckReach.Key(Scope.FailureTable, "An order's news, filings or results date that cannot be read before a buy"),
+    ];
+
+    // The pages' rows: the orders a morning's news holds, on Reached today and on Orders, and a strategy's account beside the same
+    // one with no news read.
+    internal static readonly string[] OrderNewsPageClaims =
+    [
+        CheckReach.Key("15.28 Reached today", "Held back by the news"),
+        CheckReach.Key("15.21 Paper trading", "Orders the news holds back"),
+        CheckReach.Key("15.21 Paper trading", "With and without the news check"),
     ];
 
     // One constructed order: the index and the strategy that placed it, its stock and company, the stock's close on the night
@@ -110,6 +122,29 @@ public partial class FixtureExpectations
     static string WaitingPlan(int window) =>
         new PlanOrder("2.22 typical days under the close, 1.5 typical days under the buy, the rule's sale", "2.22 typical days under the close", 50, window, PlanPoints.TypicalStop(1.5), 47, null, 2, null, [], 3, null, 63).Json();
 
+    // The rule that trades a strategy live on an index, and its row in the register, written at the restart of 15 November.
+    static string LiveRuleOf(NewsOrder order) =>
+        (order.Index, order.Family) == ("GSPC", SetupFamilies.Pullback) ? SwingFamily.LiveCandidate("1") : $"the live {order.Index} {order.Family} rule";
+
+    static string RegisteredRow(NewsOrder order, int at) => RowOf(
+        "candidate_register",
+        ("id", at + 1), ("candidate", LiveRuleOf(order)), ("rule", order.Family), ("test", "constructed"), ("evaluator", EvaluatorOf(order)),
+        ("parameters", IndexRuleOf(order) is { Evaluator: IndexHeavyweightCandidate } book ? CandidateEvaluator.Write(book.Parameters) : "{}"), ("evaluator_version", "v"), ("event", "registered"), ("registered_at", "2026-11-15T20:00:00Z"));
+
+    static string EvaluatorOf(NewsOrder order) => (order.Index, order.Family) switch
+    {
+        ("GSPC", SetupFamilies.Pullback) => SwingFilterRule.EvaluatorName,
+        ("GSPC", BreakoutRule.Name or DriftRule.Name or HeavyweightRule.Name) => order.Family,
+        _ => order.Family + "-" + OwnStepCandidate.WordOf(order.Index),
+    };
+
+    // The live rule an S&P 400 or 600 night reads an order's strategy by, at the settings its search ended on; none where the strategy
+    // has a step of its own.
+    static IndexRule? IndexRuleOf(NewsOrder order) =>
+        CandidateEvaluators.Find(EvaluatorOf(order)) is IndexRuleCandidate evaluator
+            ? new IndexRule(LiveRuleOf(order), evaluator, IndexRules.Provisional(evaluator), new DateTimeOffset(2026, 11, 15, 20, 0, 0, TimeSpan.Zero))
+            : null;
+
     // The row an order of a strategy's stands on, in the table its own step writes it to.
     static string PlacedRow(NewsOrder order)
     {
@@ -119,28 +154,28 @@ public partial class FixtureExpectations
         {
             (DipRule.Name, _) => RowOf(
                 "dip_trade",
-                ("rule", $"the live {order.Index} dip rule"), ("index_code", order.Index), ("ticker", order.Ticker), ("session_date", listed), ("place", 1), ("entry", "50.00"), ("stop", "47.00"),
+                ("rule", LiveRuleOf(order)), ("index_code", order.Index), ("ticker", order.Ticker), ("session_date", listed), ("place", 1), ("entry", "50.00"), ("stop", "47.00"),
                 ("time_limit", 10), ("exit_average", 5), ("risk_moves", 1.5), ("end_reason", "open"), ("plan", WaitingPlan(order.Window))),
             (ImprovingRule.Name, _) => RowOf(
                 "improving_trade",
-                ("rule", PaperBooks.Provisional), ("index_code", order.Index), ("ticker", order.Ticker), ("chosen_on", held), ("filed", held), ("passed_checks", 8), ("applied", 9),
+                ("rule", LiveRuleOf(order)), ("index_code", order.Index), ("ticker", order.Ticker), ("chosen_on", held), ("filed", held), ("passed_checks", 8), ("applied", 9),
                 ("before_passed", 5), ("before_applied", 9), ("buy_close", "100.00"), ("growth", 1.0), ("through", held), ("sessions", 0), ("end_reason", "open")),
             (QualityRule.Name, _) => RowOf(
                 "quality_holding",
-                ("rule", PaperBooks.Provisional), ("index_code", order.Index), ("ticker", order.Ticker), ("chosen_on", held), ("buy_close", "100.00"), ("growth", 1.0), ("through", held), ("end_reason", "open")),
+                ("rule", LiveRuleOf(order)), ("index_code", order.Index), ("ticker", order.Ticker), ("chosen_on", held), ("buy_close", "100.00"), ("growth", 1.0), ("through", held), ("end_reason", "open")),
             (HeavyweightRule.Name, "GSPC") => RowOf(
                 "heavyweight_holding",
                 ("ticker", order.Ticker), ("entered_on", held), ("sector", order.Sector), ("company", order.Company), ("entry_close", "100.00"), ("growth", 1.0), ("cut", "[]"), ("through", held)),
             (HeavyweightRule.Name, _) => RowOf(
-                "index_heavyweight_holding",
-                ("index_code", order.Index), ("ticker", order.Ticker), ("entered_on", held), ("sector", order.Sector), ("entry_close", "100.00"), ("growth", 1.0), ("cut", "[]"), ("through", held)),
+                "index_heavyweight_rule_holding",
+                ("candidate", LiveRuleOf(order)), ("index_code", order.Index), ("ticker", order.Ticker), ("entered_on", held), ("sector", order.Sector), ("entry_close", "100.00"), ("growth", 1.0), ("cut", "[]"), ("through", held)),
             (_, "GSPC") => RowOf(
                 "family_trade",
-                ("candidate", $"the live {order.Family} rule"), ("ticker", order.Ticker), ("session_date", listed), ("family", order.Family), ("place", 1), ("entry", "50.00"), ("stop", "47.00"),
+                ("candidate", LiveRuleOf(order)), ("ticker", order.Ticker), ("session_date", listed), ("family", order.Family), ("place", 1), ("entry", "50.00"), ("stop", "47.00"),
                 ("risk_moves", 1.5), ("cap", 63), ("plan", WaitingPlan(order.Window))),
             _ => RowOf(
                 "index_rule_trade",
-                ("candidate", $"the live {order.Index} {order.Family} rule"), ("index_code", order.Index), ("family", order.Family), ("ticker", order.Ticker), ("session_date", listed), ("place", 1),
+                ("candidate", LiveRuleOf(order)), ("index_code", order.Index), ("family", order.Family), ("ticker", order.Ticker), ("session_date", listed), ("place", 1),
                 ("entry", "50.00"), ("stop", "47.00"), ("cap", 63), ("risk_moves", 1.5), ("plan", WaitingPlan(order.Window))),
         };
     }
@@ -167,6 +202,7 @@ public partial class FixtureExpectations
             }
         }
 
+        rows.AddRange(NewsOrders.Select(RegisteredRow));
         rows.AddRange(NewsOrders.Select(PlacedRow));
         rows.AddRange(EveryNewsOrder.Where(order => order.Index == "GSPC").Select(order => RowOf("listing", ("ticker", order.Ticker), ("session_date", Day(OrderReadNight)), ("reasons", "[]"), ("fired_count", 0), ("plan_at_listing", "{}"), ("shadow_reasons", "[]"))));
         rows.AddRange([BarOf("BROC", before, 63m), BarOf("DIPC", before, 56m), BarOf("DRIA", before, 62m)]);
@@ -401,13 +437,16 @@ public partial class FixtureExpectations
     // stories came in. It keeps each request, and moves a clock by as long as a test has an answer take.
     sealed class RulingModel(CallClock? clock = null, TimeSpan step = default) : IReadingModelFeed
     {
-        static readonly (string Words, string Kind, string Answer)[] Rules =
+        static readonly (string Words, string Kind, string Answer, string? Third)[] Rules =
         [
-            ("cut its full-year forecast", "forecast", OrderNewsQuestion.Yes),
-            ("could not be filed on time", "accounts", OrderNewsQuestion.Yes),
-            ("cut its rating", OrderNewsKinds.Analyst, OrderNewsQuestion.Yes),
-            ("a columnist fears", OrderNewsKinds.Other, OrderNewsQuestion.Yes),
-            ("may or may not", OrderNewsKinds.None, OrderNewsQuestion.CannotTell),
+            ("cut its full-year forecast", "forecast", OrderNewsQuestion.Yes, """{"whom":"[company]","earnings":"not said","sales":"not said","forecast":"lowered"}"""),
+            ("a prudent full-year forecast", "forecast", OrderNewsQuestion.Yes, """{"whom":"[company]","earnings":"not said","sales":"not said","forecast":"lowered"}"""),
+            ("could not be filed on time", "accounts", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","claim":"yes"}"""),
+            ("ended its merger", "deal", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","claim":"yes"}"""),
+            ("sells new shares", "shares", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","what":"cash"}"""),
+            ("cut its rating", OrderNewsKinds.Analyst, OrderNewsQuestion.Yes, null),
+            ("a columnist fears", OrderNewsKinds.Other, OrderNewsQuestion.Yes, null),
+            ("may or may not", OrderNewsKinds.None, OrderNewsQuestion.CannotTell, null),
         ];
 
         public List<ReadingRequest> Asked { get; } = [];
@@ -417,6 +456,8 @@ public partial class FixtureExpectations
         public IEnumerable<ReadingRequest> First => Asked.Where(request => request.Instruction == OrderNewsQuestion.Instruction);
 
         public IEnumerable<ReadingRequest> Second => Asked.Where(request => request.Instruction == OrderNewsQuestion.SecondInstruction);
+
+        public IEnumerable<ReadingRequest> Third => Asked.Where(request => ThirdOf(request) is not null);
 
         public Exception? Gone { get; init; }
 
@@ -444,31 +485,46 @@ public partial class FixtureExpectations
             return Refuses(Asked.Count) is { } refusal ? throw refusal : Task.FromResult(Answered(
                 request.Instruction == OrderNewsQuestion.Instruction ? Ruled(request.Text)
                 : request.Instruction == OrderNewsQuestion.SecondInstruction ? "{\"answer\":\"" + (request.Text.Contains("a columnist fears", StringComparison.Ordinal) ? OrderNewsQuestion.No : OrderNewsQuestion.Yes) + "\"}"
-                : "ready") with
+                : ThirdOf(request) ?? "ready") with
             { Model = Answers });
         }
 
-        static string Ruled(string text)
-        {
-            if (text.Contains("jumbled", StringComparison.Ordinal))
-            {
-                return "I would rather not say.";
-            }
+        static string Ruled(string text) =>
+            text.Contains("jumbled", StringComparison.Ordinal) ? "I would rather not say."
+            : RuledBy(text) is { } ruled ? $"{{\"sentence\":{ruled.Sentence},\"kind\":\"{Rules[ruled.Rule].Kind}\",\"answer\":\"{Rules[ruled.Rule].Answer}\"}}"
+            : $"{{\"sentence\":0,\"kind\":\"{OrderNewsKinds.None}\",\"answer\":\"{OrderNewsQuestion.No}\"}}";
 
-            foreach (var (words, kind, answer) in Rules)
+        // The first of its rules whose words a numbered text holds, with the number of the sentence that says them.
+        static (int Rule, int Sentence)? RuledBy(string text)
+        {
+            var sentences = text.Split('\n').Where(line => line.StartsWith('[')).ToArray();
+
+            for (var rule = 0; rule < Rules.Length; rule++)
             {
-                if (text.Split('\n').FirstOrDefault(line => line.Contains(words, StringComparison.Ordinal)) is { } line)
+                if (sentences.FirstOrDefault(line => line.Contains(Rules[rule].Words, StringComparison.Ordinal)) is { } said)
                 {
-                    return $"{{\"sentence\":{line[1..line.IndexOf(']', StringComparison.Ordinal)]},\"kind\":\"{kind}\",\"answer\":\"{answer}\"}}";
+                    return (rule, int.Parse(said[1..said.IndexOf(']', StringComparison.Ordinal)], CultureInfo.InvariantCulture));
                 }
             }
 
-            return $"{{\"sentence\":0,\"kind\":\"{OrderNewsKinds.None}\",\"answer\":\"{OrderNewsQuestion.No}\"}}";
+            return null;
+        }
+
+        // What it answers a third look, asked in the words of the kind and the sentence its first look named, and nothing where the
+        // request is no third look.
+        static string? ThirdOf(ReadingRequest request)
+        {
+            if (RuledBy(request.Text) is not { } ruled || Rules[ruled.Rule] is not { Third: { } third } rule)
+            {
+                return null;
+            }
+
+            return request.Instruction == OrderNewsThird.Instruction(rule.Kind, ruled.Sentence) ? third : null;
         }
     }
 
-    static OrderNewsReader NewsReader(TemporaryStore store, IClock clock, INameNewsFeed news, IReadingModelFeed model, IReleaseArchiveFeed? archive = null, IEarningsCalendarFeed? calendar = null, LocalModelSettings? settings = null) =>
-        new(news, archive ?? new FiledArchive(NewsFilings()), calendar ?? new DatedCalendar(NewsResultDates()), model, settings ?? LabellerSettings(store), clock, store.DatabaseFile, store.Root, (_, _) => Task.CompletedTask);
+    static OrderNewsReader NewsReader(TemporaryStore store, IClock clock, INameNewsFeed news, IReadingModelFeed model, IReleaseArchiveFeed? archive = null, IEarningsCalendarFeed? calendar = null, LocalModelSettings? settings = null, IPhoneMessageFeed? phone = null) =>
+        new(news, archive ?? new FiledArchive(NewsFilings()), calendar ?? new DatedCalendar(NewsResultDates()), model, settings ?? LabellerSettings(store), clock, store.DatabaseFile, store.Root, (_, _) => Task.CompletedTask, phone);
 
     static Task<OrderNewsRun> ReadTheMorning(OrderNewsReader reader, DateOnly day, TextWriter? output = null) =>
         reader.ReadAsync(day, OrderNewsReader.Morning, InNewYork(day, 9, 25), output ?? TextWriter.Null);
@@ -545,25 +601,29 @@ public partial class FixtureExpectations
         Assert.Equal((OrderReadDay, new DateOnly(2027, 5, 5)), Assert.Single(calendar.Asked));
 
         // 22 ordinary stories, 13 of the cases' own and 2 filings are put to the model, one of them twice for an answer code cannot
-        // read, and the 13 answered yes looked at again.
-        Assert.Equal((37, 13, 51), (run.Asked, run.SecondLooks, model.Requests));
+        // read, the 13 answered yes looked at again, and the 11 of them that hold of a kind that stops a buy put to a third look:
+        // not the analyst's cut, and not the columnist's fear, which its second look did not hold.
+        Assert.Equal((37, 13, 11, 62), (run.Asked, run.SecondLooks, run.ThirdLooks, model.Requests));
+        Assert.Equal((13, 11), (model.Second.Count(), model.Third.Count()));
         Assert.Equal(1, model.Released);
 
-        // None of the texts sent names a company or a ticker, and each second look is shown the title and one sentence alone.
+        // None of the texts sent names a company or a ticker, each second look is shown the title and one sentence alone, and each
+        // third the whole text its first was.
         Assert.All(model.Asked, request => Assert.DoesNotContain(EveryNewsOrder, order => request.Text.Contains(order.Short, StringComparison.OrdinalIgnoreCase) || request.Text.Contains(order.Ticker, StringComparison.Ordinal)));
         Assert.Contains(model.First, request => request.Text == "[0] [company] cuts its forecast\n[1] [company] ([ticker]) was in the news.\n[2] " + CutsItsForecast || request.Text.StartsWith("[0] [company] cuts its forecast\n[1] ", StringComparison.Ordinal));
         Assert.All(model.Second, request => Assert.Equal(2, request.Text.Split('\n').Length));
+        Assert.All(model.Third, request => Assert.Contains(model.First, first => first.Text == request.Text));
 
         // Each line is printed as it is read, and the run's end says what it came to.
         var said = output.ToString();
 
         Assert.All(MorningAnswers, answer => Assert.Contains(answer.Line, said, StringComparison.Ordinal));
-        Assert.Contains("11 could buy, 11 would be held and 1 of the AI stock picker's shown; 1 not read, 8 with bad company news, 3 with results due; 40 new stories and filings, 37 put to the local model, 13 looked at twice", said, StringComparison.Ordinal);
+        Assert.Contains("11 could buy, 11 would be held and 1 of the AI stock picker's shown; 1 not read, 8 with bad company news, 0 with news not settled yet, 3 with results due; 40 new stories and filings, 37 put to the local model, 13 looked at twice and 11 a third time", said, StringComparison.Ordinal);
     }
 
     // What a morning leaves in the store: every story and filing with its words, its time and its link, whether it was asked, only
-    // listed, dropped or a copy and why; every answer with the sentence it rests on; and each order's own answer, which stops nothing
-    // yet.
+    // listed, dropped or a copy and why; every answer with the sentence it rests on; and each order's own answer, which the accounts
+    // buy by.
     [Fact]
     public async Task EveryStoryAndFilingAMorningReadIsKeptWithWhatWasMadeOfItAndEveryAnswerWithTheSentenceItRestsOn()
     {
@@ -595,8 +655,15 @@ public partial class FixtureExpectations
         Assert.Equal([CutsItsForecast + "|yes"], Query(store, "SELECT words, second FROM order_story_answer WHERE ticker IN ('PULA', 'QUAC') AND answer = 'yes';").Distinct());
         Assert.Contains(CutsItAgain, Query(store, "SELECT words FROM order_story_answer WHERE ticker = 'BROB' AND answer = 'yes';"));
 
-        // Each order's own row says what the run says, under the morning's slot, and none of them binds.
-        Assert.Equal(["2027-01-05|08:30|0|1|23"], Query(store, "SELECT session_date, slot, binds, pin, COUNT(*) FROM order_news GROUP BY session_date, slot, binds, pin;"));
+        // The third look's answer beside the first two's, on the stories both of them held of a kind that stops a buy and no other,
+        // each given under this version and none carried from an earlier one.
+        Assert.Equal(
+            ["accounts|{\"whom\":\"[company]\",\"when\":\"recent\",\"claim\":\"yes\"}|1", "forecast|{\"whom\":\"[company]\",\"earnings\":\"not said\",\"sales\":\"not said\",\"forecast\":\"lowered\"}|10"],
+            Query(store, "SELECT kind, third, COUNT(*) FROM order_story_answer WHERE third IS NOT NULL GROUP BY kind, third ORDER BY kind;"));
+        Assert.Equal(["null|null|37"], Query(store, "SELECT third_cause, carried_from, COUNT(*) FROM order_story_answer GROUP BY third_cause, carried_from;"));
+
+        // Each order's own row says what the run says, under the morning's slot, and every one of them binds.
+        Assert.Equal(["2027-01-05|08:30|1|1|23"], Query(store, "SELECT session_date, slot, binds, pin, COUNT(*) FROM order_news GROUP BY session_date, slot, binds, pin;"));
         Assert.Equal(
             run.Orders.Select(read => $"{read.Order.Index}|{read.Order.Who}|{read.Order.Ticker}|{read.Order.Family ?? "null"}|{(read.Order.Family is null ? 0 : 1)}|{read.Morning.State}|{string.Join(',', read.Morning.Reasons)}").Order(StringComparer.Ordinal),
             Query(store, "SELECT index_code, who, ticker, family, stops, state, reasons FROM order_news;").Order(StringComparer.Ordinal));
@@ -606,7 +673,7 @@ public partial class FixtureExpectations
 
         // The run's own row: 23 stocks fetched, 40 stories and filings, 37 answers and 23 orders. The model's file was hashed whole
         // the evening before, in the same week, so the morning compares its size and its modified time.
-        Assert.Equal(["ok|123|51|51|08:30|2027-01-04|23|11|11|1|" + ReadingPins.SizeAndTime], Query(store, $"SELECT outcome, rows_written, model_calls, network_requests, json_extract(detail, '$.kind'), json_extract(detail, '$.night'), json_extract(detail, '$.orders'), json_extract(detail, '$.clear'), json_extract(detail, '$.held'), json_extract(detail, '$.shown'), json_extract(detail, '$.fileCheck') FROM run_log WHERE run_id = '{run.RunId}';"));
+        Assert.Equal(["ok|123|62|51|08:30|2027-01-04|23|11|11|1|0|37|13|11|" + ReadingPins.SizeAndTime], Query(store, $"SELECT outcome, rows_written, model_calls, network_requests, json_extract(detail, '$.kind'), json_extract(detail, '$.night'), json_extract(detail, '$.orders'), json_extract(detail, '$.clear'), json_extract(detail, '$.held'), json_extract(detail, '$.shown'), json_extract(detail, '$.notSettled'), json_extract(detail, '$.asked'), json_extract(detail, '$.secondLooks'), json_extract(detail, '$.thirdLooks'), json_extract(detail, '$.fileCheck') FROM run_log WHERE run_id = '{run.RunId}';"));
 
         // Nothing kept is changed or taken out again.
         foreach (var (table, column) in new[] { ("order_news_pin", "model"), ("order_news_read", "ticker"), ("order_story", "title"), ("order_story_answer", "ticker"), ("order_news", "state") })
@@ -635,10 +702,10 @@ public partial class FixtureExpectations
         return [.. indices.SelectMany(index => OrderStatuses.Of(index, night, recorded: true)).Select(state => JsonSerializer.Serialize(state))];
     }
 
-    // A morning writes its own five tables and the log's row alone: every other table, every order's state, and every page that draws
-    // an order read the same before it and after it.
+    // A read by hand writes its own five tables and the log's row alone: every other table, every order's state, and every page that
+    // draws an order read the same before it and after it.
     [Fact]
-    public async Task AMorningsReadMovesNoOrderNoPageAndNoTableButItsOwn()
+    public async Task AReadByHandMovesNoOrderNoPageAndNoTableButItsOwn()
     {
         using var store = await OrderNewsStore();
         var clock = new CallClock(InNewYork(OrderReadDay, 8, 30));
@@ -673,18 +740,18 @@ public partial class FixtureExpectations
         // Every page but Plans draws an order or a pick of this store, so one that could draw none is no page held.
         Assert.All(pages.Where(page => page != "tonight"), page => Assert.Contains(drawn, one => one.StartsWith(page + "?", StringComparison.Ordinal) && EveryNewsOrder.Any(order => one.Contains(order.Ticker, StringComparison.Ordinal))));
 
-        await ReadTheMorning(NewsReader(store, clock, new StockNews(NewsStories(), clock), new RulingModel()), OrderReadDay);
+        await NewsReader(store, clock, new StockNews(NewsStories(), clock), new RulingModel()).ReadAsync(OrderReadDay, OrderNewsReader.Hand, null, TextWriter.Null);
 
-        Assert.Equal("23", Assert.Single(Query(store, "SELECT COUNT(*) FROM order_news;")));
+        Assert.Equal(["hand|0|23"], Query(store, "SELECT slot, binds, COUNT(*) FROM order_news GROUP BY slot, binds;"));
         Assert.Equal(before, EverythingElse(store));
         Assert.Equal(states, await OrderStatesOf(store, OrderReadNight));
         Assert.Equal(drawn, await Drawn(1));
     }
 
-    // No page, account or order reads one of the read's tables: the reader and the migration that made them are the only sources that
-    // name them.
+    // The read's tables are named by its reader, by the migrations that made them and by the one reader of the accounts, which takes
+    // from them which mornings held an order and what a day's line says of each: no page, order or fill reads one for itself.
     [Fact]
-    public void NoPageAccountOrOrderNamesATableOfTheReadBeforeABuy()
+    public void TheReadsTablesAreNamedByItsReaderItsMigrationsAndTheOneReaderOfTheAccounts()
     {
         var named = new Regex(@"\border_(?:news|story)", RegexOptions.CultureInvariant);
         var sources = Repository.SourceFiles()
@@ -694,7 +761,7 @@ public partial class FixtureExpectations
 
         Assert.True(sources.Length >= 100, $"Scanned {sources.Length} shipped source files, expected at least 100.");
         Assert.Equal(
-            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
+            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
             sources.Where(file => named.IsMatch(SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, file))))).Order(StringComparer.Ordinal));
     }
 }

@@ -109,7 +109,7 @@ public partial class ReadSurface
         Assert.True(page.IndexOf("heavyweight-card", StringComparison.Ordinal) > page.LastIndexOf("data-card=\"family\"", StringComparison.Ordinal));
         Assert.Contains($"<section class=\"card setup-card\" id=\"setup-{HeavyweightRule.Name}\" data-card=\"heavyweights\" data-night=\"{TheSwitch}\"><div class=\"card-b\">", card, StringComparison.Ordinal);
         Assert.Contains(
-            "<section class=\"family-card heavyweight-card\" data-family=\"heavyweight\" data-holdings=\"3\" data-state=\"provisional\" data-live-since=\"none\" data-variants=\"0\" data-last-rebalance=\"2026-10-01\" data-next-rebalance=\"2026-11-03\" data-look-back=\"251\">",
+            "<section class=\"family-card heavyweight-card\" data-family=\"heavyweight\" data-holdings=\"3\" data-state=\"provisional\" data-live-since=\"none\" data-variants=\"0\" data-last-rebalance=\"2026-10-01\" data-next-rebalance=\"2026-11-03\" data-look-back=\"251\" data-to-buy=\"0\">",
             card,
             StringComparison.Ordinal);
         // From 24.48 its row names it, not yet tested, and its panel draws no head of its own.
@@ -154,7 +154,7 @@ public partial class ReadSurface
         var f1 = card[card.IndexOf("<tr data-ticker=\"F1\"", StringComparison.Ordinal)..];
         f1 = f1[..f1.IndexOf("</tr>", StringComparison.Ordinal)];
 
-        Assert.StartsWith("<tr data-ticker=\"F1\" data-sector=\"Energy\" data-held-since=\"2026-10-01\" title=\"held since 2026-10-01\" data-lead=\"0.123\" data-close=\"100\" data-average=\"90.5\"", f1, StringComparison.Ordinal);
+        Assert.StartsWith("<tr data-ticker=\"F1\" data-sector=\"Energy\" data-to-buy=\"false\" data-held-since=\"2026-10-01\" title=\"held since 2026-10-01\" data-lead=\"0.123\" data-close=\"100\" data-average=\"90.5\"", f1, StringComparison.Ordinal);
         Assert.True(card.IndexOf("<tr class=\"hw-sector\" data-sector=\"Energy\"", StringComparison.Ordinal) < card.IndexOf("<tr data-ticker=\"F1\"", StringComparison.Ordinal), "F1 stands under its sector's heading");
 
         // Its lead as a bar against the card's largest, its own, and its close 10.5 per cent over its 200-day average.
@@ -166,7 +166,7 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"r num heavyweight-lead\" title=\"over 251 sessions, at the rebalance of 2026-10-01\"><span class=\"hw-bar\"><span class=\"hw-fill gain\" style=\"width:40.7%\"></span></span> <span class=\"gain\">+5.0</span> points</td><td class=\"r num heavyweight-average\" data-under=\"true\"><span class=\"loss\">-14.9%</span></td>", card, StringComparison.Ordinal);
         Assert.Contains($"data-ticker=\"X3\"", card, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"hw-pill\" data-standing=\"{EquityBrief.Core.Families.HeavyweightStandings.BelowItsAverage}\"", card[card.IndexOf("<tr data-ticker=\"X3\"", StringComparison.Ordinal)..], StringComparison.Ordinal);
-        Assert.Contains("data-ticker=\"Y3\" data-sector=\"Financials\" data-held-since=\"2026-09-01\" title=\"held since 2026-09-01\" data-lead=\"none\" data-close=\"none\" data-average=\"none\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-ticker=\"Y3\" data-sector=\"Financials\" data-to-buy=\"false\" data-held-since=\"2026-09-01\" title=\"held since 2026-09-01\" data-lead=\"none\" data-close=\"none\" data-average=\"none\"", card, StringComparison.Ordinal);
 
         // From the 19.3 correction of 2026-10-13 the holdings first: the table holds the three sectors holding a stock and
         // no other, and the eight holding none follow behind one expander counting them, a line each with why, in the
@@ -184,8 +184,8 @@ public partial class ReadSurface
         Assert.All(Regex.Matches(empties, "<li class=\"hw-empty\".*?</li>").Select(match => match.Value), line => Assert.Matches("<span class=\"hw-why\">[^<]+</span></li>$", line));
         Assert.Contains("<span class=\"degraded\">not read</span></td><td class=\"r num heavyweight-average\"><span class=\"degraded\">no close or average stored tonight</span></td>", card, StringComparison.Ordinal);
 
-        // What the last reshuffle bought, and what was sold at it or since, in the order sold, each with why.
-        Assert.Contains("<p class=\"family-note heavyweight-entered\" data-entered=\"F1,X3\">The last reshuffle, on 1 Oct 2026, bought F1, X3.</p>", card, StringComparison.Ordinal);
+        // What the last reshuffle chose, and what was sold at it or since, in the order sold, each with why.
+        Assert.Contains("<p class=\"family-note heavyweight-entered\" data-entered=\"F1,X3\">The last reshuffle, on 1 Oct 2026, chose F1, X3.</p>", card, StringComparison.Ordinal);
         Assert.Equal(
             ["Y1 was sold at the close of 1 Oct 2026: no longer the leader.", "Y2 was sold at the close of 2 Oct 2026: a close under its 200-day average."],
             Regex.Matches(card, "<p class=\"family-note heavyweight-ended\"[^>]*>([^<]+)</p>").Select(match => match.Groups[1].Value));

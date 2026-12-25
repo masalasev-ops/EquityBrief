@@ -1,4 +1,5 @@
 using EquityBrief.Core.Bars;
+using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Releases;
 using EquityBrief.Core.Time;
 
@@ -22,35 +23,72 @@ public static class OrderNewsDays
     // The trading days to its results a buy is stopped within, today counting as nought and the last still stopped.
     public const int ResultsWithin = 5;
 
+    // The slot the morning's read keeps its answers under, the one read of a day that stops a buy.
+    public const string MorningSlot = "08:30";
+
     public static TimeOnly ReadsFrom { get; } = new(8, 30);
 
     public static TimeOnly ReadsUntil { get; } = new(9, 25);
 
-    // The first day a stock's news is read from: the tenth trading day before its pick.
-    public static DateOnly From(DateOnly picked)
+    // Whether a day's read before the open may still answer at an instant.
+    public static bool StillToRead(DateOnly day, DateTimeOffset now) => now < At(day, ReadsUntil, SessionZones.ResolveSessionZone(SessionZones.UnitedStates));
+
+    // How far ahead of its time a scheduler's start is still that time's own.
+    static readonly TimeSpan Early = TimeSpan.FromMinutes(5);
+
+    // Whether a start of the price checks' task is its day's read before the open and none of its checks: on a trading day, one
+    // before the first check's time.
+    // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+    public static bool BeforeTheChecks(DateTimeOffset started, TimeZoneInfo zone)
     {
-        var day = picked;
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(started, zone).DateTime);
 
-        for (var at = 0; at < Before; at++)
-        {
-            day = ReleaseCalendar.Exchange.SessionBefore(day)!.Value;
-        }
-
-        return day;
+        return ExchangeClosures.IsSession(day) && started < At(day, ReachChecks.Slots[0], zone) - Early;
     }
+
+    // Whether a day's read may begin at an instant.
+    public static bool MayBegin(DateOnly day, DateTimeOffset now, TimeZoneInfo zone) => now >= At(day, ReadsFrom, zone) - Early;
+
+    // The first day a stock's news is read from: the tenth trading day before its pick.
+    public static DateOnly From(DateOnly picked) => Step(picked, -Before);
 
     // The last day a story of a date stops a buy on: the tenth trading day after it.
-    public static DateOnly Through(DateOnly story)
-    {
-        var day = story;
+    public static DateOnly Through(DateOnly story) => Step(story, Stops);
 
-        for (var at = 0; at < Stops; at++)
+    // The trading day so many after a day, or before it where the count is under nought.
+    public static DateOnly Step(DateOnly day, int sessions)
+    {
+        for (var at = 0; at < Math.Abs(sessions); at++)
         {
-            day = ReleaseCalendar.Exchange.SessionAfter(day)!.Value;
+            day = (sessions < 0 ? ReleaseCalendar.Exchange.SessionBefore(day) : ReleaseCalendar.Exchange.SessionAfter(day))!.Value;
         }
 
         return day;
     }
+
+    // The first trading day from a day on, itself where it is one.
+    public static DateOnly OnOrAfter(DateOnly day) => ReleaseCalendar.Exchange.IsSession(day) == true ? day : Step(day, 1);
+
+    // The first session whose close comes after an instant, a day that closes early by its own hour.
+    public static DateOnly FirstToClose(DateTimeOffset after)
+    {
+        var day = OnOrAfter(DayOf(after));
+
+        return ClosesAt(day) > after ? day : Step(day, 1);
+    }
+
+    // The first session the shares trade whole after an instant, one that opens at it among them.
+    public static DateOnly FirstWhole(DateTimeOffset after)
+    {
+        var day = OnOrAfter(DayOf(after));
+
+        return Hours(day).Open >= after ? day : Step(day, 1);
+    }
+
+    // The instant a session closes at.
+    public static DateTimeOffset ClosesAt(DateOnly session) => Hours(session).Close;
+
+    static (DateTimeOffset Open, DateTimeOffset Close) Hours(DateOnly session) => RegularSession.On(session, SessionZones.ResolveSessionZone(SessionZones.UnitedStates))!.Value;
 
     // Whether a bad story of a date still stops a buy on a day, the story's own date among the days it stops.
     public static bool StopsOn(DateOnly story, DateOnly day) => story <= day && day <= Through(story);

@@ -339,7 +339,7 @@ public partial class ReadSurface
         {
             var standing = await StandingCaseAsync(store);
 
-            using var surface = new PressedSurface(store, "2027-02-06T14:00:00Z");
+            using var surface = new PressedSurface(store, "2026-11-07T14:00:00Z");
 
             var promoted = await surface.PressAsync("/screens/loop/case", SinglePageApp.CasePostRoute + "GSPC/breakout", ("variant", standing.Variant), ("press", "promote"));
 

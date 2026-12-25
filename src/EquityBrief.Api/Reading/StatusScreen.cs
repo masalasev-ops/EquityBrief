@@ -158,9 +158,10 @@ public static class StatusScreen
                 _ => ((string?)null, (string?)null),
             };
             var warns = task.Paused is null && (due || stopped || findings || failure is not null);
-            // A job started as another task's run ends has no task of its own to pause, and the fill checks share one task.
+            // A job started as another task's run ends has no task of its own to pause, and the read before the open and the fill
+            // checks share one task.
             var whose = task.Follows ? $"It has no task of its own in the computer's scheduler: {task.Name} starts it as the monthly run ends."
-                : task.OneTime ? $"Its task in the computer's scheduler is {task.Name}, which starts each of the day's fill checks at its own time."
+                : task.OneTime ? $"Its task in the computer's scheduler is {task.Name}, which starts the news read and each of the day's fill checks at its own time."
                 : $"Its task in the computer's scheduler is {task.Name}.";
             var detail = "<p>" + WebUtility.HtmlEncode($"{whose} {task.Says}. {(swept is null ? $"Last run: {last}." : task.CameTo)} Next run: {task.Next}.") + "</p>"
                 + (findings ? $"<p><a href=\"{WebUtility.HtmlEncode(MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, SweepKey))}\">See what it found</a></p>" : string.Empty)

@@ -286,21 +286,24 @@ public partial class FixtureExpectations
     [Fact]
     public void NoReadSurfaceOrRecordDrawsAResultFromTheCloseColumnsOfATradesTable()
     {
-        var files = new[]
-        {
-            Path.Combine(Repository.Root, "src", "EquityBrief.Api", "Reading", "ReadApi.cs"),
-            Path.Combine(Repository.Root, "src", "EquityBrief.Data", "PaperReads.cs"),
-            Path.Combine(Repository.Root, "src", "EquityBrief.Data", "PaperReads.Picks.cs"),
-            Path.Combine(Repository.Root, "src", "EquityBrief.Data", "PaperReads.Register.cs"),
-            Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Loop", "LiveAlarmReader.cs"),
-        };
+        // Every file of the one reader the pages and the records ask, so a query moved between them is still read here, and the
+        // live alarm's own. No page's source queries a trade's table, which component-access holds.
+        var files = Directory.GetFiles(Path.Combine(Repository.Root, "src", "EquityBrief.Data"), "PaperReads*.cs")
+            .Append(Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Loop", "LiveAlarmReader.cs"));
 
         var statements = files.SelectMany(file => TradeStatements(File.ReadAllText(file))).ToArray();
 
-        // Every statement reading a trade's table on the read surface, the paper accounts and the live alarm, stated in
-        // advance: the Past picks' two halves, the records' and holdings' eight, the paper rows' eight and the alarm's five.
-        Assert.True(statements.Length >= 23, $"Read {statements.Length} statement(s) on a trade's table, expected at least 23.");
-        Assert.Empty(statements.SelectMany(CloseFigures));
+        // Every statement reading a trade's table for the pages, the paper accounts and the live alarm, stated in advance: the
+        // paper rows' eight, the strategies' nineteen, the plans' three and the alarm's five.
+        Assert.True(statements.Length >= 35, $"Read {statements.Length} statement(s) on a trade's table, expected at least 35.");
+
+        // Two alone read a holding's result at its closes, the live side of a sector heavyweights book's comparison with its own
+        // exit on each index, whose other side is walked at closes too. Neither is a figure of an account.
+        // see: Each book's own exit is walked beside its live book as a record on its card, and registers no version and draws no pick
+        var atCloses = statements.Where(statement => CloseFigures(statement).Any()).ToArray();
+
+        Assert.All(atCloses, statement => Assert.Matches(@"FROM (?:heavyweight_holding|index_heavyweight_rule_holding)\s+WHERE [^;]*\(ended_on IS NULL OR ended_on >= \$since\)", statement));
+        Assert.Equal(2, atCloses.Length);
 
         // The reader is shown to find a close-priced figure read bare and through the trade's own alias, and to pass one
         // read through the fill.
@@ -308,6 +311,11 @@ public partial class FixtureExpectations
         Assert.NotEmpty(CloseFigures("SELECT t.benchmark FROM family_trade t LEFT JOIN trade_fill f ON f.ticker = t.ticker;"));
         Assert.NotEmpty(CloseFigures("SELECT h.cut_return FROM heavyweight_holding h;"));
         Assert.Empty(CloseFigures("SELECT f.result, f.benchmark FROM family_trade t LEFT JOIN trade_fill f ON f.ticker = t.ticker WHERE t.result IS NOT NULL;"));
+
+        // Two tables joined under one alias are two statements, so the dip's own result beside a rule's pick is no close-priced
+        // figure and a trade's beside the dip's is one.
+        Assert.Empty(TradeStatements("\"SELECT f.result FROM rule_pick t LEFT JOIN trade_fill f ON f.ticker = t.ticker UNION ALL SELECT t.result FROM dip_trade t;\"").SelectMany(CloseFigures));
+        Assert.Equal(["t.result"], TradeStatements("\"SELECT t.result FROM dip_trade t UNION ALL SELECT t.result FROM family_trade t;\"").SelectMany(CloseFigures));
     }
 
     static readonly string[] TradeTables =
@@ -317,11 +325,12 @@ public partial class FixtureExpectations
     ];
 
     // Each statement in a source naming a trade's table after FROM or JOIN, read from the strings the queries are written
-    // as, each statement ending at its semicolon.
+    // as, each statement ending at its semicolon or where another is joined to it, since an alias stands for one table in
+    // one statement alone.
     static IEnumerable<string> TradeStatements(string source) =>
         Regex.Matches(source, "(?:@\"|\\$@\"|\\$\"|\")((?:[^\"]|\"\")*)\"", RegexOptions.Singleline)
             .Select(match => match.Groups[1].Value)
-            .SelectMany(text => text.Split(';'))
+            .SelectMany(text => Regex.Split(text, @";|\bUNION ALL\b"))
             .Where(statement => TradeTables.Any(table => Regex.IsMatch(statement, $@"\b(?:FROM|JOIN)\s+{table}\b", RegexOptions.IgnoreCase)));
 
     // A result, benchmark or size cut's return a statement selects from the trade's own table: read bare or through the

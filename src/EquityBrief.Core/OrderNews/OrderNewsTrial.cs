@@ -50,8 +50,8 @@ public sealed record TrialMark(string Ticker, string Story, bool Bad, string Why
     }
 }
 
-// A trade with the stories read of its stock over its days, each as the two looks leave it and as the first alone would, and the
-// stories code dropped before the model saw one.
+// A trade with the stories read of its stock over its days, each as the morning of its buy takes it and as the first look alone
+// would, and the stories code dropped before the model saw one.
 public sealed record TrialRead(TrialTrade Trade, IReadOnlyList<StoryRead> Stories, IReadOnlyList<StoryRead> FirstLook, OrderMorning Morning)
 {
     public IReadOnlyList<StoryRead> Dropped { get; init; } = [];
@@ -118,9 +118,14 @@ public static class OrderNewsTrial
 
     public static string BandOf(int stories) => Bands.First(band => stories >= band.From && stories <= band.To).Name;
 
-    // The stories of a trade's that stopped its buy, as the two looks leave them or as the first alone would.
+    // The stories of a trade's that stopped its buy, as its morning takes them or as the first look alone would: each bad one within
+    // its days, and each that waits for what settles it.
     public static IReadOnlyList<StoryRead> Stopping(TrialRead read, bool secondLook = true) =>
-        [.. (secondLook ? read.Stories : read.FirstLook).Where(story => story.State == StoryRead.Bad && OrderNewsDays.StopsOn(story.On, read.Trade.Order.Day))];
+        [.. (secondLook ? read.Stories : read.FirstLook).Where(story => story.State == StoryRead.Waits || (story.State == StoryRead.Bad && OrderNewsDays.StopsOn(story.CountsFrom, read.Trade.Order.Day)))];
+
+    // Whether a large fall on the company's own news stops a trade's buy, which is code's own rule and no answer of the question's.
+    // see: A fall of three typical days or more on a company's own news stops a buy whatever the check makes of the words
+    public static bool StoppedByAFall(TrialRead read) => read.Stories.Any(story => story.Fell is not null && OrderNewsDays.StopsOn(story.On, read.Trade.Order.Day));
 
     // The stories of a trade's marked real bad news, those code dropped among them, where the question flagged none of them; none
     // where it flagged one or there is none.
@@ -128,15 +133,17 @@ public static class OrderNewsTrial
     {
         StoryRead[] real = [.. Real(read, marks, secondLook)];
 
-        return real.Any(story => story.State == StoryRead.Bad) ? [] : real;
+        return real.Any(story => story.State is StoryRead.Bad or StoryRead.Waits) ? [] : real;
     }
 
     static IEnumerable<StoryRead> Real(TrialRead read, IReadOnlyDictionary<(string Ticker, string Story), TrialMark> marks, bool secondLook) =>
         (secondLook ? read.Stories : read.FirstLook).Concat(read.Dropped).Where(story => marks.TryGetValue((read.Trade.Order.Ticker, story.Id), out var mark) && mark.Bad);
 
-    // Where a story the question missed was lost: dropped by code, answered no, not told, or a yes its second look did not hold.
+    // Where a story the question missed was lost: dropped by code, answered no, not told, a yes its second look did not hold, or one
+    // code let go by what the third found.
     public static string LostAt(TrialRead read, StoryRead story) =>
         read.Dropped.Contains(story) ? "dropped by code"
+        : story.State == StoryRead.LetGo ? "let go by code: " + story.Why
         : story.State == StoryRead.Clear ? "answered no"
         : story.State == StoryRead.Unread ? "not answered"
         : read.FirstLook.Any(first => first.Id == story.Id && first.State is StoryRead.Bad or StoryRead.Opinion) && story.State == StoryRead.Unclear ? "its yes failed the second look"

@@ -23,7 +23,7 @@ public static class OrdersToRead
     [
         .. indices
             .SelectMany(index => OrderStatuses.Of(index, nightBefore, recorded: true)
-                .Where(state => state.Kind == OrderStatus.Waiting && state.Listed < day && state.LastDay >= day && Reads(index, state))
+                .Where(state => CouldBuyOn(state, day) && (state.Family is not null || ShownAlone(state.Who)))
                 .Select(state => (
                     Order: new OrderToRead(state.Index, state.Who, state.Family, state.Ticker, state.Listed, day, state.LastDay!.Value, state.Price, state.Ranged),
                     Away: Away(state.Price, index.Closes.TryGetValue(state.Ticker, out var close) ? close : null))))
@@ -36,12 +36,20 @@ public static class OrdersToRead
             .Select(one => one.Order),
     ];
 
-    // Whose orders are read: every strategy's, the picker's running account's and its trained partner's. The picker's paper
-    // versions and its page's own accounts place no order anybody follows.
-    static bool Reads(IndexOrders index, OrderStatus state) =>
-        state.Family is not null
-        || state.Who == OrderChanges.Picker + " on the " + index.Name
-        || state.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal);
+    // Whether an order as the night before a day left it could buy on that day.
+    public static bool CouldBuyOn(OrderStatus state, DateOnly day) => state.Kind == OrderStatus.Waiting && state.Listed < day && state.LastDay >= day;
+
+    // Whether the news stops an order, by who placed it: a strategy's, and none of the picker's.
+    public static bool Stopped(string who) => OrderChanges.AccountOf(who) == OrderChanges.RulesHeading;
+
+    // Whether an order's news is read and shown and stops nothing: the picker's running account's and its trained partner's. The
+    // picker's paper versions and its page's own accounts place no order anybody follows, so theirs is not read.
+    public static bool ShownAlone(string who) => OrderChanges.AccountOf(who) switch
+    {
+        OrderChanges.PickerHeading => !who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal),
+        OrderChanges.PartnerHeading => true,
+        _ => false,
+    };
 
     // How far the last close stands over an order's price as a share of the close, which sorts the orders nearest theirs first.
     static decimal Away(decimal? price, decimal? close) => price is { } at && close is > 0 ? Math.Max(0, (close.Value - at) / close.Value) : 0;

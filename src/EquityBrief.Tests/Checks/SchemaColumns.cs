@@ -194,6 +194,9 @@ public class SchemaColumns
     // The read before a buy: its question's versions, what was asked for, each story, each answer about one and each order's own.
     internal static string[] OrderNewsStoreRows => [.. new[] { "Order news pins", "Order news reads", "Order stories", "Order story answers", "Order news" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // What each strategy's account did with an order the news held back.
+    internal static string[] AccountFillStoreRows => [CheckReach.Key(Scope.StoresTable, "Account fills")];
+
     // Each case standing at a monthly run, and the local model's words over each case's figures.
     internal static string[] CaseStoreRows => [.. new[] { "Promotion cases", "Promotion case words" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -445,6 +448,7 @@ public class SchemaColumns
             .. CaseStoreRows,
             .. TradeStoryStoreRows,
             .. OrderNewsStoreRows,
+            .. AccountFillStoreRows,
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,

@@ -103,6 +103,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `rule_night` | RuleCards | none | RuleCards |
 | `rule_pick` | RuleCards | RuleCards | RuleCards |
 | `trade_fill` | TradeFiller | TradeFiller | none |
+| `account_fill` | AccountFiller | none | none |
 | `forming_row` | RuleCards | none | RuleCards |
 | `setup` | SetupLedger | SetupLedger | SetupLedger |
 | `setup_night` | SetupLedger | none | SetupLedger |
@@ -3151,7 +3152,7 @@ Grain: one row per stored trade the fill step has priced at the next session's o
 | `owner` | TEXT | the trade's rule, family or horizon as its table keys it: a registered rule's name, an index list's family, a variant's name or a scored plan's horizon, and empty for a page's book |
 | `ticker` | TEXT | |
 | `session_date` | TEXT | the night that listed it, or the rebalance that bought a holding |
-| `filled_on` | TEXT | the session its order filled on as its plan places it: for a plan buying at a level the first session within its window whose prices as they traded reached it, for a plan buying at the next open the session after that night, null where it holds no fill; for a live book's buy from its first ranged night the session its range filled on, the first or the second after its night (see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone) |
+| `filled_on` | TEXT | the session its order filled on as its plan places it: for a plan buying at a level the first session within its window whose prices as they traded reached it, for a plan buying at the next open the session after that night, null where it holds no fill; for a live book's buy from its first ranged night the session its range filled on, the first or the second after its night (see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone), and for the S&P 500's sector heavyweights' own book, `heavyweight_holding`, from the picks of 2027-01-04 on, a buy of an earlier night keeping its open (see: The S&P 500's Sector heavyweights account buys in the range its orders state from the reshuffle of January 2027) |
 | `fill` | TEXT | decimal in code, the price it filled at as the pages show it: its order's level, or that session's open where it opened past the level, or the open itself for a plan buying at the next open, each read against the session's prices as they traded on the trade's own night's shares, a split alone moving it; null where it holds no fill (see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it) |
 | `past` | TEXT | `stop` where that open sat at or under the plan's stop, `target` where at or over its target, null inside its range, where a book's holding places neither and for a scored plan still open, whose risk the forward return filler writes once it resolves |
 | `result` | REAL | the trade's result bought at that open, in multiples of the risk its close set for a swing trade and as a fraction of that close for a holding; null while its trade is open and where it holds no fill |
@@ -3166,6 +3167,42 @@ Grain: one row per stored trade the fill step has priced at the next session's o
 Primary key: `source`, `index_code`, `owner`, `ticker`, `session_date`.
 
 **The fill step writes it and is its own updater, and nothing deletes from it** (see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it). Each night, after the forward returns, and by hand with `fill`, it reads each stored trade whose next session's bar is stored and writes its row, and writes a row again only while the trade's own figures it was priced from are still arriving, its result or its benchmark, so a scored plan bought at its open while it is still open is priced again with where its open sat and its result once its risk is written; `fill --again` writes every row again. A trade waiting on its next session has no row. The writers of the nine tables keep their trades' close-priced figures as they wrote them, and every page and figure that reports a trade's result reads this table's in their place. From 21.14 a swing trade that ended on a close's signal, its stop, its target or its trail, is sold at the open of the session after that close, its result and edge moved by that gap over the same risk and the session and price it was sold at written beside them; a trade whose sale's open is not stored yet holds no result until it is, and is priced again once it is (see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it). From 21.17 a swing trade's benchmark has each member sold as the trade is, at its own open after the close that ended it or its close for the cap or a time exit, and holds none while any member's sale's open is not stored yet, so the row is priced again once it is (see: Every swing trade is judged against a benchmark whose members are sold as the trade is, and no rule's version moves because of it). A short-term dip's trade is bought, sold and priced by the dip's own step, so its row here holds the fill, the sale and the result that step stored and the comparison this step works for it, written once its trade has ended and the sessions every member's trade of the same plan can take have passed, and nothing of `dip_trade` is written (see: A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it). A book's size cut is read as its own index stores it, its stocks named `ticker` on the S&P 500 and `Ticker` on the S&P 400 and 600 (see: Every book's size cut is read in the spelling its own index stores it in). The fill and the sale are the money columns, TEXT as every price is; the figures beside them are statistics.
+
+### account_fill
+Grain: one row per order a morning's news held on the day its strategy's own record bought it, and per pick such an order cost its account, a row each time it moved on, from 27.2.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run that wrote it |
+| `night` | TEXT | the night whose stored bars it was worked over |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `owner` | TEXT | the account's rule as its own trades are stored under it, and `list heavyweight` for the S&P 500's sector heavyweights, whose book keeps no rule's name and whose `trade_fill` row has an empty owner |
+| `family` | TEXT | the strategy |
+| `ticker` | TEXT | the stock |
+| `session_date` | TEXT | the night that picked it |
+| `state` | TEXT | `waiting`, `bought`, `sold`, or `ended` with nothing bought, constrained in the table |
+| `first_held` | TEXT | the first trading day the news held the order |
+| `last_held` | TEXT | the last it had held it by that night |
+| `placed_on` | TEXT | the reshuffle a monthly book placed the order again on, null while it is the one its own night placed |
+| `placed_close` | TEXT | decimal in code, the stock's close on that reshuffle; null with it |
+| `filled_on` | TEXT | the first later day it was clear to buy and its price came, null while it has bought nothing |
+| `fill` | TEXT | decimal in code, the price it paid; null with it |
+| `stop` | TEXT | decimal in code, the stop a book's own buy placed, or the one a lost pick's plan placed at its buy; null for an order under a plan, which places its own from its fill |
+| `take_profit` | TEXT | decimal in code, the take-profit a book's own buy placed, null where it placed none |
+| `takes_half` | INTEGER | 1 where that take-profit sells half and 0 where it sells the whole |
+| `half_sold_on` | TEXT | the session half was sold at it, null until then |
+| `ended_on` | TEXT | the session it was sold on, or the one its order ended on with nothing bought; null until then |
+| `sale` | TEXT | decimal in code, the price it was sold at; null until then and where nothing was bought |
+| `result` | REAL | its result once sold, in multiples of its risk for a swing trade and as a fraction of the close it was placed at for a holding, before trading costs |
+| `reason` | TEXT | why it was sold, for a holding, or why its order ended with nothing bought; null otherwise |
+| `written_at` | TEXT | UTC instant the row was written |
+| `take_profit_from` | TEXT | where that take-profit came from, in the form the books' own tables keep it, from migration 224 |
+| `lost_to` | TEXT | on a pick a stopped buy cost its account, the night of the buy that was stopped, null on an order of the account's own; from migration 224 |
+| `parts` | TEXT | JSON: on such a pick the parts of it its plan sold while it held the rest, each with its session, its price and its share; null where it sold none; from migration 224 |
+
+Primary key: `index_code`, `owner`, `ticker`, `session_date`, `night`, `run_id`.
+
+**What each strategy's account did where the news check kept it from a buy its strategy made, inserted by the account filler alone and never updated or deleted, the table's triggers refusing both** (see: Each strategy runs on paper without the news check beside its account). The rules' own tables and `trade_fill` stay as their writers left them and are the account without the check, so a row stands here only for an order that record bought on a morning whose read did not answer clear, a morning with no answer counting as held, and the account reads as the strategy's own record everywhere else. Each night, after every strategy's own step, the account filler works each such order again from its own night over the stored bars, no morning's hold bought through, until it has sold or ended, and writes a row only where the newest says otherwise. An account buys nothing its strategy's record did not buy, and nothing the strategy has sold already. An order whose stock traded at or under its stop on a day it was held has ended, its plan broken. A monthly book's order held on both its mornings has ended until the next reshuffle its strategy's own copy stands through, which places it again in that night's range (see: A book buys at its next reshuffle a stock the news kept out on both its mornings). A row naming `lost_to` is no order of any account: it is a pick its strategy's rule met on a later night while the stopped trade was still open in its own record, laid as an order of that night with no news read for it, one at a time for a stock, and only where its strategy's list had room for it (see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended). It is read by Paper reads, which lays each order's newest row over the strategy's own trade for the accounts, and by the account filler itself. The fill, the sale, the stop, the take-profit and the close it was placed again at are the money columns, TEXT as every price is, each read against the prices as they traded on the shares of the night that placed the order, a split alone moving it.
 
 ### forming_row
 Grain: one row per index, night, breakout rule and place a member forming a breakout under the rule stands at.
@@ -3515,17 +3552,18 @@ Grain: one row per version of the question asked about a story before a buy, fro
 | `runtime_name` | TEXT | the runtime that served it |
 | `runtime_version` | TEXT | its version |
 | `question_version` | INTEGER | the question's own version |
-| `question_sha256` | TEXT | the SHA-256 of everything that decides what the model is sent and how its answer is read: both looks' words and shapes, how a text is numbered and cut, and what takes the names out of it |
+| `question_sha256` | TEXT | the SHA-256 of everything that decides what the model is sent and how its answer is read: every look's words and shapes, the third's for each kind it is put to, how a text is numbered and cut, and what takes the names out of it |
 | `temperature` | REAL | the asks' temperature |
 | `seed` | INTEGER | the asks' seed |
 | `answer_tokens` | INTEGER | the most tokens an answer may run to |
 | `context` | INTEGER | the window the model was loaded with |
 | `written_at` | TEXT | UTC instant the row was written |
 | `run_id` | TEXT | the run that wrote it |
+| `base_sha256` | TEXT | from migration 223, the SHA-256 of the same for the first two looks alone, null on a row written before it, whose whole question is those two |
 
 Primary key: `id`.
 
-**The model and the question a morning's answers were given under, inserted by the order news reader alone, by hand with `order-news --pin`, and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A row is written only where a part other than the runtime differs from the newest. The reader asks under the newest row alone: where the model's file, its window or the question stands other than the row says, it asks nothing and every order it would have asked for reads as not read. The file is hashed whole on a week's first run and compared by its size and its modified time on the others.
+**The model and the question a morning's answers were given under, inserted by the order news reader alone, by hand with `order-news --pin`, and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A row is written only where a part other than the runtime differs from the newest. Two versions whose first two looks were sent the same way hold one `base_sha256`, and an answer to those looks given under one stands under the other. The reader asks under the newest row alone: where the model's file, its window or the question stands other than the row says, it asks nothing and every order it would have asked for reads as not read. The file is hashed whole on a week's first run and compared by its size and its modified time on the others.
 
 ### order_news_read
 Grain: one row per run, stock and first day its news was asked from, from 27.1.
@@ -3595,10 +3633,13 @@ Grain: one row per stock, story, version of the question and run that asked, fro
 | `prompt_tokens` | INTEGER | the first look's prompt in tokens, null where the runtime gave none |
 | `seconds` | REAL | the seconds its asks took together, a statistic |
 | `asked_at` | TEXT | UTC instant of the first ask |
+| `third` | TEXT | from migration 223, JSON: the third look's answer, whom the sentence is about as the text writes it and each fact it was asked for in one word of its list; null where none was read or none was owed |
+| `third_cause` | TEXT | from migration 223, why no third answer was read, null otherwise |
+| `carried_from` | INTEGER | from migration 223, the version its first two answers were given under, where this row takes them from one whose first two looks were sent the same way; null where they were asked for it |
 
 Primary key: `ticker`, `story_id`, `pin`, `run_id`.
 
-**The model's answers to one story, inserted by the order news reader alone as each arrives and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A story is asked once under a version, and again only where no answer could be read; only a yes that its second look also answered yes counts as bad. An answer given by any model but the version's own is not kept. Read by the order news reader alone, and by no rule, account or page.
+**The model's answers to one story, inserted by the order news reader alone as each arrives and never updated or deleted, the table's triggers refusing both** (see: A pinned local model answers one fixed question about each story before a buy, and code decides the order). A story is asked once under a version, and again only where no answer could be read. A yes its second look also answered yes, of any kind but an analyst's cut, is put to the third look, which says what the text states and never whether it is bad; code decides that from what it states, the story's own day, the company's results, its filings and what the shares did, each time an order is read, so no verdict is stored here (see: A lowered forecast stops a buy whatever the shares did, and a small miss only where they fell on it). An answer given by any model but the version's own is not kept. Read by the order news reader alone, and by no rule, account or page.
 
 ### order_news
 Grain: one row per day, time of the read, index, account, stock, night it was picked and run, from 27.1.
@@ -3616,16 +3657,16 @@ Grain: one row per day, time of the read, index, account, stock, night it was pi
 | `last_day` | TEXT | the last trading day the order may buy on |
 | `price` | TEXT | its buy price, the most a book's order pays, null where it buys at the next open |
 | `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for the picker's and its partner's |
-| `binds` | INTEGER | 1 where the account follows the answer, which no row does before the read runs each morning |
+| `binds` | INTEGER | 1 for the read before the open, whose answer the account follows on each order it stops; 0 for a check's, one by hand and one of the trial |
 | `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
-| `reasons` | TEXT | every reason that applies, `not-read`, `bad-news` and `results`, joined by commas, empty where none does |
-| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, the analysts' cuts, how many stories were unclear and the fund it fell with |
+| `reasons` | TEXT | every reason that applies, `not-read`, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, and `results`, joined by commas, empty where none does |
+| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, one that stops a buy by its shares' fall with how far they fell, each that waits and for what, each both looks held and code let go with why, the analysts' cuts, how many stories were unclear and the fund it fell with |
 | `pin` | INTEGER | the version of the question, null where none was written |
 | `read_at` | TEXT | UTC instant it was answered |
 
 Primary key: `session_date`, `slot`, `index_code`, `who`, `ticker`, `listed`, `run_id`.
 
-**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, where a bad story or filing is within 10 trading days of its own date, or where its results are due within 5 trading days, and every reason that applies is kept. An order the read never reached is written as not read.
+**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, where a bad story or filing, by its words or by a fall of three typical days on it, is within 10 trading days of its own date, where a story would stop it by what is still to come, or where its results are due within 5 trading days, and every reason that applies is kept. An order the morning's read never reached is written as not read. From 27.2 the read before the open binds: the first trading day holding a row that binds is the first the check stops a buy on, and from it a morning with no clear answer keeps the account from buying that day, whether its answer was held or none stands. A check reads again the news of each stock an order reached its price in, and its answer binds nothing: it adds to the order's line what came out since. Read by Paper reads, which gives the accounts' step the mornings each order was clear and the pages each order's line, and by the order news reader; no rule reads it (see: Each strategy runs on paper without the news check beside its account).
 
 ### promotion_press
 Grain: one row per press on the case for promotion, from 24.23.
@@ -3643,7 +3684,7 @@ Grain: one row per press on the case for promotion, from 24.23.
 
 Primary key: `id`.
 
-**The operator's word on a case, inserted by the read surface alone after the rule freeze and never updated or deleted** (see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record). Inside the freeze no press is written. A Promote is written only for a variant whose case stands at the newest monthly run, one waiting a setup an index; an Undo only naming a promotion of the setup. Read by Paper reads, which the case page and the promotion swap read the presses through.
+**The operator's word on a case, inserted by the read surface alone and never updated or deleted** (see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record). No press is written from 2026-11-15 on, whatever the date, while no page of a proposed revision offers its approval, so the table holds none (see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker). A Promote is written only for a variant whose case stands at the newest monthly run, one waiting a setup an index; an Undo only naming a promotion of the setup. Read by Paper reads, which the case page and the promotion swap read the presses through.
 
 ### promotion_swap
 Grain: one row per press the night answered, from 24.23.

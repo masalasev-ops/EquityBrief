@@ -48,7 +48,7 @@ public partial class PlainWords
         (BriefPage, "22.5", ["chart-page-brief"], false),
         (TonightPage, "22.6", ["market-strip", "one-minute", "plans", "close-to-buy", "setups", "on-test", "family", "heavyweights", "quality", "improving", "words"], true),
         (FundamentalsPage, "22.8", ["chart-page-fundamentals", "fundamentals"], false),
-        (PaperPage, "21.13", ["order-changes", "open-outlook", "coming-up", "account", "account-size", "paper-chart", "paper-statement", "closed-every", "closed-together", "closed-own", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours", "paper-history", "paper-sums-account", "paper-sums-years", "paper-sums-sources"], true),
+        (PaperPage, "21.13", ["order-changes", "open-outlook", "coming-up", "account", "account-size", "paper-chart", "paper-statement", "closed-every", "closed-together", "closed-own", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours", "paper-history", "paper-news", "paper-sums-account", "paper-sums-years", "paper-sums-sources"], true),
         (LoopPage, "21.13", ["loop-none", "loop-headline", "loop-passed", "loop-summary", "loop-pullback", "loop-breakout", "loop-drift", "loop-dip", "loop-heavyweight", "loop-quality", "loop-improving", "loop-decisions", "loop-alarm", "loop-long", "loop-survivors", "loop-research", "loop-notebook", "loop-recipes", "loop-ranges", "loop-pullbacks", "loop-idea-box", "loop-stuck", "loop-still", "loop-month", "loop-scatter", "loop-rule", "loop-years", "loop-runs", "loop-workings", "loop-misses", "loop-losers", "loop-plans"], true),
         (LedgerPage, "21.13", ["ledger-none", "ledger-summary"], true),
         (JudgePage, "24.6", ["judge-lede", "judge-score", "judge-chart", "judge-picks", "judge-looked", "judge-replayed"], true),
@@ -435,6 +435,15 @@ public partial class PlainWords
         foreach (var state in new[] { BriefStates.Bought, BriefStates.Held, BriefStates.Flagged, BriefStates.NotHeld })
         {
             views.Add(BriefScreen.Of(Reading.ReadSurface.BriefOf(Reading.ReadSurface.BriefMember(), standing: [new BriefStanding(ImprovingRule.Name, state)], account: account)));
+        }
+
+        // A stock a book chose and its account has not bought, on its own night and after it, with and without a morning's news.
+        foreach (var (book, state, kept) in new[] { ImprovingRule.Name, HeavyweightRule.Name, QualityRule.Name }.SelectMany(book => new[]
+        {
+            (book, BriefStates.Waits, null), (book, BriefStates.Waits, "the news kept it from buying on 5 Jan"), (book, BriefStates.Bought, (string?)"the news keeps it from buying on 5 Jan"),
+        }))
+        {
+            views.Add(BriefScreen.Of(Reading.ReadSurface.BriefOf(Reading.ReadSurface.BriefMember(), standing: [new BriefStanding(book, state, kept)], account: account)));
         }
 
         foreach (var (setup, step, _, _) in ReaderWords.Steps)

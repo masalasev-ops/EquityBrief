@@ -163,8 +163,9 @@ public partial class ReadSurface
         Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "NEW1", RestartNight));
     }
 
-    // Home's line on the closed trades of every revision of every running rule, as Home draws it.
-    const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 2 closed, 1 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>";
+    // Home's line on the closed trades of every revision of every running rule, as Home draws it, and its cards of the orders that
+    // wait, the reshuffle's two alone on this night.
+    const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 2 closed, 1 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p><p class=\"list-count wo-title\" data-wo-title>Waiting to buy (2)</p>";
     const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from Strong earnings.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
     const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall.</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";
 
@@ -173,8 +174,9 @@ public partial class ReadSurface
     {
         var verdicts = CountsProof.Check(RestartGroups(), HomeAfterTheRestart, TonightAfterTheRestart, PaperAfterTheRestart);
 
-        // From the 23.10 correction of 2026-11-13 two more, Home's and Tonight's orders still waiting, none after this restart;
-        // from the operator's order of 2026-11-14 one fewer, Tonight's open line naming no same trades before this version.
+        // From the 23.10 correction of 2026-11-13 two more, Home's and Tonight's orders still waiting, none of an earlier night after
+        // this restart; from the operator's order of 2026-11-14 one fewer, Tonight's open line naming no same trades before this
+        // version.
         Assert.Equal(19, verdicts.Count);
         Assert.All(verdicts, verdict => Assert.Equal("pass", verdict.Verdict));
     }
@@ -184,6 +186,7 @@ public partial class ReadSurface
     [InlineData("rules: 2 closed", "rules: 0 closed", "home", "Home's closed trades are those Closed trades lists")]
     [InlineData(", 1 made money", ", 0 made money", "home", "Home's closed trades that made money are those Closed trades lists")]
     [InlineData("ideas: 1 stock", "ideas: 3 stock", "home", "Home's ideas to buy and picks watched are the new picks")]
+    [InlineData("Waiting to buy (2)", "Waiting to buy (0)", "home", "Home's orders waiting are those earlier nights placed and tonight's reshuffle's")]
     [InlineData("2 trades are open", "1 trades are open", "tonight", "Tonight's open trades are the system's")]
     [InlineData("1 of them bought", "2 of them bought", "tonight", "Tonight's open trades bought under the current rules are this version's")]
     [InlineData("1 new pick to", "3 new picks to", "tonight", "Tonight's new picks are those to buy less the reshuffle")]
@@ -368,7 +371,7 @@ public partial class ReadSurface
             ],
             "GSPC");
 
-    const string HomeWithTheSame = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 3 closed, 1 made money, 2 lost, -$40 together.</p>";
+    const string HomeWithTheSame = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>Every revision since 2 Oct, all rules: 3 closed, 1 made money, 2 lost, -$40 together.</p><p class=\"list-count wo-title\" data-wo-title>Waiting to buy (2)</p>";
 
     static string TonightWithTheSame(TradeGroupsView groups) =>
         $"<p>1 new pick to buy at Thursday's open, all from Strong earnings.</p><p>{groups.OpenLine("S&P 500")} None ended tonight.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";

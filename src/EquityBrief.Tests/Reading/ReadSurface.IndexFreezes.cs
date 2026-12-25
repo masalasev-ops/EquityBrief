@@ -245,11 +245,12 @@ public partial class ReadSurface
         Assert.Contains("data-state=\"live\" data-live-since=\"2026-10-02\" data-variants=\"1\" data-last-rebalance=\"2026-10-02\" data-next-rebalance=\"2026-11-03\"", card, StringComparison.Ordinal);
         Assert.Contains(SweepLineDrawn, card, StringComparison.Ordinal);
         Assert.Matches(RowPill, card);
-        Assert.Contains("data-holdings=\"1\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-holdings=\"1\" data-state=\"live\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-look-back=\"251\" data-to-buy=\"0\">", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"tile-label\">Since the last reshuffle, 2 Oct</span>", card, StringComparison.Ordinal);
         Assert.Contains("data-ticker=\"M1\"", card, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ticker=\"M2\"", card, StringComparison.Ordinal);
-        Assert.Contains("The last reshuffle, on 2 Oct 2026, bought M1.", card, StringComparison.Ordinal);
+        Assert.Contains("The last reshuffle, on 2 Oct 2026, chose M1.", card, StringComparison.Ordinal);
         Assert.Contains($"M3 was sold at the close of 2 Oct 2026: {EquityBrief.Web.Marks.ReaderWords.Plain(IndexHeavyweights.NoLongerTheLeader)}.", card, StringComparison.Ordinal);
         Assert.Contains(
             "The S&P 400 heavyweights rule of each sector's 10 largest members leading it over 251 trading days, 2 leader(s) a sector with a beta of at least 1, sold on no longer leading, the profit step, each holding paying the published spread, half at each end.",

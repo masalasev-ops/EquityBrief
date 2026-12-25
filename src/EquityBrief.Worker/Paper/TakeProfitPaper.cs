@@ -201,9 +201,13 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
 
         bool StopHeld(StopVersion version, PaperTrade trade, string side) => version.Id is { } id && stopHeld.Contains((id, trade.Ticker, Text(trade.ListedOn), side));
 
+        // The holdings the news put off, each bought by its account alone and holding the stop and the take-profit that buy placed.
+        var putOff = HeldFill.On(await reads.HeldFillsAsync(), night).Values.Where(fill => fill.FilledOn is not null).ToLookup(fill => (fill.Index, fill.Family, fill.Ticker, fill.PlacedOn ?? fill.Listed));
+
         // A holding's stop and take-profit as its own account's book stored them, or the page's book's where that keeps it.
         (decimal? Stop, decimal? TakeProfit) Placed(string index, string family, string account, PaperTrade trade) =>
-            levels.TryGetValue((index, family, account, trade.Ticker, trade.ListedOn), out var own) ? own
+            putOff[(index, family, trade.Ticker, trade.ListedOn)].LastOrDefault() is { } bought ? (bought.Stop, bought.TakeProfit)
+            : levels.TryGetValue((index, family, account, trade.Ticker, trade.ListedOn), out var own) ? own
             : levels.GetValueOrDefault((index, family, string.Empty, trade.Ticker, trade.ListedOn));
 
         var accounts = new List<(string Index, string Account)>();
@@ -333,7 +337,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                             source.Trades.FirstOrDefault(own => own.Trade == trade).Result,
                             source.Book
                                 ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => OfBook(view.Family, trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, stored) : null
-                                : planned?.Stop is { } stop ? stored => LaidTrade.OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored) : null);
+                                : planned?.Stop is { } stop ? stored => LaidTrade.OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored, planned.Missed is null ? null : planned.FilledOn) : null);
                     }
                 }
 

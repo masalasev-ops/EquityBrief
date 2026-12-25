@@ -950,7 +950,23 @@ public static class Nightly
 
                 return FormattableString.Invariant($"{written} book card(s)");
             }, [DecisionCards.BookStage]),
-            // Section 14's step 27, after the Fundamentals family. The Treasury's 10-year par yield for the session's year, one free
+            // Section 14's step 27, after the Fundamentals family and once every strategy has priced and sold its own trades. What
+            // each strategy's account did instead where the news kept it from a buy its strategy made, kept in a table of its own
+            // beside the strategies'. It asks for nothing, and a failure is named on the step's row while the night goes on: the
+            // pages draw such an order as waiting until the step has worked it.
+            // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+            new("account-fill", async () =>
+            {
+                try
+                {
+                    return (await new EquityBrief.Worker.Fills.AccountFiller(clock, store.DatabaseFile).RunAsync(runId)).Detail;
+                }
+                catch (Exception failed) when (failed is Microsoft.Data.Sqlite.SqliteException or ArgumentException or InvalidOperationException or FormatException)
+                {
+                    return "what the accounts bought after the news not worked tonight, " + failed.Message;
+                }
+            }, [EquityBrief.Worker.Fills.AccountFiller.Stage]),
+            // Section 14's step 28, after the accounts' own step. The Treasury's 10-year par yield for the session's year, one free
             // request to the Treasury and none to the provider, every session to the night's kept that the store does not
             // hold. It is handed no token from the night's deadline, and a refused or unreadable answer keeps nothing and
             // stops no step. A night run again for an earlier session reads it too, since the table holds that session.
@@ -962,7 +978,7 @@ public static class Nightly
 
                 return Treasury.TreasuryReader.Detail(read, clock.SessionDateAt(clock.UtcNow));
             }),
-            // Section 14's step 28, after the Treasury's 10-year. The night asks for six reports taken
+            // Section 14's step 29, after the Treasury's 10-year. The night asks for six reports taken
             // in turn across the S&P 500's, 400's and 600's pages and leaves them queued: it writes a
             // row a name and starts no drain, and the off-peak run starts the drain five minutes after each
             // peak window ends, each pass

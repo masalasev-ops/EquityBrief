@@ -152,6 +152,48 @@ public partial class FixtureExpectations
             Query(store, "SELECT ticker || '|' || IFNULL(filled_on, '') || '|' || IFNULL(fill, '') || '|' || IFNULL(reason, '') FROM trade_fill ORDER BY ticker;"));
     }
 
+    // The S&P 500's own book of sector heavyweights, which its account reads and no registered rule names: four stocks chosen at
+    // January's reshuffle, Monday 4 January 2027, each at a close of 100 with a typical daily move of 2, so ordered at up to 101
+    // and not under 96. One opens inside, one is had on its second morning, one opens under the floor, one never comes back to its
+    // top price, and a fifth above it has had one morning alone, so it waits. One chosen at December's reshuffle keeps the open it
+    // was bought at, over the price its order stated.
+    // see: The S&P 500's Sector heavyweights account buys in the range its orders state from the reshuffle of January 2027
+    [Fact]
+    public async Task TheLargeIndexsHeavyweightsAreBoughtInTheirOrdersRangeFromJanuarysReshuffleAndNotBefore()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        void Holding(string ticker, string chosen, params (string On, double Open, double Low)[] sessions)
+        {
+            foreach (var (on, open, low) in sessions.Prepend((chosen, 100, 99)))
+            {
+                store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('{ticker}', '{on}', '{Invariant(open)}', '{Invariant(open + 1)}', '{Invariant(low)}', '100', 1000000, 'constructed', '{on}T21:00:00Z', '100');");
+            }
+
+            store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('{ticker}', '{chosen}', 'atr14', 2, 21);");
+            store.Execute($"INSERT INTO heavyweight_holding (ticker, entered_on, sector, company, entry_close, growth, cut, through) VALUES ('{ticker}', '{chosen}', 'Financials', 'CIK{ticker}', '100', 1.0, '[]', '{chosen}');");
+        }
+
+        Holding("OLD", "2026-12-01", ("2026-12-02", 103, 102.5), ("2026-12-03", 103, 102.5));
+        Holding("INS", "2027-01-04", ("2027-01-05", 100.5, 99.8), ("2027-01-06", 101, 100));
+        Holding("TWO", "2027-01-04", ("2027-01-05", 102, 101.5), ("2027-01-06", 101.6, 100.7));
+        Holding("BLW", "2027-01-04", ("2027-01-05", 95, 94), ("2027-01-06", 95, 94));
+        Holding("NON", "2027-01-04", ("2027-01-05", 102, 101.5), ("2027-01-06", 103, 102));
+        Holding("WAI", "2027-01-04", ("2027-01-05", 102, 101.5));
+
+        await new TradeFiller(FixedClock.At(InNewYork(new DateOnly(2027, 1, 6), 20, 0), SessionZones.UnitedStates), store.DatabaseFile).RunAsync("fill-page-book");
+
+        Assert.Equal(
+            [
+                "BLW||not bought: opened below its range",
+                "INS|2027-01-05|100.5|",
+                "NON||not bought: opened above its range",
+                "OLD|2026-12-02|103|",
+                "TWO|2027-01-06|101|",
+            ],
+            Query(store, "SELECT ticker || '|' || IFNULL(filled_on || '|' || fill, '') || '|' || IFNULL(reason, '') FROM trade_fill ORDER BY ticker;"));
+    }
+
     // The session's checks at 10 am, 3 pm and 4:30 pm in New York, in winter and summer: a run reads at once whatever second it
     // starts, as the newest check its start has passed or the first where none has, and never waits for a later one; the three
     // starts the scheduler makes one and two seconds past their New York minutes read as the three checks; and a closed day

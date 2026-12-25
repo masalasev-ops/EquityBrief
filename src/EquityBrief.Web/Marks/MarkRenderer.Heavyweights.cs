@@ -28,12 +28,26 @@ public sealed record HeavyweightHoldingCell(
     public decimal? Stop { get; init; }
 
     public TakeProfitView? TakeProfit { get; init; }
+
+    // Whether its account has still to buy it, as the accounts say it; none where the card reads no account's, as a variant's does.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public bool? ToBuy { get; init; }
+
+    // The last morning its news kept its account from it, and what was read of its news for the next.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public DateOnly? HeldOn { get; init; }
+
+    public EquityBrief.Core.OrderNews.OrderNewsSaid? News { get; init; }
 }
 
-// The four tiles a heavyweights card opens on: its holdings, the sectors holding one of the eleven, its return since its
-// last rebalance beside the equal-weighted return of the funds of the sectors it holds over the same sessions, and the
+// The four tiles a heavyweights card opens on: the holdings its account bought, the sectors holding one of the eleven, its return
+// since its last rebalance beside the equal-weighted return of the funds of the sectors it holds over the same sessions, and the
 // sessions to its next rebalance, each none where it cannot be read.
-public sealed record HeavyweightTilesView(int Holdings, int Sectors, int Of, double? BookSince, double? FundsSince, IReadOnlyList<string> Funds, int? SessionsToNext);
+public sealed record HeavyweightTilesView(int Holdings, int Sectors, int Of, double? BookSince, double? FundsSince, IReadOnlyList<string> Funds, int? SessionsToNext)
+{
+    // The stocks chosen that its account has still to buy, which the tile counts apart from its holdings.
+    public int ToBuy { get; init; }
+}
 
 // One sector on a heavyweights card: its name, its fund and the fund's return over the look-back to the night, and for a
 // sector holding none, why, read off the book's own rows of its last rebalance. The card's holdings are drawn under the
@@ -81,6 +95,19 @@ public sealed record HeavyweightCardView(
     // later night alone; none where they are carried to the night drawn.
     // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
     public DateOnly? CarriedPast { get; init; }
+
+    // The night drawn, whose next open the stocks still to buy are bought at.
+    public DateOnly? Night { get; init; }
+
+    // The stocks the last reshuffle chose that its account's order ended without buying, each with why.
+    public IReadOnlyList<(string Ticker, string Why)> NeverBought { get; init; } = [];
+
+    // The stocks chosen that its account has still to buy, which nothing holds yet: those the accounts say, else those chosen on the
+    // night drawn.
+    // see: Every count of trades names its group and one function works the four groups
+    public IReadOnlyList<HeavyweightHoldingCell> ToBuy => [.. Holdings.Where(IsToBuy)];
+
+    public bool IsToBuy(HeavyweightHoldingCell holding) => holding.ToBuy ?? App.SinglePageApp.ChosenOnTheNight(holding.HeldSince, holding.SinceBought, CarriedPast);
 }
 
 public sealed partial class MarkRenderer
@@ -93,7 +120,7 @@ public sealed partial class MarkRenderer
     // What each column of the sector heavyweights' card holds, in the order the columns are drawn.
     public static IReadOnlyList<(string Heading, string Says)> HeavyweightHeadings(EquityBrief.Core.Paper.BookSales sales) =>
     [
-        ("#", "The holding's place on the card, the sectors in alphabetical order. The day it was bought on is under the pointer."),
+        ("#", "The holding's place on the card, the sectors in alphabetical order. The day it was chosen on is under the pointer."),
         ("Stock", "The ticker opens the stock's chart, with the company beneath."),
         (LeadHeading, "How far its return over the year beat its sector fund's when it was last checked, in percentage points, as a bar."),
         ("Against its 200-day", "Tonight's close above or below its 200-day average, in per cent of the average."),
@@ -133,17 +160,21 @@ public sealed partial class MarkRenderer
     {
         var body = new StringBuilder();
         var variant = card.RuleChoice is { Chosen.Live: false } chosen ? chosen : null;
+        var toBuy = variant is null ? card.ToBuy : [];
+        HeavyweightHoldingCell[] owned = [.. card.Holdings.Where(holding => !toBuy.Contains(holding))];
 
-        body.Append(Invariant, $"<section class=\"family-card heavyweight-card\" data-family=\"{EquityBrief.Core.Families.HeavyweightRule.Name}\" data-holdings=\"{card.Holdings.Count}\" data-state=\"{(card.LiveSince is null ? "provisional" : "live")}\" ");
+        body.Append(Invariant, $"<section class=\"family-card heavyweight-card\" data-family=\"{EquityBrief.Core.Families.HeavyweightRule.Name}\" data-holdings=\"{owned.Length}\" data-state=\"{(card.LiveSince is null ? "provisional" : "live")}\" ");
         body.Append(Invariant, $"data-live-since=\"{(card.LiveSince is { } since ? DayOf(since) : "none")}\" data-variants=\"{card.Variants}\" ");
-        body.Append(Invariant, $"data-last-rebalance=\"{(card.LastRebalance is { } last ? DayOf(last) : "none")}\" data-next-rebalance=\"{(card.NextRebalance is { } next ? DayOf(next) : "none")}\" data-look-back=\"{card.LookBack}\">");
+        body.Append(Invariant, $"data-last-rebalance=\"{(card.LastRebalance is { } last ? DayOf(last) : "none")}\" data-next-rebalance=\"{(card.NextRebalance is { } next ? DayOf(next) : "none")}\" data-look-back=\"{card.LookBack}\" data-to-buy=\"{toBuy.Count}\">");
 
-        // The summary: what it holds and in how many sectors, and when it next reshuffles.
-        var sectorsHeld = card.Holdings.Select(holding => holding.Sector).Distinct(StringComparer.Ordinal).Count();
+        // The summary: what it holds and in how many sectors, what its account has still to buy with how much of it the news holds back,
+        // and when it next reshuffles. A variant's stocks are those it would hold.
+        var sectorsHeld = owned.Select(holding => holding.Sector).Distinct(StringComparer.Ordinal).Count();
         var reshuffle = card.Tiles?.SessionsToNext is { } days ? Formatted($"; it reshuffles next in {days} trading {(days == 1 ? "day" : "days")}") : string.Empty;
-        var summary = card.Holdings.Count == 0
-            ? (variant is null ? "It holds nothing tonight" : "This variant would hold nothing tonight") + reshuffle + "."
-            : (variant is null ? "It holds " : "This variant would hold ") + (card.Holdings.Count == 1 ? "1 stock" : Formatted($"{card.Holdings.Count} stocks")) + Formatted($" in {sectorsHeld} of {card.Tiles?.Of ?? 11} sectors") + reshuffle + ".";
+        var waits = StillToBuy(toBuy.Select(holding => holding.News), toBuy.Count, card.Night);
+        var summary = owned.Length == 0
+            ? (variant is null ? toBuy.Count > 0 ? "It holds nothing yet" : "It holds nothing tonight" : "This variant would hold nothing tonight") + waits + reshuffle + "."
+            : (variant is null ? "It holds " : "This variant would hold ") + (owned.Length == 1 ? "1 stock" : Formatted($"{owned.Length} stocks")) + Formatted($" in {sectorsHeld} of {card.Tiles?.Of ?? 11} sectors") + waits + reshuffle + ".";
 
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(summary)}</p>");
 
@@ -171,9 +202,9 @@ public sealed partial class MarkRenderer
             body.Append("</div>");
         }
 
-        if (card.Waits is { } waits)
+        if (card.Waits is { } unread)
         {
-            body.Append(Invariant, $"<p class=\"family-note heavyweight-waits\">{Escaped(ReaderWords.Plain(waits))}</p>");
+            body.Append(Invariant, $"<p class=\"family-note heavyweight-waits\">{Escaped(ReaderWords.Plain(unread))}</p>");
         }
 
         body.Append(HeavyweightTiles(card));
@@ -220,7 +251,7 @@ public sealed partial class MarkRenderer
                 foreach (var holding in held)
                 {
                     place++;
-                    body.Append(HeavyweightRow(holding, place, card.LookBack, top, card.Sales));
+                    body.Append(HeavyweightRow(holding, place, card.LookBack, top, card.Sales, toBuy.Contains(holding)));
                 }
             }
 
@@ -231,10 +262,12 @@ public sealed partial class MarkRenderer
         {
             body.Append(Invariant, $"<p class=\"family-note heavyweight-entered\" data-entered=\"{Escaped(string.Join(",", card.Entered))}\">");
             body.Append(card.Entered.Count == 0
-                ? FormattableString.Invariant($"The last reshuffle, on {rebalance:d MMM yyyy}, bought nothing new.")
-                : FormattableString.Invariant($"The last reshuffle, on {rebalance:d MMM yyyy}, bought {Escaped(string.Join(", ", card.Entered))}."));
+                ? FormattableString.Invariant($"The last reshuffle, on {rebalance:d MMM yyyy}, chose nothing new.")
+                : FormattableString.Invariant($"The last reshuffle, on {rebalance:d MMM yyyy}, chose {Escaped(string.Join(", ", card.Entered))}."));
             body.Append("</p>");
         }
+
+        body.Append(NeverBoughtLines(card.NeverBought));
 
         foreach (var ended in card.Ended)
         {
@@ -297,6 +330,10 @@ public sealed partial class MarkRenderer
             ? Formatted($" <span class=\"hw-fund\" data-fund=\"{Escaped(fund)}\" data-return=\"{(sector.FundReturn is { } fundReturn ? fundReturn.ToString("R", Invariant) : "none")}\">{Escaped(fund)} {(sector.FundReturn is { } over ? SignedFigure(over * 100, 1, Formatted($"{Unsigned(over * 100, 1):+0.0;-0.0;0.0}%")) : "<span class=\"degraded\">not read</span>")} over {lookBack} trading days</span>")
             : string.Empty;
 
+    // What a book's holding tile adds where its account has still to buy a stock, with how many the next morning's news holds back.
+    static string ToBuyBeside(IEnumerable<EquityBrief.Core.OrderNews.OrderNewsSaid?> news, int toBuy, DateOnly? night) =>
+        toBuy == 0 ? string.Empty : Escaped(Formatted($", {toBuy} {TradeGroupsView.ToBuyWords(night)}{EquityBrief.Core.OrderNews.HeldWords.Among(news, toBuy)}"));
+
     // The four tiles a heavyweights card opens on.
     static string HeavyweightTiles(HeavyweightCardView card)
     {
@@ -311,7 +348,7 @@ public sealed partial class MarkRenderer
         var body = new StringBuilder();
 
         body.Append(Invariant, $"<div class=\"hw-tiles\" data-holdings=\"{tiles.Holdings}\" data-sectors=\"{tiles.Sectors}\" data-of=\"{tiles.Of}\" data-book-since=\"{(tiles.BookSince is { } book ? book.ToString("R", Invariant) : "none")}\" data-funds-since=\"{(tiles.FundsSince is { } funds ? funds.ToString("R", Invariant) : "none")}\" data-sessions-to-next=\"{(tiles.SessionsToNext is { } next ? next.ToString(Invariant) : "none")}\">");
-        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Holding</span><b>{(tiles.Holdings == 1 ? "1 stock" : Formatted($"{tiles.Holdings} stocks"))}</b><span>in {tiles.Sectors} of {tiles.Of} sectors</span></div>");
+        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Holding</span><b>{(tiles.Holdings == 1 ? "1 stock" : Formatted($"{tiles.Holdings} stocks"))}</b><span>in {tiles.Sectors} of {tiles.Of} sectors{ToBuyBeside(card.ToBuy.Select(holding => holding.News), tiles.ToBuy, card.Night)}</span></div>");
         body.Append(card.LastRebalance is { } last
             ? FormattableString.Invariant($"<div class=\"hw-tile\" title=\"{Escaped(tiles.Funds.Count == 0 ? "no fund held" : "the funds: " + string.Join(", ", tiles.Funds))}\"><span class=\"tile-label\">Since the last reshuffle, {last:d MMM}</span><b>{Percent(tiles.BookSince)}</b><span>their sector funds {Percent(tiles.FundsSince)}</span></div>")
             : "<div class=\"hw-tile\"><span class=\"tile-label\">Since the last reshuffle</span><b>none</b><span>no reshuffle read yet</span></div>");
@@ -321,15 +358,24 @@ public sealed partial class MarkRenderer
         return body.ToString();
     }
 
+    // What a reshuffling book's sentence adds of the stocks its account has still to buy, with how many the next morning's news holds back.
+    static string StillToBuy(IEnumerable<EquityBrief.Core.OrderNews.OrderNewsSaid?> news, int toBuy, DateOnly? night) =>
+        toBuy == 0 ? string.Empty : Formatted($", with {toBuy} {TradeGroupsView.ToBuyWords(night)}{EquityBrief.Core.OrderNews.HeldWords.Among(news, toBuy)}");
+
+    // Each stock a book chose that its account's order ended without buying, with why.
+    static string NeverBoughtLines(IReadOnlyList<(string Ticker, string Why)> never) =>
+        string.Concat(never.Select(one => Formatted($"<p class=\"family-note book-never-bought\" data-ticker=\"{Escaped(one.Ticker)}\">{Escaped(EquityBrief.Core.OrderNews.HeldWords.NeverBought(one.Ticker, one.Why))}</p>")));
+
     // One holding as a row of the card: its lead at the last rebalance as a bar against the card's largest, its close
     // against its 200-day average and its return since bought in per cent, and tonight's standing as a pill, the session
-    // it was bought on under the pointer.
-    string HeavyweightRow(HeavyweightHoldingCell holding, int place, int lookBack, double top, EquityBrief.Core.Paper.BookSales sales)
+    // it was bought on under the pointer. One its account has still to buy says so in place of a return, and that the news keeps it
+    // from buying where it does.
+    string HeavyweightRow(HeavyweightHoldingCell holding, int place, int lookBack, double top, EquityBrief.Core.Paper.BookSales sales, bool toBuy)
     {
         var cells = new StringBuilder();
         var standing = holding.Standing;
 
-        cells.Append(Invariant, $"<tr data-ticker=\"{Escaped(holding.Ticker)}\" data-sector=\"{Escaped(holding.Sector)}\" data-held-since=\"{DayOf(holding.HeldSince)}\" title=\"held since {DayOf(holding.HeldSince)}\" ");
+        cells.Append(Invariant, $"<tr data-ticker=\"{Escaped(holding.Ticker)}\" data-sector=\"{Escaped(holding.Sector)}\" data-to-buy=\"{Flag(toBuy)}\" data-held-since=\"{DayOf(holding.HeldSince)}\" title=\"{(toBuy ? "chosen on" : "held since")} {DayOf(holding.HeldSince)}\" ");
         cells.Append(Invariant, $"data-lead=\"{(holding.Lead is { } stored ? stored.ToString("R", Invariant) : "none")}\" data-close=\"{(holding.Close is { } close ? close.ToString(Invariant) : "none")}\" data-average=\"{(holding.Average200 is { } average ? average.ToString("R", Invariant) : "none")}\" ");
         cells.Append(Invariant, $"data-since-bought=\"{(holding.SinceBought is { } since ? since.ToString("R", Invariant) : "none")}\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\">");
         cells.Append(Invariant, $"<td class=\"place\">{place}</td>");
@@ -342,12 +388,19 @@ public sealed partial class MarkRenderer
             : "<td class=\"r num heavyweight-average\"><span class=\"degraded\">no close or average stored tonight</span></td>");
         cells.Append(holding.SinceBought is { } bought
             ? Formatted($"<td class=\"r num heavyweight-since\">{SignedFigure(bought * 100, 1, Formatted($"{Unsigned(bought * 100, 1):+0.0;-0.0;0.0}%"))} in price</td>")
-            : "<td class=\"r num heavyweight-since\"><span class=\"degraded\">not read</span></td>");
-        cells.Append(holding.ExitsRead ? BookExitCell(holding.Stop, holding.TakeProfit) : "<td class=\"book-exit\"><span class=\"degraded\">not read for this book</span></td>");
-        cells.Append(Invariant, $"<td class=\"heavyweight-standing\"><span class=\"hw-pill\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\" title=\"information only: a stock is sold when {Escaped(sales.When)}, or on its stop or its take-profit\">{Escaped(StandingWords(standing?.Word, sales))}</span></td></tr>");
+            : Formatted($"<td class=\"r num heavyweight-since\"><span class=\"degraded\">{(toBuy ? NotBoughtYet : "not read")}</span></td>"));
+        cells.Append(holding.ExitsRead ? BookExitCell(holding.Stop, holding.TakeProfit, toBuy) : "<td class=\"book-exit\"><span class=\"degraded\">not read for this book</span></td>");
+        cells.Append(Invariant, $"<td class=\"heavyweight-standing\"><span class=\"hw-pill\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\" title=\"information only: a stock is sold when {Escaped(sales.When)}, or on its stop or its take-profit\">{Escaped(StandingWords(standing?.Word, sales))}</span>{(toBuy ? NotBoughtNote(holding.News, holding.HeldOn) : string.Empty)}</td></tr>");
 
         return cells.ToString();
     }
+
+    // What a book's row says in place of a return where its account has still to buy the stock.
+    public const string NotBoughtYet = "not bought yet";
+
+    // Beneath it, that a morning's news holds it back or held it back.
+    static string NotBoughtNote(EquityBrief.Core.OrderNews.OrderNewsSaid? news, DateOnly? heldOn) =>
+        EquityBrief.Core.OrderNews.HeldWords.NotBought(news, heldOn) is { } said ? Formatted($" <span class=\"exit-note\" data-not-bought>{Escaped(said)}</span>") : string.Empty;
 
     // A holding's standing tonight in a sentence: still leading, or what it fell short of and what that means at the next
     // reshuffle, or at that close where its rule sells on it.

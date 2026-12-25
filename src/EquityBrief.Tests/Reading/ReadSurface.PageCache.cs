@@ -724,7 +724,7 @@ public partial class ReadSurface
         string[] stages =
         [
             EquityBrief.Worker.Paper.OrderChangesRun.Stage, EquityBrief.Worker.Paper.PicksProofKeeper.Stage,
-            EquityBrief.Worker.Paper.FillCheck.Stage, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage,
+            EquityBrief.Worker.OrderNews.OrderNewsReader.Stage, EquityBrief.Worker.Paper.FillCheck.Stage, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage,
         ];
 
         void Row(string run, string stage) =>
@@ -742,8 +742,8 @@ public partial class ReadSurface
         }
     }
 
-    // The last job's end, which the sweep holds every page's drawing to, is the newest end of the order changes', the proof's and a
-    // fill check's rows, whichever was written last; the sweep's own rows and every other stage's move it not.
+    // The last job's end, which the sweep holds every page's drawing to, is the newest end of the order changes', the proof's, the
+    // news read's and a fill check's rows, whichever was written last; the sweep's own rows and every other stage's move it not.
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
     [Fact]
     public async Task TheLastJobsEndIsTheNewestEndOfTheRunsThatChangeThePages()
@@ -765,6 +765,9 @@ public partial class ReadSurface
 
         Row("the-changes", EquityBrief.Worker.Paper.OrderChangesRun.Stage, "2090-01-02T05:00:00Z");
         Assert.Equal(new DateTimeOffset(2090, 1, 2, 5, 0, 0, TimeSpan.Zero), await read.LastJobEndedAsync());
+
+        Row("a-news-read", EquityBrief.Worker.OrderNews.OrderNewsReader.Stage, "2090-01-02T13:51:00Z");
+        Assert.Equal(new DateTimeOffset(2090, 1, 2, 13, 51, 0, TimeSpan.Zero), await read.LastJobEndedAsync());
     }
 
     // The surface started as the runbook starts it, at an hour past any the closures table holds, so no session is open: each

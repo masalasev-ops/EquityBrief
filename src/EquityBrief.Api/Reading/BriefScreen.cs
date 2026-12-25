@@ -14,7 +14,8 @@ namespace EquityBrief.Api.Reading;
 // One setup's standing tonight on a stock's index as the night's stored answers give it: on the list under it, passed
 // and held off the list, one step short naming the step, not close, no recent report, or for the sector heavyweights
 // held or not held in its book; from 22.13 for the Fundamentals family bought at the next open, held from an earlier
-// night, flagged on its results release or not held; and not read where the night stored no answer for the stock.
+// night, flagged on its results release or not held; for a book chosen and not bought yet; and not read where the night
+// stored no answer for the stock. The step of a stock a book chose is what a morning's news does to keep it from buying.
 public sealed record BriefStanding(string Family, string State, string? Step = null, int Missed = 0);
 
 // The states a setup's chip names.
@@ -29,6 +30,7 @@ public static class BriefStates
     public const string HeldTrade = "held-trade";
     public const string NotHeld = "not-held";
     public const string Bought = "bought";
+    public const string Waits = "waits";
     public const string Flagged = "flagged";
     public const string NotRead = "not-read";
 }
@@ -79,7 +81,12 @@ public sealed record BriefAnswers(
     IReadOnlyList<ImprovingTradeRow>? ImprovingTrades = null,
     IReadOnlyList<QualityHoldingRow>? QualityHoldings = null,
     bool DipHeld = false,
-    string? IndexHeld = null);
+    string? IndexHeld = null)
+{
+    // Each book whose account has still to buy the stock its strategy chose, by its family, which holds nothing of it yet.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public IReadOnlyDictionary<string, StillToBuy> StillToBuy { get; init; } = new Dictionary<string, StillToBuy>();
+}
 
 // What a stock's brief read is written from, each read as the full page or the decision card reads it: the stock's
 // membership row with its trend and nearest bands, the newest value of each indicator series, its reported quarters'
@@ -205,14 +212,17 @@ public static class BriefScreen
         }
 
         var improving = answers.ImprovingResults?.FirstOrDefault(one => one.Ticker == ticker);
+        var fundamentals = answers.StillToBuy.GetValueOrDefault(ImprovingRule.Name);
 
         standing.Add(new BriefStanding(
             ImprovingRule.Name,
             improving is { Status: ImprovingRule.Bought } ? BriefStates.Bought
+            : fundamentals is not null ? BriefStates.Waits
             : answers.ImprovingTrades?.Any(trade => trade.Ticker == ticker && trade.EndReason == ImprovingRule.Open) == true ? BriefStates.Held
             : improving is { Status: ImprovingRule.Flagged } ? BriefStates.Flagged
             : improving is null ? BriefStates.NotRead
-            : BriefStates.NotHeld));
+            : BriefStates.NotHeld,
+            fundamentals?.KeptOut));
 
         var dip = answers.DipResults.FirstOrDefault(one => one.Ticker == ticker);
 
@@ -224,27 +234,32 @@ public static class BriefScreen
             : TonightScreen.DipCloseAcross([dip], []).FirstOrDefault() is { } near ? new BriefStanding(DipRule.Name, BriefStates.Short, near.Gate, 1)
             : new BriefStanding(DipRule.Name, BriefStates.NotClose));
 
+        var heavyweight = answers.StillToBuy.GetValueOrDefault(SetupFamilies.SectorHeavyweights.Name);
+
         standing.Add(new BriefStanding(
             SetupFamilies.SectorHeavyweights.Name,
             answers.Held switch
             {
-                true => BriefStates.Held,
+                true => heavyweight is null ? BriefStates.Held : BriefStates.Waits,
                 false => BriefStates.NotHeld,
                 null => BriefStates.NotRead,
-            }));
+            },
+            heavyweight?.KeptOut));
 
         // From the 22.9 correction of 2026-11-01 Quality at a fair price's, after the heavyweights' as its card follows
-        // theirs on Tonight: bought at the next open where it chose the stock and has not bought it, held where it holds it,
-        // and not read where the night read no holdings.
+        // theirs on Tonight: bought at the next open where it chose the stock on the night, still to buy where it chose it on an
+        // earlier one and has not, held where it holds it, and not read where the night read no holdings.
         // see: Quality at a fair price holds the companies the scorecard rates strongest that are not dear against their own history, reshuffled on each month's first session
         var quality = answers.QualityHoldings?.FirstOrDefault(one => one.Ticker == ticker && one.EndedOn is null);
+        var chosen = answers.StillToBuy.GetValueOrDefault(QualityRule.Name);
 
         standing.Add(new BriefStanding(
             QualityRule.Name,
             answers.QualityHoldings is null ? BriefStates.NotRead
-            : quality is { BoughtOn: null } ? BriefStates.Bought
+            : quality is { BoughtOn: null } ? chosen is { ChosenEarlier: true } ? BriefStates.Waits : BriefStates.Bought
             : quality is not null ? BriefStates.Held
-            : BriefStates.NotHeld));
+            : BriefStates.NotHeld,
+            chosen?.KeptOut));
 
         return standing;
     }
@@ -295,8 +310,8 @@ public static class BriefScreen
         { } state => $"Its business reads {state}, from sales and operating margin",
     };
 
-    // The rules' standing tonight: the setup listing it or buying it, or the one holding it, or the one flagging it, or the
-    // one it is fewest steps short of in the page's order, or that none is close.
+    // The rules' standing tonight: the setup listing it or buying it, or the one holding it, or the one that chose it and has
+    // still to buy it, or the one flagging it, or the one it is fewest steps short of in the page's order, or that none is close.
     static string StandingPhrase(IReadOnlyList<BriefStanding> standing)
     {
         if (standing.FirstOrDefault(one => one.State is BriefStates.Listed or BriefStates.Bought) is { } listed)
@@ -312,6 +327,11 @@ public static class BriefScreen
         if (standing.FirstOrDefault(one => one.State is BriefStates.Held) is { } held)
         {
             return $"Tonight it is in the {Label(held.Family)} setup's holdings";
+        }
+
+        if (standing.FirstOrDefault(one => one.State is BriefStates.Waits) is { } waits)
+        {
+            return $"The {Label(waits.Family)} setup chose it and has not bought it yet";
         }
 
         if (standing.FirstOrDefault(one => one.State is BriefStates.Flagged) is { } flagged)
@@ -608,9 +628,10 @@ public static class BriefScreen
 
             return
             [
-                new BriefLine("buy", range is { } one
+                new BriefLine("buy", (range is { } one
                     ? $"Picked tonight by {Label(bought.Family)}. " + EquityBrief.Core.Loop.BookRanges.CardWords(Statistic.ToPrice(one.Ceiling), one.Floor is { } floor ? Statistic.ToPrice(floor) : null)
-                    : $"Picked tonight by {Label(bought.Family)}: buy at the next open."),
+                    : $"Picked tonight by {Label(bought.Family)}: buy at the next open.")
+                    + (bought.Step is { } kept ? " " + char.ToUpperInvariant(kept[0]) + kept[1..] + "." : string.Empty)),
                 new BriefLine("stop", stopAt is null ? "No stop is stored for it." : exits[0]),
                 new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
                     ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
@@ -706,7 +727,8 @@ public static class BriefScreen
             BriefStates.Held => "in its holdings",
             BriefStates.HeldTrade => "held on its open trade",
             BriefStates.NotHeld => "not in its holdings",
-            BriefStates.Bought => "bought at the next trading day's open",
+            BriefStates.Bought when standing.Step is null => "bought at the next trading day's open",
+            BriefStates.Bought or BriefStates.Waits => "chosen, not bought yet" + (standing.Step is { } kept ? ": " + kept : string.Empty),
             BriefStates.Flagged => "flagged, waiting for its filing",
             _ => "not read tonight",
         });

@@ -18,9 +18,6 @@ public sealed record SixSettingsVerdict(string Proposal, string Month, double? A
 // One standing rule's row on a night, as the night or the record command's replay stored it.
 public sealed record RuleNightRow(string Index, DateOnly Session, string Family, string Rule, bool Evaluated, int Listed, string? Gates, int? Stretch, int? Mark, bool Flagged, int? Completed, int? Sessions, string Source);
 
-// One pick a rule of its own keeps on a night, or one a registered rule's list kept.
-public sealed record RulePickRow(string Rule, string Ticker, DateOnly Session, int Place, decimal Entry, decimal Stop, decimal? Target, double? RewardToRisk, string Why);
-
 // One member forming a breakout under a rule on a night.
 public sealed record FormingRow(string Rule, int Place, string Ticker, decimal Close, decimal High, double MovesUnder, double VolumeNeeded, double Volume, double RangeRatio, string Missing, DateOnly? NextEarnings, int Forming);
 

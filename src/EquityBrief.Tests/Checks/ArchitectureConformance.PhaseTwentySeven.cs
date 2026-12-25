@@ -7,13 +7,23 @@ namespace EquityBrief.Tests.Checks;
 public partial class ArchitectureConformance
 {
     // The rows each checkpoint of phase 27 landed so far, in the plan's order, and the rows each took out: none at 27.0, its
-    // planning, nor at the January run's own change, which widened rows that stood; and at 27.1 the order news reader's row of the
-    // catalogue and of the matrix, its five stores, section 17's rows of its limits and of its question's trial, and section 18's
-    // row of an order whose news, filings or results date could not be read.
+    // planning, nor at the January run's own change nor with phase 26's findings, which widened rows that stood; at 27.1 the order
+    // news reader's row of the catalogue and of the matrix, its five stores, section 17's rows of its limits and of its question's
+    // trial, and section 18's row of an order whose news, filings or results date could not be read; and at 27.2 the night's step of
+    // the accounts, the account filler's row of the catalogue and of the matrix, its store, and the pages' three rows of the orders
+    // the news holds and of a strategy's two accounts.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySevenLanded =>
     [
         ("27.0", [], []),
         ("27.1", [.. ComponentAccess.OrderNewsReaderRows, .. SchemaColumns.OrderNewsStoreRows, .. FixtureExpectations.OrderNewsClaims], []),
+        ("27.2",
+        [
+            CheckReach.Key(NightlyRunSteps.Heading, NightlyRun.AccountsStep),
+            .. ComponentAccess.AccountFillerRows,
+            .. SchemaColumns.AccountFillStoreRows,
+            .. FixtureExpectations.OrderNewsPageClaims,
+        ],
+        []),
     ];
 
     // The rows the document gains and loses after phase 26's report, which every earlier phase's figure names beside its own.

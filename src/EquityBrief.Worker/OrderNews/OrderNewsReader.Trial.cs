@@ -150,8 +150,10 @@ public sealed partial class OrderNewsReader
 
         var stop = asked > 0 && !working.AnyStory ? NoStoryAtAll : failed > 0 ? FormattableString.Invariant($"{failed} of the stocks could not be read whole, and the next fetch asks for them again") : null;
 
-        await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: {asked} stocks asked, {working.Stories} new stories and filings kept, {news.Requests} requests of the news provider and {archive.Documents} of the SEC") + (stop is null ? string.Empty : "; " + stop));
-        await RecordAsync(working, stop is null ? "ok" : "stopped", new { kind = "trial-fetch", night = Text(night), stocks = asked, stories = working.Stories, stop }, cancellation);
+        var said = FormattableString.Invariant($"{asked} stocks asked, {working.Stories} new stories and filings kept, {news.Requests} requests of the news provider and {archive.Documents} of the SEC") + (stop is null ? string.Empty : "; " + stop);
+
+        await output.WriteLineAsync($"{Stage}: {said}");
+        await RecordAsync(working, stop is null ? "ok" : "stopped", new { said = "The paper trades' news fetched: " + said, kind = "trial-fetch", night = Text(night), stocks = asked, stories = working.Stories, stop }, cancellation);
 
         return stop is null;
     }
@@ -194,13 +196,13 @@ public sealed partial class OrderNewsReader
 
             foreach (var one in read.Own)
             {
-                await output.WriteLineAsync(FormattableString.Invariant($"  {Number(one.Asked)} | {Out(one.Read.At)} | {one.Read.Source} | {one.Read.Title}") + (one.Copies.Count == 1 ? string.Empty : FormattableString.Invariant($" ({one.Copies.Count} copies)")) + "\n      " + Opening(one.Asked.Text));
+                await output.WriteLineAsync(FormattableString.Invariant($"  {Number(one.Asked)} | {Out(one.First.At)} | {one.First.Site} | {one.First.Title}") + (one.Copies.Count == 1 ? string.Empty : FormattableString.Invariant($" ({one.Copies.Count} copies)")) + "\n      " + Opening(one.Asked.Text));
                 stories++;
             }
 
             foreach (var (dropped, story) in read.Dropped)
             {
-                await output.WriteLineAsync($"  {Number(story)} | {Out(dropped.At)} | {dropped.Source} | {dropped.Title}\n      [dropped: {dropped.Sentence}] {Opening(story.Text)}");
+                await output.WriteLineAsync($"  {Number(story)} | {Out(dropped.At)} | {dropped.Source} | {dropped.Title}\n      [dropped: {dropped.Why}] {Opening(story.Text)}");
                 stories++;
             }
 
@@ -272,7 +274,7 @@ public sealed partial class OrderNewsReader
                     working,
                     Trade,
                     [
-                        .. stock.Tried.Select(one => new OrderRead(one.Order, OrderMorning.Of(one.Order, new StockRead(stock.Ticker, one.At, [.. stories.Own.Select(own => own.Read)])
+                        .. stock.Tried.Select(one => new OrderRead(one.Order, OrderMorning.Of(one.Order, new StockRead(stock.Ticker, one.At, [.. stories.Own.Where(own => one.Reads(own.First.At)).Select(own => ReadAt(known, stock.Ticker, stories, own, one.Order.Day, one.At))])
                         {
                             NotRead = [.. fetched ? Array.Empty<string>() : [NotFetched], .. NotRead(known, null)],
                             ModelCause = working.Model.Why,
@@ -292,10 +294,10 @@ public sealed partial class OrderNewsReader
 
         working.Stop = working.Model.Why;
 
-        var run = new OrderNewsRun(working.RunId, clock.SessionDateAt(working.Started), Trade, night, answered, working.Stop) { Stories = working.Stories, Asked = working.Asked, SecondLooks = working.SecondLooks };
+        var run = RunOf(working, clock.SessionDateAt(working.Started), Trade, night, answered);
 
         await output.WriteLineAsync($"{Stage}: {Said(run)}");
-        await RecordAsync(working, run, cancellation);
+        await RecordAsync(working, run, "Paper trades read as on the morning of their buy: " + Said(run), cancellation);
 
         return run.Stop is null && With(run, OrderMorning.NotReadReason) == 0;
     }
@@ -357,7 +359,7 @@ public sealed partial class OrderNewsReader
             var fetched = await IsFetchedAsync(stock, cancellation);
             var stories = await StoriesOfAsync(working, known, stock.Ticker, stock.Need, stock.Reads, ask: false, cancellation);
 
-            foreach (var (id, copies) in stories.Own.Select(one => (one.Read.Id, one.Copies)).Concat(stories.Dropped.Select(one => (one.Read.Id, (IReadOnlyList<string>)[one.Read.Id]))))
+            foreach (var (id, copies) in stories.Own.Select(one => (one.Asked.Id, one.Copies)).Concat(stories.Dropped.Select(one => (one.Read.Id, (IReadOnlyList<string>)[one.Read.Id]))))
             {
                 if (TrialMark.Of(marks, stock.Ticker, copies) is { } mark)
                 {
@@ -367,19 +369,20 @@ public sealed partial class OrderNewsReader
 
             foreach (var one in stock.Tried)
             {
-                OwnStory[] own = [.. stories.Own.Where(story => one.Reads(story.Read.At))];
+                OwnStory[] own = [.. stories.Own.Where(story => one.Reads(story.First.At))];
+                StoryRead[] read = [.. own.Select(story => ReadAt(known, stock.Ticker, stories, story, one.Order.Day, one.At))];
 
                 reads.Add(new TriedRead(
                     one,
-                    new TrialRead(one.Trade, [.. own.Select(story => story.Read)], [.. own.Select(story => story.FirstLook)], mornings.GetValueOrDefault(one.Trade.Key) ?? OrderMorning.Unreached(one.Order, one.At, NotFetched))
+                    new TrialRead(one.Trade, read, [.. own.Select(story => story.Looked(secondLook: false))], mornings.GetValueOrDefault(one.Trade.Key) ?? OrderMorning.Unreached(one.Order, one.At, NotFetched))
                     {
                         Dropped = [.. stories.Dropped.Where(story => one.Reads(story.Read.At)).Select(story => story.Read)],
                     },
-                    fetched && own.All(story => story.Read.State != StoryRead.Unread)));
+                    fetched && read.All(story => story.State != StoryRead.Unread)));
             }
         }
 
-        var reading = new TrialReading(pin.Id, pin.Model, night, [.. reads.Where(one => !Apart(one)).Select(one => (one.Read, one.Whole))], [.. reads.Where(Apart).Select(one => (one.Read, one.Whole))], since, drawn, marked);
+        var reading = new TrialReading(pin.Id, pin.Model, pin.ThirdLook, night, [.. reads.Where(one => !Apart(one)).Select(one => (one.Read, one.Whole))], [.. reads.Where(Apart).Select(one => (one.Read, one.Whole))], since, drawn, marked);
 
         foreach (var line in OrderNewsTrialPage.Lines(reading))
         {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
@@ -184,6 +185,39 @@ public partial class ReadSurface
         Assert.DoesNotContain("Last day of its order", Said(391.05m), StringComparison.Ordinal);
         Assert.Contains("Buys at the next open if it opens at or under $400.50; its price now is $400.50", Said(400.5m), StringComparison.Ordinal);
         Assert.Contains("Last day of its order to buy up to $400.50 Its price now is $400.51", Said(400.51m), StringComparison.Ordinal);
+    }
+
+    // An order the next morning's news holds back is not said to buy at that open: on a day before its last it says when it still may,
+    // and on its last that nothing is bought. One whose price is over the most it pays, or that waits for a price, says its last day.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    [Fact]
+    public void AnOrderTheNewsHoldsBackIsNotSaidToBuyAtTheNextOpen()
+    {
+        static string Line(ComingUpView view, string ticker) => Regex.Replace(
+            WordsOf(Regex.Match(WebUtility.HtmlDecode(MarkRenderer.ComingUpCard(view)), $"<div class=\"cg-line\" data-nc-of=\"last-day\" data-on=\"[0-9-]+\" data-keys=\"[^\"]*\\|{ticker}\\|.*?</div></div>", RegexOptions.Singleline).Value), @"\s+", " ").Trim();
+
+        static Func<OrderStatus, OrderNewsSaid?> News(string state, int day) => order => order.Kind == OrderStatus.Waiting ? new OrderNewsSaid(Dec(day), state, []) : null;
+
+        string Said(string ticker, string state, int day, decimal now = 391.05m) => Line(ComingPaperView(now) with { News = News(state, day) }, ticker);
+
+        const string Buys = "Buys at the next open if it opens at or under $400.50; its price now is $391.05";
+
+        Assert.EndsWith("Nothing is bought on 16 Dec; if its news is clear on 17 Dec, its last day, it buys at the open if it opens at or under $400.50, else at $400.50 that day Its price now is $391.05", Said("QQQ", OrderMorning.HeldState, 16), StringComparison.Ordinal);
+        Assert.EndsWith("Nothing is bought: the news holds it back on 17 Dec, its last day Its price now is $391.05", Said("QQQ", OrderMorning.HeldState, 17), StringComparison.Ordinal);
+        Assert.EndsWith("Last day of its order to buy up to $400.50 Its price now is $400.51", Said("QQQ", OrderMorning.HeldState, 16, 400.51m), StringComparison.Ordinal);
+        Assert.All(new[] { OrderMorning.ClearState, OrderMorning.ShownState, OrderNewsSaid.ToCome }, state => Assert.EndsWith(Buys, Said("QQQ", state, 16), StringComparison.Ordinal));
+
+        Assert.EndsWith("Last day of its order to buy at $50.00 Its price now is $52.10", Said("AAA", OrderMorning.HeldState, 16), StringComparison.Ordinal);
+        Assert.EndsWith("Nothing is bought: the news holds it back on 24 Dec, its last day Its price now is $52.10", Said("AAA", OrderMorning.HeldState, 24), StringComparison.Ordinal);
+
+        // The same on a stock's own page, with what becomes of the order beneath.
+        string Own(string ticker, int day) => Regex.Match(
+            Regex.Replace(WordsOf(WebUtility.HtmlDecode(MarkRenderer.ComingUpOwn(ComingView([.. ComingDays([.. ComingStatesWithAPaperOrder().Where(state => state.Ticker == ticker)]).Select(each => each with { Events = [.. each.Events.Where(one => one.Kind == ComingUp.LastDay)] })]) with { Close = _ => 391.05m, News = News(OrderMorning.HeldState, day) }))), @"\s+", " ").Trim(),
+            "[A-Z][a-z]{2} [0-9]+ Dec (.*)$").Groups[1].Value;
+
+        Assert.StartsWith("Nothing is bought on 16 Dec; if its news is clear on 17 Dec, its last day, it buys at the open if it opens at or under $400.50, else at $400.50 that day ", Own("QQQ", 16), StringComparison.Ordinal);
+        Assert.EndsWith(" \u00b7 If it has not bought by the close of its last day, the order ends unfilled", Own("QQQ", 16), StringComparison.Ordinal);
+        Assert.Equal("Nothing is bought: the news holds it back on 24 Dec, its last day Bounce in an uptrend \u00b7 The order ends unfilled at the close", Own("AAA", 24));
     }
 
     // A stock's own page draws its own days from the same, and says none is due where none is.

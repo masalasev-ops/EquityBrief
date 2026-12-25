@@ -119,19 +119,30 @@ public sealed record IndexOrders(
     // that chose it.
     public IReadOnlyDictionary<(string Family, string Ticker, DateOnly Listed), AddedExit> AddedLater { get; init; } = new Dictionary<(string, string, DateOnly), AddedExit>();
 
-    // A live book's buy kept on the night as its range from the night's close, none before the first ranged night or with no
-    // close or move read.
+    // The close and the typical daily move each book's order placed before the night and still waiting was placed on, its own
+    // night's as the stock traded then on the shares it trades in now; none where that night stores either no close or no move.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public IReadOnlyDictionary<(string Ticker, DateOnly Night), (double Close, double Move)?> PlacedOn { get; init; } = new Dictionary<(string, DateOnly), (double, double)?>();
+
+    // A live book's buy as its range from the close of the night that placed it, that night's own and never a later one's; none
+    // before the first ranged night or with no close or move read.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
     public BuyRange? RangeOf(string? family, string ticker, DateOnly night) =>
-        family is not null && BookRanges.RangedFamily(family, night) && Closes.TryGetValue(ticker, out var close) && Moves.TryGetValue(ticker, out var move)
-            ? BookRanges.Of(Statistic.FromPrice(close), move)
-            : null;
+        family is null || !BookRanges.RangedFamily(family, night) ? null
+        : PlacedOn.TryGetValue((ticker, night), out var placed) ? placed is { } on ? BookRanges.Of(on.Close, on.Move) : null
+        : Closes.TryGetValue(ticker, out var close) && Moves.TryGetValue(ticker, out var move) ? BookRanges.Of(Statistic.FromPrice(close), move)
+        : null;
 }
 
 // One order the 4:30 pm check read as filled, or one it watched and read no quote for: the index, who placed it, the stock, the
 // night it was placed, its buy price and the day's low the live quote read, none where none was read.
 // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
-public sealed record FillCheckRow(string Index, string Who, string Ticker, DateOnly Listed, decimal Price, decimal? Low);
+public sealed record FillCheckRow(string Index, string Who, string Ticker, DateOnly Listed, decimal Price, decimal? Low)
+{
+    // That morning's news kept it from buying, so its price reached is no fill the night owes.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public bool Held { get; init; }
+}
 
 // One order or trade a check of the session first read as reached: the index, what it watched, who placed it, the stock,
 // the night that picked it, its price, the low or high that reached it and the check that first saw it.
@@ -287,14 +298,32 @@ public static class OrderChanges
                 AtRiskWords = plan.WholeAtRisk ? row.AtRiskWords ?? OrderRow.SellsByItsRule : null,
             };
 
-    // A ranged buy's small line: the limit it stands at above its top for the days after the open, and its floor.
-    static string RangeNote(BuyRange range)
+    // A ranged buy's small line: the limit it stands at above its top for the days after the open, or for its last day alone, and
+    // its floor.
+    static string RangeNote(BuyRange range, int days = BuyRanges.OrderSessions)
     {
         var top = OrderRow.Money(Statistic.ToPrice(range.Ceiling));
 
-        return $"above it, a limit at {top} for {BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture)} days"
+        return $"above it, a limit at {top} " + (days > 1 ? $"for {days.ToString(CultureInfo.InvariantCulture)} days" : "that day")
             + (range.Floor is { } floor ? $"; under {OrderRow.Money(Statistic.ToPrice(floor))}, no trade" : string.Empty);
     }
+
+    // A waiting order as it stands on a later morning than the one its night placed it for, by its state: its price, what its
+    // account would buy tonight at it, and for a book's order in its range the trading days left to it.
+    // see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker
+    public static OrderRow WaitingRow(OrderStatus waiting, BuyRange? range, DateOnly morning) => new()
+    {
+        Rule = RuleOf(waiting.Who),
+        Order = waiting.Price is null ? OrderRow.BuyAtTheOpen : waiting.Ranged ? OrderRow.BuyRanged : OrderRow.BuyLimit,
+        Price = waiting.Price,
+        OrderNote = waiting.Ranged && range is { } placed ? RangeNote(placed, Bars.ExchangeClosures.SessionsUntil(morning, waiting.LastDay ?? morning) is { } left ? left + 1 : 1) : null,
+        Shares = waiting.Shares,
+        AtTheTop = waiting.Ranged,
+        Cost = waiting.Shares * waiting.Price,
+        AtRisk = waiting.Shares * (waiting.Price - waiting.Stop),
+        AtRiskWords = waiting.Stop is null ? OrderRow.SellsByItsRule : null,
+        GoodUntil = waiting.LastDay,
+    };
 
     // A fill's row: its price, its shares and the stop and the take-profit to set, or where it places neither, the words its
     // own exit sells by with no order to place.
@@ -891,8 +920,9 @@ public static class OrderChanges
 
             foreach (var check in watched)
             {
-                // A stock the check read no quote for says nothing about the night's fill, so it is no difference either way.
-                if (check.Low is not { } low)
+                // A stock the check read no quote for says nothing about the night's fill, and one the news held back bought nothing
+                // whatever its price did, so neither is a difference.
+                if (check.Low is not { } low || check.Held)
                 {
                     continue;
                 }

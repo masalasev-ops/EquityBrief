@@ -842,7 +842,75 @@ public static class SchemaMigrations
         new Migration(219, "create verdict_basis: what each line of a sums run was worked from, so the next run keeps each line whose inputs stand", CreateVerdictBases),
         new Migration(220, "rebuild trade_story so a trade's account written again from corrected facts stands beside its first; every row copied across", TradeStoryTakesASecond),
         new Migration(221, "create order_news_pin, order_news_read, order_story, order_story_answer and order_news: every story and filing read before a buy, the model's answer to each, and each order's answer each morning", CreateOrderNews),
+        new Migration(222, "create account_fill: what an account did with each order the news held on the morning its strategy bought it", CreateAccountFill),
+        new Migration(223, "add to each version of the news question what its first two looks were sent, and to each story's answer its third look and the version its first two were carried from; no row moves and each kept before says neither", AddThirdLooks),
+        new Migration(224, "add to account_fill where a holding's take-profit came from, and for a pick a stopped buy locked out the night that buy was listed and what its plan sold of it in parts; no row moves and each kept before says none of them", AddAccountFillSources),
     ];
+
+    // Where the take-profit an account's own buy placed came from, in the form the books' tables keep it, and, on a row that is no
+    // order of the account's, the night of the stopped buy that locked its stock out with the parts its plan sold of it. Such a row is
+    // a pick its strategy met while the trade the account missed was still open, worked from stored prices as if it had been placed.
+    // see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended
+    const string AddAccountFillSources = @"
+        ALTER TABLE account_fill ADD COLUMN take_profit_from TEXT;
+        ALTER TABLE account_fill ADD COLUMN lost_to TEXT;
+        ALTER TABLE account_fill ADD COLUMN parts TEXT;
+    ";
+
+    // The third look at a story both looks before it held: what the model answered, the cause where code could not read it, and the
+    // version the first two answers were given under where a row carries them from one that sent the same two looks. A version's
+    // hash of those two alone stands beside its hash of the whole question; one written before is its own.
+    // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
+    const string AddThirdLooks = @"
+        ALTER TABLE order_news_pin ADD COLUMN base_sha256 TEXT;
+        ALTER TABLE order_story_answer ADD COLUMN third TEXT CHECK (third IS NULL OR second = 'yes');
+        ALTER TABLE order_story_answer ADD COLUMN third_cause TEXT;
+        ALTER TABLE order_story_answer ADD COLUMN carried_from INTEGER;
+    ";
+
+    // What an account did where the news kept it from a buy its strategy's own record made, a row each time it moved on: waiting
+    // still, bought on a later morning, sold since, or ended with nothing bought and why. A book's row carries the reshuffle its
+    // order was placed again on with that night's close, and the stop and the take-profit its own buy placed. It takes inserts
+    // alone, and an order's newest row is what its account holds.
+    // see: Each strategy runs on paper without the news check beside its account
+    const string CreateAccountFill = @"
+        CREATE TABLE account_fill (
+            run_id        TEXT    NOT NULL,
+            night         TEXT    NOT NULL,
+            index_code    TEXT    NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            owner         TEXT    NOT NULL,
+            family        TEXT    NOT NULL,
+            ticker        TEXT    NOT NULL,
+            session_date  TEXT    NOT NULL,
+            state         TEXT    NOT NULL CHECK (state IN ('waiting', 'bought', 'sold', 'ended')),
+            first_held    TEXT    NOT NULL,
+            last_held     TEXT    NOT NULL,
+            placed_on     TEXT,
+            placed_close  TEXT,
+            filled_on     TEXT,
+            fill          TEXT,
+            stop          TEXT,
+            take_profit   TEXT,
+            takes_half    INTEGER NOT NULL CHECK (takes_half IN (0, 1)),
+            half_sold_on  TEXT,
+            ended_on      TEXT,
+            sale          TEXT,
+            result        REAL,
+            reason        TEXT,
+            written_at    TEXT    NOT NULL,
+            PRIMARY KEY (index_code, owner, ticker, session_date, night, run_id),
+            CHECK ((placed_on IS NULL) = (placed_close IS NULL)),
+            CHECK ((filled_on IS NULL) = (fill IS NULL)),
+            CHECK ((state IN ('bought', 'sold')) = (fill IS NOT NULL)),
+            CHECK ((state IN ('sold', 'ended')) = (ended_on IS NOT NULL)),
+            CHECK (state <> 'ended' OR reason IS NOT NULL)
+        ) STRICT;
+
+        CREATE TRIGGER account_fill_takes_inserts_alone_on_change BEFORE UPDATE ON account_fill
+        BEGIN SELECT RAISE(ABORT, 'account_fill takes inserts alone.'); END;
+        CREATE TRIGGER account_fill_takes_inserts_alone_on_removal BEFORE DELETE ON account_fill
+        BEGIN SELECT RAISE(ABORT, 'account_fill takes inserts alone.'); END;
+    ";
 
     // The read before a buy, in five tables that take inserts alone: the versions its one question is asked under, a row a version
     // written by hand; each fetch of a stock's news and filings with the days it covered and why either could not be read; every

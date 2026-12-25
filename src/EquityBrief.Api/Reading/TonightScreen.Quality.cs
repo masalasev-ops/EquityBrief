@@ -84,19 +84,21 @@ public static partial class TonightScreen
                 {
                     Stop = holding.Stop,
                     TakeProfit = BookTakeProfit(holding.TakeProfit, holding.TakeProfitFrom, holding.Fill, holding.Stop, QualityRule.Name, index, holding.ExitAddedOn),
+                    HeldOn = holding.HeldOn,
                 };
             }),
         ];
 
         // The holdings' change since the last reshuffle beside the index's members over the same nights: each the mean of
-        // its growth tonight over its growth on that night, less one.
+        // its growth tonight over its growth on that night, less one. A stock an earlier night chose and its account has still
+        // to buy is held by nothing yet, so the holdings' change leaves it out.
         double? holdingsSince = null;
         double? membersSince = null;
 
         if (lastReshuffle is { } reshuffle && answersOn.TryGetValue(reshuffle, out var then))
         {
             var at = then.Where(row => row.Carried > 0).ToDictionary(row => row.Ticker, row => row.Carried, StringComparer.Ordinal);
-            double[] held = [.. open.Where(holding => at.ContainsKey(holding.Ticker) && byTicker.ContainsKey(holding.Ticker)).Select(holding => (byTicker[holding.Ticker].Carried / at[holding.Ticker]) - 1.0)];
+            double[] held = [.. open.Where(holding => (holding.BoughtOn is not null || holding.ChosenOn == night) && at.ContainsKey(holding.Ticker) && byTicker.ContainsKey(holding.Ticker)).Select(holding => (byTicker[holding.Ticker].Carried / at[holding.Ticker]) - 1.0)];
             double[] members = [.. tonight.Where(row => at.ContainsKey(row.Ticker)).Select(row => (row.Carried / at[row.Ticker]) - 1.0)];
 
             holdingsSince = held.Length > 0 ? held.Average() : null;
@@ -164,11 +166,11 @@ public static partial class TonightScreen
     // What a stock's page says where Quality at a fair price holds it at its night's close or chose it to buy at the next
     // open, and nothing where it does neither, as the page says of the heavyweights' and the Fundamentals family's.
     // see: Quality at a fair price holds the companies the scorecard rates strongest that are not dear against their own history, reshuffled on each month's first session
-    public static string? HeldInTheQualityBook(string ticker, IReadOnlyList<QualityHoldingRow> holdings) =>
+    public static string? HeldInTheQualityBook(string ticker, IReadOnlyList<QualityHoldingRow> holdings, StillToBuy? waits = null) =>
         holdings.FirstOrDefault(holding => holding.Ticker == ticker && holding.EndedOn is null) switch
         {
             { BoughtOn: { } bought } => FormattableString.Invariant($"Held by {QualityRule.Label} since {bought:yyyy-MM-dd}, while it qualifies at each month's reshuffle."),
-            { } chosen => FormattableString.Invariant($"{QualityRule.Label} chose it on {chosen.ChosenOn:yyyy-MM-dd} and buys it at the next open."),
+            { } chosen => FormattableString.Invariant($"{QualityRule.Label} chose it on {chosen.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it at the next open.", " and has not bought it yet: "),
             null => null,
         };
 

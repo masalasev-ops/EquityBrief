@@ -51,6 +51,10 @@ public partial class NightlyRun
     internal const string ImprovingStep =
         "From 22.13, read the Fundamentals family on each of the three indices over every member holding a bar on the night, on its scorecard as the night's last scoring stored it, and for a member whose newest filing is read for the first time the score its filing before held through the core's one scorecard over the filings as first filed, with its newest results release through the one reader of the release readings: carry each trade by the night's close, buy each one chosen before at the open of the first session after its choice the store holds, sell a trade at the night's close where its score fell under the hold floor or its last session closed and one whose stock left the index at its last close as a member, and store tonight's buys and flags; each index's part is one transaction whose failure is named on its row while the step goes on (see: The Fundamentals family buys a company whose newly read filing lifts its scorecard to eight in nine, and flags one whose release reads better); then, from the operator's ruling of 2026-11-15 on the review of PR 699, write a card for each stock Quality at a fair price and the Fundamentals family chose tonight on each index, its stop and its take-profit placed from the close it was chosen at at the exit its book trades, on a row of its own, a failure in an index's part named there while the night goes on (see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at).";
 
+    // Section 14's step after the Fundamentals family's, from 27.2, as the document states it.
+    internal const string AccountsStep =
+        "From 27.2, work what each strategy's account bought where the news check held an order back on the morning its strategy bought it, once every strategy has priced and sold its own trades: none, or on the first later morning the order was clear and its price was had, with the stop and the take-profit its strategy places at that price, and its sale as its strategy sells; and beside it each pick its strategy's rule met on a later night while that trade kept the stock off its list, laid as if it had been placed with no news read for it; each is kept a row a change in a table of its own beside the strategies' records, which stay the strategy without the check. It reads the store alone, asks nothing of a network and calls no model, and a failure is named on its row while the night goes on (see: An order buys only on a morning its news and filings and next results were read and nothing stops it) (see: Each strategy runs on paper without the news check beside its account) (see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended).";
+
     // The rows the 3.1 correction adds: the step, its component's catalogue and matrix rows, its store and the chart's
     // part drawing what it stores.
     internal static string[] ChartAverageRows =>
@@ -74,6 +78,9 @@ public partial class NightlyRun
 
             // 22.13, the Fundamentals family after Quality at a fair price.
             CheckReach.Key(NightlyRunSteps.Heading, ImprovingStep),
+
+            // 27.2, each strategy's account where the news check held an order back.
+            CheckReach.Key(NightlyRunSteps.Heading, AccountsStep),
 
             // 18.3, the page history reader that cannot finish while the night goes on.
             CheckReach.Key(Scope.FailureTable, "The page history reader cannot finish"),
@@ -1385,10 +1392,11 @@ public partial class NightlyRun
         // see: The Treasury's 10-year par yield is read once a night after the close and kept a session a row
         var steps = NightlyRunSteps.In(File.ReadAllText(Repository.Architecture));
 
-        Assert.StartsWith("Close the arithmetic", steps[^11], StringComparison.Ordinal);
-        Assert.StartsWith("Read the archive's daily index", steps[^10], StringComparison.Ordinal);
-        Assert.StartsWith("From 22.9, read Quality at a fair price", steps[^9], StringComparison.Ordinal);
-        Assert.StartsWith("From 22.13, read the Fundamentals family", steps[^8], StringComparison.Ordinal);
+        Assert.StartsWith("Close the arithmetic", steps[^12], StringComparison.Ordinal);
+        Assert.StartsWith("Read the archive's daily index", steps[^11], StringComparison.Ordinal);
+        Assert.StartsWith("From 22.9, read Quality at a fair price", steps[^10], StringComparison.Ordinal);
+        Assert.StartsWith("From 22.13, read the Fundamentals family", steps[^9], StringComparison.Ordinal);
+        Assert.StartsWith("From 27.2, work what each strategy's account bought", steps[^8], StringComparison.Ordinal);
         Assert.StartsWith("Ask the Treasury, and not the provider, for its daily par yields", steps[^7], StringComparison.Ordinal);
         Assert.StartsWith("Ask for six reports taken in turn", steps[^6], StringComparison.Ordinal);
         Assert.StartsWith("Start no news labeller", steps[^5], StringComparison.Ordinal);
@@ -1410,13 +1418,15 @@ public partial class NightlyRun
         var filings = output.IndexOf("  filings:", StringComparison.Ordinal);
         var quality = output.IndexOf("  quality:", StringComparison.Ordinal);
         var improving = output.IndexOf("  improving:", StringComparison.Ordinal);
+        var accounts = output.IndexOf("  account-fill:", StringComparison.Ordinal);
         var treasury = output.IndexOf("  treasury:", StringComparison.Ordinal);
 
         Assert.True(swing >= 0 && quarters > swing && close > quarters, $"The quarters fetch did not run inside the swing filter's step before the close: {output}");
         Assert.True(filings > close, $"The filings refresh did not run after the close: {output}");
         Assert.True(quality > filings, $"Quality at a fair price was not read after the filings refresh: {output}");
         Assert.True(improving > quality, $"The Fundamentals family was not read after Quality at a fair price: {output}");
-        Assert.True(treasury > improving, $"The Treasury's 10-year was not read after the Fundamentals family: {output}");
+        Assert.True(accounts > improving, $"The accounts' own step did not run after the Fundamentals family: {output}");
+        Assert.True(treasury > accounts, $"The Treasury's 10-year was not read after the accounts' own step: {output}");
         Assert.True(output.IndexOf("  report:", StringComparison.Ordinal) > treasury, $"The night's request did not run after the Treasury's 10-year: {output}");
         Assert.DoesNotContain("  queue:", output, StringComparison.Ordinal);
 
@@ -1425,7 +1435,8 @@ public partial class NightlyRun
         // From 22.8 the filings step writes its refresh's row and then the scorecards' written again, from 22.9 the
         // quality family's row follows them, and from 22.13 the Fundamentals family's follows that; from 23.10's second part
         // the quarters fetch's row sits in the swing filter's step, after the S&P 500's heavyweights' book and before the S&P
-        // 400's and 600's families; and from the review of PR 699 the books' cards' row follows the Fundamentals family's.
+        // 400's and 600's families; from the review of PR 699 the books' cards' row follows the Fundamentals family's, and from
+        // 27.2 the accounts' own step's follows theirs.
         Assert.Equal(EquityBrief.Worker.Judge.JudgePicker.NightStage, stages[^1]);
         Assert.Equal(EquityBrief.Worker.Loop.WaitingVariants.Stage, stages[^2]);
         Assert.Equal(EquityBrief.Worker.Loop.SurvivorDesk.Stage, stages[^3]);
@@ -1433,12 +1444,13 @@ public partial class NightlyRun
         Assert.Equal(NewsLabeller.NightStage, stages[^5]);
         Assert.Equal("report", stages[^6]);
         Assert.Equal(EquityBrief.Worker.Treasury.TreasuryReader.Stage, stages[^7]);
-        Assert.Equal(EquityBrief.Worker.Cards.DecisionCards.BookStage, stages[^8]);
-        Assert.Equal(EquityBrief.Worker.Improving.ImprovingFamily.Stage, stages[^9]);
-        Assert.Equal(EquityBrief.Worker.Quality.QualityFamily.Stage, stages[^10]);
-        Assert.Equal(EquityBrief.Worker.Fundamentals.FundamentalScorer.AgainStage, stages[^11]);
-        Assert.Equal(EquityBrief.Worker.Ledger.FilingsRefresher.Stage, stages[^12]);
-        Assert.Equal(EquityBrief.Worker.Nights.NightClose.Stage, stages[^13]);
+        Assert.Equal(EquityBrief.Worker.Fills.AccountFiller.Stage, stages[^8]);
+        Assert.Equal(EquityBrief.Worker.Cards.DecisionCards.BookStage, stages[^9]);
+        Assert.Equal(EquityBrief.Worker.Improving.ImprovingFamily.Stage, stages[^10]);
+        Assert.Equal(EquityBrief.Worker.Quality.QualityFamily.Stage, stages[^11]);
+        Assert.Equal(EquityBrief.Worker.Fundamentals.FundamentalScorer.AgainStage, stages[^12]);
+        Assert.Equal(EquityBrief.Worker.Ledger.FilingsRefresher.Stage, stages[^13]);
+        Assert.Equal(EquityBrief.Worker.Nights.NightClose.Stage, stages[^14]);
         Assert.Equal(
             [EquityBrief.Worker.Families.HeavyweightBook.Stage, EquityBrief.Worker.Quarters.QuarterFetcher.Stage, EquityBrief.Worker.Indices.IndexFamilies.Stage],
             stages.Where(stage => stage is EquityBrief.Worker.Families.HeavyweightBook.Stage or EquityBrief.Worker.Quarters.QuarterFetcher.Stage or EquityBrief.Worker.Indices.IndexFamilies.Stage));
@@ -1450,9 +1462,10 @@ public partial class NightlyRun
         Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM treasury_yield WHERE session_date > '2026-09-08';"));
         Assert.Equal(1, Scalar(store, $"SELECT network_requests FROM run_log WHERE run_id = 'night-with-no-queue' AND stage = '{EquityBrief.Worker.Treasury.TreasuryReader.Stage}';"));
 
-        // The quality family's row and the Fundamentals family's record no model call and no request.
+        // The quality family's row, the Fundamentals family's and the accounts' own step's record no model call and no request.
         Assert.Equal(0, Scalar(store, $"SELECT model_calls + network_requests FROM run_log WHERE run_id = 'night-with-no-queue' AND stage = '{EquityBrief.Worker.Quality.QualityFamily.Stage}';"));
         Assert.Equal(0, Scalar(store, $"SELECT model_calls + network_requests FROM run_log WHERE run_id = 'night-with-no-queue' AND stage = '{EquityBrief.Worker.Improving.ImprovingFamily.Stage}';"));
+        Assert.Equal(0, Scalar(store, $"SELECT model_calls + network_requests FROM run_log WHERE run_id = 'night-with-no-queue' AND stage = '{EquityBrief.Worker.Fills.AccountFiller.Stage}';"));
 
         // The night's last line states that it called no model, and no row of the night says otherwise.
         Assert.Contains("nightly: green over a capture, 0 model calls, ", output, StringComparison.Ordinal);
@@ -1586,10 +1599,11 @@ public partial class NightlyRun
         var filings = steps.ToList().FindIndex(step => step.StartsWith("Read the archive's daily index", StringComparison.Ordinal)) + 1;
         var quality = steps.ToList().FindIndex(step => step.StartsWith("From 22.9, read Quality at a fair price", StringComparison.Ordinal)) + 1;
         var improving = steps.ToList().FindIndex(step => step.StartsWith("From 22.13, read the Fundamentals family", StringComparison.Ordinal)) + 1;
+        var accounts = steps.ToList().FindIndex(step => step.StartsWith("From 27.2, work what each strategy's account bought", StringComparison.Ordinal)) + 1;
         var treasury = steps.ToList().FindIndex(step => step.StartsWith("Ask the Treasury", StringComparison.Ordinal)) + 1;
 
         Assert.Equal(steps.Count - 6, treasury);
-        Assert.Equal((close + 1, close + 2, close + 3, close + 4), (filings, quality, improving, treasury));
+        Assert.Equal((close + 1, close + 2, close + 3, close + 4, close + 5), (filings, quality, improving, accounts, treasury));
         Assert.DoesNotContain(steps, step => step.StartsWith("Ask the provider for the reported quarters", StringComparison.Ordinal));
         Assert.StartsWith("Ask for six reports taken in turn", steps[^6], StringComparison.Ordinal);
         Assert.StartsWith("Start no news labeller", steps[^5], StringComparison.Ordinal);

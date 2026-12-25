@@ -20,13 +20,13 @@ public class ScheduledTasksTests
     internal static DateTimeOffset At(string instant) => DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
     // Windows keeps a weekly task at its wall clock and a daily one at its UTC time: the night was registered in daylight time, so its
-    // 23:00 UTC then is 7 pm in New York and 00:00 UTC in December. The fill check's three times are written out of the order of the
-    // day, as the scheduler may give them.
+    // 23:00 UTC then is 7 pm in New York and 00:00 UTC in December. The fill check's three times and its start before the open are
+    // written out of the order of the day, as the scheduler may give them.
     internal static readonly string[] Tasks =
     [
         "read\t2026-12-04T10:05:02Z\twindows",
         "task\tEquityBrief backup\toff\t2026-11-21T07:00:01Z\t0\tweekly|2026-11-20T07:00:00Z|124",
-        "task\tEquityBrief fill check\ton\t2026-12-03T21:30:01Z\t0\tweekly|2026-11-30T21:30:00Z|62;weekly|2026-12-01T14:00:00Z|62;weekly|2026-12-01T19:00:00Z|62",
+        "task\tEquityBrief fill check\ton\t2026-12-03T21:30:01Z\t0\tweekly|2026-11-30T21:30:00Z|62;weekly|2026-12-01T14:00:00Z|62;weekly|2026-12-01T19:00:00Z|62;weekly|2026-12-02T13:30:00Z|62",
         "task\tEquityBrief localrun\ton\t2026-12-03T21:40:01Z\t0\tdaily|2026-10-18T21:40:00Z|0",
         "task\tEquityBrief monthly\ton\t2026-11-28T12:00:00Z\t0\tweekly|2026-11-07T12:00:00Z|64",
         "task\tEquityBrief nightly\ton\t2026-12-04T00:00:02Z\t0\tweekly|2026-09-14T23:00:00Z|62",
@@ -47,6 +47,7 @@ public class ScheduledTasksTests
         "2026-11-28T18:40:00Z\tverdict-sums",
         "2026-12-02T19:00:01Z\tfill-check --word",
         "2026-12-03T10:05:01Z\toffpeak",
+        "2026-12-03T13:30:01Z\tfill-check --word",
         "2026-12-03T14:00:01Z\tfill-check --word",
         "2026-12-03T21:30:01Z\tfill-check --word",
         "2026-12-03T21:40:01Z\tlocalrun --slot late",
@@ -87,6 +88,7 @@ public class ScheduledTasksTests
             ("EquityBrief publish", "on", null, "2026-12-04T06:50:00Z", "2026-12-05T06:50:00Z", null),
             ("EquityBrief backup", "off", "2026-12-02T20:11:00Z", "2026-11-21T07:00:01Z", null, null),
             ("EquityBrief picker", "on", null, "2026-12-04T07:05:01Z", "2026-12-05T07:05:00Z", null),
+            ("EquityBrief fill check before the open", "on", null, "2026-12-03T13:30:01Z", "2026-12-04T13:30:00Z", null),
             ("EquityBrief fill check morning", "on", null, "2026-12-03T14:00:01Z", "2026-12-04T14:00:00Z", null),
             ("EquityBrief fill check afternoon", "on", null, "2026-12-02T19:00:01Z", "2026-12-04T19:00:00Z", "2026-12-03T19:00:00Z"),
             ("EquityBrief fill check", "on", null, "2026-12-03T21:30:01Z", "2026-12-04T21:30:00Z", null),
@@ -101,9 +103,9 @@ public class ScheduledTasksTests
 
         Assert.Equal(expected, rows.Select(row => (row.Task.Id, row.State, Said(row.FoundAt), Said(row.LastRun), Said(row.Next), Said(row.Missed))));
 
-        // Of the fill check's three runs the scheduler's last run is the one after the close's alone, so only its row says what its
-        // run came to; the morning's run is read from the start written down at its time.
-        Assert.Equal([null, null, 0L], rows.Where(row => row.Task.Name == ScheduledTasks.FillCheck).Select(row => row.LastResult));
+        // Of the fill check's four runs the scheduler's last run is the one after the close's alone, so only its row says what its
+        // run came to; each other's run is read from the start written down at its time.
+        Assert.Equal([null, null, null, 0L], rows.Where(row => row.Task.Name == ScheduledTasks.FillCheck).Select(row => row.LastResult));
 
         // The monthly run works in a month's first week alone, so after Saturday the 5th it is next due on 2 January.
         Assert.Equal("2027-01-02T12:00:00Z", Said(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-05T12:30:00Z"), NewYork), "EquityBrief monthly").Next));
@@ -138,6 +140,34 @@ public class ScheduledTasksTests
 
         Assert.Null(Missed(tasks, starts));
         Assert.Equal(At("2026-12-09T15:00:00Z"), Missed(tasks, [.. starts.Where(one => !one.StartsWith("2026-12-09T14", StringComparison.Ordinal))]));
+    }
+
+    // Whether a task starts at a time of the day, which is what a page promises a read by: only while the task is on, with that start
+    // switched on, at its wall clock whichever side of a clock change it was registered on.
+    // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+    [Fact]
+    public void ATaskStartsAtATimeOnlyWhileItIsOnWithThatStartSwitchedOn()
+    {
+        using var root = new TemporaryDirectory();
+
+        bool Starts(string line, int hour = 8, int minute = 30)
+        {
+            Written(root.Path, ["read\t2026-12-24T12:40:00Z\twindows", line], [], []);
+
+            return ScheduledTasks.StartsAt(ScheduledTasks.Read(root.Path), ScheduledTasks.FillCheck, new TimeOnly(hour, minute), NewYork);
+        }
+
+        const string Three = "weekly|2026-11-30T21:30:00Z|62;weekly|2026-12-01T10:00:00-05:00|62;weekly|2026-12-01T20:00:00Z|62";
+        const string Winter = "weekly|2026-12-24T13:30:00Z|62";
+
+        Assert.False(ScheduledTasks.StartsAt(ScheduledTasks.Read(root.Path), ScheduledTasks.FillCheck, new TimeOnly(8, 30), NewYork));
+        Assert.False(Starts("task\tEquityBrief fill check\ton\t-\t0\t" + Three));
+        Assert.True(Starts("task\tEquityBrief fill check\ton\t-\t0\t" + Three, 10, 0));
+        Assert.True(Starts("task\tEquityBrief fill check\ton\t-\t0\t" + Three + ";" + Winter));
+        Assert.True(Starts("task\tEquityBrief fill check\ton\t-\t0\t" + Three + ";weekly|2026-10-05T12:30:00Z|62"));
+        Assert.False(Starts("task\tEquityBrief fill check\ton\t-\t0\t" + Three + "\t" + Winter));
+        Assert.False(Starts("task\tEquityBrief fill check\toff\t-\t0\t" + Three + ";" + Winter));
+        Assert.False(Starts("task\tEquityBrief picker\ton\t-\t0\t" + Winter));
     }
 
     // A run is late two hours after it was due and is said for a day; a start by the task sharing its job is not its own.
@@ -357,7 +387,8 @@ public class ScheduledTasksTests
     }
 
     // The ten tasks are the ones the runbook registers, each with the job it is started with, and the ones tools/register-tasks
-    // brings the scheduler to; the thirteen rows are those ten, the fill check's three times and the sums after the monthly run.
+    // brings the scheduler to; the fourteen rows are those ten, the fill check's three times and its start before the open, and the
+    // sums after the monthly run.
     // The four tasks the ten replace are registered nowhere in the runbook.
     // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
     [Fact]
@@ -366,7 +397,7 @@ public class ScheduledTasksTests
         var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
         var script = File.ReadAllText(Repository.Tool("register-tasks"));
 
-        Assert.Equal((10, 13), (ScheduledTasks.TaskNames.Count, ScheduledTasks.Needed.Count));
+        Assert.Equal((10, 14), (ScheduledTasks.TaskNames.Count, ScheduledTasks.Needed.Count));
         Assert.Equal(
             ScheduledTasks.TaskNames.Order(StringComparer.Ordinal),
             System.Text.RegularExpressions.Regex.Match(script, @"\$ten = @\(([^)]*)\)").Groups[1].Value.Split(", ").Select(one => one.Trim('\'')).Order(StringComparer.Ordinal));
@@ -386,14 +417,15 @@ public class ScheduledTasksTests
         Assert.Contains("--slot late", ScheduledTasks.Needed.Single(one => one.Name == "EquityBrief localrun").Job, StringComparison.Ordinal);
     }
 
-    // A stand-in scheduler ahead of the script's own words: each task a line of a file, its name and its limit, a task set again
-    // writing its line, and anything else asked of the scheduler refused.
+    // A stand-in scheduler ahead of the script's own words: each task a line of a file, its name, its limit and each time it starts
+    // from, a task set again writing its line, and anything else asked of the scheduler refused.
     const string StandInScheduler = """
         function Get-ScheduledTask($TaskPath, $TaskName, $ErrorAction) {
             foreach ($line in Get-Content $env:STUB_TASKS) {
-                $name, $limit = $line -split '\|'
+                $name, $limit, $times = $line -split '\|'
                 if (-not $TaskName -or $name -eq $TaskName) {
-                    [pscustomobject]@{ TaskName = $name; State = 'Ready'; Triggers = @(); Settings = [pscustomobject]@{ Priority = 7; ExecutionTimeLimit = $limit } }
+                    $triggers = @(([string]$times -split ',') | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ StartBoundary = $_; Enabled = $true; DaysOfWeek = 62; CimClass = [pscustomobject]@{ CimClassName = 'MSFT_TaskWeeklyTrigger' } } })
+                    [pscustomobject]@{ TaskName = $name; State = 'Ready'; Triggers = $triggers; Settings = [pscustomobject]@{ Priority = 7; ExecutionTimeLimit = $limit } }
                 }
             }
         }
@@ -407,22 +439,36 @@ public class ScheduledTasksTests
 
         """;
 
-    // The script's own words to the scheduler over ten stand-in tasks: with --check it names the monthly task's limit as the one
-    // thing it would change and changes nothing; run, it sets that limit to 6 days and no other task's, and reads each one's back;
-    // run again it finds nothing to change.
-    // see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
-    [Fact]
-    public void TheMonthlyTasksLimitIsSetToSixDaysAndEveryTasksLimitIsReadBack()
+    // The fill check's task handed out whole and taken back whole, as the scheduler keeps it, and no other task's.
+    const string StandInWhole = """
+        function Export-ScheduledTask($TaskPath, $TaskName) {
+            if ($TaskName -ne 'EquityBrief fill check') { throw 'another task read whole' }
+            [string](Get-Content $env:STUB_WHOLE -Raw)
+        }
+        function Register-ScheduledTask($Xml, $TaskPath, $TaskName, [switch]$Force) {
+            if ($TaskName -ne 'EquityBrief fill check') { throw 'another task registered' }
+            Set-Content $env:STUB_WHOLE $Xml
+            $times = @(([xml]$Xml).Task.Triggers.ChildNodes | ForEach-Object { $_.StartBoundary }) -join ','
+            $lines = @(Get-Content $env:STUB_TASKS | ForEach-Object { $name, $limit, $held = $_ -split '\|'; if ($name -eq $TaskName) { $name + '|' + $limit + '|' + $times } else { $_ } })
+            Set-Content $env:STUB_TASKS $lines
+        }
+
+        """;
+
+    const string FillCheckTimes = "2026-11-30T16:30:00-05:00,2026-12-28T08:30:00-05:00,2026-12-01T10:00:00-05:00,2026-12-01T15:00:00-05:00";
+
+    // What tools/register-tasks asks of PowerShell, run over the stand-in with its tasks as the file holds them: how it ended and
+    // each line it said of a change, less each task read back.
+    static Func<bool, (int Exit, string[] Said)>? Registering(TemporaryDirectory root, string standIn, string[] held)
     {
         var host = Shell.PowerShellHost();
 
         if (host is null)
         {
             Assert.False(OperatingSystem.IsWindows(), "Windows machines carry a PowerShell.");
-            return;
+            return null;
         }
 
-        using var root = new TemporaryDirectory();
         var (tasks, script) = (Path.Combine(root.Path, "tasks"), Path.Combine(root.Path, "asked.ps1"));
         var whole = File.ReadAllText(Repository.Tool("register-tasks")).ReplaceLineEndings("\n");
         var asked = whole[(whole.IndexOf("<<'PS' || true\n", StringComparison.Ordinal) + "<<'PS' || true\n".Length)..whole.IndexOf("\nPS\n", StringComparison.Ordinal)];
@@ -431,11 +477,38 @@ public class ScheduledTasksTests
         Assert.DoesNotContain("\"", asked, StringComparison.Ordinal);
         Assert.DoesNotContain("/", asked, StringComparison.Ordinal);
 
+        File.WriteAllText(script, standIn.ReplaceLineEndings("\n") + asked + "\n");
+        File.WriteAllLines(tasks, held);
+
+        return check =>
+        {
+            var ran = Shell.Run(host, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script], environment: new Dictionary<string, string> { ["STUB_TASKS"] = tasks, ["STUB_WHOLE"] = Path.Combine(root.Path, "whole.xml"), ["EquityBrief__RegisterCheck"] = check ? "1" : "0" });
+
+            Assert.True(ran.StandardError.Length == 0, ran.Output);
+
+            return (ran.ExitCode, [.. ran.StandardOutput.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries)]);
+        };
+    }
+
+    static string[] ChangesSaid(string[] said) => [.. said.Where(line => !line.StartsWith("task\t", StringComparison.Ordinal) && !line.Contains("core limit", StringComparison.Ordinal))];
+
+    static string ReadBack(string[] said, string name, int cell) => Assert.Single(said, line => line.StartsWith("task\t" + name + "\t", StringComparison.Ordinal)).Split('\t')[cell];
+
+    // The script's own words to the scheduler over ten stand-in tasks: with --check it names the monthly task's limit as the one
+    // thing it would change and changes nothing; run, it sets that limit to 6 days and no other task's, and reads each one's back;
+    // run again it finds nothing to change.
+    // see: The monthly run and its sums may be given hours to work in, and the scheduler lets its task run for 6 days
+    [Fact]
+    public void TheMonthlyTasksLimitIsSetToSixDaysAndEveryTasksLimitIsReadBack()
+    {
+        using var root = new TemporaryDirectory();
+        var tasks = Path.Combine(root.Path, "tasks");
+
         string LimitOf(string name) => name switch
         {
             "EquityBrief monthly" => "PT18H",
             "EquityBrief nightly" => "PT6H",
-            "EquityBrief fill check" => "PT30M",
+            "EquityBrief fill check" => "PT30M|" + FillCheckTimes,
             "EquityBrief backup" => "PT1H",
             "EquityBrief picker" => "PT0S",
             _ => "P1D",
@@ -443,20 +516,22 @@ public class ScheduledTasksTests
 
         string[] held = [.. ScheduledTasks.TaskNames.Order(StringComparer.Ordinal).Select(name => name + "|" + LimitOf(name))];
 
-        File.WriteAllText(script, StandInScheduler.ReplaceLineEndings("\n") + asked + "\n");
-        File.WriteAllLines(tasks, held);
+        if (Registering(root, StandInScheduler, held) is not { } registering)
+        {
+            return;
+        }
 
         string[] Ran(bool check)
         {
-            var ran = Shell.Run(host, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script], environment: new Dictionary<string, string> { ["STUB_TASKS"] = tasks, ["EquityBrief__RegisterCheck"] = check ? "1" : "0" });
+            var (exit, said) = registering(check);
 
-            Assert.True(ran.ExitCode == 0, ran.Output);
+            Assert.Equal(0, exit);
 
-            return [.. ran.StandardOutput.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries)];
+            return said;
         }
 
-        string[] Changes(string[] said) => [.. said.Where(line => !line.StartsWith("task\t", StringComparison.Ordinal) && !line.Contains("core limit", StringComparison.Ordinal))];
-        string Back(string[] said, string name) => Assert.Single(said, line => line.StartsWith("task\t" + name + "\t", StringComparison.Ordinal)).Split('\t')[4];
+        string[] Changes(string[] said) => ChangesSaid(said);
+        string Back(string[] said, string name) => ReadBack(said, name, 4);
 
         var checkedRun = Ran(check: true);
 
@@ -473,6 +548,76 @@ public class ScheduledTasksTests
         Assert.Equal("limit 6 days", Back(changed, "EquityBrief monthly"));
         Assert.Empty(Changes(Ran(check: false)));
         Assert.Empty(Changes(Ran(check: true)));
+    }
+
+    // The start before the open, over the same stand-in: with --check the script names it as the one thing it would change and
+    // changes nothing; run, it gives the fill check's task a start at 8:30 made from the 10 am one, switched on, with that one's
+    // days and its zone, counting from the day after, and leaves every other start and task as they stood; run again it finds nothing
+    // to change. A task holding no start at 10 am is named and left alone, and the script ends at 1.
+    // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
+    [Fact]
+    public void TheFillCheckIsGivenAStartBeforeTheOpenMadeFromItsTenOClockOne()
+    {
+        const string space = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+
+        using var root = new TemporaryDirectory();
+        var (tasks, kept) = (Path.Combine(root.Path, "tasks"), Path.Combine(root.Path, "whole.xml"));
+
+        string Trigger(string from, bool on, string days) => $"<CalendarTrigger>{(on ? string.Empty : "<Enabled>false</Enabled>")}<StartBoundary>{from}</StartBoundary><ScheduleByWeek><WeeksInterval>1</WeeksInterval><DaysOfWeek>{days}</DaysOfWeek></ScheduleByWeek></CalendarTrigger>";
+        string Whole(params string[] triggers) => $"<Task version=\"1.3\" xmlns=\"{space}\"><Settings><StartWhenAvailable>true</StartWhenAvailable></Settings><Triggers>{string.Concat(triggers)}</Triggers></Task>";
+        string Line(string times) => "EquityBrief fill check|PT2H|" + times;
+
+        var after = Trigger("2026-11-30T16:30:00-05:00", on: true, "<Friday />");
+        var morning = Trigger("2026-12-01T10:00:00-05:00", on: false, "<Monday /><Tuesday />");
+        var afternoon = Trigger("2026-12-01T15:00:00-05:00", on: true, "<Thursday />");
+        string[] others = [.. ScheduledTasks.TaskNames.Where(name => name != "EquityBrief fill check").Order(StringComparer.Ordinal).Select(name => name + "|" + (name == "EquityBrief monthly" ? "P6D" : "P1D"))];
+
+        if (Registering(root, StandInScheduler + StandInWhole, [Line("2026-11-30T16:30:00-05:00,2026-12-01T10:00:00-05:00,2026-12-01T15:00:00-05:00"), .. others]) is not { } registering)
+        {
+            return;
+        }
+
+        File.WriteAllText(kept, Whole(after, morning, afternoon));
+
+        var (asked, would) = registering(true);
+
+        Assert.Equal((0, "register-tasks: would give EquityBrief fill check a start at 8:30 for the news read, beside its start at 10:00"), (asked, Assert.Single(ChangesSaid(would))));
+        Assert.Equal(Whole(after, morning, afternoon), File.ReadAllText(kept));
+
+        // The machine's own next day, read as the script reads it.
+        static string NextDay() => Shell.Run(Shell.PowerShellHost()!, ["-NoProfile", "-NonInteractive", "-Command", "(Get-Date).AddDays(1).ToString('yyyy-MM-dd')"]).StandardOutput.Trim();
+
+        var before = NextDay();
+        var (ended, gave) = registering(false);
+        string[] tomorrow = [before, NextDay()];
+
+        Assert.All(tomorrow, day => Assert.Matches("^20[0-9]{2}-[0-9]{2}-[0-9]{2}$", day));
+
+        Assert.Equal((0, "register-tasks: gave EquityBrief fill check a start at 8:30 for the news read, beside its start at 10:00"), (ended, Assert.Single(ChangesSaid(gave))));
+
+        var starts = System.Xml.Linq.XDocument.Parse(File.ReadAllText(kept)).Descendants(System.Xml.Linq.XName.Get("CalendarTrigger", space)).ToArray();
+        var (made, first) = (starts[1], starts[2]);
+
+        string Of(System.Xml.Linq.XElement trigger, string part) => trigger.Element(System.Xml.Linq.XName.Get(part, space))?.ToString(System.Xml.Linq.SaveOptions.DisableFormatting) ?? string.Empty;
+        string Said(System.Xml.Linq.XElement trigger, string part) => trigger.Element(System.Xml.Linq.XName.Get(part, space))?.Value ?? string.Empty;
+
+        Assert.Equal(["2026-11-30T16:30:00-05:00", Said(made, "StartBoundary"), "2026-12-01T10:00:00-05:00", "2026-12-01T15:00:00-05:00"], starts.Select(one => Said(one, "StartBoundary")));
+        Assert.Contains(Said(made, "StartBoundary"), tomorrow.Select(day => day + "T08:30:00-05:00"));
+        Assert.Equal(("true", "false"), (Said(made, "Enabled"), Said(first, "Enabled")));
+        Assert.Equal(Of(first, "ScheduleByWeek"), Of(made, "ScheduleByWeek"));
+        Assert.Equal(others, File.ReadAllLines(tasks)[1..]);
+        Assert.Contains("T08:30:00-05:00", ReadBack(gave, "EquityBrief fill check", 5), StringComparison.Ordinal);
+
+        Assert.Empty(ChangesSaid(registering(false).Said));
+        Assert.Empty(ChangesSaid(registering(true).Said));
+
+        File.WriteAllLines(tasks, [Line("2026-11-30T16:30:00-05:00"), .. others]);
+        File.WriteAllText(kept, Whole(after));
+
+        var (refused, none) = registering(false);
+
+        Assert.Equal((1, "register-tasks: EquityBrief fill check holds no start at 10:00 to make its start at 8:30 from: register it as the runbook part naming it says"), (refused, Assert.Single(ChangesSaid(none))));
+        Assert.Equal(Whole(after), File.ReadAllText(kept));
     }
 
     // No comment says a script or a task starts the local run's early slot, which tools/localrun refuses and no task runs: the
@@ -557,8 +702,8 @@ public class ScheduledTasksTests
         Assert.Contains(Needing(ScheduledTasks.Read(root.Path), "2026-12-04T13:00:00Z"), one => one.What == view.Words);
     }
 
-    // The fill checks are one task of three times, and the Run page draws each as a row of its own under its own key, each naming the
-    // one task and pausing it whole.
+    // The fill checks are one task of three times beside its start before the open, which reads the news, and the Run page draws each
+    // as a row of its own under its own key, each naming the one task and pausing it whole.
     // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
     [Fact]
     public void EachFillCheckIsARowOfItsOwnOnTheRunPage()
@@ -568,16 +713,17 @@ public class ScheduledTasksTests
 
         Written(root.Path, Tasks, Changes, Starts);
 
-        var rows = StatusScreen.Rows(ScheduledTasks.Read(root.Path), [], [], [], now, NewYork).Where(one => one.What.Contains("fill check", StringComparison.Ordinal)).ToArray();
+        var rows = StatusScreen.Rows(ScheduledTasks.Read(root.Path), [], [], [], now, NewYork).Where(one => one.Detail.Contains("value=\"EquityBrief fill check\"", StringComparison.Ordinal)).ToArray();
 
-        Assert.Equal(["The morning's fill check", "The afternoon's fill check", "The fill check after the close"], rows.Select(one => one.What).OrderBy(one => one.Contains("morning", StringComparison.Ordinal) ? 0 : one.Contains("afternoon", StringComparison.Ordinal) ? 1 : 2));
-        Assert.Equal(3, rows.Select(one => one.Key).Distinct(StringComparer.Ordinal).Count());
-        Assert.All(rows, one => Assert.Contains("value=\"EquityBrief fill check\"", one.Detail, StringComparison.Ordinal));
+        string[] named = ["The news read before the open", "The morning's fill check", "The afternoon's fill check", "The fill check after the close"];
 
-        // Whose task they share is one sentence for the three: the board as it is sent says it once in its visible text, over the
-        // rows, and each fill check's detail opens those same words on a hover.
+        Assert.Equal(named, rows.Select(one => one.What).OrderBy(one => Array.IndexOf(named, one)));
+        Assert.Equal(4, rows.Select(one => one.Key).Distinct(StringComparer.Ordinal).Count());
+
+        // Whose task they share is one sentence for the four: the board as it is sent says it once in its visible text, over the
+        // rows, and each one's detail opens those same words on a hover.
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
-        const string shared = "Its task in the computer's scheduler is EquityBrief fill check, which starts each of the day's fill checks at its own time.";
+        const string shared = "Its task in the computer's scheduler is EquityBrief fill check, which starts the news read and each of the day's fill checks at its own time.";
 
         var board = PageWords.Sent(MarkRenderer.StatusBoard(rows));
         var visible = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(board, "<[^>]*>", " "));
@@ -590,14 +736,21 @@ public class ScheduledTasksTests
         Assert.Equal(shared, System.Net.WebUtility.HtmlDecode(said.Groups["words"].Value));
         Assert.All(rows, one => Assert.Matches($"id=\"{MarkRenderer.StatusRowId(one.Key)}\"(?:(?!</details>).)*<div class=\"sb-detail\"[^>]*><p><span class=\"tipped\" tabindex=\"0\" data-explains aria-describedby=\"{said.Groups["id"].Value}\">Its task in the scheduler</span>", board));
 
-        // A task holding no time in the afternoon stands with the afternoon's row not in the scheduler, and the other two as they were.
-        Written(root.Path, [.. Tasks.Select(line => line.Replace(";weekly|2026-12-01T19:00:00Z|62", string.Empty, StringComparison.Ordinal))], Changes, Starts);
+        // A task holding no time in the afternoon stands with the afternoon's row not in the scheduler, and the others as they were;
+        // one holding no time before the open, as before the script that adds it has run, with the news read's alone.
+        string[] keys = ["EquityBrief fill check before the open", "EquityBrief fill check morning", "EquityBrief fill check afternoon", "EquityBrief fill check"];
 
-        var two = ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork);
+        string[] Without(string time)
+        {
+            Written(root.Path, [.. Tasks.Select(line => line.Replace(time, string.Empty, StringComparison.Ordinal))], Changes, Starts);
 
-        Assert.Equal(
-            [ScheduledTasks.On, ScheduledTasks.Gone, ScheduledTasks.On],
-            new[] { "EquityBrief fill check morning", "EquityBrief fill check afternoon", "EquityBrief fill check" }.Select(name => Row(two, name).State));
+            var read = ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork);
+
+            return [.. keys.Select(name => Row(read, name).State)];
+        }
+
+        Assert.Equal([ScheduledTasks.On, ScheduledTasks.On, ScheduledTasks.Gone, ScheduledTasks.On], Without(";weekly|2026-12-01T19:00:00Z|62"));
+        Assert.Equal([ScheduledTasks.Gone, ScheduledTasks.On, ScheduledTasks.On, ScheduledTasks.On], Without(";weekly|2026-12-02T13:30:00Z|62"));
     }
 
     // The script over a stand-in scheduler: what it reads, the job that started, and a line each time a task is found otherwise than

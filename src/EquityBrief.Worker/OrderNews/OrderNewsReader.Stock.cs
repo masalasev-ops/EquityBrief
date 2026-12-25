@@ -12,12 +12,22 @@ namespace EquityBrief.Worker.OrderNews;
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 public sealed partial class OrderNewsReader
 {
-    // One story or filing of a stock's own: as the two looks leave it, as the first alone would, the one of its copies the model
-    // is asked, and the number of every copy of it.
-    sealed record OwnStory(StoryRead Read, StoryRead FirstLook, Stored Asked, IReadOnlyList<string> Copies);
+    // One story or filing of a stock's own: the first of its copies to come out, the one the model is asked, the number of every copy
+    // of it, and what the model answered.
+    sealed record OwnStory(Stored First, Stored Asked, IReadOnlyList<string> Copies, Answered Answer)
+    {
+        // As the first look alone leaves it, or the first two.
+        public StoryRead Looked(bool secondLook)
+        {
+            var yes = Answer.Answer == OrderNewsQuestion.Yes;
 
-    // A stock's stories and filings read back: its own, the newest first, those code dropped with why, and every one kept.
-    sealed record StockStories(IReadOnlyList<OwnStory> Own, IReadOnlyList<(StoryRead Read, Stored Story)> Dropped, IReadOnlyList<Stored> Kept);
+            return new StoryRead(Asked.Id, First.At, First.Title, First.Link, First.Site, StoryRead.StateOf(Answer.Answer, Answer.Kind, Answer.Second, secondLook), yes ? Answer.Kind : null, yes ? Answer.Words : null);
+        }
+    }
+
+    // A stock's stories and filings read back: its own, the newest first, those code dropped with why, every one kept, and whether
+    // the version they are answered under puts a yes to a third look.
+    sealed record StockStories(IReadOnlyList<OwnStory> Own, IReadOnlyList<(StoryRead Read, Stored Story)> Dropped, IReadOnlyList<Stored> Kept, bool ThirdLook);
 
     // A stock's answer for a day: its stories, those the model has not answered asked now, its next results, and what of it
     // could not be read.
@@ -25,7 +35,7 @@ public sealed partial class OrderNewsReader
     {
         var stories = await StoriesOfAsync(working, known, ticker, need, at => OrderNewsDays.DayOf(at) >= need, ask: true, cancellation);
 
-        return new StockRead(ticker, fetched.At, [.. stories.Own.Select(one => one.Read)])
+        return new StockRead(ticker, fetched.At, [.. stories.Own.Select(one => ReadAt(known, ticker, stories, one, day, fetched.At))])
         {
             NotRead = NotRead(known, fetched),
             ModelCause = working.Model.Why,
@@ -37,9 +47,55 @@ public sealed partial class OrderNewsReader
     static IReadOnlyList<string> NotRead(Known known, Fetched? fetched) =>
         [.. fetched?.NotRead ?? [], .. known.EventsCause is { } cause ? [cause] : Array.Empty<string>()];
 
+    // A story as a read at an instant takes it for a day: what its words come to, and how far its shares fell on it where that alone
+    // stops a buy.
+    static StoryRead ReadAt(Known known, string ticker, StockStories stock, OwnStory own, DateOnly day, DateTimeOffset at)
+    {
+        var close = FirstClose.Of(known.Bars.GetValueOrDefault(ticker) ?? [], own.First.At, at);
+        var read = ByItsWords(known, ticker, stock, own, close, day, at);
+
+        return read with { Fell = OrderStoryRule.FellOn(read, own.Asked.Filing, ticker, known.CompanyOf(ticker), close) };
+    }
+
+    // What the looks at a story come to, and where a third was put to it, what code's rule makes of its facts with the closes, the
+    // results and the filings that stood by then. One still owed its third is unread.
+    static StoryRead ByItsWords(Known known, string ticker, StockStories stock, OwnStory own, FirstClose close, DateOnly day, DateTimeOffset at)
+    {
+        var looked = own.Looked(secondLook: true);
+
+        if (!stock.ThirdLook || !own.Answer.Held)
+        {
+            return looked;
+        }
+
+        if (own.Answer.Third is not { } third)
+        {
+            return looked with { State = StoryRead.Unread };
+        }
+
+        var on = looked.On;
+        var bars = known.Bars.GetValueOrDefault(ticker) ?? [];
+        var verdict = OrderStoryRule.Of(
+            new HeldStory(ticker, known.CompanyOf(ticker), own.Answer.Kind!, own.Answer.Sentence!.Value, own.Answer.Words ?? string.Empty, own.Asked.Filing, on, third, close)
+            {
+                Results = LastResults.OutAt(known.Reported[ticker].Concat(known.Events[ticker].Select(one => (one.On, one.Timing))), Announced(stock.Kept, at), own.First.At, at) is { } last
+                    ? new LastResults(OrderNewsDays.DayOf(last), FirstClose.Of(bars, last, at)) : null,
+                SaysLowered = third.Is(OrderNewsThird.Forecast, OrderNewsThird.Lowered) && LoweredForecast.SaidIn(OrderNewsText.Written(own.Asked.Title, own.Asked.Text, own.Asked.Filing)),
+                SaleFiled = OrderStoryRule.SaleDays(on) is var (from, through) && stock.Kept.Any(filing =>
+                    filing.Filing && filing.At <= at && OrderFilings.SellsShares(filing.Form!, filing.Items) && OrderNewsDays.DayOf(filing.At) is var filed && filed >= from && filed <= through),
+            },
+            day);
+
+        return looked with { State = verdict.State, Why = verdict.Why, From = verdict.From, Settled = verdict.Settled };
+    }
+
+    // The instants of the filings that announced a company's results by a read.
+    static IEnumerable<DateTimeOffset> Announced(IReadOnlyList<Stored> kept, DateTimeOffset at) =>
+        kept.Where(story => story.Filing && story.At <= at && story.Items.Contains(SecEdgarArchive.ResultsItem, StringComparer.Ordinal)).Select(story => story.At);
+
     // A stock's stories and filings as the store keeps them from a first day on, each wanted one the model has no answer to under
-    // the newest version of the question put to it where asked for. A story is wanted by the instant its first copy came out, and
-    // is drawn under that copy's title, address and date.
+    // the newest version of the question put to it where asked for, and each it is still owed a third look at. A story is wanted by
+    // the instant its first copy came out, and is drawn under that copy's title, address and date.
     // see: Bad company news stops a buy for 10 trading days from the story's own date
     async Task<StockStories> StoriesOfAsync(Working working, Known known, string ticker, DateOnly need, Func<DateTimeOffset, bool> wanted, bool ask, CancellationToken cancellation)
     {
@@ -71,27 +127,23 @@ public sealed partial class OrderNewsReader
                 .ThenBy(one => one.Item1.Id, StringComparer.Ordinal),
         ];
 
-        if (ask && own.Any(one => !answers.ContainsKey(one.Asked.Id)))
-        {
-            await AskEachAsync(working, ticker, [.. own.Select(one => one.Asked).Where(story => !answers.ContainsKey(story.Id))], await FilerAsync(known, ticker, cancellation), answers, cancellation);
-        }
+        var third = pin is { ThirdLook: true };
+        Stored[] owed = [.. own.Select(one => one.Asked).Where(story => answers.GetValueOrDefault(story.Id) is not { } answer || (third && answer is { Held: true, Third: null }))];
 
-        StoryRead Read(Stored first, Stored asked, bool secondLook)
+        if (ask && owed.Length > 0)
         {
-            var answer = answers.GetValueOrDefault(asked.Id) ?? Answered.None;
-            var yes = answer.Answer == OrderNewsQuestion.Yes;
-
-            return new StoryRead(asked.Id, first.At, first.Title, first.Link, first.Site, StoryRead.StateOf(answer.Answer, answer.Kind, answer.Second, secondLook), yes ? answer.Kind : null, yes ? answer.Words : null);
+            await AskEachAsync(working, ticker, owed, await FilerAsync(known, ticker, cancellation), answers, cancellation);
         }
 
         return new StockStories(
-            [.. own.Select(one => new OwnStory(Read(one.First, one.Asked, secondLook: true), Read(one.First, one.Asked, secondLook: false), one.Asked, one.Copies))],
+            [.. own.Select(one => new OwnStory(one.First, one.Asked, one.Copies, answers.GetValueOrDefault(one.Asked.Id) ?? Answered.None))],
             [
                 .. news.Where(one => one.Why is not null && wanted(one.Story.At))
                     .OrderByDescending(one => one.Story.At)
-                    .Select(one => (new StoryRead(one.Story.Id, one.Story.At, one.Story.Title, one.Story.Link, one.Story.Site, StoryRead.Dropped, null, one.Why), one.Story)),
+                    .Select(one => (new StoryRead(one.Story.Id, one.Story.At, one.Story.Title, one.Story.Link, one.Story.Site, StoryRead.Dropped) { Why = one.Why }, one.Story)),
             ],
-            kept);
+            kept,
+            third);
     }
 
     // A stock's next results as a read finds them on a day: the first date the provider's calendar states, or the estimate a card
@@ -102,10 +154,10 @@ public sealed partial class OrderNewsReader
     static NextResults? ResultsOf(Known known, IReadOnlyList<Stored> kept, string ticker, DateOnly day, DateTimeOffset at, bool live)
     {
         var closed = RegularSession.On(ReleaseCalendar.Exchange.SessionBefore(day)!.Value, SessionZones.ResolveSessionZone(SessionZones.UnitedStates))!.Value.Close;
-        DateTimeOffset[] announced = [.. kept.Where(story => story.Filing && story.At <= at && story.Items.Contains(SecEdgarArchive.ResultsItem, StringComparer.Ordinal)).Select(story => story.At)];
+        DateTimeOffset[] announced = [.. Announced(kept, at)];
         var outToday = announced.Any(one => one >= closed) || (live && known.Events[ticker].Any(one => one.On == day && one.Out));
         var through = outToday ? day : day.AddDays(-1);
-        DateOnly[] reported = [.. known.Reported[ticker].Concat(announced.Select(OrderNewsDays.DayOf)).Where(on => on <= through)];
+        DateOnly[] reported = [.. known.Reported[ticker].Select(one => one.On).Concat(announced.Select(OrderNewsDays.DayOf)).Where(on => on <= through)];
 
         return NextResults.Of(day, known.Events[ticker].Select(one => one.On), outToday, CardLines.EstimatedReport(reported, through)?.Estimated);
     }

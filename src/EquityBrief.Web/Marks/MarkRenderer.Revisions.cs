@@ -321,7 +321,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td class=\"num\">{row.On:d MMM}</td>"));
             html.Append(StockCell(row.Ticker, null, null));
             html.Append(FormattableString.Invariant($"<td><span class=\"recent-kind\" data-kind=\"{row.Kind}\">{Escaped(row.KindWords)}</span></td>"));
-            html.Append(row.Price is { } price ? FormattableString.Invariant($"<td class=\"r num\">{Figures.Price(price)}</td>") : "<td class=\"r\"><span class=\"degraded\">none placed</span></td>");
+            html.Append(row.Price is { } price ? FormattableString.Invariant($"<td class=\"r num\">{Figures.Price(price)}</td>") : row.Unplaced ? "<td class=\"r\"><span class=\"degraded\">none placed</span></td>" : "<td class=\"r\">the next open</td>");
             // A sale draws its account's money and per cent of cost, keyed; its price's move alone where no statement holds it.
             // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
             html.Append(row.Sold && sold?.Invoke(row) is { Fraction: not null } stated
@@ -838,17 +838,19 @@ public sealed partial class MarkRenderer
             : string.Empty;
 
         var headTrades = page.Traded.GetValueOrDefault(head.Key) ?? [];
+        var stopped = StoppedByTheNews(page, head);
+        var checkedByNews = page.News is { From: not null };
         var html = new StringBuilder("<div class=\"revision-variants\" data-as-worded>");
 
         html.Append(none);
-        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Each opens on a page of its own.</p>"));
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr>{Meanings.Short("Variant", "Variant, named by how it differs from " + name.ToLowerInvariant())}<th class=\"r\">Trades</th>{Meanings.Short("Not shared", "Trades " + name.ToLowerInvariant() + " did not take", "r")}<th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Each opens on a page of its own.{(checkedByNews ? " " + Escaped(VariantsUnread(name.ToLowerInvariant())) : string.Empty)}</p>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr>{Meanings.Short("Variant", "Variant, named by how it differs from " + name.ToLowerInvariant())}<th class=\"r\">Trades</th>{Meanings.Short("Not shared", "Trades " + name.ToLowerInvariant() + " did not take" + (checkedByNews ? ", less those the news stopped" : string.Empty), "r")}<th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
 
         foreach (var variant in variants)
         {
             PaperBoughtView[] trades = [.. Counted(page.Traded.GetValueOrDefault(variant.Key) ?? [])];
-            // A stock the running revision only waits for, or never listed, it has not taken.
-            var alone = trades.Count(trade => !headTrades.Any(same => same.Ticker == trade.Ticker && same.Listed == trade.Listed));
+            // A stock the running revision only waits for, or never listed, it has not taken; one whose buy the news stopped it picked too.
+            var alone = trades.Count(trade => !headTrades.Any(same => same.Ticker == trade.Ticker && same.Listed == trade.Listed) && !stopped.Contains((trade.Ticker, trade.Listed)));
             double[] ended = [.. ResultsOf(trades)];
             var own = link with { Rule = head.Family, Pick = variant.Key, Tab = null, Page = 1 };
 
@@ -885,13 +887,14 @@ public sealed partial class MarkRenderer
         var name = head.Revision?.Name ?? "The rule";
         var lower = Escaped(name.ToLowerInvariant());
         var also = AlsoDiffers(variant);
+        var stopped = StoppedByTheNews(page, head);
 
         string Against(string ticker, DateOnly listed) =>
             headTrades.FirstOrDefault(trade => trade.Ticker == ticker && trade.Listed == listed) is { } same
                 ? same.Open is not null ? "Holds it too" : FormattableString.Invariant($"Took it too, sold {same.Ended:d MMM}")
                 : headWaiting.FirstOrDefault(order => order.Ticker == ticker && order.Placed == listed) is { } order
                     ? order.BuyPrice is { } buy ? FormattableString.Invariant($"Waits to buy it at ${Figures.Price(buy)}") : "Buys it at the next open"
-                    : "Did not take it";
+                    : stopped.Contains((ticker, listed)) ? "Picked it too, and the news stopped its buy" : "Did not take it";
 
         var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-changes=\"{ChangesOf(variant)}\">"));
 

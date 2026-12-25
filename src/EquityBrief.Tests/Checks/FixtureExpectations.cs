@@ -169,8 +169,9 @@ public partial class FixtureExpectations
             // A finished trade's account refused.
             .. TradeStoryClaims,
 
-            // The read before a buy: its limits, its question's trial and an order it could not read.
+            // The read before a buy: its limits, its question's trial and an order it could not read, and what the pages draw of it.
             .. OrderNewsClaims,
+            .. OrderNewsPageClaims,
 
             // A Promote the night answers whose variant or running revision no longer stands.
             .. SwapClaims,

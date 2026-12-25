@@ -10,19 +10,18 @@ using Xunit;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, 24.2: inside the rule freeze, from 15 Nov 2026 until the monthly run of 6 Feb 2027, the apply step
-// answers every approval waiting refused, over a register shaped as the operator's: the S&P 400's frozen breakout, the S&P
-// 500's dip and its quality book. Nothing is registered and no setting is stored, on a night whose day falls inside the
-// freeze and on one whose session alone does; on the first night after the freeze's last session the same changes register
-// as before it.
+// fixture-expectations, 24.2: from 15 Nov 2026 on, whatever the date, the apply step answers every approval waiting refused, over a
+// register shaped as the operator's: the S&P 400's frozen breakout, the S&P 500's dip and its quality book. Nothing is registered and
+// no setting is stored; on the last night before that day the same changes register.
+// see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
 // see: An approval inside the rule freeze is refused and replaces no live rule
 public partial class FixtureExpectations
 {
-    // The words a refusal inside the freeze writes, as the operator's ruling of 2026-11-14 dates the freeze's end.
-    const string FreezeRefusedWords = "the rules are frozen until the monthly run of 6 Feb 2027, so an approval changes no rule before it";
+    // The words a refusal writes, as the operator's rulings of 2026-12-22 have a strategy changed.
+    const string ChangeRefusedWords = "a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet";
 
     [Fact]
-    public async Task InsideTheRuleFreezeTheApplyStepRefusesEveryApprovalAndRegistersNothingAndAfterItsLastSessionItApplies()
+    public async Task FromTheHoldsFirstDayOnTheApplyStepRefusesEveryApprovalWhateverTheDateAndRegistersNothingAndTheNightBeforeItApplies()
     {
         using var store = new TemporaryStore().Migrated();
         var frozenAt = new DateTimeOffset(2026, 10, 21, 11, 15, 0, TimeSpan.Zero);
@@ -60,48 +59,52 @@ public partial class FixtureExpectations
 
         long Count(string sql) => Scalar(store, sql);
 
-        // A registration is a row of the register's own event; a rule kept in the background before the freeze may still
-        // retire on its 63rd session, which registers nothing.
+        // A registration is a row of the register's own event, which a retirement is not.
         var registrations = $"SELECT COUNT(*) FROM candidate_register WHERE event = '{CandidateFamily.Registered}';";
-        var registerRows = Count(registrations);
+        const string Settings = "SELECT COUNT(*) FROM provisional_setting;";
+        var asFrozen = Count(registrations);
 
-        // Inside the freeze by the day the step runs and by the night's session: Friday 20 Nov 2026's night.
+        // The last night before the hold began, Friday 13 Nov 2026's: the three changes approved at the run of 7 Nov register.
         Approve("20261107T120000Z");
-        LargeSession(store, "2026-11-20");
+        LargeSession(store, "2026-11-13");
 
-        var inside = await new LoopApply(At(2026, 11, 20, 23, 35), store.DatabaseFile, null).NightAsync("night-inside");
-
-        Assert.Equal(
-            [$"GSPC|{DipRule.Name}|refused|{FreezeRefusedWords}", $"GSPC|{QualityRule.Name}|refused|{FreezeRefusedWords}", $"MID|{BreakoutRule.Name}|refused|{FreezeRefusedWords}"],
-            inside.Applications.Select(one => $"{one.Index}|{one.Family}|{(one.Applied ? "applied" : "refused")}|{one.Words}").Order(StringComparer.Ordinal));
-        Assert.Equal(0, inside.Waiting);
-        Assert.Null(inside.WroteFrom);
-        Assert.Equal(registerRows, Count(registrations));
-        Assert.Equal(0, Count("SELECT COUNT(*) FROM provisional_setting;"));
-        Assert.Equal(3, Count($"SELECT COUNT(*) FROM loop_applied WHERE outcome = '{LoopDecisions.Refused}' AND words = '{FreezeRefusedWords}';"));
-
-        // Inside it by the night's session alone: the night of Friday 5 Feb 2027, the freeze's last session, run after
-        // midnight UTC on 6 Feb, whose registration would count from 8 Feb.
-        Approve("20270102T120000Z");
-        LargeSession(store, "2027-02-05");
-
-        var lastSession = await new LoopApply(At(2027, 2, 6, 0, 35), store.DatabaseFile, null).NightAsync("night-last-session");
-
-        Assert.Equal(3, lastSession.Refused);
-        Assert.All(lastSession.Applications, one => Assert.Equal(FreezeRefusedWords, one.Words));
-        Assert.Equal(registerRows, Count(registrations));
-        Assert.Equal(0, Count("SELECT COUNT(*) FROM provisional_setting;"));
-
-        // After it: the night of Monday 8 Feb 2027 applies the same three changes approved at the run of 6 Feb.
-        Approve("20270206T120000Z");
-        LargeSession(store, "2027-02-08");
-
-        var after = await new LoopApply(At(2027, 2, 8, 23, 35), store.DatabaseFile, null).NightAsync("night-after");
+        var applied = await new LoopApply(At(2026, 11, 13, 23, 35), store.DatabaseFile, null).NightAsync("night-before");
 
         Assert.Equal(
             [$"GSPC|{DipRule.Name}|applied", $"GSPC|{QualityRule.Name}|applied", $"MID|{BreakoutRule.Name}|applied"],
-            after.Applications.Select(one => $"{one.Index}|{one.Family}|{(one.Applied ? "applied" : "refused")}").Order(StringComparer.Ordinal));
-        Assert.True(Count(registrations) > registerRows);
+            applied.Applications.Select(one => $"{one.Index}|{one.Family}|{(one.Applied ? "applied" : "refused")}").Order(StringComparer.Ordinal));
+
+        var (registered, stored) = (Count(registrations), Count(Settings));
+
+        Assert.True(registered > asFrozen);
+
+        // Every night since: the first, one run after midnight UTC before the run of 6 Feb 2027 the hold was first given to end at, the
+        // first night after that run, and one a season on. Each answers the three approvals its month's run holds.
+        (string Run, string Session, Core.Time.FixedClock Clock)[] nights =
+        [
+            ("20261114T120000Z", "2026-11-16", At(2026, 11, 16, 23, 35)),
+            ("20270102T120000Z", "2027-02-05", At(2027, 2, 6, 0, 35)),
+            ("20270206T120000Z", "2027-02-08", At(2027, 2, 8, 23, 35)),
+            ("20270501T120000Z", "2027-05-03", At(2027, 5, 3, 22, 35)),
+        ];
+
+        foreach (var (at, (run, session, clock)) in nights.Index())
+        {
+            Approve(run);
+            LargeSession(store, session);
+
+            var refused = await new LoopApply(clock, store.DatabaseFile, null).NightAsync($"night-{session}");
+
+            Assert.Equal(
+                [$"GSPC|{DipRule.Name}|refused|{ChangeRefusedWords}", $"GSPC|{QualityRule.Name}|refused|{ChangeRefusedWords}", $"MID|{BreakoutRule.Name}|refused|{ChangeRefusedWords}"],
+                refused.Applications.Select(one => $"{one.Index}|{one.Family}|{(one.Applied ? "applied" : "refused")}|{one.Words}").Order(StringComparer.Ordinal));
+            Assert.Equal(0, refused.Waiting);
+            // By the last of them the rules the three replaced on 13 Nov have run their 63 sessions, and the night writes their
+            // retirement and nothing else.
+            Assert.Equal(session == "2027-05-03", refused.WroteFrom is not null);
+            Assert.Equal((registered, stored), (Count(registrations), Count(Settings)));
+            Assert.Equal(3 * (at + 1), Count($"SELECT COUNT(*) FROM loop_applied WHERE outcome = '{LoopDecisions.Refused}' AND words = '{ChangeRefusedWords}';"));
+        }
     }
 
     // The shipped sources 24.2 writes outside their comments.
@@ -113,6 +116,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Candidates/RuleFreezeDates.cs",
         "src/EquityBrief.Web/Marks/MarkRenderer.Loop.cs",
         "src/EquityBrief.Worker/Loop/LoopApply.cs",
+        "src/EquityBrief.Worker/Loop/PromotionSwap.cs",
     ];
 
     // No source a rule's version pins is one 24.2 writes outside its comments, so no rule's version moves.

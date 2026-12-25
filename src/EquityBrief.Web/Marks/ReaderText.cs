@@ -49,6 +49,10 @@ public static class ReaderText
 
     const string NorNumbered = @"(?! \d+(?:['’]s fixed| of the AI| \(paper only\)|, kept on paper|, replaced by version|, running since|, (?:across )?all 1,500)| skipping stocks|, version 1, across)";
 
+    // Where an order is held back by the news, which every page says in those words.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    const string NotByTheNews = "(?!" + EquityBrief.Core.OrderNews.HeldWords.Opening + ")";
+
     // Each phrase and what the reader reads in its place. A replacement keeps a capital the phrase opened on.
     public static IReadOnlyList<(string Phrase, string Words)> Phrases { get; } =
     [
@@ -111,7 +115,7 @@ public static class ReaderText
         (NotThePickers + "versions", "revisions"),
         (NotThePickers + "version's(?! fixed-5)", "revision's"),
         (NotThePickers + "version" + NorNumbered, "revision"),
-        (@"held back", "set aside"),
+        (NotByTheNews + "held back", "set aside"),
         (@"not held", "not met"),
         (@"held on closes to", "kept on closes up to"),
         (@"setups held it", "setups had it"),
@@ -119,7 +123,7 @@ public static class ReaderText
         (@"held at", "stayed at"),
         (@"held (\d+) sessions", "kept $1 trading days"),
         (@"better; held", "better; met"),
-        (@"held", "kept"),
+        (NotByTheNews + "held", "kept"),
         (@"one gate short", "one step short"),
         (@"the gate detects", "the test detects"),
         (@"short on its gate", "short on its own test"),

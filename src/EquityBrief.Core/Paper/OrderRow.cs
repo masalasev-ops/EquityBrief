@@ -111,5 +111,10 @@ public sealed record OrderRow
         return [];
     }
 
+    // The line that takes a waiting order back at a broker, named as the line that placed it less its shares, which move from night
+    // to night with what the account is worth. One listed the night before may not be placed yet, so it says so.
+    public string? CancelLine(string ticker) =>
+        (this with { Shares = null, OrderNote = null }).BrokerLines(ticker) is [var placed] ? "Cancel if placed: " + char.ToLowerInvariant(placed[0]) + placed[1..] : null;
+
     public static string Money(decimal price) => "$" + price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 }

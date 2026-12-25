@@ -15,15 +15,15 @@ public sealed record StillJudged(LoopProposalRow Proposal, IReadOnlyList<LoopTes
     // The next monthly run, counted from the month of its newest test where none is named.
     public DateOnly? NextRun { get; init; }
 
-    // The day the rule freeze ends, while the day falls inside it.
-    public DateOnly? FrozenUntil { get; init; }
+    // Whether every change of a strategy is refused.
+    public bool Refused { get; init; }
 
     // The revision of its strategy trading now.
     public EquityBrief.Core.Paper.RevisionView? Trading { get; init; }
 
     public LoopProposalRow Newest => Later.Count > 0 ? Later[0].Proposal : Proposal;
 
-    public ChangeNeed Need => ChangeNeeds.Of(Newest.Passed, NextRun ?? SinglePageApp.NextMonthlyRun(Later.Count > 0 ? Later[0].Run.Month : Month), FrozenUntil);
+    public ChangeNeed Need => ChangeNeeds.Of(Newest.Passed, NextRun ?? SinglePageApp.NextMonthlyRun(Later.Count > 0 ? Later[0].Run.Month : Month), Refused);
 
     // Where its word is given: on the case for a promotion once a case stands for it, and otherwise at the top of the month's page.
     public string NeedHref(UniverseChoice reading) =>

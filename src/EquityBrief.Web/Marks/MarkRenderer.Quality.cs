@@ -11,6 +11,16 @@ public sealed record QualityHoldingCell(string Ticker, string? Company, DateOnly
     public decimal? Stop { get; init; }
 
     public TakeProfitView? TakeProfit { get; init; }
+
+    // Whether its account has still to buy it: nothing holds it yet, so it has no return and is counted apart from the holdings.
+    // see: Every count of trades names its group and one function works the four groups
+    public bool ToBuy => BoughtOn is null && SinceBought is null;
+
+    // The last morning its news kept its account from it, and what was read of its news for the next.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public DateOnly? HeldOn { get; init; }
+
+    public EquityBrief.Core.OrderNews.OrderNewsSaid? News { get; init; }
 }
 
 // One stock next in line: qualifying tonight and not held, in the family's order.
@@ -44,6 +54,14 @@ public sealed record QualityCardView(
 {
     // On the operator's ruling of 2026-11-16 the book's own exit beside it, a record only; none without a live rule.
     public OwnExitView? OwnExit { get; init; }
+
+    // The stocks the last reshuffle chose that its account's order ended without buying, each with why.
+    public IReadOnlyList<(string Ticker, string Why)> NeverBought { get; init; } = [];
+
+    // The holdings its account has still to buy, and how many it bought.
+    public IReadOnlyList<QualityHoldingCell> ToBuy => [.. Cells.Where(cell => cell.ToBuy)];
+
+    public int Bought => Cells.Count(cell => !cell.ToBuy);
 }
 
 // From 22.11 a fixed card's line, read off the answer its history test recorded before its freeze: the day its settings
@@ -62,7 +80,7 @@ public sealed partial class MarkRenderer
         ("Stock", "The ticker opens the stock's chart."),
         ("Score", "How many of the fundamentals checks its filings passed tonight, of the checks that apply to it."),
         ("Price against its own past", "How cheap its price over earnings stands against its own last 12 quarters."),
-        ("Since bought", "Its change since it was bought at the open after the reshuffle that chose it."),
+        ("Since bought", "Its change since it was bought."),
         ("Stop and take profit", "A close under its stop, or at or above its take-profit price, sells it at that close before the next reshuffle."),
         ("Tonight", "Whether it still qualifies, and what happens at the next reshuffle if it does not."),
     ];
@@ -77,7 +95,7 @@ public sealed partial class MarkRenderer
 
         body.Append("<header class=\"fam-head\" data-family=\"quality\">").Append(FamilyMark(EquityBrief.Core.Families.QualityRule.Name));
         body.Append(card.LiveSince is { } since
-            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.QualityRule.Name, since))}{RevisionTags.FrozenThen(EquityBrief.Core.Families.QualityRule.Name, since)}</span>")
+            ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.RunningThen(EquityBrief.Core.Families.QualityRule.Name, since))}</span>")
             : FormattableString.Invariant($" <span class=\"status-pill provisional\" title=\"{Escaped(EquityBrief.Core.Families.SetupFamilies.ProvisionalStatus)}\">Not yet tested</span>"));
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(card.Cells.Count == 1 ? "1 holding" : Formatted($"{card.Cells.Count} holdings"))}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(EquityBrief.Core.Families.QualityRule.Description)}</p>");
@@ -91,7 +109,7 @@ public sealed partial class MarkRenderer
     {
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<section class=\"family-card quality-card\" data-family=\"quality\" data-index=\"{Escaped(card.Index)}\" data-holdings=\"{card.Cells.Count}\" ");
+        body.Append(Invariant, $"<section class=\"family-card quality-card\" data-family=\"quality\" data-index=\"{Escaped(card.Index)}\" data-holdings=\"{card.Bought}\" data-to-buy=\"{card.ToBuy.Count}\" ");
         body.Append(Invariant, $"data-last-reshuffle=\"{(card.LastReshuffle is { } last ? DayOf(last) : "none")}\" data-next-reshuffle=\"{(card.NextReshuffle is { } next ? DayOf(next) : "none")}\">");
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(QualitySummary(card))}</p>");
 
@@ -133,8 +151,8 @@ public sealed partial class MarkRenderer
                 body.Append(Invariant, $"<td class=\"quality-place\">{Escaped(PlaceCell(cell.Place))}</td>");
                 body.Append(cell.SinceBought is { } change
                     ? Formatted($"<td class=\"r num quality-since\">{SignedFigure(change * 100, 1, Formatted($"{Unsigned(change * 100, 1):+0.0;-0.0;0.0}%"))} in price</td>")
-                    : "<td class=\"r num quality-since\"><span class=\"degraded\">bought at the next open</span></td>");
-                body.Append(BookExitCell(cell.Stop, cell.TakeProfit));
+                    : Formatted($"<td class=\"r num quality-since\"><span class=\"degraded\">{(cell.ToBuy ? NotBoughtYet : "not read")}</span></td>"));
+                body.Append(BookExitCell(cell.Stop, cell.TakeProfit, cell.ToBuy));
                 body.Append(Invariant, $"<td class=\"quality-tonight\"><span class=\"quality-bought\">{Escaped(QualityBoughtSaid(cell, card.NextReshuffle))}</span> {Escaped(cell.Tonight)}</td></tr>");
             }
 
@@ -149,6 +167,8 @@ public sealed partial class MarkRenderer
                 : FormattableString.Invariant($"The last reshuffle, on {reshuffle:d MMM yyyy}, chose {Escaped(string.Join(", ", card.Chosen))}."));
             body.Append("</p>");
         }
+
+        body.Append(NeverBoughtLines(card.NeverBought));
 
         foreach (var sold in card.Sold)
         {
@@ -237,8 +257,9 @@ public sealed partial class MarkRenderer
     static string QualitySummary(QualityCardView card) =>
         card.Fault is not null ? "Its part of the night was not computed, so nothing was bought or sold tonight."
         : !card.Read ? "It has read no night yet: its first holdings are chosen on the first night it runs."
-        : card.Cells.Count == 0 ? "It holds nothing tonight: no stock cleared its score and its price." + NextWords(card)
-        : Formatted($"It holds {(card.Cells.Count == 1 ? "1 stock" : Formatted($"{card.Cells.Count} stocks"))} of {card.Holdings}, each with strong fundamentals and a price at or below its own usual.") + NextWords(card);
+        : card.Cells.Count == 0 ? (card.NeverBought.Count > 0 ? "It holds nothing tonight: nothing its last reshuffle chose was bought." : "It holds nothing tonight: no stock cleared its score and its price.") + NextWords(card)
+        : (card.Bought == 0 ? "It holds nothing yet" : Formatted($"It holds {(card.Bought == 1 ? "1 stock" : Formatted($"{card.Bought} stocks"))} of {card.Holdings}, each with strong fundamentals and a price at or below its own usual"))
+            + StillToBuy(card.ToBuy.Select(cell => cell.News), card.ToBuy.Count, card.Night) + "." + NextWords(card);
 
     static string NextWords(QualityCardView card) =>
         card.DaysToNext is { } days ? Formatted($" It reshuffles next in {days} trading {(days == 1 ? "day" : "days")}.") : string.Empty;
@@ -251,8 +272,8 @@ public sealed partial class MarkRenderer
 
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<div class=\"hw-tiles quality-tiles\" data-holdings=\"{card.Cells.Count}\" data-holdings-since=\"{(card.HoldingsSince is { } since ? since.ToString("R", Invariant) : "none")}\" data-members-since=\"{(card.MembersSince is { } members ? members.ToString("R", Invariant) : "none")}\">");
-        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Holding</span><b>{card.Cells.Count} of {card.Holdings}</b><span>stocks</span></div>");
+        body.Append(Invariant, $"<div class=\"hw-tiles quality-tiles\" data-holdings=\"{card.Bought}\" data-holdings-since=\"{(card.HoldingsSince is { } since ? since.ToString("R", Invariant) : "none")}\" data-members-since=\"{(card.MembersSince is { } members ? members.ToString("R", Invariant) : "none")}\">");
+        body.Append(Invariant, $"<div class=\"hw-tile\"><span class=\"tile-label\">Holding</span><b>{card.Bought} of {card.Holdings}</b><span>stocks{ToBuyBeside(card.ToBuy.Select(cell => cell.News), card.ToBuy.Count, card.Night)}</span></div>");
         body.Append(card.LastReshuffle is { } last
             ? FormattableString.Invariant($"<div class=\"hw-tile\"><span class=\"tile-label\">Since the last reshuffle, {last:d MMM}</span><b>{Percent(card.HoldingsSince)}</b><span>the index's stocks {Percent(card.MembersSince)}</span></div>")
             : "<div class=\"hw-tile\"><span class=\"tile-label\">Since the last reshuffle</span><b>none</b><span>no reshuffle read yet</span></div>");
@@ -285,11 +306,12 @@ public sealed partial class MarkRenderer
     };
 
     // From the operator's order of 2026-11-14 a book's holding's stop and take-profit in one cell: the stop the book added under
-    // its buy and how far, and the price it takes profit at and where it came from; for one bought before, that none was set.
+    // its buy and how far, and the price it takes profit at and where it came from; for one bought before, that none was set; and for
+    // one its account has still to buy, that its buy sets them.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-    public static string BookExitCell(decimal? stop, TakeProfitView? takeProfit) =>
+    public static string BookExitCell(decimal? stop, TakeProfitView? takeProfit, bool toBuy = false) =>
         stop is null && takeProfit is null
-            ? "<td class=\"book-exit\"><span class=\"degraded\">bought before a stop and a take-profit were set</span></td>"
+            ? Formatted($"<td class=\"book-exit\"><span class=\"degraded\">{(toBuy ? "set when it buys" : "bought before a stop and a take-profit were set")}</span></td>")
             : Formatted($"<td class=\"book-exit\" data-stop=\"{StoredPrice(stop)}\" data-take-profit=\"{StoredPrice(takeProfit?.Price)}\">")
                 + (stop is { } floor ? Formatted($"<span class=\"exit-line\">{Escaped(TakeProfitView.AddedStopLabel)} {Escaped(Price(floor))}</span>{(takeProfit?.AddedStopLine is { } moved ? Formatted($"<span class=\"exit-note\">{Escaped(moved)}</span>") : string.Empty)}") : string.Empty)
                 + (takeProfit is { } taking ? Formatted($"<span class=\"exit-line\">{Escaped(taking.LabelText)} {Escaped(Price(taking.Price))}</span>{(taking.Line is { } said ? Formatted($"<span class=\"exit-note\">{Escaped(said)}</span>") : string.Empty)}") : string.Empty)

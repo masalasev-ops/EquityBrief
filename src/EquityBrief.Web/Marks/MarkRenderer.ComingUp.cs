@@ -14,6 +14,10 @@ public sealed record ComingUpView(
     // The trade an open order stands for as its account's statement holds it, whose money the line draws.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
     public Func<OrderStatus, StatementTrade?>? Stated { get; init; }
+
+    // What the next morning's news says of a waiting order, so none it holds back is said to buy at the next open.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public Func<OrderStatus, EquityBrief.Core.OrderNews.OrderNewsSaid?>? News { get; init; }
 }
 
 // Accounts' card of what is coming up: the ten trading days in a strip, a choice for each kind, and each day's lines beneath with a
@@ -120,7 +124,7 @@ public sealed partial class MarkRenderer
         var stands = one.Kind switch
         {
             ComingUp.Limit => ComingStands(view, one.Held),
-            ComingUp.LastDay => BuysNext(view, one) ? string.Empty : view.Close(one.Ticker!) is { } now ? Escaped("Its price now is " + DollarsOf(now)) : string.Empty,
+            ComingUp.LastDay => BuysNext(view, one) && HeldBack(view, one) is null ? string.Empty : view.Close(one.Ticker!) is { } now ? Escaped("Its price now is " + DollarsOf(now)) : string.Empty,
             _ => beneath,
         };
         var company = one.Ticker is { } ticker ? CompanyName.Drawn(view.Companies.GetValueOrDefault(ticker), tag: "small", marks: " data-copy-company") : string.Empty;
@@ -159,6 +163,12 @@ public sealed partial class MarkRenderer
         ComingUp.Limit => (
             FormattableString.Invariant($"Its time limit of {one.Days:#,0} trading days ends at this close"),
             Escaped("It sells at the next open, unless its stop or take-profit sells it first")),
+        ComingUp.LastDay when HeldBack(view, one) is { } held && held.Day >= one.On => (
+            EquityBrief.Core.OrderNews.HeldWords.OnItsLastDay(held.Day).TrimEnd('.'),
+            Escaped("The order ends unfilled at the close")),
+        ComingUp.LastDay when BuysNext(view, one) && HeldBack(view, one) is { } held => (
+            EquityBrief.Core.Loop.BookRanges.AfterHeldWords(one.Held[0].Price!.Value, null, held.Day, one.On).TrimEnd('.'),
+            Escaped("If it has not bought by the close of its last day, the order ends unfilled")),
         ComingUp.LastDay when BuysNext(view, one) => (
             $"Buys at the next open if it opens at or under {DollarsOf(one.Held[0].Price!.Value)}; its price now is {DollarsOf(view.Close(one.Ticker!)!.Value)}",
             Escaped("If it has not bought by the close of its last day, the order ends unfilled")),
@@ -174,6 +184,11 @@ public sealed partial class MarkRenderer
     // already at or under, which is no order about to lapse.
     static bool BuysNext(ComingUpView view, ComingEvent one) =>
         one is { Kind: ComingUp.LastDay, Ticker: { } ticker } && one.Held[0] is { Ranged: true, Price: { } top } && view.Close(ticker) is { } now && now <= top;
+
+    // What the news says of an order reaching its last day where it holds it back on the next morning, none where it does not.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    static EquityBrief.Core.OrderNews.OrderNewsSaid? HeldBack(ComingUpView view, ComingEvent one) =>
+        one.Kind == ComingUp.LastDay && view.News?.Invoke(one.Held[0]) is { Held: true } held ? held : null;
 
     // How what an account holds or waits on stands, as markup: one trade's money and per cent of cost as its account's statement
     // holds them, or its price's move where none does, and its prices; one order's price; and several in words.

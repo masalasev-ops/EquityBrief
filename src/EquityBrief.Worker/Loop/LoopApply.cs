@@ -179,12 +179,13 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
         var applications = new List<LoopApplication>();
         var answered = new List<(Waiting One, bool Applied, string Words, LoopChange? Written)>();
 
-        // Inside the rule freeze every approval and restore waiting is answered refused, its family left as it stands and
-        // nothing registered or stored, where the day the step runs or the night's session falls inside it.
+        // While every change of a strategy is refused each approval and restore waiting is answered refused, its family left as it
+        // stands and nothing registered or stored.
+        // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
         // see: An approval inside the rule freeze is refused and replaces no live rule
-        if (answers && (RuleFreezeDates.Holds(DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)) || (night is { } frozenOn && RuleFreezeDates.Holds(frozenOn))))
+        if (answers && RuleFreezeDates.RefusesChanges(DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)))
         {
-            answered.AddRange(waiting.Select(one => (one, false, RuleFreezeDates.ApprovalRefused, (LoopChange?)null)));
+            answered.AddRange(waiting.Select(one => (one, false, RuleFreezeDates.ChangeRefused, (LoopChange?)null)));
             waiting.Clear();
         }
 

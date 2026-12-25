@@ -7533,7 +7533,8 @@ public sealed partial class MarkRenderer : IComponent
     }
 
     // A stage's detail as a reader reads it: one a stage stores as a JSON object for a page of its own to read, the news
-    // labeller's, drawn as each field's name and value in words, a field holding nothing left out; any other as it stands.
+    // labeller's, drawn as each field's name and value in words, a field holding nothing left out, or as its own words alone where
+    // it holds them, the news before a buy's; any other as it stands.
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     public static string PlainDetail(string detail)
     {
@@ -7552,6 +7553,11 @@ public sealed partial class MarkRenderer : IComponent
             if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
             {
                 return detail;
+            }
+
+            if (parsed.RootElement.TryGetProperty("said", out var said) && said.ValueKind == System.Text.Json.JsonValueKind.String && said.GetString() is { Length: > 0 } own)
+            {
+                return own;
             }
 
             var words = parsed.RootElement.EnumerateObject()

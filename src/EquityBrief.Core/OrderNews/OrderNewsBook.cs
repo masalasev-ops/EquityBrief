@@ -1,0 +1,103 @@
+namespace EquityBrief.Core.OrderNews;
+
+// The check that first saw an order's price reached on a day, and the time of the quote it read that off.
+public sealed record PriceSeen(TimeOnly Slot, DateTimeOffset At);
+
+// An order's news over one trading day: the answer of the morning's own read, the newest of the checks that read it again once its
+// price was reached, and the check that first saw that price.
+public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = null, PriceSeen? Seen = null)
+{
+    // The day's answer as its line says it, none where nothing was read. What stopped the buy that morning stands to the day's
+    // end, whatever a check found since; a story a check found stands beside it; and a check that could not read the rest adds
+    // only the stories it did find.
+    public OrderMorning? Whole
+    {
+        get
+        {
+            if (Morning is not { } morning || Later is not { } later)
+            {
+                return Morning ?? Later;
+            }
+
+            var read = later.NotRead.Count == 0 ? later : morning;
+            StoryRead[] bad = [.. With(later.Bad, morning.Bad).OrderByDescending(story => story.CountsFrom)];
+
+            return read with
+            {
+                Stops = morning.Stops,
+                NotRead = morning.NotRead,
+                Bad = bad,
+                Waiting = [.. With(later.Waiting, morning.Waiting).Where(story => bad.All(one => one.Id != story.Id)).OrderByDescending(story => story.Settled)],
+                Results = morning.ResultsStop ? morning.Results : read.Results,
+                ResultsIn = morning.ResultsStop ? morning.ResultsIn : read.ResultsIn,
+            };
+        }
+    }
+
+    static IEnumerable<StoryRead> With(IReadOnlyList<StoryRead> newer, IReadOnlyList<StoryRead> older) =>
+        newer.Concat(older.Where(story => newer.All(one => one.Id != story.Id)));
+
+    // Whether the morning's own read did not hold a story that stands in the day's answer.
+    public bool FoundSince(StoryRead story) =>
+        Morning is { NotRead.Count: 0 } morning && !morning.Bad.Concat(morning.Waiting).Any(one => one.Id == story.Id);
+}
+
+// What a page or a message says of an order's news on a trading day: whether the news keeps it from buying that day, and the line.
+public sealed record OrderNewsSaid(DateOnly Day, string State, IReadOnlyList<LinePart> Line)
+{
+    // Its morning's read is still to come.
+    public const string ToCome = "to-come";
+
+    public bool Held => State == OrderMorning.HeldState;
+
+    public string Text => OrderNewsWords.Text(Line);
+
+    // What its morning's read answered, none where its read is still to come or a check alone read it.
+    public OrderMorning? Morning { get; init; }
+}
+
+// Every order's news on one trading day, the one place a page, a list or a message takes an order's line from. It says nothing
+// where no morning's read stops a buy yet, and an order on a day one does whose morning holds no answer reads as not read.
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+public sealed class OrderNewsBook(DateOnly day, bool binds, bool toCome, IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderDayNews> answers)
+{
+    // Why an order with no answer on a morning that stopped buys was not read.
+    public const string NoAnswer = "no read that morning";
+
+    public DateOnly Day => day;
+
+    // Whether the mornings' reads stopped buys by the day.
+    public bool Binds => binds;
+
+    public static OrderNewsBook None(DateOnly day) => new(day, false, false, new Dictionary<(string, string, string, DateOnly), OrderDayNews>());
+
+    // An order's line on the day, none for one whose news is not read: the news stops a strategy's order and none of the picker's.
+    public OrderNewsSaid? Of(string index, string who, string ticker, DateOnly listed)
+    {
+        var stops = OrdersToRead.Stopped(who);
+
+        if (!stops && !OrdersToRead.ShownAlone(who))
+        {
+            return null;
+        }
+
+        var read = binds ? answers.GetValueOrDefault((index, who, ticker, listed)) ?? new OrderDayNews(null) : new OrderDayNews(null);
+
+        if (read.Morning is null && toCome)
+        {
+            return new OrderNewsSaid(day, OrderNewsSaid.ToCome, [new LinePart(OrderNewsWords.ToBeRead(day))]);
+        }
+
+        if (!binds)
+        {
+            return null;
+        }
+
+        var answered = read.Morning is null && (stops || read.Later is null)
+            ? read with { Morning = new OrderMorning(day, listed, OrderNewsDays.From(listed), default, stops) { NotRead = [NoAnswer] } }
+            : read;
+
+        // What a check finds after the open stops no buy that day, so a strategy's order stands as its morning answered.
+        return new OrderNewsSaid(day, stops ? answered.Morning!.State : answered.Whole!.State, OrderNewsWords.Line(answered)) { Morning = answered.Morning };
+    }
+}

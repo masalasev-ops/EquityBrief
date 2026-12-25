@@ -85,7 +85,7 @@ public sealed partial class SinglePageApp
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         if (!plain)
         {
-            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses) : string.Empty);
+            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses, page.Morning) : string.Empty);
             region.Append(part is null or AccountsPartName ? AccountsPart(marks, night, page, link with { Rule = null, Pick = null, Tab = null, Page = 1 }, settings, proposedCap, example, line) : string.Empty);
             region.Append(part is null or ClosedPartName ? ClosedPart(marks, night, page, link, walked is not null) : string.Empty);
             region.Append(part is null or RulePartName ? RulePart(marks, night, page, link with { Rule = rule }) : string.Empty);

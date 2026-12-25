@@ -1,4 +1,5 @@
 using EquityBrief.Core.Bars;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Prices;
 using EquityBrief.Web.Marks;
 
@@ -91,7 +92,9 @@ public static class RevisionScreen
                 }
             }
 
-            // A stock kept with no plan, to buy at the next open, as its account stored it.
+            // A stock kept with no plan, to buy at the next open, as its account stored it. One that ended with nothing bought, the news
+            // holding it back on both its mornings or its price never in its range, has left the list and waits no more.
+            // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
             foreach (var (ticker, placed, why) in account.Unfilled ?? [])
             {
                 if (covered.Contains((ticker, placed)) || placed > night)
@@ -99,7 +102,19 @@ public static class RevisionScreen
                     continue;
                 }
 
-                Add(waiting, KeyOf(placed), new WaitingRowView(ticker, company(ticker), placed, null, close(ticker, night), null, null, false, null, null, why, RevisionAt(placed)));
+                var status = statuses?.OfFamily(account.Family, ticker, placed) is { } recorded && (account.Standing is PaperAccountView.Live or PaperAccountView.Provisional || recorded.Kind == OrderStatus.NotRecorded) ? recorded : null;
+
+                if (EndedUnbought(ticker, placed, why, status) is { } gone)
+                {
+                    if (gone.On >= since && gone.On <= night)
+                    {
+                        Add(left, KeyOf(placed), new LeftOrderView(ticker, gone.On, false, gone.Words, RevisionAt(placed)) { Status = status });
+                    }
+                }
+                else if (status is null || status.StillToBuy)
+                {
+                    Add(waiting, KeyOf(placed), new WaitingRowView(ticker, company(ticker), placed, null, close(ticker, night), null, null, false, null, null, why, RevisionAt(placed)) { Status = status });
+                }
             }
         }
 
@@ -125,6 +140,7 @@ public static class RevisionScreen
         var since = recent.Length > 0 ? recent.Min() : night;
         var left = new List<LeftOrderView>();
         var noted = new HashSet<(string Ticker, DateOnly Bought)>();
+        var ordered = planned.Where(row => row.Live).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
 
         foreach (var row in planned.Where(row => row.Live).GroupBy(row => (row.Family, row.Ticker, row.Listed)).Select(group => group.First()))
         {
@@ -231,6 +247,23 @@ public static class RevisionScreen
                     });
                 }
             }
+
+            // An order of a stock kept with no plan that its account ended with nothing bought, which no plan's row above holds: the
+            // news held it back on both its mornings, or its price never came into its range.
+            foreach (var (ticker, listed, why) in (account.Unfilled ?? []).Where(one => !ordered.Contains((account.Family, one.Ticker, one.Listed))))
+            {
+                if (statuses?.OfFamily(account.Family, ticker, listed) is { Unbought: true } status
+                    && EndedUnbought(ticker, listed, why, status) is { } gone && gone.On >= since && gone.On <= night)
+                {
+                    left.Add(new LeftOrderView(ticker, gone.On, false, gone.Words, string.Empty)
+                    {
+                        Family = account.Family,
+                        Listed = listed,
+                        Result = Why(ticker, gone.Words),
+                        Status = status,
+                    });
+                }
+            }
         }
 
         return [.. left.OrderByDescending(row => row.On).ThenBy(row => row.Ticker, StringComparer.Ordinal)];
@@ -273,6 +306,14 @@ public static class RevisionScreen
                 : LeftUnbought(row, night, sessions) is { } planned ? planned : (status.On ?? night, row.Ticker + " not bought: " + status.Reason + ".")
             : null;
 
+    // The day an order of a stock kept with no plan ended with nothing bought, and why: as its account answers it in the one read of
+    // each order's state, and as its account stored it where the read holds none; none while it can still buy.
+    static (DateOnly On, string Words)? EndedUnbought(string ticker, DateOnly placed, string why, OrderStatus? status) =>
+        status is not null
+            ? status.Unbought ? (status.On ?? placed, ticker + " not bought: " + status.Reason + ".") : null
+            : why == EquityBrief.Core.Cards.PaperAccount.Waiting || PlanOrderWords.IsWaiting(why) ? null
+            : (PlanOrderWords.LastDay(placed, OrderStatuses.StoodToItsEnd(why) ? EquityBrief.Core.Loop.BuyRanges.OrderSessions : 1), ticker + " not bought: " + OrderStatuses.ReasonOf(why) + ".");
+
     // Why an order of a live rule's plan left the waiting list unbought, and on which session; none while it waits and once it
     // is bought: its plan placed no price, on its own night; its revision was replaced, on the session its fill row said so;
     // or its window passed, at its last session.
@@ -293,6 +334,11 @@ public static class RevisionScreen
             var written = row.WhyOn is { } on && on < night ? on : night;
 
             return (sessions.Where(session => session <= written).DefaultIfEmpty(written).Max(), row.Ticker + " " + row.Why + ".");
+        }
+
+        if (row.NotFilled && HeldWords.Is(row.Why))
+        {
+            return (PlannedTrades.EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn), row.Ticker + " not bought: " + row.Why + ".");
         }
 
         if (row.NotFilled)

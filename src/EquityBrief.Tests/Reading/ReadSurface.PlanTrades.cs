@@ -174,7 +174,7 @@ public partial class ReadSurface
 
         foreach (var rule in new[]
         {
-            "Home's orders still waiting are those earlier nights placed",
+            "Home's orders waiting are those earlier nights placed and tonight's reshuffle's",
             "Tonight's orders still waiting are those earlier nights placed",
             "Home's ideas to buy and picks watched are the new picks",
             "Tonight's new picks are those to buy less the reshuffle",

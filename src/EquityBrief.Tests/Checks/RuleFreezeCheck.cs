@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Checks;
@@ -168,25 +169,39 @@ public sealed class RuleFreezeCheck
         Assert.False(TouchesALiveRule("ledger-build --index MID --family breakout"));
     }
 
+    // From the operator's ruling of 2026-12-22 no page says a strategy's rules are frozen: the register's own refusal of a live rule its
+    // replay does not reproduce is the one line of the shipped source that does. Every way of changing a strategy is refused from the
+    // first day of the hold on, on the day it was given to end at and years after it.
+    // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
     [Fact]
-    public void TheFreezeIsSaidBesideAVersionFromTheRestartOnAndUntilTheMonthlyRun()
+    public void NoPageSaysARuleIsFrozenAndEveryChangeIsRefusedWhateverTheDateFromTheHoldsFirstDayOn()
     {
-        Assert.Equal("; rules frozen until 6 Feb 2027", RuleFreeze.Beside(new DateOnly(2026, 11, 17)));
-        Assert.Equal(string.Empty, RuleFreeze.Beside(new DateOnly(2026, 11, 10)));
-        Assert.Equal(string.Empty, RuleFreeze.Beside(new DateOnly(2027, 2, 6)));
+        Assert.False(RuleFreezeDates.RefusesChanges(new DateOnly(2026, 11, 14)));
+        Assert.All(
+            [new DateOnly(2026, 11, 15), new DateOnly(2026, 12, 28), new DateOnly(2027, 2, 5), new DateOnly(2027, 2, 6), new DateOnly(2027, 2, 8), new DateOnly(2031, 6, 2)],
+            day => Assert.True(RuleFreezeDates.RefusesChanges(day)));
 
-        var web = Path.Combine(Repository.Root, "src", "EquityBrief.Web");
-        var drawn = new[] { "Marks", "App" }.SelectMany(folder => Directory.GetFiles(Path.Combine(web, folder), "*.cs")).Select(File.ReadAllText).ToArray();
+        string[] Lines(string project) =>
+            [.. Repository.SourceFiles().Where(path => path.Contains(Path.DirectorySeparatorChar + project + Path.DirectorySeparatorChar, StringComparison.Ordinal)).SelectMany(File.ReadAllLines)];
 
-        // Each running rule's pill and tile, its revision or the day it started running, says the freeze beside it, as of the
-        // night its page draws.
-        string[] lines = [.. drawn.SelectMany(text => text.Split('\n')).Where(line => line.Contains("RevisionTags.RunningThen(", StringComparison.Ordinal))];
+        var drawn = Lines("EquityBrief.Web");
+        string[] shipped = [.. drawn, .. Lines("EquityBrief.Api"), .. Lines("EquityBrief.Core"), .. Lines("EquityBrief.Data"), .. Lines("EquityBrief.Worker")];
 
-        Assert.Equal(4, lines.Length);
-        Assert.All(lines, line => Assert.Contains("RevisionTags.FrozenThen(", line, StringComparison.Ordinal));
+        Assert.True(shipped.Length > 300_000, $"{shipped.Length} lines read");
+        Assert.Equal("\"the rules are frozen until \" + RuleFreezeDates.Until.ToString(\"d MMM yyyy\", System.Globalization.CultureInfo.InvariantCulture)", Assert.Single(shipped, SaysFrozen).Trim());
 
-        // No line of a page names the day a rule has run since, or the freeze, by any other way.
-        Assert.Single(drawn.SelectMany(text => text.Split('\n')), line => line.Contains("\"Running since \"", StringComparison.Ordinal));
-        Assert.Single(drawn.SelectMany(text => text.Split('\n')), line => line.Contains("RuleFreeze.Beside(", StringComparison.Ordinal));
+        // A running rule's pill and tile name its revision, or the day it started running, one way.
+        Assert.Equal(4, drawn.Count(line => line.Contains("RevisionTags.RunningThen(", StringComparison.Ordinal)));
+        Assert.Single(drawn, line => line.Contains("\"Running since \"", StringComparison.Ordinal));
     }
+
+    static bool SaysFrozen(string line) => Regex.IsMatch(line, @"rules (are )?frozen until", RegexOptions.CultureInvariant) && !line.TrimStart().StartsWith("//", StringComparison.Ordinal);
+
+    // A page saying it again, in either form it was said, is found, and a decision's name in the reasons of a revision is not.
+    [Theory]
+    [InlineData("body.Append(\"; rules frozen until 6 Feb 2027\");", true)]
+    [InlineData("    ? \"<b>The rules are frozen until the monthly run.</b>\"", true)]
+    [InlineData("        // the rules are frozen until the monthly run of 6 Feb 2027", false)]
+    [InlineData("        \"The S&P 400's and 600's quality rules are frozen at their starting settings on the operator's answer, as the S&P 500's was\";", false)]
+    public void ALineSayingTheRulesAreFrozenIsFound(string line, bool found) => Assert.Equal(found, SaysFrozen(line));
 }

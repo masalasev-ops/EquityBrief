@@ -1,4 +1,6 @@
 using EquityBrief.Core.Components;
+using EquityBrief.Core.OrderNews;
+using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.OrderNews;
 using DataStore = EquityBrief.Core.Components.Store;
@@ -8,14 +10,22 @@ namespace EquityBrief.Tests.Checks;
 
 // rules-choose-the-stocks, the read before a buy: the local model answers one fixed question about each story of a stock an order
 // could buy, and its answers reach that read alone. The reader is no deciding component and its code sits under none of the
-// deciding folders; it writes its own five tables and the run log alone; no other component touches one of the five; and no source
-// under the folders an account's orders are worked, priced and filled in names where a model's output is stored.
+// deciding folders; it writes its own five tables and the run log alone; no other component touches the four that hold its pin,
+// the stories and the model's answers to them; and no source under the folders an account's orders are worked, priced and filled in
+// names where a model's output is stored. What code then gave each order that morning is read by the one reader of the accounts
+// and written by the read alone, and no source under the deciding folders names it.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 public partial class RulesChooseTheStocks
 {
     internal static readonly DataStore[] OrderNewsTables = [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews];
 
     internal static readonly string[] OrderNewsFolders = ["src/EquityBrief.Core/OrderNews", "src/EquityBrief.Worker/OrderNews"];
+
+    // The components beside the read that read an order's own answer.
+    internal static readonly string[] OrderAnswerReaders = [nameof(PaperReads)];
+
+    // How a source names an order's answer or the mornings the accounts are worked over.
+    internal static readonly string[] OrderAnswerWords = ["order_news", nameof(DataStore.OrderNews), nameof(HeldMornings)];
 
     // The folders an account's orders are worked, priced and filled in.
     internal static readonly string[] AccountFolders =
@@ -36,8 +46,17 @@ public partial class RulesChooseTheStocks
             .Select(touch => $"{name} writes {touch.Store}"),
     ];
 
+    // Every table of the read a component touches, less an order's own answer where a reader of the answers only reads it.
     static IReadOnlyList<string> TouchesTheRead(string name, Declared access) =>
-        [.. OrderNewsTables.Where(table => access.On(table) != Touch.None).Select(table => $"{name} touches {table}")];
+    [
+        .. OrderNewsTables
+            .Where(table => access.On(table) != Touch.None)
+            .Where(table => table != DataStore.OrderNews || !OrderAnswerReaders.Contains(name) || access.On(table) != Touch.Read)
+            .Select(table => $"{name} touches {table}"),
+    ];
+
+    static IReadOnlyList<string> NamesAnOrdersAnswer(string file, string text) =>
+        [.. OrderAnswerWords.Where(word => text.Contains(word, StringComparison.Ordinal)).Select(word => $"{file} names {word}")];
 
     [Fact]
     public void TheModelsAnswersOfAStoryReachTheReadBeforeABuyAndNothingElse()
@@ -51,12 +70,21 @@ public partial class RulesChooseTheStocks
         Assert.True(writing.Count == 0, $"The read before a buy writes beyond its own tables: {string.Join("; ", writing)}.");
         Assert.All(OrderNewsTables, table => Assert.Equal(Touch.Read | Touch.Insert, OrderNewsReader.Access.On(table)));
 
-        // The scope, in numbers: every shipped component but the reader, and none touches one of its tables.
+        // The scope, in numbers: every shipped component but the reader, and none touches one of its tables but the readers of an
+        // order's answer, each of which reads it and decides nothing.
         var others = ShippedComponents.All().Where(component => component.Name != nameof(OrderNewsReader)).ToArray();
         var touching = others.SelectMany(component => TouchesTheRead(component.Name, component.Access)).ToArray();
 
         Assert.True(others.Length >= 60, $"Read {others.Length} shipped components beside the reader, expected at least 60.");
         Assert.True(touching.Length == 0, $"Of the {others.Length} components beside the reader, these touch its tables: {string.Join("; ", touching)}.");
+        Assert.All(OrderAnswerReaders, reader => Assert.Equal(Touch.Read, others.Single(component => component.Name == reader).Access.On(DataStore.OrderNews)));
+        Assert.DoesNotContain(Deciding, one => OrderAnswerReaders.Contains(one.Name));
+
+        var deciding = SourcesUnderTheFolders();
+        var answered = deciding.SelectMany(file => NamesAnOrdersAnswer(file, File.ReadAllText(Path.Combine(Repository.Root, file)))).ToArray();
+
+        Assert.True(deciding.Length >= 100, $"Read {deciding.Length} sources under the deciding folders, expected at least 100.");
+        Assert.True(answered.Length == 0, $"Of the {deciding.Length} sources under the deciding folders, these name an order's answer from the read before a buy: {string.Join("; ", answered)}.");
 
         var sources = SourcesUnder(AccountFolders);
         var naming = sources.SelectMany(file => NamesAModelsOutput(file, File.ReadAllText(Path.Combine(Repository.Root, file)))).ToArray();
@@ -76,5 +104,16 @@ public partial class RulesChooseTheStocks
         Assert.Equal(["a family reads order_story_answer"], ReadsAModel("a family", planted));
         Assert.Equal(["TradeFiller.cs names order_story_answer"], NamesAModelsOutput("TradeFiller.cs", "SELECT answer FROM order_story_answer WHERE story_id = $id;"));
         Assert.Equal(["the read writes TradeFill"], WritesBeyondTheRead("the read", new Declared([new StoreTouch(DataStore.TradeFill, Touch.Insert), new StoreTouch(DataStore.OrderNews, Touch.Insert)], [])));
+
+        // An order's own answer: read by the reader of the accounts, written by it or read by another a fault, and named by no
+        // source that decides a pick.
+        var answer = new Declared([new StoreTouch(DataStore.OrderNews, Touch.Read)], []);
+
+        Assert.Empty(TouchesTheRead(nameof(PaperReads), answer));
+        Assert.Equal(["a filler touches OrderNews"], TouchesTheRead("a filler", answer));
+        Assert.Equal(["PaperReads touches OrderNews"], TouchesTheRead(nameof(PaperReads), new Declared([new StoreTouch(DataStore.OrderNews, Touch.Read | Touch.Insert)], [])));
+        Assert.Equal(["PaperReads touches OrderStoryAnswer"], TouchesTheRead(nameof(PaperReads), planted));
+        Assert.Equal(["FamilyLister.cs names order_news"], NamesAnOrdersAnswer("FamilyLister.cs", "SELECT state FROM order_news WHERE ticker = $ticker;"));
+        Assert.Empty(NamesAnOrdersAnswer("Clean.cs", "SELECT close FROM bar WHERE ticker = $ticker;"));
     }
 }

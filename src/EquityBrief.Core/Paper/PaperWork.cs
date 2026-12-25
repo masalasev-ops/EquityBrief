@@ -64,7 +64,7 @@ public static class PaperWork
     {
         // A half a book sold after the night read had not sold on it.
         // see: A book's half sale is read by every page, check and order off the holding it is stored on
-        IReadOnlyList<PaperRow> rows = [.. (await reads.PaperRowsAsync(code)).Select(row => row.AsOf(night))];
+        IReadOnlyList<PaperRow> rows = [.. (await reads.PaperRowsAsync(code, night)).Select(row => row.AsOf(night))];
 
         // A live rule's trade under a plan buying at a price drawn as its plan made it.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first

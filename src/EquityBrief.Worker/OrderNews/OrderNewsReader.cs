@@ -5,6 +5,7 @@ using EquityBrief.Core.Configuration;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
+using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Releases;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
@@ -25,6 +26,11 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
     public int Asked { get; init; }
 
     public int SecondLooks { get; init; }
+
+    public int ThirdLooks { get; init; }
+
+    // The accounts its orders were listed from, as the night left them.
+    public IReadOnlyList<IndexOrders> Accounts { get; init; } = [];
 }
 
 // The read before a buy. For every order that could buy on a day, off the orders' own states, it fetches its stock's news from the
@@ -32,8 +38,12 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // due, keeps every story and filing for good with what code made of it, puts each that is the stock's own to the local model one
 // at a time with the company's name out, and has code answer for the order: whether it could buy that day and every reason it could
 // not. One stock is finished before the next is begun, the orders that buy soonest first, so a read cut short has answered the
-// most urgent. What cannot be read leaves its orders not read, whatever else is known of them.
-// It writes its own tables alone, and no order, account or page reads one of them.
+// most urgent. What cannot be read leaves its orders not read, whatever else is known of them, and a stock whose read breaks
+// leaves its own orders so and no other's.
+// It writes its own tables alone. From the first morning it is run at its own hour each morning's answer stops the buys it holds,
+// the picker's never, and the accounts and the pages read that answer and nothing else of it. At each check of the day it reads
+// the stocks that reached their buy price again, which stops nothing more. A day's read run a second time adds to what the first
+// found and takes none of it back: an order the first read whole keeps its answer where the second could not read it.
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 // see: Every story and filing read before a buy is kept for good
@@ -47,17 +57,21 @@ public sealed partial class OrderNewsReader(
     IClock clock,
     string databaseFile,
     string dataRoot,
-    Func<TimeSpan, CancellationToken, Task>? wait = null) : IComponent
+    Func<TimeSpan, CancellationToken, Task>? wait = null,
+    IPhoneMessageFeed? phone = null) : IComponent
 {
     public const string Stage = "order-news";
 
-    // The slots an answer stands under: the morning's own, a read by hand at any hour, and a paper trade's buy tried afterwards.
-    public const string Morning = "08:30";
+    // The slots an answer stands under: the morning's own, which alone stops a buy, a check's of the day, a read by hand at any hour,
+    // and a paper trade's buy tried afterwards.
+    public const string Morning = OrderNewsDays.MorningSlot;
     public const string Hand = "hand";
     public const string Trade = "trade";
 
     public const string TooLate = "not reached by 9:25 am";
+    public const string LateAtACheck = "not reached in the time the check gives it";
     public const string NoStoryAtAll = "the provider returned no story for any stock";
+    public const string ReadBroke = "its read broke: ";
 
     // How far ahead the results dates are asked for: past a quarter, so a company's next report is always within it.
     public const int ResultsAhead = 120;
@@ -81,7 +95,7 @@ public sealed partial class OrderNewsReader(
             new StoreTouch(Store.OrderNews, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
-        Feeds: [Feed.News, Feed.FilingsArchive, Feed.EarningsCalendar, Feed.LocalModel]);
+        Feeds: [Feed.News, Feed.FilingsArchive, Feed.EarningsCalendar, Feed.LocalModel, Feed.PhoneMessages]);
 
     readonly Func<TimeSpan, CancellationToken, Task> wait = wait ?? Task.Delay;
 
@@ -109,7 +123,15 @@ public sealed partial class OrderNewsReader(
 
         public int SecondLooks { get; set; }
 
+        public int ThirdLooks { get; set; }
+
         public string? Stop { get; set; }
+
+        public IReadOnlyList<IndexOrders> Accounts { get; set; } = [];
+
+        // What an earlier read of the same day and slot made of each order it read whole.
+        public IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning> Standing { get; set; } =
+            new Dictionary<(string, string, string, DateOnly), OrderMorning>();
 
         public ModelHeld Model { get; } = new();
     }
@@ -118,19 +140,40 @@ public sealed partial class OrderNewsReader(
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
     public async Task<(IReadOnlyList<OrderToRead> Orders, DateOnly Night)> OrdersAsync(DateOnly day, CancellationToken cancellation = default)
     {
+        var (orders, night, _) = await WorkedAsync(day, cancellation);
+
+        return (orders, night);
+    }
+
+    async Task<(IReadOnlyList<OrderToRead> Orders, DateOnly Night, IReadOnlyList<IndexOrders> Accounts)> WorkedAsync(DateOnly day, CancellationToken cancellation)
+    {
         var night = await NightBeforeAsync(day, cancellation);
         var (indices, _) = await AccountOrderWork.IndicesAsync(new PaperReads(databaseFile), night, PaperFiguresRun.SettingsOf(dataRoot));
 
-        return (OrdersToRead.Of(indices, night, day), night);
+        return (OrdersToRead.Of(indices, night, day), night, indices);
     }
 
-    // The read of a day's orders, each answer written and printed. Past its end every order not yet answered reads not read, and a
-    // run that begins past it answers for all of them so.
-    public async Task<OrderNewsRun> ReadAsync(DateOnly day, string slot, DateTimeOffset? until, TextWriter output, CancellationToken cancellation = default)
+    // The read of a day's orders, or of some stocks' alone, each answer written and printed. Past its end every order not yet
+    // answered reads not read, and a run that begins past it answers for all of them so; at a check of the day an order not reached
+    // is left as its morning's read stands. What the run came to is told before its own row is written, which holds what was said.
+    public async Task<OrderNewsRun> ReadAsync(
+        DateOnly day,
+        string slot,
+        DateTimeOffset? until,
+        TextWriter output,
+        CancellationToken cancellation = default,
+        IReadOnlySet<string>? only = null,
+        Func<OrderNewsRun, CancellationToken, Task<string?>>? told = null)
     {
         var working = new Working(RunIdFor(clock.UtcNow), clock.UtcNow, until, output);
-        var (orders, night) = await OrdersAsync(day, cancellation);
+        var (every, night, accounts) = await WorkedAsync(day, cancellation);
+        OrderToRead[] orders = [.. every.Where(order => only?.Contains(order.Ticker) != false)];
+        var atACheck = ReachChecks.Slots.Any(time => ReachChecks.Key(time) == slot);
+        var late = atACheck ? LateAtACheck : TooLate;
         var answered = new List<OrderRead>();
+
+        working.Accounts = accounts;
+        working.Standing = await StandingAsync(day, slot, cancellation);
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
 
@@ -139,7 +182,7 @@ public sealed partial class OrderNewsReader(
             limit.CancelAfter(end - clock.UtcNow);
         }
 
-        await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: {orders.Count} order(s) of {orders.Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Count()} stock(s) could buy on {day:yyyy-MM-dd}, as the night of {night:yyyy-MM-dd} left them"));
+        await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: {orders.Length} order(s) of {orders.Select(order => order.Ticker).Distinct(StringComparer.Ordinal).Count()} stock(s) could buy on {day:yyyy-MM-dd}, as the night of {night:yyyy-MM-dd} left them"));
 
         if (ReleaseCalendar.Exchange.SessionBefore(day) is { } expected && night < expected)
         {
@@ -148,14 +191,14 @@ public sealed partial class OrderNewsReader(
 
         try
         {
-            if (orders.Count > 0 && !Over(working))
+            if (orders.Length > 0 && !Over(working))
             {
                 await ReadOrdersAsync(working, orders, day, night, slot, answered, limit.Token);
             }
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            working.Stop = TooLate;
+            working.Stop = late;
         }
         finally
         {
@@ -166,20 +209,45 @@ public sealed partial class OrderNewsReader(
 
         if (left.Length > 0)
         {
-            working.Stop ??= TooLate;
+            working.Stop ??= late;
 
-            var at = clock.UtcNow;
+            if (atACheck)
+            {
+                await output.WriteLineAsync(FormattableString.Invariant($"{Stage}: {left.Length} order(s) {late}, each left as its morning's read stands"));
+            }
+            else
+            {
+                var at = clock.UtcNow;
 
-            await AnswerAsync(working, slot, [.. left.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, TooLate)))], answered, cancellation);
+                await AnswerAsync(working, slot, [.. left.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, late)))], answered, cancellation);
+            }
         }
 
-        var run = new OrderNewsRun(working.RunId, day, slot, night, answered, working.Stop) { Stories = working.Stories, Asked = working.Asked, SecondLooks = working.SecondLooks };
+        var run = RunOf(working, day, slot, night, answered);
 
         await output.WriteLineAsync($"{Stage}: {Said(run)}");
-        await RecordAsync(working, run, cancellation);
+        await RecordAsync(working, run, await ToldAsync(run, told, output, cancellation), cancellation);
 
         return run;
     }
+
+    // What the read's own row says of it: what was told where it was, and its counts where nothing was or the telling broke.
+    static async Task<string> ToldAsync(OrderNewsRun run, Func<OrderNewsRun, CancellationToken, Task<string?>>? told, TextWriter output, CancellationToken cancellation)
+    {
+        try
+        {
+            return (told is null ? null : await told(run, cancellation)) ?? Said(run);
+        }
+        catch (Exception broke) when (broke is not OperationCanceledException)
+        {
+            await output.WriteLineAsync($"{Stage}: what it came to could not be told: {broke.Message}");
+
+            return Said(run) + "; what it came to could not be told";
+        }
+    }
+
+    static OrderNewsRun RunOf(Working working, DateOnly day, string slot, DateOnly night, IReadOnlyList<OrderRead> answered) =>
+        new(working.RunId, day, slot, night, answered, working.Stop) { Stories = working.Stories, Asked = working.Asked, SecondLooks = working.SecondLooks, ThirdLooks = working.ThirdLooks, Accounts = working.Accounts };
 
     bool Over(Working working) => working.Until is { } end && clock.UtcNow >= end;
 
@@ -200,7 +268,10 @@ public sealed partial class OrderNewsReader(
                 return;
             }
 
-            var fetched = await FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), OrderNewsDays.AskedAgain, cancellation);
+            if (await OfOneAsync(stock, () => FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), OrderNewsDays.AskedAgain, cancellation)) is not { } fetched)
+            {
+                continue;
+            }
 
             if (!working.AnyStory && fetched.NewsCause is null)
             {
@@ -227,7 +298,14 @@ public sealed partial class OrderNewsReader(
 
         foreach (var (stock, fetched) in pending)
         {
-            whole.Add((stock, fetched.From == NeededFrom(stock) ? fetched : await FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), again: null, cancellation)));
+            if (fetched.From == NeededFrom(stock))
+            {
+                whole.Add((stock, fetched));
+            }
+            else if (await OfOneAsync(stock, () => FetchAsync(working, known, stock[0].Ticker, NeededFrom(stock), Today(), again: null, cancellation)) is { } again)
+            {
+                whole.Add((stock, again));
+            }
         }
 
         await SettleAsync([.. whole.Select(one => working.AnyStory ? one : (one.Orders, one.Fetched with { NewsCause = one.Fetched.NewsCause ?? NoStoryAtAll }))]);
@@ -236,9 +314,27 @@ public sealed partial class OrderNewsReader(
         {
             foreach (var (stock, fetched) in stocks)
             {
-                var read = await StockAsync(working, known, stock[0].Ticker, day, NeededFrom(stock), fetched, cancellation);
+                if (await OfOneAsync(stock, () => StockAsync(working, known, stock[0].Ticker, day, NeededFrom(stock), fetched, cancellation)) is { } read)
+                {
+                    await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Of(order, read with { FellWith = known.FellWith(order) })))], answered, cancellation);
+                }
+            }
+        }
 
-                await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Of(order, read with { FellWith = known.FellWith(order) })))], answered, cancellation);
+        // One stock's step, none where it broke in a way no step of its own reads as a refusal, its orders then not read with why.
+        async Task<T?> OfOneAsync<T>(OrderToRead[] stock, Func<Task<T>> step) where T : class
+        {
+            try
+            {
+                return await step();
+            }
+            catch (Exception broke) when (broke is not OperationCanceledException || !cancellation.IsCancellationRequested)
+            {
+                var at = clock.UtcNow;
+
+                await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, ReadBroke + broke.Message)))], answered, cancellation);
+
+                return null;
             }
         }
     }
@@ -251,9 +347,9 @@ public sealed partial class OrderNewsReader(
 
     // Every write of the reader's stands in this file, the one the check of who writes a table reads as this component's own.
     const string InsertPin = @"
-        INSERT INTO order_news_pin (model, model_file, sha256, size, modified, runtime_name, runtime_version, question_version, question_sha256,
+        INSERT INTO order_news_pin (model, model_file, sha256, size, modified, runtime_name, runtime_version, question_version, question_sha256, base_sha256,
                                     temperature, seed, answer_tokens, context, written_at, run_id)
-        VALUES ($model, $model_file, $sha256, $size, $modified, $runtime_name, $runtime_version, $question_version, $question_sha256,
+        VALUES ($model, $model_file, $sha256, $size, $modified, $runtime_name, $runtime_version, $question_version, $question_sha256, $base_sha256,
                 $temperature, $seed, $answer_tokens, $context, $written_at, $run_id);";
 
     const string InsertFetch = @"
@@ -265,24 +361,71 @@ public sealed partial class OrderNewsReader(
         VALUES ($ticker, $story, $source, $published, $title, $link, $site, $form, $items, $state, $why, $copy_of, $text, $sha256, $characters, $at, $run_id);";
 
     const string InsertAnswer = @"
-        INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, sentences, whole, prompt_tokens, seconds, asked_at)
-        VALUES ($ticker, $story, $pin, $run_id, $answer, $kind, $sentence, $words, $cause, $second, $second_cause, $sentences, $whole, $tokens, $seconds, $at);";
+        INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, third, third_cause, sentences, whole, prompt_tokens, seconds, asked_at)
+        VALUES ($ticker, $story, $pin, $run_id, $answer, $kind, $sentence, $words, $cause, $second, $second_cause, $third, $third_cause, $sentences, $whole, $tokens, $seconds, $at);";
+
+    // A third look at a story whose first two answers are kept already: a row of its own that carries those two as they stand, with
+    // the version they were given under.
+    const string InsertThird = @"
+        INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, third, third_cause, sentences, whole, prompt_tokens, seconds, asked_at, carried_from)
+        SELECT ticker, story_id, $pin, $run_id, answer, kind, sentence, words, cause, second, second_cause, $third, $third_cause, sentences, whole, prompt_tokens, $seconds, $at, COALESCE(carried_from, pin)
+        FROM order_story_answer WHERE ticker = $ticker AND story_id = $story AND pin = $from_pin AND run_id = $from_run;";
 
     const string InsertOrder = @"
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
-        VALUES ($day, $slot, $index, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, 0, $state, $reasons, $detail, $pin, $at);";
+        VALUES ($day, $slot, $index, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $at);";
 
-    // Each answer written, all in one step, and said.
+    // Each answer written, all in one step, and said. An order an earlier read of the slot read whole keeps that answer where this one
+    // could not read it whole and found nothing more against it, and no row of this read's stands over it.
     async Task AnswerAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, List<OrderRead> answered, CancellationToken cancellation)
     {
-        await KeepOrdersAsync(working, slot, reads, cancellation);
+        (OrderRead Read, bool Kept)[] stand =
+        [
+            .. reads.Select(read => read.Morning.NotRead.Count > 0
+                && working.Standing.TryGetValue((read.Order.Index, read.Order.Who, read.Order.Ticker, read.Order.Listed), out var before)
+                && read.Morning.Reasons.All(reason => reason == OrderMorning.NotReadReason || before.Reasons.Contains(reason, StringComparer.Ordinal))
+                ? (read with { Morning = before }, true)
+                : (read, false)),
+        ];
 
-        answered.AddRange(reads);
+        await KeepOrdersAsync(working, slot, [.. stand.Where(one => !one.Kept).Select(one => one.Read)], cancellation);
 
-        foreach (var read in reads)
+        answered.AddRange(stand.Select(one => one.Read));
+
+        foreach (var (read, kept) in stand)
         {
-            await working.Output.WriteLineAsync(LineOf(read));
+            await working.Output.WriteLineAsync(LineOf(read) + (kept ? "\n         As an earlier read of the day left it, which this one could not read whole" : string.Empty));
         }
+    }
+
+    const string StandingAnswers = @"
+        SELECT index_code, who, ticker, listed, detail FROM order_news
+        WHERE session_date = $day AND slot = $slot
+        ORDER BY read_at, run_id;";
+
+    // Each order's newest whole answer an earlier read of a day and a slot gave.
+    async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning>> StandingAsync(DateOnly day, string slot, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = StandingAnswers;
+        command.Parameters.AddWithValue("$day", Text(day));
+        command.Parameters.AddWithValue("$slot", slot);
+
+        var standing = new Dictionary<(string, string, string, DateOnly), OrderMorning>();
+
+        await using var rows = await command.ExecuteReaderAsync(cancellation);
+
+        while (await rows.ReadAsync(cancellation))
+        {
+            if (OrderMorning.FromJson(rows.GetString(4)) is { NotRead.Count: 0 } whole)
+            {
+                standing[(rows.GetString(0), rows.GetString(1), rows.GetString(2), Day(rows.GetString(3)))] = whole;
+            }
+        }
+
+        return standing;
     }
 
     async Task KeepOrdersAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, CancellationToken cancellation)
@@ -306,6 +449,7 @@ public sealed partial class OrderNewsReader(
             insert.Parameters.AddWithValue("$last_day", Text(order.LastDay));
             insert.Parameters.AddWithValue("$price", order.Price is { } price ? Money.ToStorage(price) : DBNull.Value);
             insert.Parameters.AddWithValue("$stops", order.Stops ? 1 : 0);
+            insert.Parameters.AddWithValue("$binds", slot == Morning ? 1 : 0);
             insert.Parameters.AddWithValue("$state", morning.State);
             insert.Parameters.AddWithValue("$reasons", string.Join(',', morning.Reasons));
             insert.Parameters.AddWithValue("$detail", morning.ToJson());
@@ -332,20 +476,24 @@ public sealed partial class OrderNewsReader(
 
     static string Said(OrderNewsRun run) =>
         FormattableString.Invariant($"{run.Orders.Count(read => read.Morning.State == OrderMorning.ClearState)} could buy, {run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState)} would be held and {run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState)} of the AI stock picker's shown; ")
-        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {With(run, OrderMorning.BadNewsReason)} with bad company news, {With(run, OrderMorning.ResultsReason)} with results due; {run.Stories} new stories and filings, {run.Asked} put to the local model, {run.SecondLooks} looked at twice")
+        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {With(run, OrderMorning.BadNewsReason)} with bad company news, {(ByAFall(run) is > 0 and var fell ? fell + " of them a large fall on its own news, " : string.Empty)}{With(run, OrderMorning.NotSettledReason)} with news not settled yet, {With(run, OrderMorning.ResultsReason)} with results due; ")
+        + FormattableString.Invariant($"{run.Stories} new stories and filings, {run.Asked} put to the local model, {run.SecondLooks} looked at twice and {run.ThirdLooks} a third time")
         + (run.Stop is { } stop ? "; stopped: " + stop : string.Empty);
 
     static int With(OrderNewsRun run, string reason) => run.Orders.Count(read => read.Morning.Reasons.Contains(reason, StringComparer.Ordinal));
+
+    static int ByAFall(OrderNewsRun run) => run.Orders.Count(read => read.Morning.Bad is [{ Fell: not null }, ..]);
 
     const string InsertRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows, $calls, $requests, '0', $detail);";
 
-    Task RecordAsync(Working working, OrderNewsRun run, CancellationToken cancellation) => RecordAsync(
+    Task RecordAsync(Working working, OrderNewsRun run, string said, CancellationToken cancellation) => RecordAsync(
         working,
         run.Stop is null ? "ok" : "stopped",
         new
         {
+            said,
             kind = run.Slot,
             session = Text(run.Day),
             night = Text(run.Night),
@@ -356,10 +504,13 @@ public sealed partial class OrderNewsReader(
             shown = run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState),
             notRead = With(run, OrderMorning.NotReadReason),
             badNews = With(run, OrderMorning.BadNewsReason),
+            largeFalls = ByAFall(run),
+            notSettled = With(run, OrderMorning.NotSettledReason),
             results = With(run, OrderMorning.ResultsReason),
             stories = run.Stories,
             asked = run.Asked,
             secondLooks = run.SecondLooks,
+            thirdLooks = run.ThirdLooks,
             pin = working.Model.Pin?.Id,
             model = working.Model.Why,
             fileCheck = working.Model.FileCheck,

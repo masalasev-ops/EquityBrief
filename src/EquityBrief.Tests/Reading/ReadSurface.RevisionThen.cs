@@ -133,45 +133,6 @@ public partial class ReadSurface
         Assert.Contains("The Breakout rule has 1 of the 300 finished trades its record needs.", home, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ARuleIsSaidFrozenOnlyOnANightInsideTheFreezeAndBesideTheRevisionStillRunning()
-    {
-        // The rule was registered again on the settings it had once the freeze began, so its registration's day alone would say
-        // it was frozen on every night it ran.
-        var registered = new DateOnly(2026, 12, 1);
-        const string Frozen = "; rules frozen until 6 Feb 2027";
-
-        static string Beside(DateOnly registered, DateOnly? night, params RevisionView[] revisions)
-        {
-            using var scope = RevisionTags.Use("400", new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) { [BreakoutRule.Name] = revisions }, night);
-
-            return RevisionTags.FrozenThen(BreakoutRule.Name, registered);
-        }
-
-        var running = new RevisionView(1, new DateOnly(2026, 10, 26), null, null);
-
-        // From the freeze's first day to the day before the run that ends it, and on a page of no one night.
-        Assert.Equal(string.Empty, Beside(registered, new DateOnly(2026, 10, 26), running));
-        Assert.Equal(string.Empty, Beside(registered, new DateOnly(2026, 11, 14), running));
-        Assert.Equal(Frozen, Beside(registered, new DateOnly(2026, 11, 15), running));
-        Assert.Equal(Frozen, Beside(registered, new DateOnly(2027, 2, 5), running));
-        Assert.Equal(string.Empty, Beside(registered, new DateOnly(2027, 2, 6), running));
-        Assert.Equal(Frozen, Beside(registered, null, running));
-
-        // A revision replaced inside the freeze, the one that replaced it, and a night before the first of them.
-        RevisionView[] replaced = [new RevisionView(1, new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 30), null), new RevisionView(2, registered, null, null)];
-
-        Assert.Equal(string.Empty, Beside(registered, new DateOnly(2026, 11, 20), replaced));
-        Assert.Equal(Frozen, Beside(registered, registered, replaced));
-        Assert.Equal(string.Empty, Beside(registered, new DateOnly(2026, 11, 20), replaced[1]));
-
-        // A page handed no revision says it by the day the rule was registered, as before.
-        using (RevisionTags.Use("400", new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), new DateOnly(2026, 12, 2)))
-        {
-            Assert.Equal(Frozen, RevisionTags.FrozenThen(BreakoutRule.Name, registered));
-        }
-    }
-
     // The S&P 400's breakout registered again under four times the volume on Saturday 3 Oct, after the night of 2 Oct closed and
     // before its next session, the night reading its rules after it.
     static void RegisteredAgainBeforeTheNextSession(TemporaryStore store, string? retires)

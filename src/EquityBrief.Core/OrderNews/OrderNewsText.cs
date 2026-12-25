@@ -32,14 +32,27 @@ public static class OrderNewsText
     // The longest a numbered sentence runs, which a table's row with no stop in it is cut at.
     public const int SentenceCharacters = 600;
 
+    public static NumberedText Of(string title, string text, ReleaseFiler filer, bool filing) => Of(title, text, filer, MostOf(filing));
+
     public static NumberedText Of(string title, string text, ReleaseFiler filer, int? most = null)
+    {
+        var (written, whole) = WrittenOf(title, text, most);
+        var read = ReleaseAnonymiser.Anonymise(string.Join('\n', written.Select((sentence, at) => Mark(at) + sentence)), filer);
+
+        return new NumberedText(written, Parted(read, written.Length) ?? [.. written.Select(sentence => ReleaseAnonymiser.Anonymise(sentence, filer))], whole);
+    }
+
+    // The sentences of it the model is sent, as they were written, the title first.
+    public static IReadOnlyList<string> Written(string title, string text, bool filing) => WrittenOf(title, text, MostOf(filing)).Written;
+
+    static int? MostOf(bool filing) => filing ? null : StoryCharacters;
+
+    static (string[] Written, bool Whole) WrittenOf(string title, string text, int? most)
     {
         var sentences = Sentences(text);
         var kept = most is { } room ? Within(sentences, room) : sentences;
-        string[] written = [Spaced(title), .. kept];
-        var read = ReleaseAnonymiser.Anonymise(string.Join('\n', written.Select((sentence, at) => Mark(at) + sentence)), filer);
 
-        return new NumberedText(written, Parted(read, written.Length) ?? [.. written.Select(sentence => ReleaseAnonymiser.Anonymise(sentence, filer))], kept.Count == sentences.Count);
+        return ([Spaced(title), .. kept], kept.Count == sentences.Count);
     }
 
     // The bar after the number reads as a sentence's opening to what takes the names out, which keeps an ordinary word there.

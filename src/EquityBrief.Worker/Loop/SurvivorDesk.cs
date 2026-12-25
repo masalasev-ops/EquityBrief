@@ -334,7 +334,8 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
     // night, so the room is the register's and never more than the registrar allows.
     async Task<IReadOnlyList<SurvivorSlot>?> SlotsAsync(string index, string family, DateOnly night)
     {
-        var reads = new PaperReads(databaseFile);
+        // see: Each strategy runs on paper without the news check beside its account
+        var reads = new PaperReads(databaseFile) { WithoutTheNewsCheck = true };
         var name = OwnStepCandidate.NameOf(index);
         var worked = await PaperWork.WorkAsync(reads, index, name, index == PaperFiguresRun.Indices[0], night, PaperFiguresRun.SettingsOf(dataRoot));
         var row = PromotionCases.Rows(index, name, worked.Sources, worked.Views, worked.Sessions, [], night).FirstOrDefault(one => one.Family == family);

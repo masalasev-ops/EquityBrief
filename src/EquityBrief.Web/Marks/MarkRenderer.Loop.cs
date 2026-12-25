@@ -13,7 +13,7 @@ public sealed record LoopChoiceView(string Family, string Rule, string Words, in
 // What a Loop page draws of the operator's word: every decision on the index with what the apply step did, the settings
 // approvals stored, the live alarm's periods, and the index's newest run, the one whose proposals are put to the operator;
 // from 20.8 the local model's cutoff, and from its correction of 2026-10-19 the run's test years, which a proposal reading a
-// release reading is held back by; and from 24.2 the day the rule freeze ends while it holds, which offers no approval.
+// release reading is held back by; and whether every change of a strategy is refused, which offers no approval.
 public sealed record LoopDecided(
     IReadOnlyList<LoopDecisionRow> Decisions,
     IReadOnlyList<LoopSettingRow> Settings,
@@ -22,7 +22,7 @@ public sealed record LoopDecided(
     DateOnly? Cutoff = null,
     IReadOnlyList<LoopTestRow>? Tests = null,
     IReadOnlySet<string>? Registered = null,
-    DateOnly? FrozenUntil = null);
+    bool Refused = false);
 
 // The Loop page's marks: a family's rule today in the words its run stored, and each proposal tested against it, its
 // change, its verdict part by part and its test years with the setting each fold's learning years chose. Every figure
@@ -291,7 +291,7 @@ public sealed partial class MarkRenderer
                     {
                         LoopDecisions.Applied => $"Applied on {Escaped(DaySaid(mine.AppliedAt ?? string.Empty))}: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
                         LoopDecisions.Refused => $"Not applied: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
-                        _ when decided.FrozenUntil is not null => $"It is refused before the next night: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}.",
+                        _ when decided.Refused => $"It is refused before the next night: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ChangeRefused)}.",
                         _ => "It is applied before the next night.",
                     })
                     + "</p>");
@@ -345,9 +345,10 @@ public sealed partial class MarkRenderer
                 }
 
                 // see: An approval inside the rule freeze is refused and replaces no live rule
-                else if (decided.FrozenUntil is not null)
+                // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+                else if (decided.Refused)
                 {
-                    html.Append($"<p class=\"degraded\" data-decision=\"frozen\">Approve is not offered: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}. Decline to record why not; it changes nothing.</p>");
+                    html.Append($"<p class=\"degraded\" data-decision=\"changes-refused\">Approve is not offered: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ChangeRefused)}. Decline to record why not; it changes nothing.</p>");
                 }
                 else
                 {
@@ -522,9 +523,10 @@ public sealed partial class MarkRenderer
         }
 
         // see: An approval inside the rule freeze is refused and replaces no live rule
-        if (decided.FrozenUntil is not null)
+        // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+        if (decided.Refused)
         {
-            return $"<p class=\"degraded\" data-restore=\"frozen\">No restore is offered: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}.</p>";
+            return $"<p class=\"degraded\" data-restore=\"changes-refused\">No restore is offered: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ChangeRefused)}.</p>";
         }
 
         var key = family + "|" + proposal;

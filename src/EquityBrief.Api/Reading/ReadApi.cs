@@ -533,17 +533,6 @@ public sealed record DecisionCardRow(
     public IReadOnlyList<double> ReportMoves { get; init; } = [];
 }
 
-// The open trade holding a stock its setup's rules met again: the price paid and the session it was paid on, and its stop and
-// the price it sells at, as its rule keeps them.
-public sealed record HeldTradeFigures(decimal? Fill, DateOnly? FilledOn, decimal? Stop, decimal? Sale)
-{
-    // Why the account's order bought nothing where the fill step ended it unfilled, as a revision's replacement cancelling it.
-    public string? Ended { get; init; }
-
-    // The trading days its rule holds it at most; none for a dip's, whose table keeps no limit of a trade's own.
-    public int? Cap { get; init; }
-}
-
 // The operator's own record of one family on one index as the night's follower wrote it: the unit its results are read
 // in, the trades won at the target and lost at the stop where the rule sets a target, every trade ended, those open, and
 // the average result once enough have ended.
@@ -572,56 +561,6 @@ public sealed record FamilyPickRow(
 // see: The S&P 400's and 600's nights store every part's answer for every member, the market check its own
 public sealed record IndexResultRow(string Ticker, string Family, bool Passed, int? Place, decimal? Entry, decimal? Stop, decimal? Target, decimal? Trail, int? Cap, double? OrderBy, string? Reason, string? Gates = null);
 
-// One trade an index's list kept: where it ended by the night, its result before its cost and its cost, each in
-// multiples of its risk, none while open on the night.
-public sealed record IndexTradeRow(string Index, string Family, string Ticker, DateOnly Listed, int Place, decimal Entry, decimal Stop, decimal? Target, decimal? Trail, int Cap, DateOnly? EndedOn, double? Result, double? Cost, decimal? Fill = null, string? Unfilled = null, decimal? FiredClose = null, decimal? Sale = null)
-{
-    // From the 23.10 correction of 2026-11-13 a live rule's trade under a plan buying at a price, and the session its price
-    // filled it on.
-    // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-    public bool UnderPlan { get; init; }
-
-    public DateOnly? FilledOn { get; init; }
-}
-
-// One holding an index's sector heavyweights kept, as of a night: where it ended by the night, why, its result, its
-// size cut's and its cost, each a fraction of its buy and none while it is held on the night, and the lead it was bought
-// on, none where its book stored none, and its growth carried to the night, none where the book carried it to another.
-public sealed record IndexHoldingRow(string Index, string Ticker, DateOnly EnteredOn, string Sector, decimal EntryClose, DateOnly? EndedOn, decimal? ExitClose, string? Reason, double? Result, double? CutReturn, double? Cost, double? Lead = null, double? Growth = null, decimal? Fill = null)
-{
-    // On the operator's review of PR 699, item 6, the live book's stop and take-profit as of the night and the rules restart
-    // they were added at, read for the live book alone.
-    public HoldingExit Exit { get; init; } = HoldingExit.None;
-}
-
-// A live book's holding's stop and take-profit as of a night, where it came from and the rules restart they were added at;
-// none read for a variant's book.
-public sealed record HoldingExit(bool Read, decimal? Stop, decimal? TakeProfit, string? TakeProfitFrom, DateOnly? AddedOn)
-{
-    public static HoldingExit None { get; } = new(false, null, null, null, null);
-}
-
-// One sector heavyweight holding as the book stored it as of a night: the stock, the session it was bought on, its
-// sector and company, its buy close, and where it had ended by the night, its sale close, why, its result and its
-// size cut's return over the same sessions, each none for a holding still open on the night.
-// see: The sector heavyweights hold the largest companies leading their sectors, rotated on the first session of each month whose stored year and the pulled history before it hold the closes their readings need
-public sealed record HeavyweightHoldingRow(
-    string Ticker,
-    DateOnly EnteredOn,
-    string Sector,
-    string Company,
-    decimal EntryClose,
-    DateOnly? EndedOn,
-    decimal? ExitClose,
-    string? Reason,
-    double? Result,
-    double? CutReturn,
-    double? Growth = null,
-    decimal? Fill = null)
-{
-    public HoldingExit Exit { get; init; } = HoldingExit.None;
-}
-
 // One of a sector's largest companies as the book read it at a rebalance: its place by value, its value, its
 // return over the look-back, the sector's, its lead over the sector's, whether it passed the trend gate,
 // whether the rule bought it as the sector's leader, and its beta, none where the book read none.
@@ -642,9 +581,6 @@ public sealed record HeavyweightReadRow(
 // A stock's or a fund's closes a heavyweights card reads tonight: tonight's, the close a look-back before it, and the
 // close of the last rebalance, each none where the store holds none.
 public sealed record StandingCloses(decimal? Now, decimal? Back, decimal? AtRebalance);
-
-// A holding's close on a night beside its 200-session average there, each none where the store holds none.
-public sealed record HeavyweightCloseRow(string Ticker, decimal? Close, double? Average200);
 
 // One member's answer under one setup family but the pullback on a night, as the family evaluator stored
 // it: whether it passed, the gates it missed, its place among the names the family passed, the trade it is
@@ -2570,19 +2506,7 @@ public sealed partial class ReadApi : IComponent
     // Whether an index's sector heavyweights carry a holding bought by a night to a later night, whose return since bought is
     // stored for that later night alone.
     // see: An earlier night's pages draw a monthly book's buys as the stocks it chose that night, and every other holding as held
-    public async Task<bool> HeavyweightsCarriedPastAsync(string index, DateOnly night)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = index == Universes.Large.Code
-            ? "SELECT EXISTS (SELECT 1 FROM heavyweight_holding WHERE entered_on <= $on AND through > $on);"
-            : "SELECT EXISTS (SELECT 1 FROM index_heavyweight_holding WHERE index_code = $index AND entered_on <= $on AND through > $on);";
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$on", On(night));
-
-        return await command.ExecuteScalarAsync() is long found && found == 1;
-    }
+    public Task<bool> HeavyweightsCarriedPastAsync(string index, DateOnly night) => Paper.HeavyweightsCarriedPastAsync(index, night);
 
     // Every night the listings hold, oldest first, which is what a dated screen's calendar offers.
     public async Task<IReadOnlyList<DateOnly>> NightsAsync()
@@ -4121,99 +4045,21 @@ public sealed partial class ReadApi : IComponent
         return held;
     }
 
-    // From the operator's order of 2026-11-14 the open trade a held card's stock is held on, its family's live rule's before
-    // another's: its fill as the fill step priced it, and its stop and sale, each placed from that fill where a plan bought it.
-    // From the operator's correction of 2026-11-23 the live rule's trade is read first by its name, so a background version's
-    // trade filled at the open never stands for the live rule's order still waiting.
+    // The open trade a held card's stock is held on, the family, the index and the night that placed it read off what the card stores.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
-    // The card is its night's, so a buy or an ending of a later session is not read: the order still waited that night.
-    // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
-    const string HeldTrade = @"
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM family_trade t
-        LEFT JOIN trade_fill f ON f.source = 'family_trade' AND f.index_code = 'GSPC' AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
-        WHERE $index = 'GSPC' AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
-        UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM index_rule_trade t
-        LEFT JOIN trade_fill f ON f.source = 'index_rule_trade' AND f.index_code = t.index_code AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
-        WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
-        UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.filled_at, t.cap FROM rule_pick t
-        LEFT JOIN trade_fill f ON f.source = 'rule_pick' AND f.index_code = t.index_code AND f.owner = t.rule AND f.ticker = t.ticker AND f.session_date = t.session_date
-        WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
-        UNION ALL
-        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL, NULL, NULL FROM dip_trade t
-        WHERE t.index_code = $index AND t.ticker = $ticker AND $family = 'dip' AND t.session_date = $night
-        ORDER BY live DESC, candidate
-        LIMIT 1;
-    ";
-
     async Task<HeldTradeFigures?> HeldTradeAsync(string ticker, string stored, DateOnly drawn)
     {
-        string family;
-        string? night;
-        string index;
+        using var document = System.Text.Json.JsonDocument.Parse(stored);
+        var root = document.RootElement;
 
-        using (var document = System.Text.Json.JsonDocument.Parse(stored))
-        {
-            var root = document.RootElement;
-
-            family = root.GetProperty("family").GetString() ?? string.Empty;
-            night = root.TryGetProperty("night", out var on) ? on.GetString() : null;
-            index = root.TryGetProperty("index", out var code) ? code.GetString() ?? string.Empty : string.Empty;
-        }
-
-        if (night is null)
-        {
-            return null;
-        }
-
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = HeldTrade;
-        command.Parameters.AddWithValue("$live", EquityBrief.Core.Candidates.FamilyRecords.LivePrefix);
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$ticker", ticker);
-        command.Parameters.AddWithValue("$family", family);
-        command.Parameters.AddWithValue("$night", night);
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        if (!await reader.ReadAsync())
-        {
-            return null;
-        }
-
-        decimal? Price(int column) => reader.IsDBNull(column) ? null : Money.FromStorage(reader.GetString(column));
-
-        var (stop, target, fill) = (Price(0), Price(1), Price(3));
-        var filledOn = reader.IsDBNull(4) ? (DateOnly?)null : DateOnly.ParseExact(reader.GetString(4), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-        if (filledOn > drawn)
-        {
-            (fill, filledOn) = (null, null);
-        }
-
-        var order = reader.IsDBNull(2) ? null : EquityBrief.Core.Loop.PlanOrder.FromJson(reader.GetString(2));
-
-        var ended = reader.IsDBNull(7) ? null : reader.GetString(7);
-
-        if (ended is not null && order is not null && !order.PlacesNoPrice()
-            && EquityBrief.Core.Paper.PlannedTrades.EndedUnfilledOn(DateOnly.ParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture), order, ended, PaperReads.WrittenFor(reader.GetString(8))) > drawn)
-        {
-            ended = null;
-        }
-
-        // A plan places its stop and its sale from the fill.
-        if (order is not null && fill is { } paid
-            && EquityBrief.Core.Loop.PlanPoints.StopOf(order.Stop, EquityBrief.Core.Prices.Statistic.FromPrice(paid), order.RuleStop, order.ZoneStop, order.TypicalDay) is { } placed)
-        {
-            stop = EquityBrief.Core.Prices.Statistic.ToPrice(placed);
-            // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-            target = EquityBrief.Core.Loop.TradeExit.Of(order, EquityBrief.Core.Prices.Statistic.FromPrice(paid), placed).First is { } first ? EquityBrief.Core.Prices.Statistic.ToPrice(first) : null;
-        }
-
-        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = ended, Cap = order?.Cap ?? (reader.IsDBNull(9) ? null : reader.GetInt32(9)) };
+        return root.TryGetProperty("night", out var on) && on.GetString() is { } night
+            ? await Paper.HeldTradeAsync(
+                root.TryGetProperty("index", out var code) ? code.GetString() ?? string.Empty : string.Empty,
+                root.GetProperty("family").GetString() ?? string.Empty,
+                ticker,
+                DateOnly.ParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                drawn)
+            : null;
     }
 
     // ---- the operator's taken trades, written by a card's presses alone ----
@@ -4617,50 +4463,9 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    // The picks every variant kept on a night: the swing filter's variants' own, and each registered breakout, drift or
-    // index rule's list as its recorder kept it, each with its plan.
+    // The picks every variant kept on a night.
     // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
-    const string RulePicksOn = @"
-        SELECT rule, ticker, session_date, place, entry, stop, target, reward_to_risk, why FROM rule_pick
-        WHERE index_code = $index AND session_date = $on
-        UNION ALL
-        SELECT candidate, ticker, session_date, place, entry, stop, target, reward_to_risk, '{}' FROM family_trade
-        WHERE $index = 'GSPC' AND session_date = $on
-        UNION ALL
-        SELECT candidate, ticker, session_date, place, entry, stop, target, reward_to_risk, '{}' FROM index_rule_trade
-        WHERE index_code = $index AND session_date = $on
-        ORDER BY 1, 4;
-    ";
-
-    public async Task<IReadOnlyList<RulePickRow>> RulePicksAsync(string index, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = RulePicksOn;
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        var rows = new List<RulePickRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new RulePickRow(
-                reader.GetString(0),
-                reader.GetString(1),
-                DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.GetInt32(3),
-                Money.FromStorage(reader.GetString(4)),
-                Money.FromStorage(reader.GetString(5)),
-                reader.IsDBNull(6) ? null : Money.FromStorage(reader.GetString(6)),
-                reader.IsDBNull(7) ? null : reader.GetDouble(7),
-                reader.GetString(8)));
-        }
-
-        return rows;
-    }
+    public Task<IReadOnlyList<RulePickRow>> RulePicksAsync(string index, DateOnly on) => Paper.RulePicksAsync(index, on);
 
     // Each version's answer on the S&P 500's members on a night as the shadow kept it: the breakout's and the drift's in
     // their family results and the swing filter's in its gate results, a row a version with no stock where it fired on
@@ -4835,117 +4640,18 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    // Every trade an index's list kept on or before a night, its end read only where it ended by the night.
-    // From 19.10 its result is its fill's at the next session's open, with that fill.
-    static readonly string IndexTradesUpTo = $@"
-        SELECT t.index_code, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, t.target, t.trail, t.cap,
-               CASE WHEN t.ended_on <= $on THEN t.ended_on END,
-               CASE WHEN t.ended_on <= $on THEN f.result END,
-               CASE WHEN t.ended_on <= $on THEN t.cost END,
-               f.fill, f.reason,
-               CASE WHEN t.ended_on <= $on THEN (SELECT b.close FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.ended_on) END,
-               CASE WHEN f.sold_on <= $on THEN f.sale END
-        FROM index_family_trade t
-        {Filled("index_family_trade", "t", "t.index_code", "t.family", "session_date")}
-        WHERE t.index_code = $index AND t.session_date <= $on
-        ORDER BY t.session_date DESC, t.place, t.ticker;
-    ";
+    // An index's own lists' trades and its base book's holdings, which no account buys by, and a registered heavyweights rule's own
+    // book, the live rule's as its account holds it; each with the closes of the holdings open on the night.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public Task<IReadOnlyList<IndexTradeRow>> IndexTradesAsync(string index, DateOnly on) => Paper.IndexTradesAsync(index, on);
 
-    public async Task<IReadOnlyList<IndexTradeRow>> IndexTradesAsync(string index, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
+    public Task<IReadOnlyList<IndexHoldingRow>> IndexHoldingsAsync(string index, DateOnly on) => Paper.IndexHoldingsAsync(index, on);
 
-        command.CommandText = IndexTradesUpTo;
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    public Task<IReadOnlyList<HeavyweightCloseRow>> IndexHoldingClosesAsync(string index, DateOnly on) => Paper.IndexHoldingClosesAsync(index, on);
 
-        var rows = new List<IndexTradeRow>();
+    public Task<IReadOnlyList<IndexHoldingRow>> IndexRuleHoldingsAsync(string candidate, DateOnly on) => Paper.IndexRuleHoldingsAsync(candidate, on);
 
-        await using var reader = await command.ExecuteReaderAsync();
-
-        decimal? Price(int at) => reader.IsDBNull(at) ? null : Money.FromStorage(reader.GetString(at));
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new IndexTradeRow(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                DateOnly.ParseExact(reader.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.GetInt32(4),
-                Money.FromStorage(reader.GetString(5)),
-                Money.FromStorage(reader.GetString(6)),
-                Price(7),
-                Price(8),
-                reader.GetInt32(9),
-                reader.IsDBNull(10) ? null : DateOnly.ParseExact(reader.GetString(10), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.IsDBNull(11) ? null : reader.GetDouble(11),
-                reader.IsDBNull(12) ? null : reader.GetDouble(12),
-                Price(13),
-                reader.IsDBNull(14) ? null : reader.GetString(14),
-                Price(15),
-                Price(16)));
-        }
-
-        return rows;
-    }
-
-    // Every holding an index's sector heavyweights bought on or before a night, its end read only where it ended by the
-    // night, and from 19.10 its result and its size cut's at its fill at the next session's open, with that fill.
-    static readonly string IndexHoldingsUpTo = $@"
-        SELECT h.index_code, h.ticker, h.entered_on, h.sector, h.entry_close,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN h.exit_close END,
-               CASE WHEN h.ended_on <= $on THEN h.reason END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               CASE WHEN h.ended_on <= $on THEN h.cost END,
-               h.lead,
-               CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
-               1,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.stop END,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit END,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit_from END,
-               CASE WHEN h.exit_added_on <= $on THEN h.exit_added_on END
-        FROM index_heavyweight_holding h
-        {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")}
-        WHERE h.index_code = $index AND h.entered_on <= $on
-        ORDER BY h.entered_on, h.sector, h.ticker;
-    ";
-
-    public Task<IReadOnlyList<IndexHoldingRow>> IndexHoldingsAsync(string index, DateOnly on) =>
-        HoldingRowsAsync(IndexHoldingsUpTo, ("$index", index), on);
-
-    // Every holding a registered heavyweights rule of an index bought on or before a night, in its own book, its end read
-    // only where it ended by the night; on the operator's answer of 2026-11-17 the live rule's with its stop, take-profit and
-    // where it came from, and the night they were added at the rules restart where they were, a background version's not read.
-    // see: A rule of the S&P 400's or 600's sector heavyweights keeps a book of its own in either design, read by the index families' step
-    static readonly string IndexRuleHoldingsUpTo = $@"
-        SELECT h.index_code, h.ticker, h.entered_on, h.sector, h.entry_close,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN h.exit_close END,
-               CASE WHEN h.ended_on <= $on THEN h.reason END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               CASE WHEN h.ended_on <= $on THEN h.cost END,
-               h.lead,
-               CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
-               CASE WHEN h.candidate LIKE '{EquityBrief.Core.Candidates.FamilyRecords.LivePrefix}%' THEN 1 ELSE 0 END,
-               CASE WHEN h.candidate LIKE '{EquityBrief.Core.Candidates.FamilyRecords.LivePrefix}%' AND (h.exit_added_on IS NULL OR h.exit_added_on <= $on) THEN h.stop END,
-               CASE WHEN h.candidate LIKE '{EquityBrief.Core.Candidates.FamilyRecords.LivePrefix}%' AND (h.exit_added_on IS NULL OR h.exit_added_on <= $on) THEN h.take_profit END,
-               CASE WHEN h.candidate LIKE '{EquityBrief.Core.Candidates.FamilyRecords.LivePrefix}%' AND (h.exit_added_on IS NULL OR h.exit_added_on <= $on) THEN h.take_profit_from END,
-               CASE WHEN h.candidate LIKE '{EquityBrief.Core.Candidates.FamilyRecords.LivePrefix}%' AND h.exit_added_on <= $on THEN h.exit_added_on END
-        FROM index_heavyweight_rule_holding h
-        {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")}
-        WHERE h.candidate = $candidate AND h.entered_on <= $on
-        ORDER BY h.entered_on, h.sector, h.ticker;
-    ";
-
-    public Task<IReadOnlyList<IndexHoldingRow>> IndexRuleHoldingsAsync(string candidate, DateOnly on) =>
-        HoldingRowsAsync(IndexRuleHoldingsUpTo, ("$candidate", candidate), on);
+    public Task<IReadOnlyList<HeavyweightCloseRow>> IndexRuleHoldingClosesAsync(string candidate, DateOnly on) => Paper.IndexRuleHoldingClosesAsync(candidate, on);
 
     // The last session a registered heavyweights rule's own book rebalanced on, on or before a night.
     const string IndexRuleLastRebalanceOn = "SELECT MAX(session_date) FROM index_heavyweight_rule_night WHERE candidate = $candidate AND session_date <= $on;";
@@ -4960,111 +4666,6 @@ public sealed partial class ReadApi : IComponent
         command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         return await command.ExecuteScalarAsync() is string last ? DateOnly.ParseExact(last, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-    }
-
-    // An open holding's growth carried from its fill rather than its buy's close: its growth less the gap over that close,
-    // so its return so far is the one a holding bought at the open has made; none before it is filled.
-    // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
-    static double? GrowthAtFill(double? growth, double? gap) =>
-        growth is { } carried && gap is { } moved ? carried - moved : null;
-
-    async Task<IReadOnlyList<IndexHoldingRow>> HoldingRowsAsync(string sql, (string Name, string Value) owner, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.AddWithValue(owner.Name, owner.Value);
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        var rows = new List<IndexHoldingRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            var entry = Money.FromStorage(reader.GetString(4));
-            decimal? fill = reader.IsDBNull(13) ? null : Money.FromStorage(reader.GetString(13));
-
-            rows.Add(new IndexHoldingRow(
-                reader.GetString(0),
-                reader.GetString(1),
-                DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.GetString(3),
-                entry,
-                reader.IsDBNull(5) ? null : DateOnly.ParseExact(reader.GetString(5), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.IsDBNull(6) ? null : Money.FromStorage(reader.GetString(6)),
-                reader.IsDBNull(7) ? null : reader.GetString(7),
-                reader.IsDBNull(8) ? null : reader.GetDouble(8),
-                reader.IsDBNull(9) ? null : reader.GetDouble(9),
-                reader.IsDBNull(10) ? null : reader.GetDouble(10),
-                reader.IsDBNull(11) ? null : reader.GetDouble(11),
-                GrowthAtFill(reader.IsDBNull(12) ? null : reader.GetDouble(12), fill is { } bought && entry > 0m ? EquityBrief.Core.Prices.Statistic.FromRatio((bought - entry) / entry) : null),
-                fill) { Exit = ExitOf(reader, 14) });
-        }
-
-        return rows;
-    }
-
-    // A holding's stop and take-profit read from the column given on, the flag saying whether its book's exits are read first.
-    static HoldingExit ExitOf(Microsoft.Data.Sqlite.SqliteDataReader reader, int at) =>
-        reader.GetInt32(at) == 0
-            ? HoldingExit.None
-            : new HoldingExit(
-                true,
-                reader.IsDBNull(at + 1) ? null : Money.FromStorage(reader.GetString(at + 1)),
-                reader.IsDBNull(at + 2) ? null : Money.FromStorage(reader.GetString(at + 2)),
-                reader.IsDBNull(at + 3) ? null : reader.GetString(at + 3),
-                reader.IsDBNull(at + 4) ? null : DateOnly.ParseExact(reader.GetString(at + 4), "yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-    // Each of an index's holdings open on a night, its close there and its 200-session average there.
-    const string IndexHoldingClosesOn = @"
-        SELECT h.ticker, b.close, i.value
-        FROM (SELECT DISTINCT ticker FROM index_heavyweight_holding WHERE index_code = $index AND entered_on <= $on AND (ended_on IS NULL OR ended_on > $on)) h
-        LEFT JOIN bar b ON b.ticker = h.ticker AND b.session_date = $on
-        LEFT JOIN indicator i ON i.ticker = h.ticker AND i.session_date = $on AND i.name = $average
-        ORDER BY h.ticker;
-    ";
-
-    public Task<IReadOnlyList<HeavyweightCloseRow>> IndexHoldingClosesAsync(string index, DateOnly on) =>
-        HoldingClosesAsync(IndexHoldingClosesOn, ("$index", index), on);
-
-    // Each of a registered heavyweights rule's holdings open on a night in its own book, its close there and its
-    // 200-session average there.
-    const string IndexRuleHoldingClosesOn = @"
-        SELECT h.ticker, b.close, i.value
-        FROM (SELECT DISTINCT ticker FROM index_heavyweight_rule_holding WHERE candidate = $candidate AND entered_on <= $on AND (ended_on IS NULL OR ended_on > $on)) h
-        LEFT JOIN bar b ON b.ticker = h.ticker AND b.session_date = $on
-        LEFT JOIN indicator i ON i.ticker = h.ticker AND i.session_date = $on AND i.name = $average
-        ORDER BY h.ticker;
-    ";
-
-    public Task<IReadOnlyList<HeavyweightCloseRow>> IndexRuleHoldingClosesAsync(string candidate, DateOnly on) =>
-        HoldingClosesAsync(IndexRuleHoldingClosesOn, ("$candidate", candidate), on);
-
-    async Task<IReadOnlyList<HeavyweightCloseRow>> HoldingClosesAsync(string sql, (string Name, string Value) owner, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.AddWithValue(owner.Name, owner.Value);
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$average", EquityBrief.Core.Indicators.IndicatorSeries.Sma200);
-
-        var rows = new List<HeavyweightCloseRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new HeavyweightCloseRow(
-                reader.GetString(0),
-                reader.IsDBNull(1) ? null : Money.FromStorage(reader.GetString(1)),
-                reader.IsDBNull(2) ? null : reader.GetDouble(2)));
-        }
-
-        return rows;
     }
 
     // Each member of an index on a night with the company its membership row names, and its close on the night.
@@ -5103,171 +4704,18 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    // Every trade a registered family rule kept up to a night, with its result where it had ended by the night,
-    // its benchmark where written and the cap its benchmark waits on; and every holding a registered sector
-    // heavyweights rule kept, read at the session it ended where it ended by the night, since its holding counts in
-    // the block it ends in, and at its buy while open, with its size cut's return as its benchmark and no cap. The
-    // name is not read: a rule's record is over its trades' edges and the sessions they count on.
-    // see: Each registered sector heavyweights rule keeps a book of its own beside the page's, its holdings scored in percent against their size cut
-    // From 19.10 each result and benchmark is its fill's at the next session's open.
-    static readonly string FamilyTradesUpTo = $@"
-        SELECT t.candidate, t.session_date,
-               CASE WHEN t.ended_on <= $on THEN t.ended_on END,
-               CASE WHEN t.ended_on <= $on THEN f.result END,
-               CASE WHEN t.ended_on <= $on THEN f.benchmark END,
-               t.cap,
-               CASE WHEN t.ended_on <= $on THEN t.cost END
-        FROM family_trade t
-        {Filled("family_trade", "t", "'GSPC'", "t.candidate", "session_date")}
-        WHERE t.session_date <= $on
-        UNION ALL
-        SELECT h.candidate, CASE WHEN h.ended_on <= $on THEN h.ended_on ELSE h.entered_on END,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               0,
-               NULL
-        FROM heavyweight_rule_holding h
-        {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")}
-        WHERE h.entered_on <= $on
-        ORDER BY 1, 2;
-    ";
+    // The trades every registered rule kept up to a night, which each rule's record is read over: its own, and no account's.
+    // see: Each strategy runs on paper without the news check beside its account
+    public Task<IReadOnlyList<EquityBrief.Core.Candidates.FamilyTradeRow>> FamilyTradesAsync(DateOnly on) => Paper.FamilyTradesAsync(on);
 
-    // The trades every registered family rule kept up to a night, which each rule's record is read over, a trade
-    // that ended after the night read as still open on it. A benchmark is read only once the trade's cap's
-    // sessions after its listing have passed by the night, which is when the recorder writes it, so a trade
-    // stopped out before the night while its cap still ran is not decided on that night's page whatever a later
-    // night wrote.
-    // see: A registered family rule is evaluated every night at its own settings and keeps its own list, its trades stored with their benchmark when they end
-    public async Task<IReadOnlyList<EquityBrief.Core.Candidates.FamilyTradeRow>> FamilyTradesAsync(DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
+    public Task<IReadOnlyList<EquityBrief.Core.Candidates.FamilyTradeRow>> IndexRuleTradesAsync(string index, DateOnly on) => Paper.IndexRuleTradesAsync(index, on);
 
-        command.CommandText = FamilyTradesUpTo;
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    // The sector heavyweights' holdings and the closes of those open on a night, the page's book's as its account holds them and a
+    // registered rule's own as its table does.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public Task<IReadOnlyList<HeavyweightHoldingRow>> HeavyweightHoldingsAsync(DateOnly on, string? candidate = null) => Paper.HeavyweightHoldingsAsync(on, candidate);
 
-        var rows = new List<EquityBrief.Core.Candidates.FamilyTradeRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            var listed = DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-            rows.Add(new EquityBrief.Core.Candidates.FamilyTradeRow(
-                reader.GetString(0),
-                listed,
-                reader.IsDBNull(2) ? null : DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.IsDBNull(3) ? null : reader.GetDouble(3),
-                reader.IsDBNull(4) || !EquityBrief.Core.Returns.Blocks.Closed(listed, on, reader.GetInt32(5)) ? null : reader.GetDouble(4),
-                reader.IsDBNull(6) ? null : reader.GetDouble(6)));
-        }
-
-        return rows;
-    }
-
-    // Each registered heavyweights rule's holdings beside them, read as the S&P 500's are: by the session a holding ended
-    // on, or bought on while open, its size cut's return its benchmark and no cap.
-    static readonly string IndexRuleTradesUpTo = $@"
-        SELECT t.candidate, t.session_date,
-               CASE WHEN t.ended_on <= $on THEN t.ended_on END,
-               CASE WHEN t.ended_on <= $on THEN f.result END,
-               CASE WHEN t.ended_on <= $on THEN f.benchmark END,
-               t.cap,
-               CASE WHEN t.ended_on <= $on THEN t.cost END
-        FROM index_rule_trade t
-        {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")}
-        WHERE t.index_code = $index AND t.session_date <= $on
-        UNION ALL
-        SELECT h.candidate, CASE WHEN h.ended_on <= $on THEN h.ended_on ELSE h.entered_on END,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               0,
-               CASE WHEN h.ended_on <= $on THEN h.cost END
-        FROM index_heavyweight_rule_holding h
-        {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")}
-        WHERE h.index_code = $index AND h.entered_on <= $on
-        ORDER BY 1, 2;
-    ";
-
-    // The trades every registered rule of an index's swing families kept up to a night, each one's result read after its
-    // own round trip, the one figure such a rule's record is read by, and a trade that ended after the night read as
-    // still open on it; a benchmark read only once the trade's cap's sessions have passed by the night, when the index
-    // families write it.
-    // see: A 400 or 600 trade pays the published effective spread for its size and price, and its pass tests read the edge after it
-    public async Task<IReadOnlyList<EquityBrief.Core.Candidates.FamilyTradeRow>> IndexRuleTradesAsync(string index, DateOnly on)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = IndexRuleTradesUpTo;
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        var rows = new List<EquityBrief.Core.Candidates.FamilyTradeRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            var listed = DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            double? result = reader.IsDBNull(3) ? null : reader.GetDouble(3) - (reader.IsDBNull(6) ? 0 : reader.GetDouble(6));
-
-            rows.Add(new EquityBrief.Core.Candidates.FamilyTradeRow(
-                reader.GetString(0),
-                listed,
-                reader.IsDBNull(2) ? null : DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                result,
-                reader.IsDBNull(4) || !EquityBrief.Core.Returns.Blocks.Closed(listed, on, reader.GetInt32(5)) ? null : reader.GetDouble(4)));
-        }
-
-        return rows;
-    }
-
-    // Every holding the sector heavyweights bought on or before a night, its end read only where it ended by the
-    // night, so a holding that ended after it is read as open on it.
-    static readonly string HeavyweightHoldingsUpTo = $@"
-        SELECT h.ticker, h.entered_on, h.sector, COALESCE((SELECT l.name FROM listed_name l WHERE l.ticker = h.ticker), titled(h.company)), h.entry_close,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN h.exit_close END,
-               CASE WHEN h.ended_on <= $on THEN h.reason END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
-               1,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.stop END,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit END,
-               CASE WHEN h.exit_added_on IS NULL OR h.exit_added_on <= $on THEN h.take_profit_from END,
-               CASE WHEN h.exit_added_on <= $on THEN h.exit_added_on END
-        FROM heavyweight_holding h
-        {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")}
-        WHERE h.entered_on <= $on
-        ORDER BY h.entered_on, h.sector, h.ticker;
-    ";
-
-    // The sector heavyweights' holdings as of a night, which tonight's card and a name's page read.
-    // see: The sector heavyweights hold the largest companies leading their sectors, rotated on the first session of each month whose stored year and the pulled history before it hold the closes their readings need
-    // A registered heavyweights rule's own book as of a night, read as the page's book is, which its card draws when the
-    // card's selector chooses it.
-    // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
-    static readonly string HeavyweightRuleHoldingsUpTo = $@"
-        SELECT h.ticker, h.entered_on, h.sector, COALESCE((SELECT l.name FROM listed_name l WHERE l.ticker = h.ticker), titled(h.company)), h.entry_close,
-               CASE WHEN h.ended_on <= $on THEN h.ended_on END,
-               CASE WHEN h.ended_on <= $on THEN h.exit_close END,
-               CASE WHEN h.ended_on <= $on THEN h.reason END,
-               CASE WHEN h.ended_on <= $on THEN f.result END,
-               CASE WHEN h.ended_on <= $on THEN f.benchmark END,
-               CASE WHEN h.through = $on THEN h.growth END,
-               f.fill,
-               0, NULL, NULL, NULL, NULL
-        FROM heavyweight_rule_holding h
-        {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")}
-        WHERE h.candidate = $candidate AND h.entered_on <= $on
-        ORDER BY h.entered_on, h.sector, h.ticker;
-    ";
+    public Task<IReadOnlyList<HeavyweightCloseRow>> HeavyweightClosesAsync(DateOnly on, string? candidate = null) => Paper.HeavyweightClosesAsync(on, candidate);
 
     const string HeavyweightRuleReadOn = @"
         SELECT session_date, sector, place, ticker, COALESCE((SELECT l.name FROM listed_name l WHERE l.ticker = heavyweight_rule_night.ticker), titled(company)), company_value, look_back, sector_return, lead, trend, leader, beta
@@ -5275,54 +4723,6 @@ public sealed partial class ReadApi : IComponent
         WHERE candidate = $candidate AND session_date = (SELECT MAX(session_date) FROM heavyweight_rule_night WHERE candidate = $candidate AND session_date <= $on)
         ORDER BY sector, place;
     ";
-
-    const string HeavyweightRuleClosesOn = @"
-        SELECT h.ticker, b.close, i.value
-        FROM (SELECT DISTINCT ticker FROM heavyweight_rule_holding WHERE candidate = $candidate AND entered_on <= $on AND (ended_on IS NULL OR ended_on > $on)) h
-        LEFT JOIN bar b ON b.ticker = h.ticker AND b.session_date = $on
-        LEFT JOIN indicator i ON i.ticker = h.ticker AND i.session_date = $on AND i.name = $average
-        ORDER BY h.ticker;
-    ";
-
-    public async Task<IReadOnlyList<HeavyweightHoldingRow>> HeavyweightHoldingsAsync(DateOnly on, string? candidate = null)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = candidate is null ? HeavyweightHoldingsUpTo : HeavyweightRuleHoldingsUpTo;
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-        if (candidate is not null)
-        {
-            command.Parameters.AddWithValue("$candidate", candidate);
-        }
-
-        var rows = new List<HeavyweightHoldingRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            var entry = Money.FromStorage(reader.GetString(4));
-            decimal? fill = reader.IsDBNull(11) ? null : Money.FromStorage(reader.GetString(11));
-
-            rows.Add(new HeavyweightHoldingRow(
-                reader.GetString(0),
-                DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.GetString(2),
-                reader.GetString(3),
-                entry,
-                reader.IsDBNull(5) ? null : DateOnly.ParseExact(reader.GetString(5), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                reader.IsDBNull(6) ? null : Money.FromStorage(reader.GetString(6)),
-                reader.IsDBNull(7) ? null : reader.GetString(7),
-                reader.IsDBNull(8) ? null : reader.GetDouble(8),
-                reader.IsDBNull(9) ? null : reader.GetDouble(9),
-                GrowthAtFill(reader.IsDBNull(10) ? null : reader.GetDouble(10), fill is { } bought && entry > 0m ? EquityBrief.Core.Prices.Statistic.FromRatio((bought - entry) / entry) : null),
-                fill) { Exit = ExitOf(reader, 12) });
-        }
-
-        return rows;
-    }
 
     // The book's reading at its last rebalance on or before a night, a sector at a time in order of value.
     const string HeavyweightReadOn = @"
@@ -5366,45 +4766,6 @@ public sealed partial class ReadApi : IComponent
                 reader.GetInt32(9) == 1,
                 reader.GetInt32(10) == 1,
                 reader.IsDBNull(11) ? null : reader.GetDouble(11)));
-        }
-
-        return rows;
-    }
-
-    // Each holding open on a night, its close there and its 200-session average there.
-    const string HeavyweightClosesOn = @"
-        SELECT h.ticker, b.close, i.value
-        FROM (SELECT DISTINCT ticker FROM heavyweight_holding WHERE entered_on <= $on AND (ended_on IS NULL OR ended_on > $on)) h
-        LEFT JOIN bar b ON b.ticker = h.ticker AND b.session_date = $on
-        LEFT JOIN indicator i ON i.ticker = h.ticker AND i.session_date = $on AND i.name = $average
-        ORDER BY h.ticker;
-    ";
-
-    // Where each holding open on a night closed against its 200-session average, which its row on the card states.
-    public async Task<IReadOnlyList<HeavyweightCloseRow>> HeavyweightClosesAsync(DateOnly on, string? candidate = null)
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = candidate is null ? HeavyweightClosesOn : HeavyweightRuleClosesOn;
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$average", EquityBrief.Core.Indicators.IndicatorSeries.Sma200);
-
-        if (candidate is not null)
-        {
-            command.Parameters.AddWithValue("$candidate", candidate);
-        }
-
-        var rows = new List<HeavyweightCloseRow>();
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
-        {
-            rows.Add(new HeavyweightCloseRow(
-                reader.GetString(0),
-                reader.IsDBNull(1) ? null : Money.FromStorage(reader.GetString(1)),
-                reader.IsDBNull(2) ? null : reader.GetDouble(2)));
         }
 
         return rows;

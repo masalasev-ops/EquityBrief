@@ -6,8 +6,8 @@ using RuleFreezeDates = EquityBrief.Core.Candidates.RuleFreezeDates;
 namespace EquityBrief.Api.Reading;
 
 // The case for promotion's reads and its press: the ideas the monthly runs have tested to date and those that passed, which
-// the case against counts; and Promote or Keep, refused inside the rule freeze with nothing written. The swap a press makes
-// once the freeze has ended is its own checkpoint's, so until it lands a press after the freeze writes nothing either.
+// the case against counts; and Promote, Keep or Undo, refused with nothing written while every change of a strategy is.
+// see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
 // see: A background version replaces a live rule at a monthly run only where it beat it over the same nights and over the long history and closed 50 trades or a book's 12 months
 // see: An approval inside the rule freeze is refused and replaces no live rule
 public sealed partial class ReadApi
@@ -40,19 +40,18 @@ public sealed partial class ReadApi
     const string NewestMonth = "SELECT MAX(month) FROM promotion_case;";
 
     // From 24.23 a press of Promote, Keep or Undo on a case, written as the operator's word for the next night to answer and
-    // never edited. Inside the rule freeze every press is refused with nothing written. Promote stands only on a variant whose
-    // case stands at the newest monthly run and whose long test left out the trades the paper accounts would refuse, one waiting a
-    // setup an index; Keep is recorded and changes nothing; Undo names a
-    // promotion of the setup, waiting or applied. The night's own build writes the swap at its start, so the line says the
-    // night it runs from.
+    // never edited. While every change of a strategy is refused every press is, with nothing written. Promote stands only on a
+    // variant whose case stands at the newest monthly run and whose long test left out the trades the paper accounts would
+    // refuse, one waiting a setup an index; Keep is recorded and changes nothing; Undo names a promotion of the setup, waiting or
+    // applied. The night's own build writes the swap at its start, so the line says the night it runs from.
     // see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record
     public async Task<RequestWritten> PromoteAsync(string index, string family, string variant, string press, long? undoes)
     {
         var said = press == PromotionSwaps.Keep ? "kept" : press == PromotionSwaps.Undo ? "undone" : "promoted";
 
-        if (FrozenUntil() is not null)
+        if (RefusesChanges())
         {
-            return new RequestWritten(false, $"Nothing was {said}: {RuleFreezeDates.ApprovalRefused}, so no press on a case changes a rule before it.");
+            return new RequestWritten(false, $"Nothing was {said}: {RuleFreezeDates.ChangeRefused}, so no press here changes one.");
         }
 
         var night = PromotionSwaps.NextNight(await NewestNightAsync() ?? DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));

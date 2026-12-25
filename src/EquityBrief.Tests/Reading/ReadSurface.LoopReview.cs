@@ -119,10 +119,11 @@ public partial class ReadSurface
         var record = new PromotionRecord(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 4), 3, 0, 0.2, 0);
         var view = new PromotionCaseView("GSPC", "S&P 500", "quality", true, 4, new DateOnly(2026, 12, 1), "v", "Buys in the order set by a score learned from past results", [], record, record with { Figure = 0.1 }, null, null, new PromotionConditions(true, false, false), 4, 1, [], []);
         var account = new PaperAccountView("v", "quality", PaperAccountView.Variant, "v", "w", RuleVerdict.NotTested, null, "points", [], null, 3, 0, null, new DateOnly(2026, 12, 1));
-        var stands = SinglePageApp.Stands(new PaperSince(view, account, account, [], "SPY", new DateOnly(2027, 2, 6)));
+        var stands = SinglePageApp.Stands(new PaperSince(view, account, account, [], "SPY"));
 
-        Assert.Contains("So far it is ahead of today's rule over the same nights.", stands, StringComparison.Ordinal);
-        Assert.Contains("It has 0 of the 12 months on paper it needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027", stands, StringComparison.Ordinal);
+        Assert.Equal(
+            "So far it is ahead of today's rule over the same nights. It has 0 of the 12 months on paper it needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027, and only if it is then ahead over the same nights and over the long history.",
+            stands);
     }
 
     // The second of three pages of 45 ideas: rows 21 to 40, and the pages before and after linked on the same index, with what
@@ -162,7 +163,7 @@ public partial class ReadSurface
         var passed = best with { Variant = "passed", VariantName = "the passed one", Conditions = best.Conditions with { Enough = false }, Passed = pass };
         var plain = best with { Variant = "plain", VariantName = "the plain one", Conditions = best.Conditions with { Enough = false } };
         PromotionRowView[] rows = [new("SML", "S&P 600", best.Family, false, 7, new DateOnly(2026, 11, 16), best.RunningSame, [plain, passed, best])];
-        var page = WebUtility.HtmlDecode(new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 1, 4), null, rows, 1214, 3)));
+        var page = WebUtility.HtmlDecode(new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 1, 4), false, rows, 1214, 3)));
 
         Assert.Single(Regex.Matches(page, "data-passed-variant>"));
         Assert.Contains("data-passed-variant><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">the passed one, the change that passed in November 2026:", page, StringComparison.Ordinal);

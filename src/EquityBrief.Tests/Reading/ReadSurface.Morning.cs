@@ -304,13 +304,14 @@ public partial class ReadSurface
 
         var card = Blocks(run, "<section class=\"card proof-card\" id=\"scheduled-tasks\".*?</section>").Single();
 
-        Assert.Contains("data-tasks=\"13\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-tasks=\"14\"", card, StringComparison.Ordinal);
         Assert.Contains("<caption>As read at 5:05 am ET</caption>", card, StringComparison.Ordinal);
-        Assert.Equal(13, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
+        Assert.Equal(14, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
 
-        // Each fill check a row of its own with its own last and next time, read from the time that started it, and the local
-        // run one row.
+        // The news read before the open and each fill check a row of its own with its own last and next time, read from the time that
+        // started it, and the local run one row.
         // see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
+        Assert.Contains("<tr data-task=\"EquityBrief fill check before the open\" data-state=\"on\" data-warns=\"false\"><td>The news read before the open</td><td>On</td><td>8:30 am ET on 3 Dec</td><td>8:30 am ET</td></tr>", card, StringComparison.Ordinal);
         Assert.Contains("<tr data-task=\"EquityBrief fill check morning\" data-state=\"on\" data-warns=\"false\"><td>The morning's fill check</td><td>On</td><td>9:00 am ET on 3 Dec</td><td>9:00 am ET</td></tr>", card, StringComparison.Ordinal);
         Assert.Contains("<tr data-task=\"EquityBrief fill check afternoon\" data-state=\"on\" data-warns=\"true\"><td>The afternoon's fill check</td><td><b class=\"schedule-warns\">On, but did not start at 2:00 pm ET on Thu 3 Dec</b></td><td>2:00 pm ET on 2 Dec</td><td>2:00 pm ET</td></tr>", card, StringComparison.Ordinal);
         Assert.Contains("<tr data-task=\"EquityBrief fill check\" data-state=\"on\" data-warns=\"false\"><td>The fill check after the close</td><td>On</td><td>4:30 pm ET on 3 Dec<br><span class=\"muted\">ended well</span></td><td>4:30 pm ET</td></tr>", card, StringComparison.Ordinal);
@@ -362,7 +363,7 @@ public partial class ReadSurface
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-research" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
-        Assert.Equal(13 - 1 + 5 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
+        Assert.Equal(14 - 1 + 5 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
         Assert.Contains(rows, row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart);
         Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
 

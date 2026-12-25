@@ -127,7 +127,6 @@ public static partial class Explained
         new("Which revision was tested", "The test measured revision ", 2),
         new("No way of selling is chosen yet", "No way of selling is chosen yet: the long test has not been followed."),
         new("What this history is", "No long history: these are its own ended trades since its first night"),
-        new("When it can be decided", "Refused until the monthly run of"),
         new("What this record is", "It is a record kept beside the account, not a variant"),
         new("Every year mostly survivors", "Every year mostly survivors: "),
 
@@ -173,13 +172,17 @@ public static partial class Explained
 
         // What a stock's new filing changed, and where that leaves it.
         "over the last four quarters turned positive", "It now brings in more cash than it reports as profit", "Return on assets rose", "Its long-term debt fell", "Current assets cover more of", "It issued no new shares beyond", "Gross margin widened", "Sales rose against its assets", "It no longer shows ",
-        "Its sales are still slowing too", "but its sales are still slowing", "but its sales growth could not be read", "Too few of its checks could be read", "of the checks that apply, here ", "It falls short of the bar", "Its new filing ", "Its filing of ", "Bought because its newest filing passes", "it holds one trade a stock", "It holds one trade a stock",
+        "Its sales are still slowing too", "but its sales are still slowing", "but its sales growth could not be read", "Too few of its checks could be read", "of the checks that apply, here ", "It falls short of the bar", "Its new filing ", "Its filing of ", "Chosen because its newest filing passes", "it holds one trade a stock", "It holds one trade a stock",
 
         // Where an order or a trade stands.
         "Reached its price on", "Nothing was bought, and the order waits no longer", "and that trade is still open, so paper trading", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought at the next open", "Placed ",
-        "Not bought: ", "Still waiting for its price", "placed its order on", "No price to buy at from its levels", "No buy tonight: ", "No picks: the market check", "No picks tonight", "No stock got past the first step",
+        "Not bought: ", "Not bought on ", "Still waiting for its price", "placed its order on", "No price to buy at from its levels", "No buy tonight: ", "No picks: the market check", "No picks tonight", "No stock got past the first step",
         "The account had no cash left for it", "Buy orders to put in before the open", "Bought during the trading day", "The day's low came down to the buy price", "An order placed before the open would have filled",
         "Fell under its stop during the day", "and the night's run sold it", "Buy orders you may have placed earlier", "Cancel them at your broker", "its revision was replaced on ",
+
+        // What was read of an order's news before it could buy.
+        "News read from ", "Nothing bad found, read at", "Bad company news", "typical days' moves on its own news", "It stops buys ", "News not settled yet: ", "Results due ", "Results expected about", "Fell with its industry or the market", "An analyst cut its rating: ", "It stops no buy",
+        "No SEC filings on file", "No results date on file", "It does not stop the AI stock picker", "News to be read at", "News not read", "Nothing is bought: the news holds it back on", "eld back by the news",
 
         // What the AI stock picker's cards state of a stock.
         "Not bought in your account: ", "as your local model wrote it", "It saw: ", "No name, ticker or date", "Code worked it; no model was asked", "Statistics only, no AI scored it", "picks closed, each measured on its own", "In version 2's own account",
@@ -200,6 +203,9 @@ public static partial class Explained
         // What a run's steps wrote.
         "of the graph, at a level of", "remain, the next at", "in a block that is not whole yet", "family-replay: ", "sections checked, ", "section checked, ", "session-readings-check: ", "The research model returned no answer", "research call: ",
         "One mark covers this session and its jump", "It was registered before revision", "No variant is registered on", "off the live rule's label", "' failed: ", "A section stored from this would be empty", "A member's bar that cannot be read", "A window measuring a rule that moved", "sessions the calendar reads with no row",
+
+        // When a job of this computer's scheduler next starts.
+        "Next run: None while it is off",
 
         // Why a strategy holds no open trade.
         "It has bought nothing since its revision began", "Every trade it bought has closed", "It trades no account on this index",

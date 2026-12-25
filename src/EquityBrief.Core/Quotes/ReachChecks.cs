@@ -175,16 +175,24 @@ public static class ReachChecks
     public static int Requests(int stocks, int page) => (stocks + page - 1) / page;
 
     // The phone message for one stock the first check to see it reach its price saw: its state, the stock, who picked it on
-    // which index and night, the check that saw it, what an order placed before the open paid and the price at the check.
-    public static string Message(Watched watched, string indexName, TimeOnly slot, DayQuote? quote)
+    // which index and night, the check that saw it, what an order placed before the open paid and the price at the check, and an
+    // order's news line where one is read for it. An order that morning's news held back bought nothing and says so, and the stock's
+    // other orders it held back are named after the one the message is of.
+    // see: A phone message may carry an order's news line with its story's title and source, and still no share count or sum of money
+    public static string Message(Watched watched, string indexName, TimeOnly slot, DayQuote? quote, OrderNews.OrderNewsSaid? news = null, IReadOnlyList<string>? alsoHeld = null)
     {
         var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:#,##0.00}") : "nothing";
         var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:#,##0.00}") : "not stated";
-        var prices = $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.";
         var who = Paper.OrderChanges.AsDrawn(watched.Who);
+        var (state, prices) = news is { Held: true }
+            ? ("Reached its price, " + OrderNews.HeldWords.Opening, $"It buys nothing today; price at the check {now}. Delayed quote.")
+            : (watched.Kind == TakeProfit ? "Reached its take-profit" : "Reached its buy price", $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.");
+        var since = watched.Kind == TakeProfit
+            ? FormattableString.Invariant($"held since {watched.HeldSince ?? watched.Listed:d MMM}")
+            : FormattableString.Invariant($"picked {watched.Listed:d MMM}");
 
-        return watched.Kind == TakeProfit
-            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} ({who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}")
-            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} ({who}, {indexName}, picked {watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}");
+        return $"{state}: {watched.Ticker} ({who}, {indexName}, {since}), seen by {SeenBy(slot)}. {prices}"
+            + (news is null ? string.Empty : " " + news.Text + ".")
+            + (alsoHeld is { Count: > 0 } ? " Also " + OrderNews.HeldWords.Opening + ", so not bought: " + string.Join(", ", alsoHeld) + "." : string.Empty);
     }
 }

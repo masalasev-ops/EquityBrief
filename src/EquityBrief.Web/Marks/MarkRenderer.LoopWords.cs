@@ -13,7 +13,8 @@ public sealed partial class MarkRenderer
     public static string QualityBoughtSaid(QualityHoldingCell cell, DateOnly? next) =>
         (cell.Fill is { } fill && cell.BoughtOn is { } on
             ? Formatted($"Bought at {Figures.Price(fill)} on {on.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}. ")
-            : "Bought at the next open. ")
+            : (EquityBrief.Core.OrderNews.HeldWords.NotBought(cell.News, cell.HeldOn) is { } held ? held + " " : string.Empty)
+                + (cell.News is { Held: true } ? string.Empty : "Bought at the next open. "))
         + (cell.Stop is { } stop && cell.TakeProfit is { } aim
             ? Formatted($"Sells at the close if it closes below {Figures.Price(stop)} or at or above {Figures.Price(aim.Price)}; otherwise it is kept while it qualifies, checked at each monthly reshuffle")
             : BookExitSaid + " Otherwise it is kept while it qualifies, checked at each monthly reshuffle")

@@ -22,16 +22,20 @@ public sealed record ReachRecord(string Words, decimal? Price, bool Sold, string
 
 // What the account recorded for each order and trade the day's checks read, read from the one read of every order's state
 // and never worked out here: a buy as "Bought at $x", a sale as "Sold at $x", an order the account did not buy by the
-// account's own reason, one still waiting as still waiting, a trade under its stop that closed above it as still open, and
-// one the night has not finished writing as not recorded yet; where the account and the checks differ, the row says so. The
-// checks' rows are never rewritten to agree with it.
+// account's own reason, one still waiting as still waiting, by the news where that morning's read held it back, a trade under
+// its stop that closed above it as still open, and one the night has not finished writing as not recorded yet; where the
+// account and the checks differ, the row says so. The checks' rows are never rewritten to agree with it.
 // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
 // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+// see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 public static class ReachRecords
 {
     public const string Heading = "Recorded";
 
     public const string StillWaiting = "Not bought: still waiting";
+
+    // One its morning's news held back that has days left to buy on.
+    public const string HeldBack = NotBought + OrderNews.HeldWords.Opening + ", still waiting";
 
     public const string StillOpen = "Still open";
 
@@ -44,10 +48,10 @@ public static class ReachRecords
 
     const string NotBought = "Not bought: ";
 
-    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close = null) =>
-        Worded(kind, state, outside, price, seen, slot, status, close) with { Status = status?.Kind ?? OrderStatus.NotRecorded };
+    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close = null, bool held = false) =>
+        Worded(kind, state, outside, price, seen, slot, status, close, held) with { Status = status?.Kind ?? OrderStatus.NotRecorded };
 
-    static ReachRecord Worded(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close)
+    static ReachRecord Worded(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close, bool held)
     {
         if (status is null or { Kind: OrderStatus.NotRecorded })
         {
@@ -66,13 +70,14 @@ public static class ReachRecords
             }
 
             // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
-            var words = status is { Kind: OrderStatus.NotBought, ReachedOn: null } ? NotBoughtWords(status.Reason) : status.Unbought ? status.Words : StillWaiting + Held(status);
+            var words = status is { Kind: OrderStatus.NotBought, ReachedOn: null } ? NotBoughtWords(status.Reason) : status.Unbought ? status.Words : (held ? HeldBack : StillWaiting) + Held(status);
 
+            // An order the news held back that morning agrees with the checks: its price came, and its account was kept from buying.
             return new ReachRecord(
                 words,
                 null,
                 false,
-                state == ReachChecks.Reached && seen is { } low
+                !held && state == ReachChecks.Reached && seen is { } low
                     ? $"The {ReachChecks.Words(slot)} check read its day's low at ${OrderChanges.Price(low)}, at or under its buy price of ${OrderChanges.Price(price)}, and the account did not buy it."
                     : null);
         }

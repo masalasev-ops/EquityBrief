@@ -19,16 +19,18 @@ public partial class FixtureExpectations
 {
     static readonly DateOnly OrderSecondDay = new(2027, 1, 6);
 
-    // The night of 5 January as its own steps leave it: every stock's price where it stood but PARA's, so the picker's pick is bought
-    // at that morning's open and its partner's, which opened above its range, waits for its second; Fundamentals' and Quality's six
-    // orders bought at that open, and Sector heavyweights' three with no fill worked yet.
-    static void NextNight(TemporaryStore store)
+    // The night of 5 January as its own steps leave it: every stock's price where it stood but PARA's and any a test closes
+    // elsewhere, so the picker's pick is bought at that morning's open and its partner's, which opened above its range, waits for
+    // its second; Fundamentals' and Quality's six orders bought at that open by their own record, five of them stocks the first
+    // read held their account from; and Sector heavyweights' three with no fill worked yet.
+    static void NextNight(TemporaryStore store, params (string Ticker, decimal Close)[] elsewhere)
     {
         var rows = new List<string>();
+        var closes = elsewhere.Append(("PARA", 104m)).ToDictionary(one => one.Item1, one => one.Item2, StringComparer.Ordinal);
 
         foreach (var order in EveryNewsOrder)
         {
-            rows.AddRange([BarOf(order.Ticker, OrderReadDay, order.Ticker == "PARA" ? 104m : order.Close), MoveOf(order.Ticker, OrderReadDay)]);
+            rows.AddRange([BarOf(order.Ticker, OrderReadDay, closes.GetValueOrDefault(order.Ticker, order.Close)), MoveOf(order.Ticker, OrderReadDay)]);
         }
 
         foreach (var (series, close) in new[] { ("SPY", 100m), ("IJH", 100m), ("IJR", 95m), ("XLE", 94m), ("XLU", 100m), ("XLF", 100m) })
@@ -41,11 +43,18 @@ public partial class FixtureExpectations
     }
 
     // A day on: 18 December's story has run its 10 trading days and stops nothing, the results of 12 January are 4 trading days off
-    // and those of the 13th 5, and a story that came out after the first read holds its order from the next one.
+    // and those of the 13th 5, and a story that came out after the first read holds its order from the next one. The five books'
+    // orders the first morning held are read on their second, their last: Impworth's bad story is a day past its ten, Quadale's
+    // results are out and its next are due in April, and the other three are held again.
     static readonly (string Ticker, string State, string Reasons, string Line)[] SecondMorningAnswers =
     [
+        ("IMPA", "clear", "", "News read from 17 Dec. Bad company news of 18 Dec, which stopped buys to 5 Jan: \"Impworth cuts its forecast\", example.invalid"),
+        ("QUAA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
         ("HEVA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
+        ("QUAB", "held", "results", "News read from 17 Dec. Results expected about 8 Jan, in 2 trading days"),
         ("HEVB", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No SEC filings on file, so its news alone was read"),
+        ("IMPC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"Impfield cuts its forecast\", example.invalid, 5 Jan. It stops buys to 20 Jan"),
+        ("QUAC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"8-K: a public disclosure\", SEC filing, 30 Dec, before it was picked. It stops buys to 14 Jan"),
         ("HEVC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"NT 10-K: notice that its 10-K will be filed late\", SEC filing, 31 Dec, before it was picked. It stops buys to 15 Jan"),
         ("DIPC", "held", "results", "News read from 7 Dec. Results due on 13 Jan, in 5 trading days"),
         ("DIPB", "held", "results", "News read from 7 Dec. Results due on 12 Jan, in 4 trading days"),
@@ -84,12 +93,13 @@ public partial class FixtureExpectations
         // The provider is asked for the three days before the last one read, since a story can reach it late, and the SEC for the
         // lists alone, every filing in them kept already.
         Assert.Equal(SecondMorningAnswers.Select(answer => (answer.Ticker, new DateOnly(2027, 1, 2), OrderSecondDay)), news.Asked);
-        Assert.Equal((15, 15), (archive.Asked.Count, archive.Asked.Count(asked => asked.StartsWith("submissions", StringComparison.Ordinal))));
+        Assert.Equal((20, 20), (archive.Asked.Count, archive.Asked.Count(asked => asked.StartsWith("submissions", StringComparison.Ordinal))));
 
-        // The model is asked the new story, twice for its yes, and the one it could not be read on, twice; no story it has answered.
-        Assert.Equal((1, 2, 1, 4), (run.Stories, run.Asked, run.SecondLooks, model.Requests));
+        // The model is asked the new story, three times for its yes, and the one it could not be read on, twice; no story it has
+        // answered.
+        Assert.Equal((1, 2, 1, 1, 5), (run.Stories, run.Asked, run.SecondLooks, run.ThirdLooks, model.Requests));
         Assert.Equal(["41"], Query(store, "SELECT COUNT(*) FROM order_story;"));
-        Assert.Equal(["2027-01-05|23", "2027-01-06|16"], Query(store, "SELECT session_date, COUNT(*) FROM order_news GROUP BY session_date ORDER BY session_date;"));
+        Assert.Equal(["2027-01-05|23", "2027-01-06|21"], Query(store, "SELECT session_date, COUNT(*) FROM order_news GROUP BY session_date ORDER BY session_date;"));
     }
 
     // Results that came out after the last close or before the read are the day's no more; those filed before the last close say
@@ -122,8 +132,8 @@ public partial class FixtureExpectations
         var output = new StringWriter();
 
         Assert.Equal(
-            [$"{LabellerModel}|{settings.ModelFile}|{sha}|{new FileInfo(file).Length}|{OrderNewsQuestion.Version}|{OrderNewsQuestion.Hash}|0|{ReadingSettings.Seed}|128|50176|2027-01-05T01:00:00Z"],
-            Query(store, "SELECT model, model_file, sha256, size, question_version, question_sha256, CAST(temperature AS INTEGER), seed, answer_tokens, context, written_at FROM order_news_pin;"));
+            [$"{LabellerModel}|{settings.ModelFile}|{sha}|{new FileInfo(file).Length}|{OrderNewsQuestion.Version}|{OrderNewsQuestion.Hash}|{OrderNewsQuestion.BaseHash}|0|{ReadingSettings.Seed}|128|50176|2027-01-05T01:00:00Z"],
+            Query(store, "SELECT model, model_file, sha256, size, question_version, question_sha256, base_sha256, CAST(temperature AS INTEGER), seed, answer_tokens, context, written_at FROM order_news_pin;"));
 
         // The same again is refused, and nothing is written.
         Assert.False(await NewsReader(store, new CallClock(InNewYork(OrderReadNight, 20, 30)), new StockNews(NewsStories()), new RulingModel()).PinAsync(output));

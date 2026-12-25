@@ -63,7 +63,9 @@ public sealed class PromotionCaseStore(IClock clock, string databaseFile, string
             night = DateOnly.ParseExact(newest, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
-        var reads = new PaperReads(databaseFile);
+        // No paper variant's orders are read against the morning's news, so each is compared with the account that is not either.
+        // see: Each strategy runs on paper without the news check beside its account
+        var reads = new PaperReads(databaseFile) { WithoutTheNewsCheck = true };
         var settings = PaperFiguresRun.SettingsOf(dataRoot);
         var cases = new List<PromotionCaseView>();
         var said = new List<string>();

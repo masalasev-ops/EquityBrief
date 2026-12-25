@@ -54,6 +54,10 @@ public sealed record PlannedTradeRow(
     // none for every other.
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
     public PlanOrder? Since { get; init; }
+
+    // The days the strategy's own record bought and sold it where the news kept its account from that buy, none on every other.
+    // see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended
+    public (DateOnly Bought, DateOnly? Sold)? Missed { get; init; }
 }
 
 // One trade a list or a book kept, in the one shape every paper account reads: the account it belongs to, by the

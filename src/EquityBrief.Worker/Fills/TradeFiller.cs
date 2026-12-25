@@ -92,11 +92,14 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
     public const string LargeIndex = "GSPC";
 
+    // The S&P 500's own book of sector heavyweights, whose holdings name no rule and which its account reads.
+    const string PageBook = "heavyweight_holding";
+
     // The tables holding the trades the step prices, in the order it reads them; a dip's own step prices its trades.
     public static IReadOnlyList<string> Sources { get; } =
     [
         "family_trade", "index_family_trade", "index_rule_trade", "rule_pick",
-        "heavyweight_holding", "heavyweight_rule_holding", "index_heavyweight_holding", "index_heavyweight_rule_holding",
+        PageBook, "heavyweight_rule_holding", "index_heavyweight_holding", "index_heavyweight_rule_holding",
         "forward_return",
     ];
 
@@ -242,6 +245,11 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
         var evaluators = registered.GroupBy(row => row.Candidate, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last().Evaluator, StringComparer.Ordinal);
 
+        // see: The S&P 500's Sector heavyweights account buys in the range its orders state from the reshuffle of January 2027
+        bool InRange(StoredTrade trade) => trade.Source == PageBook
+            ? trade.Session >= BookRanges.PageBookFrom
+            : BookRanges.Ranged(evaluators.GetValueOrDefault(trade.Owner), trade.Session);
+
         // The ended dips holding no comparison, worked before the write begins so no lock is held while their members are walked.
         var dips = (await DipComparisons.EndedAsync(connection, cancellation))
             .Where(dip => only is null
@@ -346,7 +354,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
             // and otherwise priced at the open or the ceiling of the session it filled on.
             (DateOnly On, double Price)? ranged = null;
 
-            if (!trade.Relative && trade.Plan is null && BookRanges.Ranged(evaluators.GetValueOrDefault(trade.Owner), trade.Session) && calendar.Count > 0)
+            if (!trade.Relative && trade.Plan is null && InRange(trade) && calendar.Count > 0)
             {
                 var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, transaction, trade.Ticker, calendar[^1], cancellation));
                 var at = bars.IndexOf(trade.Session);

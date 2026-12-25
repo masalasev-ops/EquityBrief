@@ -51,7 +51,7 @@ public sealed partial class SinglePageApp
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
         IReadOnlyList<PlanlessBuyView> planless =
         [
-            .. PlanlessBuys(universe, improving, heavyweights, quality, longRecords)
+            .. PlanlessBuys(universe, improving, heavyweights, quality, longRecords, line.Groups?.StillWaitingOrders)
                 .Select(buy => buy.Ranged(night, extras?.TypicalOf?.Invoke(buy.Ticker)))
                 .Select(buy => extras?.OddsOf is { } oddsOf ? buy with { Odds = oddsOf(buy) } : buy),
         ];
@@ -64,10 +64,6 @@ public sealed partial class SinglePageApp
         var entries = PlanEntries(families, points, planless, line.Groups, extras?.Placed);
         var newIdeas = entries.Count(entry => entry.Group == PlanEntryView.New);
 
-        region.Append("<div class=\"tn\" data-redesigned=\"2026-11-26\">");
-        region.Append(marks.Glance(view, newIdeas, entries, (new PaperLink(universe) { Tab = MarkRenderer.RecentTab }).Href));
-        region.Append(MarkRenderer.OpenLine(view));
-        region.Append(MarketsBox(extras?.Strip, marks.MarketCheckLine(line)));
         // A book's holding bought on an earlier night keeps its card at its own address, opened from its row on the book's panel.
         // see: A stock's full card is drawn only in its plan view on Tonight, and every other page shows it as one line that opens the plan
         // One chosen tonight and listed among the new ideas carries its card on that plan.
@@ -89,12 +85,16 @@ public sealed partial class SinglePageApp
                     Card = entry.Card is { Trade: null } card ? card.AsHeld(held) : entry.Card,
                 }
                 : entry.Group == PlanEntryView.New && extras?.PlacedOn?.Invoke(entry.Family, entry.Ticker) is { } placed
-                    ? entry with { Placed = placed }
+                    ? entry with { Placed = placed, News = extras.NewsOf?.Invoke(placed) }
                     : entry;
 
         entries = [.. entries.Select(Traded)];
         addressed = [.. addressed.Select(Traded)];
 
+        region.Append("<div class=\"tn\" data-redesigned=\"2026-11-26\">");
+        region.Append(marks.Glance(view, newIdeas, entries, (new PaperLink(universe) { Tab = MarkRenderer.RecentTab }).Href));
+        region.Append(MarkRenderer.OpenLine(view));
+        region.Append(MarketsBox(extras?.Strip, marks.MarketCheckLine(line)));
         region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Account, extras?.Asked));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
@@ -124,7 +124,7 @@ public sealed partial class SinglePageApp
 
         if (quality is not null)
         {
-            shown = [.. shown, new SetupTileView(EquityBrief.Core.Families.QualityRule.Name, EquityBrief.Core.Families.QualityRule.Label, quality.Cells.Count, quality.Cells.Count == 1 ? "holding" : "holdings", quality.Fault is null ? "kept monthly" : "not computed tonight")];
+            shown = [.. shown, new SetupTileView(EquityBrief.Core.Families.QualityRule.Name, EquityBrief.Core.Families.QualityRule.Label, quality.Bought, quality.Bought == 1 ? "holding" : "holdings", quality.Fault is null ? "kept monthly" : "not computed tonight")];
             liveSince[EquityBrief.Core.Families.QualityRule.Name] = quality.LiveSince;
             tonight[EquityBrief.Core.Families.QualityRule.Name] = QualityTileLine(quality, night);
         }
@@ -206,8 +206,12 @@ public sealed partial class SinglePageApp
         // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
         public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? HeldOf { get; init; }
 
-        // The order an account placed in a stock under a family on the night drawn, from the same read.
+        // The order an account placed in a stock under a family on the night drawn, from the same read, and what was read of its news
+        // for the next morning.
         public Func<string, string, EquityBrief.Core.Paper.OrderStatus?>? PlacedOn { get; init; }
+
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        public Func<EquityBrief.Core.Paper.OrderStatus, EquityBrief.Core.OrderNews.OrderNewsSaid?>? NewsOf { get; init; }
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -264,7 +268,12 @@ public sealed partial class SinglePageApp
             .Select(one => new PlanEntryView(one.Group, one.Order.Family, one.Order.Ticker)
             {
                 Company = one.Order.Company,
-                Card = placed?.GetValueOrDefault(TonightExtras.Key(one.Order.Family, one.Order.Ticker, one.Order.Listed)),
+                // A book's order is drawn as its own night drew it: its plan on every book's, and its card's tabs on the sector
+                // heavyweights' alone.
+                Card = one.Order.IsBook && one.Order.Family != EquityBrief.Core.Families.HeavyweightRule.Name ? null : placed?.GetValueOrDefault(TonightExtras.Key(one.Order.Family, one.Order.Ticker, one.Order.Listed)),
+                Planless = one.Order.Book,
+                Odds = one.Order.Book?.Odds,
+                News = one.Order.News,
                 Order = one.Order,
                 Since = one.Order.Listed,
                 Listed = one.Order.Listed,
@@ -312,11 +321,10 @@ public sealed partial class SinglePageApp
         {
             var since = liveSince.GetValueOrDefault(tile.Family);
             var first = since is null ? null : RevisionTags.FirstRan(tile.Family) ?? firstLive?.GetValueOrDefault(tile.Family) ?? since;
-            // From 24.48 the row alone names the revision, with the freeze beside it, the panel drawing no line of its own.
-            var frozen = since is { } held ? RevisionTags.FrozenThen(tile.Family, held) : string.Empty;
+            // From 24.48 the row alone names the revision, the panel drawing no line of its own.
             var running = RevisionTags.ForThen(tile.Family) is { Length: > 0 } tag
-                ? tag + (frozen.Length > 0 ? Invariant($"<small class=\"st-frozen\">{Escaped(frozen.TrimStart(';', ' '))}</small>") : string.Empty)
-                : Invariant($"<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(first is { } live ? "First ran " + live.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) + frozen : "Not yet tested")}</span>");
+                ? tag
+                : Invariant($"<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(first is { } live ? "First ran " + live.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) : "Not yet tested")}</span>");
             var on = tile.Family == opened;
 
             html.Append(Invariant($"<tr class=\"st-row{(on ? " on" : string.Empty)}\" data-setup=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">"));
@@ -338,9 +346,13 @@ public sealed partial class SinglePageApp
     // placed where it holds them.
     // see: Tonight's buys name every buy on the index, a book's buy drawn with its stop and take-profit where its card placed them
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
-    public static IReadOnlyList<PlanlessBuyView> PlanlessBuys(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality, SetupRecords? records = null) =>
+    // An order the news held on its first morning stands among the orders given as waiting on its last, and is no longer one of these.
+    // see: A book buys at its next reshuffle a stock the news kept out on both its mornings
+    public static IReadOnlyList<PlanlessBuyView> PlanlessBuys(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality, SetupRecords? records = null, IReadOnlyList<WaitingOrderView>? waiting = null) =>
     [
-        .. PlanlessOf(universe, improving, heavyweights, quality).Select(buy => buy with { LongRecord = records?.Of(Universes.Of(universe).Code, buy.Family) }),
+        .. PlanlessOf(universe, improving, heavyweights, quality)
+            .Where(buy => waiting is null || !waiting.Any(order => order.IsBook && order.Family == buy.Family && order.Ticker == buy.Ticker))
+            .Select(buy => buy with { LongRecord = records?.Of(Universes.Of(universe).Code, buy.Family) }),
     ];
 
     // A sector heavyweights' holding bought on the night drawn: where the book's holdings are carried past that night, one
@@ -352,42 +364,58 @@ public sealed partial class SinglePageApp
 
     static IReadOnlyList<PlanlessBuyView> PlanlessOf(string universe, ImprovingCardView? improving, HeavyweightCardView? heavyweights, QualityCardView? quality) =>
     [
-        .. (improving?.Improving ?? []).Where(row => row.Status == MarkRenderer.BoughtWords).Select(row => new PlanlessBuyView(
-            EquityBrief.Core.Families.ImprovingRule.Name,
-            EquityBrief.Core.Families.ImprovingRule.Label,
-            row.Ticker,
-            row.Company,
-            FundamentalsWhy(row, (improving!.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting).BuyInNine),
-            MarkRenderer.ChecksApply(row.Passed, row.Applied),
-            row.Close,
-            MarkRenderer.SellsOnFilings,
-            TonightHref(universe, EquityBrief.Core.Families.ImprovingRule.Name, row.Ticker),
-            row.EntryCheck) { Stop = row.Stop, TakeProfit = row.TakeProfit, TimeLimit = (improving.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting).Sessions }),
-        .. (heavyweights?.Holdings ?? []).Where(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights!.CarriedPast)).Select(holding => new PlanlessBuyView(
-            EquityBrief.Core.Families.HeavyweightRule.Name,
-            "Sector heavyweights",
-            holding.Ticker,
-            holding.Company,
-            Invariant($"Chosen at the reshuffle as one of the largest companies leading {holding.Sector}."),
-            "not read",
-            holding.Close,
-            "Sells when " + heavyweights!.Sales.When,
-            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { Sales = heavyweights.Sales, Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
-        .. (quality?.Cells ?? []).Where(cell => cell.SinceBought is null).Select(cell => new PlanlessBuyView(
-            EquityBrief.Core.Families.QualityRule.Name,
-            EquityBrief.Core.Families.QualityRule.Label,
-            cell.Ticker,
-            cell.Company,
-            "Chosen at the reshuffle: a strong business at a price below its own usual one.",
-            cell is { Passed: { } passed, Applied: { } applied } ? MarkRenderer.ChecksApply(passed, applied) : "not read",
-            cell.Close,
-            MarkRenderer.SellsAtAReshuffle,
-            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, cell.Ticker)) { Stop = cell.Stop, TakeProfit = cell.TakeProfit, Holdings = quality!.Holdings }),
+        .. (improving?.Improving ?? []).Where(row => row.Status == MarkRenderer.BoughtWords)
+            .Select(row => FundamentalsBuy(universe, row.Ticker, row.Company, row.Close, row.Passed, row.Applied, row.BeforePassed, improving!.Setting ?? EquityBrief.Core.Families.ImprovingGrid.Starting) with { EntryCheck = row.EntryCheck, Stop = row.Stop, TakeProfit = row.TakeProfit }),
+        .. (heavyweights?.ToBuy ?? [])
+            .Select(holding => HeavyweightBuy(universe, holding.Ticker, holding.Company, holding.Close, holding.Sector, heavyweights!.Sales) with { Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
+        .. (quality?.ToBuy ?? [])
+            .Select(cell => QualityBuy(universe, cell.Ticker, cell.Company, cell.Close, cell.Passed, cell.Applied) with { Stop = cell.Stop, TakeProfit = cell.TakeProfit, Holdings = quality!.Holdings }),
     ];
 
-    // Why the Fundamentals family bought a stock, in the reader's words: its rule and the checks its newest filing passes.
-    public static string FundamentalsWhy(ImprovingRowCell row, int buyInNine) =>
-        Invariant($"Bought because its newest filing passes {MarkRenderer.InEveryNine(buyInNine, atLeast: true)} to the company: {MarkRenderer.ChecksApply(row.Passed, row.Applied)}{(row is { BeforePassed: { } before } ? Invariant($", up from {before}") : string.Empty)}.");
+    // Each book's buy of a stock from what its own night stored, which that night's pages draw and its order's on the mornings after.
+    // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
+    public static PlanlessBuyView FundamentalsBuy(string universe, string ticker, string? company, decimal? close, int passed, int applied, int? before, EquityBrief.Core.Families.ImprovingSweepSetting setting) =>
+        new(
+            EquityBrief.Core.Families.ImprovingRule.Name,
+            EquityBrief.Core.Families.ImprovingRule.Label,
+            ticker,
+            company,
+            FundamentalsWhy(passed, applied, before, setting.BuyInNine),
+            MarkRenderer.ChecksApply(passed, applied),
+            close,
+            MarkRenderer.SellsOnFilings,
+            TonightHref(universe, EquityBrief.Core.Families.ImprovingRule.Name, ticker)) { TimeLimit = setting.Sessions };
+
+    public static PlanlessBuyView HeavyweightBuy(string universe, string ticker, string? company, decimal? close, string sector, EquityBrief.Core.Paper.BookSales sales) =>
+        new(
+            EquityBrief.Core.Families.HeavyweightRule.Name,
+            "Sector heavyweights",
+            ticker,
+            company,
+            Invariant($"Chosen at the reshuffle as one of the largest companies leading {sector}."),
+            "not read",
+            close,
+            "Sells when " + sales.When,
+            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, ticker)) { Sales = sales };
+
+    public static PlanlessBuyView QualityBuy(string universe, string ticker, string? company, decimal? close, int? passed, int? applied) =>
+        new(
+            EquityBrief.Core.Families.QualityRule.Name,
+            EquityBrief.Core.Families.QualityRule.Label,
+            ticker,
+            company,
+            "Chosen at the reshuffle: a strong business at a price below its own usual one.",
+            passed is { } passes && applied is { } apply ? MarkRenderer.ChecksApply(passes, apply) : "not read",
+            close,
+            MarkRenderer.SellsAtAReshuffle,
+            TonightHref(universe, EquityBrief.Core.Families.QualityRule.Name, ticker));
+
+    // Why the Fundamentals family chose a stock, in the reader's words: its rule and the checks its newest filing passes. Its order may
+    // still buy nothing, so the words name no buy.
+    public static string FundamentalsWhy(ImprovingRowCell row, int buyInNine) => FundamentalsWhy(row.Passed, row.Applied, row.BeforePassed, buyInNine);
+
+    static string FundamentalsWhy(int passed, int applied, int? passedBefore, int buyInNine) =>
+        Invariant($"Chosen because its newest filing passes {MarkRenderer.InEveryNine(buyInNine, atLeast: true)} to the company: {MarkRenderer.ChecksApply(passed, applied)}{(passedBefore is { } before ? Invariant($", up from {before}") : string.Empty)}.");
 
     // The setups card's title, its tiles counted in words.
     static string SetupsTitle(int tiles) =>
@@ -410,18 +438,11 @@ public sealed partial class SinglePageApp
             return "Its first night has not run yet.";
         }
 
-        return (improving.Bought == 1 ? "1 pick tonight." : Invariant($"{improving.Bought} picks tonight."))
-            + (improving.Flagged == 1 ? " 1 flagged, waiting for the filing." : Invariant($" {improving.Flagged} flagged, waiting for the filing."));
-    }
+        var picks = improving.Improving.Where(row => row.Status == MarkRenderer.BoughtWords).Select(row => row.News);
 
-    // A book's holdings in words: those bought, and those chosen and to buy at tomorrow's open, which are held by nothing yet.
-    // see: Every count of trades names its group and one function works the four groups
-    static string HoldingsWords(int chosen, int toBuy, DateOnly night)
-    {
-        var bought = chosen - toBuy;
-        var held = bought == 1 ? "1 holding" : Invariant($"{bought} holdings");
-
-        return toBuy == 0 ? held + "." : bought == 0 ? Invariant($"{toBuy} {TradeGroupsView.ToBuyWords(night)}.") : Invariant($"{held}, {toBuy} {TradeGroupsView.ToBuyWords(night)}.");
+        return Invariant($"{improving.Bought} {(improving.Bought == 1 ? "pick" : "picks")} tonight{EquityBrief.Core.OrderNews.HeldWords.Among(picks, improving.Bought)}.")
+            + (improving.Flagged == 1 ? " 1 flagged, waiting for the filing." : Invariant($" {improving.Flagged} flagged, waiting for the filing."))
+            + (improving.Earlier.Count == 0 ? string.Empty : Invariant($" {improving.Earlier.Count} chosen earlier {(improving.Earlier.Count == 1 ? "is" : "are")} still to buy{EquityBrief.Core.OrderNews.HeldWords.Among(improving.Earlier.Select(order => order.News), improving.Earlier.Count)}."));
     }
 
     // Quality at a fair price's tile line: its holdings and when it next reshuffles.
@@ -437,7 +458,7 @@ public sealed partial class SinglePageApp
             return "Its first holdings are chosen on its first night.";
         }
 
-        var held = HoldingsWords(quality.Cells.Count, quality.Cells.Count(cell => cell.SinceBought is null), night);
+        var held = TradeGroupsView.HoldingsWords(quality.Cells.Count, quality.ToBuy.Count, night, quality.ToBuy.Select(cell => cell.News));
 
         if (quality.LastReshuffle == night)
         {
@@ -480,7 +501,7 @@ public sealed partial class SinglePageApp
     // The sector heavyweights' tile line: its holdings and when it next reshuffles.
     static string HeavyweightTileLine(HeavyweightCardView heavyweights, DateOnly night)
     {
-        var held = HoldingsWords(heavyweights.Holdings.Count, heavyweights.Holdings.Count(holding => ChosenOnTheNight(holding.HeldSince, holding.SinceBought, heavyweights.CarriedPast)), night);
+        var held = TradeGroupsView.HoldingsWords(heavyweights.Holdings.Count, heavyweights.ToBuy.Count, night, heavyweights.ToBuy.Select(holding => holding.News));
 
         if (heavyweights.LastRebalance == night)
         {

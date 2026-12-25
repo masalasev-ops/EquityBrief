@@ -386,15 +386,25 @@ public sealed partial class MarkRenderer
 
         body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-scroll=\"mk\" data-glance=\"market\" data-open=\"{Flag(line.Open)}\"><span class=\"g-k\">The market check</span><span class=\"g-v {(line.Open ? "ok" : "no")}\">{(line.Open ? "Healthy: the rules buy" : "Weak: no new pick of the rules it closed")}</span>{GlanceGauge(line)}<span class=\"g-s\">{Escaped(share)}</span></button>");
 
+        // Beside each count of orders to buy, how many of them the news of the next morning holds back.
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        string HeldBackOf(string group, int of) =>
+            EquityBrief.Core.OrderNews.HeldWords.OfThem(plans.Where(plan => plan.Group == group).Select(plan => plan.News), of) is { } held ? " " + held : string.Empty;
+
         var (picks, _) = PicksWords(view);
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks)}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks + HeldBackOf(PlanEntryView.New, newIdeas))}</span></button>");
 
+        // A book's order on its second morning may already stand at the most it pays or under it, with nothing left to fall.
         var waiting = plans.Where(plan => plan.Group == PlanEntryView.Waiting).ToArray();
-        var nearest = waiting.Select(plan => plan.Gap).OfType<decimal>().DefaultIfEmpty().Min();
+        decimal[] gaps = [.. waiting.Select(plan => plan.Gap).OfType<decimal>()];
+        var there = gaps.Count(gap => gap <= 0m);
         var waits = waiting.Length == 0
             ? "No order from an earlier night waits for its price."
-            : Formatted($"Orders from earlier nights.{(waiting.Any(plan => plan.Gap is not null) ? Formatted($" The nearest needs to fall {Math.Max(nearest, 0m) * 100:0.0}% from its last close to reach its buy price.") : string.Empty)}");
+            : "Orders from earlier nights."
+                + (there > 0 ? Formatted($" {there} of them {(there == 1 ? "stands" : "stand")} at or below {(there == 1 ? "its" : "their")} buy price now.")
+                    : gaps.Length > 0 ? Formatted($" The nearest needs to fall {gaps.Min() * 100:0.0}% from its last close to reach its buy price.") : string.Empty)
+                + HeldBackOf(PlanEntryView.Waiting, waiting.Length);
 
         body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Waiting}\" data-glance=\"waiting\"><span class=\"g-k\">Waiting to buy</span><span class=\"g-v\">{waiting.Length}</span><span class=\"g-s\">{Escaped(waits)}</span></button>");
 
@@ -411,7 +421,7 @@ public sealed partial class MarkRenderer
         // On a night the market check closed, what still buys and what does not, as Home says it.
         if (!line.Open)
         {
-            body.Append(App.SinglePageApp.StillBuysLine(newIdeas, waiting.Length));
+            body.Append(App.SinglePageApp.StillBuysLine(newIdeas, waiting.Length, [.. plans.Where(plan => plan.Group is PlanEntryView.New or PlanEntryView.Waiting).Select(plan => plan.News)]));
         }
 
         return body.Append("</section>").ToString();
@@ -501,7 +511,7 @@ public sealed partial class MarkRenderer
             var since = liveSince.GetValueOrDefault(tile.Family);
             var first = since is null ? null : firstLive?.GetValueOrDefault(tile.Family) ?? since;
             var badge = first is { } live ? FormattableString.Invariant($"First ran {live:d MMM yyyy}") : "Not yet tested";
-            var version = since is { } registered && first != since ? FormattableString.Invariant($"<span class=\"tile-version\">{RevisionTags.RunningThen(tile.Family, registered)}{RevisionTags.FrozenThen(tile.Family, registered)}; earlier revisions' trades kept.</span>") : string.Empty;
+            var version = since is { } registered && first != since ? FormattableString.Invariant($"<span class=\"tile-version\">{RevisionTags.RunningThen(tile.Family, registered)}; earlier revisions' trades kept.</span>") : string.Empty;
 
             body.Append(Invariant, $"<button type=\"button\" class=\"setup-tile fam-edge\" data-family=\"{Escaped(tile.Family)}\" data-card=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">");
             body.Append(Invariant, $"<span class=\"tile-top\">{FamilyMark(tile.Family)}<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(badge)}</span></span>");

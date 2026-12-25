@@ -7,7 +7,9 @@ namespace EquityBrief.Core.Paper;
 // see: The monthly run stores each case standing from Paper trading's accounts in Core, and the local run writes its words
 public interface IPaperReads
 {
-    Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index);
+    // Every list's and book's trades on an index, each held back by the news as its account held it on a night, the newest where
+    // none is named.
+    Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index, DateOnly? on = null);
 
     Task<IReadOnlyList<PlannedTradeRow>> PlannedTradesAsync(string index, DateOnly on);
 

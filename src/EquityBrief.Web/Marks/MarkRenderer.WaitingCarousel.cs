@@ -21,7 +21,26 @@ public sealed partial class MarkRenderer
 
     public const string WaitingLine = "Placed on earlier nights. Each buys only if its price falls to the buy price. If it does not get there by its last day, nothing is bought. Nearest to its buy price first.";
 
+    // The same line where a book's order is among them, which buys at an open in its range and may be of the night's own reshuffle.
+    // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
+    public static string WaitingSaid(IReadOnlyList<WaitingOrderView> orders, DateOnly? night)
+    {
+        if (!orders.Any(order => order.IsBook))
+        {
+            return WaitingLine;
+        }
+
+        var tonight = orders.Count(order => order.Listed == night);
+
+        return (tonight == 0 ? "Placed on earlier nights." : tonight == orders.Count ? "Placed at tonight's monthly reshuffle." : "Placed at tonight's monthly reshuffle or on earlier nights.")
+            + " Each buys only at its buy price or under. If it does not get there by its last day, nothing is bought. Nearest to its buy price first.";
+    }
+
     public const string WaitingState = "Waiting to buy";
+
+    // What a waiting order's card and chip say in its place where the news of the next morning it could buy on holds it back.
+    // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+    public static readonly string HeldBackState = Capital(EquityBrief.Core.OrderNews.HeldWords.Opening);
 
     public const string BoughtState = "Bought";
 
@@ -184,7 +203,7 @@ public sealed partial class MarkRenderer
             : order.Bought ?? BoughtState;
 
     // The rows every waiting card draws, in this order, so the cards stand one height with their rows lined up.
-    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "money", "bar", "odds", "plan", "plan-odds", "placed", "checks", "see-plan"];
+    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "news", "money", "bar", "odds", "plan", "plan-odds", "placed", "checks", "see-plan"];
 
     // The card of tonight's whose stock met its setup's rules again while this order waits: the same stock, the setup that
     // placed the order and the night it placed it.
@@ -248,7 +267,7 @@ public sealed partial class MarkRenderer
 
         body.Append("</div>");
         body.Append(SetupRow(sorted, index));
-        body.Append(Invariant, $"<p class=\"wo-said\">{Escaped(WaitingLine)}</p>");
+        body.Append(Invariant, $"<p class=\"wo-said\">{Escaped(WaitingSaid(sorted, night))}</p>");
 
         if (rolling)
         {
@@ -260,7 +279,7 @@ public sealed partial class MarkRenderer
                 var near = gap is { } apart && apart <= WaitingNear;
                 var metAgain = AgainOf(order, again) is not null;
 
-                body.Append(Invariant, $"<button type=\"button\" role=\"listitem\" class=\"wo-chip{(near ? " near" : string.Empty)}{(at < WaitingInView ? " in-view" : string.Empty)}\" data-at=\"{at}\" data-ticker=\"{Escaped(order.Ticker)}\" data-family=\"{Escaped(order.Family)}\" data-near=\"{(near ? "true" : "false")}\" data-met-again=\"{(metAgain ? "true" : "false")}\" aria-label=\"{Escaped(order.Ticker)}, {Escaped(ToGo(gap))} to its buy price{(metAgain ? ", " + Escaped(HeldAgainView.AgainMark.ToLowerInvariant()) : string.Empty)}\">{Escaped(order.Ticker)}<span>{Escaped(Share(gap))}</span>{(metAgain ? Formatted($"<b class=\"wo-again\" title=\"{Escaped(HeldAgainView.AgainMark)}\">{Escaped(HeldAgainView.AgainMark)}</b>") : string.Empty)}</button>");
+                body.Append(Invariant, $"<button type=\"button\" role=\"listitem\" class=\"wo-chip{(near ? " near" : string.Empty)}{(at < WaitingInView ? " in-view" : string.Empty)}\" data-at=\"{at}\" data-ticker=\"{Escaped(order.Ticker)}\" data-family=\"{Escaped(order.Family)}\" data-near=\"{(near ? "true" : "false")}\" data-met-again=\"{(metAgain ? "true" : "false")}\" data-held-back=\"{(order.HeldBack ? "true" : "false")}\" aria-label=\"{Escaped(order.Ticker)}, {Escaped(FarFrom(gap))}{(metAgain ? ", " + Escaped(HeldAgainView.AgainMark.ToLowerInvariant()) : string.Empty)}{(order.HeldBack ? ", " + Escaped(EquityBrief.Core.OrderNews.HeldWords.Opening) : string.Empty)}\">{Escaped(order.Ticker)}<span>{Escaped(Share(gap))}</span>{(metAgain ? Formatted($"<b class=\"wo-again\" title=\"{Escaped(HeldAgainView.AgainMark)}\">{Escaped(HeldAgainView.AgainMark)}</b>") : string.Empty)}{(order.HeldBack ? HeldBackMark() : string.Empty)}</button>");
             }
 
             body.Append("</div>");
@@ -303,9 +322,13 @@ public sealed partial class MarkRenderer
         return html.Append("</div>").ToString();
     }
 
+    // The mark of an order the news holds back, on its chip and on a new idea's card.
+    public static string HeldBackMark() => Formatted($"<b class=\"wo-again wo-back\" data-held-mark>{Escaped(HeldBackState)}</b>");
+
     // One waiting order's card, from the operator's correction of 2026-11-24 the same rows in the same places on every card,
     // each a row of the track's grid so the cards stand one height with their rows lined up: the stock; its company on one
-    // line; its setup's tag and that it waits; its revision as one short chip; the line saying what it buys at; its shares and money; the bar to its
+    // line; its setup's tag and that it waits, or that the news holds it back; its revision as one short chip; the line saying what it
+    // buys at; what was read of its news for the next morning it could buy on; its shares and money; the bar to its
     // buy price; the rows of its plan, their notes on its plan on Tonight; when and by which setup it was placed and when it is
     // cancelled; the checks of the night that placed it, folded; and the way to its plan. Where its stock met the rules again
     // tonight its mark stands beside its tag, the sentence and tonight's checks standing on its card among tonight's ideas.
@@ -318,14 +341,16 @@ public sealed partial class MarkRenderer
         var price = order.Price is { } at ? at.ToString("0.00", CultureInfo.InvariantCulture) : "none";
         var close = order.LastClose is { } last ? last.ToString("0.00", CultureInfo.InvariantCulture) : "none";
 
-        card.Append(Invariant, $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{Escaped(order.Ticker)}\" data-listed=\"{DayOf(order.Listed)}\" data-price=\"{price}\" data-close=\"{close}\" data-last-day=\"{DayOf(order.LastDay)}\" data-gap=\"{(gap is { } apart ? apart.ToString("0.0000", CultureInfo.InvariantCulture) : "none")}\" data-met-again=\"{(again is null ? "false" : "true")}\"{App.SinglePageApp.WaitingMarks(order.Status)}>");
+        card.Append(Invariant, $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{Escaped(order.Ticker)}\" data-listed=\"{DayOf(order.Listed)}\" data-price=\"{price}\" data-close=\"{close}\" data-last-day=\"{DayOf(order.LastDay)}\" data-gap=\"{(gap is { } apart ? apart.ToString("0.0000", CultureInfo.InvariantCulture) : "none")}\" data-met-again=\"{(again is null ? "false" : "true")}\" data-held-back=\"{(order.HeldBack ? "true" : "false")}\"{App.SinglePageApp.WaitingMarks(order.Status)}>");
         card.Append(Invariant, $"<a class=\"home-ticker name-link\" data-row=\"ticker\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>");
         card.Append(order.Company is { Length: > 0 } company
             ? CompanyName.Drawn(company, "home-co wo-co", "div", " data-row=\"company\"" + CompanyName.Whole(company))
             : "<div class=\"home-co wo-co\" data-row=\"company\">&#160;</div>");
-        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\">{FamilyMark(order.Family)}<span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
+        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\">{FamilyMark(order.Family)}{(order.HeldBack ? Formatted($"<span class=\"wo-state wo-stopped\">{Escaped(HeldBackState)}</span>") : Formatted($"<span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>"))}{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
-        card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order))}</p>");
+        card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order, night))}</p>");
+        // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
+        card.Append(Invariant, $"<div class=\"wo-news\" data-row=\"news\">{(order.News is { } told ? OrderNewsLine.Drawn(told) : string.Empty)}</div>");
         // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
         card.Append(Invariant, $"<p class=\"bt-money\" data-row=\"money\"{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.WaitingMoney(order.Status) ?? "Its account sized none.")}</p>");
 
@@ -333,7 +358,7 @@ public sealed partial class MarkRenderer
         {
             var filled = widest > 0m && gap is { } share ? Math.Clamp(share / widest, 0.02m, 1m) * 100m : 2m;
 
-            card.Append(Invariant, $"<div class=\"wo-bar\" data-row=\"bar\" role=\"img\" aria-label=\"{Escaped(ToGo(gap))} to its buy price of {Escaped(Dollars(buy))}\"><div class=\"wo-bar-track\"><div class=\"wo-fill\" style=\"width:{filled.ToString("0.#", CultureInfo.InvariantCulture)}%\"></div></div><p class=\"wo-bar-labels\"><span>Buy price {Escaped(Dollars(buy))}</span><span>{Escaped(ToGo(gap))}</span></p></div>");
+            card.Append(Invariant, $"<div class=\"wo-bar\" data-row=\"bar\" role=\"img\" aria-label=\"{Escaped(FarFrom(gap))} of {Escaped(Dollars(buy))}\"><div class=\"wo-bar-track\"><div class=\"wo-fill\" style=\"width:{filled.ToString("0.#", CultureInfo.InvariantCulture)}%\"></div></div><p class=\"wo-bar-labels\"><span>{(order.IsBook ? "Up to" : "Buy price")} {Escaped(Dollars(buy))}</span><span>{Escaped(gap is <= 0m ? AtItNow : ToGo(gap))}</span></p></div>");
         }
         else
         {
@@ -346,14 +371,14 @@ public sealed partial class MarkRenderer
 
         // Each stop and take-profit's distance from the buy price, and beneath the plan how it tends to end, a row on every card.
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
-        var odds = order.Placing?.Odds;
-        var taking = order.Sale?.TakeProfit?.Price ?? order.Sale?.Target;
+        var odds = order.PlanOdds;
+        var taking = order.PlanTakes;
         var probable = order.Price is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, odds, " data-plan=\"probable\"") : string.Empty;
 
         foreach (var (key, label, value, _) in WaitingPlanRows(order))
         {
             var away = order.Price is { } from
-                ? key == "stop" && order.Stop is { } under ? PlanOddsMark.Distance(from, under, odds)
+                ? key == "stop" && order.PlanStop is { } under ? PlanOddsMark.Distance(from, under, odds)
                 : key == "target" && taking is { } aim ? PlanOddsMark.Distance(from, aim, odds)
                 : string.Empty
                 : string.Empty;
@@ -376,7 +401,8 @@ public sealed partial class MarkRenderer
         card.Append(probable);
 
         card.Append("</div>");
-        card.Append(Invariant, $"<div class=\"wo-plan-odds\" data-row=\"plan-odds\">{(odds is { } plan && order.Price is not null ? PlanOddsMark.Block(plan) : string.Empty)}</div>");
+        // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+        card.Append(Invariant, $"<div class=\"wo-plan-odds\" data-row=\"plan-odds\">{(odds is { } plan && order.Price is not null ? PlanOddsMark.Block(plan) : EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(order.Family) ? PlanOddsMark.None(EquityBrief.Core.Loop.PlanOdds.NoTimeLimit(order.Book?.SellsWhen)) : string.Empty)}</div>");
         card.Append(Invariant, $"<p class=\"wo-placed\" data-row=\"placed\">{Escaped(PlacedLine(order, setup, night))}</p>");
         // From the operator's correction of 2026-11-25, item 7, a stock met again keeps only its mark here: the sentence saying its
         // order stands and tonight's checks stand on its card among tonight's ideas.
@@ -391,17 +417,24 @@ public sealed partial class MarkRenderer
 
     // The checks of the night that placed the order, folded under one line, "Why it qualified on 20 Nov (5 checks)", the count
     // read off the card that night stored; opened, they stand in a panel over the card's lower half. A night that stored no
-    // checks for the order says so.
+    // checks for the order says so. A book's says why its night chose the stock, in the words that night's pages do.
     public static string ChecksFold(WaitingOrderView order)
     {
+        if (order.Book is { } book)
+        {
+            return Fold(0, FormattableString.Invariant($"Why it was chosen on {order.Listed:d MMM}"), Formatted($"<p class=\"wo-none\">{Escaped(book.Why)}</p>"));
+        }
+
         var count = order.Placing is { } placing ? AgainChecks(placing) : 0;
         var placed = order.Placing is { } stored && WhyItQualified(stored, FormattableString.Invariant($"On {order.Listed:d MMM}, when its order was placed")) is { Length: > 0 } drawn
             ? drawn
             : Formatted($"<p class=\"wo-none\">The night of {order.Listed:d MMM} stored no checks for this order.</p>");
-        var summary = FormattableString.Invariant($"Why it qualified on {order.Listed:d MMM}") + (count > 0 ? FormattableString.Invariant($" ({count} {(count == 1 ? "check" : "checks")})") : string.Empty);
 
-        return Formatted($"<details class=\"wo-fold\" data-checks=\"{count}\"><summary>{Escaped(summary)}</summary><div class=\"wo-panel\"><button type=\"button\" class=\"wo-close\" aria-label=\"Close the checks\">Close</button>{placed}</div></details>");
+        return Fold(count, FormattableString.Invariant($"Why it qualified on {order.Listed:d MMM}") + (count > 0 ? FormattableString.Invariant($" ({count} {(count == 1 ? "check" : "checks")})") : string.Empty), placed);
     }
+
+    static string Fold(int checks, string summary, string opened) =>
+        Formatted($"<details class=\"wo-fold\" data-checks=\"{checks}\"><summary>{Escaped(summary)}</summary><div class=\"wo-panel\"><button type=\"button\" class=\"wo-close\" aria-label=\"Close the checks\">Close</button>{opened}</div></details>");
 
     // From the operator's order of 2026-11-28 how often its rule's past orders this far away with as long left filled; empty
     // where none is read, so every card keeps the row.
@@ -412,8 +445,20 @@ public sealed partial class MarkRenderer
     // The highlighted line in the operator's words: "Buys only if it falls to $x." and, from their answers of 2026-11-28, item 5,
     // "Needs to fall x.x% from its last close of $x to reach its buy price of $x."
     // see: A waiting order's distance is said in one measure everywhere, the fall from its last close to its buy price
-    public static string WaitingCondition(WaitingOrderView order)
+    // A book's says the range it buys in or what is left of it on the night drawn, and one the news holds back on its last day that
+    // nothing is bought.
+    public static string WaitingCondition(WaitingOrderView order, DateOnly? night = null)
     {
+        if (order.HeldAtTheEnd is { } nothing)
+        {
+            return nothing;
+        }
+
+        if (order.IsBook)
+        {
+            return order.BookCondition(night ?? order.Listed);
+        }
+
         var buys = order.Price is { } price
             ? "Buys only if it falls to " + Dollars(price) + "."
             : "Buys only if it falls to a set level, which its plan could not place tonight.";
@@ -437,6 +482,11 @@ public sealed partial class MarkRenderer
     // added at the next night where the plan holds none yet.
     public static IReadOnlyList<(string Key, string Label, string Value, string? Note)> WaitingPlanRows(WaitingOrderView order)
     {
+        if (order.IsBook)
+        {
+            return BookPlanRows(order);
+        }
+
         var rows = new List<(string Key, string Label, string Value, string? Note)>
         {
             ("buy", "Buy if it dips to", order.Price is { } price ? Dollars(price) : "no price placed tonight", null),
@@ -459,6 +509,35 @@ public sealed partial class MarkRenderer
         return rows;
     }
 
+    // What a book's order says of a stop or a take-profit no card of the night that placed it holds.
+    const string SetWhenBought = "set when it is bought";
+
+    // The same rows of a book's order: the most it pays, the exits its book places from that price or from the close it was chosen at,
+    // and when its rule sells it otherwise.
+    // see: One function states how an account sells and every page states an exit by it
+    static IReadOnlyList<(string Key, string Label, string Value, string? Note)> BookPlanRows(WaitingOrderView order)
+    {
+        var taking = order.Book?.TakeProfit;
+        var rows = new List<(string Key, string Label, string Value, string? Note)>
+        {
+            order.Price is { } top ? ("buy", UpTo, Dollars(top), null) : ("buy", "Buy", "at the next open", null),
+            ("stop", TakeProfitView.AddedStopLabel, order.PlanStop is { } stop ? Dollars(stop) : SetWhenBought, null),
+            ("target", taking?.LabelText ?? TakeProfitView.Label, taking is { } aim ? Dollars(aim.Price) : SetWhenBought, null),
+        };
+
+        if (taking is { Half: true, OtherHalf: { } other })
+        {
+            rows.Add(("other-half", TakeProfitView.OtherHalfLabel, other, null));
+        }
+
+        if (order.Book is { } book)
+        {
+            rows.Add(("limit", "Otherwise sell after", book.TimeLimit is { } days ? FormattableString.Invariant($"{days} trading days") : book.Sales.After, null));
+        }
+
+        return rows;
+    }
+
     // The cards of a page's waiting orders lacking a buy price, a stop or a take-profit row, by stock.
     public static IReadOnlyList<string> WaitingCardsLackingARow(string page) =>
     [
@@ -474,6 +553,11 @@ public sealed partial class MarkRenderer
     static string Share(decimal? gap) => gap is { } apart ? FormattableString.Invariant($"{Math.Max(apart, 0m) * 100:0.0}%") : "no price";
 
     static string ToGo(decimal? gap) => PlanOrderWords.ToFallShort(gap);
+
+    // An order whose last close stands at its price or under it, a book's most nights and any the news held back while its price came.
+    const string AtItNow = "at or below it now";
+
+    static string FarFrom(decimal? gap) => gap is <= 0m ? "at or below its buy price" : ToGo(gap) + " to its buy price";
 
     // From the operator's answers of 2026-11-16, item 1b: the box on a new pick that waits for a price, in their words, its
     // distance from their answers of 2026-11-28, item 5.

@@ -25,13 +25,13 @@ public sealed partial class ReadApi
 
     // The stages of the runs that write no table an account is worked from: the off-peak run's labeller, ratings, short interest
     // and reports, the store's copy, the read surface's own start, the local run, the live quotes, the picks proof and the site
-    // sweep that read the pages, a line under a night, and the verdict sums. A row of any other stage is a run that may have
-    // changed an account.
+    // sweep that read the pages, the read of the news before a buy, whose night writes what it held, a line under a night, and the
+    // verdict sums. A row of any other stage is a run that may have changed an account.
     public static IReadOnlyList<string> QuietStages { get; } =
     [
         NewsLabelling.Stage, NewsLabelling.NightStage, AnalystLimits.AnalystsStage, AnalystLimits.RatingsStage, AnalystLimits.RefreshStage,
         "short-interest", "research", "store-backup", "store-backup-started", "read-api", "local-run", "quote", "picks-proof", "site-sweep",
-        "night-note", EquityBrief.Core.Verdicts.VerdictWait.Verb,
+        "order-news", "night-note", EquityBrief.Core.Verdicts.VerdictWait.Verb,
     ];
 
     // The paid passes' rows, each a stage of its own under a report's run.
@@ -67,35 +67,9 @@ public sealed partial class ReadApi
         }
     }
 
-    // What the accounts were last written by: the newest run log row of a run that can change one, the newest fill and order
-    // change, which say whether a night has finished writing, the trades taken as the pages record and forget them, the
-    // promotions pressed, and the ten minutes the clock is in.
-    const string AccountsWritten = @"
-        SELECT (SELECT rowid FROM run_log
-                WHERE stage NOT IN (SELECT value FROM json_each($quiet))
-                  AND NOT EXISTS (SELECT 1 FROM json_each($prefixes) WHERE substr(run_log.stage, 1, length(value)) = value)
-                ORDER BY rowid DESC LIMIT 1),
-               (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM order_change) || '.' ||
-               (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
-               (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
-
-    internal async Task<string> AccountsWrittenAsync()
-    {
-        await using var connection = Open();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = AccountsWritten;
-        command.Parameters.AddWithValue("$quiet", System.Text.Json.JsonSerializer.Serialize(QuietStages));
-        command.Parameters.AddWithValue("$prefixes", System.Text.Json.JsonSerializer.Serialize(QuietStagePrefixes));
-
-        await using var reader = await command.ExecuteReaderAsync();
-        await reader.ReadAsync();
-
-        var run = reader.IsDBNull(0) ? "none" : reader.GetInt64(0).ToString(CultureInfo.InvariantCulture);
-        var span = (clock.UtcNow.UtcTicks / StatusesKeptAtMost.Ticks).ToString(CultureInfo.InvariantCulture);
-
-        return string.Join('|', run, reader.GetString(1), reader.GetInt64(2).ToString(CultureInfo.InvariantCulture), span);
-    }
+    // What the accounts were last written by, as the one reader answers it, and the ten minutes the clock is in.
+    internal async Task<string> AccountsWrittenAsync() =>
+        string.Join('|', await Paper.WrittenAsync(QuietStages, QuietStagePrefixes), (clock.UtcNow.UtcTicks / StatusesKeptAtMost.Ticks).ToString(CultureInfo.InvariantCulture));
 
     // The night's stored record where it holds the day: the day's own night, or while that night has not finished writing, the
     // newest night written, each state as that night leaves it. A day whose night wrote no record, a night before the record

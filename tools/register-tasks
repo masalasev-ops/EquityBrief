@@ -14,6 +14,9 @@
 #   EquityBrief verdict sums          removed: the monthly scripts start the sums once the monthly run ends
 #   EquityBrief fill check            given the times of EquityBrief fill check morning and EquityBrief fill check afternoon,
 #                                     which are removed once it holds them
+#   EquityBrief fill check            given a start at 8:30 beside its start at 10:00, for the news read before the open, where it
+#                                     holds none
+#                                     see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 # A task of the ten that is not there and has none to be made from is named with the runbook's part that registers it, and the
 # script ends at 1. Nothing else in the scheduler is touched, and a task switched off stays switched off.
 # see: Ten scheduled tasks do the system's work, the fill checks one task of three times and the local run one of its late slot
@@ -97,6 +100,34 @@ if ($parts -and (Find-Task 'EquityBrief fill check')) {
             foreach ($part in $parts) { Remove-Old $part 'its time is now one of EquityBrief fill check' }
         } else {
             Write-Said ('EquityBrief fill check holds ' + $count + ' times after the change, so ' + ($parts -join ' and ') + ' stay')
+            $failed = $true
+        }
+    }
+}
+
+# The news read before the open: a start at 8:30 made from the 10:00 one, so it keeps its days and its zone. It counts from the day
+# after, because a start whose time that day has gone by could be run at once and would read as missed.
+function Read-Clock($trigger) { ([string]$trigger.StartBoundary).Substring(11, 5) }
+function Read-Clocks { @((Find-Task 'EquityBrief fill check').Triggers | Where-Object { $_ } | ForEach-Object { Read-Clock $_ }) }
+
+if ((Find-Task 'EquityBrief fill check') -and (Read-Clocks) -notcontains '08:30') {
+    if ((Read-Clocks) -notcontains '10:00' -and -not ($check -and $parts)) {
+        Write-Said 'EquityBrief fill check holds no start at 10:00 to make its start at 8:30 from: register it as the runbook part naming it says'
+        $failed = $true
+    } elseif ($check) {
+        Write-Said 'would give EquityBrief fill check a start at 8:30 for the news read, beside its start at 10:00'
+    } else {
+        $whole = [xml](Export-ScheduledTask -TaskPath $folder -TaskName 'EquityBrief fill check')
+        $first = @($whole.Task.Triggers.ChildNodes | Where-Object { (Read-Clock $_) -eq '10:00' })[0]
+        $before = $first.CloneNode($true)
+        $before.StartBoundary = (Get-Date).AddDays(1).ToString('yyyy-MM-dd') + 'T08:30:00' + ([string]$first.StartBoundary).Substring(19)
+        if ($before.Enabled) { $before.Enabled = 'true' }
+        [void]$whole.Task.Triggers.InsertBefore($before, $first)
+        Register-ScheduledTask -Xml $whole.OuterXml -TaskPath $folder -TaskName 'EquityBrief fill check' -Force | Out-Null
+        if ((Read-Clocks) -contains '08:30') {
+            Write-Said 'gave EquityBrief fill check a start at 8:30 for the news read, beside its start at 10:00'
+        } else {
+            Write-Said 'EquityBrief fill check did not take a start at 8:30'
             $failed = $true
         }
     }

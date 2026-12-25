@@ -63,15 +63,17 @@ public partial class ReadSurface
     static string StillCard(string page, string proposal) =>
         Assert.Single(Blocks(page, $"<li class=\"cu-still\" data-still=\"breakout\\|{Regex.Escape(proposal)}\".*?(?=<li class=\"cu-still\"|</ul></)"));
 
-    // Read inside the rule freeze and after it: the change its newest run did not pass waits for the next run, the one it passed
-    // waits for the review, and once no freeze stands the same change asks for the operator's word.
+    // Read while every change of a strategy is refused and before that began: the change its newest run did not pass waits for the
+    // next run, the one it passed waits for the page a strategy is changed from, and before that began the same change asks for the
+    // operator's word.
+    // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
     [Fact]
     public async Task EachChangeStillJudgedOpensOnTheLineItsStateNeeds()
     {
         using var store = await ChangesOnPaperStore();
-        using var frozen = new Host(store.Root);
+        using var refusing = new Host(store.Root);
         using var free = new Host(store.Root, BeforeTheFreeze);
-        using var within = frozen.CreateClient();
+        using var within = refusing.CreateClient();
         using var outside = free.CreateClient();
 
         var page = WebUtility.HtmlDecode(await within.GetStringAsync("/screens/loop?universe=500"));
@@ -80,10 +82,10 @@ public partial class ReadSurface
         static string Opens(string card) => Regex.Match(card, "<div class=\"cu-change\"[^>]*>(<p class=\"cu-need\".*?</p>)").Groups[1].Value;
 
         Assert.Equal(
-            "<p class=\"cu-need\" data-need=\"paper\">Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of 7 Nov 2026. If it passes, it comes to you on the case for a promotion before 6 Feb.</p>",
+            "<p class=\"cu-need\" data-need=\"paper\">Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of 7 Nov 2026. If it passes, it comes to you on the case for a promotion.</p>",
             Opens(StillCard(page, FailedSince)));
         Assert.Equal(
-            "<p class=\"cu-need\" data-need=\"passed\">Nothing for you to do until 6 Feb. It has passed; at the 6 Feb review the case for a promotion asks you whether to make it the rule.</p>",
+            $"<p class=\"cu-need\" data-need=\"passed\">{ReaderText.Words("Nothing for you to do yet. It has passed, but a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet.")}</p>",
             Opens(StillCard(page, PassedAgain)));
         Assert.Matches(
             "^<p class=\"cu-need\" data-need=\"word\"><a href=\"#/loop[^\"]*universe=500\">Needs your word</a></p>$",
@@ -187,17 +189,25 @@ public partial class ReadSurface
         Assert.Null(ChangeNeeds.SameIn([Row("quality", score, null)], passed));
     }
 
-    // A run that falls after the freeze ends says no date the change comes before, and a word already given asks for nothing.
+    // A change its newest run did not pass names the run it is tested at next and no other date, one that passed asks for the
+    // operator's word only while a change of a strategy is not refused, and a word already given asks for nothing.
     [Fact]
-    public void AChangesLineNamesTheReviewOnlyWhereTheNextRunComesBeforeItAndAWordGivenAsksNothing()
+    public void AChangesLineNamesItsNextRunAloneAndAsksForAWordOnlyWhileAChangeIsNotRefusedAndAWordGivenAsksNothing()
     {
-        var until = new DateOnly(2027, 2, 6);
+        var run = new DateOnly(2027, 1, 2);
 
-        Assert.EndsWith("a promotion before 6 Feb.", ChangeNeeds.Of(false, new DateOnly(2027, 1, 2), until).Words, StringComparison.Ordinal);
-        Assert.Contains("the run of 2 Jan 2027.", ChangeNeeds.Of(false, new DateOnly(2027, 1, 2), until).Words, StringComparison.Ordinal);
-        Assert.EndsWith("the case for a promotion.", ChangeNeeds.Of(false, until, until).Words, StringComparison.Ordinal);
-        Assert.True(ChangeNeeds.Of(true, until, null).Asks);
-        Assert.False(ChangeNeeds.Of(true, until, until).Asks);
+        foreach (var refused in new[] { true, false })
+        {
+            Assert.Equal(
+                "Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of 2 Jan 2027. If it passes, it comes to you on the case for a promotion.",
+                ChangeNeeds.Of(passed: false, run, refused).Words);
+        }
+
+        Assert.True(ChangeNeeds.Of(passed: true, run, refused: false).Asks);
+        Assert.False(ChangeNeeds.Of(passed: true, run, refused: true).Asks);
+        Assert.Equal(
+            "Nothing for you to do yet. It has passed, but a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet.",
+            ChangeNeeds.Of(passed: true, run, refused: true).Words);
 
         static LoopDecisionRow Given(string decision, string? outcome) => new("run", "drift", "the grid", decision, null, "2026-11-09T15:00:00Z", outcome, null, null, null);
 
@@ -222,7 +232,7 @@ public partial class ReadSurface
         {
             Later = [new ChangeTest(Month("2026-11"), Tested(true), []), new ChangeTest(Month("2026-10"), Tested(false), [])],
             NextRun = new DateOnly(2026, 12, 5),
-            FrozenUntil = new DateOnly(2027, 2, 6),
+            Refused = true,
         };
 
         var card = WebUtility.HtmlDecode(new SinglePageApp().StillJudgedCard(new MarkRenderer(), Universes.Large, [still], new DateOnly(2026, 11, 20)));
@@ -238,7 +248,7 @@ public partial class ReadSurface
             var view = new PromotionCaseView("GSPC", "S&P 500", "breakout", true, 4, new DateOnly(2026, 12, 1), "v", "the change", [], record, record with { Figure = 0.1 }, null, null, new PromotionConditions(meets, meets, meets), 4, 1, [], []);
             var account = new PaperAccountView("v", "breakout", PaperAccountView.Variant, "v", "w", RuleVerdict.NotTested, null, "risks", [], null, 3, 0, null, new DateOnly(2026, 12, 1));
 
-            return new PaperSince(view, account, account, [], "SPY", new DateOnly(2027, 2, 6));
+            return new PaperSince(view, account, account, [], "SPY");
         }
 
         Assert.Equal(SinglePageApp.CaseRoute + "?universe=500", (still with { Since = Since(true) }).NeedHref(Universes.Large));

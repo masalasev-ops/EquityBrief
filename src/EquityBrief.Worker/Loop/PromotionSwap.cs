@@ -10,7 +10,7 @@ using Microsoft.Data.Sqlite;
 namespace EquityBrief.Worker.Loop;
 
 // The swap a promotion makes, written by the night's own build at its start, before anything reads the register. Each press
-// the night has not answered is answered once, oldest first: inside the rule freeze refused; Keep recorded and nothing
+// the night has not answered is answered once, oldest first: refused while every change of a strategy is; Keep recorded and nothing
 // changed; a Promote undone before it ran answered undone; a Promote retiring the variant's row and the running revision's
 // and registering, at one instant, the variant's settings under the running revision's name and the running revision's
 // settings as a variant, each carrying its own record; and an Undo of an applied swap the same swap back, each record carried
@@ -81,9 +81,10 @@ public sealed class PromotionSwap(IClock clock, string databaseFile) : IComponen
     {
         PromotionSwapRow Refused(string words) => new(press.Id, press.Index, press.Family, false, words, null, null, null, null, [], session, clock.UtcNow);
 
-        if (RuleFreezeDates.Holds(session))
+        // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
+        if (RuleFreezeDates.RefusesChanges(session))
         {
-            return Refused("refused: " + RuleFreezeDates.ApprovalRefused);
+            return Refused("refused: " + RuleFreezeDates.ChangeRefused);
         }
 
         var large = press.Index == Indices.IndexFamilies.LargeIndex;

@@ -78,7 +78,7 @@ public partial class ReadSurface
     {
         static string OrderOf(string page) => Assert.Single(Blocks(page, "<article class=\"wo-card fam-edge\" data-family=\"breakout\" data-ticker=\"M2\"[^>]*>"));
 
-        static string HoldingOf(string page) => Assert.Single(Blocks(page, "<tr data-ticker=\"M2\" data-sector=\"Energy\" data-held-since=\"2026-10-02\"[^>]*>"));
+        static string HoldingOf(string page) => Assert.Single(Blocks(page, "<tr data-ticker=\"M2\" data-sector=\"Energy\"[^>]* data-held-since=\"2026-10-02\"[^>]*>"));
 
         static double AverageOf(string page) => double.Parse(Regex.Match(HoldingOf(page), "data-average=\"([0-9.]+)\"").Groups[1].Value, CultureInfo.InvariantCulture);
 

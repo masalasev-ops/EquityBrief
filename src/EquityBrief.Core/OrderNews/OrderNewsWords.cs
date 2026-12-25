@@ -4,8 +4,9 @@ using EquityBrief.Core.Time;
 
 namespace EquityBrief.Core.OrderNews;
 
-// A stretch of an order's news line, with the address its words lead to where they are a story's title.
-public sealed record LinePart(string Text, string? Link = null);
+// A stretch of an order's news line: the page's own words, or a story's title, whose words are its writer's, with the address it
+// leads to where one is on file.
+public sealed record LinePart(string Text, string? Link = null, bool Title = false);
 
 // The one line every order that could buy carries of its news, in the words every place says it in: what was read from which day,
 // each reason it does not buy, and what else was found that stops nothing.
@@ -22,7 +23,23 @@ public static class OrderNewsWords
 
     public const string NoResultsWords = "No results date on file";
 
-    public static IReadOnlyList<LinePart> Line(OrderMorning morning)
+    // What a story opens on that would stop a buy by what is still to come.
+    public const string NotSettledWords = "News not settled yet: ";
+
+    public static IReadOnlyList<LinePart> Line(OrderMorning morning) => Line(morning, _ => string.Empty);
+
+    // A day's line: its morning's answer with what the day's checks found since, each story found since with when it came out
+    // beside the check that first saw the price, since a day's low does not say when it was reached.
+    public static IReadOnlyList<LinePart> Line(OrderDayNews news) => Line(news.Whole!, story => Since(news, story));
+
+    static string Since(OrderDayNews news, StoryRead story) =>
+        !news.FoundSince(story) ? string.Empty
+        : story.At <= news.Morning!.At ? ", which the read at " + Time(news.Morning.At) + " did not find"
+        : ", came out at " + Time(story.At) + (news.Seen is not { } seen || news.Morning.State == OrderMorning.HeldState ? string.Empty
+            : story.At > seen.At ? ", after the buy"
+            : "; " + ReachChecks.SeenBy(seen.Slot) + " first saw the price");
+
+    static IReadOnlyList<LinePart> Line(OrderMorning morning, Func<StoryRead, string> since)
     {
         var said = new List<IReadOnlyList<LinePart>>();
 
@@ -30,21 +47,38 @@ public static class OrderNewsWords
 
         if (morning.Bad.Count > 0)
         {
-            var newest = morning.Bad[0];
+            var longest = morning.Bad[0];
+            var more = morning.Bad.Skip(1).Count(story => story.Fell is null);
 
-            said.Add([new("Bad company news: "), .. Named(newest), .. newest.On <= morning.Listed ? [new LinePart(", before it was picked")] : Array.Empty<LinePart>()]);
-            said.Add(Say("It stops buys to " + Day(morning.BadThrough!.Value)));
+            said.Add([new(longest.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : "Bad company news: "), .. Named(longest), .. Picked(morning, longest), .. Added(since(longest))]);
+            said.Add(Say("It stops buys to " + Day(morning.BadThrough!.Value) + Counted(longest)));
 
-            if (morning.Bad.Count > 1)
+            if (more > 0)
             {
-                said.Add(Say(Count(morning.Bad.Count - 1, "more bad story", "more bad stories")));
+                said.Add(Say(Count(more, "more bad story", "more bad stories")));
             }
         }
         else if (morning.Past.Count > 0)
         {
             var newest = morning.Past[0];
+            var what = newest.Fell is { } fell ? "Its shares' fall of " + Moves(fell) + " on its own news of " : "Bad company news of ";
 
-            said.Add([new(FormattableString.Invariant($"Bad company news of {Day(newest.On)}, which stopped buys to {Day(OrderNewsDays.Through(newest.On))}: ")), Titled(newest), new(", " + newest.Source)]);
+            said.Add([new(FormattableString.Invariant($"{what}{Day(newest.On)}, which stopped buys to {Day(OrderNewsDays.Through(newest.CountsFrom))}{Counted(newest)}: ")), Titled(newest), new(", " + newest.Source)]);
+        }
+
+        if (morning.Waiting.Count > 0)
+        {
+            var longest = morning.Waiting[0];
+
+            said.Add([new(NotSettledWords), .. Named(longest), .. Picked(morning, longest), .. Added(since(longest))]);
+            said.Add(Say(longest.Why == OrderStoryRule.ItsFiling
+                ? "It stops buys until its SEC filing is in, to " + Day(longest.Settled!.Value) + " at the latest"
+                : "It stops buys until its shares have closed on " + Day(longest.Settled!.Value)));
+
+            if (morning.Waiting.Count > 1)
+            {
+                said.Add(Say(Count(morning.Waiting.Count - 1, "more story not settled yet", "more stories not settled yet")));
+            }
         }
 
         if (morning.ResultsStop)
@@ -96,13 +130,34 @@ public static class OrderNewsWords
     // What an order says from the night it is placed to its first read.
     public static string ToBeRead(DateOnly day) => "News to be read at " + ReachChecks.Words(OrderNewsDays.ReadsFrom) + " on " + Day(day);
 
+    // Why an order does not buy that day in a few words, for a list that names many: each reason that holds, in the line's order.
+    public static string Briefly(OrderMorning morning) => string.Join(" and ", morning.Reasons.Select(reason => reason switch
+    {
+        OrderMorning.NotReadReason => "news not read",
+        OrderMorning.BadNewsReason => (morning.Bad[0].Fell is null ? "bad company news" : "a large fall on its own news") + ", which stops buys to " + Day(morning.BadThrough!.Value),
+        OrderMorning.NotSettledReason => "news not settled yet",
+        OrderMorning.ResultsReason => morning.Results!.Estimated ? "results expected about " + Day(morning.Results.On)
+            : morning.ResultsIn == 0 ? "results due today"
+            : "results due on " + Day(morning.Results.On),
+        _ => throw new ArgumentException($"A morning holds no order for '{reason}'.", nameof(morning)),
+    }));
+
     static string Results(NextResults next, int days) =>
         (next.Estimated ? "Results expected about " + Day(next.On) : days == 0 ? "Results due today, " + Day(next.On) : "Results due on " + Day(next.On))
         + (days == 0 ? string.Empty : ", in " + Count(days, "trading day", "trading days"));
 
     static IEnumerable<LinePart> Named(StoryRead story) => [Titled(story), new(", " + story.Source + ", " + Day(story.On))];
 
-    static LinePart Titled(StoryRead story) => new("\"" + story.Title + "\"", story.Link);
+    static IEnumerable<LinePart> Picked(OrderMorning morning, StoryRead story) => Added(story.On <= morning.Listed ? ", before it was picked" : string.Empty);
+
+    static IEnumerable<LinePart> Added(string words) => words.Length == 0 ? [] : [new LinePart(words)];
+
+    static string Moves(double fell) => fell.ToString("0.0", CultureInfo.InvariantCulture) + " typical days' moves";
+
+    // The results a story's days count from, where they are not its own.
+    static string Counted(StoryRead story) => story.From is { } results ? ", counted from its results of " + Day(results) : string.Empty;
+
+    static LinePart Titled(StoryRead story) => new("\"" + story.Title + "\"", story.Link, Title: true);
 
     static IReadOnlyList<LinePart> Say(string words) => [new(words)];
 
