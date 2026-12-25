@@ -592,10 +592,10 @@ public partial class ReadSurface
         var addresses = MainScreens.Addresses(nights);
 
         // Three indices of sixteen screens, six of them Paper trading's, none of them Past picks and one the picker's nights,
-        // the nine shared, and for the newest night and each of the 20 before it its Home and its Plans on each index and its Run
+        // the ten shared, and for the newest night and each of the 20 before it its Home and its Plans on each index and its Run
         // page.
         // see: An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read
-        Assert.Equal((3 * 16) + 9 + (21 * 7), addresses.Count);
+        Assert.Equal((3 * 16) + 10 + (21 * 7), addresses.Count);
         Assert.Equal(addresses.Count, addresses.Distinct().Count());
         Assert.Equal(new DateOnly(2026, 10, 5), MainScreens.EarliestNight(nights));
         Assert.Contains("#/home/2026-10-05", addresses);
@@ -608,12 +608,12 @@ public partial class ReadSurface
         // A night's seven follow one another, the newest night's first.
         Assert.Equal(
             ["#/home/2026-10-25", "#/night/2026-10-25", "#/home/2026-10-25?universe=400", "#/night/2026-10-25?universe=400", "#/home/2026-10-25?universe=600", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"],
-            addresses.Skip(57).Take(8));
+            addresses.Skip(58).Take(8));
 
         // One stock's page on each index holding a member, before the nights.
         var stocks = MainScreens.Addresses(nights, new Dictionary<string, string> { ["GSPC"] = "A", ["SML"] = "AAP" });
 
-        Assert.Equal(["#/chart/A", "#/chart/AAP", "#/home/2026-10-25"], stocks.Skip(57).Take(3));
+        Assert.Equal(["#/chart/A", "#/chart/AAP", "#/home/2026-10-25"], stocks.Skip(58).Take(3));
         Assert.Equal(addresses.Count + 2, stocks.Count);
 
         // Each is asked for under the name the shell's own ask is kept under, and by the endpoint that answers it.
@@ -642,6 +642,7 @@ public partial class ReadSurface
 
         // A page of its own address beside one whose pattern takes any part is answered by its own, as the server answers it.
         Assert.Equal("/screens/paper/changed", MainScreens.EndpointOf(endpoints, "/screens/paper/changed")!.Value.Endpoint.RoutePattern.RawText);
+        Assert.Equal("/screens/paper/worth", MainScreens.EndpointOf(endpoints, "/screens/paper/worth")!.Value.Endpoint.RoutePattern.RawText);
     }
 
     // The Run page's row is read by the app alone, which opens it on the page it was handed, so an address naming one is kept

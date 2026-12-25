@@ -299,6 +299,10 @@ public class PriceStorageForm
         // and `PaperReads.GrowthAtFill` a holding's growth since the close it was chosen at as its growth since the price paid,
         // each through `Statistic.FromRatio`.
         // see: Each strategy runs on paper without the news check beside its account
+        //
+        // `TradeCauses.Moves` joined it with the report's first part: a distance between two of a trade's prices in, how many of its
+        // stock's typical daily moves that is out, through `Statistic.FromPrice`. It is the one crossing of a trade's cause.
+        // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -329,6 +333,7 @@ public class PriceStorageForm
                 "Statistic.cs: ToPrice",
                 "SweepCandidates.cs: RiskPercent",
                 "SwingGates.cs: Moves",
+                "TradeCauses.cs: Moves",
                 "TradeCost.cs: InPercent",
                 "TradeCost.cs: InRisk",
                 "TradeGroups.cs: ReturnOf",

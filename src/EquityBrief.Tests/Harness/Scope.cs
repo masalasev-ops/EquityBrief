@@ -5404,6 +5404,11 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store whose every order the news stopped the card on all 21 strategies' pages read back with both accounts, each buy stopped with what it came to without the check and the net in dollars, worked by hand and added up; and over trades worked by hand the buys the freed money made, those there was no money for, the same stocks bought in another size and the picks lost while a stock was locked out, with the sentence where those made more; before the first morning the card saying none was read yet",
             ByExpectations),
+        // The report's first part: why each paper trade of the settings running now that lost money did.
+        [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = new Scoped(
+            Verdict.Pass,
+            "over 13 constructed trades, one of each cause and three that stand up or are open, every count, sum and fund worked by hand and read back off the page, each size and each strategy apart, and the three ideas with their trades and the others; a trade moved to another cause, left out or changed in money each found by the sweep; over a constructed store the page's trades read against the running settings' own on Closed trades and Accounts, a replaced setting's trade on neither its rows nor its sums; and with no trade or no night the line saying so and no table",
+            ByExpectations),
         // 24.15, the operator's word of 2026-11-21.
         [CheckReach.Key("15.24 Home", "A past night's picks")] = new Scoped(
             Verdict.Pass,
@@ -5691,6 +5696,10 @@ internal static class Scope
         [CheckReach.Key(LimitsTable, "The news question's trial")] = new Scoped(
             Verdict.Pass,
             "the draw over 301 trades counted by strategy and index, both counts worked by hand over ten constructed trades, a verdict at each side of the one in ten and of the twenty, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "Why a paper trade lost money")] = new Scoped(
+            Verdict.Pass,
+            "a constructed trade told by each cause at its own limit and by the next one step past it, one every cause fits told by each in turn as the one before is taken away, a reshuffle in two and in four parts worked by hand over four trades, and each figure read off the document against its constant",
             ByExpectations),
         [CheckReach.Key(FailureTable, "An order's news, filings or results date that cannot be read before a buy")] = new Scoped(
             Verdict.Pass,
@@ -9069,6 +9078,7 @@ internal static class Scope
         [CheckReach.Key("15.28 Reached today", "Held back by the news")] = "27.2",
         [CheckReach.Key("15.21 Paper trading", "Orders the news holds back")] = "27.2",
         [CheckReach.Key("15.21 Paper trading", "With and without the news check")] = "27.2",
+        [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
         [CheckReach.Key("15.24 Home", "How a plan tends to end")] = "24.52",

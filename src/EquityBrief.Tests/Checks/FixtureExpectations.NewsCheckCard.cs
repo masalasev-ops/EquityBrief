@@ -216,9 +216,35 @@ public partial class FixtureExpectations
         Assert.DoesNotContain(Both, OfTheCase(read: false), StringComparison.Ordinal);
     }
 
-    // Every order of the 21 held on both its mornings and each strategy's own copy bought at the open of the 5th: the price strategies'
-    // 204 shares at $49.00, sold at $41.00 on the 8th, and the books' 45 at $100.00, sold at $80.00 on the 7th. A variant of the S&P
-    // 600's Bounce picked PULC as it did and BROC, which it did not.
+    // The four sessions from the 5th as the strategies' own steps leave them, every one of the 21 bought at that open: the price
+    // strategies' 204 shares at $49.00, sold at $41.00 on the 8th, and the books' 45 at $100.00, sold at $80.00 on the 7th.
+    static readonly (DateOnly On, Action<TemporaryStore> Trades)[] UntilTheEighth =
+    [
+        (Jan(5), AllBoughtOnTheFifth),
+        (Jan(6), store => TradedAt(store, Jan(6), 48.50m, 100.50m)),
+        (Jan(7), store =>
+        {
+            TradedAt(store, Jan(7), 40m, 80m);
+            store.Execute("""
+                UPDATE improving_trade SET ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.2, benchmark = 0.0, cost = 0.129, edge = -20.129;
+                UPDATE quality_holding SET ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.2, benchmark = 0.0, cost = 0.129, edge = -20.129;
+                UPDATE heavyweight_holding SET ended_on = '2027-01-07', exit_close = '80.00', reason = 'a close under its stop', result = -0.2, cut_return = 0.0;
+                UPDATE index_heavyweight_rule_holding SET ended_on = '2027-01-07', exit_close = '80.00', reason = 'a close under its stop', result = -0.2, cut_return = 0.0;
+                """);
+        }),
+        (Jan(8), store =>
+        {
+            TradedAt(store, Jan(8), 41m, 80m);
+            store.Execute("""
+                UPDATE family_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
+                UPDATE index_rule_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
+                UPDATE dip_trade SET ended_on = '2027-01-08', sale = '41.00', end_reason = 'stop', sessions = 3, result = -2.6666666666666665;
+                """);
+        }),
+    ];
+
+    // Every order of the 21 held on both its mornings while each strategy's own copy bought and sold it. A variant of the S&P 600's
+    // Bounce picked PULC as it did and BROC, which it did not.
     const string BounceVariant = "the SML pullback rule with a take-profit";
 
     static async Task<TemporaryStore> StoppedAndSoldSince()
@@ -235,30 +261,7 @@ public partial class FixtureExpectations
             picked,
             picked.Replace("'PULC'", "'BROC'", StringComparison.Ordinal)));
 
-        foreach (var (on, trades) in new (DateOnly, Action<TemporaryStore>)[]
-        {
-            (Jan(5), AllBoughtOnTheFifth),
-            (Jan(6), one => TradedAt(one, Jan(6), 48.50m, 100.50m)),
-            (Jan(7), one =>
-            {
-                TradedAt(one, Jan(7), 40m, 80m);
-                one.Execute("""
-                    UPDATE improving_trade SET ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.2, benchmark = 0.0, cost = 0.129, edge = -20.129;
-                    UPDATE quality_holding SET ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.2, benchmark = 0.0, cost = 0.129, edge = -20.129;
-                    UPDATE heavyweight_holding SET ended_on = '2027-01-07', exit_close = '80.00', reason = 'a close under its stop', result = -0.2, cut_return = 0.0;
-                    UPDATE index_heavyweight_rule_holding SET ended_on = '2027-01-07', exit_close = '80.00', reason = 'a close under its stop', result = -0.2, cut_return = 0.0;
-                    """);
-            }),
-            (Jan(8), one =>
-            {
-                TradedAt(one, Jan(8), 41m, 80m);
-                one.Execute("""
-                    UPDATE family_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
-                    UPDATE index_rule_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
-                    UPDATE dip_trade SET ended_on = '2027-01-08', sale = '41.00', end_reason = 'stop', sessions = 3, result = -2.6666666666666665;
-                    """);
-            }),
-        })
+        foreach (var (on, trades) in UntilTheEighth)
         {
             if (on <= Jan(6))
             {

@@ -373,7 +373,7 @@ public sealed partial class OrderNewsReader(
 
     const string InsertOrder = @"
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
-        VALUES ($day, $slot, $index, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $at);";
+        VALUES ($session_date, $slot, $index_code, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $read_at);";
 
     // Each answer written, all in one step, and said. An order an earlier read of the slot read whole keeps that answer where this one
     // could not read it whole and found nothing more against it, and no row of this read's stands over it.
@@ -438,9 +438,9 @@ public sealed partial class OrderNewsReader(
             await using var insert = connection.CreateCommand();
 
             insert.CommandText = InsertOrder;
-            insert.Parameters.AddWithValue("$day", Text(order.Day));
+            insert.Parameters.AddWithValue("$session_date", Text(order.Day));
             insert.Parameters.AddWithValue("$slot", slot);
-            insert.Parameters.AddWithValue("$index", order.Index);
+            insert.Parameters.AddWithValue("$index_code", order.Index);
             insert.Parameters.AddWithValue("$who", order.Who);
             insert.Parameters.AddWithValue("$ticker", order.Ticker);
             insert.Parameters.AddWithValue("$listed", Text(order.Listed));
@@ -454,7 +454,7 @@ public sealed partial class OrderNewsReader(
             insert.Parameters.AddWithValue("$reasons", string.Join(',', morning.Reasons));
             insert.Parameters.AddWithValue("$detail", morning.ToJson());
             insert.Parameters.AddWithValue("$pin", (object?)working.Model.Pin?.Id ?? DBNull.Value);
-            insert.Parameters.AddWithValue("$at", Instant(morning.At));
+            insert.Parameters.AddWithValue("$read_at", Instant(morning.At));
 
             working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
         }

@@ -11,7 +11,8 @@ public partial class ArchitectureConformance
     // news reader's row of the catalogue and of the matrix, its five stores, section 17's rows of its limits and of its question's
     // trial, and section 18's row of an order whose news, filings or results date could not be read; and at 27.2 the night's step of
     // the accounts, the account filler's row of the catalogue and of the matrix, its store, and the pages' three rows of the orders
-    // the news holds and of a strategy's two accounts.
+    // the news holds and of a strategy's two accounts; and at 27.2a the page's row of why the paper trades lost money and section 17's
+    // of what each cause is told by.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySevenLanded =>
     [
         ("27.0", [], []),
@@ -24,6 +25,7 @@ public partial class ArchitectureConformance
             .. FixtureExpectations.OrderNewsPageClaims,
         ],
         []),
+        ("27.2a", [.. FixtureExpectations.WorthClaims], []),
     ];
 
     // The rows the document gains and loses after phase 26's report, which every earlier phase's figure names beside its own.

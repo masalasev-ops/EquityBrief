@@ -18,14 +18,14 @@ public partial class ReadSurface
     // The S&P 400's accounts over the last 30 days, which the accounts link and no main page is.
     const string FilteredView = "#/paper/accounts?span=30&universe=400";
 
-    // Every screen of the order, written by hand: fourteen on each index and nine drawn once.
+    // Every screen of the order, written by hand: sixteen on each index and ten drawn once.
     static readonly string[] IndexScreensByHand =
     [
         "#/", "#/plans", "#/reached", "#/paper/orders", "#/paper/changed", "#/paper/accounts", "#/paper/closed", "#/paper/rule/pullback", "#/paper/mine",
         "#/researched", "#/universe", "#/picker", "#/picker/trades", "#/picker/changed", "#/picker/nights", "#/picker/learns",
     ];
 
-    static readonly string[] SharedScreensByHand = ["#/run/", "#/queue", "#/watch", "#/history", "#/ledger", "#/loop", "#/loop/review", "#/loop/case", "#/marking"];
+    static readonly string[] SharedScreensByHand = ["#/run/", "#/queue", "#/watch", "#/history", "#/ledger", "#/loop", "#/loop/review", "#/loop/case", "#/marking", "#/paper/worth"];
 
     // Over the constructed night: the pages drawn are the order's, the rules running on each index read off the links its own
     // rule's page draws, each page once and none reached through a link.
@@ -47,10 +47,10 @@ public partial class ReadSurface
             expected.AddRange(Regex.Matches(linked, "data-family=\"([^\"]+)\"").Select(rule => rule.Groups[1].Value).Where(rule => rule != "pullback").Select(rule => "#/paper/rule/" + rule + query));
         }
 
-        Assert.True(expected.Count > 57, $"{expected.Count} pages, so no rule but the first runs on an index");
+        Assert.True(expected.Count > 58, $"{expected.Count} pages, so no rule but the first runs on an index");
         Assert.Equal(expected.Order(StringComparer.Ordinal), sweep.Pages.Select(page => page.Address).Order(StringComparer.Ordinal));
         Assert.All(sweep.Pages, page => Assert.Equal(200, page.Status));
-        Assert.Equal(57, SiteSweep.MainPagesDrawnFirst.Count);
+        Assert.Equal(58, SiteSweep.MainPagesDrawnFirst.Count);
 
         // Nothing wrong on any of them, and what their links and counts lead to said as not checked.
         Assert.DoesNotContain(sweep.Findings, finding => !OfItsTime(finding) && finding.Kind != SiteSweepResult.NotChecked);

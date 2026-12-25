@@ -2800,7 +2800,8 @@ static int NoVerb()
         "between 8:30 and 9:25 am in New York, each order's answer written, one held buying nothing that day and one phone message naming them, '--now' the same by hand at any hour, whose answers stop nothing, " +
         "'--pin' a version of its question, and '--paper-trades' the trial of the question over every paper trade, a step a run: '--fetch --word' fetches their news and filings, '--draw' prints " +
         "those of the hundred trades drawn for marking, '--text <number> --ticker <TICKER>' one story whole, '--word' puts them to the local model and '--tally --marks <file>' " +
-        "counts its reading against the marks, " +
+        "counts its reading against the marks, and '--answers-from <folder>' prints what the newest reading of the paper trades in the copy of the store that folder holds would add to this one, " +
+        "asking nothing, with '--word' adding it, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
         "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, or with '--picks <file>' writes each pick it walked to the file, a line the notebook holds among them, and nothing to the store, " +
         "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +

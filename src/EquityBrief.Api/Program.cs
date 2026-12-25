@@ -5298,6 +5298,10 @@ app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SingleP
 // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 app.MapGet(SinglePageApp.PaperChangedScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ChangedPageAsync(request, read, marks, page, store, pickers: false));
 
+// Whether each strategy is worth running, which opens on why the paper trades of the settings running now lost money.
+// see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
+app.MapGet(SinglePageApp.WorthScreen, async (ReadApi read) => Results.Content(SinglePageApp.WorthRegion(await read.WorthAsync(StatusSettings())), "text/html; charset=utf-8"));
+
 // A finished trade's replay, opened from its row, its card and the night it sold on.
 // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
 app.MapGet(SinglePageApp.ReplayScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ReplayPageAsync(request, read, marks, page, store));

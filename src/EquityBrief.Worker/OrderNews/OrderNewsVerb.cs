@@ -5,23 +5,29 @@ using EquityBrief.Core.Paper;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Releases;
 using EquityBrief.Core.Time;
+using EquityBrief.Data;
 
 namespace EquityBrief.Worker.OrderNews;
 
 // How the read before a buy is started: with no option the orders it would read, printed with nothing asked; '--word' the
 // morning's own read, from 8:30 am on a trading day to 9:25 am; '--now' a read by hand at any hour, of the day's orders until its
-// close and the next day's after it; '--pin' a version of the question; and '--paper-trades' the steps of its trial.
+// close and the next day's after it; '--pin' a version of the question; '--paper-trades' the steps of its trial; and
+// '--answers-from' what the newest reading of the paper trades over a copy of the store answered, brought into this one.
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 // see: The news question is tried on every paper trade before it stops a buy
 public static class OrderNewsVerb
 {
     public const string PaperTrades = "--paper-trades";
 
-    const string Word = "--word";
+    public const string AnswersFrom = "--answers-from";
+
+    const string Word = BroughtRows.Word;
 
     static readonly VerbForm[] Reads = [new(Word, [], [], [Word]), new("--now", [], [], ["--now"]), new("--pin", [], [], ["--pin"])];
 
     static readonly VerbForm[] Trial = [new(PaperTrades, [], ["--text", "--ticker", "--marks", "--since", "--version"], [PaperTrades, Word, "--fetch", "--draw", "--tally"])];
+
+    static readonly VerbForm[] Brings = [new(AnswersFrom, [AnswersFrom], [], [Word])];
 
     public static async Task<int> RunAsync(string[] args, OrderNewsReader reader, IClock clock, TextWriter output, TextWriter error, CancellationToken cancellation = default)
     {
@@ -35,7 +41,7 @@ public static class OrderNewsVerb
             return 0;
         }
 
-        var (form, refusal) = VerbArguments.FormOf(args, VerbArguments.Has(args, PaperTrades) ? Trial : Reads);
+        var (form, refusal) = VerbArguments.FormOf(args, VerbArguments.Has(args, PaperTrades) ? Trial : VerbArguments.Has(args, AnswersFrom) ? Brings : Reads);
 
         if (form is null)
         {
@@ -47,6 +53,11 @@ public static class OrderNewsVerb
         if (form.Flag == PaperTrades)
         {
             return await TrialAsync(args, reader, output, error, cancellation);
+        }
+
+        if (form.Flag == AnswersFrom)
+        {
+            return await reader.BringAsync(VerbArguments.Value(args, AnswersFrom)!, VerbArguments.Has(args, Word), output, error, cancellation) ? 0 : 1;
         }
 
         if (form.Flag == "--pin")

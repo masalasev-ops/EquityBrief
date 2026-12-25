@@ -167,7 +167,7 @@ public static partial class SiteSweep
     public static readonly IReadOnlyList<string> SharedScreens =
     [
         SinglePageApp.RunRoute, SinglePageApp.QueueRoute, SinglePageApp.WatchRoute, SinglePageApp.HistoryRoute, SinglePageApp.LedgerRoute,
-        SinglePageApp.LoopRoute, SinglePageApp.ReviewRoute, SinglePageApp.CaseRoute, SinglePageApp.MarkingRoute,
+        SinglePageApp.LoopRoute, SinglePageApp.ReviewRoute, SinglePageApp.CaseRoute, SinglePageApp.MarkingRoute, SinglePageApp.WorthRoute,
     ];
 
     // The pages the sweep after each night draws, and no other: each index's screens as first opened, the screens drawn once, and
@@ -780,6 +780,16 @@ public static partial class SiteSweep
             made += LoopSumsAssertions;
         }
 
+        if (IsWorthPage(page.Html))
+        {
+            foreach (var words in WorthAdds(page.Html).Concat(WorthAcross(page, drawn)))
+            {
+                Say(SiteSweepResult.Money, words);
+            }
+
+            made += WorthAssertions;
+        }
+
         if (figures is not null && NamesStoredRows(page.Html))
         {
             foreach (var (kind, words) in StoredFigureFaults(page.Html, await figures([.. StoredFigures.Read(page.Html).Select(one => one.Row).Distinct(StringComparer.Ordinal)])))
@@ -1332,6 +1342,7 @@ public static partial class SiteSweep
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
+            SinglePageApp.WorthRoute => SinglePageApp.WorthEntry,
             _ when path.StartsWith(SinglePageApp.ReplayRoute, StringComparison.Ordinal) => "A finished trade's replay",
             _ when path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal) => "Paper trading, a rule",
             SinglePageApp.ResearchedRoute => "Researched",

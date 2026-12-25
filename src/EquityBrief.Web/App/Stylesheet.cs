@@ -1841,6 +1841,16 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
  .list-table.news-list td{border:0;padding:3px 0;text-align:left}
  .list-table.news-list td[data-h]::before{content:attr(data-h)}
 }
+/* why the paper trades lost money: a group's causes set in beneath it, and no line of a cell wider than a reader's eye */
+.worth-lines{margin:8px 0;padding-left:18px;font-size:14px;max-width:80ch} .worth-lines li{margin:4px 0}
+.worth-page h4{font:600 14.5px var(--sans);margin:20px 0 4px}
+.worth-tbl tr.worth-all td{font-weight:600;border-top:1px solid var(--hair-2)} .worth-tbl tr.worth-in td:first-child{padding-left:18px}
+.worth-tbl .row-note{font-weight:400;max-width:44ch}
+.list-table.worth-each{table-layout:fixed} .worth-each th:nth-child(1){width:26%} .worth-each th:nth-child(2),.worth-each th:nth-child(3){width:92px} .worth-each th:nth-child(4){width:210px}
+.list-table.worth-each td.c-nm .co{max-width:none;white-space:normal}
+@media (max-width:700px){
+ .worth-each td.r .row-note{display:inline;margin-left:8px}
+}
 .verdicts .v{font:600 30px var(--serif);font-variant-numeric:tabular-nums;display:block}
 .verdicts .x{font-size:12.5px;color:var(--soft);display:block;margin-top:2px}
 

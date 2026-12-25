@@ -173,6 +173,9 @@ public partial class FixtureExpectations
             .. OrderNewsClaims,
             .. OrderNewsPageClaims,
 
+            // Why each paper trade lost money: the page's row and what each cause is told by.
+            .. WorthClaims,
+
             // A Promote the night answers whose variant or running revision no longer stands.
             .. SwapClaims,
 
