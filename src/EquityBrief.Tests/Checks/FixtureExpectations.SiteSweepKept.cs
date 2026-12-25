@@ -376,7 +376,7 @@ public partial class FixtureExpectations
 
         // It swept the main pages and no other, made no press, and its run log row names the build its copy's folder names.
         // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
-        Assert.Equal("main pages|1", Joined(store, "SELECT reach || '|' || (screens BETWEEN 48 AND 75) FROM site_sweep;"));
+        Assert.Equal("main pages|1", Joined(store, "SELECT reach || '|' || (screens BETWEEN 48 AND 76) FROM site_sweep;"));
         Assert.DoesNotContain(" presses made", said, StringComparison.Ordinal);
         Assert.EndsWith(", " + SiteSweepResult.BuiltFrom + Commit[..12], Joined(store, $"SELECT detail FROM run_log WHERE stage = '{SiteSweepKeeper.Stage}';"), StringComparison.Ordinal);
         Assert.Equal(

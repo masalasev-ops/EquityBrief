@@ -59,6 +59,7 @@ public sealed partial class SinglePageApp
         {
             ReachedRoute => "/screens/reached" + asked,
             PaperChangedRoute => PaperChangedScreen + asked,
+            WorthRoute => WorthScreen,
             PickerChangedRoute => PickerChangedScreen + asked,
             PickerTabRoute => "/screens/judge" + asked,
             PickerTradesRoute => "/screens/judge-trades" + asked,

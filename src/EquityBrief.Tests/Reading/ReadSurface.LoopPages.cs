@@ -48,6 +48,8 @@ public partial class ReadSurface
             await Read(PlainWords.PaperPage, "a rule's page over a finished sums run", sums, RulePageRoute);
         }
 
+        pages.Add((PlainWords.PaperPage, "the report's page over a trade of every cause", FixtureExpectations.WorthPageSent()));
+
         using (var set = await PaperIndexStore())
         {
             await Read(

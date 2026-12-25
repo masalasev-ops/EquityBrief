@@ -647,6 +647,10 @@ public sealed partial class OrderNewsReader
             : null;
     }
 
+    // Whether two versions ask the same question of the same model's file by the same settings, whichever runtime answered.
+    static bool AsksAlike(OrderNewsPin one, OrderNewsPin other) =>
+        one with { Id = other.Id, Modified = other.Modified, RuntimeName = other.RuntimeName, RuntimeVersion = other.RuntimeVersion, WrittenAt = other.WrittenAt } == other;
+
     // A version of the question written by hand: the model's file hashed whole, the runtime read off a probe's answer, the
     // question by its version and its hash, the seed, the answer's budget and the window, written where any part but the runtime
     // differs from the newest and refused where none does.
@@ -709,8 +713,7 @@ public sealed partial class OrderNewsReader
 
         await using var connection = await OpenAsync(cancellation);
 
-        if (await NewestPinAsync(connection, cancellation) is { } newest
-            && candidate with { Id = newest.Id, Modified = newest.Modified, RuntimeName = newest.RuntimeName, RuntimeVersion = newest.RuntimeVersion, WrittenAt = newest.WrittenAt } == newest)
+        if (await NewestPinAsync(connection, cancellation) is { } newest && AsksAlike(candidate, newest))
         {
             await working.Output.WriteLineAsync(FormattableString.Invariant($"{Stage}: version {newest.Id} {PinUnchanged}, so no version is written"));
 

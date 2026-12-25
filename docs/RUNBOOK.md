@@ -650,7 +650,7 @@ dotnet run --project src/EquityBrief.Worker -- order-news --word
 
 A read asks the provider 5 weighted calls for each month of news of a stock and one request for the calendar of results, and the SEC what it needs against no allowance. A later read asks only for what is new. Started by hand it waits for the night and the runs that come first, and lets the model and its lock go while it stands aside.
 
-**Trying the question,** on the operator's word, before it stops a buy (see: The news question is tried on every paper trade before it stops a buy). It is run over a copy of the store, so no answer of a trial stands in the live one: `EquityBrief__DataRoot` names the copy's folder, `EquityBrief__BesideDataRoot` the live one, whose jobs it then waits for and whose lock on the model it shares, and the account's settings file is copied beside the store, since the accounts are worked at its sizes. Its steps, in order, each going on from what the ones before kept:
+**Trying the question,** on the operator's word, before it stops a buy (see: The news question is tried on every paper trade before it stops a buy). It is run over a copy of the store, so a trial writes nothing to the live one: `EquityBrief__DataRoot` names the copy's folder, `EquityBrief__BesideDataRoot` the live one, whose jobs it then waits for and whose lock on the model it shares, and the account's settings file is copied beside the store, since the accounts are worked at its sizes. Its steps, in order, each going on from what the ones before kept:
 
 ```
 dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades
@@ -662,6 +662,15 @@ dotnet run --project src/EquityBrief.Worker -- order-news --paper-trades --tally
 ```
 
 The first prints the trades and the waiting orders it would read and what the fetch would still ask, asking nothing. The fetch keeps each stock's stories and filings and asks the model nothing; cut short, it goes on from where it stopped. The draw prints the stories of the hundred trades to be marked, each under its number with its opening, and nothing of the model's; `--text` prints one whole. The marks are a file kept outside the store, a line a story: the stock, the start of the story's number, `bad` or `not`, and why, a tab between each. `--word` then puts every story to the model and answers for every trade as on the morning of its buy. The tally sets the newest version's reading against the marks, or the version `--version <number>` names, and prints both counts by strategy and index and by how many stories a stock had, then every story that stopped a buy and every trade missed, each by its number; `--since yyyy-MM-dd` counts the trades listed from that day, and the orders waiting, apart.
+
+**Bringing its answers to the live store,** on the operator's word, once the question has settled. The report under Paper trading says what was known of each paper trade before its buy, and for the trades bought before the first morning's read that is what the trial read, so its answers are brought over and no trade is read again (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page). `<folder>` is the copy's own data folder:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news --answers-from <folder>
+dotnet run --project src/EquityBrief.Worker -- order-news --answers-from <folder> --word
+```
+
+The first says how many of the copy's newest answers it would add and how many stand here already, and adds nothing. The second adds them, asks the model and the provider nothing, writes no row on the run log and changes no row that stands. It adds none of them, and says why, where the folder holds no store or this one, where the copy holds no reading of the paper trades, where this store has no version of the question or one that asks another question or another model than the copy's did, where any run is writing the store, or where a row already stands for the same trade and reading that says anything else.
 
 **Where to look.** Each run writes one row under the stage `order-news` and its own run, `order-news-<instant>`: which read it was, the orders and stocks, how many could buy, would be held and were the AI stock picker's, how many were not read, had bad company news, news not settled yet or results due, the stories kept and asked and how many were looked at a second and a third time, the version it asked under, how the model's file was checked, and what stopped it. The stories, the model's answers and each order's answer stand in `order_story`, `order_story_answer` and `order_news`, which nothing is ever deleted from.
 

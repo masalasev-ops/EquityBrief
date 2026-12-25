@@ -19113,3 +19113,91 @@ Carried:    - to 27.2a: early part 1's page, and the trial's answers brought fro
             - nine lines of a page or its words alone, on phase 28's list.
             - the operator's second run of `tools/register-tasks`, for the 8:30 start, once the question's pin is stored.
             - the four sign-offs 27.0's planning carries, unchanged.
+
+### 27.2a ruling - the report's second part waits for its own accounts alone, and says of each how much was in stocks and what held it back   2026-12-25
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a and 27.2; in progress, 27.2a, the report's early part 1, with 27.3a's accounts worked on
+            the copy beside it; next, 27.3a, the report's early part 2, then 27.3.
+Ordered:    by the operator on 2026-12-25, about 7:10 and 7:50 am Eastern, word for word in section 16 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Add two columns to the table of corrected results since
+            2019, for all 21", and "Don't hold it for the rebuild of the past rows unless the page would be wrong without it".
+Ruled:      - the report's second part carries no date, is shown as soon as its 21 accounts stand, and does not wait for the rebuild
+              of the past rows. The years to 2018 follow on the same page.
+            - each of its rows says how much of the account was in stocks on an average night, what the money in stocks earned a year
+              beside its fund over the same days, and in one line whether its picks or its idle cash held it back. (see: The report's
+              second part waits for its own accounts alone, and says of each how much was in stocks and what held it back)
+Told:       the page is right without the rebuild, because its accounts are walked from the stored daily prices and read none of the
+            past rows. It was shown to the operator over the copy at 8:18 am.
+Changed:    `BUILD_PLAN.md`: 27.3a comes before 27.3 and takes the correction of the walks with their tests, named in the changelog.
+Verified:   with 27.2a, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    nothing new.
+
+### 27.2a - The report's first part: a page that says why each paper trade of the settings running now lost money, by size of company and by strategy, with three ideas to test and every trade beneath   2026-12-25
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a and 27.2; in progress, this, with 27.3a's accounts worked on the copy beside it; next,
+            27.3a, the report's early part 2, then 27.3.
+Ordered:    by the operator on 2026-12-24 and 2026-12-25, word for word in sections 15 and 16 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: the report in two early parts, the first on why the
+            paper trades lost money; the settings running now alone; large, mid and small caps apart; and for each strategy on each
+            index what was lost by buying everything on one reshuffle day, by several stocks of one industry and by less to gain than
+            to lose. The findings went to them at 12:29 am on 25 December. This is their page.
+Built:      - "Is each strategy worth running?", a page under Paper trading marked "Early" over the three indexes: what the trades
+              stand at beside the same money in their index's fund, each size and each strategy on a row of its own; each cause with
+              its losing and its winning trades, sold and open; the three ideas to test; and every trade with what was known before
+              its buy, a story by its title and link.
+            - one cause for each trade, worked in one place off the accounts every page draws: the first that fits of six things
+              known before the buy, then of four that came after it. Every price is read on the shares the trade bought.
+            - a mark on each figure naming the rows it is of. The sweep adds those rows up again, and holds the page's trades to
+              Closed trades and Accounts on each index, both ways.
+            - `order-news --answers-from <folder>`, which brings the newest reading of the paper trades over a copy into the store
+              itself. It adds rows to one table and changes none. It refuses while another run writes the store, where the copy asked
+              another question or another model, and where a row it would add stands already saying something else.
+Found:      - the first working of a reshuffle in four parts counted a dividend for a part that would have been bought after it was
+              paid. Bought so, the 28 stocks of 2 December stood $6,193 better on 23 December and not $6,164. The operator was told.
+            - the running Fundamentals rules on the S&P 500 and 600 read a new filing's sales growth one filing behind, because the
+              night works that figure before it stores the filing. HPE was refused on 15 December for sales up 33.7%, the quarter
+              before's, where its new filing said 50.3%. Nothing is changed: a correction moves picks, so 27.6 brings it to the
+              operator first.
+            - the first run of `tools/ci.ps1` over this tree failed 2 of the 6,178 tests, each on a list of its own that did not hold
+              the page: the menu's links that carry no index choice, and the most main pages a night's sweep draws, 75 before and
+              76 now. Both lists hold it.
+Settled:    - this checkpoint amends its own done condition, which had the command add rows "to its new tables alone" and refuse
+              "where a scheduled job writes". The page works each trade's prices, dates and money as it is read, so nothing of the
+              part is stored but the news answers, which go to the table every read of the news writes. And it refuses beside any run
+              that writes the store, not a scheduled one alone.
+            - a trade the news check would have stopped is told by news even where a second reading of its story was milder, since
+              the page states what the check does.
+            - the page has no index choice and is not on the read-only copy. The sweep after each night draws it.
+Measured:   - each of the 86 trades beside a second working from the stored prices alone: its cause, its money and its fund's are the
+              same, $10,102 down together and $9,538 behind their funds on 23 December. The two workings of the three ideas agree to
+              the dollar.
+            - over the copy the page draws in 0.10 seconds, and in 8.8 the first time after a start beside a long run.
+            - the main pages swept once over the copy by this branch's own build, this page and every page its trades are held to among
+              them, in 70 seconds: 76 screens, 2,943 assertions and 7 findings. None is on this page. All 7 are sentences Run repeats
+              in its list of what an older sweep found, which this branch does not touch. Sunday's sweep draws every page.
+            - the page's five cards at 1440 and a true 390 in both palettes, none wider than its screen.
+Moved:      the sums' fingerprint, acefdd35e4bbd38a, so the next sums work every line once. No migration. No rule's pin moves and no
+            pinned file is edited. No order and no account moves.
+Guide:      `docs/HOW_IT_WORKS.html`: seven pages under Paper trading, with what this one says.
+Tests:      6,178, 20 more than 27.2's.
+Mutated:    54, by the rule stated before the run: each limit a cause is told at, each of the operator's own words on the page, each
+            place its figures are held to their rows, and each case the command refuses, broken on its own at the one line that does
+            the work. Three lines had been read by no test and got one before the run: the sweep's own call of the page's checks, the
+            stop a trade was bought with once it was raised, and the row of a trade whose news was not read whole. Of the first 52,
+            51 went red at once. One did not, a paper variant's trades counted with the running rule's. It has a test now, and two
+            more breaks of the same function were run on that test beside it. All 54 are red.
+Claims:     1,939, two more than 27.2's: the page's row and the limits a cause is told at.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,178 of 6,178 tests ran with none failed, migrations 0 to 224
+            with none pending, schema version 224, against `data-ci` and never `data`; the phase report 73 tables, 1,939 claims,
+            1,939 passing, none out of scope and none unexamined, 1,957 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed.
+Carried:    - to after the merge, on the operator's word of 2026-12-24: the trial's answers brought to the live store by the command,
+              then the page's time on 5152.
+            - to 27.3a: the same command for the accounts' rows, and the report's second part above this one on the page.
+            - to 27.6: the sales growth the two Fundamentals rules read.
+            - to 27.11 and 27.11c: the three ideas, each tested over the past years.
+            - the four sign-offs 27.0's planning carries, unchanged.

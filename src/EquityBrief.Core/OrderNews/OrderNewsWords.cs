@@ -50,7 +50,7 @@ public static class OrderNewsWords
             var longest = morning.Bad[0];
             var more = morning.Bad.Skip(1).Count(story => story.Fell is null);
 
-            said.Add([new(longest.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : "Bad company news: "), .. Named(longest), .. Picked(morning, longest), .. Added(since(longest))]);
+            said.Add([Opens(longest), .. Named(longest), .. Picked(morning, longest), .. Added(since(longest))]);
             said.Add(Say("It stops buys to " + Day(morning.BadThrough!.Value) + Counted(longest)));
 
             if (more > 0)
@@ -127,6 +127,13 @@ public static class OrderNewsWords
 
     public static string Text(IEnumerable<LinePart> line) => string.Concat(line.Select(part => part.Text));
 
+    // What stood against a buy on the morning it was made, for a page telling of the trade afterwards: the results due, or the story
+    // whose days the stop ran on.
+    public static IReadOnlyList<LinePart> ResultsDue(OrderMorning morning) => Say(Results(morning.Results!, morning.ResultsIn!.Value));
+
+    public static IReadOnlyList<LinePart> BadNews(OrderMorning morning) =>
+        morning.Bad.Count > 0 ? [Opens(morning.Bad[0]), .. Named(morning.Bad[0])] : [new(NotSettledWords), .. Named(morning.Waiting[0])];
+
     // What an order says from the night it is placed to its first read.
     public static string ToBeRead(DateOnly day) => "News to be read at " + ReachChecks.Words(OrderNewsDays.ReadsFrom) + " on " + Day(day);
 
@@ -145,6 +152,9 @@ public static class OrderNewsWords
     static string Results(NextResults next, int days) =>
         (next.Estimated ? "Results expected about " + Day(next.On) : days == 0 ? "Results due today, " + Day(next.On) : "Results due on " + Day(next.On))
         + (days == 0 ? string.Empty : ", in " + Count(days, "trading day", "trading days"));
+
+    // What a bad story opens on: how far its company's shares fell on it, or that it is bad news.
+    static LinePart Opens(StoryRead story) => new(story.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : "Bad company news: ");
 
     static IEnumerable<LinePart> Named(StoryRead story) => [Titled(story), new(", " + story.Source + ", " + Day(story.On))];
 

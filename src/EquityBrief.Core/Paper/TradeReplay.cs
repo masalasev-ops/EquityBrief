@@ -141,7 +141,7 @@ public static partial class TradeReplays
 
         // A sale at the open was decided by the close before it, and one at the close by that close. A book that sold a stock its
         // rule dropped sold it for that, wherever the day's close stood, so no close past a price decided it.
-        var atOpen = sale > buy && !state.Books && Is(at, sessions[sale].Open);
+        var atOpen = SoldAtTheOpen(bought, sold, state.Books, at, sessions[sale].Open);
         var decided = atOpen ? sale - 1 : Is(at, sessions[sale].Close) ? sale : -1;
         decimal? level = decided < buy || (state.Books && OrderChanges.SoldForAReasonOfItsOwn(state.Reason)) ? null
             : StopOn(sessions[decided].Day) is { } under && sessions[decided].Close < under ? under
@@ -298,6 +298,9 @@ public static partial class TradeReplays
 
     // What a stop is called: a trailing one where it stood over the stop the trade was placed with.
     public static string StopName(OrderStatus state, decimal at) => state.Stop is { } first && at > first && !state.Books ? "trailing stop" : "stop";
+
+    // Whether a trade sold at its session's open: never a book's, which sells at a close, nor one sold the day it was bought.
+    public static bool SoldAtTheOpen(DateOnly bought, DateOnly sold, bool book, decimal at, decimal open) => sold > bought && !book && Is(at, open);
 
     static bool Is(decimal one, decimal other) => other > 0m && Math.Abs(Statistic.FromRatio(one / other) - 1) < Near;
 

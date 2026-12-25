@@ -488,9 +488,10 @@ public partial class ArchitectureConformance
         // draws with no dollar sign, and 1930 with the read before a buy: its catalogue and matrix rows, its five stores, section
         // 17's rows of its limits and of its question's trial, and section 18's row of an order that could not be read, and 1937 with
         // what an account did where the news held its order: the night's step, its catalogue and matrix rows, its store, and the
-        // pages' rows of the orders held and of a strategy's two accounts.
+        // pages' rows of the orders held and of a strategy's two accounts, and 1939 with why each paper trade lost money: the page's
+        // row and section 17's.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1937),
+            (789, 853, 6, 4, 855, 876, 1939),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

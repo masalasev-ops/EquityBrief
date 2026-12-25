@@ -12,7 +12,9 @@ public static class OrderNewsLine
     public const string Class = "order-news";
 
     public static string Drawn(OrderNewsSaid said, string tag = "p") =>
-        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\">{string.Concat(said.Line.Select(Part))}</{tag}>");
+        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\">{Words(said.Line)}</{tag}>");
+
+    public static string Words(IEnumerable<LinePart> line) => string.Concat(line.Select(Part));
 
     static string Part(LinePart part) =>
         !part.Title ? WebUtility.HtmlEncode(part.Text)
