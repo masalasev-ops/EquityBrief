@@ -174,9 +174,8 @@ public partial class ReadSurface
     {
         var verdicts = CountsProof.Check(RestartGroups(), HomeAfterTheRestart, TonightAfterTheRestart, PaperAfterTheRestart);
 
-        // From the 23.10 correction of 2026-11-13 two more, Home's and Tonight's orders still waiting, none of an earlier night after
-        // this restart; from the operator's order of 2026-11-14 one fewer, Tonight's open line naming no same trades before this
-        // version.
+        // Home's and Tonight's orders still waiting are two of them, none of an earlier night after this restart. Tonight's open line
+        // names no same trades before this version, so it has no count of them to prove.
         Assert.Equal(19, verdicts.Count);
         Assert.All(verdicts, verdict => Assert.Equal("pass", verdict.Verdict));
     }

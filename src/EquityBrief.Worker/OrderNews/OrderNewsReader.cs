@@ -36,10 +36,10 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // The read before a buy. For every order that could buy on a day, off the orders' own states, it fetches its stock's news from the
 // tenth trading day before its pick and its company's SEC filings over the same days, asks the provider again when its results are
 // due, keeps every story and filing for good with what code made of it, puts each that is the stock's own to the local model one
-// at a time with the company's name out, and has code answer for the order: whether it could buy that day and every reason it could
-// not. One stock is finished before the next is begun, the orders that buy soonest first, so a read cut short has answered the
-// most urgent. What cannot be read leaves its orders not read, whatever else is known of them, and a stock whose read breaks
-// leaves its own orders so and no other's.
+// at a time with the company's name out, tells by code from its filings whether its company is being bought out, and has code answer
+// for the order: whether it could buy that day and every reason it could not. One stock is finished before the next is begun, the
+// orders that buy soonest first, so a read cut short has answered the most urgent. What cannot be read leaves its orders not read,
+// whatever else is known of them, and a stock whose read breaks leaves its own orders so and no other's.
 // It writes its own tables alone. From the first morning it is run at its own hour each morning's answer stops the buys it holds,
 // the picker's never, and the accounts and the pages read that answer and nothing else of it. At each check of the day it reads
 // the stocks that reached their buy price again, which stops nothing more. A day's read run a second time adds to what the first
@@ -47,6 +47,7 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 // see: Every story and filing read before a buy is kept for good
+// see: A company that has agreed to be bought out is bought by no order while the deal stands
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 public sealed partial class OrderNewsReader(
     INameNewsFeed news,
@@ -92,6 +93,7 @@ public sealed partial class OrderNewsReader(
             new StoreTouch(Store.OrderNewsRead, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStory, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStoryAnswer, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderAgreement, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderNews, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
@@ -119,6 +121,9 @@ public sealed partial class OrderNewsReader(
 
         public int Stories { get; set; }
 
+        // The reports kept for telling whether a company is being bought out.
+        public int Reports { get; set; }
+
         public int Asked { get; set; }
 
         public int SecondLooks { get; set; }
@@ -132,6 +137,9 @@ public sealed partial class OrderNewsReader(
         // What an earlier read of the same day and slot made of each order it read whole.
         public IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning> Standing { get; set; } =
             new Dictionary<(string, string, string, DateOnly), OrderMorning>();
+
+        // How each order's index's fund moved before the day, none for a read of no day's orders.
+        public IReadOnlyDictionary<string, MarketMove> Markets { get; set; } = new Dictionary<string, MarketMove>();
 
         public ModelHeld Model { get; } = new();
     }
@@ -174,6 +182,7 @@ public sealed partial class OrderNewsReader(
 
         working.Accounts = accounts;
         working.Standing = await StandingAsync(day, slot, cancellation);
+        working.Markets = await MarketsAsync([.. orders.Select(order => order.Index).Distinct(StringComparer.Ordinal)], day, output);
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
 
@@ -360,6 +369,10 @@ public sealed partial class OrderNewsReader(
         INSERT INTO order_story (ticker, story_id, source, published_at, title, link, site, form, items, state, why, copy_of, text_gzip, text_sha256, characters, fetched_at, run_id)
         VALUES ($ticker, $story, $source, $published, $title, $link, $site, $form, $items, $state, $why, $copy_of, $text, $sha256, $characters, $at, $run_id);";
 
+    const string InsertAgreement = @"
+        INSERT INTO order_agreement (ticker, accession, form, items, published_at, title, link, text_gzip, text_sha256, characters, fetched_at, run_id)
+        VALUES ($ticker, $accession, $form, $items, $published, $title, $link, $text, $sha256, $characters, $at, $run_id);";
+
     const string InsertAnswer = @"
         INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, third, third_cause, sentences, whole, prompt_tokens, seconds, asked_at)
         VALUES ($ticker, $story, $pin, $run_id, $answer, $kind, $sentence, $words, $cause, $second, $second_cause, $third, $third_cause, $sentences, $whole, $tokens, $seconds, $at);";
@@ -375,13 +388,14 @@ public sealed partial class OrderNewsReader(
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
         VALUES ($session_date, $slot, $index_code, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $read_at);";
 
-    // Each answer written, all in one step, and said. An order an earlier read of the slot read whole keeps that answer where this one
-    // could not read it whole and found nothing more against it, and no row of this read's stands over it.
+    // Each answer written, all in one step, and said, with how its index's fund moved before the day. An order an earlier read of the
+    // slot read whole keeps that answer where this one could not read it whole and found nothing more against it, and no row of this
+    // read's stands over it.
     async Task AnswerAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, List<OrderRead> answered, CancellationToken cancellation)
     {
         (OrderRead Read, bool Kept)[] stand =
         [
-            .. reads.Select(read => read.Morning.NotRead.Count > 0
+            .. reads.Select(read => read with { Morning = read.Morning with { Market = working.Markets.GetValueOrDefault(read.Order.Index) } }).Select(read => read.Morning.NotRead.Count > 0
                 && working.Standing.TryGetValue((read.Order.Index, read.Order.Who, read.Order.Ticker, read.Order.Listed), out var before)
                 && read.Morning.Reasons.All(reason => reason == OrderMorning.NotReadReason || before.Reasons.Contains(reason, StringComparer.Ordinal))
                 ? (read with { Morning = before }, true)
@@ -396,6 +410,32 @@ public sealed partial class OrderNewsReader(
         {
             await working.Output.WriteLineAsync(LineOf(read) + (kept ? "\n         As an earlier read of the day left it, which this one could not read whole" : string.Empty));
         }
+    }
+
+    // How each index's fund moved before a day, off its stored closes. One that cannot be read moves nothing and stops nothing: its
+    // orders are read as on any morning and their lines say so.
+    // see: Each order's check before the open tells how its index's fund moved, and holds no order for it
+    async Task<IReadOnlyDictionary<string, MarketMove>> MarketsAsync(IReadOnlyList<string> indices, DateOnly day, TextWriter output)
+    {
+        var markets = new Dictionary<string, MarketMove>(StringComparer.Ordinal);
+
+        foreach (var index in indices)
+        {
+            IReadOnlyDictionary<DateOnly, decimal> closes = new Dictionary<DateOnly, decimal>();
+
+            try
+            {
+                closes = await new PaperReads(databaseFile).FundClosesAsync(PaperBooks.Fund(index), MarketMove.From(day));
+            }
+            catch (Exception broke) when (broke is SqliteException or FormatException or IOException or InvalidOperationException)
+            {
+                await output.WriteLineAsync($"{Stage}: the closes of {PaperBooks.Fund(index)} could not be read: {broke.Message}");
+            }
+
+            markets[index] = MarketMove.Of(index, day, closes);
+        }
+
+        return markets;
     }
 
     const string StandingAnswers = @"
@@ -476,7 +516,7 @@ public sealed partial class OrderNewsReader(
 
     static string Said(OrderNewsRun run) =>
         FormattableString.Invariant($"{run.Orders.Count(read => read.Morning.State == OrderMorning.ClearState)} could buy, {run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState)} would be held and {run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState)} of the AI stock picker's shown; ")
-        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {With(run, OrderMorning.BadNewsReason)} with bad company news, {(ByAFall(run) is > 0 and var fell ? fell + " of them a large fall on its own news, " : string.Empty)}{With(run, OrderMorning.NotSettledReason)} with news not settled yet, {With(run, OrderMorning.ResultsReason)} with results due; ")
+        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {(With(run, OrderMorning.BoughtOutReason) is > 0 and var deals ? deals + " in a company being bought out, " : string.Empty)}{With(run, OrderMorning.BadNewsReason)} with bad company news, {(ByAFall(run) is > 0 and var fell ? fell + " of them a large fall on its own news, " : string.Empty)}{With(run, OrderMorning.NotSettledReason)} with news not settled yet, {With(run, OrderMorning.ResultsReason)} with results due; ")
         + FormattableString.Invariant($"{run.Stories} new stories and filings, {run.Asked} put to the local model, {run.SecondLooks} looked at twice and {run.ThirdLooks} a third time")
         + (run.Stop is { } stop ? "; stopped: " + stop : string.Empty);
 
@@ -503,11 +543,13 @@ public sealed partial class OrderNewsReader(
             held = run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState),
             shown = run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState),
             notRead = With(run, OrderMorning.NotReadReason),
+            boughtOut = With(run, OrderMorning.BoughtOutReason),
             badNews = With(run, OrderMorning.BadNewsReason),
             largeFalls = ByAFall(run),
             notSettled = With(run, OrderMorning.NotSettledReason),
             results = With(run, OrderMorning.ResultsReason),
             stories = run.Stories,
+            reports = working.Reports,
             asked = run.Asked,
             secondLooks = run.SecondLooks,
             thirdLooks = run.ThirdLooks,

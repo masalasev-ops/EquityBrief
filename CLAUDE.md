@@ -192,6 +192,8 @@ Named, and cited by name. A violation is a defect regardless of what else is tru
 
 **Prose.** Standard keyboard punctuation, no em dashes. State the mechanism rather than asserting a virtue: write "every number in the prose exists in the facts file", not "the reports are truthful". One word is banned outright across the corpus and in chat, and a grep enforces it, exempting only this sentence, which has to contain the string in order to name it: the banned string is `honest` and every form of it. The operator does not want it, and a claim of candour is exactly the kind of virtue-assertion this rule already rejects.
 
+**No stage, checkpoint or phase number stands in code.** A comment, a name, a test's label and a verdict's text say what the code does now, in the present; the number of the stage that wrote it says nothing of that and goes stale. Two things stand, as data: the keys the harness reads to tell which checkpoint owes a claim, and a sentence of a document that a test quotes word for word. `banned-prose` counts the comments that name one and lets none be added.
+
 ## Definition of done for a checkpoint
 
 All nine, or it is not done:

@@ -7,7 +7,7 @@ using EquityBrief.Worker.Candidates;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 27.2b: the site with the short-term dip stopped, every page a sweep draws over a constructed night on which the
+// read-surface, the site with the short-term dip stopped, every page a sweep draws over a constructed night on which the
 // dip was live and listed a stock. No page names it, by its name, in an address or on an element, where before the stop the pages
 // that draw a strategy did; the sweep finds nothing on them it did not find before; and a trade of it the operator marked as
 // bought is drawn as it was.

@@ -385,7 +385,7 @@ public partial class FixtureExpectations
               "items":["2.02,9.01","4.02,5.02,9.01","","","6.66"]}}}
             """;
 
-        var (cik, filings) = OrderFilings.Listed(Submissions);
+        var (cik, filings, _) = OrderFilings.Listed(Submissions);
 
         Assert.Equal("0000900001", cik);
         Assert.Equal(new ListedFiling("0000900001", "0000900001-26-000005", "8-K", OnDay("22 Dec 2026"), InUtc("2026-12-22T21:05:00Z"), []) with { Items = filings[0].Items }, filings[0]);

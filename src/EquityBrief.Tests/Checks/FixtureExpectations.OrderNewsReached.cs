@@ -105,7 +105,7 @@ public partial class FixtureExpectations
     {
         using var store = await OrderNewsStore();
         var clock = new CallClock(InNewYork(OrderReadDay, 8, 30));
-        var lines = MorningAnswers.ToDictionary(answer => answer.Ticker, answer => answer.Line, StringComparer.Ordinal);
+        var lines = WholeLines(MorningAnswers, OrderReadDay);
 
         // A day before any morning's read stops a buy says nothing of the news and holds none back.
         await CheckedAt(store, OrderReadDay, new TimeOnly(10, 0), OnTheFifth);
@@ -137,7 +137,8 @@ public partial class FixtureExpectations
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">Not bought today<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small>", held.Row, StringComparison.Ordinal);
         Assert.Equal(
             "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\">News read from 7 Dec. Bad company news: " +
-            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. It stops buys to 7 Jan</p></td></tr>",
+            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. It stops buys to 7 Jan. " +
+            WebUtility.HtmlEncode(MarketSaid("GSPC", OrderReadDay)) + "</p></td></tr>",
             held.News);
         Assert.Contains($"<section class=\"grp warnline\" data-group=\"held-back\"><div class=\"gh\"><i class=\"lamp amber\" style=\"--d:13px\" aria-hidden=\"true\"></i><div><b>{SinglePageApp.HeldBackTitle}</b><span>{SinglePageApp.HeldBackMeaning}</span></div><em>3 stocks</em></div>", WebUtility.HtmlDecode(pages[500]), StringComparison.Ordinal);
         Assert.Equal("clear shown", string.Join(' ', new[] { "HEVA", "PICA" }.Select(ticker => Regex.Match(RowsIn(pages[500], "buy").Single(row => row.Ticker == ticker).News, "data-news=\"([a-z-]+)\"").Groups[1].Value)));
@@ -195,7 +196,7 @@ public partial class FixtureExpectations
 
         // Nothing the morning said of an order moves once the night is written.
         Assert.Equal(
-            MorningAnswers.Select(answer => answer.Ticker + ": " + answer.Line).Order(StringComparer.Ordinal),
+            MorningAnswers.Select(answer => answer.Ticker + ": " + WholeLine(answer.Ticker, answer.Line)).Order(StringComparer.Ordinal),
             pages.Values.SelectMany(page => new[] { "buy", "held-back", "not-yet" }.SelectMany(group => LinesIn(page, group))).Order(StringComparer.Ordinal));
     }
 

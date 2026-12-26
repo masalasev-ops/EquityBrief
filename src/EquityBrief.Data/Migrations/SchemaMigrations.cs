@@ -846,7 +846,35 @@ public static class SchemaMigrations
         new Migration(223, "add to each version of the news question what its first two looks were sent, and to each story's answer its third look and the version its first two were carried from; no row moves and each kept before says neither", AddThirdLooks),
         new Migration(224, "add to account_fill where a holding's take-profit came from, and for a pick a stopped buy locked out the night that buy was listed and what its plan sold of it in parts; no row moves and each kept before says none of them", AddAccountFillSources),
         new Migration(225, "create range_fill: what an account of Quality or Fundamentals did with each order its rule's own record bought at an open outside the range the order states", CreateRangeFill),
+        new Migration(226, "create order_agreement: each report of a stock's company read before a buy for whether it has agreed to be bought out", CreateOrderAgreement),
     ];
+
+    // Each 8-K of a stock's company read before a buy for whether it has agreed to be bought out: of the last three years where it
+    // reports an agreement, one ended or a change of control, and of the days its news is read whatever it reports. It stands apart
+    // from the stories and filings the news question is put to, which read none of these for it, and takes inserts alone.
+    // see: A company that has agreed to be bought out is bought by no order while the deal stands
+    const string CreateOrderAgreement = @"
+        CREATE TABLE order_agreement (
+            ticker        TEXT    NOT NULL,
+            accession     TEXT    NOT NULL,
+            form          TEXT    NOT NULL,
+            items         TEXT,
+            published_at  TEXT    NOT NULL,
+            title         TEXT    NOT NULL,
+            link          TEXT    NOT NULL,
+            text_gzip     BLOB    NOT NULL,
+            text_sha256   TEXT    NOT NULL,
+            characters    INTEGER NOT NULL,
+            fetched_at    TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            PRIMARY KEY (ticker, accession)
+        ) STRICT;
+
+        CREATE TRIGGER order_agreement_takes_inserts_alone_on_change BEFORE UPDATE ON order_agreement
+        BEGIN SELECT RAISE(ABORT, 'order_agreement takes inserts alone.'); END;
+        CREATE TRIGGER order_agreement_takes_inserts_alone_on_removal BEFORE DELETE ON order_agreement
+        BEGIN SELECT RAISE(ABORT, 'order_agreement takes inserts alone.'); END;
+    ";
 
     // What a rule's account of Quality at a fair price or Fundamentals did with an order the rule's own record bought at an open
     // outside the price range the order states, a row each time it moved on: waiting on its second morning, bought in the range,

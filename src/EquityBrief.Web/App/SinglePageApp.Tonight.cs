@@ -321,7 +321,7 @@ public sealed partial class SinglePageApp
         {
             var since = liveSince.GetValueOrDefault(tile.Family);
             var first = since is null ? null : RevisionTags.FirstRan(tile.Family) ?? firstLive?.GetValueOrDefault(tile.Family) ?? since;
-            // From 24.48 the row alone names the revision, the panel drawing no line of its own.
+            // The row alone names the revision, the panel drawing no line of its own.
             var running = RevisionTags.ForThen(tile.Family) is { Length: > 0 } tag
                 ? tag
                 : Invariant($"<span class=\"status-pill {(since is null ? "provisional" : "live")}\">{Escaped(first is { } live ? "First ran " + live.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture) : "Not yet tested")}</span>");

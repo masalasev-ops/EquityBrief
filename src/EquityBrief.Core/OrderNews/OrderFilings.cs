@@ -10,6 +10,21 @@ namespace EquityBrief.Core.OrderNews;
 // the items it carries.
 public sealed record ListedFiling(string Cik, string Accession, string Form, DateOnly Filed, DateTimeOffset Accepted, IReadOnlyList<string> Items);
 
+// The names the SEC holds a filer under: the one it goes by now, and each it left with the days it held.
+public sealed record FilerNames(string Now, IReadOnlyList<(string Name, DateOnly From, DateOnly To)> Left)
+{
+    // What a report of a day calls its filer: the name it has since left where it went by another then, and otherwise the one it goes
+    // by now and the one the store holds of it. The names of today are left out of a report older than they are, since a company that
+    // took the name of one it bought tells there of that other.
+    public IReadOnlyList<string> On(DateOnly day, string? stored) =>
+        [
+            .. (Left.Where(one => one.From <= day && day <= one.To).Select(one => one.Name).FirstOrDefault() is { } then ? [then] : new[] { Now, stored })
+                .OfType<string>()
+                .Where(name => name.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase),
+        ];
+}
+
 // Every filing a stock's company made over the days its news is read, off the SEC's own list of them: each 8-K read with the press
 // release filed on it, each notice of a late filing read, and every other form listed by its name and its day, since a quarterly
 // report's results come from the 8-K that announced them and a bank files routine notes by the dozen.
@@ -24,9 +39,10 @@ public static class OrderFilings
 
     public static bool IsRead(string form) => Reads.Any(start => form.StartsWith(start, StringComparison.Ordinal));
 
-    // Every filing the recent part of a filer's submissions lists, the newest first as the SEC lists them. The recent part holds
-    // a year of filings or a thousand, whichever is more, which covers the days read of any filer.
-    public static (string Cik, IReadOnlyList<ListedFiling> Filings) Listed(string submissions)
+    // Every filing the recent part of a filer's submissions lists, the newest first as the SEC lists them, with the names the SEC
+    // holds the filer under. The recent part holds a year of filings or a thousand, whichever is more, which covers the days read
+    // of any filer.
+    public static (string Cik, IReadOnlyList<ListedFiling> Filings, FilerNames Names) Listed(string submissions)
     {
         using var document = JsonDocument.Parse(submissions);
 
@@ -53,7 +69,31 @@ public static class OrderFilings
             listed.Add(new ListedFiling(cik, accession, form, filed, accepted, (Text(recent, "items", at) ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)));
         }
 
-        return (cik, listed);
+        return (cik, listed, NamesOf(document.RootElement));
+    }
+
+    // A name the SEC gives no days for is passed over, since nothing says when the filer went by it.
+    static FilerNames NamesOf(JsonElement filer)
+    {
+        var left = new List<(string, DateOnly, DateOnly)>();
+
+        if (filer.TryGetProperty("formerNames", out var former) && former.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var one in former.EnumerateArray())
+            {
+                if (Field(one, "name") is { Length: > 0 } name && Day(one, "from") is { } from && Day(one, "to") is { } to)
+                {
+                    left.Add((name, from, to));
+                }
+            }
+        }
+
+        return new FilerNames(Field(filer, "name") ?? string.Empty, left);
+
+        static string? Field(JsonElement of, string field) => of.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        static DateOnly? Day(JsonElement of, string field) =>
+            Field(of, field) is { Length: >= 10 } at && DateOnly.TryParseExact(at[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
     }
 
     // Whether a filing announces the company's results.

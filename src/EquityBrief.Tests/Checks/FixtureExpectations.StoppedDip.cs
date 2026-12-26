@@ -15,7 +15,7 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, 27.2b: a strategy the operator stops. The command retiring every rule of the short-term dip on the
+// fixture-expectations, a strategy the operator stops. The command retiring every rule of the short-term dip on the
 // three indices at one instant and no other, refused where it cannot be; the session its trades are sold at the open of; each of
 // its trades and orders closed by hand over a constructed store, bought and held, half of it sold before, still waiting, ended by
 // its own plan before, with no open stored yet and with no plan of its own; a failure named and made good the night after; a

@@ -10,7 +10,7 @@ using EquityBrief.Worker.Loop;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.23 the rehearsal of a promotion, in code with the clock set from the store's own newest night: over the constructed
+// The rehearsal of a promotion, in code with the clock set from the store's own newest night: over the constructed
 // store by default, and over a copy of the operator's store where `EquityBrief__Rehearsal__Store` names the copy's folder, which
 // the rehearsal migrates and writes to and the operator's store never is. The case is worked through the case code from a real
 // variant's records as of the copy's newest night, only its three conditions set to stand; Promote waits, the next night swaps,

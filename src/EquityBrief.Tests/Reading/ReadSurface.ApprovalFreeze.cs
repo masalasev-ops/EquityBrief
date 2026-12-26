@@ -7,7 +7,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 24.2: from 15 Nov 2026 on, whatever the date, the Monthly check-up offers no approval and no restore and says why, a
+// read-surface, the hold on rule changes: from 15 Nov 2026 on, whatever the date, the Monthly check-up offers no approval and no restore and says why, a
 // press of either is refused with nothing written, and a decline is still written; the day before both are offered and an approval is
 // written, read off the rendered pages over a constructed store on each side of that day.
 // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker

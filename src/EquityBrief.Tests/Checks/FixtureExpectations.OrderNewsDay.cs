@@ -55,7 +55,7 @@ public partial class FixtureExpectations
         foreach (var now in new[] { InNewYork(OrderReadDay, 8, 50), InNewYork(OrderReadDay, 20, 0) })
         {
             Assert.Equal(
-                MorningAnswers.Select(answer => answer.Ticker + " " + answer.State + ": " + answer.Line).Order(StringComparer.Ordinal),
+                MorningAnswers.Select(answer => answer.Ticker + " " + answer.State + ": " + WholeLine(answer.Ticker, answer.Line)).Order(StringComparer.Ordinal),
                 SaidOn(await At(OrderReadDay, now)).Order(StringComparer.Ordinal));
         }
 
@@ -172,9 +172,10 @@ public partial class FixtureExpectations
 
         const string Later = "\"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan, came out at 1:12 pm";
 
-        Assert.Equal("clear: News read from 7 Dec. Bad company news: " + Later + ", after the buy. It stops buys to 20 Jan", said["DIPA"]);
-        Assert.Equal("held: News read from 17 Dec. Bad company news: " + Later + ". It stops buys to 20 Jan. Results due today, 5 Jan", said["QUAA"]);
-        Assert.Equal("shown: News read from 17 Dec. Bad company news: " + Later + ", after the buy. It stops buys to 20 Jan. It does not stop the AI stock picker", said["PARA"]);
-        Assert.All(MorningAnswers.Where(answer => answer.Ticker is not ("DIPA" or "QUAA" or "PARA")), answer => Assert.Equal(answer.State + ": " + answer.Line, said[answer.Ticker]));
+        // The check's own read holds nothing of the market, so each line keeps what the morning told of it.
+        Assert.Equal("clear: " + WholeLine("DIPA", "News read from 7 Dec. Bad company news: " + Later + ", after the buy. It stops buys to 20 Jan"), said["DIPA"]);
+        Assert.Equal("held: " + WholeLine("QUAA", "News read from 17 Dec. Bad company news: " + Later + ". It stops buys to 20 Jan. Results due today, 5 Jan"), said["QUAA"]);
+        Assert.Equal("shown: " + WholeLine("PARA", "News read from 17 Dec. Bad company news: " + Later + ", after the buy. It stops buys to 20 Jan. It does not stop the AI stock picker"), said["PARA"]);
+        Assert.All(MorningAnswers.Where(answer => answer.Ticker is not ("DIPA" or "QUAA" or "PARA")), answer => Assert.Equal(answer.State + ": " + WholeLine(answer.Ticker, answer.Line), said[answer.Ticker]));
     }
 }

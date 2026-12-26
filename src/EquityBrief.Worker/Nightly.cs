@@ -909,9 +909,9 @@ public static class Nightly
             // night's deadline and is bounded by its own limit, so a slow or refused archive leaves the facts as they
             // were and never touches the arithmetic. The ledger then reads the business readings of tonight's setups
             // again for the members refreshed, so they read every filing the archive posted before the session, and
-            // from 19.13 the four insider readings of every setup and member's readings of the night, since the
+            // the four insider readings of every setup and member's readings of the night, since the
             // refresh's day is what lets the insider history reach the session, and each member's sales growth with them,
-            // which Fundamentals judges a filing by two steps on. From 22.8 every member's scorecard is
+            // which Fundamentals judges a filing by two steps on. Every member's scorecard is
             // written again once the refresh has stored its facts, so tonight's scorecards read every filing the
             // archive posted before the session as tonight's setups do. A night run again for an earlier session
             // refreshes nothing, since the days it would read are today's.

@@ -15,7 +15,7 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, 27.2b: the readers outside the night's own lists, each over a store holding the short-term dip's rows
+// fixture-expectations, a stopped strategy: the readers outside the night's own lists, each over a store holding the short-term dip's rows
 // beside another strategy's and each worked twice, with the dip running and then with it stopped. The month's: the pool a past
 // case is matched among, the score's check, the buy range's widths, the readings that go with winners, and the lists the walks
 // take their strategies from. The night's: the live alarm, the waiting survivors, the fills and the reviewer. The week's: the

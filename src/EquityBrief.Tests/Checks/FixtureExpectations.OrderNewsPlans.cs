@@ -270,7 +270,7 @@ public partial class FixtureExpectations
     public async Task HomeAndPlansGiveEachOrderItsMorningsNewsAndSayHowManyItHoldsBack()
     {
         using var store = await PagedOrderStore();
-        var lines = MorningAnswers.ToDictionary(answer => answer.Ticker, answer => answer.Line, StringComparer.Ordinal);
+        var lines = WholeLines(MorningAnswers, OrderReadDay);
         (int Index, string[] Placed, string[] Waiting, string[] Held)[] indexes =
         [
             (500, ["IMPA", "HEVA", "QUAA"], ["DIPA", "DRIA", "BROA", "PULA"], ["IMPA", "QUAA", "PULA"]),
@@ -412,7 +412,7 @@ public partial class FixtureExpectations
 
         await ReadTheMorning(NewsReader(store, next, new StockNews(stories, next), new RulingModel()), OrderSecondDay);
 
-        var lines = SecondMorningAnswers.ToDictionary(answer => answer.Ticker, answer => answer.Line, StringComparer.Ordinal);
+        var lines = WholeLines(SecondMorningAnswers, OrderSecondDay);
 
         (home, plans) = (await PagesAt(store, "home", InNewYork(OrderSecondDay, 8, 50)), await PagesAt(store, "tonight", InNewYork(OrderSecondDay, 8, 52)));
 
