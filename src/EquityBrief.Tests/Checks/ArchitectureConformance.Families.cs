@@ -490,9 +490,9 @@ public partial class ArchitectureConformance
         // what an account did where the news held its order: the night's step, its catalogue and matrix rows, its store, and the
         // pages' rows of the orders held and of a strategy's two accounts, and 1939 with why each paper trade lost money: the page's
         // row and section 17's, and 1942 with a strategy the operator stops: its closing's catalogue and matrix rows and section 18's
-        // row of it.
+        // row of it, and 1943 with the store of what an order opened outside its range did in it.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1942),
+            (789, 853, 6, 4, 855, 876, 1943),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

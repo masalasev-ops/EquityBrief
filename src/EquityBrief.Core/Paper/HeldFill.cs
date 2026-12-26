@@ -89,7 +89,7 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
         read = read with
         {
             HalfSoldOn = read.HalfSoldOn <= night ? read.HalfSoldOn : null,
-            HeldBy = LastHeld <= night ? LastHeld : FirstHeld <= night ? FirstHeld : null,
+            HeldBy = FirstHeld == NeverHeld ? null : LastHeld <= night ? LastHeld : FirstHeld <= night ? FirstHeld : null,
         };
 
         return read.FilledOn > night ? read with { State = Waiting, FilledOn = null, Fill = null, Stop = null, TakeProfit = null, TakeProfitFrom = null, TakesHalf = false, HalfSoldOn = null, Parts = null }
@@ -229,6 +229,45 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
         HeldOn = HeldBy,
         Exit = Over(row.Exit),
     };
+
+    // The days an order no news held was held on. An account of Quality or Fundamentals whose rule's own record bought at an open
+    // outside the range its order states carries what it did in the same form, and none of its days is a held one.
+    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    public static DateOnly NeverHeld { get; } = DateOnly.MaxValue;
+
+    // That record's own row as its account holds it, bought in its range. A trade bought and sold on the days that record's was is
+    // compared as that record is, its lead moved by what the price it paid changed of its result; one of other days never is.
+    public PaperRow InItsRange(PaperRow row)
+    {
+        var alike = OnItsDays(row.FilledOn, row.Ended);
+
+        return Over(row) with
+        {
+            Edge = alike ? Moved(row.Edge, row.Result, 1.0) : null,
+            Uncompared = State != Sold ? null : alike ? row.Uncompared : Paper.Uncompared.InItsRange,
+        };
+    }
+
+    // The same of a holding as its card reads it, its cost and its lead in percentage points.
+    public QualityHoldingRow InItsRange(QualityHoldingRow row)
+    {
+        var alike = OnItsDays(row.BoughtOn, row.EndedOn);
+
+        return Over(row) with
+        {
+            BenchGap = FilledOn is not null && FilledOn == row.BoughtOn ? row.BenchGap : null,
+            Benchmark = alike ? row.Benchmark : null,
+            Cost = alike ? row.Cost : null,
+            Edge = alike ? Moved(row.Edge, row.Result, 100.0) : null,
+        };
+    }
+
+    public ImprovingTradeRow InItsRange(ImprovingTradeRow row) =>
+        Over(row) with { BenchGap = FilledOn is not null && FilledOn == row.BoughtOn ? row.BenchGap : null };
+
+    bool OnItsDays(DateOnly? bought, DateOnly? ended) => State == Sold && FilledOn == bought && EndedOn == ended;
+
+    double? Moved(double? lead, double? before, double points) => lead is { } own && before is { } made && Result is { } now ? own + ((now - made) * points) : null;
 
     // What a holding's end reads as in its book's own table while it is held.
     const string StillOpen = "open";

@@ -157,7 +157,7 @@ public class FixtureReplay
         // The filings refresh, after the quarters fetch as the night runs it, over the archive's daily indexes of the
         // week before the night and the filings they set off, from 17.3; then the ledger's business readings of the
         // night's setups read again for the members it refreshed, and from 19.13 the insiders' readings of the night's
-        // setups and members.
+        // setups and members, with each member's sales growth.
         var filings = await new EquityBrief.Worker.Ledger.FilingsRefresher(
             RecordedFilingsRefreshFeed.FromFolder(Folder()),
             night,
@@ -167,7 +167,7 @@ public class FixtureReplay
         var ledgerAgain = new EquityBrief.Worker.Ledger.SetupLedger(night, store.DatabaseFile);
 
         await ledgerAgain.BusinessAgainAsync(new DateOnly(2026, 9, 8), filings.Refreshed);
-        await ledgerAgain.InsidersAgainAsync(new DateOnly(2026, 9, 8));
+        await ledgerAgain.FiledReadingsAgainAsync(new DateOnly(2026, 9, 8));
 
         // From 22.8 the scorecards written again once the refresh has stored its facts.
         await new EquityBrief.Worker.Fundamentals.FundamentalScorer(night, store.DatabaseFile)

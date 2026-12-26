@@ -19302,3 +19302,62 @@ Carried:    - to after the merge, before the read of 8:30 am on 28 December: the
             - to the night of 28 December: its row read, for SPNT's sale and the orders cancelled.
             - to 27.2c: the buy range of Quality and Fundamentals, and the sales growth two Fundamentals rules read.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.2c - Two live rules follow what they state: Quality and Fundamentals buy only inside the range their orders give, and Fundamentals judges a filing by that filing's own sales growth   2026-12-26
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a and 27.2b, and the tests of past years the operator ordered; in progress,
+            this; next, no buy of a company being bought out, with how the market moved beside each order's news, then the older
+            settings off the site.
+Ordered:    by the operator on 2026-12-25, about 6:10 pm Eastern, word for word in section 20 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Fix two faults, so the code follows its own rule:
+            Quality and Fundamentals buy only within the limit their orders state, and Fundamentals on the S&P 500 and 600 reads sales
+            growth from the newest filing."
+Built:      - the six accounts of Quality and Fundamentals buy as their orders say: at the open where that stands inside the range, at
+              the most the order pays where it opened above it and the price came back within its two days, and not at all where it
+              opened too far under or never came back. It holds for every order from the night of 1 December, each paper version's as
+              well as the running rule's.
+            - a table of its own for what a range moved, written by the accounts' own step and only ever added to. The rules' own rows
+              stay as they were, and both readings of an account, with the news check and without it, lay the range's rows over them.
+            - the stop and the take-profit of a trade bought at the range's price stand from that price, and it sells by them.
+            - an order its range leaves unbought says why on every page: opened above its range, opened below it, or that its strategy
+              let the stock go that night. The list of orders to remove at the broker carries each.
+            - Fundamentals reads each member's sales growth again once the night has stored the filings it judges, so a filing is
+              judged by its own quarter on the night it is first read. The night's words say for how many members it moved.
+Found:      - since 1 December one order opened outside its range: SAIC's, picked on 4 December by Fundamentals on the S&P 400, which
+              opened on 7 December at $172.87 where it pays $172.8394 at most. It is the running rule's and six versions' alike.
+            - since the end of October 10 of Fundamentals' 21 buys on the S&P 500 and 2 of its 9 on the S&P 600 rested on the growth of
+              the quarter before, and 7 and 2 filings were refused for growth they had. Under the settings running since 1 December
+              that is no buy and two refusals, HPE's of 15 December and A's of 22 December, both on the S&P 500. The S&P 400's rule
+              asks no growth.
+            - two faults of this branch's own, both met by the corpus checks before a gate: a component's write that stood outside its
+              own file, and a date worded by the machine's own locale.
+            - a stock's page now draws its newest quarter's sales growth on the night the filing is first stored, where it said the
+              growth was not read. The captured night's one filing shows it, Keysight's, worked by hand in the scorecard's
+              expectations: $1,846 million against $1,352 million a year before, up 36.5%.
+Settled:    - what was bought stays bought, and no rule's record is written again. Nothing is bought back or sold because of it.
+            - an order its range refused leaves the stock out of the account until its rule lets it go, as Sector heavyweights'
+              orders have since 1 December.
+            - neither correction starts a new revision.
+Measured:   - the accounts' step run once over the older copy of the store, its nights to 23 December, on 2026-12-26 at 1:49 am
+              Eastern: 7 orders of the two strategies opened outside their range and 7 rows were written, all SAIC's, the running
+              rule's and its six versions'. Each buys at $172.8394 on 7 December in place of $172.87 and sells on the 16th at
+              $146.61, as before. On the running rule's account that is 78 cents.
+            - over one constructed night worked both ways nothing but Fundamentals' own picks and the readings themselves moves.
+Moved:      migration 225, one table. The sums' fingerprint, 4e805013e3b2dc4b, so the next sums work every line once. No rule's pin
+            moves and no pinned file is edited. No order waiting now is moved.
+Guide:      `docs/HOW_IT_WORKS.html` read and unchanged: it says of both what they do from here on.
+Tests:      6,231, 16 more than 27.2b's.
+Mutated:    36, by the rule stated before the run: each place the range or the growth decides something, broken on its own at the one
+            line that does the work. 32 went red at once and four did not: the other stocks' own opening gap on Fundamentals' card, a
+            stock let go unbought among those its card names, and the two halves of the words on a buy of the last five days. Each has
+            a test that sees it now, and all 36 are red.
+Claims:     1,943, one more than 27.2b's: the table of what a range moved.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,231 of 6,231 tests ran with none failed, migrations 0 to 225
+            with none pending, schema version 225, against `data-ci` and never `data`; the phase report 73 tables, 1,943 claims,
+            1,943 passing, none out of scope and none unexamined, 1,961 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    - to the first night after the merge: its row read, for SAIC's correction on the live store.
+            - to the operator with the merge: SAIC's buy, and each buy and refusal the sales growth would have moved.
+            - to the night of 4 January: the first reshuffle bought inside its ranges, read.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

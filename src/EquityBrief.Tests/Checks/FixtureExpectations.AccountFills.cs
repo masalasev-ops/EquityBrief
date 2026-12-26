@@ -381,17 +381,27 @@ public partial class FixtureExpectations
             return string.Join('|', order.Index, order.Family, order.Ticker, "2027-01-06", order.Monthly ? "100.50" : "48.50", "2027-01-" + ended, "2027-01-" + on, sale.ToString("0.000", CultureInfo.InvariantCulture), result.ToString("0.00000", CultureInfo.InvariantCulture));
         }
 
-        string[] SoldBy(string version, string trade, string side) =>
+        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: false)).Order(StringComparer.Ordinal), SoldAtItsTakeProfit(store));
+        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: true)).Order(StringComparer.Ordinal), SoldAtItsStop(store));
+        Assert.DoesNotContain(Query(store, $"SELECT detail FROM run_log WHERE stage = '{TakeProfitPaper.Stage}';"), detail => detail.Contains("not walked", StringComparison.Ordinal));
+    }
+
+    // Every trade the versions selling during the day hold: at the take-profit, and at the stop.
+    static string[] SoldAtItsTakeProfit(TemporaryStore store) => SoldDuringTheDay(store, "take_profit_variant", "take_profit_trade", TakeProfitVariants.DuringTheDay);
+
+    static string[] SoldAtItsStop(TemporaryStore store) => SoldDuringTheDay(store, "stop_variant", "stop_trade", StopVariants.Own);
+
+    static string[] SoldDuringTheDay(TemporaryStore store, string version, string trade, string side)
+    {
+        static string Shown(string value, string form) => double.Parse(value, CultureInfo.InvariantCulture).ToString(form, CultureInfo.InvariantCulture);
+
+        return
         [
             .. Query(store, $"SELECT v.index_code, v.account, t.ticker, t.bought, t.buy, t.ended_on, t.sold_on, t.sale, t.result FROM {trade} AS t JOIN {version} AS v ON v.id = t.variant_id WHERE t.side = '{side}';")
                 .Select(row => row.Split('|'))
-                .Select(row => string.Join('|', [.. row[..4], AtTwo(decimal.Parse(row[4], CultureInfo.InvariantCulture)), .. row[5..7], decimal.Parse(row[7], CultureInfo.InvariantCulture).ToString("0.000", CultureInfo.InvariantCulture), double.Parse(row[8], CultureInfo.InvariantCulture).ToString("0.00000", CultureInfo.InvariantCulture)]))
+                .Select(row => string.Join('|', [.. row[..4], Shown(row[4], "0.00"), .. row[5..7], Shown(row[7], "0.000"), Shown(row[8], "0.00000")]))
                 .Order(StringComparer.Ordinal),
         ];
-
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: false)).Order(StringComparer.Ordinal), SoldBy("take_profit_variant", "take_profit_trade", TakeProfitVariants.DuringTheDay));
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: true)).Order(StringComparer.Ordinal), SoldBy("stop_variant", "stop_trade", StopVariants.Own));
-        Assert.DoesNotContain(Query(store, $"SELECT detail FROM run_log WHERE stage = '{TakeProfitPaper.Stage}';"), detail => detail.Contains("not walked", StringComparison.Ordinal));
     }
 
     // A book's order waits on its second morning at the top the night that placed it set, whatever its stock closed at since: $101.00,

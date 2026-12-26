@@ -54,6 +54,43 @@ public partial class ReadSurface
         Assert.Equal(string.Empty, MarkRenderer.RecentLine([], href));
     }
 
+    // A book's buy says "at the open" where its order bought at any open, and "within its range" from the night its orders state one:
+    // 1 December 2026 for each book, and the reshuffle of 4 January 2027 for the S&P 500's own Sector heavyweights, whose account
+    // stands under no registered rule. A price family's buy at the open has no range on any night.
+    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    [Fact]
+    public void ABooksBuyOfTheLastFiveDaysSaysWithinItsRangeFromTheNightItsOrdersStateOne()
+    {
+        (string Family, string? Rule, DateOnly Listed, bool Ranged)[] buys =
+        [
+            ("improving", "the live fundamentals rule", new(2026, 11, 30), false),
+            ("improving", "the live fundamentals rule", new(2026, 12, 1), true),
+            ("quality", "the live quality rule", new(2026, 12, 1), true),
+            ("heavyweight", "the live heavyweights rule", new(2026, 12, 1), true),
+            ("heavyweight", null, new(2026, 12, 1), false),
+            ("heavyweight", null, new(2027, 1, 4), true),
+            ("breakout", "the live breakout rule", new(2027, 1, 4), false),
+        ];
+
+        foreach (var (family, rule, listed, ranged) in buys)
+        {
+            foreach (var sold in new[] { false, true })
+            {
+                var bought = listed.AddDays(1);
+                var trade = new PaperTrade("ABC", bought, 50m, 45m, sold ? bought : null, sold ? 52m : null, null, 1, Listed: listed);
+                var account = new PaperAccountSource("an account", family, PaperAccountView.Live, "Live", "its live rule", null, true, [(trade, sold ? 0.04 : null)], new DateOnly(2026, 11, 16), Listed: rule);
+
+                var row = Assert.Single(RevisionScreen.LeftOf([], bought, [listed, bought], [account]), one => one.Kind == LeftOrderView.BoughtKind);
+
+                Assert.Equal(
+                    (family, rule, listed,
+                        FormattableString.Invariant($"ABC bought {bought:d MMM} at $50.00, {(ranged ? "within its range" : "at the open")}.{(sold ? string.Empty : " Now under Open trades.")}"),
+                        (ranged ? "Within its range. " : "At the open. ") + (sold ? "Sold since." : "Now under Open trades.")),
+                    (row.Family, rule, row.Listed!.Value, row.Words, row.Result));
+            }
+        }
+    }
+
     // The reconciliation over constructed pages: FERG's order cancelled tonight stands in Paper trading's tab and Home's line
     // counts it: nothing amiss. Planted: Home's line counting two cancelled, named; the tab missing FERG, named on its line and
     // in the counts.

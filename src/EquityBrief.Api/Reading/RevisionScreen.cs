@@ -223,12 +223,17 @@ public static class RevisionScreen
                 {
                     var soldSince = trade.Ended is { } sold && sold <= night;
 
-                    left.Add(new LeftOrderView(trade.Ticker, trade.Bought, true, LeftOrderView.BoughtAtOpenWords(trade.Ticker, trade.Bought, trade.Buy, soldSince, under), version ?? string.Empty)
+                    // A book's order buys at the open inside its range and at its top over it, the page's own S&P 500 book's from its
+                    // first ranged night.
+                    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+                    var ranged = EquityBrief.Core.Loop.BookRanges.RangedFamily(account.Family, listed) && (account.Listed is not null || listed >= EquityBrief.Core.Loop.BookRanges.PageBookFrom);
+
+                    left.Add(new LeftOrderView(trade.Ticker, trade.Bought, true, LeftOrderView.BoughtAtOpenWords(trade.Ticker, trade.Bought, trade.Buy, soldSince, under, ranged), version ?? string.Empty)
                     {
                         Family = account.Family,
                         Listed = listed,
                         Price = trade.Buy,
-                        Result = "At the open. " + (soldSince ? "Sold since." : "Now under Open trades."),
+                        Result = (ranged ? "Within its range. " : "At the open. ") + (soldSince ? "Sold since." : "Now under Open trades."),
                         Under = under,
                         Status = status,
                     });
@@ -311,9 +316,9 @@ public static class RevisionScreen
     // each order's state, and as its account stored it where the read holds none; none while it can still buy.
     static (DateOnly On, string Words)? EndedUnbought(string ticker, DateOnly placed, string why, OrderStatus? status) =>
         status is not null
-            ? status.Unbought ? (status.On ?? placed, ticker + " not bought: " + status.Reason + ".") : null
+            ? status.Unbought ? (status.On ?? placed, ticker + " not bought: " + HeldWords.Because(status.Reason ?? "no reason recorded") + ".") : null
             : why == EquityBrief.Core.Cards.PaperAccount.Waiting || PlanOrderWords.IsWaiting(why) ? null
-            : (PlanOrderWords.LastDay(placed, OrderStatuses.StoodToItsEnd(why) ? EquityBrief.Core.Loop.BuyRanges.OrderSessions : 1), ticker + " not bought: " + OrderStatuses.ReasonOf(why) + ".");
+            : (PlanOrderWords.LastDay(placed, OrderStatuses.StoodToItsEnd(why) ? EquityBrief.Core.Loop.BuyRanges.OrderSessions : 1), ticker + " not bought: " + HeldWords.Because(OrderStatuses.ReasonOf(why)) + ".");
 
     // Why an order of a live rule's plan left the waiting list unbought, and on which session; none while it waits and once it
     // is bought: its plan placed no price, on its own night; its revision was replaced, on the session its fill row said so;

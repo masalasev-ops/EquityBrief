@@ -1353,6 +1353,9 @@ public static class RuleWording
 
         public const string NotBoughtBelow = "not bought: opened below its range";
 
+        // An order waiting for a second morning in a stock its strategy let go at the close of the first, for a reason that is no price.
+        public const string NotBoughtLetGo = "not bought: opened above its range, and its strategy let the stock go that night";
+
         public static string Widths(double ceiling, double? floor) => string.Create(
             CultureInfo.InvariantCulture,
             $"a ceiling {ceiling:0.##} typical {(ceiling == 1 ? "day" : "days")} above the last close and {(floor is { } under ? string.Create(CultureInfo.InvariantCulture, $"a floor {under:0.##} typical {(under == 1 ? "day" : "days")} under it") : "no floor")}");

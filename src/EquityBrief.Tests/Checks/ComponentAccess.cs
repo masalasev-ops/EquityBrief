@@ -1237,6 +1237,7 @@ public partial class ComponentAccess
         DataStore.RulePick,
         DataStore.TradeFill,
         DataStore.AccountFill,
+        DataStore.RangeFill,
         DataStore.FamilyTrade,
         DataStore.IndexFamilyTrade,
         DataStore.IndexRuleTrade,

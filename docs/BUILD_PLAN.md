@@ -2609,4 +2609,6 @@ Decisions written here, each name with at most one comma:
 - Home's Fundamentals card breaks its label "Buy at up to" over four short lines, because the note beside it is a whole sentence.
 - The page of a stock Quality at a fair price or Fundamentals picked that night says its trade sells at the next trading day's open after a close under its stop or at its take-profit, where the account sells at that close, as the same page's plan says.
 - Orders says a monthly or quarterly strategy's order "sells by its rule" under what is at risk at its stop, and a stock's page says such an order has no price stop, where each has a stop and a take-profit once it buys.
+- The cards and stock pages of the three monthly and quarterly strategies say an order "buys at the next open", where it buys only inside its price range on either of two mornings.
+- A strategy's own page draws a monthly or quarterly strategy's waiting order as waiting on the next open with a dash for its last day, where it may wait at a price and has a last day.
 

@@ -208,8 +208,8 @@ public class PageReadIndexTests
             Assert.True(seen.Add(await api.AccountsWrittenAsync()), stage);
         }
 
-        // A rule's fill, what an account did where the news held its buy, and a night's order changes, written with no run log row of
-        // their own.
+        // A rule's fill, what an account did where the news held its buy or its range moved it, and a night's order changes, written with
+        // no run log row of their own.
         var unfilled = await api.AccountsWrittenAsync();
 
         store.Execute("INSERT INTO trade_fill (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at) " +
@@ -220,6 +220,10 @@ public class PageReadIndexTests
 
         store.Execute("INSERT INTO account_fill (run_id, night, index_code, owner, family, ticker, session_date, state, first_held, last_held, takes_half, written_at) " +
             "VALUES ('night-20261205T000000Z', '2026-12-05', 'GSPC', 'breakout', 'breakout', 'AAA', '2026-12-04', 'waiting', '2026-12-05', '2026-12-05', 0, '2026-12-06T02:00:00Z');");
+        Assert.NotEqual(filled, filled = await api.AccountsWrittenAsync());
+
+        store.Execute("INSERT INTO range_fill (run_id, night, index_code, owner, family, ticker, session_date, state, takes_half, written_at) " +
+            "VALUES ('night-20261205T000000Z', '2026-12-05', 'GSPC', 'quality', 'quality', 'AAA', '2026-12-04', 'waiting', 0, '2026-12-06T02:00:00Z');");
         Assert.NotEqual(filled, filled = await api.AccountsWrittenAsync());
 
         store.Execute("INSERT INTO order_change(run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) " +

@@ -197,6 +197,9 @@ public class SchemaColumns
     // What each strategy's account did with an order the news held back.
     internal static string[] AccountFillStoreRows => [CheckReach.Key(Scope.StoresTable, "Account fills")];
 
+    // What an order of Quality or Fundamentals did in the range it states where its stock opened outside it.
+    internal static string[] RangeFillStoreRows => [CheckReach.Key(Scope.StoresTable, "Range fills")];
+
     // Each case standing at a monthly run, and the local model's words over each case's figures.
     internal static string[] CaseStoreRows => [.. new[] { "Promotion cases", "Promotion case words" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -449,6 +452,7 @@ public class SchemaColumns
             .. TradeStoryStoreRows,
             .. OrderNewsStoreRows,
             .. AccountFillStoreRows,
+            .. RangeFillStoreRows,
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,

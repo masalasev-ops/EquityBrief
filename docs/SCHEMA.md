@@ -104,6 +104,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `rule_pick` | RuleCards | RuleCards | RuleCards |
 | `trade_fill` | TradeFiller | TradeFiller | none |
 | `account_fill` | AccountFiller | none | none |
+| `range_fill` | AccountFiller | none | none |
 | `forming_row` | RuleCards | none | RuleCards |
 | `setup` | SetupLedger | SetupLedger | SetupLedger |
 | `setup_night` | SetupLedger | none | SetupLedger |
@@ -3206,6 +3207,36 @@ Primary key: `index_code`, `owner`, `ticker`, `session_date`, `night`, `run_id`.
 
 **What each strategy's account did where the news check kept it from a buy its strategy made, inserted by the account filler alone and never updated or deleted, the table's triggers refusing both** (see: Each strategy runs on paper without the news check beside its account). The rules' own tables and `trade_fill` stay as their writers left them and are the account without the check, so a row stands here only for an order that record bought on a morning whose read did not answer clear, a morning with no answer counting as held, and the account reads as the strategy's own record everywhere else. Each night, after every strategy's own step, the account filler works each such order again from its own night over the stored bars, no morning's hold bought through, until it has sold or ended, and writes a row only where the newest says otherwise. An account buys nothing its strategy's record did not buy, and nothing the strategy has sold already. An order whose stock traded at or under its stop on a day it was held has ended, its plan broken. A monthly book's order held on both its mornings has ended until the next reshuffle its strategy's own copy stands through, which places it again in that night's range (see: A book buys at its next reshuffle a stock the news kept out on both its mornings). A row naming `lost_to` is no order of any account: it is a pick its strategy's rule met on a later night while the stopped trade was still open in its own record, laid as an order of that night with no news read for it, one at a time for a stock, and only where its strategy's list had room for it (see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended). It is read by Paper reads, which lays each order's newest row over the strategy's own trade for the accounts, and by the account filler itself. The fill, the sale, the stop, the take-profit and the close it was placed again at are the money columns, TEXT as every price is, each read against the prices as they traded on the shares of the night that placed the order, a split alone moving it.
 
+### range_fill
+Grain: one row per order of Quality at a fair price or Fundamentals whose stock opened outside the price range the order states, a row each time it moved on, from 27.2c.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run that wrote it |
+| `night` | TEXT | the night whose stored bars it was worked over |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `owner` | TEXT | the rule as its own trades are stored under it, a running one or one of its paper versions |
+| `family` | TEXT | `quality` or `improving`, constrained in the table |
+| `ticker` | TEXT | the stock |
+| `session_date` | TEXT | the night that chose it |
+| `state` | TEXT | `waiting` on its second morning, `bought`, `sold`, or `ended` with nothing bought, constrained in the table |
+| `filled_on` | TEXT | the day it was bought in the range, null while it has bought nothing |
+| `fill` | TEXT | decimal in code, the price it paid; null with it |
+| `stop` | TEXT | decimal in code, the stop that price placed; null with it |
+| `take_profit` | TEXT | decimal in code, the take-profit that price placed; null with it |
+| `take_profit_from` | TEXT | where that take-profit came from, in the form the strategies' own tables keep it |
+| `takes_half` | INTEGER | 1 where that take-profit sells half and 0 where it sells the whole |
+| `half_sold_on` | TEXT | the session half was sold at it, null until then |
+| `ended_on` | TEXT | the session it was sold on, or the one its order ended on with nothing bought; null until then |
+| `sale` | TEXT | decimal in code, the price it was sold at; null until then and where nothing was bought |
+| `result` | REAL | its result once sold, as a fraction of the close it was chosen at, before trading costs |
+| `reason` | TEXT | why it was sold, or why its order ended with nothing bought; null otherwise |
+| `written_at` | TEXT | UTC instant the row was written |
+
+Primary key: `index_code`, `owner`, `ticker`, `session_date`, `night`, `run_id`.
+
+**What an order of the two strategies did in the range it states where its rule's own record bought at an open outside it, inserted by the account filler alone and never updated or deleted, the table's triggers refusing both** (see: What a price range moves of a buy of Quality or Fundamentals is worked by the accounts' own step and kept beside the rule's record). Each strategy's own step buys at the first open after its night whatever it is and `quality_holding` and `improving_trade` stay as it wrote them, so a row stands here only for an order whose stock opened above the range's top or under its floor, from the orders of 2026-12-01 on (see: Quality at a fair price and Fundamentals buy only in the range their pages state). Each night, after every strategy's own step and before the news' own rows are worked, the account filler walks each such order over its two mornings, sells what it bought by the prices its own buy placed or on the night its rule sold the stock for a reason that is no price, and writes a row only where the newest says otherwise. Every rule of the two strategies is worked, the running ones and their versions alike. It is read by Paper reads, which lays each order's newest row over its rule's own trade for every account, the one without the news check included, and by the account filler and the take-profit versions' own step. The fill, the sale, the stop and the take-profit are the money columns, TEXT as every price is.
+
 ### forming_row
 Grain: one row per index, night, breakout rule and place a member forming a breakout under the rule stands at.
 
@@ -3433,7 +3464,7 @@ Grain: one row per index, member and night the ledger read, from 19.2.
 
 Primary key: `index_code`, `session_date`, `ticker`.
 
-**Every member's readings on a night, written by the setup ledger's night step beside its setups and its own deleter: a night run again replaces its own rows** (see: A pick's card and a stock's page draw what is behind it by heading, its percentiles always and its push where the score passed). A member the night holds no bar for has no row, and the history's build writes none. The readings are statistics, stored as text only because the catalogue's readings sit in one cell; each reads back as the double it was. The read surface reads them for the chart of what is behind a stock, its percentiles among the members and its push on the learned score. From 19.12 the list holds the published factors after every reading before them, with no column added, and a row written before them holds the readings before them alone, which the read surface reads with the ones it lacks as none. From 19.13 it holds the four insider readings after them, and the setup ledger is its updater too: once the night's filings refresh has stored the session before's filings, it writes the night's rows' four insider readings again in place, every other reading left as the step wrote it (see: Insiders' trades are read from their Form 4 filings, and only open-market purchases and sales are counted). From 20.8 it holds the four release readings after them, and each night's step writes the release readings of the rows of the seven days before the night again in place where they differ from what it reads now, a slot having since read a release those nights could read, every other reading left as written (see: The release readings join the ledger's catalogue once their history read is complete, and their use is judged on the years after the model's cutoff).
+**Every member's readings on a night, written by the setup ledger's night step beside its setups and its own deleter: a night run again replaces its own rows** (see: A pick's card and a stock's page draw what is behind it by heading, its percentiles always and its push where the score passed). A member the night holds no bar for has no row, and the history's build writes none. The readings are statistics, stored as text only because the catalogue's readings sit in one cell; each reads back as the double it was. The read surface reads them for the chart of what is behind a stock, its percentiles among the members and its push on the learned score. From 19.12 the list holds the published factors after every reading before them, with no column added, and a row written before them holds the readings before them alone, which the read surface reads with the ones it lacks as none. From 19.13 it holds the four insider readings after them, and the setup ledger is its updater too: once the night's filings refresh has stored the session before's filings, it writes the night's rows' four insider readings again in place, every other reading left as the step wrote it (see: Insiders' trades are read from their Form 4 filings, and only open-market purchases and sales are counted). From 27.2c the same pass writes every member's sales growth and how far it moved from the quarter before's again too, from the filings stored by then, so the Fundamentals rules, whose step runs after it, judge a filing on the night it is first read by that filing's own growth (see: The buy range of Quality and Fundamentals and the sales growth Fundamentals reads are corrected before the reshuffle of January 2027). From 20.8 it holds the four release readings after them, and each night's step writes the release readings of the rows of the seven days before the night again in place where they differ from what it reads now, a slot having since read a release those nights could read, every other reading left as written (see: The release readings join the ledger's catalogue once their history read is complete, and their use is judged on the years after the model's cutoff).
 
 ### session_reading
 Grain: one row per index, member and session from 2005, the members as they stood with a bar and no gap, from 24.19.

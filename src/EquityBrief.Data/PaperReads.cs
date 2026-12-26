@@ -57,6 +57,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             new StoreTouch(Store.ImprovingTrade, Touch.Read),
             new StoreTouch(Store.TradeFill, Touch.Read),
             new StoreTouch(Store.AccountFill, Touch.Read),
+            new StoreTouch(Store.RangeFill, Touch.Read),
             new StoreTouch(Store.OrderNews, Touch.Read),
             new StoreTouch(Store.TakenTrade, Touch.Read),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
@@ -249,8 +250,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     // Every trade the registered rules' lists and books on an index kept, and the page's own lists on every index but
     // the S&P 500's swing families, whose page list is read from the picks: an S&P 400's or 600's families and the
-    // fundamentals-first family on every index, and each index's own book of sector heavyweights. Each order the news kept its
-    // account from is read as the account holds it on the night given, or now where none is.
+    // fundamentals-first family on every index, and each index's own book of sector heavyweights. Each order its range or the news
+    // kept its account from is read as the account holds it on the night given, or now where none is.
     public async Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index, DateOnly? on = null)
     {
         var rows = new List<PaperRow>();
@@ -364,9 +365,19 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             TakesHalf = HalfFrom(reader, 14),
         }));
 
-        var held = await HeldOnAsync(on ?? DateOnly.MaxValue);
+        var night = on ?? DateOnly.MaxValue;
+        var ranged = await RangedOnAsync(night);
+        var held = await HeldOnAsync(night);
 
-        return await EndedOnTheirClosesAsync(connection, held is null ? rows : [.. rows.Select(row => held.Over(index, row))]);
+        // An order its range moved is read first, since the news holds back the buy its range made.
+        PaperRow AsItsAccounts(PaperRow row)
+        {
+            var own = row.Book && ranged.TryGetValue((index, row.Account, row.Ticker, row.Bought), out var moved) ? moved.InItsRange(row) : row;
+
+            return held?.Over(index, own) ?? own;
+        }
+
+        return await EndedOnTheirClosesAsync(connection, held is null && ranged.Count == 0 ? rows : [.. rows.Select(AsItsAccounts)]);
     }
 
     // The rows with each trade no plan sells told how it ended by the close its exit fired on, as the close traded on its night's

@@ -343,6 +343,8 @@ public enum Store
     OrderNews,
     // What an account did where the news kept it from a buy its strategy's own record made, one row each time it moved on.
     AccountFill,
+    // What a rule's account did where its record bought at an open outside the range the order states, one row each time it moved on.
+    RangeFill,
     RunLog,
 }
 

@@ -45,10 +45,25 @@ public sealed partial class PaperReads
     }
 
     // A strategy's rows on a night as its account holds them. An order that ended with nothing bought is no holding of a book's, and
-    // answers none.
-    async Task<IReadOnlyList<T>> AsHeldAsync<T>(IReadOnlyList<T> rows, DateOnly on, Func<T, (string Index, string Owner, string Family, string Ticker, DateOnly Listed, DateOnly? Bought)> order, Func<HeldFill, T, T?> over)
+    // answers none. A book whose own step buys at any open gives as well how a row reads bought in its order's range, which every rule
+    // of it buys by and which is read before the news.
+    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    async Task<IReadOnlyList<T>> AsHeldAsync<T>(
+        IReadOnlyList<T> rows, DateOnly on, Func<T, (string Index, string Owner, string Family, string Ticker, DateOnly Listed, DateOnly? Bought)> order, Func<HeldFill, T, T?> over, Func<HeldFill, T, T?>? inItsRange = null)
         where T : class
     {
+        if (inItsRange is not null && await RangedOnAsync(on) is { Count: > 0 } ranged)
+        {
+            T? Ranged(T row)
+            {
+                var (index, owner, _, ticker, listed, _) = order(row);
+
+                return ranged.TryGetValue((index, owner, ticker, listed), out var own) ? inItsRange(own, row) : row;
+            }
+
+            rows = [.. rows.Select(Ranged).OfType<T>()];
+        }
+
         if (await HeldOnAsync(on) is not { } held)
         {
             return rows;
@@ -521,7 +536,8 @@ public sealed partial class PaperReads
                 ("$rule", rule), ("$index", index), ("$on", Stamp(on))),
             on,
             row => (index, rule, QualityRule.Name, row.Ticker, row.ChosenOn, row.BoughtOn),
-            (own, row) => own.State == HeldFill.Ended ? null : own.Over(row));
+            (own, row) => own.State == HeldFill.Ended ? null : own.Over(row),
+            (own, row) => own.State == HeldFill.Ended ? null : own.InItsRange(row));
 
         return [.. rows.Where(row => row.EndedOn is null || row.EndedOn >= since).OrderBy(row => row.ChosenOn)];
     }
@@ -562,7 +578,8 @@ public sealed partial class PaperReads
                 ("$rule", rule), ("$index", index), ("$on", Stamp(on))),
             on,
             row => (index, rule, ImprovingRule.Name, row.Ticker, row.ChosenOn, row.BoughtOn),
-            (own, row) => own.State == HeldFill.Ended ? null : own.Over(row));
+            (own, row) => own.State == HeldFill.Ended ? null : own.Over(row),
+            (own, row) => own.State == HeldFill.Ended ? null : own.InItsRange(row));
 
     // Every trade open on a night or ended on it, read as of the night.
     public async Task<IReadOnlyList<ImprovingTradeRow>> ImprovingTradesAsync(string index, DateOnly on, string rule) =>
@@ -702,14 +719,15 @@ public sealed partial class PaperReads
     static double? BenchmarkBy(SqliteDataReader reader, DateOnly on) => Blocks.Closed(Day(reader.GetString(1)), on, reader.GetInt32(5)) ? Optional(reader, 4) : null;
 
     // What the accounts were last written by: the newest run log row of a run that can change one, the newest fill, the newest an
-    // account bought after its news held it and the newest order change, which say whether a night has finished writing, the
-    // trades taken as the pages record and forget them, and the promotions pressed.
+    // account bought after its news held it, the newest its range moved and the newest order change, which say whether a night has
+    // finished writing, the trades taken as the pages record and forget them, and the promotions pressed.
     const string AccountsWritten = @"
         SELECT (SELECT rowid FROM run_log
                 WHERE stage NOT IN (SELECT value FROM json_each($quiet))
                   AND NOT EXISTS (SELECT 1 FROM json_each($prefixes) WHERE substr(run_log.stage, 1, length(value)) = value)
                 ORDER BY rowid DESC LIMIT 1),
-               (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM account_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM order_change) || '.' ||
+               (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM account_fill) || '.' ||
+               (SELECT IFNULL(MAX(rowid), 0) FROM range_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM order_change) || '.' ||
                (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
                (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
 
