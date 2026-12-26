@@ -67,7 +67,7 @@ public partial class FixtureExpectations
     public async Task OrdersSaysWhichOrdersTheMorningsNewsHoldsBackToCancelAndGivesEveryOtherItsNews()
     {
         using var store = await OrderNewsStore();
-        var lines = MorningAnswers.ToDictionary(answer => answer.Ticker, answer => answer.Line, StringComparer.Ordinal);
+        var lines = WholeLines(MorningAnswers, OrderReadDay);
 
         await ChangesOf(store, OrderReadNight);
 
@@ -188,7 +188,7 @@ public partial class FixtureExpectations
 
         await ReadTheMorning(NewsReader(store, next, new StockNews(stories, next), new RulingModel()), OrderSecondDay);
 
-        var lines = SecondMorningAnswers.ToDictionary(answer => answer.Ticker, answer => answer.Line, StringComparer.Ordinal);
+        var lines = WholeLines(SecondMorningAnswers, OrderSecondDay);
         var pages = await PagesAt(store, "paper/orders", InNewYork(OrderSecondDay, 8, 50));
 
         foreach (var (index, held, again) in new (int, string[], string[])[] { (500, ["DIPA", "PULA"], ["IMPA", "QUAA"]), (400, ["BROB", "DIPB", "QUAB"], ["PULB"]), (600, ["DIPC", "DRIC", "HEVC", "IMPC", "QUAC"], []) })

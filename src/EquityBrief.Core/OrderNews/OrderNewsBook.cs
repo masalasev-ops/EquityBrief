@@ -26,10 +26,12 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
             {
                 Stops = morning.Stops,
                 NotRead = morning.NotRead,
+                BoughtOut = morning.BoughtOut ?? later.BoughtOut,
                 Bad = bad,
                 Waiting = [.. With(later.Waiting, morning.Waiting).Where(story => bad.All(one => one.Id != story.Id)).OrderByDescending(story => story.Settled)],
                 Results = morning.ResultsStop ? morning.Results : read.Results,
                 ResultsIn = morning.ResultsStop ? morning.ResultsIn : read.ResultsIn,
+                Market = morning.Market ?? read.Market,
             };
         }
     }
@@ -39,7 +41,7 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
 
     // Whether the morning's own read did not hold a story that stands in the day's answer.
     public bool FoundSince(StoryRead story) =>
-        Morning is { NotRead.Count: 0 } morning && !morning.Bad.Concat(morning.Waiting).Any(one => one.Id == story.Id);
+        Morning is { NotRead.Count: 0 } morning && morning.BoughtOut?.Id != story.Id && !morning.Bad.Concat(morning.Waiting).Any(one => one.Id == story.Id);
 }
 
 // What a page or a message says of an order's news on a trading day: whether the news keeps it from buying that day, and the line.

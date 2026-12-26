@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
 
@@ -26,6 +27,14 @@ public static class OrderNewsWords
     // What a story opens on that would stop a buy by what is still to come.
     public const string NotSettledWords = "News not settled yet: ";
 
+    // What the filing of a deal opens on under which a stock's company is being bought out, and how long it stops a buy.
+    public const string BoughtOutWords = "Its company has agreed to be bought out: ";
+
+    public const string WhileItStands = "It stops buys for as long as the deal stands";
+
+    // What the line's last sentence opens on, which tells of the index's fund and stops nothing.
+    public const string MarketWords = "Market, for information only: ";
+
     public static IReadOnlyList<LinePart> Line(OrderMorning morning) => Line(morning, _ => string.Empty);
 
     // A day's line: its morning's answer with what the day's checks found since, each story found since with when it came out
@@ -44,6 +53,12 @@ public static class OrderNewsWords
         var said = new List<IReadOnlyList<LinePart>>();
 
         said.Add(Say(morning.NotRead.Count == 0 ? "News read from " + Day(morning.From) : morning.Stops ? NotReadWords : "News not read"));
+
+        if (morning.BoughtOut is { } deal)
+        {
+            said.Add([new(BoughtOutWords), .. Named(deal, deal.On.Year == morning.Day.Year ? string.Empty : deal.On.ToString(" yyyy", CultureInfo.InvariantCulture)), .. Picked(morning, deal), .. Added(since(deal))]);
+            said.Add(Say(WhileItStands));
+        }
 
         if (morning.Bad.Count > 0)
         {
@@ -122,8 +137,41 @@ public static class OrderNewsWords
             said.Add(Say(PickerWords));
         }
 
+        if (morning.Market is { } market)
+        {
+            said.Add(Say(Moved(market)));
+        }
+
         return [.. said.SelectMany((sentence, at) => at == 0 ? sentence : [new LinePart(". "), .. sentence])];
     }
+
+    // How its index's fund moved over the last trading day and over the last five, each to a tenth of a per cent, or that its prices
+    // could not be read.
+    // see: Each order's check before the open tells how its index's fund moved, and holds no order for it
+    static string Moved(MarketMove market)
+    {
+        var fund = "the " + OwnStepCandidate.NameOf(market.Index) + "'s fund";
+
+        if (market is not { OverADay: { } aDay, OverFive: { } five })
+        {
+            return "Market: the prices of " + fund + " could not be read, which stops no buy";
+        }
+
+        var ((did, much), (since, over)) = (Went(aDay), Went(five));
+        var last = FormattableString.Invariant($"over the last {MarketMove.Days} trading days");
+
+        return MarketWords + fund + " " + did + much + " on " + Day(market.On)
+            + (did != since ? " and " + since + over : much.Length == 0 ? " or" : " and" + over)
+            + " " + last;
+    }
+
+    // Which way a fund went and by how much, none where that is under half a tenth of a per cent either way.
+    static (string Did, string Much) Went(double move) =>
+        Math.Round(move * 100, 1, MidpointRounding.AwayFromZero) switch
+        {
+            0 => ("did not move", string.Empty),
+            var tenths => (tenths > 0 ? "rose" : "fell", " " + Math.Abs(tenths).ToString("0.0", CultureInfo.InvariantCulture) + "%"),
+        };
 
     public static string Text(IEnumerable<LinePart> line) => string.Concat(line.Select(part => part.Text));
 
@@ -141,6 +189,7 @@ public static class OrderNewsWords
     public static string Briefly(OrderMorning morning) => string.Join(" and ", morning.Reasons.Select(reason => reason switch
     {
         OrderMorning.NotReadReason => "news not read",
+        OrderMorning.BoughtOutReason => "its company is being bought out",
         OrderMorning.BadNewsReason => (morning.Bad[0].Fell is null ? "bad company news" : "a large fall on its own news") + ", which stops buys to " + Day(morning.BadThrough!.Value),
         OrderMorning.NotSettledReason => "news not settled yet",
         OrderMorning.ResultsReason => morning.Results!.Estimated ? "results expected about " + Day(morning.Results.On)
@@ -156,7 +205,7 @@ public static class OrderNewsWords
     // What a bad story opens on: how far its company's shares fell on it, or that it is bad news.
     static LinePart Opens(StoryRead story) => new(story.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : "Bad company news: ");
 
-    static IEnumerable<LinePart> Named(StoryRead story) => [Titled(story), new(", " + story.Source + ", " + Day(story.On))];
+    static IEnumerable<LinePart> Named(StoryRead story, string year = "") => [Titled(story), new(", " + story.Source + ", " + Day(story.On) + year)];
 
     static IEnumerable<LinePart> Picked(OrderMorning morning, StoryRead story) => Added(story.On <= morning.Listed ? ", before it was picked" : string.Empty);
 

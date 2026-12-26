@@ -7,7 +7,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// 23.6's History page: each family by year read back over a constructed store off `long_reading`, the setups settled, the
+// The History page: each family by year read back over a constructed store off `long_reading`, the setups settled, the
 // share at target and the mean edge after costs on each index and the three pooled by the setups each settled, the last
 // price's beside it, 2008 marked, each year saying what of the strategy was chosen on it, the drift's survivors line, the S&P
 // 400's and 600's early years labelled lower coverage, and a store the long build has not written saying so.

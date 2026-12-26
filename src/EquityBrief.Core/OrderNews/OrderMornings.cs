@@ -30,6 +30,9 @@ public sealed record StoryRead(string Id, DateTimeOffset At, string Title, strin
     // One code kept from the model, whose why is kept, which only the trial of the question reads.
     public const string Dropped = "dropped";
 
+    // The filing a company agreed to be bought out in, told by code from its words and by no model.
+    public const string Agreed = "agreed";
+
     // Why code let it go or dropped it, or what it waits for.
     public string? Why { get; init; }
 
@@ -76,10 +79,12 @@ public sealed record NextResults(DateOnly On, bool Estimated = false)
 }
 
 // Everything one morning's read found of one stock: the instant it was read at, its stories and filings, what of it could not be
-// read and why, why the model could not be asked, whether the SEC holds it under a number on file, its next results, and the
-// fund it fell with.
+// read and why, why the model could not be asked, whether the SEC holds it under a number on file, its next results, the filing its
+// company agreed to be bought out in where that deal still stands, and the fund it fell with.
 public sealed record StockRead(string Ticker, DateTimeOffset At, IReadOnlyList<StoryRead> Stories)
 {
+    public StoryRead? BoughtOut { get; init; }
+
     public IReadOnlyList<string> NotRead { get; init; } = [];
 
     public string? ModelCause { get; init; }
@@ -107,6 +112,8 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     public const string NotReadReason = "not-read";
 
+    public const string BoughtOutReason = "bought-out";
+
     public const string ResultsReason = "results";
 
     public const string BadNewsReason = "bad-news";
@@ -115,6 +122,10 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     // What of its stock could not be read, each part with why.
     public IReadOnlyList<string> NotRead { get; init; } = [];
+
+    // The filing its company agreed to be bought out in, which stops a buy on every day that deal stands.
+    // see: A company that has agreed to be bought out is bought by no order while the deal stands
+    public StoryRead? BoughtOut { get; init; }
 
     // Its next results where a date or an estimate is on file and they are not out already.
     public NextResults? Results { get; init; }
@@ -142,6 +153,11 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     public bool Filer { get; init; } = true;
 
+    // How its index's fund moved before the morning, for its line alone: no reason holds an order for it. None on an answer written
+    // before the reads told it, and on one no read of a day's orders wrote.
+    // see: Each order's check before the open tells how its index's fund moved, and holds no order for it
+    public MarketMove? Market { get; init; }
+
     [JsonIgnore]
     public bool ResultsStop => ResultsIn <= OrderNewsDays.ResultsWithin;
 
@@ -154,6 +170,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     public IReadOnlyList<string> Reasons =>
     [
         .. NotRead.Count > 0 ? [NotReadReason] : Array.Empty<string>(),
+        .. BoughtOut is not null ? [BoughtOutReason] : Array.Empty<string>(),
         .. Bad.Count > 0 ? [BadNewsReason] : Array.Empty<string>(),
         .. Waiting.Count > 0 ? [NotSettledReason] : Array.Empty<string>(),
         .. ResultsStop ? [ResultsReason] : Array.Empty<string>(),
@@ -181,6 +198,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
             NotRead = unread == 0
                 ? stock.NotRead
                 : [.. stock.NotRead, (unread == 1 ? "the model gave no answer to 1 story" : FormattableString.Invariant($"the model gave no answer to {unread} stories")) + (stock.ModelCause is { } cause ? ": " + cause : string.Empty)],
+            BoughtOut = stock.BoughtOut,
             Results = stock.Results,
             ResultsIn = stock.Results is { } due ? OrderNewsDays.To(order.Day, due.On) : null,
             Bad = [.. bad.Where(story => OrderNewsDays.StopsOn(story.CountsFrom, order.Day))],

@@ -19361,3 +19361,103 @@ Carried:    - to the first night after the merge: its row read, for SAIC's corre
             - to the operator with the merge: SAIC's buy, and each buy and refusal the sales growth would have moved.
             - to the night of 4 January: the first reshuffle bought inside its ranges, read.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.2d ruling - Phase 27 ends with six items and starts nothing else, a company that has agreed to be bought out is bought by no order, the market stands beside each order for information alone, and no strategy pauses after a sharp fall   2026-12-26
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b and 27.2c; in progress, 27.2d; next, the corrected test code before
+            the run of 2 January, the pages, Strong earnings on the S&P 400 and 600, and the study of the big winners, then the list
+            of what is not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-26, about 2:17, 8:27, 8:33, 8:35 and 10:07 am Eastern, word for word in sections 30 to 34 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`. The third replaces everything that was open: "I'm ending
+            phase 27. This replaces everything still open. Do only what is below, in this order. Run no other tests."
+Ruled:      - six items in their order, and nothing else of the plan is built or started. (see: Phase 27 ends with the six items of
+              the operator's order of 2026-12-26, and everything else it planned is not done)
+            - the check before the open stops the buy of a company that has agreed to be bought out, for as long as the deal stands,
+              and nothing is sold for it. (see: A company that has agreed to be bought out is bought by no order while the deal
+              stands)
+            - that check tells how the order's index's fund moved, for information alone, and an order whose fund's prices cannot be
+              read says so and buys as usual. (see: Each order's check before the open tells how its index's fund moved, and holds no
+              order for it)
+            - no strategy pauses its new buys after a sharp fall. (see: No strategy pauses its new buys after a sharp fall of its
+              index's fund)
+            - Strong earnings on the S&P 400 and 600 buys every pick in full at the next open, each a new version with its own
+              $100,000 beside today's, once that has been tried on the copy of the store. It is the one change to how a strategy
+              trades that the phase makes.
+            - the monthly run of 2 January is skipped where the corrected test code is not on `main` before it, and the operator told.
+            - no stage, checkpoint or phase number stands in code. The rule stands in `CLAUDE.md` and a check holds it.
+Told:       before it, the 18 accounts over past years, each worked twice with the same result to the dollar: two of the 18 beat their
+            index's fund from 2019, Quality's on the S&P 400 and 600, and none meets all three parts of the finish line. Then the five
+            tests the operator asked for, each a table of its own in `prompts/` dated 2026-12-26: not buying while the market falls,
+            the orders that never reached their price, letting winners run, buying sooner, and the pause after a sharp fall. No
+            setting tried beat today's by more than luck can.
+Changed:    `BUILD_PLAN.md`: ruling 27 and a new one after it, its order, what is not done, the run of 2 January, section 27.2d,
+            27.3e written again for the pages, 27.3f and 27.3g, and a first line on each section that is not done. Each prior text is
+            in the changelog.
+Verified:   with 27.2d, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    nothing new.
+
+### 27.2d - No order buys a company that has agreed to be bought out, and each order's line says how the market moved   2026-12-26
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c and the study of the big winners; in progress, this; next, the
+            corrected test code before the run of 2 January, the pages, and Strong earnings on the S&P 400 and 600, then the list of
+            what is not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-26, word for word in sections 30, 32, 33 and 34 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "The morning check stops buys of companies that have
+            agreed to be bought out, for as long as the deal stands. Before Monday 8:30 am if it is safe. If it isn't, tell me."
+Built:      - the read before the open takes the company's own reports to the SEC that can tell of its sale, three years back, keeps
+              each one, and a fixed rule tells from their words whether an agreement to be bought stands that day. Where one does the
+              order is held, and its line names the report with its date and its link on every page that draws the order and in the
+              morning's message. No model is asked.
+            - every order's line ends on how its index's fund moved over the last trading day and the last five, off the closes the
+              night stored. A close not stored is said and holds nothing.
+            - one table for the reports read, only ever added to.
+            - no stage, checkpoint or phase number stands in a comment, a name or a label this phase wrote or moved, and a check
+              counts the comments that still name one, 6,454 in older code, and lets none be added.
+Found:      - three orders of the strategies running now were waiting to buy such a company: Option Care Health's and Safety
+              Insurance's, which the operator had named, and Axalta's, which nobody had.
+            - the rule, right on 241 of the 242 past buyouts it had never seen, was wrong on three of the first eleven companies it
+              named among the orders and trades of the day. So it was held to every member of the three indexes: nineteen wrong calls,
+              ten of them standing, and two real deals taken for ended. Each was a fault of its own, such as a buyer's report read as
+              its own sale, or a filer named by a name it took later, and each is corrected and tested.
+            - one correction lost real deals, those made under a new parent, and was met on the samples and repaired.
+            - writing a case for every condition found five faults more that neither the samples nor the members had shown, such as a
+              sentence that names only one of the company's own, and a new parent the report calls by two names. Over the kept reports
+              they had cost no deal.
+Settled:    - the AI stock picker's orders and its partner's show it and are not held, as with the news.
+            - a merger of equals counts, and so do two companies that join for shares alone under a parent one of them formed.
+            - nothing bought is sold for it, and no strategy starts a new revision.
+Measured:   - two samples the rule was not written on: 241 of 242 real buyouts told, the one missed having reported its deal under
+              other events alone, and of 300 companies still trading seven named, each in truth being bought.
+            - 18 past mergers made under a new parent: every company taken over told but DuPont's of 2015, and no buyer named.
+            - every member, over the copy of the store on 2026-12-26 from 11:57 am to 12:36 pm Eastern, 2,303 seconds by the tool's own
+              reader of the SEC: 1,505 companies and 6,520 reports, one company unread for want of a number at the SEC. It names 32,
+              each looked at and real, and four past agreements that ended, each real.
+            - every waiting order and open trade, 380 of 260 stocks, over the same copy from 11:39 am, 806 seconds: the list the operator
+              asked for, worked again over the rule as it stands.
+            - Monday's read rehearsed over that copy, `order-news --now`, from 1:55 to 2:21 pm Eastern: 25 minutes 47 seconds with the
+              card at 250 watts and the test runs beside it, where the read has 55. It read 58 orders of 55 stocks and 2,302 stories and
+              filings, left none unread and would hold five: the three above, and Omnicom's and Oracle's for bad company news.
+            - the main pages swept over the same copy with that read laid as Monday's, by `site-sweep --main-pages`: 73 screens and 2,770
+              assertions, none broken by a line of news. Its one finding is an older page's, on phase 28's list.
+Moved:      migration 226, one table. The sums' fingerprint stays 4e805013e3b2dc4b. No rule's pin moves and no pinned file is edited.
+            From the read of 28 December the three orders are held; no open trade and no account moves.
+Guide:      `docs/HOW_IT_WORKS.html` says both.
+Tests:      6,378, 147 more than 27.2c's.
+Mutated:    290, by the rule stated before the run: each condition that decides an answer, broken on its own at the one line that does
+            the work. Of the first 123 thirteen did not go red: four were in a form that does not compile, two named a test beside the
+            one that sees them, and seven had no case, which each has now. The corrections since brought the rest, each with its case.
+            All 290 are red. Three conditions no input could show were taken out, and no reading moved.
+Claims:     1,944, one more than 27.2c's: the table of the reports read.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,378 of 6,378 tests ran with none failed, migrations 0 to 226
+            with none pending, schema version 226, against `data-ci` and never `data`; the phase report 73 tables, 1,944 claims,
+            1,944 passing, none out of scope and none unexamined, 1,962 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    - to the first live read, 8:30 am Eastern on 28 December: each held order and each clear one read against its stock's own
+              stories and reports before the check of 10 am.
+            - to the operator with the merge: the list, and what the rule missed and named wrongly.
+            - to 27.3g's three tables, sent with this merge: they build nothing and change no rule.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

@@ -7,7 +7,7 @@ using EquityBrief.Worker.Ledger;
 
 namespace EquityBrief.Tests.Checks;
 
-// nightly-run, 27.2b: the setup ledger with the short-term dip stopped, over the constructed S&P 600 its comparisons are proved
+// nightly-run, a stopped strategy: the setup ledger with the short-term dip stopped, over the constructed S&P 600 its comparisons are proved
 // on. A history built again leaves every row of the dip as it stood, marks of the test's own among them, and writes every other
 // row as the same build with none stopped writes it; one built for the first time writes none of the dip; the monthly rebuild
 // counts none of its rows as lost, so it writes; and a night settles, removes and writes none of them.

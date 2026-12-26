@@ -34,8 +34,8 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
 
     public TradeCountView SameTrades { get; init; } = new(0, 0, 0, 0, 0, 0, null);
 
-    // From the 23.10 correction of 2026-11-13 the orders placed on an earlier night still waiting to buy, a plan's for its price and
-    // a book's on the second of its two mornings, in none of the groups above and not among tonight's to buy.
+    // The orders placed on an earlier night still waiting to buy, a plan's for its price and a book's on the second of its two
+    // mornings, in none of the groups above and not among tonight's to buy.
     public int StillWaiting { get; init; }
 
     // Those orders, each with its price and its last session, which Tonight names as a group of their own.

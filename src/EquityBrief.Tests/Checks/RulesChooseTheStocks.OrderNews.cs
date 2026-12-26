@@ -10,14 +10,14 @@ namespace EquityBrief.Tests.Checks;
 
 // rules-choose-the-stocks, the read before a buy: the local model answers one fixed question about each story of a stock an order
 // could buy, and its answers reach that read alone. The reader is no deciding component and its code sits under none of the
-// deciding folders; it writes its own five tables and the run log alone; no other component touches the four that hold its pin,
-// the stories and the model's answers to them; and no source under the folders an account's orders are worked, priced and filled in
-// names where a model's output is stored. What code then gave each order that morning is read by the one reader of the accounts
-// and written by the read alone, and no source under the deciding folders names it.
+// deciding folders; it writes its own six tables and the run log alone; no other component touches the five that hold its pin,
+// the stories, the model's answers to them and the filings a company's own sale is told from; and no source under the folders an
+// account's orders are worked, priced and filled in names where a model's output is stored. What code then gave each order that
+// morning is read by the one reader of the accounts and written by the read alone, and no source under the deciding folders names it.
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 public partial class RulesChooseTheStocks
 {
-    internal static readonly DataStore[] OrderNewsTables = [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews];
+    internal static readonly DataStore[] OrderNewsTables = [DataStore.OrderNewsPin, DataStore.OrderNewsRead, DataStore.OrderStory, DataStore.OrderStoryAnswer, DataStore.OrderNews, DataStore.OrderAgreement];
 
     internal static readonly string[] OrderNewsFolders = ["src/EquityBrief.Core/OrderNews", "src/EquityBrief.Worker/OrderNews"];
 

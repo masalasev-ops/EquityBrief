@@ -212,6 +212,15 @@ public partial class FixtureExpectations
             rows.AddRange([FundBarOf(series, before, first), FundBarOf(series, OrderReadNight, last)]);
         }
 
+        // The closes the read before the open tells how each index's fund moved by: the trading day before the last, 31 December, and
+        // the one five trading days before it, 24 December. The S&P 600's fund holds no close for the first of them.
+        rows.AddRange(
+        [
+            FundBarOf("SPY", new(2026, 12, 24), 104m), FundBarOf("SPY", new(2026, 12, 31), 98m),
+            FundBarOf("IJH", new(2026, 12, 24), 100m), FundBarOf("IJH", new(2026, 12, 31), 103.1m),
+            FundBarOf("IJR", new(2026, 12, 24), 100m),
+        ]);
+
         // The three days QUAB reported on, whose first 364 days on that falls clear of the newest is 8 January 2027.
         foreach (var on in new[] { "2025-10-10", "2026-01-09", "2026-10-09" })
         {
@@ -366,6 +375,10 @@ public partial class FixtureExpectations
         // The document the archive answers none for.
         public string? Missing { get; init; }
 
+        // The names the SEC holds a company under, by its number: the one it goes by now and each it left with its first and last
+        // instant. None where a test says none.
+        public IReadOnlyDictionary<string, (string Now, (string Name, string From, string To)[] Left)> Names { get; init; } = new Dictionary<string, (string, (string, string, string)[])>();
+
         public List<string> Asked { get; } = [];
 
         public int Documents => Asked.Count;
@@ -380,10 +393,13 @@ public partial class FixtureExpectations
         public Task<string?> SubmissionsAsync(string cik, CancellationToken cancellation = default)
         {
             var own = filings.GetValueOrDefault(cik, []);
+            var (name, left) = Names.GetValueOrDefault(cik, (string.Empty, []));
 
             return Answer("submissions " + cik, JsonSerializer.Serialize(new
             {
                 cik,
+                name,
+                formerNames = left.Select(one => new { name = one.Name, from = one.From, to = one.To }),
                 filings = new
                 {
                     recent = new
@@ -529,7 +545,27 @@ public partial class FixtureExpectations
     static Task<OrderNewsRun> ReadTheMorning(OrderNewsReader reader, DateOnly day, TextWriter? output = null) =>
         reader.ReadAsync(day, OrderNewsReader.Morning, InNewYork(day, 9, 25), output ?? TextWriter.Null);
 
-    static string SaidOf(OrderRead read) => OrderNewsWords.Text(OrderNewsWords.Line(read.Morning));
+    static string SaidOf(OrderRead read) => ButTheMarket(OrderNewsWords.Text(OrderNewsWords.Line(read.Morning)));
+
+    // A line but for what it says of its index's fund, its last sentence, which the tests of that sentence hold on their own.
+    static string ButTheMarket(string line) => line.IndexOf(". Market", StringComparison.Ordinal) is >= 0 and var at ? line[..at] : line;
+
+    // What each order's line ends on, of its index's fund before a morning. Before the 5th the S&P 500's rose from $98 to $100 on the
+    // last trading day and fell from $104 over the last five, the S&P 400's fell from $103.10 and stood where it had five days before,
+    // and the S&P 600's has no close for the day before its last. Before the 6th none of the three has the close of 28 December, which
+    // five days count from.
+    static string MarketSaid(string index, DateOnly day) => (index, day == OrderReadDay) switch
+    {
+        ("GSPC", true) => "Market, for information only: the S&P 500's fund rose 2.0% on 4 Jan and fell 3.8% over the last 5 trading days",
+        ("MID", true) => "Market, for information only: the S&P 400's fund fell 3.0% on 4 Jan and did not move over the last 5 trading days",
+        _ => $"Market: the prices of the {Universes.ByCode(index)!.Name}'s fund could not be read, which stops no buy",
+    };
+
+    // An order's whole line, as every page and message draws it.
+    static string WholeLine(string ticker, string line, DateOnly? day = null) => line + ". " + MarketSaid(EveryNewsOrder.Single(order => order.Ticker == ticker).Index, day ?? OrderReadDay);
+
+    static Dictionary<string, string> WholeLines((string Ticker, string State, string Reasons, string Line)[] answers, DateOnly day) =>
+        answers.ToDictionary(answer => answer.Ticker, answer => WholeLine(answer.Ticker, answer.Line, day), StringComparer.Ordinal);
 
     static OrderRead Of(OrderNewsRun run, string ticker) => Assert.Single(run.Orders, read => read.Order.Ticker == ticker);
 
@@ -669,14 +705,18 @@ public partial class FixtureExpectations
             Query(store, "SELECT index_code, who, ticker, family, stops, state, reasons FROM order_news;").Order(StringComparer.Ordinal));
         Assert.All(
             Query(store, "SELECT ticker, detail FROM order_news;").Select(row => row.Split('|', 2)),
-            row => Assert.Equal(SaidOf(Of(run, row[0])), OrderNewsWords.Text(OrderNewsWords.Line(OrderMorning.FromJson(row[1])))));
+            row => Assert.Equal(OrderNewsWords.Text(OrderNewsWords.Line(Of(run, row[0]).Morning)), OrderNewsWords.Text(OrderNewsWords.Line(OrderMorning.FromJson(row[1])))));
 
-        // The run's own row: 23 stocks fetched, 40 stories and filings, 37 answers and 23 orders. The model's file was hashed whole
-        // the evening before, in the same week, so the morning compares its size and its modified time.
-        Assert.Equal(["ok|123|62|51|08:30|2027-01-04|23|11|11|1|0|37|13|11|" + ReadingPins.SizeAndTime], Query(store, $"SELECT outcome, rows_written, model_calls, network_requests, json_extract(detail, '$.kind'), json_extract(detail, '$.night'), json_extract(detail, '$.orders'), json_extract(detail, '$.clear'), json_extract(detail, '$.held'), json_extract(detail, '$.shown'), json_extract(detail, '$.notSettled'), json_extract(detail, '$.asked'), json_extract(detail, '$.secondLooks'), json_extract(detail, '$.thirdLooks'), json_extract(detail, '$.fileCheck') FROM run_log WHERE run_id = '{run.RunId}';"));
+        // The one 8-K of the days read, kept a second time for telling whether its company is being bought out, which it says nothing
+        // of; the late notice is no such report.
+        Assert.Equal(["QUAC|0000900021-26-000009|8-K|7.01,9.01|2026-12-30T21:05:00Z|2027-01-05T13:30:00Z"], Query(store, "SELECT ticker, accession, form, items, published_at, fetched_at FROM order_agreement;"));
+
+        // The run's own row: 23 stocks fetched, 40 stories and filings, one report, 37 answers and 23 orders. The model's file was
+        // hashed whole the evening before, in the same week, so the morning compares its size and its modified time.
+        Assert.Equal(["ok|124|62|51|08:30|2027-01-04|23|11|11|1|0|37|13|11|" + ReadingPins.SizeAndTime], Query(store, $"SELECT outcome, rows_written, model_calls, network_requests, json_extract(detail, '$.kind'), json_extract(detail, '$.night'), json_extract(detail, '$.orders'), json_extract(detail, '$.clear'), json_extract(detail, '$.held'), json_extract(detail, '$.shown'), json_extract(detail, '$.notSettled'), json_extract(detail, '$.asked'), json_extract(detail, '$.secondLooks'), json_extract(detail, '$.thirdLooks'), json_extract(detail, '$.fileCheck') FROM run_log WHERE run_id = '{run.RunId}';"));
 
         // Nothing kept is changed or taken out again.
-        foreach (var (table, column) in new[] { ("order_news_pin", "model"), ("order_news_read", "ticker"), ("order_story", "title"), ("order_story_answer", "ticker"), ("order_news", "state") })
+        foreach (var (table, column) in new[] { ("order_news_pin", "model"), ("order_news_read", "ticker"), ("order_story", "title"), ("order_story_answer", "ticker"), ("order_agreement", "title"), ("order_news", "state") })
         {
             Assert.Contains("takes inserts alone", Assert.Throws<SqliteException>(() => store.Execute($"UPDATE {table} SET {column} = 'x';")).Message, StringComparison.Ordinal);
             Assert.Contains("takes inserts alone", Assert.Throws<SqliteException>(() => store.Execute($"DELETE FROM {table};")).Message, StringComparison.Ordinal);
@@ -685,7 +725,7 @@ public partial class FixtureExpectations
 
     // ---- nothing else moves ---------------------------------------------------------
 
-    static readonly string[] OrderNewsTables = ["order_news_pin", "order_news_read", "order_story", "order_story_answer", "order_news"];
+    static readonly string[] OrderNewsTables = ["order_news_pin", "order_news_read", "order_story", "order_story_answer", "order_agreement", "order_news"];
 
     // Every table's rows but the read's own and the log's.
     static string EverythingElse(TemporaryStore store) => EveryRowBut(store, [.. OrderNewsTables, "run_log"]);
@@ -702,7 +742,7 @@ public partial class FixtureExpectations
         return [.. indices.SelectMany(index => OrderStatuses.Of(index, night, recorded: true)).Select(state => JsonSerializer.Serialize(state))];
     }
 
-    // A read by hand writes its own five tables and the log's row alone: every other table, every order's state, and every page that
+    // A read by hand writes its own six tables and the log's row alone: every other table, every order's state, and every page that
     // draws an order read the same before it and after it.
     [Fact]
     public async Task AReadByHandMovesNoOrderNoPageAndNoTableButItsOwn()
@@ -753,7 +793,7 @@ public partial class FixtureExpectations
     [Fact]
     public void TheReadsTablesAreNamedByItsReaderItsMigrationsAndTheOneReaderOfTheAccounts()
     {
-        var named = new Regex(@"\border_(?:news|story)", RegexOptions.CultureInvariant);
+        var named = new Regex(@"\border_(?:news|story|agreement)", RegexOptions.CultureInvariant);
         var sources = Repository.SourceFiles()
             .Select(file => Path.GetRelativePath(Repository.Root, file).Replace(Path.DirectorySeparatorChar, '/'))
             .Where(file => !file.StartsWith("src/EquityBrief.Tests/", StringComparison.Ordinal))
@@ -761,7 +801,7 @@ public partial class FixtureExpectations
 
         Assert.True(sources.Length >= 100, $"Scanned {sources.Length} shipped source files, expected at least 100.");
         Assert.Equal(
-            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
+            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
             sources.Where(file => named.IsMatch(SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, file))))).Order(StringComparer.Ordinal));
     }
 }

@@ -9,7 +9,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, the findings of phase 26's fourth review whose cause was in the drawing: each page, night and stock the review
+// read-surface, what a review found wrong whose cause was in the drawing: each page, night and stock the review
 // names, constructed, and what the page says once the figure behind the words is the right one.
 public partial class ReadSurface
 {

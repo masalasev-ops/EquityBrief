@@ -51,9 +51,9 @@ public partial class NightlyRun
     internal const string ImprovingStep =
         "From 22.13, read the Fundamentals family on each of the three indices over every member holding a bar on the night, on its scorecard as the night's last scoring stored it, and for a member whose newest filing is read for the first time the score its filing before held through the core's one scorecard over the filings as first filed, with its newest results release through the one reader of the release readings: carry each trade by the night's close, buy each one chosen before at the open of the first session after its choice the store holds, sell a trade at the night's close where its score fell under the hold floor or its last session closed and one whose stock left the index at its last close as a member, and store tonight's buys and flags; each index's part is one transaction whose failure is named on its row while the step goes on (see: The Fundamentals family buys a company whose newly read filing lifts its scorecard to eight in nine, and flags one whose release reads better); then, from the operator's ruling of 2026-11-15 on the review of PR 699, write a card for each stock Quality at a fair price and the Fundamentals family chose tonight on each index, its stop and its take-profit placed from the close it was chosen at at the exit its book trades, on a row of its own, a failure in an index's part named there while the night goes on (see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at).";
 
-    // Section 14's step after the Fundamentals family's, from 27.2, as the document states it.
+    // Section 14's step after the Fundamentals family's, as the document states it.
     internal const string AccountsStep =
-        "From 27.2, work what each strategy's account bought where the news check held an order back on the morning its strategy bought it, once every strategy has priced and sold its own trades: none, or on the first later morning the order was clear and its price was had, with the stop and the take-profit its strategy places at that price, and its sale as its strategy sells; and beside it each pick its strategy's rule met on a later night while that trade kept the stock off its list, laid as if it had been placed with no news read for it; each is kept a row a change in a table of its own beside the strategies' records, which stay the strategy without the check. It reads the store alone, asks nothing of a network and calls no model, and a failure is named on its row while the night goes on (see: An order buys only on a morning its news and filings and next results were read and nothing stops it) (see: Each strategy runs on paper without the news check beside its account) (see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended).";
+        "Work what each strategy's account bought where the news check held an order back on the morning its strategy bought it, once every strategy has priced and sold its own trades: none, or on the first later morning the order was clear and its price was had, with the stop and the take-profit its strategy places at that price, and its sale as its strategy sells; and beside it each pick its strategy's rule met on a later night while that trade kept the stock off its list, laid as if it had been placed with no news read for it; each is kept a row a change in a table of its own beside the strategies' records, which stay the strategy without the check. It reads the store alone, asks nothing of a network and calls no model, and a failure is named on its row while the night goes on (see: An order buys only on a morning its news and filings and next results were read and nothing stops it) (see: Each strategy runs on paper without the news check beside its account) (see: A stock the news stopped is not picked again by that strategy until the missed trade would have ended).";
 
     // The rows the 3.1 correction adds: the step, its component's catalogue and matrix rows, its store and the chart's
     // part drawing what it stores.
@@ -79,7 +79,7 @@ public partial class NightlyRun
             // 22.13, the Fundamentals family after Quality at a fair price.
             CheckReach.Key(NightlyRunSteps.Heading, ImprovingStep),
 
-            // 27.2, each strategy's account where the news check held an order back.
+            // Each strategy's account where the news check held an order back.
             CheckReach.Key(NightlyRunSteps.Heading, AccountsStep),
 
             // 18.3, the page history reader that cannot finish while the night goes on.
@@ -1396,7 +1396,7 @@ public partial class NightlyRun
         Assert.StartsWith("Read the archive's daily index", steps[^11], StringComparison.Ordinal);
         Assert.StartsWith("From 22.9, read Quality at a fair price", steps[^10], StringComparison.Ordinal);
         Assert.StartsWith("From 22.13, read the Fundamentals family", steps[^9], StringComparison.Ordinal);
-        Assert.StartsWith("From 27.2, work what each strategy's account bought", steps[^8], StringComparison.Ordinal);
+        Assert.StartsWith("Work what each strategy's account bought", steps[^8], StringComparison.Ordinal);
         Assert.StartsWith("Ask the Treasury, and not the provider, for its daily par yields", steps[^7], StringComparison.Ordinal);
         Assert.StartsWith("Ask for six reports taken in turn", steps[^6], StringComparison.Ordinal);
         Assert.StartsWith("Start no news labeller", steps[^5], StringComparison.Ordinal);
@@ -1432,11 +1432,10 @@ public partial class NightlyRun
 
         var stages = RunLog(store, "night-with-no-queue").Select(row => row.Stage).ToArray();
 
-        // From 22.8 the filings step writes its refresh's row and then the scorecards' written again, from 22.9 the
-        // quality family's row follows them, and from 22.13 the Fundamentals family's follows that; from 23.10's second part
-        // the quarters fetch's row sits in the swing filter's step, after the S&P 500's heavyweights' book and before the S&P
-        // 400's and 600's families; from the review of PR 699 the books' cards' row follows the Fundamentals family's, and from
-        // 27.2 the accounts' own step's follows theirs.
+        // The filings step writes its refresh's row and then the scorecards' written again, the quality family's row follows them,
+        // and the Fundamentals family's follows that; the quarters fetch's row sits in the swing filter's step, after the S&P 500's
+        // heavyweights' book and before the S&P 400's and 600's families; the books' cards' row follows the Fundamentals family's,
+        // and the accounts' own step's follows theirs.
         Assert.Equal(EquityBrief.Worker.Judge.JudgePicker.NightStage, stages[^1]);
         Assert.Equal(EquityBrief.Worker.Loop.WaitingVariants.Stage, stages[^2]);
         Assert.Equal(EquityBrief.Worker.Loop.SurvivorDesk.Stage, stages[^3]);
@@ -1599,7 +1598,7 @@ public partial class NightlyRun
         var filings = steps.ToList().FindIndex(step => step.StartsWith("Read the archive's daily index", StringComparison.Ordinal)) + 1;
         var quality = steps.ToList().FindIndex(step => step.StartsWith("From 22.9, read Quality at a fair price", StringComparison.Ordinal)) + 1;
         var improving = steps.ToList().FindIndex(step => step.StartsWith("From 22.13, read the Fundamentals family", StringComparison.Ordinal)) + 1;
-        var accounts = steps.ToList().FindIndex(step => step.StartsWith("From 27.2, work what each strategy's account bought", StringComparison.Ordinal)) + 1;
+        var accounts = steps.ToList().FindIndex(step => step.StartsWith("Work what each strategy's account bought", StringComparison.Ordinal)) + 1;
         var treasury = steps.ToList().FindIndex(step => step.StartsWith("Ask the Treasury", StringComparison.Ordinal)) + 1;
 
         Assert.Equal(steps.Count - 6, treasury);

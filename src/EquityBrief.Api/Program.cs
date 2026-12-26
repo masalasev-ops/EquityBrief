@@ -1255,7 +1255,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // see: The fundamentals scorecard scores every member on nine checks of its filings as first filed, and only the quality family's rule reads it
         score: behindNight is { } scoredOn ? await read.FundamentalScoreAsync(ticker, scoredOn) : null,
         scoreReadings: behindNight is { } readOn && await read.IndexOfAsync(ticker, readOn) is { } scoreIndex ? await read.OwnLedgerReadingsAsync(scoreIndex, readOn, ticker) : null,
-        // From 22.13 where the Fundamentals family chose the name on the night, keeps a trade in it or flagged it.
+        // Where the Fundamentals family chose the name on the night, keeps a trade in it or flagged it.
         improving: night is { } improvedOn && await read.IndexOfAsync(ticker, improvedOn) is { } improvingIndex
             ? await BookOrders.FundamentalsNoteAsync(read, improvingIndex, ticker, improvedOn, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example)
             : null,

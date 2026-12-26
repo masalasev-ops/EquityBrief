@@ -10,7 +10,7 @@ using EquityBrief.Worker.Loop;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.23 the swap a promotion makes, over the S&P 500's breakout with one variant and its trades: before the hold on rule
+// The swap a promotion makes, over the S&P 500's breakout with one variant and its trades: before the hold on rule
 // changes began the variant's case, worked through the case code from its own records with only its figures set to stand, is
 // pressed, waits with the night it runs from and can be undone; the next night's own build retires the variant's row and the
 // running revision's and registers the variant's settings as revision 2 and revision 1's as a variant, the variant's trades

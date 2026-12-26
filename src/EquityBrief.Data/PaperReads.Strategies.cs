@@ -202,8 +202,8 @@ public sealed partial class PaperReads
                 Money.FromStorage(reader.GetString(4)), Money.FromStorage(reader.GetString(5)), PriceAt(reader, 6), Optional(reader, 7), reader.GetString(8)),
             ("$index", index), ("$on", Stamp(on)));
 
-    // Every trade an index's list kept on or before a night, its end read only where it ended by the night.
-    // From 19.10 its result is its fill's at the next session's open, with that fill. It is a base list's, which no account buys by.
+    // Every trade an index's list kept on or before a night, its end read only where it ended by the night. Its result is its fill's
+    // at the next session's open, with that fill. It is a base list's, which no account buys by.
     static readonly string IndexTradesUpTo = $@"
         SELECT t.index_code, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, t.target, t.trail, t.cap,
                CASE WHEN t.ended_on <= $on THEN t.ended_on END,
@@ -228,8 +228,8 @@ public sealed partial class PaperReads
             ("$index", index), ("$on", Stamp(on)));
 
     // Every trade the dip's page list kept on an index on or before a night, its fill read where it was bought by the
-    // night and its end, its result and its cost only where it ended by the night; from 22.3 each under the rule its
-    // night's card was drawn by, the provisional rule's before a freeze and the live rule's after it.
+    // night and its end, its result and its cost only where it ended by the night; each under the rule its night's card
+    // was drawn by, the provisional rule's before a freeze and the live rule's after it.
     // see: A dip rule is registered as the family on its index and kept by the dip's own step alone
     const string DipTradesUpTo = @"
         SELECT t.index_code, t.ticker, t.session_date, t.place, t.entry, t.stop, t.time_limit,
@@ -267,7 +267,7 @@ public sealed partial class PaperReads
 
     sealed record DipTrade(string Rule, DateOnly? BoughtOn, IndexTradeRow Row);
 
-    // From 22.3 each trade a dip version kept on an index on a night, as a variant's picks are read when its tab is
+    // Each trade a dip version kept on an index on a night, as a variant's picks are read when its tab is
     // chosen: its rule, its stock, its place, its buy and stop at the listing close and no target.
     const string DipVersionPicksOn = @"
         SELECT t.rule, t.ticker, t.session_date, t.place, t.entry, t.stop
@@ -277,7 +277,7 @@ public sealed partial class PaperReads
         ORDER BY t.rule, t.place, t.ticker;
     ";
 
-    // From 22.3 the picks each dip version kept on an index's night, which its tab draws when chosen.
+    // The picks each dip version kept on an index's night, which its tab draws when chosen.
     // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
     public Task<IReadOnlyList<RulePickRow>> DipVersionPicksAsync(string index, DateOnly on) =>
         RowsOfAsync(
@@ -288,8 +288,8 @@ public sealed partial class PaperReads
             ("$index", index), ("$on", Stamp(on)));
 
     // Every holding an index's sector heavyweights bought on or before a night, its end read only where it ended by the
-    // night, and from 19.10 its result and its size cut's at its fill at the next session's open, with that fill. It is the base
-    // book's, which no account buys by.
+    // night, and its result and its size cut's at its fill at the next session's open, with that fill. It is the base book's,
+    // which no account buys by.
     static readonly string IndexHoldingsUpTo = $@"
         SELECT h.index_code, h.ticker, h.entered_on, h.sector, h.entry_close,
                CASE WHEN h.ended_on <= $on THEN h.ended_on END,
@@ -644,7 +644,7 @@ public sealed partial class PaperReads
     // the block it ends in, and at its buy while open, with its size cut's return as its benchmark and no cap. The
     // name is not read: a rule's record is over its trades' edges and the sessions they count on.
     // see: Each registered sector heavyweights rule keeps a book of its own beside the page's, its holdings scored in percent against their size cut
-    // From 19.10 each result and benchmark is its fill's at the next session's open.
+    // Each result and benchmark is its fill's at the next session's open.
     static readonly string FamilyTradesUpTo = $@"
         SELECT t.candidate, t.session_date,
                CASE WHEN t.ended_on <= $on THEN t.ended_on END,

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Checks;
 
-// fixture-expectations, 24.2: from 15 Nov 2026 on, whatever the date, the apply step answers every approval waiting refused, over a
+// fixture-expectations, the hold on rule changes: from 15 Nov 2026 on, whatever the date, the apply step answers every approval waiting refused, over a
 // register shaped as the operator's: the S&P 400's frozen breakout, the S&P 500's dip and its quality book. Nothing is registered and
 // no setting is stored; on the last night before that day the same changes register.
 // see: The hold on rule changes no longer covers the seven strategies, and stays for the AI stock picker
@@ -107,7 +107,7 @@ public partial class FixtureExpectations
         }
     }
 
-    // The shipped sources 24.2 writes outside their comments.
+    // The shipped sources that hold the refusal outside their comments.
     // see: A comment or a blank line moves no pin, and every other change to a pinned source does
     static readonly string[] ApprovalFreezeSources =
     [
@@ -119,7 +119,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Worker/Loop/PromotionSwap.cs",
     ];
 
-    // No source a rule's version pins is one 24.2 writes outside its comments, so no rule's version moves.
+    // No source a rule's version pins is one of them, so no rule's version moves.
     [Fact]
     public void NoSourceARulesVersionPinsIsOneTheRefusalOfAnApprovalInsideTheFreezeWrites()
     {

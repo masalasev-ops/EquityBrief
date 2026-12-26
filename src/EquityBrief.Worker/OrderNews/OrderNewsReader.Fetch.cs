@@ -45,6 +45,9 @@ public sealed partial class OrderNewsReader
     // its filings could not be read.
     sealed record Fetched(string Ticker, DateOnly From, DateOnly Through, DateTimeOffset At, int Stories, string? NewsCause, string? FilingsCause)
     {
+        // What the SEC's list says of its company for telling a deal by, none where it was not read or no deal is told.
+        public DealList? Deals { get; init; }
+
         public IReadOnlyList<string> NotRead => [.. new[] { NewsCause, FilingsCause }.OfType<string>()];
     }
 
@@ -70,6 +73,10 @@ public sealed partial class OrderNewsReader
         public required ILookup<string, (DateOnly On, bool Out, EventTiming Timing)> Events { get; init; }
 
         public string? EventsCause { get; init; }
+
+        // The first day a report is read from for whether its company is being bought out, none where no deal is told: a paper trade
+        // tried afterwards is read as the news question alone reads it.
+        public DateOnly? DealsFrom { get; init; }
 
         // Each stock's sessions as the store holds them, the oldest first, from far enough before its news to say what a typical day
         // was at the results before it.
@@ -115,7 +122,7 @@ public sealed partial class OrderNewsReader
     }
 
     // What is known of the stocks of some orders, the results dates asked of the provider over the days given, or not asked at all
-    // where none are.
+    // where none are, and then no deal told either.
     // see: Results due within 5 trading days stop a buy
     async Task<Known> KnownAsync(IReadOnlyList<OrderToRead> orders, (DateOnly From, DateOnly To)? results, DateOnly night, CancellationToken cancellation)
     {
@@ -158,6 +165,7 @@ public sealed partial class OrderNewsReader
             Reported = (await ReportedAsync(connection, tickers, orders.Min(order => order.Day).AddDays(-CardLines.EstimateReach), cancellation)).ToLookup(one => one.Ticker, one => (one.On, one.Timing), StringComparer.Ordinal),
             Events = events.ToLookup(one => one.Ticker, one => (one.EventDate, !string.IsNullOrWhiteSpace(one.Actual), one.Timing), StringComparer.Ordinal),
             EventsCause = eventsCause,
+            DealsFrom = results?.From.AddYears(-BuyoutRule.Years),
             Bars = await BarsAsync(connection, tickers, first.AddDays(-BarsBefore), cancellation),
             Closes = await reads.ClosesAsync(tickers, first),
             Funds = funds,
@@ -281,11 +289,17 @@ public sealed partial class OrderNewsReader
     {
         HashSet<string> kept;
         IReadOnlyList<(DateOnly From, DateOnly Through)> covered;
+        Reports? reports = null;
 
         await using (var connection = await OpenAsync(cancellation))
         {
             kept = await KeptIdsAsync(connection, ticker, cancellation);
             covered = await CoveredAsync(connection, ticker, filingsToo: false, cancellation);
+
+            if (known.DealsFrom is { } first)
+            {
+                reports = new Reports(first, need, await ReportsKeptAsync(connection, ticker, cancellation));
+            }
         }
 
         var from = again is { } days ? OrderNewsDays.AskFrom(need, covered, days) : need;
@@ -310,10 +324,10 @@ public sealed partial class OrderNewsReader
         }
 
         var cik = known.Ciks.GetValueOrDefault(ticker);
-        var filingsCause = cik is null ? null : await FilingsAsync(cik, need, through, kept, rows, cancellation);
-        var fetched = new Fetched(ticker, from, through, clock.UtcNow, articles.Count, newsCause, filingsCause);
+        var (filingsCause, deals) = cik is null ? (null, null) : await FilingsAsync(cik, need, through, kept, rows, reports, cancellation);
+        var fetched = new Fetched(ticker, from, through, clock.UtcNow, articles.Count, newsCause, filingsCause) { Deals = deals };
 
-        await KeepAsync(working, fetched, cik, rows, cancellation);
+        await KeepAsync(working, fetched, cik, rows, reports?.Rows ?? [], cancellation);
 
         return fetched;
     }
@@ -362,10 +376,13 @@ public sealed partial class OrderNewsReader
         story.Why == OrderStories.NotListed ? OrderStories.NotListed : OrderStories.Dropped(story.Title, story.Text, story.Link, OrderNewsDays.DayOf(story.At), ticker, company);
 
     // The filings of a company's over the days needed that are not kept yet, or why they could not be read, with each prospectus of
-    // the days before them that a sale told of on the first of them could rest on.
-    async Task<string?> FilingsAsync(string cik, DateOnly need, DateOnly through, IReadOnlySet<string> kept, List<Stored> rows, CancellationToken cancellation)
+    // the days before them that a sale told of on the first of them could rest on. Each report a deal could be told from is taken
+    // with them where asked for, its words fetched the once for both, and one whose words cannot be fetched leaves the filings not
+    // read only while what it reports could still be a deal.
+    async Task<(string? Cause, DealList? Deals)> FilingsAsync(string cik, DateOnly need, DateOnly through, IReadOnlySet<string> kept, List<Stored> rows, Reports? reports, CancellationToken cancellation)
     {
         var (missing, sales) = (0, OrderStoryRule.SaleDays(need).From);
+        DealList? deals = null;
 
         bool Wanted(ListedFiling filing) =>
             !kept.Contains(filing.Accession)
@@ -377,29 +394,44 @@ public sealed partial class OrderNewsReader
         {
             if (await PacedAsync(token => archive.SubmissionsAsync(cik, token), cancellation) is not { } submissions)
             {
-                return NoListOfFilings;
+                return (NoListOfFilings, null);
             }
 
-            foreach (var filing in OrderFilings.Listed(submissions).Filings.Where(Wanted).DistinctBy(filing => filing.Accession))
+            var (_, filings, names) = OrderFilings.Listed(submissions);
+            var papers = reports is null ? [] : filings.Where(filing => BuyoutRule.IsAPaper(filing.Form)).Select(filing => OrderNewsDays.DayOf(filing.Accepted)).ToArray();
+
+            deals = reports is null ? null : new DealList(names, papers);
+
+            foreach (var filing in filings.Where(filing => Wanted(filing) || reports?.Wants(filing) == true).DistinctBy(filing => filing.Accession))
             {
                 var words = OrderFilings.IsRead(filing.Form) ? await WordsAsync(filing, cancellation) : null;
 
                 if (words is null && OrderFilings.IsRead(filing.Form))
                 {
-                    missing++;
+                    missing += Wanted(filing) || BuyoutRule.CouldStand(OrderNewsDays.DayOf(filing.Accepted), papers, through) ? 1 : 0;
 
                     continue;
                 }
 
-                rows.Add(new Stored(filing.Accession, true, filing.Accepted, OrderFilings.TitleOf(filing), OrderFilings.LinkOf(filing), OrderFilings.Source, filing.Items, words is null ? ListedState : AskedState, null, null, words ?? string.Empty) { Form = filing.Form });
+                var row = new Stored(filing.Accession, true, filing.Accepted, OrderFilings.TitleOf(filing), OrderFilings.LinkOf(filing), OrderFilings.Source, filing.Items, words is null ? ListedState : AskedState, null, null, words ?? string.Empty) { Form = filing.Form };
+
+                if (Wanted(filing))
+                {
+                    rows.Add(row);
+                }
+
+                if (reports?.Wants(filing) == true)
+                {
+                    reports.Rows.Add(row);
+                }
             }
         }
         catch (Exception refused) when (IsARefusal(refused, cancellation))
         {
-            return refused is FormatException or JsonException ? FilingsNotReadable : FilingsNotAnswered;
+            return (refused is FormatException or JsonException ? FilingsNotReadable : FilingsNotAnswered, null);
         }
 
-        return missing == 0 ? null : missing == 1 ? "the words of 1 of its filings could not be fetched" : FormattableString.Invariant($"the words of {missing} of its filings could not be fetched");
+        return (missing == 0 ? null : missing == 1 ? "the words of 1 of its filings could not be fetched" : FormattableString.Invariant($"the words of {missing} of its filings could not be fetched"), deals);
     }
 
     // The words of a filing that is read, its own body and the press release beside it, or none where either could not be fetched.
@@ -445,7 +477,7 @@ public sealed partial class OrderNewsReader
         refused is ProviderRefusal or FormatException or JsonException
         || (refused is HttpRequestException or TaskCanceledException or IOException && !cancellation.IsCancellationRequested);
 
-    async Task KeepAsync(Working working, Fetched fetched, string? cik, IReadOnlyList<Stored> rows, CancellationToken cancellation)
+    async Task KeepAsync(Working working, Fetched fetched, string? cik, IReadOnlyList<Stored> rows, IReadOnlyList<Stored> reports, CancellationToken cancellation)
     {
         await using var connection = await OpenAsync(cancellation);
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
@@ -496,6 +528,7 @@ public sealed partial class OrderNewsReader
             working.Stories++;
         }
 
+        await KeepReportsAsync(connection, working, fetched, reports, cancellation);
         await transaction.CommitAsync(cancellation);
     }
 

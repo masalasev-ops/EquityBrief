@@ -11,7 +11,7 @@ using EquityBrief.Worker.Cards;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, the findings of phase 26's fourth review on a stock's card: whose stop a note names, whose close a waiting order's
+// read-surface, what a review found wrong on a stock's card: whose stop a note names, whose close a waiting order's
 // distance is read from, which trade a stock met again is drawn on and to what day it is held, and what a card says of a price its
 // order did not hold on the night drawn.
 public partial class ReadSurface

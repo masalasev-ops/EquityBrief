@@ -4784,7 +4784,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(FailureTable, "An approval that cannot be applied")] = new Scoped(
             Verdict.Pass,
-            "the apply step refusing with why an S&P 500 rule's change, a book's, a family's no approval reaches, a proposal stating no change and a restore naming no change the family holds, writing no setting; and from 21.5 the fundamentals-first family's change refused on every index, a frozen swing rule's setting refused while its hooks register the live rule again, the S&P 400's frozen breakout, the S&P 500's dip and its quality book each registering its live rule again at the change over a register shaped as the operator's, and an S&P 500 family at nine taking the change with the rule it replaces in the background; and from 24.2 the same three changes applied on the last night before 15 Nov 2026 and refused with why on four nights from then to May 2027, one of them run after midnight UTC, with nothing registered or stored",
+            "the apply step refusing with why an S&P 500 rule's change, a book's, a family's no approval reaches, a proposal stating no change and a restore naming no change the family holds, writing no setting; and the fundamentals-first family's change refused on every index, a frozen swing rule's setting refused while its hooks register the live rule again, the S&P 400's frozen breakout, the S&P 500's dip and its quality book each registering its live rule again at the change over a register shaped as the operator's, and an S&P 500 family at nine taking the change with the rule it replaces in the background; and the same three changes applied on the last night before 15 Nov 2026 and refused with why on four nights from then to May 2027, one of them run after midnight UTC, with nothing registered or stored",
             ByExpectations),
         [CheckReach.Key(FailureTable, "An alarm on a rule")] = new Scoped(
             Verdict.Pass,
@@ -4792,7 +4792,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(LoopPage, LoopWord)] = new Scoped(
             Verdict.Pass,
-            "read back off the rendered page over constructed stores: the two presses on the newest run's passing proposal to its own route, each word given with what the apply step did with it, a book's and an S&P 500 rule's offering no press and saying why, and each press writing one decision under the page's header or refusing with nothing written; and from 24.2 on 15 Nov 2026 and on three later days no Approve and no restore drawn with why in their place, both presses refused with nothing written and a decline written, and on the day before it both offered and written",
+            "read back off the rendered page over constructed stores: the two presses on the newest run's passing proposal to its own route, each word given with what the apply step did with it, a book's and an S&P 500 rule's offering no press and saying why, and each press writing one decision under the page's header or refusing with nothing written; and on 15 Nov 2026 and on three later days no Approve and no restore drawn with why in their place, both presses refused with nothing written and a decline written, and on the day before it both offered and written",
             ByReadSurface),
         [CheckReach.Key(LoopPage, LoopDecided)] = new Scoped(
             Verdict.Pass,
@@ -5689,6 +5689,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and each order's answer is stored with every reason it holds",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Order agreements")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning",
+            ByMigration),
         // What each strategy's account did where the news held an order back: its component and its store.
         [CheckReach.Key(CatalogueTable, "Account filler")] = new Scoped(
             Verdict.Pass,
@@ -5708,7 +5712,7 @@ internal static class Scope
             ByMigration),
         [CheckReach.Key(LimitsTable, "The read before a buy")] = new Scoped(
             Verdict.Pass,
-            "the first day read, the tenth and the eleventh trading day after a bad story, results due in five and in six trading days, the sentence a story still opens on, the trading day its company's results are still news and the month that is over, the days a sale's filing is looked for over, a fall of a typical day and one short of it, the morning's hours in winter and summer and a fund's share of a fall each worked by hand at its edge, and each figure read off the document against its constant",
+            "the first day read, the tenth and the eleventh trading day after a bad story, results due in five and in six trading days, the sentence a story still opens on, the trading day its company's results are still news and the month that is over, the days a sale's filing is looked for over, a fall of a typical day and one short of it, the morning's hours in winter and summer, a fund's share of a fall, the days an agreement to be bought out stands on its own report and with a deal's paper filed since, and a fund's move over a day and five each worked by hand at its edge, and each figure read off the document against its constant",
             ByExpectations),
         [CheckReach.Key(LimitsTable, "The news question's trial")] = new Scoped(
             Verdict.Pass,
@@ -10298,8 +10302,8 @@ internal static class Scope
         ["From 22.9, read Quality at a fair price"] = "22.9",
         // 22.13's step, the Fundamentals family after Quality at a fair price.
         ["From 22.13, read the Fundamentals family"] = "22.13",
-        // 27.2's step, each strategy's account after the Fundamentals family's.
-        ["From 27.2, work what each strategy's account bought"] = "27.2",
+        // The accounts' own step, after the Fundamentals family's.
+        ["Work what each strategy's account bought"] = "27.2",
         ["Count the ordinary nights stored under the open filter version"] = "12.4",
         ["Evaluate the list reasons"] = "5.4",
         ["Ask for six reports taken in turn"] = "11.4",

@@ -20,8 +20,7 @@ public sealed record HeldTradeFigures(decimal? Fill, DateOnly? FilledOn, decimal
 // multiples of its risk, none while open on the night.
 public sealed record IndexTradeRow(string Index, string Family, string Ticker, DateOnly Listed, int Place, decimal Entry, decimal Stop, decimal? Target, decimal? Trail, int Cap, DateOnly? EndedOn, double? Result, double? Cost, decimal? Fill = null, string? Unfilled = null, decimal? FiredClose = null, decimal? Sale = null)
 {
-    // From the 23.10 correction of 2026-11-13 a live rule's trade under a plan buying at a price, and the session its price
-    // filled it on.
+    // A live rule's trade under a plan buying at a price, and the session its price filled it on.
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     public bool UnderPlan { get; init; }
 

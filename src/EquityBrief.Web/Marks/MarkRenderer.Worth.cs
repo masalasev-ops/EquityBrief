@@ -191,7 +191,6 @@ public sealed partial class MarkRenderer
     // The three checks, each with how its trades and the others stand, a row for each strategy that has one, and the idea it leaves to
     // test.
     // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
-    // see: A limit on one industry of 10 or 20 or 30 per cent of the account is tested over all 21, brought forward from phase 28
     public static string WorthChecks(TradesCaused caused) =>
         CardSummary("Three ideas to test, each with how its trades and the others stand. None is a rule.")
         + "<p class=\"sh-line\">Sold and open trades are counted together here, and a trade may stand under more than one idea. Each table draws only the strategies with such a trade.</p>"
