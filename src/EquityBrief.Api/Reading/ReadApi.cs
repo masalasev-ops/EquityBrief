@@ -1903,7 +1903,7 @@ public sealed partial class ReadApi : IComponent
     // request would break that key and would grow the operational record by
     // something that is not an operation.
     const string AppendRun = @"
-        INSERT INTO run_log (
+        INSERT INTO main.run_log (
             run_id, stage, started_at, ended_at, outcome,
             rows_written, model_calls, network_requests, spend, detail)
         VALUES (
@@ -1931,7 +1931,7 @@ public sealed partial class ReadApi : IComponent
     // see: A press keeps its place in line, so it writes as soon as the reads under way have ended
     SqliteConnection Open()
     {
-        var connection = new SqliteConnection($"Data Source={databaseFile}");
+        var connection = new SqliteConnection(PaperReads.OpenedBy($"Data Source={databaseFile}"));
         connection.Open();
         Functions(connection);
 
@@ -1939,8 +1939,18 @@ public sealed partial class ReadApi : IComponent
 
         waits.CommandText = string.Create(CultureInfo.InvariantCulture, $"PRAGMA busy_timeout = {PressWaits};");
         waits.ExecuteNonQuery();
+        PaperReads.LeaveOutTheStopped(connection, databaseFile);
 
         return connection;
+    }
+
+    // The strategies stopped as this request is answered, which it holds from its start to its end.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    public IReadOnlyList<EquityBrief.Core.Candidates.StoppedStrategy> Stopped()
+    {
+        using var connection = Open();
+
+        return PaperReads.StoppedOn(connection, databaseFile, clock.UtcNow);
     }
 
     // On the operator's answer of 2026-11-17, item 6, a member's company as every page names it: as the provider's symbol list
@@ -2174,6 +2184,16 @@ public sealed partial class ReadApi : IComponent
                 continue;
             }
 
+            // A row whose every word is of a strategy the operator has stopped is left out whole.
+            // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+            var stored = reader.IsDBNull(9) ? string.Empty : reader.GetString(9);
+            var said = EquityBrief.Core.Candidates.StoppedStrategies.Unsaid(stored);
+
+            if (said.Length == 0 && stored.Length > 0)
+            {
+                continue;
+            }
+
             rows.Add(new RunStageRow(
                 reader.GetString(0),
                 reader.GetString(1),
@@ -2184,7 +2204,7 @@ public sealed partial class ReadApi : IComponent
                 reader.GetInt32(6),
                 reader.GetInt32(7),
                 reader.GetString(8),
-                reader.IsDBNull(9) ? string.Empty : reader.GetString(9)));
+                said));
         }
 
         return rows;
@@ -2250,7 +2270,7 @@ public sealed partial class ReadApi : IComponent
                 reader.IsDBNull(6) ? 0 : reader.GetInt32(6),
                 reader.IsDBNull(7) ? 0 : reader.GetInt32(7),
                 reader.IsDBNull(8) ? "0" : reader.GetString(8),
-                reader.IsDBNull(9) ? string.Empty : reader.GetString(9)));
+                reader.IsDBNull(9) ? string.Empty : EquityBrief.Core.Candidates.StoppedStrategies.Unsaid(reader.GetString(9))));
         }
 
         return rows;

@@ -226,6 +226,13 @@ public static class Nightly
             return 0;
         }
 
+        // The strategies the operator stopped, held for the whole night as the run that started it holds them, and read as of the
+        // night's own start where it holds none, so no step works one, counts one or keeps a trade of one.
+        // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+        using var withoutTheStopped = StoppedStrategies.Use(
+            StoppedStrategies.Now is { Count: > 0 } heldAlready ? heldAlready : EquityBrief.Data.PaperReads.StoppedIn(store.DatabaseFile, nightStartedAt));
+        var dipStopped = StoppedStrategies.Is(EquityBrief.Core.Families.DipRule.Name);
+
         var (membership, historical, bulkFeed, corporate, calendar, _, companies, market) = feeds;
 
         // see: A ticker change the provider keeps under two tickers is joined once on the operator's word, and every read of the provider's series reads the join
@@ -682,15 +689,32 @@ public static class Nightly
 
                 // The short-term dip on every index, after every other family has drawn its list, so it gives way to each
                 // list and open trade, and before the cards, which read its picks. A failure in an index's part is named on
-                // the step's row, and the step goes on.
+                // the step's row, and the step goes on. Once the operator has stopped it the step runs no more, and what it still
+                // holds is sold at the first open after the stop.
                 // see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades
-                var dips = await new EquityBrief.Worker.Dips.DipFamily(clock, store.DatabaseFile).RunAsync(
-                    runId,
-                    night.Token,
-                    registerAt ?? nightStartedAt,
-                    (index, token) => new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile).ReadingsTonightAsync(index, token),
-                    (index, token) => new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile).SetupsTonightAsync(index, token),
-                    (index, family, token) => EquityBrief.Worker.Loop.StoredRidge.NewestAsync(store.DatabaseFile, index, family, token));
+                // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+                string dips;
+
+                if (dipStopped)
+                {
+                    var closed = await new EquityBrief.Worker.Dips.DipClosing(clock, store.DatabaseFile).RunAsync(runId, night.Token);
+
+                    dips = closed.Fault is { } fault ? "; a stopped strategy's open trades not closed tonight, " + fault
+                        : closed == EquityBrief.Worker.Dips.DipClosed.Nothing ? string.Empty
+                        : "; " + EquityBrief.Worker.Dips.DipClosing.Detail(closed);
+                }
+                else
+                {
+                    var drawn = await new EquityBrief.Worker.Dips.DipFamily(clock, store.DatabaseFile).RunAsync(
+                        runId,
+                        night.Token,
+                        registerAt ?? nightStartedAt,
+                        (index, token) => new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile).ReadingsTonightAsync(index, token),
+                        (index, token) => new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile).SetupsTonightAsync(index, token),
+                        (index, family, token) => EquityBrief.Worker.Loop.StoredRidge.NewestAsync(store.DatabaseFile, index, family, token));
+
+                    dips = "; " + string.Join(", ", drawn.Indices.Select(one => one.Fault is null ? $"{one.Listed} on the {one.Index} dip list" : $"the {one.Index} dip list not computed tonight"));
+                }
 
                 // A card for each stock every index's families listed and each its books bought, read from the rows the
                 // stages above stored. A failure in an index's cards is named on their own row, and the step goes on.
@@ -754,7 +778,7 @@ public static class Nightly
                     $"; quarters: {quartered}" +
                     $"; {applied}" +
                     $"; {string.Join(", ", indices.Nights.Select(one => one.Fault is null ? $"{one.Listed} on the {one.Index} list" : $"the {one.Index} list not computed tonight"))}" +
-                    $"; {string.Join(", ", dips.Indices.Select(one => one.Fault is null ? $"{one.Listed} on the {one.Index} dip list" : $"the {one.Index} dip list not computed tonight"))}" +
+                    dips +
                     $"; {decisionCards.Cards} decision card(s)" +
                     (decisionCards.Indices.Any(one => one.Fault is not null) ? ", " + string.Join(", ", decisionCards.Indices.Where(one => one.Fault is not null).Select(one => $"the {one.Index} cards not computed tonight")) : string.Empty) +
                     $"; {ruleCards.Rules} rule row(s), {ruleCards.Picks} variant pick(s) and {ruleCards.Forming} forming" +
@@ -762,7 +786,12 @@ public static class Nightly
                     $"; {matchChecked}" +
                     $"; {alarmed}" +
                     (takenFollowed.Fault is null ? $"; {takenFollowed.Followed} taken trade(s) followed" : "; the taken trades not followed tonight");
-            }, [EquityBrief.Worker.Loop.LoopApply.Stage, SwingFilter.Stage, EstimatesFetcher.Stage, TrendsFetcher.Stage, FamilyEvaluator.Stage, FamilyLister.Stage, FamilyRecorder.Stage, HeavyweightBook.Stage, QuarterFetcher.Stage, IndexFamilies.Stage, EquityBrief.Worker.Dips.DipFamily.Stage, DecisionCards.Stage, RuleCards.Stage, EquityBrief.Worker.Loop.LiveAlarmReader.Stage, TakenFollower.Stage]),
+            }, [EquityBrief.Worker.Loop.LoopApply.Stage, SwingFilter.Stage, EstimatesFetcher.Stage, TrendsFetcher.Stage, FamilyEvaluator.Stage, FamilyLister.Stage, FamilyRecorder.Stage, HeavyweightBook.Stage, QuarterFetcher.Stage, IndexFamilies.Stage,
+
+                // A stopped strategy's step writes a row only on the night it closes what is left, so a night run on from where it
+                // stopped never waits for one.
+                .. (dipStopped ? Array.Empty<string>() : [EquityBrief.Worker.Dips.DipFamily.Stage]),
+                DecisionCards.Stage, RuleCards.Stage, EquityBrief.Worker.Loop.LiveAlarmReader.Stage, TakenFollower.Stage]),
             // Section 14's step 17. The setup ledger, after the families have drawn every index's list, since it
             // stores the live rule's own pass and the night's pick beside each setup. It appends tonight's setups
             // on each index and closes the windows of the setups stored before that ended on tonight's close. A

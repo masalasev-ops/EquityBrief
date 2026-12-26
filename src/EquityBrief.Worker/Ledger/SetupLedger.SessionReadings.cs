@@ -42,11 +42,11 @@ public sealed partial class SetupLedger
 
     static readonly string LongSetupsOn =
         "SELECT family, ticker, " + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM long_setup WHERE index_code = $index AND session_date = $session ORDER BY family, ticker;";
+        + " FROM long_setup WHERE index_code = $index AND session_date = $session AND " + Worked + " ORDER BY family, ticker;";
 
     static readonly string StandingSetupsOn =
         "SELECT family, ticker, " + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM setup WHERE index_code = $index AND session_date = $session ORDER BY family, ticker;";
+        + " FROM setup WHERE index_code = $index AND session_date = $session AND " + Worked + " ORDER BY family, ticker;";
 
     // The build by hand, from a clean copy of main's commit: every session from 2005 on one index the table holds no row of
     // under the catalogue's version now, its count and its time stated first and nothing written without `word`; each chunk

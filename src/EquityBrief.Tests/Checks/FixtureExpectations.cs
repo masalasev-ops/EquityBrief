@@ -176,6 +176,9 @@ public partial class FixtureExpectations
             // Why each paper trade lost money: the page's row and what each cause is told by.
             .. WorthClaims,
 
+            // A strategy the operator stops.
+            .. StoppedDipClaims,
+
             // A Promote the night answers whose variant or running revision no longer stands.
             .. SwapClaims,
 

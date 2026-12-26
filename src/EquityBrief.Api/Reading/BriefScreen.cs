@@ -224,15 +224,20 @@ public static class BriefScreen
             : BriefStates.NotHeld,
             fundamentals?.KeptOut));
 
-        var dip = answers.DipResults.FirstOrDefault(one => one.Ticker == ticker);
+        // The dip's stands where the operator has not stopped it.
+        // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+        if (!Core.Candidates.StoppedStrategies.Is(DipRule.Name))
+        {
+            var dip = answers.DipResults.FirstOrDefault(one => one.Ticker == ticker);
 
-        standing.Add(dip is null
-            ? new BriefStanding(DipRule.Name, answers.DipHeld ? BriefStates.HeldTrade : BriefStates.NotRead)
-            : answers.DipPicks.Any(pick => pick.Ticker == ticker && pick.State == FamilyList.Listed) ? new BriefStanding(DipRule.Name, BriefStates.Listed)
-            : answers.DipHeld ? new BriefStanding(DipRule.Name, BriefStates.HeldTrade)
-            : dip.Passed ? new BriefStanding(DipRule.Name, BriefStates.Passed)
-            : TonightScreen.DipCloseAcross([dip], []).FirstOrDefault() is { } near ? new BriefStanding(DipRule.Name, BriefStates.Short, near.Gate, 1)
-            : new BriefStanding(DipRule.Name, BriefStates.NotClose));
+            standing.Add(dip is null
+                ? new BriefStanding(DipRule.Name, answers.DipHeld ? BriefStates.HeldTrade : BriefStates.NotRead)
+                : answers.DipPicks.Any(pick => pick.Ticker == ticker && pick.State == FamilyList.Listed) ? new BriefStanding(DipRule.Name, BriefStates.Listed)
+                : answers.DipHeld ? new BriefStanding(DipRule.Name, BriefStates.HeldTrade)
+                : dip.Passed ? new BriefStanding(DipRule.Name, BriefStates.Passed)
+                : TonightScreen.DipCloseAcross([dip], []).FirstOrDefault() is { } near ? new BriefStanding(DipRule.Name, BriefStates.Short, near.Gate, 1)
+                : new BriefStanding(DipRule.Name, BriefStates.NotClose));
+        }
 
         var heavyweight = answers.StillToBuy.GetValueOrDefault(SetupFamilies.SectorHeavyweights.Name);
 

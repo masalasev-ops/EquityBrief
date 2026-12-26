@@ -571,9 +571,10 @@ public static class PaperBooks
         var accounts = new List<PaperAccountSource>();
         var replayed = large ? replays ?? [] : [];
 
-        // The fundamentals-first family keeps no account, its rule running out of sight.
+        // The fundamentals-first family keeps no account, its rule running out of sight, and a strategy the operator stopped none.
         // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-        foreach (var family in SetupFamilies.PageOrder.Where(family => family != FundamentalsRule.Name))
+        // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+        foreach (var family in Candidates.StoppedStrategies.Running(SetupFamilies.PageOrder.Where(family => family != FundamentalsRule.Name)))
         {
             // From 22.3 the short-term dip's in the page's order, after the swing families' and before the sector
             // heavyweights': its live rule's trades from its freeze, or the provisional rule's from its first, and each
@@ -645,7 +646,7 @@ public static class PaperBooks
             IReadOnlyList<CandidateRow> lineage = [.. registrations.Where(row => FamilyRecords.IsLive(row.Candidate))];
             IReadOnlyList<(PaperTrade, double?)> trades = pageList ? PageTrades(cells, live is null ? [] : OwnRows(lineage, rows), PlanFrom(lineage)) : Of(rows.Where(head.Keeps));
 
-            head = head with { Unfilled = pageList ? PageUnfilled(cells, trades) : Unfilled(rows.Where(head.Keeps)) };
+            head = head with { Unfilled = pageList ? PageUnfilled(cells, trades, live is null ? [] : OwnRows(lineage, rows), PlanFrom(lineage)) : Unfilled(rows.Where(head.Keeps)) };
 
             // A provisional account starts at the first night its list kept a trade, filled at the next open or not, so
             // pricing entries at the open moves no account's start.
@@ -937,12 +938,13 @@ public static class PaperBooks
     // stored and one not filled at its next session's open, each bought at its fill and sold where its result puts it, in
     // the order its night listed them, with its edge read off its live rule's own trade of the same stock and night where
     // that rule keeps one, and how it ended in the words its stored outcome reads as. Where the rule kept none its
-    // comparison never comes: the rule keeps no trade of its own while it states no plan to buy and sell by.
+    // comparison never comes: the rule keeps no trade of its own while it states no plan to buy and sell by. A pick the rule
+    // placed no order for is no trade of the account.
     // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
     static IReadOnlyList<(PaperTrade, double?)> PageTrades(IEnumerable<PickCell> cells, IReadOnlyList<PaperRow> own, DateOnly? planFrom) =>
     [
         .. cells
-            .Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null && cell.FilledOn is not null)
+            .Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null && cell.FilledOn is not null && !HasNoOrder(cell.Ticker, cell.Night, own, planFrom))
             .GroupBy(cell => cell.Night)
             .SelectMany(night => night.Select((cell, place) => (new PaperTrade(
                 cell.Ticker,
@@ -996,16 +998,29 @@ public static class PaperBooks
     public static DateOnly? PlanFrom(IReadOnlyList<CandidateRow> lineage) =>
         lineage.Where(row => RuleHooks.Of(CandidateEvaluator.Read(row.Parameters)).Plan is not null).Select(row => (DateOnly?)StartOf(row)).Min();
 
+    // The first night whose picks the S&P 500's accounts buy only where their rule placed an order. The page lists a stock its
+    // rule's own earlier trade or order still stands in, and the rule orders none on it; what the accounts bought before stays.
+    // see: The S&P 500's Bounce and Breakout and Strong earnings accounts buy only a stock their running rule placed an order for
+    public static DateOnly RuleOrdersFrom { get; } = new(2026, 12, 28);
+
+    public const string NoOrderPlaced = "it met the rules again and no order was placed for it";
+
+    public static bool HasNoOrder(string ticker, DateOnly night, IReadOnlyList<PaperRow> own, DateOnly? planFrom) =>
+        night >= RuleOrdersFrom && night >= planFrom && !own.Any(row => row.Ticker == ticker && row.Bought == night);
+
     // The S&P 500's page list's trades no fill bought, a repeat listing and one with no outcome stored left out; from the
     // operator's correction of 2026-11-24, item 2, a stock the account already holds in a trade bought on an earlier night and
-    // not sold by this one left out as well, met again rather than ordered twice.
+    // not sold by this one left out as well, met again rather than ordered twice. A pick the rule placed no order for stands
+    // among them from its own night, whatever the list's own fill of it.
     // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
-    static IReadOnlyList<(string Ticker, DateOnly Listed, string Why)> PageUnfilled(IEnumerable<PickCell> cells, IReadOnlyList<(PaperTrade Trade, double? Result)> trades) =>
+    static IReadOnlyList<(string Ticker, DateOnly Listed, string Why)> PageUnfilled(IEnumerable<PickCell> cells, IReadOnlyList<(PaperTrade Trade, double? Result)> trades, IReadOnlyList<PaperRow> own, DateOnly? planFrom) =>
     [
         .. cells
-            .Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null && cell.FilledOn is null)
-            .Where(cell => !trades.Any(one => one.Trade.Ticker == cell.Ticker && (one.Trade.Listed ?? one.Trade.Bought) < cell.Night && one.Trade.Bought <= cell.Night && (one.Trade.Ended is not { } ended || ended > cell.Night)))
-            .Select(cell => (cell.Ticker, cell.Night, cell.Unfilled ?? PaperAccount.Waiting)),
+            .Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null)
+            .Select(cell => (Cell: cell, NoOrder: HasNoOrder(cell.Ticker, cell.Night, own, planFrom)))
+            .Where(one => one.NoOrder || (one.Cell.FilledOn is null
+                && !trades.Any(held => held.Trade.Ticker == one.Cell.Ticker && (held.Trade.Listed ?? held.Trade.Bought) < one.Cell.Night && held.Trade.Bought <= one.Cell.Night && (held.Trade.Ended is not { } ended || ended > one.Cell.Night))))
+            .Select(one => (one.Cell.Ticker, one.Cell.Night, one.NoOrder ? NoOrderPlaced : one.Cell.Unfilled ?? PaperAccount.Waiting)),
     ];
 
     // The operator's taken trades on an index as their account's: each bought at its fill on its fill's session, sold at

@@ -92,9 +92,12 @@ internal sealed class TemporaryStore : IDisposable
     {
         // Under each string the store is opened with, since a pool is kept per string: the migration
         // runner's, the one the components share, and the bare one the read surface and a test open it
-        // with. A pool left under any of them holds the file, the delete below is refused, and the
-        // directory is left behind in the temporary folder.
-        foreach (var opened in new[] { MigrationRunner.ConnectionStringFor(DatabaseFile), StoreConnection.For(DatabaseFile), $"Data Source={DatabaseFile}" })
+        // with, the last two also as the readers open a store with a strategy stopped. A pool left under
+        // any of them holds the file, the delete below is refused, and the directory is left behind in
+        // the temporary folder.
+        string[] texts = [MigrationRunner.ConnectionStringFor(DatabaseFile), StoreConnection.For(DatabaseFile), $"Data Source={DatabaseFile}"];
+
+        foreach (var opened in texts.Concat(texts[1..].Select(text => text + PaperReads.PoolOfItsOwn)))
         {
             using var connection = new SqliteConnection(opened);
 

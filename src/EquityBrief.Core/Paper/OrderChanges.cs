@@ -620,7 +620,8 @@ public static class OrderChanges
 
         foreach (var account in index.Accounts)
         {
-            foreach (var (ticker, _, why) in account.Unfilled.Where(one => one.Listed == previous && one.Why != PaperAccount.Waiting && !planned.Contains((one.Ticker, one.Listed))))
+            // One its rule placed no order for had none to end.
+            foreach (var (ticker, _, why) in account.Unfilled.Where(one => one.Listed == previous && one.Why is not (PaperAccount.Waiting or PaperBooks.NoOrderPlaced) && !planned.Contains((one.Ticker, one.Listed))))
             {
                 yield return new OrderChange(Ended, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {why}");
             }

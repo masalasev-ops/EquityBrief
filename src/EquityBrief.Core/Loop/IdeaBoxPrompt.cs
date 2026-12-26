@@ -28,9 +28,13 @@ public static class IdeaBoxPrompt
 
     public const string Unknown = "a setup or an index the grammar does not hold";
 
-    public const string Instruction =
+    // The setups an idea may name, a strategy the operator stopped left out.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    static IReadOnlyList<string> Setups => Candidates.StoppedStrategies.Running(IdeaGrammar.Families);
+
+    public static string Instruction =>
         "You turn an idea the operator typed in plain words into one line of a closed grammar, for testing a stock-picking "
-        + "rule. Choose the setup the words are about, the pullback, the breakout, the drift or the dip, and the index, the "
+        + $"rule. Choose the setup the words are about, {Named(Setups)}, and the index, the "
         + "S&P 500, 400 or 600. Then choose up to three conditions, each keeping the picks whose reading stands in a band of its "
         + "tenths, the tenths numbered one, the lowest, to ten; how it buys; its stop in typical days under the buy; how it "
         + "takes profit; and the reading a night's picks are ordered by, highest or lowest first. Choose only from the lists "
@@ -40,7 +44,11 @@ public static class IdeaBoxPrompt
         + "the grammar can say.";
 
     // The instruction's version, the first twelve hex characters of the SHA-256 of its bytes.
-    public static string Version { get; } = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Instruction)))[..12];
+    public static string Version => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Instruction)))[..12];
+
+    // The setups as the instruction names them, "the pullback, the breakout, the drift or the dip".
+    static string Named(IReadOnlyList<string> setups) =>
+        string.Join(", ", setups.Take(setups.Count - 1).Select(setup => "the " + setup)) + " or the " + setups[^1];
 
     // The researcher's schema with the setup and the index before its choices.
     public static JsonObject Schema()
@@ -50,7 +58,7 @@ public static class IdeaBoxPrompt
         var choices = ResearchPrompt.Schema();
         var properties = new JsonObject
         {
-            ["setup"] = Of(IdeaGrammar.Families),
+            ["setup"] = Of(Setups),
             ["index"] = Of(IdeaGrammar.Indices),
         };
 
@@ -103,7 +111,7 @@ public static class IdeaBoxPrompt
         var family = root.TryGetProperty("setup", out var setup) && setup.ValueKind == JsonValueKind.String ? setup.GetString() : null;
         var index = root.TryGetProperty("index", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
 
-        if (family is null || !IdeaGrammar.Families.Contains(family) || index is null || !IdeaGrammar.Indices.Contains(index))
+        if (family is null || !Setups.Contains(family) || index is null || !IdeaGrammar.Indices.Contains(index))
         {
             return new IdeaBoxRead(null, null, false, Unknown);
         }

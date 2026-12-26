@@ -2260,6 +2260,14 @@ dotnet run --project src/EquityBrief.Worker -- register --withdraw "<the live ru
 
 It is refused for a name that is no live rule standing and for a family keeping no rule in the background, writing nothing. The earlier rule's record restarts at the registration.
 
+**A strategy the operator stops** is stopped by one command, which retires every rule of it on the three indexes at one instant, its live rules and its versions alike, on their word (see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on):
+
+```
+dotnet run --project src/EquityBrief.Worker -- register --stop dip --evidence "the Short-term dip, on the operator's word it is stopped on"
+```
+
+It is refused for any strategy but the short-term dip, whose open trades alone a step of the night closes, for no evidence, and where no rule of the strategy stands, writing nothing. Name the strategy in the evidence and put no semicolon in it, since the run page leaves out each part of a stored line that names a stopped strategy and a semicolon parts one. Run it while no night, fill check or other run writes the store, and start the read surface again after it, since an answer it kept from before is drawn once more otherwise. The next night sells each trade the strategy still held at the first open after the command and cancels each order it still had waiting, on a row of its own on the run log which the pages do not draw: read it there under the stage `dip-family`, which counts the trades sold, the orders cancelled, those their own plans had ended before that open and those still held. A trade whose stock has no stored bar of that session yet is held and closed by the night that stores one. There is no command that starts a stopped strategy again: its rules are registered anew as a family's freeze registers them, on the operator's word.
+
 **A background variant of a live rule** is registered by one command, on the operator's answers of 2026-11-27: the live rule's own settings with the moves given, beside it where its family holds fewer than nine and retiring nothing. The moves it takes are the floor under an order at a level (`plan_range_floor`, with `plan_range_ceiling=0`), the reward check on the traded plan (`reward_traded`) and the setup's own reward floor (`rewardToRisk` on an S&P 400's or 600's pullback, `rewardToRiskFloor` on the S&P 500's swing filter). Where the family holds nine, a variant moving the floor alone is entered to wait for a slot instead, and the night's waiting variants step walks it from its live rule's own orders placed after the newest session the bar store held, and registers it the first night a slot frees, the first entered first (see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees):
 
 ```

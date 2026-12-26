@@ -1493,6 +1493,69 @@ public sealed class CandidateRegistrar : IComponent
         return new RegistrationOutcome(Retired, id, detail);
     }
 
+    // A strategy the operator stopped: every rule of it standing on any index retired at one instant, its live rules and its
+    // versions alike, each on evidence opening with the word the stop is read by, or none of them. Refused for a strategy no step
+    // closes the open trades of, since a stop that leaves a trade open would leave it counted nowhere, and where none stands.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    public async Task<RegistrationOutcome> StopAsync(string strategy, string evidence, string runId, CancellationToken cancellation = default)
+    {
+        var startedAt = clock.UtcNow;
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        async Task<RegistrationOutcome> RefuseAsync(string said)
+        {
+            await transaction.RollbackAsync(cancellation);
+            await RecordAsync(connection, runId, startedAt, Refused, 0, said, cancellation);
+
+            return new RegistrationOutcome(Refused, null, said);
+        }
+
+        if (!StoppedStrategies.CanStop.Contains(strategy, StringComparer.Ordinal))
+        {
+            return await RefuseAsync($"'{strategy}' names no strategy this can stop, which is {string.Join(", ", StoppedStrategies.CanStop)}: no step closes another's open trades, so nothing was retired.");
+        }
+
+        if (string.IsNullOrWhiteSpace(evidence))
+        {
+            return await RefuseAsync($"'{strategy}' is not stopped on no evidence. A stop states the word it rests on, so nothing was retired.");
+        }
+
+        var rows = await RowsAsync(connection, cancellation);
+        var standing = CandidateFamily.Standing(rows, startedAt)
+            .Where(row => string.Equals(StoppedStrategies.StrategyOf(row.Evaluator), strategy, StringComparison.Ordinal))
+            .ToArray();
+
+        if (standing.Length == 0)
+        {
+            return await RefuseAsync($"no rule of '{strategy}' stands registered, so there is nothing to stop and nothing was retired.");
+        }
+
+        var appended = rows;
+        var stopped = StoppedStrategies.StoppedBy + ": " + evidence;
+
+        foreach (var row in standing)
+        {
+            var id = await AppendAsync(
+                connection, appended, row.Candidate, row.Rule, row.Test, row.Evaluator, row.Parameters,
+                row.EvaluatorVersion, Retired, row.Candidate, startedAt, stopped, cancellation);
+
+            appended = [.. appended, row with { Id = id, Event = Retired, Retires = row.Candidate, RegisteredAt = startedAt, Evidence = stopped }];
+        }
+
+        var detail = FormattableString.Invariant($"stopped '{strategy}': retired {standing.Length} at one instant: ")
+            + string.Join("; ", standing.Select(row => $"'{row.Candidate}'"))
+            + $"; on the evidence: {evidence}";
+
+        await RecordAsync(connection, runId, startedAt, Retired, standing.Length, detail, cancellation);
+        await transaction.CommitAsync(cancellation);
+
+        return new RegistrationOutcome(Retired, null, detail);
+    }
+
     // A rule correction taken before the family's first scored night: every standing swing family
     // candidate retired on the evidence given, the family the caller writes for the version it opens
     // registered, and the caller's own write in the same transaction, all at one instant or none. Refused

@@ -92,8 +92,9 @@ public sealed partial class ReadApi
     async Task<T> KeptAsync<T>(string what, Func<Task<T>> read)
         where T : class
     {
-        // The day the clock is in is part of what was read, since a read worked as of today answers differently tomorrow.
-        var key = (databaseFile, what + "|" + clock.SessionDateAt(clock.UtcNow).DayNumber.ToString(CultureInfo.InvariantCulture), File.GetLastWriteTimeUtc(databaseFile));
+        // The day the clock is in is part of what was read, since a read worked as of today answers differently tomorrow; and so
+        // are the strategies left out of it, so an answer worked with one is never given to an asker that leaves it out.
+        var key = (databaseFile, what + "|" + clock.SessionDateAt(clock.UtcNow).DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + EquityBrief.Core.Candidates.StoppedStrategies.NamesJson, File.GetLastWriteTimeUtc(databaseFile));
         var kept = Answers.GetOrAdd(key, _ => new KeptAnswer(async () => await read()));
         var answer = kept.Asked();
 

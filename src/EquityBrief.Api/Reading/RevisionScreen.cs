@@ -95,9 +95,10 @@ public static class RevisionScreen
             // A stock kept with no plan, to buy at the next open, as its account stored it. One that ended with nothing bought, the news
             // holding it back on both its mornings or its price never in its range, has left the list and waits no more.
             // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+            // One its rule placed no order for never waited.
             foreach (var (ticker, placed, why) in account.Unfilled ?? [])
             {
-                if (covered.Contains((ticker, placed)) || placed > night)
+                if (covered.Contains((ticker, placed)) || placed > night || why == PaperBooks.NoOrderPlaced)
                 {
                     continue;
                 }
@@ -250,7 +251,7 @@ public static class RevisionScreen
 
             // An order of a stock kept with no plan that its account ended with nothing bought, which no plan's row above holds: the
             // news held it back on both its mornings, or its price never came into its range.
-            foreach (var (ticker, listed, why) in (account.Unfilled ?? []).Where(one => !ordered.Contains((account.Family, one.Ticker, one.Listed))))
+            foreach (var (ticker, listed, why) in (account.Unfilled ?? []).Where(one => one.Why != PaperBooks.NoOrderPlaced && !ordered.Contains((account.Family, one.Ticker, one.Listed))))
             {
                 if (statuses?.OfFamily(account.Family, ticker, listed) is { Unbought: true } status
                     && EndedUnbought(ticker, listed, why, status) is { } gone && gone.On >= since && gone.On <= night)

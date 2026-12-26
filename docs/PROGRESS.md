@@ -19201,3 +19201,104 @@ Carried:    - to after the merge, on the operator's word of 2026-12-24: the tria
             - to 27.6: the sales growth the two Fundamentals rules read.
             - to 27.11 and 27.11c: the three ideas, each tested over the past years.
             - the four sign-offs 27.0's planning carries, unchanged.
+
+### 27.2b ruling - Short-term dip is stopped, the corrected accounts of the 18 are the one set of past results, three tests follow them and no other, and four parts move to phase 28   2026-12-25
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2 and 27.2a; in progress, 27.2b, with the corrected accounts of the 18 worked on the
+            copy beside it; next, 27.2c, then those accounts with their files of trades, the three tests, and the marks on old
+            results, where the phase stops.
+Ordered:    by the operator on 2026-12-25, about 12:50, 1:55 and 6:10 pm Eastern, word for word in sections 17, 18 and 20 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`. The last replaces the order of the first two and leaves
+            what each job holds.
+Ruled:      - Short-term dip stops on the three indexes, and 18 running revisions are left. (see: A strategy the operator stops has
+              every rule of it retired at one instant, and nothing works it or draws it from then on)
+            - the S&P 500's Bounce, Breakout and Strong earnings accounts buy no stock their rule placed no order for. (see: The S&P
+              500's Bounce and Breakout and Strong earnings accounts buy only a stock their running rule placed an order for)
+            - a pick over past years is set beside the same waiting order on every other stock of its index. (see: A price strategy's
+              picks over past years are judged beside the same waiting order placed on every other stock of its index)
+            - the corrected accounts of the 18 are the one set of past results, on no page of their own. (see: The corrected accounts
+              of the 18 are the one set of past results, each with a file of every trade that adds up to it)
+            - three tests follow them and no other, and none that waits is taken out. An index's fund is the yardstick alone. (see:
+              Three tests follow the corrected accounts, and every other planned test waits until the operator asks for it)
+            - then each old result is marked with the day it ran and each comparison with a fund is named, and the phase stops. (see:
+              A past result of an older rule or a faulty test is marked as old with the day it ran, and each comparison with a fund is
+              named for what it compares)
+            - the past rows, each rule held to its page, the report page and the operator's three pages move to phase 28, with phase
+              26's last three findings. (see: The past rows and each rule held to its page and the report page and the three pages move
+              to phase 28, with phase 26's last three findings)
+            - two live rules follow what they state, before the night of 28 December where both are safely ready and before the
+              reshuffle of 4 January otherwise. (see: The buy range of Quality and Fundamentals and the sales growth Fundamentals
+              reads are corrected before the reshuffle of January 2027)
+            - the corrected test code is on `main` before the monthly run of 2 January at 7 am Eastern, or the operator is told before
+              then and decides whether that run goes ahead.
+Told:       the operator wants the phase decided and closed before 1 January. Moving the four parts was put to them as what that takes,
+            and was answered yes at 6:10 pm. Phase 26's sign-off waits for its last three findings, so it waits for phase 28.
+Changed:    `BUILD_PLAN.md`: its rulings, its order, the run of 2 January, the table of runs, sections 27.2b, 27.2c, 27.3d and 27.3e,
+            and a first line on each section that moves; phase 28's section takes them. Each prior text is in the changelog.
+Verified:   with 27.2b, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    nothing new.
+
+### 27.2b - One strategy stopped, and three accounts buy only what their rules ordered: Short-term dip is retired by one command, its trades are closed at the next open, and nothing works it or draws it from then on   2026-12-25
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2 and 27.2a; in progress, this, with the corrected accounts of the 18 worked on the
+            copy beside it; next, 27.2c, then those accounts with their files of trades.
+Ordered:    by the operator on 2026-12-25, about 12:50 pm Eastern, word for word in section 17 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "STOP SHORT-TERM DIP COMPLETELY, S&P 500, 400 AND 600",
+            and that the S&P 500's Bounce, Breakout and Strong earnings accounts stop buying stocks they placed no order for, "from
+            the next night after the fix. Past buys stay."
+Built:      - `register --stop dip --evidence "<words>"`, which retires every rule of the dip on the three indexes at one instant. It
+              refuses any other strategy, a stop with no words, and one where no rule of it stands.
+            - a step in the dip's own step's place on the next night: each open trade is sold at the first open after the stop, a
+              half sold before it counted, and each waiting order is cancelled. One its own plan ended before that open ends as its
+              plan had it. A closing that fails is recorded, and the next night closes them at the same open.
+            - the strategy left out wherever it was worked: the night, a night run again, the setup ledger and its builds by hand,
+              the monthly run, the weekly research, the reviewer, the reading of late prices, the fill step, the checks of the day
+              and their messages.
+            - and wherever it was drawn. The pages and the one reader of the accounts read each stored table through a view without
+              its rows, which stands in the connection and nowhere in the store, so no page names it and no total holds it. Every row
+              stays stored, and what the operator recorded with "I bought this" is drawn as it was.
+            - from the picks of the night of 28 December, a stock the S&P 500's list holds with no order of its rule's own behind it
+              is bought by none of the three accounts and stands on no list of orders. Its pick says that it met the rules again and
+              no order was placed for it.
+Found:      - since 16 November Bounce's account on the S&P 500 bought three stocks its rule placed no order for: MSCI on 25 November,
+              MO on 27 November and SPGI on 18 December. They stay. Breakout's and Strong earnings' bought none.
+            - an answer the pages keep between two requests did not say which strategies it was worked without, so a page drawn right
+              after the stop named the dip still. Both keys say it.
+Settled:    - what others share with the dip goes on: the VIX against its middle value of the year before, which the AI stock picker
+              reads; eight daily readings three paper versions of Quality rank by; and the code that finds the dip's pattern, which
+              ten running rules are worked by. What it finds for the dip is thrown away and never stored.
+            - the site is done here, which the operator's order would have let wait for phase 28.
+Measured:   - on the store after the night of 24 December 25 rules of the dip stand, three of them running, with 55 rows open: seven
+              of SPNT, bought on 16 December under the running rule and six versions of it, and 48 waiting orders.
+            - over the copy with the stop in force, 184 pages followed by their links and 39 asked for by hand: the one mention left
+              is a news story's own headline. Each drew in under 3 seconds.
+            - 14 pages at 1440 and a true 390 in both palettes, none wider than its screen.
+            - the main pages swept once over the copy by this branch's own build: 73 screens, 2,763 assertions and 14 findings, none
+              on the dip and none on a figure. 7 are the sentences Run repeats in its list of what an older sweep found, as 27.2a's
+              sweep found them. 7 are pages past 3 seconds, 3.1 to 7.5, while the breaks below and the accounts' run went beside it.
+              Asked again beside the accounts' run alone, the slowest of them drew in 3.5 seconds the first time and 0.7 the second.
+            - the ledger's 18 shapes of statement, each with the strategy left out and without: none is read a slower way.
+Moved:      the sums' fingerprint, 37426ea4f1950362, so the next sums work every line once. No migration. No rule's pin moves and no
+            pinned file is edited. The dip's orders and trades end, and three accounts buy only what was ordered, both on the
+            operator's word.
+Guide:      `docs/HOW_IT_WORKS.html`: the dip's part says it was stopped on 25 December 2026, and each list of the families says so.
+Tests:      6,215, 37 more than 27.2a's.
+Mutated:    85, by the rule stated before the run: each place the stop or the accounts' correction decides something, broken on its
+            own at the one line that does the work. Of the first 86, 80 went red at once and six did not. One of the six decided
+            nothing, since the register it reads is already read without the dip, so its line stands as it did. The night's count of
+            setups, the year's figures, the two keys and the week's research page had no test that would see them, and have one. The
+            five were run again with a sixth that had gone red by another break's doing. All 85 are red.
+Claims:     1,942, three more than 27.2a's: the closing step's two rows, and what a stop does.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,215 of 6,215 tests ran with none failed, migrations 0 to 224
+            with none pending, schema version 224, against `data-ci` and never `data`; the phase report 73 tables, 1,942 claims,
+            1,942 passing, none out of scope and none unexamined, 1,960 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed.
+Carried:    - to after the merge, before the read of 8:30 am on 28 December: the stop written to the live store by its one command,
+              the read surface started again, and every page on 5152 opened and timed.
+            - to the night of 28 December: its row read, for SPNT's sale and the orders cancelled.
+            - to 27.2c: the buy range of Quality and Fundamentals, and the sales growth two Fundamentals rules read.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

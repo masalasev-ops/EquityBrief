@@ -125,6 +125,10 @@ public static class RegisterVerb
     // see: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
     public const string OnThePlan = "--on-the-plan";
 
+    // The flag that stops a strategy on the operator's word, naming it: every rule of it on every index retired at one instant.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    public const string Stop = "--stop";
+
     public static IReadOnlyList<VerbForm> Forms { get; } =
     [
         new("--candidate", ["--candidate", "--rule", "--test", "--evaluator"], ["--parameters"], []),
@@ -146,6 +150,7 @@ public static class RegisterVerb
         new(Withdraw, [Withdraw, "--evidence"], [], []),
         new(Background, [Background, "--moves", "--evidence"], [], []),
         new(OnThePlan, ["--evidence"], [], [OnThePlan]),
+        new(Stop, [Stop, "--evidence"], [], []),
     ];
 
     // The run id, to the ten-millionth of a second, so two commands a second apart never share one.
@@ -204,6 +209,11 @@ public static class RegisterVerb
         if (form.Flag == "--retire")
         {
             return await Said(await registrar.RetireAsync(Given("--retire"), Given("--evidence"), runId), output, error);
+        }
+
+        if (form.Flag == Stop)
+        {
+            return await Said(await registrar.StopAsync(Given(Stop), Given("--evidence"), runId), output, error);
         }
 
         if (form.Flag == TheFamily)

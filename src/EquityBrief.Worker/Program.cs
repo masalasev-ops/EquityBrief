@@ -54,6 +54,11 @@ if (DataRootNow(args) is { } over)
 // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
 using var running = RunningNow(args);
 
+// The strategies the operator stopped, held for the whole run whatever its verb, so none of them works one, lists one or counts one.
+// see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+using var withoutTheStopped = StoppedStrategies.Use(
+    DataRootNow(args) is { } stoppedUnder ? PaperReads.StoppedIn(new StoreLocation(stoppedUnder).DatabaseFile, startedOn.UtcNow) : []);
+
 return (args.Length > 0 ? args[0] : string.Empty) switch
 {
     "migrate" => Migrate(),
@@ -3161,7 +3166,7 @@ static async Task<int> IndexFamiliesRun(string[] args)
         ? FormattableString.Invariant($"index-families: {session:yyyy-MM-dd} read under {runId}: {IndexFamilies.Detail(outcome.Nights)}")
         : "index-families: the store holds no bar, so nothing was read.");
 
-    if (outcome.Session is not null)
+    if (outcome.Session is not null && !StoppedStrategies.Is(EquityBrief.Core.Families.DipRule.Name))
     {
         var dips = await new EquityBrief.Worker.Dips.DipFamily(clock, store.DatabaseFile).RunAsync(runId);
 

@@ -45,7 +45,7 @@ public sealed class ScoreAudit(IClock clock, string databaseFile, string dataRoo
 
     static readonly string SettledSwings =
         "SELECT family, session_date, picked, live_pass, result, edge, edge_after_cost, " + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM setup WHERE index_code = $index AND settled = 1 AND family IN ('pullback', 'breakout', 'drift', 'dip') ORDER BY session_date, family, ticker;";
+        + " FROM setup WHERE index_code = $index AND settled = 1 AND family IN (SELECT value FROM json_each($families)) ORDER BY session_date, family, ticker;";
 
     sealed record Run(string Id, DateOnly Through, DateOnly Started);
 
@@ -157,6 +157,7 @@ public sealed class ScoreAudit(IClock clock, string databaseFile, string dataRoo
         {
             command.CommandText = SettledSwings;
             command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$families", Core.Candidates.StoppedStrategies.RunningJson(PlanPoints.Families));
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 

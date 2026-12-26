@@ -366,7 +366,7 @@ public static class RuleWording
         public const string ReleaseTone = "the tone of management's own words in that release: 1 confident, 0 neutral, -1 cautious";
         public const string ReleaseDemand = "demand or orders in that release: 1 stronger, 0 steady, -1 weaker, none not stated";
 
-        public const string RsiTwo = "the 2-session relative strength index on the session, Wilder's, the short-term dip's drop";
+        public const string RsiTwo = "the 2-session relative strength index on the session, Wilder's";
         public const string DropFall = "the fall over the 3 sessions to the session, the close 3 sessions before less the session's, in the session's typical moves";
         public const string DropLargest = "the largest fall of a single one of those 3 sessions, the close before it less its own, in the typical move standing before it";
         public const string DropVolume = "the mean volume of those 3 sessions over the mean of the 50 sessions before them";

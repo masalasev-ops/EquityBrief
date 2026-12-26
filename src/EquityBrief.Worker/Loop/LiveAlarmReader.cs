@@ -174,7 +174,7 @@ public sealed class LiveAlarmReader(IClock clock, string databaseFile) : ICompon
                     (references.TryGetValue(row.GetString(0), out var held) ? held : references[row.GetString(0)] = []).Add(new AlarmUnit(Date(row.GetString(1)), row.GetDouble(2)));
                 }
 
-                foreach (var (family, reference) in references)
+                foreach (var (family, reference) in references.Where(one => !Core.Candidates.StoppedStrategies.Is(one.Key)))
                 {
                     var units = await UnitsAsync(connection, transaction, index, family, Drawing(index, family), cancellation);
 

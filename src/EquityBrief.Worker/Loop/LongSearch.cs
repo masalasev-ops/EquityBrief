@@ -43,7 +43,7 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
 
     // From the 23.8 correction the dip searched over the long history too, its own sweep's grid at its first stage.
     // see: A search over the long history re-runs every third test year with its setting carried between
-    public static IReadOnlyList<string> SearchedOwn { get; } = [DipRule.Name];
+    public static IReadOnlyList<string> SearchedOwn => Core.Candidates.StoppedStrategies.Running([DipRule.Name]);
 
     public static IReadOnlyList<string> StandingAlone { get; } = [SetupFamilies.Pullback, HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name, FundamentalsRule.Name];
 
@@ -144,7 +144,7 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
         }
 
         // From the 23.8 correction the dip, over its own sweep's reading of the long history, against its live rule.
-        if (!written.Contains(DipRule.Name))
+        if (SearchedOwn.Contains(DipRule.Name) && !written.Contains(DipRule.Name))
         {
             if (SweepRunner.InTheNightsWindow(clock.UtcNow, WalkForwardTester.Expected))
             {

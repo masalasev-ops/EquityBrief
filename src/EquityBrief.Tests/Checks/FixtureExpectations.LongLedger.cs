@@ -250,13 +250,13 @@ public partial class FixtureExpectations
         // The long build's own source runs none of the standing ledger's writes but through its statements, every one of
         // which names a long table or the standing ones the night writes; nothing anywhere updates a long setup, and from
         // 23.10's second part the one statement removing any is the build writing the ledger once more clearing a session in
-        // the chunk's own transaction, which it then writes again.
+        // the chunk's own transaction, which it then writes again, less what a strategy the operator stopped left there.
         // see: The long ledger is written once more at the second restart, each session replaced whole and resumed by its pin
         Assert.DoesNotMatch(new Regex(@"\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+setup\b", RegexOptions.IgnoreCase), longBuild);
         Assert.DoesNotMatch(new Regex(@"\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+setup\b", RegexOptions.IgnoreCase), Regex.Match(ledger, "static readonly string InsertLongSetup.*?const string InsertLongReading.*?;\";", RegexOptions.Singleline).Value);
         Assert.DoesNotMatch(new Regex(@"\bUPDATE\s+long_setup\b", RegexOptions.IgnoreCase), longBuild + ledger);
         Assert.Equal(
-            ["DELETE FROM long_setup WHERE index_code = $index AND session_date = $session"],
+            ["DELETE FROM long_setup WHERE index_code = $index AND session_date = $session AND \" + Worked + \""],
             Regex.Matches(longBuild + ledger, @"DELETE\s+FROM\s+long_setup\b[^;]*", RegexOptions.IgnoreCase).Select(match => match.Value));
         Assert.All(new[] { "ClearTheNight", "ClearTheNightsRows", "InsertSetup", "Settle", "InsertNight" }, statement => Assert.DoesNotMatch($@"\b{statement}\b", longBuild));
         Assert.Equal(Core.Components.Touch.Read | Core.Components.Touch.Insert | Core.Components.Touch.Delete, SetupLedger.Access.Stores.Single(touch => touch.Store == Core.Components.Store.LongSetup).Touch);
