@@ -29,7 +29,7 @@ public sealed partial class SetupLedger
 
     const string SettledSwings = @"
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, risk_moves, result, benchmark, cost, edge_after_cost, ""end"", edge
-        FROM setup WHERE index_code = $index AND settled = 1 AND family IN ('pullback', 'breakout', 'drift', 'dip') ORDER BY session_date, family, ticker;";
+        FROM setup WHERE index_code = $index AND settled = 1 AND family IN ('pullback', 'breakout', 'drift', 'dip') AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     sealed record SettledSwing(string Family, string Ticker, DateOnly Session, double Entry, double Stop, double? Target, double? Trail, int Cap, double? RiskMoves, double? Result, double? Benchmark, double? Cost, double? EdgeAfterCost, string End, double? Edge);
 

@@ -4208,7 +4208,7 @@ public sealed partial class SinglePageApp : IComponent
     // The families the Loop page draws, in the one order every page lists them in.
     // From 21.5 the seven families the monthly loop proposes for, in the order Tonight draws their cards.
     // see: The monthly loop proposes for seven families on every index where their rule stands, and the fundamentals-first family leaves it with the night
-    public static IReadOnlyList<string> LoopFamilies { get; } = EquityBrief.Core.Loop.LoopDecisions.LoopFamilies;
+    public static IReadOnlyList<string> LoopFamilies => EquityBrief.Core.Loop.LoopDecisions.LoopFamilies;
 
     // How many proposals a run puts to the operator that hold no word of theirs yet: at most one a family, the one the
     // Loop page offers its presses on, read as the page reads it. The menu's badge counts them over each index's newest run.

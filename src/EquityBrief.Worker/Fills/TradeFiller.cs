@@ -250,8 +250,9 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
             ? trade.Session >= BookRanges.PageBookFrom
             : BookRanges.Ranged(evaluators.GetValueOrDefault(trade.Owner), trade.Session);
 
-        // The ended dips holding no comparison, worked before the write begins so no lock is held while their members are walked.
-        var dips = (await DipComparisons.EndedAsync(connection, cancellation))
+        // The ended dips holding no comparison, worked before the write begins so no lock is held while their members are walked,
+        // and none once the operator has stopped the dip.
+        var dips = (Core.Candidates.StoppedStrategies.Is(Core.Families.DipRule.Name) ? [] : await DipComparisons.EndedAsync(connection, cancellation))
             .Where(dip => only is null
                 ? again || !(standing.TryGetValue((DipComparisons.Source, dip.Index, dip.Rule, dip.Ticker, dip.Session), out var held) && held.Result == dip.Result)
                 : only.Contains((DipComparisons.Source, dip.Index, dip.Rule, dip.Ticker, dip.Session)))

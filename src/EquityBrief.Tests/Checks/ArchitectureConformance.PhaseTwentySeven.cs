@@ -12,7 +12,8 @@ public partial class ArchitectureConformance
     // trial, and section 18's row of an order whose news, filings or results date could not be read; and at 27.2 the night's step of
     // the accounts, the account filler's row of the catalogue and of the matrix, its store, and the pages' three rows of the orders
     // the news holds and of a strategy's two accounts; and at 27.2a the page's row of why the paper trades lost money and section 17's
-    // of what each cause is told by.
+    // of what each cause is told by; and at 27.2b the dip closing's row of the catalogue and of the matrix and section 18's of a
+    // strategy the operator stops.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentySevenLanded =>
     [
         ("27.0", [], []),
@@ -26,6 +27,7 @@ public partial class ArchitectureConformance
         ],
         []),
         ("27.2a", [.. FixtureExpectations.WorthClaims], []),
+        ("27.2b", [.. ComponentAccess.DipClosingRows, .. FixtureExpectations.StoppedDipClaims], []),
     ];
 
     // The rows the document gains and loses after phase 26's report, which every earlier phase's figure names beside its own.

@@ -40,7 +40,7 @@ public sealed partial class SetupLedger
 
     const string LivePasses = @"
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, risk_moves, result, benchmark, cost, edge_after_cost, ""end"", company_value, picked, settled, live_pass
-        FROM setup WHERE index_code = $index AND (live_pass = 1 OR picked = 1) ORDER BY session_date, family, ticker;";
+        FROM setup WHERE index_code = $index AND (live_pass = 1 OR picked = 1) AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     const string EntryFilers = "SELECT ticker, cik FROM company WHERE cik IS NOT NULL ORDER BY fetched_at;";
 

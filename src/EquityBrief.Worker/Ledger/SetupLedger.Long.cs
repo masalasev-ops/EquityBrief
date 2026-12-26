@@ -49,27 +49,27 @@ public sealed partial class SetupLedger
 
     static readonly string LongReadings =
         "SELECT family, ticker, session_date, " + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM long_setup WHERE index_code = $index ORDER BY session_date, family, ticker;";
+        + " FROM long_setup WHERE index_code = $index AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     const string LongTrades = @"
         SELECT family, ticker, session_date, entry, stop, fill, company_value,
                result, benchmark, edge, end, ended_on, settled,
                last_result, last_benchmark, last_edge, last_end, last_ended_on, last_settled
-        FROM long_setup WHERE index_code = $index;";
+        FROM long_setup WHERE index_code = $index AND " + Worked + ";";
 
     const string StandingTrades = @"
         SELECT family, ticker, session_date, entry, stop, fill, company_value, result, benchmark, edge, end, ended_on, settled, source
-        FROM setup WHERE index_code = $index;";
+        FROM setup WHERE index_code = $index AND " + Worked + ";";
 
-    const string StandingDeparted = "SELECT family, ticker, session_date, last_result, benchmark, last_edge, last_session FROM departed_setup WHERE index_code = $index;";
+    const string StandingDeparted = "SELECT family, ticker, session_date, last_result, benchmark, last_edge, last_session FROM departed_setup WHERE index_code = $index AND " + Worked + ";";
 
     const string UnexplainedJumps = "SELECT ticker, session_date FROM data_check WHERE class = 'jump' AND kind = 'unexplained';";
 
     const string LongSpansOf = "SELECT ticker, joined, \"left\" FROM long_span WHERE index_code = $index;";
 
-    const string LongSetupsOnIndex = "SELECT COUNT(*), COUNT(DISTINCT session_date) FROM long_setup WHERE index_code = $index;";
+    const string LongSetupsOnIndex = "SELECT COUNT(*), COUNT(DISTINCT session_date) FROM long_setup WHERE index_code = $index AND " + Worked + ";";
 
-    const string LongSetupsEverywhere = "SELECT COUNT(*), COUNT(DISTINCT index_code || session_date) FROM long_setup;";
+    const string LongSetupsEverywhere = "SELECT COUNT(*), COUNT(DISTINCT index_code || session_date) FROM long_setup WHERE " + Worked + ";";
 
     const string LongBuildDetails = "SELECT detail FROM run_log WHERE stage = $stage AND outcome = 'ok' ORDER BY rowid DESC;";
 

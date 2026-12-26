@@ -72,31 +72,35 @@ public static class LoopDecisions
     // fundamentals-first family, which the night computes no longer, is not among them.
     // see: The S&P 500's pullback is proposed for and changed through the Loop, the shape clock's moves among its sources
     // see: An approved change registers the family's live rule again at the change on every index, and the rule it replaces runs beside it for 63 sessions or in the background where the family holds nine
-    public static IReadOnlyList<string> Families { get; } =
-        [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name, QualityRule.Name, ImprovingRule.Name, HeavyweightRule.Name];
+    public static IReadOnlyList<string> Families =>
+        Candidates.StoppedStrategies.Running([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name, QualityRule.Name, ImprovingRule.Name, HeavyweightRule.Name]);
 
     // The S&P 500's families an approval changes by its stored settings and a registration together.
     public static IReadOnlyList<string> LargeFamilies { get; } = [BreakoutRule.Name, DriftRule.Name];
 
     // From 21.5 the seven families the monthly loop proposes for, in the order Tonight draws their cards: the pullback, the
     // breakout, the drift, the Fundamentals family, the short-term dip, the sector heavyweights and Quality at a fair
-    // price; the fundamentals-first family, which the night computes no longer, is proposed for no more.
+    // price; the fundamentals-first family, which the night computes no longer, is proposed for no more, nor is a strategy the
+    // operator stopped.
     // see: The monthly loop proposes for seven families on every index where their rule stands, and the fundamentals-first family leaves it with the night
-    public static IReadOnlyList<string> LoopFamilies { get; } =
-        [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, ImprovingRule.Name, DipRule.Name, HeavyweightRule.Name, QualityRule.Name];
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    public static IReadOnlyList<string> LoopFamilies =>
+        Candidates.StoppedStrategies.Running([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, ImprovingRule.Name, DipRule.Name, HeavyweightRule.Name, QualityRule.Name]);
 
     // Where a family stands in that order, counted from one, and past every family for a word it does not hold.
     public static int LoopOrderOf(string family)
     {
-        for (var at = 0; at < LoopFamilies.Count; at++)
+        var families = LoopFamilies;
+
+        for (var at = 0; at < families.Count; at++)
         {
-            if (string.Equals(LoopFamilies[at], family, StringComparison.Ordinal))
+            if (string.Equals(families[at], family, StringComparison.Ordinal))
             {
                 return at + 1;
             }
         }
 
-        return LoopFamilies.Count + 1;
+        return families.Count + 1;
     }
 
     // The sessions a rule a change replaced runs beside the change before the apply step retires it, a block, beside it

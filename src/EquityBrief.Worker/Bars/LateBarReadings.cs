@@ -387,7 +387,7 @@ public sealed class LateBarReadings : IComponent
     }
 
     // Each stock's rules through the night's own steps over the scratch store. The S&P 500's three families read its filter
-    // and family steps, the S&P 400's and 600's the index families' step, and every index's dip the dip's own.
+    // and family steps, the S&P 400's and 600's the index families' step, and every index's dip the dip's own while it runs.
     async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> RulesAsync(string scratch, IClock night, DateOnly session, IReadOnlyDictionary<string, string> indexOf, bool large, CancellationToken cancellation)
     {
         var ledger = new SetupLedger(night, scratch);
@@ -401,7 +401,10 @@ public sealed class LateBarReadings : IComponent
 
         var register = await new CandidateRegistrar(night, scratch).RowsAsync(cancellation);
         var indices = await new IndexFamilies(night, scratch).RunAsync("late-bars-index-families", cancellation, register, clock.UtcNow, ledger.ReadingsTonightAsync);
-        var dips = await new DipFamily(night, scratch).RunAsync("late-bars-dips", cancellation, clock.UtcNow, ledger.ReadingsTonightAsync);
+        var dipping = !StoppedStrategies.Is(DipRule.Name);
+        var dips = dipping
+            ? await new DipFamily(night, scratch).RunAsync("late-bars-dips", cancellation, clock.UtcNow, ledger.ReadingsTonightAsync)
+            : new DipOutcome(null, []);
 
         // A step that could not read a stock's index is not a stock that passed nothing.
         foreach (var index in indexOf.Values.Distinct(StringComparer.Ordinal))
@@ -450,7 +453,10 @@ public sealed class LateBarReadings : IComponent
                 await ReadAsync("SELECT family FROM index_family_result WHERE ticker = $ticker AND session_date = $session AND index_code = $index AND passed = 1;", null);
             }
 
-            await ReadAsync("SELECT 'dip' FROM dip_result WHERE ticker = $ticker AND session_date = $session AND index_code = $index AND passed = 1;", DipRule.Name);
+            if (dipping)
+            {
+                await ReadAsync("SELECT 'dip' FROM dip_result WHERE ticker = $ticker AND session_date = $session AND index_code = $index AND passed = 1;", DipRule.Name);
+            }
 
             passed[ticker] = [.. rows.Select(family => SetupFamilies.Named(family)?.Label ?? (family == DipRule.Name ? SetupFamilies.Dips.Label : family)).Distinct(StringComparer.Ordinal)];
         }

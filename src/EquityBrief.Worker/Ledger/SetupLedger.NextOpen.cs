@@ -20,7 +20,7 @@ public sealed partial class SetupLedger
 
     const string SettledSetups = @"
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, risk_moves, result, edge, sessions
-        FROM setup WHERE index_code = $index AND settled = 1 ORDER BY session_date, family, ticker;";
+        FROM setup WHERE index_code = $index AND settled = 1 AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     // How near a figure worked again must come to the stored one to count as the same: the pulled years are priced by
     // the median ratio over the sessions the pull and the store both hold, which a later read moves by a rounding.
@@ -181,7 +181,7 @@ public sealed partial class SetupLedger
 
         var read = priced.OfType<NextOpenPricing>().ToArray();
 
-        foreach (var group in NextOpenCheck.Groups(read, [.. LedgerSetups.Families, HeavyweightRule.Name]))
+        foreach (var group in NextOpenCheck.Groups(read, [.. Core.Candidates.StoppedStrategies.Running(LedgerSetups.Families), HeavyweightRule.Name]))
         {
             output.WriteLine($"{NextOpenStage}: {Line(index, group)}");
         }

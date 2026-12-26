@@ -66,10 +66,36 @@ public static class PickCells
     [
         .. cells.Select(cell => book.OfFamily(cell.Family, cell.Ticker, cell.Night) is not { } status || cell.RepeatOf is not null
             ? cell
+            : status.Untaken == PaperBooks.NoOrderPlaced ? NeverOrdered(cell)
             : status.Untaken is { } why && cell.Status is PickStates.Open or PickStates.Target or PickStates.Stopped or PickStates.Time
                 ? cell with { Status = PickStates.NotBought, OfPlan = cell.Status, NotTaken = OrderStatuses.ReasonOf(why), ReachedWords = status.ReachedOn is null ? null : status.Words, FiredAs = null, FiredOn = null, EndedOn = null, SoldOn = null, Sale = null, Along = null, Sessions = null }
                 : cell with { Again = status.AgainNote }),
     ];
+
+    // A pick its rule placed no order for, at the prices its night listed it at: the list's own fill of it is no trade of the
+    // rule's or of its account's, so none of what it came to is drawn or counted in the rule's record.
+    // see: The S&P 500's Bounce and Breakout and Strong earnings accounts buy only a stock their running rule placed an order for
+    static PickCell NeverOrdered(PickCell cell) => cell with
+    {
+        Status = PickStates.NotBought,
+        NotTaken = PaperBooks.NoOrderPlaced,
+        Buy = cell.Planned ?? cell.Buy,
+        Sessions = null,
+        Result = null,
+        Along = null,
+        EndedOn = null,
+        ReturnPct = null,
+        NowOn = null,
+        NowClose = null,
+        Past = null,
+        Unfilled = null,
+        Waiting = false,
+        FilledOn = null,
+        FiredAs = null,
+        FiredOn = null,
+        SoldOn = null,
+        Sale = null,
+    };
 
     // Every trade as of a night, in the order the rows came: newest night first, and within a night the order that night's
     // list was drawn in. A trade a setup on provisional settings listed is marked so, by the setups handed in as provisional.

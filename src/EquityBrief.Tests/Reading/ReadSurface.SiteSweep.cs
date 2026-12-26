@@ -34,6 +34,8 @@ public partial class ReadSurface
         using var surface = served ? host.WithWebHostBuilder(builder => builder.UseSetting("EquityBrief:Pages:WarmOnStart", "true")) : null;
         using var client = surface?.CreateClient() ?? host.CreateClient();
         var read = new ReadApi(store.DatabaseFile, clock ?? SystemClock.ForUnitedStatesSessions());
+        // Any strategy stopped is left out of what the sweep reads beside the pages, as the sweep's own command leaves it.
+        using var withoutTheStopped = EquityBrief.Core.Candidates.StoppedStrategies.Use(read.Stopped());
         var newest = await read.NewestNightAsync();
         var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);
 

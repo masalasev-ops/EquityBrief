@@ -27,7 +27,7 @@ public sealed class LikePool(IReadOnlyList<LikePool.Settled> setups, IReadOnlyDi
     static readonly string SettledSwings =
         "SELECT family, ticker, session_date, ended_on, result, cost, \"end\", target, entry, stop, edge, company_value, "
         + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM setup WHERE index_code = $index AND settled = 1 AND live_pass = 1 AND ended_on IS NOT NULL AND family IN ('pullback', 'breakout', 'drift', 'dip') ORDER BY session_date, family, ticker;";
+        + " FROM setup WHERE index_code = $index AND settled = 1 AND live_pass = 1 AND ended_on IS NOT NULL AND family IN (SELECT value FROM json_each($families)) ORDER BY session_date, family, ticker;";
 
     const int ReadingsFrom = 12;
 
@@ -79,6 +79,7 @@ public sealed class LikePool(IReadOnlyList<LikePool.Settled> setups, IReadOnlyDi
         {
             command.CommandText = SettledSwings;
             command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$families", Core.Candidates.StoppedStrategies.RunningJson(PlanPoints.Families));
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 

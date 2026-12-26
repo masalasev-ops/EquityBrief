@@ -73,7 +73,7 @@ public sealed partial class SinglePageApp
         // see: A loop page stands under one status line, and a list of strategies says why one holds nothing
         var books = EquityBrief.Core.Paper.SetupNames.Short.Keys.Where(one => EquityBrief.Core.Ledger.BookSetups.IsBook(one) && (week.Failures.Any(row => row.Family == one) || LoopFamilies.Contains(one, StringComparer.Ordinal)));
 
-        var families = IdeaGrammar.Families.Concat(books).Distinct(StringComparer.Ordinal).ToArray();
+        var families = EquityBrief.Core.Candidates.StoppedStrategies.Running(IdeaGrammar.Families).Concat(books).Distinct(StringComparer.Ordinal).ToArray();
         var gathered = families.Select(family => (Family: family, Early: Holds(family, "early"), Live: Holds(family, "live"))).ToArray();
 
         bool Holds(string family, string population) => week.Failures.Any(row => row.Family == family && row.Population == population);

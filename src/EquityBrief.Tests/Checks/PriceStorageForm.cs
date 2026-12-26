@@ -303,9 +303,14 @@ public class PriceStorageForm
         // `TradeCauses.Moves` joined it with the report's first part: a distance between two of a trade's prices in, how many of its
         // stock's typical daily moves that is out, through `Statistic.FromPrice`. It is the one crossing of a trade's cause.
         // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
+        //
+        // `DipClosing.Price` joined it with the stop of a strategy: a buy or a sale as the walk of a trade its own plan already
+        // ended worked it in, the price its row stores out, through `Statistic.ToPrice`, none where the walk has none.
+        // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
+                "DipClosing.cs: Price",
                 "Distances.cs: InTypicalDays",
                 "ForwardReturnSeries.cs: BreakEven",
                 "ForwardReturnSeries.cs: ChangeFromEntry",

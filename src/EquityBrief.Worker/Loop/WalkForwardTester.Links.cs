@@ -89,7 +89,7 @@ public sealed partial class WalkForwardTester
                 }
             }
 
-            foreach (var family in families.OrderBy(SetupFamilies.OrderOf).ThenBy(family => family, StringComparer.Ordinal))
+            foreach (var family in Core.Candidates.StoppedStrategies.Running(families).OrderBy(SetupFamilies.OrderOf).ThenBy(family => family, StringComparer.Ordinal))
             {
                 var setups = new List<LinkedSetup>();
 

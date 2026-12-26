@@ -38,7 +38,7 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
     const int ReadingsFrom = 13;
 
     // The families a ranking variant is offered for: the gated swing families and the dip.
-    public static IReadOnlyList<string> Families { get; } = [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
+    public static IReadOnlyList<string> Families => Core.Candidates.StoppedStrategies.Running([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name]);
 
     public string Index => index;
 

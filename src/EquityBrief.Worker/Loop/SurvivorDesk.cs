@@ -178,7 +178,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
 
             while (await reader.ReadAsync(cancellation))
             {
-                if (IdeaGrammar.Parse(reader.GetString(3)).Line is { } line)
+                if (IdeaGrammar.Parse(reader.GetString(3)).Line is { } line && !Core.Candidates.StoppedStrategies.Is(line.Family))
                 {
                     queued.Add((reader.GetInt64(0), line, JsonSerializer.Deserialize<Dictionary<string, double[]>>(reader.GetString(4))!, Day(reader.GetString(5))));
                 }

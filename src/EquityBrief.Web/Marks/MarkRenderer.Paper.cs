@@ -834,7 +834,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Setup", "the family whose running revision bought it, in that family's own account"));
         html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Stop", "its stop tonight: the plan's, or a trailing stop raised to the highest close since its listing less the distance it trails", "r"));
-        html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
+        html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance" + (DipStopped ? string.Empty : " and a short-term dip sold on its exit"), "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
         html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its money and its per cent of cost beneath, as its account's statement holds them; a holding's money and per cent alone; its price's move, named so, where no statement holds it", "r"));
         html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and when it sells, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));

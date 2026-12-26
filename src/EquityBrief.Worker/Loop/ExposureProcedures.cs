@@ -19,7 +19,7 @@ public static class ExposureProcedures
 
     // The families whose walk reads the exposure, from 21.16 the pullback and the dip beside the breakout and the drift.
     // see: The pullback's and the dip's graded exposure stand in their market check's place as a variant, walked as the breakout's and the drift's are
-    public static IReadOnlyList<string> Families { get; } = [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
+    public static IReadOnlyList<string> Families => StoppedStrategies.Running([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name]);
 
     // The breadth floor a rule's market check reads, which its exposure grades at; none where it reads no check, and for a
     // dip none where its market setting reads no breadth, its fund's trend or the VIX.

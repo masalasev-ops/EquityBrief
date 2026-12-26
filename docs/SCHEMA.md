@@ -97,7 +97,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `dip_night` | DipFamily | none | DipFamily |
 | `dip_result` | DipFamily | none | DipFamily |
 | `dip_pick` | DipFamily | none | DipFamily |
-| `dip_trade` | DipFamily | DipFamily | DipFamily |
+| `dip_trade` | DipFamily | DipFamily, DipClosing | DipFamily |
 | `decision_card` | DecisionCards | DecisionCards | DecisionCards |
 | `rule_record` | RuleRecorder | RuleRecorder | none |
 | `rule_night` | RuleCards | none | RuleCards |
@@ -3021,7 +3021,7 @@ Grain: one row per rule, index, stock and session a dip list kept a trade on, fr
 | `past` | TEXT | `stop` where that open sat at or under the stop, null otherwise |
 | `ended_on` | TEXT | the session it was sold on, null while it is held |
 | `sale` | TEXT | decimal in code, the price it was sold at, the next session's open after its trigger's close or its last session's close, at the trade's own scale, null while held |
-| `end_reason` | TEXT | `open` while held, `exit` sold after a close above its average, `stop` after a close under its stop, `limit` at its last session's close |
+| `end_reason` | TEXT | `open` while held, `exit` sold after a close above its average, `stop` after a close under its stop, `limit` at its last session's close, and from 27.2b also a trade sold at the first open after the operator stopped the strategy, and an order that stop cancelled, its session in `ended_on` with no buy, sale, result or cost |
 | `sessions` | INTEGER | the sessions held to its sale, or held so far while open |
 | `result` | REAL | what it came to bought at the open in multiples of the risk its listing close set, before its cost, null while held |
 | `cost` | REAL | its round trip in multiples of that risk at the published table, its company valued as the member readings read it on its night, null while held |
@@ -3031,6 +3031,8 @@ Grain: one row per rule, index, stock and session a dip list kept a trade on, fr
 Primary key: `rule`, `index_code`, `ticker`, `session_date`.
 
 **The dip's step writes it and is its own deleter** (see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades). Each night it first walks every trade not yet ended over its stock's bars since its listing at the scale the series has now, buying it at the next session's open through the core's one pricing function and selling it at the next open after a close above its average or under its stop, or at its last session's close, a sale whose next session is not stored left held; then it keeps each listed row of tonight's list, and from 22.3 each standing rule's under that rule's name, its exit read by the level it stored (see: A dip rule is registered as the family on its index and kept by the dip's own step alone). A night run again replaces the trades it kept for that night under every rule it keeps. The rows are never deleted otherwise: the dip's paper account and its record read them.
+
+**From 27.2b the dip's closing writes it in the step's place once the operator has stopped the strategy** (see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on). On the first night holding the session the exchange opened after the stop, every trade still open under every rule is ended in one transaction: one its own plan ended before that session as its plan ended it, one bought at that session's open, with the part its plan had sold before counted at its own price, and one still waiting with nothing bought. A trade whose stock has no open stored from that session on is left open for a later night, and a failure leaves every trade as it stood. Nothing writes the table after the last one is ended, and no row of it is removed.
 
 ### decision_card
 Grain: one row per index, night, family and stock the family listed or the index's sector heavyweights' book bought, and from the operator's ruling of 2026-11-15 on the review of PR 699 Quality at a fair price or the Fundamentals family chose.
@@ -3375,6 +3377,8 @@ Primary key: `index_code`, `family`, `ticker`, `session_date`. Indexed on `index
 **The five business readings sit after the readings before them because migration 78 adds them to the table migration 77 created, and from 21.4 the five readings the operator chose at 21.2 sit last, which migration 115 adds, each null until a build or a night writes it.** The night's step writes them from the facts the store held when it ran, and the filings refresh, after the close, has the ledger read them again for the members it refreshed, so a night's row reads every filing the archive posted before its session (see: The SEC's facts are stored as first filed in a table the night reads, and a setup's business readings read those filed before its session).
 
 **The setup ledger writes it in the night after the families, and by hand over the history, and is its own updater and deleter: a night run again replaces its own rows, the build replaces the span's, and the step closes a window of a row the night wrote by updating it once its path ended or its benchmark settled, and from 20.11 sets a drift's row an earlier night wrote under a frozen live rule to passed on the night that rule buys its reaction, never setting one back and never touching a history row, a history row settled by the build alone** (see: A setup is every member-session a family's loose gates pass, and its readings are defined once and read as they stood) (see: The history's setups are settled by the build alone, which replays them over the store's own prices after its span) (see: A setup's benchmark leaves out a member whose prices stop before its trade ends, as the sweeps do). Every price is TEXT and every reading REAL, because a reading is a statistic and a plan is money.
+
+**From 27.2b the ledger adds, settles and removes no row of a strategy the operator stopped, here or in `setup_night`, `ledger_summary`, `long_setup`, `long_reading`, `long_outlier` or `departed_setup`,** in the night, the monthly run and a build by hand alike: each row stands as it stood when the strategy was stopped, and every page reads each table without it (see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on).
 
 ### setup_night
 Grain: one row per index, family and session the ledger read.
@@ -5823,7 +5827,7 @@ Grain: one row per registration event. Append only.
 | `event` | TEXT | `registered` or `retired`, constrained in the table |
 | `retires` | TEXT | for a retirement, the candidate it retires |
 | `registered_at` | TEXT | UTC instant, held to the second, and a row in the same second as a night's start or a window's opening is read as after it |
-| `evidence` | TEXT | for a retirement, the figures that produced it |
+| `evidence` | TEXT | for a retirement, the figures that produced it; from 27.2b opening `stopped: ` on every row of a strategy the operator stopped, which is what the night, the runs and the pages tell a stopped strategy by |
 
 Primary key: `id`.
 

@@ -41,7 +41,7 @@ public sealed partial class ReadApi
 
     public async Task<OrderStatusBook> OrderStatusesAsync(string index, DateOnly day, AccountSettings settings)
     {
-        var key = (databaseFile, index, day, settings, await AccountsWrittenAsync());
+        var key = (databaseFile, index, day, settings, await AccountsWrittenAsync() + "|" + EquityBrief.Core.Candidates.StoppedStrategies.NamesJson);
         var kept = Statuses.GetOrAdd(key, _ => new Lazy<Task<OrderStatusBook>>(() => WorkStatusesAsync(index, day, settings)));
 
         foreach (var stale in Statuses.Keys.Where(other => other.File == databaseFile && other.Written != key.Item5).ToArray())

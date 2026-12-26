@@ -84,6 +84,10 @@ public sealed partial class Researcher(
 
     static readonly IReadOnlyList<string> Indices = ["GSPC", "MID", "SML"];
 
+    // The setups asked for: the grammar's events less a strategy the operator stopped, whose ideas already waiting are tested no
+    // more.
+    static IReadOnlyList<string> Setups => Core.Candidates.StoppedStrategies.Running(IdeaGrammar.Families);
+
     readonly Func<TimeSpan, CancellationToken, Task> wait = pause ?? ((span, token) => Task.Delay(span, token));
 
     // One setup on one index asked: its input, its prompt and each round's outcome.
@@ -146,7 +150,7 @@ public sealed partial class Researcher(
 
         foreach (var index in Indices)
         {
-            foreach (var family in IdeaGrammar.Families)
+            foreach (var family in Setups)
             {
                 inputs.Add(await InputAsync(index, family, cancellation));
             }
@@ -312,7 +316,7 @@ public sealed partial class Researcher(
     // see: The Sunday run's added model time is measured before its first run, and a part past its cap waits a week by name
     public async Task<LocalRunOutcome> MeasureAsync(TextWriter output, CancellationToken cancellation = default)
     {
-        var inputs = Indices.SelectMany(index => IdeaGrammar.Families.Select(family => Constructed(index, family))).ToArray();
+        var inputs = Indices.SelectMany(index => Setups.Select(family => Constructed(index, family))).ToArray();
         var books = Indices.Select(ConstructedBooks).ToArray();
         var started = clock.UtcNow;
         var (outcome, asked, booksAsked) = await AskAllAsync(inputs, books, string.Empty, 1, cancellation, write: false);
@@ -681,7 +685,7 @@ public sealed partial class Researcher(
 
         while (await reader.ReadAsync(cancellation))
         {
-            if (IdeaGrammar.Parse(reader.GetString(0)).Line is { } line)
+            if (IdeaGrammar.Parse(reader.GetString(0)).Line is { } line && !Core.Candidates.StoppedStrategies.Is(line.Family))
             {
                 boxed.Add((line.Canonical, reader.GetString(1), line.Index, line.Family));
             }
@@ -690,7 +694,8 @@ public sealed partial class Researcher(
         return boxed;
     }
 
-    async Task<List<(string Line, string Reason, string Index, string Family)>> WaitingAsync(CancellationToken cancellation)
+    // The lines earlier weeks left waiting, oldest first.
+    public async Task<List<(string Line, string Reason, string Index, string Family)>> WaitingAsync(CancellationToken cancellation = default)
     {
         var waiting = new List<(string, string, string, string)>();
 
@@ -704,7 +709,10 @@ public sealed partial class Researcher(
 
         while (await reader.ReadAsync(cancellation))
         {
-            waiting.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+            if (!Core.Candidates.StoppedStrategies.Is(reader.GetString(3)))
+            {
+                waiting.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+            }
         }
 
         return waiting;

@@ -94,7 +94,7 @@ public static class TradeGroups
 
     // The day each family first went live on an index, as a setup's tile draws it.
     public static IReadOnlyDictionary<string, DateOnly?> FirstLiveByFamily(IReadOnlyList<CandidateRow> register, string indexCode) =>
-        new[] { Core.Families.SetupFamilies.Pullback, Core.Families.BreakoutRule.Name, Core.Families.DriftRule.Name, Core.Families.ImprovingRule.Name, Core.Families.DipRule.Name, Core.Families.HeavyweightRule.Name, Core.Families.QualityRule.Name }
+        StoppedStrategies.Running([Core.Families.SetupFamilies.Pullback, Core.Families.BreakoutRule.Name, Core.Families.DriftRule.Name, Core.Families.ImprovingRule.Name, Core.Families.DipRule.Name, Core.Families.HeavyweightRule.Name, Core.Families.QualityRule.Name])
             .ToDictionary(family => family, family => FirstLive(register, indexCode, family), StringComparer.Ordinal);
 
     // The trades an earlier version of a family's live rule still holds of one stock, which its chart and name pages name.

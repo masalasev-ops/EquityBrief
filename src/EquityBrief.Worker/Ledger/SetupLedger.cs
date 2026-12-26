@@ -135,6 +135,11 @@ public sealed partial class SetupLedger : IComponent
     // The sessions a history chunk is written in one transaction over, a quarter's.
     public const int ChunkSessions = 63;
 
+    // Every strategy's rows but those of one the operator stopped, which no night, build, count or check settles, reads or
+    // removes; the names stopped are bound by the one command every statement here is made by.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    const string Worked = "family NOT IN (SELECT value FROM json_each($stopped))";
+
     const string NewestSession = "SELECT MAX(session_date) FROM bar;";
 
     const string MarketBars = "SELECT series, session_date, close FROM market_bar WHERE series = $series AND session_date <= $night ORDER BY session_date;";
@@ -206,7 +211,7 @@ public sealed partial class SetupLedger : IComponent
     // since read a release the night could read.
     const string NightsBeforeReleases = @"
         SELECT family, ticker, session_date, release_results, release_outlook, release_tone, release_demand
-        FROM setup WHERE index_code = $index AND source = $source AND pin = $pin AND session_date >= $from AND session_date < $night;";
+        FROM setup WHERE index_code = $index AND source = $source AND pin = $pin AND session_date >= $from AND session_date < $night AND " + Worked + ";";
 
     const string ReleasesAgain = @"
         UPDATE setup SET release_results = $r0, release_outlook = $r1, release_tone = $r2, release_demand = $r3
@@ -284,9 +289,9 @@ public sealed partial class SetupLedger : IComponent
 
     const string PickBookRow = "UPDATE setup SET picked = 1 WHERE index_code = $index AND family = $family AND session_date = $session AND source = $source AND ticker = $ticker;";
 
-    const string ClearTheNight = "DELETE FROM setup WHERE index_code = $index AND session_date = $night AND source = $source;";
+    const string ClearTheNight = "DELETE FROM setup WHERE index_code = $index AND session_date = $night AND source = $source AND " + Worked + ";";
 
-    const string ClearTheNightsRows = "DELETE FROM setup_night WHERE index_code = $index AND session_date = $night AND source = $source;";
+    const string ClearTheNightsRows = "DELETE FROM setup_night WHERE index_code = $index AND session_date = $night AND source = $source AND " + Worked + ";";
 
     const string StoredSessions = "SELECT DISTINCT session_date FROM setup_night WHERE index_code = $index AND source = $source;";
 
@@ -346,7 +351,7 @@ public sealed partial class SetupLedger : IComponent
     // From 23.10's second part one session's rows of the long ledger, which a build writing the ledger once more clears in the
     // chunk's own transaction before writing the session again, its one removal of a long setup.
     // see: The long ledger is written once more at the second restart, each session replaced whole and resumed by its pin
-    const string ClearLongSession = "DELETE FROM long_setup WHERE index_code = $index AND session_date = $session;";
+    const string ClearLongSession = "DELETE FROM long_setup WHERE index_code = $index AND session_date = $session AND " + Worked + ";";
 
     static readonly string InsertLongSetup =
         "INSERT INTO long_setup (index_code, family, ticker, session_date, rule, live_pass, picked, entry, stop, target, trail, cap, risk_moves, "
@@ -358,13 +363,13 @@ public sealed partial class SetupLedger : IComponent
         + ", $result, $benchmark, $cost, $edge, $edge_after_cost, $sessions, $end, $ended_on, $settled, $source, $pin, $fill, $past, "
         + "$last_result, $last_benchmark, $last_edge, $last_edge_after_cost, $last_sessions, $last_end, $last_ended_on, $last_settled, $run_id, $other_pass);";
 
-    const string ClearDeparted = "DELETE FROM departed_setup WHERE index_code = $index;";
+    const string ClearDeparted = "DELETE FROM departed_setup WHERE index_code = $index AND " + Worked + ";";
 
     const string InsertDeparted = @"
         INSERT INTO departed_setup (index_code, family, ticker, session_date, source, bought_at, last_session, last_close, last_result, benchmark, last_edge, run_id)
         VALUES ($index, $family, $ticker, $session, $source, $bought_at, $last_session, $last_close, $last_result, $benchmark, $last_edge, $run_id);";
 
-    const string ClearLongReading = "DELETE FROM long_reading WHERE index_code = $index;";
+    const string ClearLongReading = "DELETE FROM long_reading WHERE index_code = $index AND " + Worked + ";";
 
     const string InsertLongReading = @"
         INSERT INTO long_reading (index_code, family, year, reading, setups, settled, targets, edge_mean, edge_after_cost_mean, crossing, edge_after_cost_without, read_through, run_id, outlying)
@@ -372,7 +377,7 @@ public sealed partial class SetupLedger : IComponent
 
     // From the 23.6 correction the setups the long years count as no result, written whole for an index with its years.
     // see: A long setup whose edge lies past 20 risks either way is counted as no result and listed beside the unexplained jumps
-    const string ClearLongOutlier = "DELETE FROM long_outlier WHERE index_code = $index;";
+    const string ClearLongOutlier = "DELETE FROM long_outlier WHERE index_code = $index AND " + Worked + ";";
 
     const string InsertLongOutlier = @"
         INSERT INTO long_outlier (index_code, family, ticker, session_date, edge, run_id)
@@ -387,7 +392,7 @@ public sealed partial class SetupLedger : IComponent
     // see: The history's setups are settled by the build alone, which replays them over the store's own prices after its span
     const string OpenSetups = @"
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, risk_moves, cost, end
-        FROM setup WHERE index_code = $index AND source = $source AND settled = 0 AND session_date < $night ORDER BY session_date, family, ticker;";
+        FROM setup WHERE index_code = $index AND source = $source AND settled = 0 AND session_date < $night AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     const string Settle = @"
         UPDATE setup SET result = $result, benchmark = $benchmark, edge = $edge, edge_after_cost = $edge_after_cost, sessions = $sessions,
@@ -829,6 +834,7 @@ public sealed partial class SetupLedger : IComponent
                     SessionDay = clock.SessionDateAt,
                 };
                 var families = LedgerSetups.On(index, inputs.Series, inputs.Sessions, inputs.Members, inputs.Calendar, inputs.At, market, context)
+                    .Where(family => !Core.Candidates.StoppedStrategies.Is(family.Family))
                     .Select(family => live.Read.TryGetValue(family.Family, out var rule)
                         ? LedgerLiveRules.Under(family, rule, row => bought.TryGetValue(family.Family, out var passed) && passed.Contains((row.Ticker, row.Session)))
                         : family)
@@ -1436,15 +1442,15 @@ public sealed partial class SetupLedger : IComponent
                 ]);
     }
 
-    const string ClearTheSummary = "DELETE FROM ledger_summary WHERE index_code = $index;";
+    const string ClearTheSummary = "DELETE FROM ledger_summary WHERE index_code = $index AND " + Worked + ";";
 
     const string SummaryCounts = @"
         SELECT family, CAST(substr(session_date, 1, 4) AS INTEGER) AS year, COUNT(*), SUM(live_pass),
             SUM(CASE WHEN picked IS NOT NULL THEN 1 ELSE 0 END), SUM(CASE WHEN picked = 1 THEN 1 ELSE 0 END), SUM(settled),
             AVG(CASE WHEN settled = 1 THEN result END), AVG(CASE WHEN settled = 1 THEN edge END)
-        FROM setup WHERE index_code = $index GROUP BY family, year ORDER BY family, year;";
+        FROM setup WHERE index_code = $index AND " + Worked + @" GROUP BY family, year ORDER BY family, year;";
 
-    const string SettledFigures = "SELECT family, substr(session_date, 1, 4), result, edge FROM setup WHERE index_code = $index AND settled = 1;";
+    const string SettledFigures = "SELECT family, substr(session_date, 1, 4), result, edge FROM setup WHERE index_code = $index AND settled = 1 AND " + Worked + ";";
 
     const string InsertSummary = @"
         INSERT INTO ledger_summary (index_code, family, year, setups, live_passes, night_rows, picked, settled, result_mean, edge_mean, result_deciles, edge_deciles, refreshed_at)
@@ -1740,7 +1746,7 @@ public sealed partial class SetupLedger : IComponent
 
     const string StandingBenchmarks = @"
         SELECT family, SUM(CASE WHEN settled = 1 AND benchmark IS NOT NULL THEN 1 ELSE 0 END)
-        FROM setup WHERE index_code = $index AND source = $source GROUP BY family;";
+        FROM setup WHERE index_code = $index AND source = $source AND " + Worked + " GROUP BY family;";
 
     // The monthly rebuild: each index's history computed again over the span the standing build wrote, beside it and
     // before any of it is written, and written for every index only where no family on any index gives fewer setups a
@@ -2101,7 +2107,7 @@ public sealed partial class SetupLedger : IComponent
 
             var otherGates = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
 
-            foreach (var read in LedgerSetups.On(index, series, sessions, members, calendar, at, market, context))
+            foreach (var read in LedgerSetups.On(index, series, sessions, members, calendar, at, market, context).Where(family => !Core.Candidates.StoppedStrategies.Is(family.Family)))
             {
                 foreach (var row in read.Rows)
                 {
@@ -2306,7 +2312,7 @@ public sealed partial class SetupLedger : IComponent
 
     static readonly string HistoryReadings =
         "SELECT family, ticker, session_date, " + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
-        + " FROM setup WHERE index_code = $index AND source = $source ORDER BY session_date, family, ticker;";
+        + " FROM setup WHERE index_code = $index AND source = $source AND " + Worked + " ORDER BY session_date, family, ticker;";
 
     // The newest session the history build read on the index, which the check reads the history through.
     const string HistoryEnd = "SELECT MAX(session_date) FROM setup_night WHERE index_code = $index AND source = $source;";
@@ -3740,6 +3746,11 @@ public sealed partial class SetupLedger : IComponent
         foreach (var (name, value) in parameters)
         {
             command.Parameters.AddWithValue(name, value);
+        }
+
+        if (sql.Contains(Worked, StringComparison.Ordinal))
+        {
+            command.Parameters.AddWithValue("$stopped", Core.Candidates.StoppedStrategies.NamesJson);
         }
 
         return command;

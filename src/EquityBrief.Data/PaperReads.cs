@@ -94,12 +94,13 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     static double? Optional(SqliteDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetDouble(column);
 
-    // A connection to the store with the one function the reads name a member's company by.
+    // A connection to the store with the one function the reads name a member's company by, and no row of a strategy stopped.
     SqliteConnection Open()
     {
-        var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        var connection = new SqliteConnection(OpenedBy(StoreConnection.For(databaseFile)));
         connection.Open();
         connection.CreateFunction("titled", (string? name) => Titled(name), isDeterministic: true);
+        LeaveOutTheStopped(connection, databaseFile);
 
         return connection;
     }

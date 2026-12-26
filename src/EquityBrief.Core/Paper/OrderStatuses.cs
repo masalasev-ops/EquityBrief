@@ -312,6 +312,16 @@ public static class OrderStatuses
             foreach (var (ticker, listed, why) in account.Unfilled.Where(one => one.Listed <= day && !planned.Contains((account.Family ?? string.Empty, one.Ticker, one.Listed))))
             {
                 var state = new OrderStatus(index.Index, account.Who, ticker, listed, OrderStatus.Waiting) { Family = account.Family };
+
+                // A pick its rule placed no order for is not bought from its own night, and the list's own fill of it is nobody's.
+                // see: The S&P 500's Bounce and Breakout and Strong earnings accounts buy only a stock their running rule placed an order for
+                if (why == PaperBooks.NoOrderPlaced)
+                {
+                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = why, RawReason = why, On = listed, Untaken = why });
+
+                    continue;
+                }
+
                 var range = account.Book ? index.RangeOf(account.Family, ticker, listed) : null;
 
                 states.Add(why == PaperAccount.Waiting

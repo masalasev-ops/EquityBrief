@@ -375,11 +375,14 @@ public static class StockPlans
         {
             OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",
             OrderStatus.Bought or OrderStatus.Sold => "bought",
-            _ => state.RawReason == Core.Cards.PaperAccount.HeldAlready ? "met again" : "no trade",
+            _ => MetAgain(state) ? "met again" : "no trade",
         };
 
         return account + ", " + became;
     }
+
+    // Whether a rule met the stock again and placed nothing: its account held it, or its own earlier trade or order still stood.
+    static bool MetAgain(OrderStatus state) => state.RawReason is Core.Cards.PaperAccount.HeldAlready or PaperBooks.NoOrderPlaced;
 
     // What became of one plan in words, what it came to, and that figure's hue.
     static (string What, string Result, string? Hue) Happened(OrderStatus state, IReadOnlyList<OrderStatus> states, double? soFar, StatementTrade? stated)
@@ -412,7 +415,7 @@ public static class StockPlans
                 return (state.Words, "no trade", null);
 
             default:
-                if (state.RawReason == Core.Cards.PaperAccount.HeldAlready)
+                if (MetAgain(state))
                 {
                     var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && !other.Unbought);
 

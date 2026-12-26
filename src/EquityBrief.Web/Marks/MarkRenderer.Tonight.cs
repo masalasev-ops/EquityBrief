@@ -526,7 +526,7 @@ public sealed partial class MarkRenderer
     }
 
     // What each column of tomorrow's buys holds, in the order the columns are drawn.
-    public static IReadOnlyList<(string Heading, string Says)> TomorrowHeadings { get; } =
+    public static IReadOnlyList<(string Heading, string Says)> TomorrowHeadings =>
     [
         ("Stock", "The ticker opens the stock's chart. Open plan opens the pick's own plan beneath the row; Report opens its written report, or asks for one where none is written."),
         ("Setup", "The setup that picked the stock tonight."),
@@ -534,7 +534,7 @@ public sealed partial class MarkRenderer
         ("The business", "How the company's reported quarters read: improving, steady or getting worse, with what its numbers say under the pointer. It removes no pick."),
         ("Buy about", "Tonight's close. The pick is bought at the next trading day's open."),
         ("Stop", "A close below it sells the trade at a loss, at the next day's open."),
-        ("Target", "A close at or above it sells the trade at a gain, at the next day's open. A breakout has a stop that rises with the price and no target; the short-term dip names its exit."),
+        ("Target", "A close at or above it sells the trade at a gain, at the next day's open. A breakout has a stop that rises with the price and no target" + (DipStopped ? "." : "; the short-term dip names its exit.")),
         ("Risk $1 to make", "How far the target is against the stop: $2.00 means the target is twice as far away as the stop. It is a fact about the chart and not a chance of anything."),
         ("News, 30 days", "The stories of the last 30 days the labeller read as good or bad for the company."),
     ];
@@ -761,12 +761,16 @@ public sealed partial class MarkRenderer
                 + (night < EquityBrief.Core.Paper.OrderChanges.OneHoldingFrom ? "." : ", and an account never buys a stock it holds or is waiting to buy.")
                 + " Another strategy's account may hold the same stock, and its card then says so."
                 + (App.Universes.Of(universe) == App.Universes.Large ? " On the S&P 500, Bounce in an uptrend, Breakout and Strong earnings share one list, so a stock one of them holds is not listed by the other two." : string.Empty)
-                + " Short-term dip lists no stock that Bounce in an uptrend, Breakout or Strong earnings holds or waits to buy, on any index."),
+                + (DipStopped ? string.Empty : " Short-term dip lists no stock that Bounce in an uptrend, Breakout or Strong earnings holds or waits to buy, on any index.")),
         ("The business", "How the company's reported quarters read: improving, steady or getting worse, from sales and margins. It orders nothing and removes no pick."),
         ("Quiet night", "A night a setup finds nothing. Each setup shows how long its quiet runs usually last, so a long one stands out."),
         ("One step short", "A stock that passed every step of its setup but one. It is not a pick and is counted as none."),
-        ("The market check", "The share of the index's stocks above their 200-day average, against the floor the setups need before they buy. The short-term dip reads a setting of its own."),
+        ("The market check", "The share of the index's stocks above their 200-day average, against the floor the setups need before they buy." + (DipStopped ? string.Empty : " The short-term dip reads a setting of its own.")),
     ];
+
+    // Whether the operator has stopped the short-term dip, which no sentence of a page names from then on.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    static bool DipStopped => EquityBrief.Core.Candidates.StoppedStrategies.Is(EquityBrief.Core.Families.DipRule.Name);
 
     // The page's words at its foot, as a glossary.
     public string WordsOnThisPage(DateOnly night, string universe)

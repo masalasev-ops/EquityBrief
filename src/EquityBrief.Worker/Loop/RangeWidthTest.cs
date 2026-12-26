@@ -51,14 +51,14 @@ public sealed class RangeWidthTest(IClock clock, string databaseFile, string dat
         WHERE index_code = $index AND family = $family AND live_pass = 1 AND session_date >= $standing
         ORDER BY session_date, ticker;";
 
-    // Every row the four price families flagged, whether or not its live setting passed it, from the long ledger to its standing
-    // start and the standing ledger after, as the picker's stand-ins.
+    // Every row the running price families flagged, whether or not its live setting passed it, from the long ledger to its
+    // standing start and the standing ledger after, as the picker's stand-ins.
     const string PickerSetups = @"
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value FROM long_setup
-        WHERE index_code = $index AND family IN ('pullback', 'breakout', 'drift', 'dip')
+        WHERE index_code = $index AND family IN (SELECT value FROM json_each($families))
         UNION ALL
         SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value FROM setup
-        WHERE index_code = $index AND family IN ('pullback', 'breakout', 'drift', 'dip') AND session_date >= $standing
+        WHERE index_code = $index AND family IN (SELECT value FROM json_each($families)) AND session_date >= $standing
         ORDER BY session_date, ticker;";
 
     // The flag walking the picker's menu over the price families' setups in place of each live rule's plan.
@@ -377,6 +377,10 @@ public sealed class RangeWidthTest(IClock clock, string databaseFile, string dat
         if (family is not null)
         {
             command.Parameters.AddWithValue("$family", family);
+        }
+        else
+        {
+            command.Parameters.AddWithValue("$families", StoppedStrategies.RunningJson(PlanPoints.Families));
         }
 
         var rows = new List<PlanPointTest.FlaggedSetup>();

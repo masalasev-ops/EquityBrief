@@ -1102,6 +1102,11 @@ public static class RunScreen
         ("After the close", ["quarters", "filings", "fundamental-scores-again", "quality", "improving", "book-cards", "account-fill", "treasury", QueueStage, "report", "label-news", "backup", "survivors", "waiting-variants", "after-night"]),
     ];
 
+    // The step of a strategy the operator has stopped, which no night's count of its steps holds from then on.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    static bool OfTheStopped(string stage) =>
+        EquityBrief.Core.Candidates.StoppedStrategies.Now.Any(stopped => stage == stopped.Name + "-family");
+
     // A step a night wrote under a name it has since given up, read under its name now: the night's last step was written as
     // "judge" before it was "after-night", so an earlier night's row of it is after the close and never arithmetic.
     // see: A night's step renamed is read under its name now on every earlier night's page
@@ -1158,7 +1163,7 @@ public static class RunScreen
             .ToArray();
 
         var spend = log.Sum(row => decimal.TryParse(row.Spend, NumberStyles.Number, CultureInfo.InvariantCulture, out var paid) ? paid : 0m);
-        var groups = StepGroups;
+        var groups = StepGroups.Select(group => (group.Name, Stages: (IReadOnlyList<string>)[.. group.Stages.Where(stage => !OfTheStopped(stage))])).ToArray();
 
         if (runs.Length == 0)
         {

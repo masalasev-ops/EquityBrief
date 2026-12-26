@@ -89,7 +89,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         ORDER BY held.night, held.index_code;";
 
     // Every index-night holding a listed pick whose family no review row holds, and from the night given a book's holding or
-    // a survivor's pick whose book or survivor none holds, oldest first.
+    // a survivor's pick whose book or survivor none holds, oldest first; a pick of a strategy stopped waits for none.
     const string PendingNights = $@"
         SELECT DISTINCT listed.index_code, listed.night FROM (
             SELECT 'GSPC' AS index_code, session_date AS night, family FROM family_pick WHERE state = 'listed'
@@ -99,7 +99,8 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             UNION SELECT index_code, chosen_on, '{ImprovingRule.Name}' FROM improving_trade WHERE chosen_on >= $from
             UNION SELECT s.index_code, p.session_date, 'the ' || s.family || ' survivor ' || s.id
                 FROM survivor_pick p JOIN survivor s ON s.id = p.survivor_id WHERE p.session_date >= $from) AS listed
-        WHERE NOT EXISTS (SELECT 1 FROM review AS held WHERE held.index_code = listed.index_code AND held.night = listed.night AND held.family = listed.family)
+        WHERE listed.family NOT IN (SELECT value FROM json_each($stopped))
+          AND NOT EXISTS (SELECT 1 FROM review AS held WHERE held.index_code = listed.index_code AND held.night = listed.night AND held.family = listed.family)
         ORDER BY listed.night, listed.index_code;";
 
     static string Cases(string table, bool standing) =>
@@ -261,6 +262,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
             command.CommandText = PendingNights;
             command.Parameters.AddWithValue("$from", (from ?? BooksAndSurvivorsFrom).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$stopped", Core.Candidates.StoppedStrategies.NamesJson);
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 
@@ -399,7 +401,9 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 }
             }
 
-            foreach (var sql in index == WalkForwardTester.LargeIndex ? new[] { LargePicks, BookPicks } : [IndexPicks, DipPicks, BookPicks])
+            var dips = Core.Candidates.StoppedStrategies.Is(DipRule.Name) ? Array.Empty<string>() : [DipPicks];
+
+            foreach (var sql in index == WalkForwardTester.LargeIndex ? new[] { LargePicks, BookPicks } : [IndexPicks, .. dips, BookPicks])
             {
                 await using var command = connection.CreateCommand();
 

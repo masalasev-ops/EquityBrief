@@ -133,7 +133,7 @@ public static class PicksScreen
     public static IReadOnlyList<string> Tabled(UniverseChoice universe) =>
         universe == Universes.Large
             ? [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name]
-            : [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
+            : Core.Candidates.StoppedStrategies.Running([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name]);
 
     // The sector heavyweights' holdings as of a night, newest buy first and its sectors in order, each ended one with
     // its result, its size cut's return and the edge between them as the rule reads it, an open one with none.

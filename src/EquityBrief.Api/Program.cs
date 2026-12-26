@@ -190,6 +190,16 @@ app.Use(async (context, next) =>
     context.RequestServices.GetRequiredService<RouteTimes>().Record(RouteTimes.Of(context), watch.Elapsed.TotalMilliseconds);
 });
 
+// Every request holds the strategies the operator stopped from its start to its end, so nothing it reads, lists or counts holds
+// one, the pages warmed at the start among them.
+// see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+app.Use(async (context, next) =>
+{
+    using var held = EquityBrief.Core.Candidates.StoppedStrategies.Use(context.RequestServices.GetRequiredService<ReadApi>().Stopped());
+
+    await next();
+});
+
 // Every answer is drawn from the store as it stands, so the browser keeps none: a screen drawn again
 // after a press, or after a night, reads the store again rather than an earlier answer.
 // Each answer also names the build the surface runs, which a tab drawn from another build says it is behind.
@@ -286,6 +296,7 @@ async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, Que
     // see: A screen's drawing asks each read once, and keeps nothing once it is drawn
     using var once = ReadApi.OneDrawing();
     using var scope = app.Services.CreateScope();
+    using var stopped = EquityBrief.Core.Candidates.StoppedStrategies.Use(scope.ServiceProvider.GetRequiredService<ReadApi>().Stopped());
     using var skipping = EquityBrief.Core.Judge.PickerNames.Use(await scope.ServiceProvider.GetRequiredService<ReadApi>().SkippingVersionsAsync());
     using var body = new MemoryStream();
     var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -3563,12 +3574,12 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
 
     // A family a key names, none where it names no family; from 22.11 Quality at a fair price's among them, whose accounts
     // the page keeps after the setups', and from 22.3 the short-term dip's, whose accounts it keeps after the swing
-    // families'.
+    // families'; none for a strategy the operator stopped.
     // see: A quality rule is registered as the family on its index and kept by the family's own step alone
     // see: A dip rule is registered as the family on its index and kept by the dip's own step alone
     static string? Named(string? named) =>
         named is not null
-            && (EquityBrief.Core.Families.SetupFamilies.PageOrder.Contains(named) || named is EquityBrief.Core.Families.QualityRule.Name or EquityBrief.Core.Families.ImprovingRule.Name)
+            && (EquityBrief.Core.Candidates.StoppedStrategies.Running(EquityBrief.Core.Families.SetupFamilies.PageOrder).Contains(named) || named is EquityBrief.Core.Families.QualityRule.Name or EquityBrief.Core.Families.ImprovingRule.Name)
             ? named
             : null;
 
@@ -6432,6 +6443,8 @@ if (copyServer is not null && copying)
 
     await app.StartAsync();
 
+    using var withoutTheStopped = EquityBrief.Core.Candidates.StoppedStrategies.Use(app.Services.GetRequiredService<ReadApi>().Stopped());
+
     // After each of the session's checks Reached today alone is drawn again into the copy a whole publish wrote.
     // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
     var reachedOnly = args.Length > 2 && args[2] == SiteCopyCommand.ReachedOnly;
@@ -6538,6 +6551,9 @@ if (copyServer is not null && sweeping)
     await app.StartAsync();
 
     var read = app.Services.GetRequiredService<ReadApi>();
+
+    using var withoutTheStopped = EquityBrief.Core.Candidates.StoppedStrategies.Use(read.Stopped());
+
     var clock = app.Services.GetRequiredService<IClock>();
     var worked = clock.UtcNow;
     var newest = await read.NewestNightAsync();
