@@ -5702,6 +5702,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a night that moves an order on writes one row of it while a night that moves none writes none",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Range fills")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over constructed orders of the six accounts one opened inside its range writes no row and one opened outside it writes one row a night it moves on",
+            ByMigration),
         [CheckReach.Key(LimitsTable, "The read before a buy")] = new Scoped(
             Verdict.Pass,
             "the first day read, the tenth and the eleventh trading day after a bad story, results due in five and in six trading days, the sentence a story still opens on, the trading day its company's results are still news and the month that is over, the days a sale's filing is looked for over, a fall of a typical day and one short of it, the morning's hours in winter and summer and a fund's share of a fall each worked by hand at its edge, and each figure read off the document against its constant",

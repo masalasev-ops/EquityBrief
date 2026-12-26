@@ -198,6 +198,34 @@ public static class HeldOrders
     public static HeldStand? Lost(BookOrder book, PlanBars bars, HeldFill to) =>
         Walked(book, book.Placed[0], null, bars, NoneHeld) is { } stand ? stand with { FirstHeld = to.FirstHeld, LastHeld = to.LastHeld } : null;
 
+    // Whether a book's own record, which buys at the first open after its night whatever it is, bought at one outside the range the
+    // order states.
+    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    public static bool OpenedOutside(BookOrder book, PlanBars bars)
+    {
+        var next = bars.IndexOf(book.Placed[0]) + 1;
+
+        return next > 0 && next < bars.Sessions.Length
+            && book.Range(book.Placed[0]) is { } range
+            && bars.AsTradedOn(next - 1).Opens[next] is > 0 and var open
+            && (open > range.Ceiling || open < range.Floor);
+    }
+
+    // Such an order as its account buys it, in its range on either of its two mornings, and holds it from there. It is placed once,
+    // since a reshuffle places none for a stock its rule's record still holds; and it waits for no second morning where that record let
+    // the stock go at the close of the first for a reason that is no price.
+    public static HeldStand? InItsRange(BookOrder book, DateOnly? letGoOn, PlanBars bars)
+    {
+        if (Walked(book, book.Placed[0], letGoOn, bars, NoneHeld) is not { } stand)
+        {
+            return null;
+        }
+
+        var letGo = letGoOn is { } on && (stand.State == HeldFill.Waiting || (stand.State == HeldFill.Ended && stand.EndedOn == on && stand.Reason == HeldWords.SoldWithoutIt(on)));
+
+        return (letGo ? stand with { State = HeldFill.Ended, EndedOn = letGoOn, Reason = RuleWording.BuyRanges.NotBoughtLetGo } : stand) with { FirstHeld = HeldFill.NeverHeld, LastHeld = HeldFill.NeverHeld };
+    }
+
     static readonly HeldDays NoneHeld = new(DateOnly.MaxValue, new HashSet<DateOnly>());
 
     static HeldStand? Walked(BookOrder book, DateOnly boughtOn, DateOnly? endedOn, PlanBars bars, HeldDays held)

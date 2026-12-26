@@ -910,13 +910,15 @@ public static class Nightly
             // were and never touches the arithmetic. The ledger then reads the business readings of tonight's setups
             // again for the members refreshed, so they read every filing the archive posted before the session, and
             // from 19.13 the four insider readings of every setup and member's readings of the night, since the
-            // refresh's day is what lets the insider history reach the session. From 22.8 every member's scorecard is
+            // refresh's day is what lets the insider history reach the session, and each member's sales growth with them,
+            // which Fundamentals judges a filing by two steps on. From 22.8 every member's scorecard is
             // written again once the refresh has stored its facts, so tonight's scorecards read every filing the
             // archive posted before the session as tonight's setups do. A night run again for an earlier session
             // refreshes nothing, since the days it would read are today's.
             // see: The night refreshes the facts and the insiders' trades of the members that filed since its last read of the archive's daily index, after the close under its own limit
             // see: Insiders' trades are read from their Form 4 filings, and only open-market purchases and sales are counted
             // see: The fundamentals scorecard scores every member on nine checks of its filings as first filed, and only the quality family's rule reads it
+            // see: The buy range of Quality and Fundamentals and the sales growth Fundamentals reads are corrected before the reshuffle of January 2027
             new("filings", async () =>
             {
                 if (!askForTheFirstName)
@@ -934,11 +936,11 @@ public static class Nightly
 
                 var ledger = new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile);
                 var readAgain = await ledger.BusinessAgainAsync(clock.SessionDateAt(clock.UtcNow), outcome.Refreshed);
-                var insidersAgain = await ledger.InsidersAgainAsync(clock.SessionDateAt(clock.UtcNow));
+                var filedAgain = await ledger.FiledReadingsAgainAsync(clock.SessionDateAt(clock.UtcNow));
                 var scoredAgain = await new Fundamentals.FundamentalScorer(clock, store.DatabaseFile)
                     .RunAsync(indexCode, runId, default, wider, Fundamentals.FundamentalScorer.AgainStage);
 
-                return FilingsRefresher.Detail(outcome) + FormattableString.Invariant($"; {readAgain} of tonight's setup(s) read again; {insidersAgain} setup and member reading row(s) given their insider readings again; {scoredAgain.Scored} member(s) scored again on their filings");
+                return FilingsRefresher.Detail(outcome) + FormattableString.Invariant($"; {readAgain} of tonight's setup(s) read again; {filedAgain.Rows} setup and member reading row(s) given their insider readings again; sales growth read from a newer filing for {filedAgain.Growth} member(s); {scoredAgain.Scored} member(s) scored again on their filings");
             }, [FilingsRefresher.Stage, Fundamentals.FundamentalScorer.AgainStage]),
             // Section 14's step 25, after the filings refresh, from 22.9. Quality at a fair price on each index, reading every
             // member's scorecard as the night's last scoring stored it and its price against its own earnings as the ledger's

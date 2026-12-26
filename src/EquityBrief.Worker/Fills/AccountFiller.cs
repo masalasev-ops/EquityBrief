@@ -13,14 +13,20 @@ using Microsoft.Data.Sqlite;
 namespace EquityBrief.Worker.Fills;
 
 // What a night's account step came to: the first morning whose read stops a buy, none before one does; how many orders their
-// strategy bought on a morning their account was held; and the rows it wrote.
-public sealed record AccountFillOutcome(DateOnly? From, int Held, IReadOnlyList<HeldFill> Written)
+// strategy bought on a morning their account was held; and the rows it wrote. Beside them how many orders of Quality and
+// Fundamentals opened outside the range they state, and the rows it wrote of those.
+public sealed record AccountFillOutcome(DateOnly? From, int Held, IReadOnlyList<HeldFill> Written, int Outside, IReadOnlyList<HeldFill> Ranged)
 {
-    public string Detail => From is not { } from
-        ? "no morning's read stops a buy yet, so every account bought what its strategy did"
-        : FormattableString.Invariant($"{Held} order(s) their strategy bought on a morning the news held them, the reads stopping buys from {Day(from)}; {Written.Count} row(s) written")
-            + (Written.Count == 0 ? string.Empty : ": " + string.Join(", ", Written.GroupBy(row => row.State, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => FormattableString.Invariant($"{group.Count()} {group.Key}"))))
-            + (Written.Count(row => row.LostTo is not null) is > 0 and var lost ? FormattableString.Invariant($"; {lost} of them of picks a stopped buy cost its account") : string.Empty);
+    public string Detail =>
+        (From is not { } from
+            ? "no morning's read stops a buy yet" + (Outside == 0 ? ", so every account bought what its strategy did" : string.Empty)
+            : FormattableString.Invariant($"{Held} order(s) their strategy bought on a morning the news held them, the reads stopping buys from {Day(from)}; {Written.Count} row(s) written")
+                + States(Written)
+                + (Written.Count(row => row.LostTo is not null) is > 0 and var lost ? FormattableString.Invariant($"; {lost} of them of picks a stopped buy cost its account") : string.Empty))
+        + (Outside == 0 ? string.Empty : FormattableString.Invariant($"; {Outside} order(s) of Quality and Fundamentals opened outside the range they state, {Ranged.Count} row(s) written") + States(Ranged));
+
+    static string States(IReadOnlyList<HeldFill> rows) =>
+        rows.Count == 0 ? string.Empty : ": " + string.Join(", ", rows.GroupBy(row => row.State, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => FormattableString.Invariant($"{group.Count()} {group.Key}")));
 
     static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
@@ -30,9 +36,12 @@ public sealed record AccountFillOutcome(DateOnly? From, int Held, IReadOnlyList<
 // reads the orders of each index's live rules that their own record bought on a morning whose read did not answer clear, works
 // what the account did instead from the stored bars, and keeps a row for each: waiting still, bought on a later morning, sold
 // since, or ended with nothing bought and why. Every order is worked again from its own night until it has sold or ended, and a
-// row is written only where the newest stored says otherwise. It asks for nothing, calls no model and moves no rule's version.
+// row is written only where the newest stored says otherwise. Before that it works each order of Quality and Fundamentals whose
+// stock opened outside the range the order states, which moves both accounts, the one with the read and the one without. It asks
+// for nothing, calls no model and moves no rule's version.
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: Each strategy runs on paper without the news check beside its account
+// see: Quality at a fair price and Fundamentals buy only in the range their pages state
 public sealed partial class AccountFiller(IClock clock, string databaseFile) : IComponent
 {
     public const string Stage = "account-fill";
@@ -60,6 +69,7 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
             new StoreTouch(Store.DipResult, Touch.Read),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.AccountFill, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.RangeFill, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
@@ -71,6 +81,12 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
                                   filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, written_at, take_profit_from, lost_to, parts)
         VALUES ($run_id, $night, $index, $owner, $family, $ticker, $session, $state, $first_held, $last_held, $placed_on, $placed_close,
                 $filled_on, $fill, $stop, $take_profit, $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at, $take_profit_from, $lost_to, $parts);";
+
+    const string InsertRange = @"
+        INSERT INTO range_fill (run_id, night, index_code, owner, family, ticker, session_date, state, filled_on, fill, stop, take_profit, take_profit_from,
+                                takes_half, half_sold_on, ended_on, sale, result, reason, written_at)
+        VALUES ($run_id, $night, $index, $owner, $family, $ticker, $session, $state, $filled_on, $fill, $stop, $take_profit, $take_profit_from,
+                $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at);";
 
     const string InsertRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -85,15 +101,26 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
         await connection.OpenAsync(cancellation);
 
         var night = await DayAsync(connection, NewestSession, [], cancellation);
-        var without = new PaperReads(databaseFile) { WithoutTheNewsCheck = true };
-        var mornings = await without.HeldMorningsAsync();
 
-        // Every order is worked before the write begins, so no lock is held while its bars are walked.
+        // Every order is worked before the write begins, so no lock is held while its bars are walked; and those a range moved first,
+        // since the news holds an order on the morning its own range bought it.
+        IReadOnlyList<HeldFill> ranged = [];
+        IReadOnlyList<HeldFill> moved = [];
+
+        if (night is { } newest)
+        {
+            (ranged, moved) = await RangedAsync(connection, newest, again, cancellation);
+        }
+
+        var without = new PaperReads(databaseFile) { WithoutTheNewsCheck = true, RangeFills = [.. ranged, .. moved] };
+        var mornings = await without.HeldMorningsAsync();
         var (held, due) = night is { } on && mornings is { } read && read.From <= on ? await WorkedAsync(connection, without, on, read, again, cancellation) : (0, []);
-        var outcome = new AccountFillOutcome(mornings?.From <= night ? mornings?.From : null, held, due);
+        var outcome = new AccountFillOutcome(mornings?.From <= night ? mornings?.From : null, held, due, ranged.Concat(moved).Select(row => row.Key).Distinct().Count(), moved);
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
         var writtenAt = Stamp(clock.UtcNow);
+
+        await KeepRangedAsync(connection, transaction, runId, writtenAt, moved, cancellation);
 
         foreach (var row in due)
         {
@@ -114,7 +141,7 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
         await ExecuteAsync(connection, transaction, InsertRun,
         [
             ("$run_id", runId), ("$stage", Stage), ("$started_at", Stamp(started)), ("$ended_at", Stamp(clock.UtcNow)),
-            ("$rows_written", due.Count), ("$detail", outcome.Detail),
+            ("$rows_written", due.Count + moved.Count), ("$detail", outcome.Detail),
         ], cancellation);
 
         await transaction.CommitAsync(cancellation);

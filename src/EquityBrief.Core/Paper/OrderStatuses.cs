@@ -623,8 +623,10 @@ public static class OrderStatuses
     // came to it, or the news held it back. One that opened under its range ended on its first.
     public static bool StoodToItsEnd(string? why) => why == BuyRanges.NotBoughtWords(BuyRanges.Above) || OrderNews.HeldWords.Is(why);
 
-    // Whether it bought nothing for its range or its news, which its strategy's own record knows nothing of.
-    public static bool StoodOrOpenedOutside(string? why) => StoodToItsEnd(why) || why == BuyRanges.NotBoughtWords(BuyRanges.Below);
+    // Whether it bought nothing for its range or its news, which its strategy's own record knows nothing of. One that opened over its
+    // range and was let go that night ended on its first morning.
+    public static bool StoodOrOpenedOutside(string? why) =>
+        StoodToItsEnd(why) || why == BuyRanges.NotBoughtWords(BuyRanges.Below) || why == Families.RuleWording.BuyRanges.NotBoughtLetGo;
 
     // An account's reason in the words its state reads.
     public static string ReasonOf(string why) => why switch
@@ -646,7 +648,7 @@ public static class OrderStatuses
             + (state.LastDay is { } last ? ", last day " + Day(last) : string.Empty),
         OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares) + state.HalfSold,
         OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.SoldOn is { } why ? ", " + why : string.Empty),
-        OrderStatus.NotBought => (state.ReachedOn is { } reached ? ReachedWords + Day(reached) + ", not bought: " : "Not bought: ") + (state.Reason ?? "no reason recorded"),
+        OrderStatus.NotBought => (state.ReachedOn is { } reached ? ReachedWords + Day(reached) + ", not bought: " : "Not bought: ") + (state.Reason is { } unbought ? OrderNews.HeldWords.Because(unbought) : "no reason recorded"),
         OrderStatus.Expired => "Expired: its price never traded by its last day" + (state.On is { } ended ? ", " + Day(ended) : string.Empty),
         OrderStatus.Cancelled => "Cancelled: " + (state.Reason is { } cancelled && PlanOrderWords.IsReplaced(cancelled) ? cancelled["cancelled: ".Length..] : state.Reason ?? "no reason recorded"),
         _ => "Not recorded yet: the night of " + Day(state.On!.Value) + " has not finished writing it",

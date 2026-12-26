@@ -3419,12 +3419,15 @@ public sealed partial class SetupLedger : IComponent
         return read;
     }
 
-    // The four insider readings of the night's setups and of every member's readings on the night read again, once the
-    // filings refresh has stored the session before's filings and recorded its day: each from the filings filed before
-    // the session over the company's value as the night's step reads it, from its stored closes and those before its year.
-    // It returns how many rows it read again.
+    // The night's readings that rest on filings read again, once the filings refresh has stored the session before's filings
+    // and recorded its day: the four insider readings of its setups and of every member's readings, each from the filings
+    // filed before the session over the company's value as the night's step reads it, from its stored closes and those
+    // before its year; and every member's sales growth with its change, from the facts filed before the session, so a filing
+    // is judged on its own growth on the night it is first read. It returns how many rows it read again, and how many
+    // members' sales growth moved.
     // see: Insiders' trades are read from their Form 4 filings, and only open-market purchases and sales are counted
-    public async Task<int> InsidersAgainAsync(DateOnly session, CancellationToken cancellation = default)
+    // see: The buy range of Quality and Fundamentals and the sales growth Fundamentals reads are corrected before the reshuffle of January 2027
+    public async Task<(int Rows, int Growth)> FiledReadingsAgainAsync(DateOnly session, CancellationToken cancellation = default)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
@@ -3455,7 +3458,7 @@ public sealed partial class SetupLedger : IComponent
 
         if (tickers.Count == 0)
         {
-            return 0;
+            return (0, 0);
         }
 
         var facts = await FactsAsync(connection, [Filers], tickers, cancellation);
@@ -3475,7 +3478,9 @@ public sealed partial class SetupLedger : IComponent
         }
 
         var columns = new[] { "insider_net_buy", "insider_buyers", "insider_officer_buy", "insider_unplanned_sale" }.Select(LedgerReadings.IndexOf).ToArray();
-        var read = 0;
+        var growthAt = LedgerReadings.IndexOf("revenue_growth");
+        var changeAt = LedgerReadings.IndexOf("growth_change");
+        var (read, moved) = (0, 0);
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
@@ -3503,8 +3508,12 @@ public sealed partial class SetupLedger : IComponent
             }
 
             var readings = four[ticker];
+            var business = FiledFacts.Read(facts.GetValueOrDefault(ticker) ?? [], session);
 
             (values[columns[0]], values[columns[1]], values[columns[2]], values[columns[3]]) = (readings.NetBuy, readings.Buyers, readings.OfficerBuy, readings.UnplannedSale);
+
+            moved += (values[growthAt], values[changeAt]) == (business.RevenueGrowth, business.GrowthChange) ? 0 : 1;
+            (values[growthAt], values[changeAt]) = (business.RevenueGrowth, business.GrowthChange);
 
             await using var command = Command(connection, transaction, ReadingsAgain,
             [
@@ -3526,7 +3535,7 @@ public sealed partial class SetupLedger : IComponent
 
         await transaction.CommitAsync(cancellation);
 
-        return read;
+        return (read, moved);
     }
 
     // A member's closes on the night and those before its year that its valuation reading reaches, as the night's step

@@ -439,7 +439,7 @@ public partial class FixtureExpectations
 
         var ledger = new SetupLedger(FixedClock.At(new DateTimeOffset(2026, 9, 8, 23, 30, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile);
 
-        Assert.Equal(2, await ledger.InsidersAgainAsync(session));
+        Assert.Equal((2, 0), await ledger.FiledReadingsAgainAsync(session));
 
         // Two hundred thousand dollars over a billion, two buyers, an officer among them, and no sale.
         Assert.Equal(
@@ -455,7 +455,7 @@ public partial class FixtureExpectations
         // With the history's span taken away the four read none.
         store.Execute("DELETE FROM insider_read;");
 
-        await ledger.InsidersAgainAsync(session);
+        await ledger.FiledReadingsAgainAsync(session);
 
         Assert.Equal(["|||"], Query(store, "SELECT COALESCE(insider_net_buy, '') || '|' || COALESCE(insider_buyers, '') || '|' || COALESCE(insider_officer_buy, '') || '|' || COALESCE(insider_unplanned_sale, '') FROM setup;"));
     }
@@ -491,7 +491,7 @@ public partial class FixtureExpectations
 
         store.Execute("INSERT INTO insider_read (first_day, last_day, source, run_id, read_at, filings, stored) VALUES ('2026-01-01', '2026-09-30', 'data-set', 'history', '2026-10-16T00:00:00Z', 0, 0);");
 
-        await new SetupLedger(FixedClock.At(new DateTimeOffset(2026, 9, 8, 23, 30, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).InsidersAgainAsync(session);
+        await new SetupLedger(FixedClock.At(new DateTimeOffset(2026, 9, 8, 23, 30, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).FiledReadingsAgainAsync(session);
 
         // The filer filing nothing: no buyer and no officer buying, the dollars none with no count filed to value them by.
         Assert.Equal(

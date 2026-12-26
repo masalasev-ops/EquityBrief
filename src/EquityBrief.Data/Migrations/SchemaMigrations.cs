@@ -845,7 +845,48 @@ public static class SchemaMigrations
         new Migration(222, "create account_fill: what an account did with each order the news held on the morning its strategy bought it", CreateAccountFill),
         new Migration(223, "add to each version of the news question what its first two looks were sent, and to each story's answer its third look and the version its first two were carried from; no row moves and each kept before says neither", AddThirdLooks),
         new Migration(224, "add to account_fill where a holding's take-profit came from, and for a pick a stopped buy locked out the night that buy was listed and what its plan sold of it in parts; no row moves and each kept before says none of them", AddAccountFillSources),
+        new Migration(225, "create range_fill: what an account of Quality or Fundamentals did with each order its rule's own record bought at an open outside the range the order states", CreateRangeFill),
     ];
+
+    // What a rule's account of Quality at a fair price or Fundamentals did with an order the rule's own record bought at an open
+    // outside the price range the order states, a row each time it moved on: waiting on its second morning, bought in the range,
+    // sold since, or ended with nothing bought and why. The stop and the take-profit are the ones its own price placed. It takes
+    // inserts alone, and an order's newest row is what its account holds.
+    // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    const string CreateRangeFill = @"
+        CREATE TABLE range_fill (
+            run_id           TEXT    NOT NULL,
+            night            TEXT    NOT NULL,
+            index_code       TEXT    NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            owner            TEXT    NOT NULL,
+            family           TEXT    NOT NULL CHECK (family IN ('quality', 'improving')),
+            ticker           TEXT    NOT NULL,
+            session_date     TEXT    NOT NULL,
+            state            TEXT    NOT NULL CHECK (state IN ('waiting', 'bought', 'sold', 'ended')),
+            filled_on        TEXT,
+            fill             TEXT,
+            stop             TEXT,
+            take_profit      TEXT,
+            take_profit_from TEXT,
+            takes_half       INTEGER NOT NULL CHECK (takes_half IN (0, 1)),
+            half_sold_on     TEXT,
+            ended_on         TEXT,
+            sale             TEXT,
+            result           REAL,
+            reason           TEXT,
+            written_at       TEXT    NOT NULL,
+            PRIMARY KEY (index_code, owner, ticker, session_date, night, run_id),
+            CHECK ((filled_on IS NULL) = (fill IS NULL)),
+            CHECK ((state IN ('bought', 'sold')) = (fill IS NOT NULL)),
+            CHECK ((state IN ('sold', 'ended')) = (ended_on IS NOT NULL)),
+            CHECK (state <> 'ended' OR reason IS NOT NULL)
+        ) STRICT;
+
+        CREATE TRIGGER range_fill_takes_inserts_alone_on_change BEFORE UPDATE ON range_fill
+        BEGIN SELECT RAISE(ABORT, 'range_fill takes inserts alone.'); END;
+        CREATE TRIGGER range_fill_takes_inserts_alone_on_removal BEFORE DELETE ON range_fill
+        BEGIN SELECT RAISE(ABORT, 'range_fill takes inserts alone.'); END;
+    ";
 
     // Where the take-profit an account's own buy placed came from, in the form the books' tables keep it, and, on a row that is no
     // order of the account's, the night of the stopped buy that locked its stock out with the parts its plan sold of it. Such a row is

@@ -113,11 +113,11 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
     public static string CancelledWords(string ticker, DateOnly last) =>
         ticker + " cancelled: not bought by its last day, " + last.ToString("d MMM", CultureInfo.InvariantCulture) + ".";
 
-    // From the operator's correction of 2026-11-24, item 5, a trade a rule bought at the open and a trade it sold.
+    // From the operator's correction of 2026-11-24, item 5, a trade a rule bought at the open or within its range, and a trade it sold.
     public bool Sold { get; init; }
 
-    public static string BoughtAtOpenWords(string ticker, DateOnly on, decimal buy, bool soldSince, string? under = null) =>
-        FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${buy:N2}, at the open{(Before(under) ? ", " + under : string.Empty)}.") + (soldSince ? string.Empty : " Now under Open trades.");
+    public static string BoughtAtOpenWords(string ticker, DateOnly on, decimal buy, bool soldSince, string? under = null, bool ranged = false) =>
+        FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${buy:N2}, {(ranged ? "within its range" : "at the open")}{(Before(under) ? ", " + under : string.Empty)}.") + (soldSince ? string.Empty : " Now under Open trades.");
 
     public static string SoldWords(string ticker, DateOnly on, decimal sale, decimal buy, string? under = null) =>
         FormattableString.Invariant($"{ticker} sold {(under is null || Before(under) ? string.Empty : "under " + under.ToLowerInvariant() + " on ")}{on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")

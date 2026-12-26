@@ -201,8 +201,13 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
 
         bool StopHeld(StopVersion version, PaperTrade trade, string side) => version.Id is { } id && stopHeld.Contains((id, trade.Ticker, Text(trade.ListedOn), side));
 
-        // The holdings the news put off, each bought by its account alone and holding the stop and the take-profit that buy placed.
-        var putOff = HeldFill.On(await reads.HeldFillsAsync(), night).Values.Where(fill => fill.FilledOn is not null).ToLookup(fill => (fill.Index, fill.Family, fill.Ticker, fill.PlacedOn ?? fill.Listed));
+        // The holdings an account bought elsewhere than its rule's own record, in its order's range or once the news let it, each
+        // holding the stop and the take-profit that buy placed; the news read last, since it is laid over the range.
+        // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+        var putOff = HeldFill.On((await reads.RangeFillsAsync()).Where(fill => PaperBooks.IsTheAccounts(fill.Index, fill.Owner, fill.Family)), night).Values
+            .Concat(HeldFill.On(await reads.HeldFillsAsync(), night).Values)
+            .Where(fill => fill.FilledOn is not null)
+            .ToLookup(fill => (fill.Index, fill.Family, fill.Ticker, fill.PlacedOn ?? fill.Listed));
 
         // A holding's stop and take-profit as its own account's book stored them, or the page's book's where that keeps it.
         (decimal? Stop, decimal? TakeProfit) Placed(string index, string family, string account, PaperTrade trade) =>

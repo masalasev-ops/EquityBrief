@@ -234,7 +234,7 @@ public partial class FixtureExpectations
                 Assert.Equal(summary, Regex.Match(card, "<p class=\"fundamentals-summary\" data-summary>(.*?)</p>").Groups[1].Value);
 
                 // Each check as stored, every one not filed but Keysight's share check, which passes; and each line not
-                // scored saying it reads nothing.
+                // scored saying it reads nothing, but Keysight's sales, read from its filing the night it is first stored.
                 int[] passed = ticker == "KEYS" ? [.. keysight.GetProperty("passed").EnumerateArray().Select(number => number.GetInt32())] : [];
 
                 Assert.Equal(
@@ -243,7 +243,7 @@ public partial class FixtureExpectations
                 Assert.Equal(
                     Enumerable.Range(1, 9).Select(number => $"{number}|{(passed.Contains(number) ? "passed" : "not filed")}"),
                     answered);
-                Assert.Equal("Sales against a year before: not read from its filings.", context["sales"]);
+                Assert.Equal(ticker == "KEYS" ? keysight.GetProperty("sales").GetString() : "Sales against a year before: not read from its filings.", context["sales"]);
                 Assert.Equal("Gross profit against assets: not read from its filings.", context["gross"]);
                 Assert.Equal("Price against earnings: not read, as it earned nothing over its last four quarters or no share count is filed.", context["price"]);
             }
