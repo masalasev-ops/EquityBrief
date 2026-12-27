@@ -11,9 +11,10 @@ namespace EquityBrief.Worker.Loop;
 // and take-profit, and whether half has sold, what BookHalf.Step answers from the close.
 public delegate (string? Ended, (double Stop, double? TakeProfit) Placed, bool SoldHalf) HoldingStep(int name, int entry, int session, (double Stop, double? TakeProfit) placed, bool halfSold);
 
-// A live book's walk at a stop and take-profit or at none: each holding after its round trip and each month's edge; with a day's
-// exits given, each holding sold at its take-profit during the day.
-public delegate (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months) LiveBookWalk((double Moves, double Multiple)? stops, bool half, TakeProfitPlacing placing, DayExits? day = null);
+// A live book's walk at a stop and take-profit or at none: each holding after its round trip, each month's edge, and each holding
+// as the book's account holds it, worked where it is asked for; with a day's exits given, each holding sold at its take-profit
+// during the day.
+public delegate (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months, Func<IReadOnlyList<BookFill>>? Fills) LiveBookWalk((double Moves, double Multiple)? stops, bool half, TakeProfitPlacing placing, DayExits? day = null);
 
 // The exits of one walk of a book selling at its take-profit during the day, and the prices they sold at. A session opening at or
 // past a holding's take-profit sells at the open, one whose high reaches it sells at it, and one whose range holds both the stop

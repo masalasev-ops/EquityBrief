@@ -112,7 +112,9 @@ public partial class FixtureExpectations
 
     // DDR priced at 12 to 13 through 2018, and SITC at 0.16 of DDR's close on the same days to the rename and from it on SITC
     // alone. From 2018-10-12 the code reads SITC's closes over 0.16, DDR's own later bars not read; SITC's first close there,
-    // 2.0832 over 0.16 = 13.02, continues DDR's last of 13.00. Where SITC opens the rename a fifth higher, the link is refused.
+    // 2.0832 over 0.16 = 13.02, continues DDR's last of 13.00. Where SITC opens the rename a fifth higher, as a company does on
+    // the day it gives its holders another, the link stands on the days before it, SITC having carried DDR's own prices on them:
+    // 2.49984 over 0.16 = 15.624. Where it did not, moving 2.10 and 1.90 by turns of three, the same step refuses it.
     [Fact]
     public void DdrReadsSitcFromTheRenameByHandWhereSitcsCloseContinuesDdrs()
     {
@@ -135,7 +137,14 @@ public partial class FixtureExpectations
         Assert.Equal(calendar.Count(day => day >= from), linked.Value.Joined.Count);
 
         SweepBar[] jumped = [.. sitc.Select(bar => bar.Session >= from ? Bar(bar.Session, 2.0832m * 1.2m) : bar)];
+        var stepped = LongRenames.ByHandJoined(ddr, jumped, from, calendar);
 
-        Assert.Null(LongRenames.ByHandJoined(ddr, jumped, from, calendar));
+        Assert.NotNull(stepped);
+        Assert.Equal("linked by hand from 2018-10-12, the later code carrying its own prices before it", stepped.Value.Test);
+        Assert.Equal(15.624m, stepped.Value.Bars.Single(bar => bar.Session == from).Close);
+
+        SweepBar[] another = [.. calendar.Select((day, at) => Bar(day, day < from ? (at % 3 == 0 ? 2.1m : 1.9m) : 2.0832m * 1.2m))];
+
+        Assert.Null(LongRenames.ByHandJoined(ddr, another, from, calendar));
     }
 }

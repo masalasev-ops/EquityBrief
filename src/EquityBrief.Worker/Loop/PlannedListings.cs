@@ -6,17 +6,15 @@ using EquityBrief.Worker.Sweep;
 
 namespace EquityBrief.Worker.Loop;
 
-// From 23.10 a family's listings under the plan its rule states, for the loop's walks: each listing's order placed from its
-// stock's series on its session as the night places it and walked once, filled where its level trades within its window and
-// sold where the plan sells, its result in the rule's own risk at its close; one never filled holding its stock through its
-// window with no result, and one the history has not ended holding it to the history's end; and each session's benchmark of
-// the same plan on every member read once.
+// A family's listings under the plan its rule states, for the loop's walks: each listing's order placed from its stock's series
+// on its session as the night places it and walked once, filled where its level trades within its window and sold where the plan
+// sells, its result in the rule's own risk at its close; one never filled holding its stock through its window with no result,
+// and one the history has not ended holding it to the history's end; and each session's benchmark of the same order on every
+// member read once.
 // see: At phase 23's restart each price family's live rule takes the plan its long test recommends where it beats today's plan from 2019 above the ruled benchmark, today's plan kept beside it as a variant
 public sealed class PlannedListings(LoopRead read, PlanCombination plan, string family)
 {
     readonly ConcurrentDictionary<(int Name, int Bar), (double? Result, int Sessions, string End)> walked = new();
-
-    readonly ConcurrentDictionary<(int Session, double StopMoves, double? Reward, double? Trail, int Cap), double> benchmarks = new();
 
     readonly ConcurrentDictionary<int, (double[] Opens, double[] Lows, double[] Closes)> prices = new();
 
@@ -45,6 +43,11 @@ public sealed class PlannedListings(LoopRead read, PlanCombination plan, string 
         return (result, sessions);
     }
 
+    // The same order placed on every member of the index that session, as its night would place it: each waits for its own price
+    // through its own window and sells as the plan sells, and one that never comes to its price, or whose order the accounts
+    // would refuse, is none of them. An order that waits is filled as its stock falls, and most stocks fall together, so
+    // members bought at the next open take that fall where the pick did not, and stocks drawn at random would lead them.
+    // see: A price strategy's picks over past years are judged beside the same waiting order placed on every other stock of its index
     public double Benchmark(FamilyListing listing)
     {
         if (!(listing.Move > 0) || !(listing.Entry > listing.Stop))
@@ -55,16 +58,48 @@ public sealed class PlannedListings(LoopRead read, PlanCombination plan, string 
         var risk = listing.Entry - listing.Stop;
         double? reward = Target(listing) is { } aimed ? (aimed - listing.Entry) / risk : null;
         double? trail = listing.Trails ? listing.Trail / listing.Move : null;
-        var key = (listing.Session, risk / listing.Move, reward, trail, listing.Cap);
 
-        return benchmarks.GetOrAdd(key, held =>
-            PlanTrades.Benchmark(
-                plan,
-                held.StopMoves,
-                held.Reward,
-                held.Trail,
-                held.Cap,
-                read.Members.Names[held.Session].Select((name, at) => (read.Series[name], read.Members.Bars[held.Session][at]))).Benchmark ?? double.NaN);
+        return alike.GetOrAdd((listing.Session, risk / listing.Move, reward, trail, listing.Cap), held =>
+        {
+            var (names, bars) = (read.Members.Names[held.Session], read.Members.Bars[held.Session]);
+            var results = new double?[names.Length];
+
+            Parallel.For(0, names.Length, at => results[at] = OfMember(names[at], bars[at], held));
+
+            return PlanPoints.BenchmarkOf(results) ?? double.NaN;
+        });
+    }
+
+    readonly ConcurrentDictionary<(int Session, double StopMoves, double? Reward, double? Trail, int Cap), double> alike = new();
+
+    // What the order of a night would have made on one member, its stop, its target and its trail as far from its own close in its
+    // own typical days as the pick's stand from the pick's; none where it was never bought, was refused or has not ended.
+    public double? OfMember(int name, int bar, (int Session, double StopMoves, double? Reward, double? Trail, int Cap) order)
+    {
+        var series = read.Series[name];
+
+        if (bar < 0 || bar >= series.Bars.Length || !(series.Atr[bar] is var typical && typical > 0))
+        {
+            return null;
+        }
+
+        var close = Statistic.FromPrice(series.Bars[bar].Close);
+        var risk = order.StopMoves * typical;
+
+        return close - risk > 0
+            ? Walked(new FamilyListing(
+                name,
+                bar,
+                order.Session,
+                0,
+                0,
+                close,
+                close - risk,
+                order.Reward is { } reward ? close + (reward * risk) : double.NaN,
+                order.Trail is { } moves ? moves * typical : double.NaN,
+                order.Cap,
+                typical)).Result
+            : null;
     }
 
     // On the operator's ruling of 2026-11-14 a listing bought as its plan buys it and sold by an exit of the menu in place of

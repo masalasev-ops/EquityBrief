@@ -1525,7 +1525,7 @@ public sealed partial class IndexSweepRunner(IClock clock, string databaseFile, 
             {
                 IndexQuality.Off => true,
                 IndexQuality.Profit => MemberReadings.Profit(income, held.Session),
-                _ => MemberReadings.Profit(income, held.Session) && MemberReadings.Coverage(income, held.Session, sector),
+                _ => MemberReadings.Profit(income, held.Session) && MemberReadings.Coverage(Core.History.LongProfit.HeldOn(income, held.Session), held.Session, sector),
             };
     }
 

@@ -827,7 +827,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         {
             var (withIncome, income) = await WithIncomeAsync(read, longHistory, cancellation);
 
-            read = withIncome;
+            read = await WithSizesAsync(withIncome, longHistory, through, cancellation);
             output.WriteLine($"{RulesVerb}: {ProfitWords(index, income)}");
         }
 
@@ -1038,6 +1038,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             : await IndexSweepRunner.OwnSwingRead.LargeAsync(history, through, output.WriteLine, cancellation);
 
         Func<IReadOnlyList<string>, Task<IReadOnlyList<SweepMarketSeries>>>? seriesOf = longHistory is null ? null : named => LongSeriesAsync(longHistory, history, named, through, cancellation);
+        Func<IReadOnlyDictionary<string, IReadOnlyList<FiledRevenue>>, Task<IReadOnlyDictionary<string, IReadOnlyList<FiledRevenue>>>>? revenueOn = longHistory is null ? null : pulled => longHistory.RevenueAsync(pulled, through, cancellation);
 
         var dipRead = ReadsDip(standingRules, index)
             ? IndexSweepRunner.DipRead.Of(
@@ -1065,7 +1066,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                 foreach (var (family, stopFloor) in swingsNeeded)
                 {
                     output.WriteLine(FormattableString.Invariant($"{RulesVerb}: reading the {DecisionCards.NameOf(index)}'s {family} as its own sweep reads it{(stopFloor > 0 ? $", its stop held at least {stopFloor:0.##} typical move under the buy" : string.Empty)}, for the rules stating a level the extended grid's walk does not read"));
-                    swings[(family, stopFloor)] = (await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf)).LeavingOutRefused();
+                    swings[(family, stopFloor)] = (await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf, revenueOn)).LeavingOutRefused();
                 }
 
                 IndexSweepRunner.OwnPullbackRead? pullback = null;

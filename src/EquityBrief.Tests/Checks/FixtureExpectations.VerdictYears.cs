@@ -112,16 +112,16 @@ public partial class FixtureExpectations
         (int Entry, double? Edge)[] units = [.. Enumerable.Range(0, calendar.Length).Where(at => at % 21 == 0).Select(at => (at, (double?)((at / 21) % 3 == 0 ? 0.6 : -0.2)))];
         var row = RulesRow(3, "the live S&P 400 drift rule", "drift-400");
         var rule = new RuleUnderTest(DriftRule.Name, row.Candidate, RuleTests.Live, row.Rule, LoopProcedures.Risks, 10, units);
-        var drift = VerdictSums.Split(VerdictSums.Line("MID", DriftRule.Name, VerdictWalks.LongHalf(read, [rule], [row], new Dictionary<string, LoopChange>(), DriftRule.Name, _ => { }), [], []), "IJH", closes);
+        var drift = VerdictSums.Split(VerdictSums.Line("MID", DriftRule.Name, VerdictWalks.HalfOf(VerdictHalf.Long, read, [rule], [row], new Dictionary<string, LoopChange>(), DriftRule.Name, _ => { }), [], []), "IJH", closes);
 
         Assert.True(drift.Years.Count > 1, $"Read {drift.Years.Count} year(s), expected more than one.");
         Assert.All(drift.Years, year => Assert.True(year.Complete));
         AssertSplitsSum(drift.Counted, drift.RecordEdge, drift.Years, drift.Sides);
         Assert.Equal("IJH", drift.SidesSeries);
 
-        var (tape, costed, months) = RulesBook(calendar);
+        var (tape, book) = RulesBook(calendar);
         var holdings = RulesExpected.GetProperty("constructed").GetProperty("book").GetProperty("holdings").GetInt32();
-        var (recent, rebuilt) = VerdictWalks.BookHalves(read, QualityRule.Name, tape, (costed, months), holdings, rebuilt: true, _ => { });
+        var (recent, rebuilt) = VerdictWalks.BookHalves(read, QualityRule.Name, tape, book, holdings, rebuilt: true, _ => { });
 
         foreach (var half in new[] { recent, rebuilt })
         {
@@ -135,10 +135,10 @@ public partial class FixtureExpectations
         Assert.Empty(VerdictSums.Split(VerdictLine.Unwalked("MID", QualityRule.Name, VerdictHalf.Live, VerdictLine.NotWalked, "none", 0m), "IJH", closes).Sides);
     }
 
-    // A run over the constructed S&P 500 stores each walked half's years and sides under its run, summing to its account row,
-    // every pick listed on a night before the index's 200th close left out of both sides and counted.
+    // A run over the constructed S&P 500 stores each walked half's years and sides under its run, summing to its account row; its
+    // index rises every session, so each trade was listed above the average of its 200 closes.
     [Fact]
-    public async Task ARunStoresEachHalfsYearsAndSidesUnderItsRunANightBeforeThe200thCloseCounted()
+    public async Task ARunStoresEachHalfsYearsAndSidesUnderItsRun()
     {
         var sessions = SumsSessions(SumsExpected("account").GetProperty("constructed"));
         using var store = SumsStore(sessions);
@@ -156,7 +156,7 @@ public partial class FixtureExpectations
             SumsReal(store, $"SELECT SUM(picks * COALESCE(edge, 0)) / SUM(picks) FROM verdict_year WHERE run_id = '{run}' AND half = 'recent';")!.Value,
             12);
         Assert.Equal(
-            ["above|0|GSPC", "below|0|GSPC", "no average|11|GSPC"],
+            ["above|11|GSPC", "below|0|GSPC", "no average|0|GSPC"],
             Query(store, $"SELECT side, picks, series FROM verdict_market WHERE run_id = '{run}' AND half = 'recent' ORDER BY side;"));
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_year WHERE run_id = '{run}' AND half <> 'recent';"));
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_market WHERE run_id = '{run}' AND half <> 'recent';"));

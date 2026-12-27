@@ -25,7 +25,21 @@ public partial class FixtureExpectations
     public void ThreeMoreCodesReadTheirLaterCodesByHandAndAPairNeverPricedOnOneDayReadsAsItStands()
     {
         Assert.Equal(
-            [("DDR", "SITC", new DateOnly(2018, 10, 12)), ("LPI", "VTLE", new DateOnly(2023, 3, 13)), ("PVAC", "ROCC", new DateOnly(2021, 12, 20)), ("WTW_old", "WW_old", new DateOnly(2019, 4, 22))],
+            [
+                ("ARNC", "HWM", new DateOnly(2020, 4, 1)),
+                ("CMN", "CMD", new DateOnly(2016, 12, 5)),
+                ("DDR", "SITC", new DateOnly(2018, 10, 12)),
+                ("DEPO", "ASRT", new DateOnly(2018, 8, 15)),
+                ("DLPH", "APTV", new DateOnly(2017, 12, 5)),
+                ("HCP", "DOC", new DateOnly(2019, 11, 5)),
+                ("LB", "BBWI", new DateOnly(2021, 8, 3)),
+                ("LPI", "VTLE", new DateOnly(2023, 3, 13)),
+                ("PVAC", "ROCC", new DateOnly(2021, 12, 20)),
+                ("ROVI", "TIVO", new DateOnly(2016, 9, 8)),
+                ("SPF", "CAA", new DateOnly(2015, 10, 1)),
+                ("TCB", "TCF", new DateOnly(2017, 5, 8)),
+                ("WTW_old", "WW_old", new DateOnly(2019, 4, 22)),
+            ],
             LongRenames.ByHand);
 
         var from = new DateOnly(2019, 4, 22);
@@ -72,7 +86,7 @@ public partial class FixtureExpectations
             ("MID", "WTW_old", "WW_old", new DateOnly(2019, 4, 22), false),
         ];
 
-        Assert.Equal(links.Select(link => (link.Earlier, link.Later, link.From)), LongRenames.ByHand);
+        Assert.All(links, link => Assert.Contains((link.Earlier, link.Later, link.From), LongRenames.ByHand));
 
         store.Execute("INSERT INTO long_market_bar (series, session_date, open, high, low, close, run_id) VALUES " + string.Join(", ", days.Select(day => $"('GSPC', '{day}', '1000', '1000', '1000', '1000', 'r')")) + ";");
         store.Execute("INSERT INTO long_span (index_code, ticker, joined, \"left\", read_from, run_id) VALUES " + string.Join(", ", links.Select(link => $"('{link.Index}', '{link.Earlier}', '{days[0]}', NULL, 'fund', 'r')")) + ";");

@@ -47,7 +47,7 @@ public partial class FixtureExpectations
 
         Assert.DoesNotContain("!standingOnly && ReadsDip", tester, StringComparison.Ordinal);
         Assert.DoesNotContain("if (!large && !standingOnly)", tester, StringComparison.Ordinal);
-        Assert.Contains("OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf)", tester, StringComparison.Ordinal);
+        Assert.Contains("OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf, revenueOn)", tester, StringComparison.Ordinal);
         Assert.Contains("OwnPullbackRead.ReadAsync(read, await LargeReadAsync(), history, through, output.WriteLine, cancellation, seriesOf)", tester, StringComparison.Ordinal);
         Assert.Contains("await WithIncomeAsync(read, longHistory, cancellation)", tester, StringComparison.Ordinal);
     }

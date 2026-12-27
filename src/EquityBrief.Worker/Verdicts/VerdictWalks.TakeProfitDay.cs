@@ -71,16 +71,15 @@ public static partial class VerdictWalks
         };
     }
 
-    // A half's levels over the picks its record box counts, each with the edge its test made and its own walk again. From 2019 a
-    // pick with no edge counts as nothing, as that box counts it; over the long history it counts in neither figure.
-    public static DayHalf DaysOver(IReadOnlyList<double?> levels, IReadOnlyList<(double? Edge, DayRead? Read)> counted, bool asNothing, int? leftOut)
+    // A half's levels over the picks its record counts, each with the edge its test made and its own walk again; one with no edge
+    // counts in neither figure.
+    public static DayHalf DaysOver(IReadOnlyList<double?> levels, IReadOnlyList<(double? Edge, DayRead? Read)> counted, int? leftOut)
     {
         var read = counted.Where(pick => pick.Read is not null).Select(pick => pick.Read!).ToArray();
-        var unfilled = asNothing ? counted.Count(pick => pick.Read is null && pick.Edge is null) : 0;
 
         (double? Mean, int Over) Mean(IEnumerable<double?> edges)
         {
-            double?[] over = asNothing ? [.. edges, .. Enumerable.Repeat<double?>(null, unfilled)] : [.. edges.Where(edge => edge is not null)];
+            double?[] over = [.. edges.Where(edge => edge is not null)];
 
             return (MeanEdge(over), over.Length);
         }
@@ -94,7 +93,7 @@ public static partial class VerdictWalks
                 return new DayLevel(level, at == 0, over, at == 0 ? Mean(read.Select(pick => pick.Close)).Mean : null, day, ended.Count(pick => pick.InTheDay), ended.Count(pick => pick.HeldBoth));
             })],
             leftOut,
-            counted.Count - read.Length - (asNothing ? unfilled : counted.Count(pick => pick.Read is null && pick.Edge is null)));
+            counted.Count - read.Length - counted.Count(pick => pick.Read is null && pick.Edge is null));
     }
 
     // A book's months at each multiple its exit could take profit at, its exit otherwise the one it trades, each level's points a

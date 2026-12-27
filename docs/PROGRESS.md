@@ -19461,3 +19461,72 @@ Carried:    - to the first live read, 8:30 am Eastern on 28 December: each held 
             - to the operator with the merge: the list, and what the rule missed and named wrongly.
             - to 27.3g's three tables, sent with this merge: they build nothing and change no rule.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3a - The past tests trade as the live orders do: one walk for both halves of every account, each order at the plan and the price its strategy states, every trade held in its account, and false past prices read right   2026-12-26
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d and the study of the big winners; in progress, this;
+            next, the pages, and Strong earnings on the S&P 400 and 600, then the list of what is not done and one page in plain
+            words, where the phase stops.
+Ordered:    by the operator on 2026-12-26, word for word in section 32 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "The corrected test code is in place before the monthly
+            run of 2 January, 7 am. If it can't be, skip that run and tell me."
+Built:      - both halves of a price strategy's account come off one walk of its running rule: five picks a night, one order a
+              stock, each under the plan its orders trade.
+            - the nine books buy in the range their orders state, over two trading days, Quality's and Fundamentals' stop and
+              take-profit set from the price paid and the sector heavyweights' from the night's close.
+            - a trade still held, one whose stock's prices stopped and one past 20 times its risk stand in the account and in no
+              average, and an order that never filled is counted apart.
+            - a price strategy's pick is set beside the same waiting order placed on every other stock of its index.
+            - past prices found false are put right as the long history is read, from a list by hand with the reason of each: 214
+              steps and 74 stretches of another security's days, on 193 codes. No stored bar is changed.
+            - nine more companies are read on under the code they took, 13 in all, and a trade held at the change goes on there.
+            - a company's past size reads every split and every count filed since the pull, and its own filing's count where the
+              provider's is missing or its fund's holding bears the other out. Reports and sales filed since the pull are read on.
+            - a fund's two stored tables are read at one scale, past years are walked under every rule an account trades by now,
+              and a table of years says which way its run counted.
+Found:      - what each correction puts right stands in its decision. In short: six of the long tests bought at the next open and
+              never read the plan their orders state; the nine books' tests bought at any open, and their accounts at the night's
+              close; the nine price strategies' accounts from 2019 took every passing stock, where the rule takes five a night; and
+              trades still open or cut short were in no total.
+            - a sample of January's rebuild over the copy refused to write the S&P 500's rows, because Arconic and the Howmet it
+              became were read as two companies over 851 trading days they share. A day is now read under one of the two, and the
+              sample holds on all three indexes with nothing lost.
+            - Apple's size read seven times too large before its split of June 2014, as did every size whose split the count left
+              out.
+            - writing one break for each correction showed that no test held two of them: the plans of those six rules, and the
+              reports and sales filed since the pull. Each has its test.
+Settled:    - this checkpoint amends its own done condition, on the operator's order of 26 December: it lands the part left
+              standing, the corrections on `main` with a test each, and the plan's own section names the rest as not done.
+            - both halves of every line are worked again at each monthly run, because each half names the run that last wrote its
+              rows.
+            - nothing a page shows today is blanked: a result stored before this keeps its place, and its table says how it was
+              counted.
+            - four false steps are left and named on the list of what is not done: Middleby's of 2 July 2026, Cypress's of
+              September 2008, M.D.C.'s of December 2013 and Mylan's from November 2020.
+Measured:   - the past accounts worked by this code over the copy of the store on 2026-12-26 from 6:21 pm Eastern, by a program
+              over the branch's worker, below normal priority on half the machine's processors: the S&P 400 in 1 hour 30 minutes
+              and the S&P 500 in 1 hour 38. Each strategy's account to 2018 and from 2019 ends on the dollar the operator was
+              told of it, by two earlier workings.
+            - of the S&P 400's 10,445 picks one trades otherwise: Colfax's order of June 2022, which the earlier working left
+              unbought. Of the S&P 500's 11,106 two do: Symantec's of 2019 and Bank of New York's of 2026, each held when its
+              company took another code and now followed on to its own sale. The share counts after the three move by a few.
+            - the S&P 600 was stopped after 500 of its 2,000 codes, since the two before it had matched, and is January's to work.
+Moved:      the sums' fingerprint, from 4e805013e3b2dc4b to 6b65370fcc2442c5, so the next sums work every line once. No migration,
+            no rule's pin, no pinned file, no order and no paper account. No stored figure moves before January's run.
+Guide:      `docs/HOW_IT_WORKS.html` says how a past year is worked.
+Tests:      6,409, 31 more than 27.2d's.
+Mutated:    99, by the rule stated before the run: each correction undone on its own at the one line that does its work, with one
+            row of each kind of the lists. Of the first 98 five did not go red: one was in a form that does not compile, one named
+            a second test beside the one that sees it, and three had no case, which each has now: a member's sale price set in its
+            own typical days, another security's days left out as the reader reads them, and an index that let a company go on the
+            day its code changed. Writing them brought the 99th, a stop that follows its stock up. All 99 are red.
+Claims:     1,944, as 27.2d's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,409 of 6,409 tests ran with none failed, migrations 0 to 226
+            with none pending, schema version 226, against `data-ci` and never `data`; the phase report 73 tables, 1,944 claims,
+            1,944 passing, none out of scope and none unexamined, 1,962 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    - to the monthly run of 2 January, the first by this code: its rows, its long tests and the sums after it read against
+              the accounts above, the S&P 600's among them.
+            - to the list of what is not done: the four false steps.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

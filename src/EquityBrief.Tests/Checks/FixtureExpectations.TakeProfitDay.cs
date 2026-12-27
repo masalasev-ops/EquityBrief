@@ -201,8 +201,8 @@ public partial class FixtureExpectations
 
     // Four picks of a rule whose own level is twice the risk: two whose edges at their close are 1 and -1, walked again to 2 and
     // -1, one of them during a day and the other on a day holding both; one with no edge that did not walk again; and one with an
-    // edge of 0.5 that did not, in neither figure. From 2019 the pick with no edge counts as nothing: (1 - 1 + 0) / 3 and
-    // (2 - 1 + 0) / 3. Over the long history it counts in neither: 0 over 2 and 0.5.
+    // edge of 0.5 that did not, so neither of the last two is in either figure: (1 - 1) / 2 at the close and (2 - 1) / 2 during
+    // the day.
     [Fact]
     public void AHalfsFigureDuringTheDayIsOverThePicksItsCloseBasedFigureIsOver()
     {
@@ -214,17 +214,14 @@ public partial class FixtureExpectations
             (0.5, null),
         ];
 
-        var recent = VerdictWalks.DaysOver([2.0, 1.5], picks, asNothing: true, 7);
-        var early = VerdictWalks.DaysOver([2.0, 1.5], picks, asNothing: false, 7);
+        var half = VerdictWalks.DaysOver([2.0, 1.5], picks, 7);
 
-        Assert.Equal((0.0, 3, 1, 1), (recent.Levels[0].Close!.Value, recent.Levels[0].Counted, recent.Levels[0].InTheDay, recent.Levels[0].HeldBoth));
-        Assert.Equal(1.0 / 3, recent.Levels[0].Day!.Value, 9);
-        Assert.Equal((0.0, 0.5, 2), (early.Levels[0].Close!.Value, early.Levels[0].Day!.Value, early.Levels[0].Counted));
-        Assert.Equal((7, 1, true, false), (recent.LeftOut!.Value, recent.Unread, recent.Levels[0].Running, recent.Levels[1].Running));
+        Assert.Equal((0.0, 0.5, 2, 1, 1), (half.Levels[0].Close!.Value, half.Levels[0].Day!.Value, half.Levels[0].Counted, half.Levels[0].InTheDay, half.Levels[0].HeldBoth));
+        Assert.Equal((7, 1, true, false), (half.LeftOut!.Value, half.Unread, half.Levels[0].Running, half.Levels[1].Running));
 
         // Another level holds no figure at the close, and its figure is over the picks that ended under it.
-        Assert.Null(recent.Levels[1].Close);
-        Assert.Equal((1.5, 2), (recent.Levels[1].Day!.Value, recent.Levels[1].Counted));
+        Assert.Null(half.Levels[1].Close);
+        Assert.Equal((3.0, 1), (half.Levels[1].Day!.Value, half.Levels[1].Counted));
 
         // The rule's own multiple stands first and the test's others after it; a plan selling by thirds is walked at its own alone.
         Assert.Equal([2.0, 1.5, 3.0], VerdictWalks.LevelsOf(SectorPlan with { TakeProfit = 2 }).Select(level => level!.Value));

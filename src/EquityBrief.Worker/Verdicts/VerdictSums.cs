@@ -125,11 +125,12 @@ public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly T
 
 // The verdict sums, a job of its own outside the night. It waits for the night, the AI stock picker, the picks proof, the site
 // sweep, a fill check and the monthly run, whoever started them, before it begins and at each safe point between two lines;
-// reads each session's Treasury bill, one request a year; walks the S&P 500's pullback over the long test's years to 2018
-// where its index's long ledger has been rebuilt, over the plan's test from 2019, and as its live account, each as one account
-// beside its index's fund over the same sessions; and stores every figure in one transaction with its row on the run log. The
-// proof mode reads the store and the Treasury, writes no row, and writes the page under the data root that lists each figure
-// with what it was worked from.
+// reads each session's Treasury bill, one request a year; walks each live rule once over the long history, read to 2018 where
+// its index's long ledger has been rebuilt and from 2019 off the same walk, and as its live account, each as one account beside
+// its index's fund over the same sessions; and stores every figure in one transaction with its row on the run log. The proof
+// mode reads the store and the Treasury, writes no row, and writes the page under the data root that lists each figure with
+// what it was worked from.
+// see: A long test and its account from 2019 trade as the live orders do
 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
 // see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild
@@ -163,6 +164,9 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             new StoreTouch(Store.PulledCompany, Touch.Read),
             new StoreTouch(Store.FiledFact, Touch.Read),
             new StoreTouch(Store.LongFact, Touch.Read),
+            new StoreTouch(Store.ReportedQuarter, Touch.Read),
+            new StoreTouch(Store.LongSplit, Touch.Read),
+            new StoreTouch(Store.SplitEvent, Touch.Read),
             new StoreTouch(Store.ReleaseDocument, Touch.Read),
             new StoreTouch(Store.ReleaseReading, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
@@ -226,13 +230,9 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
                 WHERE b.stage = 'ledger-build-long' AND b.outcome = 'ok' AND b.run_id LIKE 'ledger-build-long-' || $index || '-%'
                 AND b.started_at >= $rebuilt_on));";
 
-    // A market series' closes over a span, the stored daily closes first and their long history for a session they do not hold.
-    const string FundCloses = @"
-        SELECT session_date, close FROM market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to
-        UNION ALL
-        SELECT session_date, close FROM long_market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to
-        AND session_date NOT IN (SELECT session_date FROM market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to)
-        ORDER BY session_date;";
+    // A market series' closes from a session on: the long pull's, and the nights' own.
+    const string PulledCloses = "SELECT session_date, close FROM long_market_bar WHERE series = $series AND session_date >= $from ORDER BY session_date;";
+    const string NightsCloses = "SELECT session_date, close FROM market_bar WHERE series = $series AND session_date >= $from ORDER BY session_date;";
 
     const string InsertBill = @"
         INSERT INTO treasury_bill (session_date, three_month, run_id) VALUES ($session_date, $three_month, $run_id)
@@ -424,7 +424,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
             facts ??= await VerdictFacts.ReadAsync(databaseFile, cancellation);
 
-            var inputs = await VerdictInputs.ReadAsync(databaseFile, index, through, settings, live, books, rebuilt, fund, indexCloses, vix, bills.All, map, PlanPointTest.LivePlans(standing, started, index), facts, Progress, cancellation);
+            var inputs = await VerdictInputs.ReadAsync(databaseFile, index, through, settings, live, books, rebuilt, fund, indexCloses, vix, bills.All, map, facts, Progress, cancellation);
             var movedHalves = new HashSet<(string Family, string Half)>();
 
             foreach (var (family, half) in families.SelectMany(family => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => (family, half))))
@@ -457,15 +457,15 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
             VerdictWalks.LongRead? longRead = null;
 
-            if (bookHalves.Length > 0 || longs.Any(family => rebuilt[family]))
+            if (bookHalves.Length > 0 || lates.Length > 0 || longs.Any(family => rebuilt[family]))
             {
                 longRead = await VerdictWalks.LongReadAsync(clock, databaseFile, dataRoot, index, live, output, cancellation);
             }
 
-            VerdictSectors? recentSectors = null;
+            VerdictSectors? walkerSectors = null;
             (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walked = null;
 
-            if (prices.Count > 0 && (lates.Length > 0 || revised.Length > 0 || pickersMoved))
+            if (prices.Count > 0 && (revised.Length > 0 || pickersMoved))
             {
                 await held.SafePointAsync(cancellation);
 
@@ -473,29 +473,24 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
                 walked = walker;
 
-                recentSectors = VerdictSectors.OverWalker(walker.Walker.Stocks, walker.Calendar, map);
+                walkerSectors = VerdictSectors.OverWalker(walker.Walker.Stocks, walker.Calendar, map);
             }
 
             foreach (var family in prices)
             {
-                if (longs.Contains(family, StringComparer.Ordinal))
+                string[] halves = [.. new[] { VerdictHalf.Long, VerdictHalf.Recent }.Where(half => movedHalves.Contains((family, half)))];
+
+                if (halves.Length == 0)
                 {
-                    await held.SafePointAsync(cancellation);
-
-                    var early = LongLine(index, family, rebuilt[family], longRead, fund, bills.All, Progress);
-
-                    await held.SafePointAsync(cancellation);
-                    lines.Add(StopsRead(early, market));
+                    continue;
                 }
 
-                if (lates.Contains(family, StringComparer.Ordinal))
+                await held.SafePointAsync(cancellation);
+
+                foreach (var line in PriceLines(index, family, halves, rebuilt[family], longRead, fund, bills.All, Progress))
                 {
                     await held.SafePointAsync(cancellation);
-
-                    var late = Line(index, family, await VerdictWalks.RecentAsync(walked!.Value, databaseFile, index, family, started, Progress, cancellation), fund, bills.All);
-
-                    await held.SafePointAsync(cancellation);
-                    lines.Add(StopsRead(late, market));
+                    lines.Add(StopsRead(line, market));
                 }
             }
 
@@ -537,7 +532,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
             for (var at = first; at < lines.Count; at++)
             {
-                lines[at] = Picking(Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors), recentSectors, longSectors);
+                lines[at] = Picking(Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), longSectors), longSectors);
 
                 var stands = lines[at].Half == VerdictHalf.Long ? LongLedger.Through : lines[at].Half == VerdictHalf.Live ? null : LastOf(lines[at]);
 
@@ -556,7 +551,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             if (pickersMoved)
             {
                 await held.SafePointAsync(cancellation);
-                lines.AddRange((await PickerLinesAsync(betas, index, pickers, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation)).Select(line => StopsRead(line, market)));
+                lines.AddRange((await PickerLinesAsync(betas, index, pickers, through, settings, walkerSectors, indexCloses, fund, bills.All, cancellation)).Select(line => StopsRead(line, market)));
 
                 foreach (var account in pickers)
                 {
@@ -598,6 +593,45 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
     // The last session a line's account was walked over, none where it was not walked.
     static DateOnly? LastOf(VerdictLine line) => line.Walk is { Values: [.., var last] } ? last.Session : null;
 
+    // Each rule an account trades by began on a day of its own, and past years are walked under all of them as they stand now: the
+    // trades and the sessions are moved on by this many years, past the last of those days and by whole leap years, so each day
+    // keeps its weekday, and the walk is moved back once it is made.
+    // see: A long test and its account from 2019 trade as the live orders do
+    const int YearsOn = 28;
+
+    static PaperWalk AsNow(IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close)
+    {
+        static DateOnly Later(DateOnly day) => day.AddYears(YearsOn);
+        static DateOnly Back(DateOnly day) => day.AddYears(-YearsOn);
+
+        var given = new Dictionary<PaperTrade, PaperTrade>(ReferenceEqualityComparer.Instance);
+        var moved = new PaperTrade[trades.Count];
+
+        for (var at = 0; at < trades.Count; at++)
+        {
+            var trade = trades[at];
+
+            moved[at] = trade with
+            {
+                Bought = Later(trade.Bought),
+                Ended = trade.Ended is { } ended ? Later(ended) : null,
+                Listed = trade.Listed is { } listed ? Later(listed) : null,
+                Parts = [.. trade.Parts.Select(part => part with { On = Later(part.On) })],
+            };
+            given[moved[at]] = trade;
+        }
+
+        var walk = PaperAccount.Walk(Account, moved, [.. sessions.Select(Later)], (ticker, session) => close(ticker, Back(session)), oneHoldingFrom: DateOnly.MinValue);
+
+        return walk with
+        {
+            Values = [.. walk.Values.Select(one => (Back(one.Session), one.Value))],
+            Trades = [.. walk.Trades.Select(one => one with { Trade = given[one.Trade] })],
+            MarkedFrom = walk.MarkedFrom is { } from ? Back(from) : null,
+            Returns = [.. walk.Returns.Select(one => (Back(one.Session), one.Return))],
+        };
+    }
+
     // A half worked as an account on the example account from its first session, each pick with what the account did with it,
     // and its index's fund held over the same sessions.
     public static VerdictLine Line(string index, string family, VerdictHalf half, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
@@ -608,13 +642,10 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
                 with { RecordEdge = half.Edge, Counted = half.Counted, Units = half.Units, Years = VerdictSplits.Years(half) };
         }
 
-        var trades = half.Picks.Select(pick => pick.Trade(1)).ToArray();
-        var walk = PaperAccount.Walk(
-            Account,
-            [.. trades.OfType<PaperTrade>()],
-            half.Sessions,
-            (ticker, session) => half.Closes.TryGetValue((ticker, session), out var close) ? close : null,
-            oneHoldingFrom: DateOnly.MinValue);
+        // A price rule's picks stand in their night's own order, which the account buys them in, and a book's in their stocks'.
+        var places = new Dictionary<DateOnly, int>();
+        var trades = half.Picks.Select(pick => pick.Trade(pick.BookHoldings is null ? places[pick.Listed] = places.GetValueOrDefault(pick.Listed) + 1 : 1)).ToArray();
+        var walk = AsNow([.. trades.OfType<PaperTrade>()], half.Sessions, (ticker, session) => half.Closes.TryGetValue((ticker, session), out var close) ? close : null);
         var taken = new Dictionary<PaperTrade, PaperTaken>(ReferenceEqualityComparer.Instance);
 
         foreach (var one in walk.Trades)
@@ -684,10 +715,9 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
     // The words a sector heavyweight's same-sector line says in place of a figure.
     public const string HeldAgainstItsSector = "its holdings are already held against their own sector's largest stocks";
 
-    // A half's line with each closed pick held against its sector's other members that night, a price family's from 2019 over
-    // the plan test's members and every other over the long read's, a book's holding over the same months; a sector
-    // heavyweight's saying it is already held against its sector.
-    public static VerdictLine Sectors(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    // A half's line with each closed pick held against its sector's other members that night, a price family's under the order it
+    // was bought on and a book's holding over the same months; a sector heavyweight's saying it is already held against its sector.
+    public static VerdictLine Sectors(VerdictLine line, VerdictSectors? walk)
     {
         if (line.Half == VerdictHalf.Live || line.Rows.Count == 0)
         {
@@ -698,8 +728,6 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         {
             return line with { Sector = VerdictSectors.Over([], HeldAgainstItsSector) };
         }
-
-        var walk = line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead;
 
         if (walk is null)
         {
@@ -719,10 +747,9 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
 
     // A half's line with each closed pick's move from its night's close to the close of the session it ended held against the
     // middle of every other member's of its index over the same closes, read off the same members as the sector line.
-    public static VerdictLine Picking(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    public static VerdictLine Picking(VerdictLine line, VerdictSectors? walk)
     {
-        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0
-            || (line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead) is not { } walk)
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0 || walk is null)
         {
             return line;
         }
@@ -830,18 +857,26 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         return bills;
     }
 
-    // A price family's long half where its index's long ledger has been rebuilt; otherwise the half being rebuilt, none of its
-    // trades walked.
-    static VerdictLine LongLine(string index, string family, bool rebuilt, VerdictWalks.LongRead? longRead, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills, Action<string> progress)
+    // The halves asked for of a price family, off one walk of its live rule over the long history. Its half to 2018 is walked where
+    // its index's long ledger has been rebuilt, and stands as being rebuilt otherwise, none of its trades walked.
+    static IReadOnlyList<VerdictLine> PriceLines(string index, string family, IReadOnlyList<string> halves, bool rebuilt, VerdictWalks.LongRead? longRead, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills, Action<string> progress)
     {
-        if (!rebuilt)
-        {
-            progress($"{Stage}: the {family} on {index} is not walked over the long history, which is being rebuilt");
+        string[] asked = [.. halves.Where(half => rebuilt || half != VerdictHalf.Long)];
+        var walked = longRead is not null && asked.Length > 0
+            ? VerdictWalks.PriceHalves(longRead, family, asked, progress)
+            : asked.ToDictionary(half => half, half => VerdictHalf.Unwalked(half, NoLongRead), StringComparer.Ordinal);
 
-            return VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.Rebuilding, VerdictWalks.Rebuilding, Account.Size);
+        if (asked.Length < halves.Count)
+        {
+            progress($"{Stage}: the {family} on {index} is not walked over its years to {LongLedger.Through.Year}, which are being rebuilt");
         }
 
-        return Line(index, family, longRead is null ? VerdictHalf.Unwalked(VerdictHalf.Long, NoLongRead) : VerdictWalks.LongHalf(longRead, family, progress), fund, bills);
+        return
+        [
+            .. halves.Select(half => walked.TryGetValue(half, out var one)
+                ? Line(index, family, one, fund, bills)
+                : VerdictLine.Unwalked(index, family, half, VerdictLine.Rebuilding, VerdictWalks.Rebuilding, Account.Size)),
+        ];
     }
 
     public const string NoLongRead = "the store holds no member of the index over the long history, or its history ends before the first test year";
@@ -1085,32 +1120,38 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         var sectors = VerdictSectors.OverRead(read, map);
         var readings = await BetasAsync(betas, index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
 
-        return [.. lines.Select(line => Picking(Sectors(Betas(Split(line, series, indexCloses), readings, fund), sectors, sectors), sectors, sectors))];
+        return [.. lines.Select(line => Picking(Sectors(Betas(Split(line, series, indexCloses), readings, fund), sectors), sectors))];
     }
 
     // A market series' closes from the session given to the newest: an index's fund's from just before the first session the
-    // sums read, and the series an index's 200-day average is read on from its first.
+    // sums read, and the series an index's 200-day average is read on from its first; the long pull's first and the nights' own
+    // after its last, at one scale, so what a fund became holds every dividend it paid.
     async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> ClosesAsync(string series, DateOnly from, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
         await connection.OpenAsync(cancellation);
-        await using var command = connection.CreateCommand();
 
-        command.CommandText = FundCloses;
-        command.Parameters.AddWithValue("$series", series);
-        command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$to", "9999-12-31");
-
-        var closes = new List<(DateOnly Session, decimal Close)>();
-
-        await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-        while (await reader.ReadAsync(cancellation))
+        async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> Read(string statement)
         {
-            closes.Add((Day(reader.GetString(0)), Money.FromStorage(reader.GetString(1))));
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = statement;
+            command.Parameters.AddWithValue("$series", series);
+            command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            var closes = new List<(DateOnly Session, decimal Close)>();
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                closes.Add((Day(reader.GetString(0)), Money.FromStorage(reader.GetString(1))));
+            }
+
+            return closes;
         }
 
-        return closes;
+        return JoinedCloses.Of(await Read(PulledCloses), await Read(NightsCloses));
     }
 
     // An index's sectors as they stood, read once for every line of it.

@@ -66,9 +66,11 @@ public sealed partial class MarkRenderer
     static string BookYearsSummary(string family) =>
         FormattableString.Invariant($"Each year's months against {BookStocks(family)} over the same days, in percentage points a month, so a few great years cannot hide many poor ones.");
 
-    // Why the years from 2019 count more picks than the rule bought: the record box over the same years counts a pick that came
-    // to no trade as nothing made, and the years sum to its count.
+    // What a price rule's years from 2019 count, by the day the run worked them: every pick, one that came to no trade as nothing
+    // made, or the closed trades of its own long test alone. The years sum to the half's count either way.
     public const string EveryPickCounted = "Each year from 2019 counts every pick the rule's record counts. A pick whose order never filled, or whose trade holds no result, made nothing and counts as $0.00.";
+
+    public const string TradesCounted = "Each year counts the closed trades of the picks made in it. A pick whose order never filled made no trade and is not counted.";
 
     public const string YearsFoot = "The 200-day average is the average of the index's last 200 closes on the night the rule picked the stock.";
 
@@ -206,7 +208,8 @@ public sealed partial class MarkRenderer
                 continue;
             }
 
-            var picks = !book && half == VerdictHalves.Recent;
+            var recent = !book && half == VerdictHalves.Recent;
+            var picks = recent && !page.Sums!.CountsTrades;
             VerdictYearView[] years = [.. sums.Years.Where(year => year.Half == half)];
             VerdictMarketView[] sides = [.. sums.Markets.Where(side => side.Half == half)];
 
@@ -220,9 +223,9 @@ public sealed partial class MarkRenderer
 
             html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-better=\"{complete.Count(year => year.Call == "better")}\" data-complete=\"{complete.Length}\">Better in {complete.Count(year => year.Call == "better")} of {complete.Length} complete years.</p>"));
 
-            if (picks)
+            if (recent)
             {
-                html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-picks-counted>{Escaped(EveryPickCounted)}</p>"));
+                html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-picks-counted>{Escaped(picks ? EveryPickCounted : TradesCounted)}</p>"));
             }
 
             if (sides.Length > 0)

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using EquityBrief.Api.Reading;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Families;
@@ -9,6 +8,7 @@ using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Providers;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Tests.Harness;
@@ -23,9 +23,9 @@ namespace EquityBrief.Tests.Checks;
 // sectors through 2020 and the captured year of Treasury bills, worked by hand: each pick's shares and how the account stood
 // with it, each week's value, result and bill, the Sharpe ratio and the worst fall with the weeks back, SPY's beside, and the
 // live line's figures held back until its wait. Over a constructed store a run stores each bill once and every line under its
-// run, a year the Treasury refuses or answers unreadably is named, a proof run writes its page and no row, and the walk's mean
-// over every pick is the record box's own figure. A run waits for each run it waits for, stands under the waiting folder while
-// it does, stops at a safe point when one appears, and a second run ends at once.
+// run, a year the Treasury refuses or answers unreadably is named, a proof run writes its page and no row, and a price rule's
+// half is its own long test's trades, their count and their mean. A run waits for each run it waits for, stands under the
+// waiting folder while it does, stops at a safe point when one appears, and a second run ends at once.
 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
 // see: Sharpe is read off an account's weekly results above the week's Treasury bill
@@ -41,9 +41,28 @@ public partial class FixtureExpectations
     internal static string[] VerdictSumsRows =>
         [.. ComponentAccess.VerdictSumsRows, .. SchemaColumns.VerdictSumsStoreRows, .. VerdictSumsClaims];
 
-    // Every source the verdict sums write or change.
+    // Every source the verdict sums write or change, the walks and the long history's reading they stand on among them.
     static readonly string[] VerdictSumsSources =
     [
+        "src/EquityBrief.Core/History/LongPriceFaults.List.cs",
+        "src/EquityBrief.Core/History/LongPriceFaults.cs",
+        "src/EquityBrief.Core/History/LongProfit.cs",
+        "src/EquityBrief.Core/History/LongRenames.cs",
+        "src/EquityBrief.Core/Prices/JoinedCloses.cs",
+        "src/EquityBrief.Worker/History/LongHistoryReader.Sizes.cs",
+        "src/EquityBrief.Worker/History/LongHistoryReader.cs",
+        "src/EquityBrief.Worker/Loop/BookFills.cs",
+        "src/EquityBrief.Worker/Loop/BookRisk.cs",
+        "src/EquityBrief.Worker/Loop/DayBooks.cs",
+        "src/EquityBrief.Worker/Loop/ExitProcedures.cs",
+        "src/EquityBrief.Worker/Loop/HeavyweightLay.cs",
+        "src/EquityBrief.Worker/Loop/LongSearch.cs",
+        "src/EquityBrief.Worker/Loop/PlannedListings.cs",
+        "src/EquityBrief.Worker/Loop/WalkForwardTester.Long.cs",
+        "src/EquityBrief.Worker/Sweep/ImprovingSweep.cs",
+        "src/EquityBrief.Worker/Sweep/IndexSweepRunner.OwnSwing.cs",
+        "src/EquityBrief.Worker/Sweep/IndexSweepRunner.cs",
+        "src/EquityBrief.Worker/Sweep/QualitySweep.cs",
         "src/EquityBrief.Core/Verdicts/VerdictFigures.cs",
         "src/EquityBrief.Core/Verdicts/VerdictWait.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSums.cs",
@@ -187,32 +206,56 @@ public partial class FixtureExpectations
             .OrderBy(one => one.Session)
             .Select(one => (one.Session, one.ThreeMonth!.Value))];
 
-    // A constructed S&P 500 through 2020: eight stocks of smooth swings, each a member from 2004, the index and SPY on every
-    // session and SPY on the session before, and the pullback's setups, eleven walked and ended a stock each in turn and one
-    // on the newest session, which no walk can trade yet; and the live swing filter registered, stating no plan.
+    // One of the constructed index's stocks through the sessions, each open midway from the close before so that a wave's low
+    // stands under the lows either side of it. The first six climb in waves of 14 sessions, each three sessions ahead of the one
+    // before, and the pullback's rule takes them near their lows once 200 closes are stored; the third falls away from the
+    // session after its first buy, through its stop. The last two keep to a narrow range and break out of it twice on three
+    // times their volume, which the breakout's rule takes.
+    static IReadOnlyList<SweepBar> SumsBars(int stock, IReadOnlyList<DateOnly> sessions)
+    {
+        const int Falls = 205;
+
+        var first = stock == 6 ? 204 : 212;
+        double Wave(int at) => 50 + (6 * stock) + (0.25 * at) + (3.75 * Math.Sin(2 * Math.PI * (at + (3 * stock)) / 14));
+        double Broken(int at) => stock == 2 && at >= Falls ? Wave(Falls - 1) - (1.6 * Math.Min(at - Falls + 1, 12)) : Wave(at);
+        double Range(int at) => (stock == 6 ? 80 : 30) + (at < first ? (0.6 * Math.Sin(at / 2.3)) + (0.01 * at)
+            : at < first + 12 ? 4 + (0.9 * (at - first))
+            : at < first + 32 ? 14 - (0.25 * Math.Min(at - first - 12, 12)) + (0.4 * Math.Sin(at / 2.1))
+            : 18 + (0.7 * Math.Min(at - first - 32, 8)) - (0.9 * Math.Max(0, at - first - 40)));
+        decimal Cents(double price) => Math.Round(Statistic.ToPrice(price), 2, MidpointRounding.AwayFromZero);
+
+        decimal[] closes = [.. Enumerable.Range(0, sessions.Count).Select(at => Cents(stock < 6 ? Broken(at) : Range(at)))];
+
+        return
+        [
+            .. closes.Select((close, at) =>
+            {
+                var open = Math.Round((closes[Math.Max(0, at - 1)] + close) / 2, 2, MidpointRounding.AwayFromZero);
+                var beyond = stock < 6 ? 0.5m : at < first - 20 || (at >= first && at < first + 12) ? 1.2m : 0.6m;
+
+                return new SweepBar(sessions[at], Math.Max(open, close) + beyond, Math.Min(open, close) - beyond, close, stock >= 6 && (at == first || at == first + 32) ? 3_000_000 : 1_000_000, open, close);
+            }),
+        ];
+    }
+
+    // A rule's settings with the plan the constructed index's rules trade by: the next open, the rule's own stop and its own sale,
+    // taking profit at twice the risk.
+    static string SumsPlanned(IReadOnlyDictionary<string, double> settings) =>
+        CandidateEvaluator.Write(new Dictionary<string, double>(
+            settings.Concat(Core.Loop.PlanHook.ParametersOf(VerdictWalks.Traded with { TakeProfit = 2, Placing = Core.Loop.TakeProfitPlacing.Risk })),
+            StringComparer.Ordinal));
+
+    // A constructed S&P 500 through 2020: eight stocks, each a member from 2004, the index and SPY on every session and SPY on the
+    // session before; and the live swing filter registered at its open version's settings, stating its plan.
     static TemporaryStore SumsStore(IReadOnlyList<DateOnly> sessions)
     {
         var store = new TemporaryStore().Migrated();
-        var closes = new decimal[SumsTickers.Length][];
 
         for (var stock = 0; stock < SumsTickers.Length; stock++)
         {
-            var named = stock;
-
-            closes[stock] = [.. Enumerable.Range(0, sessions.Count).Select(at => Math.Round(
-                Statistic.ToPrice((40.0 + (15 * named)) * (1 + (0.08 * Math.Sin((2 * Math.PI * at / (23 + (4 * named))) + named)) + (((named % 3) - 1) * 0.0004 * at))),
-                2,
-                MidpointRounding.AwayFromZero))];
-
-            var rows = Enumerable.Range(0, sessions.Count).Select(at =>
-            {
-                var close = closes[named][at];
-                var open = Math.Round((closes[named][Math.Max(0, at - 1)] + close) / 2, 2, MidpointRounding.AwayFromZero);
-                var high = Math.Round(Math.Max(open, close) * 1.01m, 2, MidpointRounding.AwayFromZero);
-                var low = Math.Round(Math.Min(open, close) * 0.99m, 2, MidpointRounding.AwayFromZero);
-
-                return $"('{SumsTickers[named]}', '{SumsText(sessions[at])}', '{SumsCents(open)}', '{SumsCents(high)}', '{SumsCents(low)}', '{SumsCents(close)}', 1000000, 'eod', '{SumsText(sessions[at])}T22:00:00Z', '{SumsCents(close)}')";
-            });
+            var named = SumsTickers[stock];
+            var rows = SumsBars(stock, sessions).Select(bar => FormattableString.Invariant(
+                $"('{named}', '{SumsText(bar.Session)}', '{SumsCents(bar.Open)}', '{SumsCents(bar.High)}', '{SumsCents(bar.Low)}', '{SumsCents(bar.Close)}', {bar.Volume}, 'eod', '{SumsText(bar.Session)}T22:00:00Z', '{SumsCents(bar.Close)}')"));
 
             store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES " + string.Join(", ", rows) + ";");
             store.Execute($"INSERT INTO long_span (index_code, ticker, joined, \"left\", read_from, run_id) VALUES ('GSPC', '{SumsTickers[stock]}', '2004-12-31', NULL, 'fund', 'r');");
@@ -230,23 +273,29 @@ public partial class FixtureExpectations
 
         store.Execute("INSERT INTO long_market_bar (series, session_date, open, high, low, close, run_id) VALUES " + string.Join(", ", market) + ";");
 
-        foreach (var (stock, at) in Enumerable.Range(0, 11).Select(one => (one % SumsTickers.Length, 40 + (15 * one))).Append((0, sessions.Count - 1)))
-        {
-            var entry = closes[stock][at];
-            var stop = Math.Round(entry * 0.95m, 2, MidpointRounding.AwayFromZero);
-            var target = Math.Round(entry * 1.06m, 2, MidpointRounding.AwayFromZero);
+        var live = Worker.Candidates.TheSwingFamily.For("1", VersionFive)[0];
 
-            store.Execute(
-                "INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, target, cap, end, settled, source, pin) "
-                + $"VALUES ('GSPC', 'pullback', '{SumsTickers[stock]}', '{SumsText(sessions[at])}', 'the live rule', 1, '{SumsCents(entry)}', '{SumsCents(stop)}', '{SumsCents(target)}', 10, 'open', 0, 'night', '{LedgerReadings.Version}');");
-        }
-
+        store.Execute($"INSERT INTO filter_version (version, settings, opened_at, closed_at, evidence) VALUES ('1', '{VersionFive.Write()}', '2020-01-02T12:00:00Z', NULL, 'constructed');");
         store.Execute(
             "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) "
-            + $"VALUES (1, 'the live swing filter', 'pullback', 'test', '{Core.Candidates.SwingFilterRule.EvaluatorName}', '{{}}', 'v', 'registered', NULL, '2026-11-02T00:00:00Z', 'constructed');");
+            + $"VALUES (1, '{live.Candidate}', 'pullback', 'test', '{live.Evaluator}', '{SumsPlanned(live.Parameters)}', 'v', 'registered', NULL, '2026-11-02T00:00:00Z', 'constructed');");
 
         return store;
     }
+
+    // The one long read the sums walk a store's live price rules over.
+    static async Task<VerdictWalks.LongRead> SumsLongReadAsync(TemporaryStore store)
+    {
+        await using var connection = store.Open();
+
+        var standing = ShadowColumn.StandingAt(await PlanPointTest.RegisterRowsAsync(connection, null, CancellationToken.None), SumsClock(0).UtcNow);
+
+        return (await VerdictWalks.LongReadAsync(SumsClock(0), store.DatabaseFile, store.Root, WalkForwardTester.LargeIndex, [.. standing.Where(row => FamilyRecords.IsLive(row.Candidate))], TextWriter.Null, CancellationToken.None))!;
+    }
+
+    // The half from 2019 as the sums walk it over a store: the family's live rule off the one long read.
+    static async Task<VerdictHalf> RecentHalfAsync(TemporaryStore store, string family) =>
+        VerdictWalks.PriceHalves(await SumsLongReadAsync(store), family, [VerdictHalf.Recent], _ => { })[VerdictHalf.Recent];
 
     static double? SumsReal(TemporaryStore store, string sql)
     {
@@ -336,7 +385,7 @@ public partial class FixtureExpectations
             AssertSumsNumber(picks[at].GetProperty("edge"), pick.Edge);
         }
 
-        // The record box's mean over every pick, an unfilled one counted as nothing, and the account's counts.
+        // The constructed half's mean over every pick, an unfilled one counted as nothing, and the account's counts.
         AssertSumsNumber(expected.GetProperty("recordEdge"), line.RecordEdge);
         Assert.Equal(expected.GetProperty("counted").GetInt32(), line.Counted);
         Assert.Equal(expected.GetProperty("taken").GetInt32(), line.Taken);
@@ -465,9 +514,9 @@ public partial class FixtureExpectations
         Assert.Equal(["live|not walked", "long|rebuilding", "recent|walked"], Query(store, $"SELECT half, state FROM verdict_account WHERE run_id = '{firstRun}' ORDER BY half;"));
         Assert.Equal("no live account of the rule has begun", Text(store, $"SELECT why FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'live';"));
 
-        // The half from 2019 as the walk gives it over the same store: eleven picks walked and ended and one on the newest
-        // session, its count and its mean over every pick, and its account's weeks and its fund's beside them.
-        var recent = await VerdictWalks.RecentAsync(store.DatabaseFile, WalkForwardTester.LargeIndex, SetupFamilies.Pullback, SumsClock(0).UtcNow, _ => { }, CancellationToken.None);
+        // The half from 2019 as the walk gives it over the same store: eleven trades ended and one bought on the newest session
+        // and held, its count and its mean over the ended, and its account's weeks and its fund's beside them.
+        var recent = await RecentHalfAsync(store, SetupFamilies.Pullback);
 
         Assert.Equal(12, recent.Picks.Count);
         Assert.Equal(11, recent.Counted);
@@ -481,28 +530,30 @@ public partial class FixtureExpectations
             Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM take_profit_day WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM stop_day WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_basis WHERE run_id = '{firstRun}');"),
             Scalar(store, $"SELECT rows_written FROM run_log WHERE run_id = '{firstRun}';"));
 
-        // The half walked again selling at the take-profit during the day is stored beside it, its figure after a close the record
-        // box's own since every pick walked again, and no half the run did not walk stores one. The plan names no multiple to take
-        // profit at, so it has one level, and the rule's own target is what it sells at during a day. Worked by hand, the pick
-        // of 30 July bought at 142.62 over a stop 7.10 under it aims at 150.44, which the high of 6 August reaches, where its
-        // close first past it on the 10th sold it at the next open of 152.06: 1.62 less, over the 7.10 it risked.
+        // The half walked again selling at the take-profit during the day is stored beside it at each multiple the plan could take
+        // profit at, the rule's own first, its figure after a close the half's own since every trade walked again, and no half the
+        // run did not walk stores one. Worked by hand, DDD, picked on 16 October at 116.37 over a stop 1.6705 under it, is
+        // bought at 117.31 and sells at 119.91, the high of 5 October, which 20 October's high of 120.63 reaches, where its close
+        // of 120.13 sold it at the next open of 120.91: 1.00 less, over the 1.6705 its pick risked.
         // see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
-        var level = Assert.Single(recent.Days!.Levels);
+        var level = recent.Days!.Levels[0];
 
+        Assert.Equal([2.0, 1.5, 3.0], recent.Days.Levels.Select(one => one.Multiple));
         Assert.Equal(0, recent.Days.Unread);
         Assert.Equal(recent.Edge!.Value, level.Close!.Value, 12);
 
-        var reached = Assert.Single(recent.Picks, pick => pick.Ticker == "HHH").Day!;
+        var reached = Assert.Single(recent.Picks, pick => pick.Ticker == "DDD").Day!;
 
-        Assert.Equal(1.62 / 7.10, reached.Close!.Value - reached.Levels[0]!.Edge!.Value, 9);
-        Assert.Equal(5, level.InTheDay);
+        Assert.Equal(["119.91"], Query(store, "SELECT high FROM bar WHERE ticker = 'DDD' AND session_date = '2020-10-05';"));
+        Assert.Equal(1.00 / 1.6705, reached.Close!.Value - reached.Levels[0]!.Edge!.Value, 4);
+        Assert.Equal(10, level.InTheDay);
         Assert.Equal(recent.Picks.Where(pick => pick.Day is not null).Sum(pick => pick.Day!.Levels[0]!.Edge!.Value) / 11, level.Day!.Value, 12);
         Assert.All(recent.Picks.Where(pick => pick.Day is { } day && !day.Levels[0]!.InTheDay), pick => Assert.Equal(pick.Edge!.Value, pick.Day!.Levels[0]!.Edge!.Value, 12));
         Assert.Equal(
-            [FormattableString.Invariant($"GSPC|pullback|recent|0|{recent.Counted}|5|0|0|{recent.Days.LeftOut}")],
-            Query(store, $"SELECT index_code, family, half, level, counted, in_the_day, held_both, unread, left_out FROM take_profit_day WHERE run_id = '{firstRun}';"));
-        Assert.Equal(recent.Edge!.Value, SumsReal(store, $"SELECT close_edge FROM take_profit_day WHERE run_id = '{firstRun}';")!.Value, 12);
-        Assert.Equal(level.Day.Value, SumsReal(store, $"SELECT day_edge FROM take_profit_day WHERE run_id = '{firstRun}';")!.Value, 12);
+            new[] { "2", "1.5", "3" }.Select((multiple, at) => FormattableString.Invariant($"GSPC|pullback|recent|{at}|{multiple}|{recent.Counted}|10|0|0|{recent.Days.LeftOut}")),
+            Query(store, $"SELECT index_code, family, half, level, multiple, counted, in_the_day, held_both, unread, left_out FROM take_profit_day WHERE run_id = '{firstRun}' ORDER BY level;"));
+        Assert.Equal(recent.Edge!.Value, SumsReal(store, $"SELECT close_edge FROM take_profit_day WHERE run_id = '{firstRun}' AND level = 0;")!.Value, 12);
+        Assert.Equal(level.Day.Value, SumsReal(store, $"SELECT day_edge FROM take_profit_day WHERE run_id = '{firstRun}' AND level = 0;")!.Value, 12);
 
         // The same half walked at every way a stop and a trailing price sell: today's own figure the record box's, taking profit
         // during the day alone the take-profit test's, and no other setting the two of them.
@@ -511,15 +562,16 @@ public partial class FixtureExpectations
         Assert.Equal(recent.Edge!.Value, SumsReal(store, $"SELECT edge FROM stop_day WHERE run_id = '{firstRun}' AND setting = 0;")!.Value, 12);
         Assert.Equal(level.Day.Value, SumsReal(store, $"SELECT edge FROM stop_day WHERE run_id = '{firstRun}' AND trail = 'today''s' AND sells = 'today' AND takes = 'day';")!.Value, 12);
 
-        // Worked by hand, BBB bought at 59.27 over a stop of 56.31, 2.96 at risk, reaches its stop during the day, where its first
-        // close under it sold it at the next open of 54.82: 1.49 more, over the 2.96. Five of the eleven meet their stop in a day.
+        // Worked by hand, CCC, picked on 21 October at 111.12 over a stop of 109.4495, 1.6705 at risk, and bought at 112.06, reaches
+        // its stop during 26 October, whose low was 109.30, where its first close under it on the 27th sold it at the next open of
+        // 107.40: 2.0495 more, over the 1.6705. It alone of the eleven meets its stop in a day.
         // The store holds no VIX close and no index bar a beta could be read against, so every session after the first is read as
         // calm, no beta is read, and the widened trail stands where the 1.5 moves do.
-        var stopped = Assert.Single(recent.Picks, pick => pick.Ticker == "BBB" && pick.Listed == new DateOnly(2020, 3, 23)).Day!.Stops!(new StopMarket([], new Dictionary<DateOnly, double>()));
+        var stopped = Assert.Single(recent.Picks, pick => pick.Ticker == "CCC").Day!.Stops!(new StopMarket([], new Dictionary<DateOnly, double>()));
 
-        Assert.Equal(1.49 / 2.96, stopped.Settings[19]!.Edge!.Value - stopped.Settings[0]!.Edge!.Value, 9);
+        Assert.Equal(2.0495 / 1.6705, stopped.Settings[19]!.Edge!.Value - stopped.Settings[0]!.Edge!.Value, 9);
         Assert.Equal(
-            ["0|today's|the buy|today|close|11|0|0|0|0|0|252|11", "19|today's|the buy|day|close|11|5|0|0|0|0|252|11", "21|3%|the buy|day|close|11|6|0|0|0|0|252|11"],
+            ["0|today's|the buy|today|close|11|0|0|0|0|0|252|11", "19|today's|the buy|day|close|11|1|0|0|0|0|252|11", "21|3%|the buy|day|close|11|2|0|0|0|0|252|11"],
             Query(store, $"SELECT setting, trail, begins, sells, takes, counted, in_the_day, held_both, read_as_calm, left_out, unread, calm_sessions, no_beta FROM stop_day WHERE run_id = '{firstRun}' AND setting IN (0, 19, 21) ORDER BY setting;"));
         Assert.Equal(
             Query(store, $"SELECT begins, sells, takes, edge FROM stop_day WHERE run_id = '{firstRun}' AND trail = '1.5 moves' ORDER BY setting;"),
@@ -571,38 +623,39 @@ public partial class FixtureExpectations
 
         Assert.Contains("This page is a proof: no row of the store was written.", words, StringComparison.Ordinal);
         Assert.Contains($"{bills.GetProperty("sessions").GetInt32()} sessions' 3-month par yields, from 2020-01-02 to 2020-12-31", words, StringComparison.Ordinal);
-        Assert.Contains("2019 to now, the plan's test (2020-01-02 to 2020-12-31)", words, StringComparison.Ordinal);
+        Assert.Contains("2019 to now, the same long test (2020-01-02 to 2020-12-31)", words, StringComparison.Ordinal);
         Assert.Contains("Being rebuilt.", words, StringComparison.Ordinal);
         Assert.Contains("Better in 0 of 0 complete years.", words, StringComparison.Ordinal);
         Assert.Contains("GSPC against the average of its 200 closes ending on the night", words, StringComparison.Ordinal);
     }
 
+    // A price rule's half from 2019 is its own long test's walk: its trades are the ones the test bought, its count and its mean are
+    // over those the test gives a result, and the one still held at the history's end stands in its account and in neither.
+    // see: A long test and its account from 2019 trade as the live orders do
     [Fact]
-    public async Task TheWalksMeanOverEveryPickIsTheRecordBoxsFigureForTheRule()
+    public async Task AHalfsTradesItsCountAndItsMeanAreItsRulesOwnLongTests()
     {
-        var sessions = SumsSessions(SumsExpected("account").GetProperty("constructed"));
-        using var store = SumsStore(sessions);
-        var clock = SumsClock(0);
+        using var store = TwoRulesStore();
+        var over = await SumsLongReadAsync(store);
 
-        Assert.Equal(0, await new PlanPointTest(clock, store.DatabaseFile, store.Root, TextWriter.Null).RunAsync(WalkForwardTester.LargeIndex, print: false, only: SetupFamilies.Pullback));
+        foreach (var (family, picks, counted) in new[] { (SetupFamilies.Pullback, 12, 11), (BreakoutRule.Name, 4, 3) })
+        {
+            var half = await RecentHalfAsync(store, family);
+            var walk = family == SetupFamilies.Pullback ? RuleTests.LargePullbacks(over.Inputs, beside: false) : over.Parts.Single(part => part.Family == family).Walk();
+            var tested = walk.Single(rule => rule.Standing == RuleTests.Live).Trades!;
+            double[] leads = [.. tested.Select(trade => trade.Edge).OfType<double>()];
 
-        var record = (await new ReadApi(store.DatabaseFile, clock).SetupRecordsAsync()).Of(WalkForwardTester.LargeIndex, SetupFamilies.Pullback);
-        var half = await VerdictWalks.RecentAsync(store.DatabaseFile, WalkForwardTester.LargeIndex, SetupFamilies.Pullback, clock.UtcNow, _ => { }, CancellationToken.None);
+            Assert.Equal((picks, counted), (half.Picks.Count, half.Counted));
+            Assert.Equal(tested.Select(trade => over.Read.Calendar[trade.Entry]), half.Picks.Select(pick => pick.Listed));
+            Assert.Equal(leads, half.Picks.Select(pick => pick.Edge).OfType<double>());
+            Assert.Equal(leads.Average(), half.Edge!.Value, 12);
+            Assert.Contains(leads, lead => lead < 0);
 
-        // Eleven picks walked and ended and one on the newest session, which neither counts; most against a benchmark.
-        Assert.Equal(12, half.Picks.Count);
-        Assert.Equal(11, half.Counted);
-        Assert.True(half.Picks.Count(pick => pick.Edge is not null) >= 8, $"Read {half.Picks.Count(pick => pick.Edge is not null)} pick(s) with an edge, expected at least 8.");
+            var held = Assert.Single(half.Picks, pick => pick.Result is null);
 
-        // The record box's figure is the walk's mean over the same picks, to the cent as the box draws it.
-        Assert.NotNull(record);
-        Assert.Equal(half.Counted, record.Picks);
-
-        var boxed = record.EdgePerPick!.Value;
-        var walked = half.Edge!.Value;
-
-        Assert.Equal(Math.Round(boxed, 2, MidpointRounding.AwayFromZero), Math.Round(walked, 2, MidpointRounding.AwayFromZero));
-        Assert.Equal(boxed, walked, 12);
+            Assert.NotNull(held.Trade(1));
+            Assert.Null(held.Sold);
+        }
     }
 
     [Fact]

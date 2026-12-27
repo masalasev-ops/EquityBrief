@@ -6,6 +6,7 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Readings;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Tests.Harness;
@@ -62,14 +63,21 @@ public partial class FixtureExpectations
         }
     }
 
-    // The constructed book: AAA and BBB's closes, the three holdings and the five months the expectations state.
-    static (HeavyweightTape Tape, IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months) RulesBook(DateOnly[] calendar)
+    // The constructed book: AAA and BBB's closes, the holdings of its record with what its account did with each, and the five months
+    // the expectations state.
+    static (HeavyweightTape Tape, (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months, Func<IReadOnlyList<BookFill>>? Fills) Book) RulesBook(DateOnly[] calendar)
     {
         int At(string day) => Array.IndexOf(calendar, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture));
 
         var raised = At("2020-06-01");
         double[] aaa = [.. calendar.Select((_, at) => at == calendar.Length - 1 ? 60.50 : at >= raised ? 55.00 : 50.00)];
         double[] bbb = [.. calendar.Select(_ => 20.00)];
+        var sessionAt = calendar.Select((day, at) => (day, at)).ToDictionary(one => one.day, one => one.at);
+
+        Lazy<SweepSeries> BarsOf(string ticker, double[] closes) => new(() => SweepColumns.Series(
+            new SweepName(ticker, [.. closes.Select((close, at) => Core.Prices.Statistic.ToPrice(close) is var price ? new SweepBar(calendar[at], price, price, price, 1_000, price, price) : default)], [(null, null)], []),
+            sessionAt));
+
         var tape = new HeavyweightTape
         {
             Tickers = ["AAA", "BBB"],
@@ -80,6 +88,7 @@ public partial class FixtureExpectations
             LastMemberClose = [[.. calendar.Select((_, at) => at)], [.. calendar.Select((_, at) => at)]],
             Index = [.. calendar.Select(_ => 1000.0)],
             First = 0,
+            Series = [BarsOf("AAA", aaa), BarsOf("BBB", bbb)],
         };
         var book = RulesExpected.GetProperty("constructed").GetProperty("book");
         HeavyweightTrade[] costed =
@@ -98,7 +107,22 @@ public partial class FixtureExpectations
         ];
         (int Opens, double? Edge)[] months = [.. book.GetProperty("months").EnumerateArray().Select(month => (At(month[0].GetString()!), Number(month[1])))];
 
-        return (tape, costed, months);
+        (int, double)? Priced(JsonElement fill, string day, string price) =>
+            fill.TryGetProperty(day, out var on) ? (At(on.GetString()!), fill.GetProperty(price).GetDouble()) : null;
+
+        BookFill[] fills =
+        [
+            .. book.GetProperty("trades").EnumerateArray().Select(trade => trade.GetProperty("fill")).Select((fill, at) => new BookFill(costed[at])
+            {
+                NotBought = fill.TryGetProperty("notBought", out var why) ? why.GetString() : null,
+                Bought = Priced(fill, "bought", "at"),
+                Half = Priced(fill, "half", "halfFor"),
+                Sold = Priced(fill, "sold", "for"),
+                Cost = fill.TryGetProperty("cost", out var cost) ? cost.GetDouble() : 0,
+            }),
+        ];
+
+        return (tape, (costed, months, () => fills));
     }
 
     static double? Number(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetDouble();
@@ -131,20 +155,25 @@ public partial class FixtureExpectations
         }
     }
 
-    // A book's two halves over the constructed tape: from 2019 its holdings bought from then walked as the account holds them
-    // and its record box's points a month from the year it is judged from; to 2018, once its index's long ledger is rebuilt,
-    // its holdings bought from its family's first test year and its points a month over those years, and before that the half
-    // being rebuilt with no holding walked; the S&P 500's heavyweights, judged from 2023, holding no year before 2019.
+    // A book's two halves over the constructed tape: from 2019 its holdings chosen from then, each bought, sold in part and sold as
+    // its own order did and one whose order never filled no trade, and its record box's points a month from the year it is judged
+    // from; to 2018, once its index's long ledger is rebuilt, its holdings chosen from its family's first test year and its points
+    // a month over those years, and before that the half being rebuilt with no holding walked; the S&P 500's heavyweights, judged
+    // from 2023, holding no year before 2019; and a book walked with no order of its account refused.
     [Fact]
-    public void ABooksHalvesAreItsHoldingsWalkedAtItsExitAndItsRecordBoxsPointsAMonth()
+    public void ABooksHalvesAreItsHoldingsAsItsOrdersBoughtAndSoldThemAndItsRecordBoxsPointsAMonth()
     {
         var calendar = RulesCalendar();
-        var (tape, costed, months) = RulesBook(calendar);
+        var (tape, book) = RulesBook(calendar);
+        var months = book.Months;
         var expected = RulesExpected.GetProperty("qualityOnMid");
         var holdings = RulesExpected.GetProperty("constructed").GetProperty("book").GetProperty("holdings").GetInt32();
         var mid = RulesRead("MID", calendar);
-        var (recent, rebuilt) = VerdictWalks.BookHalves(mid, QualityRule.Name, tape, (costed, months), holdings, rebuilt: true, _ => { });
-        var (_, notRebuilt) = VerdictWalks.BookHalves(mid, QualityRule.Name, tape, (costed, months), holdings, rebuilt: false, _ => { });
+        var (recent, rebuilt) = VerdictWalks.BookHalves(mid, QualityRule.Name, tape, book, holdings, rebuilt: true, _ => { });
+        var (_, notRebuilt) = VerdictWalks.BookHalves(mid, QualityRule.Name, tape, book, holdings, rebuilt: false, _ => { });
+
+        Assert.Equal([BuyRanges.Above], rebuilt.Picks.Select(pick => pick.NoTrade).OfType<string>());
+        Assert.Throws<InvalidOperationException>(() => VerdictWalks.BookHalves(mid, QualityRule.Name, tape, (book.Costed, months, null), holdings, rebuilt: true, _ => { }));
 
         foreach (var (name, half) in new[] { ("recent", recent), ("longRebuilt", rebuilt) })
         {
@@ -170,7 +199,7 @@ public partial class FixtureExpectations
         Assert.Null(unbuilt.Walk);
 
         var heavyweights = RulesExpected.GetProperty("heavyweightsOnGspc");
-        var (gspcRecent, gspcLong) = VerdictWalks.BookHalves(RulesRead("GSPC", calendar), HeavyweightRule.Name, tape, (costed, months), holdings, rebuilt: true, _ => { });
+        var (gspcRecent, gspcLong) = VerdictWalks.BookHalves(RulesRead("GSPC", calendar), HeavyweightRule.Name, tape, book, holdings, rebuilt: true, _ => { });
         var longLine = VerdictSums.Line("GSPC", HeavyweightRule.Name, gspcLong, [], []);
 
         Assert.Equal(heavyweights.GetProperty("long").GetProperty("state").GetString(), longLine.State);
@@ -194,7 +223,7 @@ public partial class FixtureExpectations
         units[spiked] = (units[spiked].Entry, 25.0);
 
         var rule = new RuleUnderTest(DriftRule.Name, row.Candidate, RuleTests.Live, row.Rule, LoopProcedures.Risks, 10, units);
-        var half = VerdictWalks.LongHalf(read, [rule], [row], new Dictionary<string, LoopChange>(), DriftRule.Name, _ => { });
+        var half = VerdictWalks.HalfOf(VerdictHalf.Long, read, [rule], [row], new Dictionary<string, LoopChange>(), DriftRule.Name, _ => { });
         var line = VerdictSums.Line("MID", DriftRule.Name, half, [], []);
         var expected = RulesExpected.GetProperty("driftOnMidLong");
 

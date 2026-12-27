@@ -40,6 +40,23 @@ public static class LongProfit
         ];
     }
 
+    // A member's quarters as the rules read them: each from its filing, and the provider's own only where no filing held states a
+    // quarter ending within a month of it.
+    // see: The rules read each quarter from its filing and then its release from the moment the SEC made it public, and the cover from the four newest quarters stating interest
+    public static IReadOnlyList<FiledIncome> AsRead(IReadOnlyList<FiledIncome> filed, IReadOnlyList<FiledIncome> pulled) =>
+        [.. filed, .. pulled.Where(quarter => filed.All(held => Math.Abs(held.PeriodEnd.DayNumber - quarter.PeriodEnd.DayNumber) > QuartersAsRead.LabelWithin))];
+
+    // The quarters one fetch of the provider's brings, which is what a night judges a member's cover over: an older one stating interest
+    // is out of a night's reach, so it is out of a past night's too.
+    public const int HeldOnANight = 12;
+
+    public static IReadOnlyList<FiledIncome> HeldOn(IReadOnlyList<FiledIncome> quarters, DateOnly session)
+    {
+        var ends = quarters.Where(quarter => quarter.FilingDate < session).Select(quarter => quarter.PeriodEnd).Distinct().OrderDescending().Take(HeldOnANight).ToHashSet();
+
+        return [.. quarters.Where(quarter => ends.Contains(quarter.PeriodEnd))];
+    }
+
     // Whether a member's quarters read the check on a session: four quarters filed before it, each stating its net income.
     public static bool Reads(IEnumerable<FiledIncome> quarters, DateOnly session)
     {
