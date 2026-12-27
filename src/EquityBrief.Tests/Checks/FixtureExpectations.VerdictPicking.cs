@@ -51,8 +51,7 @@ public partial class FixtureExpectations
             .ToList();
         var line = VerdictSums.Picking(
             VerdictLine.Unwalked("GSPC", "pullback", VerdictHalf.Recent, VerdictLine.Walked, "constructed", 100_000m) with { Rows = [.. picks.Select(pick => (pick, (Core.Cards.PaperTaken?)null))] },
-            walk,
-            null);
+            walk);
 
         // Each pick's move, the middle of the others' and whether it beat it, a pick level with the middle not.
         var rows = expected.GetProperty("rows").EnumerateArray().ToArray();

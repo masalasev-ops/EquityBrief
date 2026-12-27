@@ -137,20 +137,33 @@ public static partial class LongRenames
     // 2023-01-09; PVAC, Penn Virginia, to ROCC, Ranger Oil, after the 8-K carrying item 5.03 of 2021-10-07; and WTW_old,
     // Weight Watchers, to WW_old, WW International, the provider's two codes meeting on back-to-back sessions with no filer
     // on file for either.
+    // The nine others each took a new code while an index held them and were read under one that had stopped or passed to another
+    // company: Arconic to Howmet, Cantel, Depomed to Assertio, Delphi Automotive to Aptiv, HCP to Healthpeak, L Brands to Bath &
+    // Body Works, Rovi to TiVo, Standard Pacific to CalAtlantic, and TCF Financial.
     // see: DDR reads SITC's prices from SITE Centers' 2018 rename by hand where SITC's close there continues DDR's
     // see: Three more codes read their later codes' prices by hand where the later close continues the earlier, each listed as made by hand
+    // see: A company that took another code is read on under it, and a past trade held at the change goes on there
     public static IReadOnlyList<(string Ticker, string Later, DateOnly From)> ByHand { get; } =
     [
+        ("ARNC", "HWM", new DateOnly(2020, 4, 1)),
+        ("CMN", "CMD", new DateOnly(2016, 12, 5)),
         ("DDR", "SITC", new DateOnly(2018, 10, 12)),
+        ("DEPO", "ASRT", new DateOnly(2018, 8, 15)),
+        ("DLPH", "APTV", new DateOnly(2017, 12, 5)),
+        ("HCP", "DOC", new DateOnly(2019, 11, 5)),
+        ("LB", "BBWI", new DateOnly(2021, 8, 3)),
         ("LPI", "VTLE", new DateOnly(2023, 3, 13)),
         ("PVAC", "ROCC", new DateOnly(2021, 12, 20)),
+        ("ROVI", "TIVO", new DateOnly(2016, 9, 8)),
+        ("SPF", "CAA", new DateOnly(2015, 10, 1)),
+        ("TCB", "TCF", new DateOnly(2017, 5, 8)),
         ("WTW_old", "WW_old", new DateOnly(2019, 4, 22)),
     ];
 
     // A code's bars before a hand link's session with the later code's from it on, the later's put on the code's own scale at
     // the two codes' ratio on the last day both traded before it, or as it stands where the two never traded on one day; and
     // the sessions taken; none where the later code's first close there does not continue the code's last before it as the
-    // marks' price test reads a continuing price.
+    // marks' price test reads a continuing price, unless the later code carries the earlier's own prices up to it.
     public static (SweepBar[] Bars, IReadOnlySet<DateOnly> Joined, string Test)? ByHandJoined(IReadOnlyList<SweepBar> own, IReadOnlyList<SweepBar> other, DateOnly from, IReadOnlyList<DateOnly> calendar)
     {
         SweepBar[] before = [.. own.Where(bar => bar.Session < from)];
@@ -173,13 +186,24 @@ public static partial class LongRenames
         SweepBar[] together = [.. before.Concat(taken).OrderBy(bar => bar.Session)];
         var traded = LongTraded.Of(together).ToArray();
 
-        if (taken.Length == 0 || traded.Where(bar => bar.Session < from).Select(bar => (DateOnly?)bar.Session).LastOrDefault() is not { } end
-            || LongMarks.PriceOf(traded, end, calendar) != LongMarks.Continues)
+        if (taken.Length == 0 || traded.Where(bar => bar.Session < from).Select(bar => (DateOnly?)bar.Session).LastOrDefault() is not { } end)
         {
             return null;
         }
 
-        return (together, taken.Select(bar => bar.Session).ToHashSet(), FormattableString.Invariant($"linked by hand from {from:yyyy-MM-dd}, its first close there continuing the last before it{(shared.Length == 0 ? ", the two never priced on one day and read as they stand" : string.Empty)}"));
+        // Where the later code carries the earlier's own prices over the days before the link, the day after them is the later
+        // code's own step and stands whatever its size.
+        var oneSeries = shared.Length > RatioDays && OneSeries([.. shared[^(RatioDays + 1)..].Select(pair => (pair.Own.Close, pair.Other.Close))]);
+        var continues = LongMarks.PriceOf(traded, end, calendar) == LongMarks.Continues;
+
+        if (!continues && !oneSeries)
+        {
+            return null;
+        }
+
+        var why = continues ? "its first close there continuing the last before it" : "the later code carrying its own prices before it";
+
+        return (together, taken.Select(bar => bar.Session).ToHashSet(), FormattableString.Invariant($"linked by hand from {from:yyyy-MM-dd}, {why}{(shared.Length == 0 ? ", the two never priced on one day and read as they stand" : string.Empty)}"));
     }
 
     // The sessions both codes traded on, a session whose close moved with no volume among them, each code's bar there, in order.

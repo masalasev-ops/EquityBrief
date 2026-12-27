@@ -10,7 +10,7 @@ public partial class BannedProse
 {
     // The comments that name one, among them the few whose figure is written as a stage's number is. A smaller count found is written
     // here in the change that made it smaller.
-    const int NamingAStage = 6454;
+    const int NamingAStage = 6450;
 
     internal sealed record StageNamed(string File, int Line, string Stage, string Said)
     {

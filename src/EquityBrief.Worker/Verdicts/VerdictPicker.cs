@@ -164,7 +164,7 @@ public static class VerdictPicker
                     : null));
         }
 
-        return market => VerdictWalks.StopsOver(counted, asNothing: false, leftOut, [.. account.Walk.Values.Select(one => one.Session)], market);
+        return market => VerdictWalks.StopsOver(counted, leftOut, [.. account.Walk.Values.Select(one => one.Session)], market);
     }
 
     static StopMarket Unread { get; } = new([], new Dictionary<DateOnly, double>());

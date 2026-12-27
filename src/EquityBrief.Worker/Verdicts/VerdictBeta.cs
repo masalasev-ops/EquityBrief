@@ -20,9 +20,9 @@ public static class VerdictBetas
 {
     public static int Place { get; } = LedgerReadings.IndexOf("beta");
 
-    // A pick the half closed: one the account could walk, with its result and the session it sold on.
+    // A pick the half closed: one the account could walk, with its result and the session it sold on, its lead in the half's mean.
     public static bool Closed(VerdictPick pick) =>
-        pick.NoTrade is null && pick.Result is not null && pick.Sold is not null && pick.Buy is { } buy && buy > 0m
+        pick.NoTrade is null && !pick.Outlying && pick.Result is not null && pick.Sold is not null && pick.Buy is { } buy && buy > 0m
         && (pick.BookHoldings is not null || (pick.Stop is { } stop && stop < buy));
 
     // The versions before the catalogue's now under which the build's rows from the long history read beta as the version

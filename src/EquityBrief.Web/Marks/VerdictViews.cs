@@ -89,5 +89,12 @@ public sealed record VerdictFamilyView(
 // The newest finished sums run's rows on an index, by family, and the day it was worked; none where no run has finished.
 public sealed record VerdictSumsView(string RunId, DateOnly WorkedOn, IReadOnlyDictionary<string, VerdictFamilyView> Families)
 {
+    // The day from which a run counts a price rule's years from 2019 in its long test's own trades. A run before it counted
+    // every pick there, one that came to no trade as nothing made.
+    // see: A long test and its account from 2019 trade as the live orders do
+    public static readonly DateOnly TradesFrom = new(2026, 12, 27);
+
+    public bool CountsTrades => WorkedOn >= TradesFrom;
+
     public VerdictFamilyView? Of(string family) => Families.GetValueOrDefault(family);
 }

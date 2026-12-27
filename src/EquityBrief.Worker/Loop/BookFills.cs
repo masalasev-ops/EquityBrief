@@ -1,0 +1,202 @@
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Loop;
+using EquityBrief.Core.Prices;
+using EquityBrief.Core.Sweep;
+using EquityBrief.Worker.Sweep;
+
+namespace EquityBrief.Worker.Loop;
+
+// Why a book sells one of its stocks at a session's close for a reason that is no price, given the stock, the session and the
+// session it was bought on, whether or not the book's own record still holds it; none where it keeps it.
+public delegate string? BookSale(int name, int session, int bought);
+
+// Where a book's own record places a holding's stop and take-profit, given the stock and the session it was chosen on: the price
+// they are placed from, which the stop moves up to once half has sold, and the two at the tape's prices; none where no price or
+// typical daily move is read.
+public delegate (double From, (double Stop, double? TakeProfit) Exits)? BookPlacing(int name, int session);
+
+// One of a book's holdings as its account holds it from the order its night placed: the session it was bought on and what it
+// paid, the session and the price half of it sold at where half did, the session and the close it sold at and why, none while it
+// is held, and its round trip as a fraction of what it paid; or why nothing was bought, neither while its order still waits. Each
+// price stands on its stock's own bars.
+public sealed record BookFill(HeavyweightTrade Own)
+{
+    public string? NotBought { get; init; }
+
+    public (int Session, double Price)? Bought { get; init; }
+
+    public (int Session, double Price)? Half { get; init; }
+
+    public (int Session, double Price)? Sold { get; init; }
+
+    public string? Reason { get; init; }
+
+    public double Cost { get; init; }
+
+    // Its result after its round trip as a fraction of what it paid, half counted at each price where half sold first.
+    public double? Result =>
+        Bought is { } bought && Sold is { } sold
+            ? ((Half is { } half ? (half.Price + sold.Price) / 2 : sold.Price) / bought.Price) - 1 - Cost
+            : null;
+}
+
+// A book's holdings as its live orders buy and sell them. The book's own record chooses the stocks and gives each its place, which
+// stays taken whether or not its order fills; the order buys in the range its night set, over two sessions, and nothing where the
+// price never comes into it; its stop and take-profit stand from the price paid, or from the night's close for the sector
+// heavyweights; and it is sold at a night's close under its stop or at or over its take-profit, half of it at the take-profit
+// where its exit sells half, at its last close as a member of its index, and on the night its book sells the stock for any other
+// reason, its own record holding it still or not.
+// see: A long test and its account from 2019 trade as the live orders do
+// see: Quality at a fair price and Fundamentals buy only in the range their pages state
+public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exit, BookSale sells, Func<HeavyweightTrade, double> cost)
+{
+    public const string NoPrices = "its stock holds no bar on the night it was chosen";
+
+    // The sector heavyweights stand on the close they were chosen at and read a holding's prices before its book's other reasons;
+    // the other two books stand on the price paid and read their prices after.
+    bool FromItsNight => family == HeavyweightRule.Name;
+
+    // Every holding of the book's record in its order.
+    public IReadOnlyList<BookFill> Over(IReadOnlyList<HeavyweightTrade> trades)
+    {
+        var fills = new BookFill[trades.Count];
+
+        Parallel.For(0, trades.Count, at => fills[at] = Of(trades[at]));
+
+        return fills;
+    }
+
+    public BookFill Of(HeavyweightTrade own)
+    {
+        if (tape.Series is not { } laid)
+        {
+            return new BookFill(own) { NotBought = NoPrices };
+        }
+
+        var (name, series) = (own.Name, laid[own.Name].Value);
+        var pick = Array.BinarySearch(series.SessionAt, own.Entry);
+
+        if (pick < 0 || series.Bars[pick].Close <= 0m)
+        {
+            return new BookFill(own) { NotBought = NoPrices };
+        }
+
+        var chosenAt = Statistic.FromPrice(series.Bars[pick].Close);
+        var filled = Filled(series, pick, chosenAt);
+
+        if (filled.Fill is not { } fill)
+        {
+            return new BookFill(own) { NotBought = filled.NotBought };
+        }
+
+        var (at, paid) = (pick + fill.Bar, fill.Price);
+        var bought = series.SessionAt[at];
+        var from = FromItsNight ? chosenAt : paid;
+        var places = exit is null ? null : Placed(series, pick, from, exit);
+        var (stop, takesAt, halves) = (places?.Stop, places?.TakeProfit, exit is { Half: true } && places?.TakeProfit is not null);
+        var held = new BookFill(own) { Bought = (bought, paid) };
+
+        BookFill Sold(int session, string why)
+        {
+            var bar = Array.BinarySearch(series.SessionAt, Math.Max(session, bought));
+            var sold = held with { Sold = (series.SessionAt[bar], Statistic.FromPrice(series.Bars[bar].Close)), Reason = why };
+
+            return sold with { Cost = cost(own with { End = series.SessionAt[bar] }) };
+        }
+
+        for (var session = bought; session < tape.Calendar.Length; session++)
+        {
+            if (!tape.Member[name][session])
+            {
+                return Sold(tape.LastMemberClose[name][session], RuleWording.IndexFamilies.LeftTheIndex);
+            }
+
+            var bar = Array.BinarySearch(series.SessionAt, session);
+
+            if (bar < 0 || double.IsNaN(tape.Close[name][session]))
+            {
+                continue;
+            }
+
+            var close = Statistic.FromPrice(series.Bars[bar].Close);
+            var step = TakeProfit.BookStepOf(close, stop, takesAt, halves, held.Half is not null);
+            var other = sells(name, session, bought)
+                ?? (own.End <= session && own.Reason is { } reason && reason is not (TakeProfit.UnderItsStop or TakeProfit.TookProfit) ? reason : null);
+
+            if (other is not null && !(FromItsNight && step.Ended is not null))
+            {
+                return Sold(session, other);
+            }
+
+            if (step.Ended is { } ended)
+            {
+                return Sold(session, ended);
+            }
+
+            if (step.SellsHalf)
+            {
+                (held, stop) = (held with { Half = (session, takesAt!.Value) }, from);
+            }
+        }
+
+        return held with { Cost = cost(own with { End = null }) };
+    }
+
+    // Where the order of a night fills over the sessions after it: in the range its close and typical daily move set, and at the
+    // next open where the night reads no typical move.
+    static RangeFill Filled(SweepSeries series, int pick, double close)
+    {
+        var bars = series.Bars.AsSpan(pick, Math.Min(BuyRanges.OrderSessions + 1, series.Bars.Length - pick));
+        var (opens, lows) = (new double[bars.Length], new double[bars.Length]);
+
+        for (var at = 0; at < bars.Length; at++)
+        {
+            (opens[at], lows[at]) = (Statistic.FromPrice(bars[at].Open), Statistic.FromPrice(bars[at].Low));
+        }
+
+        return BookRanges.Of(close, series.Atr[pick]) is { } range ? BuyRanges.FillOf(opens, lows, 0, range)
+            : opens.Length > 1 && opens[1] > 0 ? new RangeFill(new WaitFill(1, opens[1]), null)
+            : new RangeFill(null, null);
+    }
+
+    // A book's stop and take-profit from a price on a night, as TakeProfit.ForBook places them, read off the swings its stock had
+    // confirmed by then; none where its typical daily move is not read.
+    static (double Stop, double? TakeProfit)? Placed(SweepSeries series, int bar, double from, BookExit exit)
+    {
+        if (TakeProfit.StopUnder(from, series.Atr[bar], exit.Moves) is not { } stop)
+        {
+            return null;
+        }
+
+        if (exit.Half)
+        {
+            return (stop, from + (exit.Multiple * (from - stop)));
+        }
+
+        var nearest = TakeProfit.NearestFor(
+            price => TakeProfit.NearestAbove(price, series.Swings, series.Confirmed[bar], series.Bars[bar].Session), exit.Placing, from, stop, exit.Multiple);
+
+        return (stop, TakeProfit.Of(from, stop, null, nearest, exit.Multiple)?.Price);
+    }
+
+    // The stop and the take-profit of Quality's and Fundamentals' own records, which buy at the next open whatever it is and place
+    // both from it.
+    public static BookPlacing FromTheNextOpen(HeavyweightTape tape, BookExit exit) => (name, session) =>
+    {
+        if (tape.Series is not { } laid || laid[name].Value is not { } series)
+        {
+            return null;
+        }
+
+        var bar = Array.BinarySearch(series.SessionAt, session);
+
+        if (bar < 0 || series.Bars[bar].Close <= 0m || OpenFills.OpenAfter(series, bar) is not { } open || Placed(series, bar, open, exit) is not { } placed)
+        {
+            return null;
+        }
+
+        var scale = tape.Close[name][session] / Statistic.FromPrice(series.Bars[bar].Close);
+
+        return (open * scale, (placed.Stop * scale, placed.TakeProfit * scale));
+    };
+}

@@ -13,12 +13,15 @@
     "sessions": "every weekday from 2005-01-03 to 2020-12-31, each read as a session, the test years whole calendar years",
     "book": {
       "holdings": 10,
-      "sizing": "a holding is an equal share of the account's worth on its buy, its cash and its open holdings at their buys, over the book's holdings, at most a tenth of that worth, in whole shares rounded down: BBB 500 shares of 100000.00, and AAA in 2020 180 shares of 99500.00 after BBB's loss",
+      "sizing": "a holding is an equal share of the account's worth on its buy, its cash and its open holdings at their buys, over the book's holdings, at most a tenth of that worth, in whole shares rounded down: to 2018 AAA 200 shares of 100000.00 and then 202 of 101000.00; from 2019 BBB 500 shares of 100000.00, and AAA in 2020 180 shares of 99500.00 after BBB's loss",
       "closes": "AAA 50.00 on every session to 2020-05-29, 55.00 from 2020-06-01 and 60.50 on 2020-12-31; BBB 20.00 on every session",
+      "fills": "what the account did with each holding of the record: bought on the session after its night, AAA in 2017 sold at 55.10 less a round trip of 0.2 per cent of its buy; AAA in 2018 half sold at 60.00, 101 of its 202 shares, and the rest at 50.00; BBB in 2018 never bought, its stock over its order's range",
       "trades": [
-        {"ticker": "AAA", "entry": "2017-03-01", "end": "2017-09-01", "result": 0.10, "cut": 0.04},
-        {"ticker": "BBB", "entry": "2019-02-01", "end": "2019-08-01", "result": -0.05, "cut": 0.01},
-        {"ticker": "AAA", "entry": "2020-06-01", "end": null, "result": null, "cut": null}
+        {"ticker": "AAA", "entry": "2017-03-01", "end": "2017-09-01", "result": 0.10, "cut": 0.04, "fill": {"bought": "2017-03-02", "at": 50.00, "sold": "2017-09-01", "for": 55.10, "cost": 0.002}},
+        {"ticker": "BBB", "entry": "2018-05-01", "end": "2018-06-01", "result": 0.02, "cut": 0.03, "fill": {"notBought": "above"}},
+        {"ticker": "AAA", "entry": "2018-08-01", "end": "2018-12-03", "result": 0.07, "cut": 0.05, "fill": {"bought": "2018-08-02", "at": 50.00, "half": "2018-10-01", "halfFor": 60.00, "sold": "2018-12-03", "for": 50.00}},
+        {"ticker": "BBB", "entry": "2019-02-01", "end": "2019-08-01", "result": -0.05, "cut": 0.01, "fill": {"bought": "2019-02-04", "at": 20.00, "sold": "2019-08-01", "for": 19.00}},
+        {"ticker": "AAA", "entry": "2020-06-01", "end": null, "result": null, "cut": null, "fill": {"bought": "2020-06-02", "at": 55.00}}
       ],
       "months": [["2016-02-01", 0.010], ["2017-02-01", 0.020], ["2018-02-01", null], ["2019-02-01", -0.005], ["2020-02-03", 0.015]]
     },
@@ -35,8 +38,8 @@
       "record": 0.5,
       "months": 2,
       "picks": [
-        {"ticker": "BBB", "listed": "2019-02-01", "bought": "2019-02-01", "sold": "2019-08-01", "result": -0.05, "benchmark": 0.01, "edge": -0.06, "buy": "20.00", "sale": "19.00", "shares": 500, "taken": "taken"},
-        {"ticker": "AAA", "listed": "2020-06-01", "bought": "2020-06-01", "sold": null, "result": null, "benchmark": null, "edge": null, "buy": "55.00", "sale": null, "shares": 180, "taken": "taken"}
+        {"ticker": "BBB", "listed": "2019-02-01", "bought": "2019-02-04", "sold": "2019-08-01", "result": -0.05, "benchmark": 0.01, "edge": -0.06, "buy": "20.00", "sale": "19.00", "shares": 500, "taken": "taken"},
+        {"ticker": "AAA", "listed": "2020-06-01", "bought": "2020-06-02", "sold": null, "result": null, "benchmark": null, "edge": null, "buy": "55.00", "sale": null, "shares": 180, "taken": "taken"}
       ],
       "endValue": "100490.00"
     },
@@ -45,9 +48,11 @@
       "record": 1.5,
       "months": 2,
       "picks": [
-        {"ticker": "AAA", "listed": "2017-03-01", "bought": "2017-03-01", "sold": "2017-09-01", "result": 0.10, "benchmark": 0.04, "edge": 0.06, "buy": "50.00", "sale": "55.00", "shares": 200, "taken": "taken"}
+        {"ticker": "AAA", "listed": "2017-03-01", "bought": "2017-03-02", "sold": "2017-09-01", "result": 0.10, "benchmark": 0.04, "edge": 0.06, "buy": "50.00", "sale": "55.00", "shares": 200, "taken": "taken"},
+        {"ticker": "BBB", "listed": "2018-05-01", "bought": null, "sold": null, "result": 0.02, "benchmark": 0.03, "edge": -0.01, "buy": null, "sale": null, "shares": 0, "taken": "no trade"},
+        {"ticker": "AAA", "listed": "2018-08-01", "bought": "2018-08-02", "sold": "2018-12-03", "result": 0.07, "benchmark": 0.05, "edge": 0.02, "buy": "50.00", "sale": "55.00", "shares": 202, "taken": "taken"}
       ],
-      "endValue": "101000.00"
+      "endValue": "102010.00"
     },
     "longNotRebuilt": {"state": "rebuilding", "picks": 0}
   },

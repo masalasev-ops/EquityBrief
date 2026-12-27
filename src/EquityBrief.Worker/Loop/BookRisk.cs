@@ -200,7 +200,7 @@ public static class BookRisk
                     {
                         var book = heavyweights.BookOf(setting, words, stops, half, placing, day);
 
-                        return (book.Costed, book.Months);
+                        return (book.Costed, book.Months, book.Fills);
                     });
                     break;
                 }
@@ -223,7 +223,7 @@ public static class BookRisk
                         {
                             var book = heavyweights.BookFrom(rebalances, exit, own.Key, stops, half, placing, day);
 
-                            return (book.Costed, book.Months);
+                            return (book.Costed, book.Months, book.Fills);
                         });
                     }
                     else if (six is null)
@@ -236,7 +236,7 @@ public static class BookRisk
                         {
                             var book = heavyweights.Book(six, designA, stops, half, placing, day);
 
-                            return (book.Costed, book.Months);
+                            return (book.Costed, book.Months, book.Fills);
                         });
                     }
 
@@ -251,7 +251,7 @@ public static class BookRisk
                     {
                         var book = quality.Book(setting, stops: stops, half: half, placing: placing, day: day);
 
-                        return (book.Costed, book.Months);
+                        return (book.Costed, book.Months, book.Fills);
                     });
                     break;
                 }
@@ -264,7 +264,7 @@ public static class BookRisk
                     {
                         var book = improving.Book(setting, stops: stops, half: half, placing: placing, day: day);
 
-                        return (book.Costed, book.Months);
+                        return (book.Costed, book.Months, book.Fills);
                     });
                     break;
                 }

@@ -335,7 +335,7 @@ public static class VerdictProof
         {
             VerdictHalf.Long => "the long test's years to 2018" + span,
             VerdictHalf.Recent when VerdictLoop.IsChange(family) => "the per-rule test's test years, as its four checks read them" + span,
-            VerdictHalf.Recent => (VerdictSums.IsBook(family) ? "2019 to now, the book's own walk" : "2019 to now, the plan's test") + span,
+            VerdictHalf.Recent => (VerdictSums.IsBook(family) ? "2019 to now, the book's own walk" : "2019 to now, the same long test") + span,
             _ => "its live account since it started running" + span,
         };
     }

@@ -94,7 +94,7 @@ public partial class FixtureExpectations
         var sectors = VerdictSectors.OverRead(read, map);
 
         VerdictLine Worked(string key, VerdictHalf half) =>
-            VerdictSums.Sectors(VerdictSums.Betas(VerdictSums.Line("GSPC", key, half, fund, bills), readings, fund), sectors, sectors);
+            VerdictSums.Sectors(VerdictSums.Betas(VerdictSums.Line("GSPC", key, half, fund, bills), readings, fund), sectors);
 
         return (Worked(VerdictLoop.Key(found.Pass), own), Worked(VerdictLoop.TodayKey(found.Pass), today), found);
     }
@@ -148,18 +148,23 @@ public partial class FixtureExpectations
             Assert.Equal(one.GetProperty("ticker").GetString(), pick.Ticker);
             Assert.Equal(DateOnly.Parse(one.GetProperty("listed").GetString()!, CultureInfo.InvariantCulture), pick.Listed);
 
-            if (one.TryGetProperty("noTrade", out _))
+            Assert.Null(pick.NoTrade);
+            Assert.Equal(DateOnly.Parse(one.GetProperty("bought").GetString()!, CultureInfo.InvariantCulture), pick.Bought);
+            Assert.Equal((decimal)one.GetProperty("buy").GetDouble(), pick.Buy);
+            Assert.Equal((decimal)one.GetProperty("stop").GetDouble(), pick.Stop);
+
+            // A trade held where the history ends stands in the account at its close and gives no lead.
+            if (one.TryGetProperty("held", out _))
             {
-                Assert.NotNull(pick.NoTrade);
+                Assert.Null(pick.Sold);
+                Assert.Null(pick.Sale);
+                Assert.Null(pick.Edge);
+                Assert.Null(change.RowBetas[at].After);
 
                 continue;
             }
 
-            Assert.Null(pick.NoTrade);
-            Assert.Equal(DateOnly.Parse(one.GetProperty("bought").GetString()!, CultureInfo.InvariantCulture), pick.Bought);
             Assert.Equal(DateOnly.Parse(one.GetProperty("sold").GetString()!, CultureInfo.InvariantCulture), pick.Sold);
-            Assert.Equal((decimal)one.GetProperty("buy").GetDouble(), pick.Buy);
-            Assert.Equal((decimal)one.GetProperty("stop").GetDouble(), pick.Stop);
             Assert.Equal((decimal)one.GetProperty("sale").GetDouble(), pick.Sale);
             AssertSumsNumber(one.GetProperty("edge"), pick.Edge);
             AssertSumsNumber(one.GetProperty("beta"), change.RowBetas[at].Beta);

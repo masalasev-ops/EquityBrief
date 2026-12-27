@@ -10,6 +10,7 @@ using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.History;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Sweep;
@@ -44,20 +45,10 @@ public partial class FixtureExpectations
         return [.. Query(store, $"SELECT {string.Join(" || '|' || ", columns.Select(column => $"quote(\"{column}\")"))} FROM {table} WHERE run_id = '{run}' AND family LIKE '{family}' ORDER BY 1;")];
     }
 
-    // The constructed index with a second live rule, the breakout, its setups on the same stocks trailing a twentieth under.
+    // The constructed index with a second live rule, the breakout.
     internal static TemporaryStore TwoRulesStore()
     {
-        var sessions = SumsSessions(SumsExpected("account").GetProperty("constructed"));
-        var store = SumsStore(sessions);
-
-        for (var one = 0; one < 9; one++)
-        {
-            var (ticker, day) = (SumsTickers[(one + 3) % SumsTickers.Length], SumsText(sessions[48 + (18 * one)]));
-
-            store.Execute(
-                "INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, target, trail, cap, end, settled, source, pin) "
-                + $"SELECT 'GSPC', 'breakout', ticker, session_date, 'the live rule', 1, close, printf('%.2f', close * 0.95), NULL, printf('%.2f', close * 0.05), 20, 'open', 0, 'night', '{LedgerReadings.Version}' FROM bar WHERE ticker = '{ticker}' AND session_date = '{day}';");
-        }
+        var store = SumsStore(SumsSessions(SumsExpected("account").GetProperty("constructed")));
 
         BreakoutRegistered(store, 2, "registered", null, BreakoutRule.Live.VolumeMultiple, "2026-11-03T00:00:00Z");
 
@@ -67,7 +58,7 @@ public partial class FixtureExpectations
     static void BreakoutRegistered(TemporaryStore store, int id, string happened, int? retires, double multiple, string at) =>
         store.Execute(
             "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) "
-            + $"VALUES ({id}, 'the live breakout rule', 'breakout', 'test', '{BreakoutCandidate.EvaluatorName}', '{CandidateEvaluator.Write(BreakoutCandidate.ParametersOf(BreakoutRule.Live with { VolumeMultiple = multiple }))}', 'v', '{happened}', {(retires is { } one ? one.ToString(CultureInfo.InvariantCulture) : "NULL")}, '{at}', 'constructed');");
+            + $"VALUES ({id}, 'the live breakout rule', 'breakout', 'test', '{BreakoutCandidate.EvaluatorName}', '{SumsPlanned(BreakoutCandidate.ParametersOf(BreakoutRule.Live with { VolumeMultiple = multiple }))}', 'v', '{happened}', {(retires is { } one ? one.ToString(CultureInfo.InvariantCulture) : "NULL")}, '{at}', 'constructed');");
 
     internal static async Task<string> SumsRunAsync(TemporaryStore store, int days)
     {
@@ -287,45 +278,49 @@ public partial class FixtureExpectations
     }
 
     // Each value a line reads, restated in its own row with the count of rows as it was, moves the lines that read it and no
-    // other: a volume the plans that buy or sell at a level, a filed figure and a release's words the books and the changes, a
-    // sector fund's close and a build of the long prices the books and the changes, and a pull of the earlier years every half.
-    // One filed or traded after the session a line was worked to moves nothing.
+    // other. A volume, a filed figure, a release's words, a stock's filed share count, a split of it, the company it is on file
+    // under, a build of the long prices and a pull of the earlier years each move both halves and the books, which are all read off
+    // the long history; the changes read no company's size; and a sector fund's close moves the books and the changes alone. One
+    // filed or traded after the last session of a half moves nothing of it, so the half to 2018 stands over every value of 2020.
     [Fact]
     public async Task AValueRestatedInItsOwnRowMovesTheLinesThatReadItAndNoOther()
     {
         using var store = TwoRulesStore();
         var newest = SumsSessions(SumsExpected("account").GetProperty("constructed"))[^1];
-        var zoned = PlanPoints.Combinations.First(one => one.Entry == PlanPoints.FirstZone);
 
         store.Execute("DROP TRIGGER IF EXISTS bar_no_update;");
         store.Execute("INSERT INTO reading_pin (model, model_file, sha256, size, modified, runtime_name, runtime_version, prompt_version, temperature, seed, answer_tokens, context, cutoff, written_at, history_completed_at, run_id) VALUES ('m', 'f', 'h', 1, '2026-10-18T00:00:00.0000000Z', 'r', 'v', 'p', 0, 1, 1, 1, '2025-01-31', '2026-10-18T00:00:00Z', '2026-10-19T00:00:00Z', 'constructed');");
         ImprovingRelease(store, "0000000801", "0000000801-20-000001", "2020-05-05T20:10:00Z", "raised");
         store.Execute("INSERT INTO filed_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2020-01-01', '2020-03-31', '1000', '2020-05-05', '10-Q', 'a', 'constructed');");
-        store.Execute("INSERT INTO long_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2019-01-01', '2019-03-31', '900', '2019-05-05', '10-Q', 'b', 'constructed');");
+        store.Execute("INSERT INTO long_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2018-01-01', '2018-03-31', '900', '2018-05-05', '10-Q', 'b', 'constructed');");
         store.Execute("INSERT INTO market_bar (series, session_date, open, high, low, close, run_id) VALUES ('XLE', '2020-05-05', '40', '40', '40', '40', 'constructed');");
+        store.Execute("INSERT INTO reported_quarter (ticker, fetched_at, session_date, period_end, filing_date, shares, basis_session) VALUES ('ZZZ', '2026-12-01T00:00:00Z', '2026-12-01', '2018-03-31', '2018-05-05', '1000', '2026-12-01'), ('ZZZ', '2026-12-01T00:00:00Z', '2026-12-01', '2020-03-31', '2020-05-05', '1000', '2026-12-01');");
+        store.Execute("INSERT INTO long_split (ticker, ex_date, new_shares, old_shares, run_id) VALUES ('ZZZ', '2017-06-01', '2', '1', 'constructed');");
+        store.Execute("INSERT INTO split_event (ticker, ex_date, new_shares, old_shares, run_id) VALUES ('ZZZ', '2020-08-31', '4', '1', 'constructed');");
+        store.Execute("INSERT INTO company (ticker, fetched_at, cik) VALUES ('ZZZ', '2026-11-01T00:00:00Z', '0000000900'), ('ZZZ', '2026-12-01T00:00:00Z', '0000000901');");
 
-        async Task<(string Traded, string Zoned, string Book, string Changes, string Months)> SaidAsync()
+        async Task<(string Late, string Early, string Book, string Changes, string Months)> SaidAsync()
         {
             await using var connection = store.Open();
 
             var map = await VerdictSectorMap.ReadAsync(connection, "GSPC", CancellationToken.None);
             var inputs = await VerdictInputs.ReadAsync(
                 store.DatabaseFile, "GSPC", newest, VerdictSums.Account, [], [(HeavyweightRule.Name, "the live heavyweights")], new Dictionary<string, bool>(), [], [], new Dictionary<DateOnly, double>(), [], map,
-                new Dictionary<string, PlanCombination?> { ["pullback"] = null, ["breakout"] = zoned }, await VerdictFacts.ReadAsync(store.DatabaseFile, CancellationToken.None), _ => { }, CancellationToken.None);
+                await VerdictFacts.ReadAsync(store.DatabaseFile, CancellationToken.None), _ => { }, CancellationToken.None);
 
-            return (inputs.OfHalf("pullback", VerdictHalf.Recent, newest, "b"), inputs.OfHalf("breakout", VerdictHalf.Recent, newest, "b"), inputs.OfHalf(HeavyweightRule.Name, VerdictHalf.Recent, newest, "b"), inputs.OfChanges([], [], newest, "b"), inputs.Months(newest));
+            return (inputs.OfHalf("breakout", VerdictHalf.Recent, newest, "b"), inputs.OfHalf("breakout", VerdictHalf.Long, LongLedger.Through, "b"), inputs.OfHalf(HeavyweightRule.Name, VerdictHalf.Recent, newest, "b"), inputs.OfChanges([], [], newest, "b"), inputs.Months(newest));
         }
 
         var before = await SaidAsync();
 
-        async Task MovesAsync(string statement, string traded, string levels, string book, string changes)
+        async Task MovesAsync(string statement, string late, string early, string book, string changes)
         {
             store.Execute(statement);
 
             var now = await SaidAsync();
 
-            Assert.Equal((statement, traded), (statement, VerdictBasis.Moved(before.Traded, now.Traded)));
-            Assert.Equal((statement, levels), (statement, VerdictBasis.Moved(before.Zoned, now.Zoned)));
+            Assert.Equal((statement, late), (statement, VerdictBasis.Moved(before.Late, now.Late)));
+            Assert.Equal((statement, early), (statement, VerdictBasis.Moved(before.Early, now.Early)));
             Assert.Equal((statement, book), (statement, VerdictBasis.Moved(before.Book, now.Book)));
             Assert.Equal((statement, changes), (statement, VerdictBasis.Moved(before.Changes, now.Changes)));
             Assert.True(VerdictPrices.Alike(before.Months, now.Months));
@@ -333,28 +328,22 @@ public partial class FixtureExpectations
             before = now;
         }
 
-        await MovesAsync("UPDATE bar SET volume = volume + 1 WHERE ticker = 'CCC' AND session_date = '2020-06-15';", "", "volumes", "volumes", "volumes");
-        await MovesAsync("UPDATE filed_fact SET dollars = '1001';", "", "", "facts", "facts");
-        await MovesAsync("UPDATE long_fact SET dollars = '901';", "", "", "facts", "facts");
-        await MovesAsync("UPDATE release_reading SET outlook = 'cut';", "", "", "facts", "facts");
+        await MovesAsync("UPDATE bar SET volume = volume + 1 WHERE ticker = 'CCC' AND session_date = '2020-06-15';", "volumes", "", "volumes", "volumes");
+        await MovesAsync("UPDATE filed_fact SET dollars = '1001';", "facts", "", "facts", "facts");
+        await MovesAsync("UPDATE long_fact SET dollars = '901';", "facts", "facts", "facts", "facts");
+        await MovesAsync("UPDATE release_reading SET outlook = 'cut';", "facts", "", "facts", "facts");
+        await MovesAsync("UPDATE reported_quarter SET shares = '1001' WHERE period_end = '2020-03-31';", "sizes", "", "sizes", "");
+        await MovesAsync("UPDATE reported_quarter SET shares = '1001' WHERE period_end = '2018-03-31';", "sizes", "sizes", "sizes", "");
+        await MovesAsync("UPDATE long_split SET new_shares = '3';", "sizes", "sizes", "sizes", "");
+        await MovesAsync("UPDATE split_event SET new_shares = '5';", "sizes", "", "sizes", "");
+        await MovesAsync("UPDATE company SET cik = '0000000902' WHERE fetched_at = '2026-12-01T00:00:00Z';", "sizes", "sizes", "sizes", "");
+        await MovesAsync("UPDATE company SET cik = '0000000903' WHERE fetched_at = '2026-11-01T00:00:00Z';", "", "", "", "");
         await MovesAsync("UPDATE market_bar SET close = '40.01' WHERE series = 'XLE';", "", "", "sector funds", "sector funds");
         await MovesAsync("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written) VALUES ('history-pull-20261207T000000Z', 'history-pull', '2026-12-07T00:00:00Z', '2026-12-07T01:00:00Z', 'ok', 1);", "pulls", "pulls", "pulls", "pulls");
-        await MovesAsync("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written) VALUES ('long-prices-20261208T000000Z', 'long-prices', '2026-12-08T00:00:00Z', '2026-12-08T01:00:00Z', 'ok', 1);", "", "", "long history", "long history");
+        await MovesAsync("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written) VALUES ('long-prices-20261208T000000Z', 'long-prices', '2026-12-08T00:00:00Z', '2026-12-08T01:00:00Z', 'ok', 1);", "long history", "long history", "long history", "long history");
         await MovesAsync($"INSERT INTO filed_fact (cik, concept, period_start, period_end, dollars, filed, form, accession, run_id) VALUES ('0000000801', 'Revenues', '2020-04-01', '2020-06-30', '5', '{SumsText(newest.AddDays(1))}', '10-Q', 'c', 'constructed');", "", "", "", "");
+        await MovesAsync($"INSERT INTO reported_quarter (ticker, fetched_at, session_date, period_end, filing_date, shares, basis_session) VALUES ('ZZZ', '2026-12-01T00:00:00Z', '2026-12-01', '2020-12-31', '{SumsText(newest.AddDays(1))}', '1000', '2026-12-01');", "", "", "", "");
         await MovesAsync($"INSERT INTO market_bar (series, session_date, open, high, low, close, run_id) VALUES ('XLE', '{SumsText(newest.AddDays(1))}', '40', '40', '40', '40', 'constructed');", "", "", "", "");
-
-        // Off the S&P 500 a half to 2018 reads the filed facts too, for its profit check.
-        Assert.DoesNotContain("; facts: ", before.Traded, StringComparison.Ordinal);
-
-        await using (var connection = store.Open())
-        {
-            var inputs = await VerdictInputs.ReadAsync(
-                store.DatabaseFile, "MID", newest, VerdictSums.Account, [], [], new Dictionary<string, bool>(), [], [], new Dictionary<DateOnly, double>(), [], await VerdictSectorMap.ReadAsync(connection, "MID", CancellationToken.None),
-                new Dictionary<string, PlanCombination?>(), await VerdictFacts.ReadAsync(store.DatabaseFile, CancellationToken.None), _ => { }, CancellationToken.None);
-
-            Assert.Contains("; facts: ", inputs.OfHalf("breakout", VerdictHalf.Long, newest, "b"), StringComparison.Ordinal);
-            Assert.DoesNotContain("; facts: ", inputs.OfHalf("breakout", VerdictHalf.Recent, newest, "b"), StringComparison.Ordinal);
-        }
     }
 
     // Two years of 150 stocks as they traded, held once and then scaled back for two dividends paid since, each reading rounded to
@@ -474,13 +463,13 @@ public partial class FixtureExpectations
         Assert.Equal(VerdictCode.Sources, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16]);
     }
 
-    // Where the sums are worked: the run, which works the half lines over the early and recent years, the books', the live line
-    // from the rule's account, the picker's lines and the changes', and the account each live line is walked by.
+    // Where the sums are worked: the run, the price rules' halves off the one long walk, the books', the live line from the rule's
+    // account, the picker's lines and the changes', and the account each live line is walked by.
     static readonly MethodBase?[] WhereTheLinesAreWorked =
     [
         typeof(VerdictSums).GetMethod(nameof(VerdictSums.RunAsync)),
         typeof(VerdictSums).GetMethod(nameof(VerdictSums.RebuiltAsync)),
-        .. new[] { "LongLine", "LiveLine", "BookLinesAsync", "PickersAsync", "PickerLinesAsync", "ChangeLinesAsync" }
+        .. new[] { "PriceLines", "LiveLine", "BookLinesAsync", "PickersAsync", "PickerLinesAsync", "ChangeLinesAsync" }
             .Select(name => typeof(VerdictSums).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static)),
         typeof(PaperWork).GetMethod(nameof(PaperWork.WorkAsync)),
     ];

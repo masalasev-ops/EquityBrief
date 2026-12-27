@@ -49,12 +49,11 @@ public static partial class VerdictWalks
     public static TrailReadings ReadingsOf(SweepSeries one, int listed, StopMarket market) =>
         new(bar => bar >= 0 && bar < one.Atr.Length ? one.Atr[bar] : double.NaN, bar => bar > 0 ? market.RoughAfter(one.Bars[bar - 1].Session) : null, market.BetaOf(one.Bars, listed));
 
-    // A half's settings over the picks its record box counts, as its take-profit levels are read over them.
-    public static StopHalfTest StopsOver(IReadOnlyList<(double? Edge, Func<StopMarket, StopRead>? Walk)> counted, bool asNothing, int? leftOut, IReadOnlyList<DateOnly> sessions, StopMarket market)
+    // A half's settings over the picks its record counts, as its take-profit levels are read over them.
+    public static StopHalfTest StopsOver(IReadOnlyList<(double? Edge, Func<StopMarket, StopRead>? Walk)> counted, int? leftOut, IReadOnlyList<DateOnly> sessions, StopMarket market)
     {
         var walks = counted.Where(pick => pick.Walk is not null).Select(pick => pick.Walk!).ToArray();
         var read = new StopRead[walks.Length];
-        var unfilled = asNothing ? counted.Count(pick => pick.Walk is null && pick.Edge is null) : 0;
 
         Parallel.For(0, walks.Length, at => read[at] = walks[at](market));
 
@@ -62,14 +61,12 @@ public static partial class VerdictWalks
             [.. RuleStops.Select((setting, at) =>
             {
                 var ended = read.Select(pick => pick.Settings[at]).OfType<StopEdge>().ToArray();
-                double?[] over = asNothing
-                    ? [.. ended.Select(pick => pick.Edge), .. Enumerable.Repeat<double?>(null, unfilled)]
-                    : [.. ended.Select(pick => pick.Edge).Where(edge => edge is not null)];
+                double?[] over = [.. ended.Select(pick => pick.Edge).Where(edge => edge is not null)];
 
                 return new StopLevel(at, setting, over.Length, MeanEdge(over), ended.Count(pick => pick.InTheDay), ended.Count(pick => pick.HeldBoth), ended.Count(pick => pick.ReadAsCalm));
             })],
             leftOut,
-            counted.Count - read.Length - (asNothing ? unfilled : counted.Count(pick => pick.Walk is null && pick.Edge is null)),
+            counted.Count - read.Length - counted.Count(pick => pick.Walk is null && pick.Edge is null),
             market.CalmUnread(sessions),
             read.Count(pick => !pick.HoldsBeta));
     }

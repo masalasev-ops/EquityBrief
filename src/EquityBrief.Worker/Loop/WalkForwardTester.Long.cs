@@ -80,11 +80,12 @@ public sealed partial class WalkForwardTester
         return joined;
     }
 
-    // From the 23.8 correction a long read of the S&P 400 or 600 with each member's quarters off the SEC's facts beside the
-    // pulled ones, the pulled quarters standing where both state a period, and the first session its profit check is read
-    // from, the first of the first year 90 in every 100 members read it; the years before it are read on the floors alone.
-    // The S&P 500's rules read no profit gate and its read is handed back as it was.
+    // A long read of the S&P 400 or 600 with each member's quarters as the running rules read them, its filings' first and the
+    // pull's where no filing states one, and the first session its profit check is read from, the first of the first year 90 in
+    // every 100 members read it; the years before it are read on the floors alone. The S&P 500's rules read no profit gate and
+    // its read is handed back as it was.
     // see: The profit check over the long history reads the long facts from the first year they cover 90 in every 100 members, the years before it unchecked
+    // see: The rules read each quarter from its filing and then its release from the moment the SEC made it public, and the cover from the four newest quarters stating interest
     public static async Task<(LoopRead Read, History.LongIncome? Income)> WithIncomeAsync(LoopRead read, History.LongHistoryReader reader, CancellationToken cancellation = default)
     {
         if (read.Index == global::EquityBrief.Worker.Indices.IndexFamilies.LargeIndex)
@@ -97,10 +98,7 @@ public sealed partial class WalkForwardTester
 
         foreach (var ticker in read.Income.Keys.Concat(income.Income.Keys).Distinct(StringComparer.Ordinal))
         {
-            var pulled = read.Income.GetValueOrDefault(ticker) ?? [];
-            var ends = pulled.Select(quarter => quarter.PeriodEnd).ToHashSet();
-
-            merged[ticker] = [.. pulled, .. (income.Income.GetValueOrDefault(ticker) ?? []).Where(quarter => !ends.Contains(quarter.PeriodEnd))];
+            merged[ticker] = Core.History.LongProfit.AsRead(income.Income.GetValueOrDefault(ticker) ?? [], read.Income.GetValueOrDefault(ticker) ?? []);
         }
 
         return (read with { Income = merged, ProfitFrom = income.FirstChecked is { } year ? new DateOnly(year, 1, 1) : null }, income);
@@ -129,6 +127,12 @@ public sealed partial class WalkForwardTester
 
         return series.Count == 0 ? read : read with { Fund = FundLine.Aligned(read.Calendar, series[0].Closes) };
     }
+
+    // A long read with each company sized over all its years: every split before the pull's first and since its last, and the
+    // counts and companies the nights have stored since the pull.
+    // see: A company's value on a session is the newest share count filed before it times the session's close, the two on one basis by every plain split between the count's day and the session
+    public static async Task<LoopRead> WithSizesAsync(LoopRead read, History.LongHistoryReader reader, DateOnly through, CancellationToken cancellation = default) =>
+        read with { Companies = await reader.SizesAsync(read.Companies, read.Index, through, cancellation) };
 
     // A long run going on from an earlier run of its month: that run, and the families it did not reach, which alone are
     // walked, every line it judged carried into the new run.

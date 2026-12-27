@@ -110,6 +110,7 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
             longHistory,
             cancellation);
 
+        read = await WalkForwardTester.WithSizesAsync(read, longHistory, through, cancellation);
         output.WriteLine($"{Verb}: {WalkForwardTester.ProfitWords(index, income)}");
 
         var standing = index == IndexFamilies.LargeIndex

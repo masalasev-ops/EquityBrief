@@ -121,6 +121,27 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
     }
 
+    // The same rows from a run worked since the years from 2019 are the long test's own trades: the year table counts trades and
+    // says a pick that never filled is in none of them, where a run worked the day before that counts every pick.
+    [Theory]
+    [InlineData("2026-12-26T14:00:00Z", "Picks", MarkRenderer.EveryPickCounted, MarkRenderer.TradesCounted)]
+    [InlineData("2026-12-27T14:00:00Z", "Trades closed", MarkRenderer.TradesCounted, MarkRenderer.EveryPickCounted)]
+    public async Task AYearTableSaysWhatItsRunCounted(string worked, string heading, string said, string other)
+    {
+        using var store = await PaperVariantsStore();
+
+        SumsRows(store, started: worked);
+
+        var page = await RulePageOver(store);
+        var words = WebUtility.HtmlDecode(page);
+
+        Assert.Contains($"<th>Year</th><th class=\"r\">{heading}</th>", page, StringComparison.Ordinal);
+        Assert.Contains("data-picks-counted>" + said, words, StringComparison.Ordinal);
+        Assert.DoesNotContain(other, words, StringComparison.Ordinal);
+        Assert.Contains($"4 {(heading == "Picks" ? "picks" : "trades")}</td>", page, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
+    }
+
     // A rule of two revisions, its first closed one trade at two risks: the history card draws each row the earlier revisions
     // table drew, its five cells and its link the same, the running revision's row above it, and the four cells the stored
     // row gives beside them; the variants' card no longer holds the table.

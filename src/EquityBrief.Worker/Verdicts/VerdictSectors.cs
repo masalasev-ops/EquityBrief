@@ -15,7 +15,13 @@ namespace EquityBrief.Worker.Verdicts;
 // The plan a pick was bought on, as the benchmark enters it on every member: the session it was listed on in the walk's own
 // calendar, its stop in its stock's typical moves, its reward against risk or its trail in typical moves, its time limit, and
 // where it buys and sells.
-public sealed record VerdictPlace(int Session, double StopMoves, double? Reward, double? Trail, int Cap, PlanCombination Combination);
+public sealed record VerdictPlace(int Session, double StopMoves, double? Reward, double? Trail, int Cap, PlanCombination Combination)
+{
+    // The family whose rule placed the pick's order at its plan's own price, so every member is given the same order and waits for
+    // its own; none for a pick of a rule stating no plan, whose members are bought at their own next open.
+    // see: A price strategy's picks over past years are judged beside the same waiting order placed on every other stock of its index
+    public string? Waits { get; init; }
+}
 
 // A pick against its sector: its sector on its night, how many other members of the sector held a result under the same
 // plan, their mean, and the mean the same walk reads over every member, the benchmark's own.
@@ -93,15 +99,17 @@ public sealed class VerdictSectorMap(IReadOnlyDictionary<string, List<(DateOnly 
     }
 }
 
-// The same plan walked on every member of the index on a pick's night, each bought at its own next open in its own typical
-// moves, its stop and its sale placed as the plan places them on the pick, as the benchmark walks every member; each member's
-// result kept with its sector so the pick's own sector's other members can be read apart.
+// The same plan walked on every member of the index on a pick's night, each in its own typical moves, its stop and its sale placed
+// as the plan places them on the pick, as the benchmark walks every member: over a long read each given the pick's own order,
+// which waits for its own price, and elsewhere each bought at its own next open; each member's result kept with its sector so
+// the pick's own sector's other members can be read apart.
 // see: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
-public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyList<DateOnly> calendar, Func<int, IEnumerable<(int Name, int Bar)>> membersOn, VerdictSectorMap map)
+public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyList<DateOnly> calendar, Func<int, IEnumerable<(int Name, int Bar)>> membersOn, VerdictSectorMap map, LoopRead? over = null)
 {
     readonly DateOnly[] days = [.. calendar];
     readonly ConcurrentDictionary<int, (double[] Closes, double[] Opens, double[] Rsi)> prices = new();
-    readonly ConcurrentDictionary<(int Session, double StopMoves, double? Reward, double? Trail, int Cap, PlanCombination Combination), (string Ticker, string? Sector, double? Result)[]> walked = new();
+    readonly ConcurrentDictionary<(int Session, double StopMoves, double? Reward, double? Trail, int Cap, PlanCombination Combination, string? Waits), (string Ticker, string? Sector, double? Result)[]> walked = new();
+    readonly ConcurrentDictionary<(PlanCombination Combination, string Family), PlannedListings> orders = new();
 
     // The members a walker holds on a session: every stock with a bar on it that is a member that day.
     public static VerdictSectors OverWalker(IReadOnlyList<SweepSeries> series, IReadOnlyList<DateOnly> calendar, VerdictSectorMap map) =>
@@ -113,7 +121,7 @@ public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyL
     public static VerdictSectors OverRead(LoopRead read, VerdictSectorMap map) =>
         new(read.Series, read.Calendar, session => session < 0 || session >= read.Members.Names.Length
             ? []
-            : read.Members.Names[session].Zip(read.Members.Bars[session], (name, bar) => (name, bar)), map);
+            : read.Members.Names[session].Zip(read.Members.Bars[session], (name, bar) => (name, bar)), map, read);
 
     // A pick against the same plan on every other member of its sector that night.
     public VerdictSectorRead Of(string ticker, VerdictPlace place)
@@ -123,8 +131,20 @@ public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyL
             return new VerdictSectorRead(null, 0, null, null);
         }
 
-        var members = walked.GetOrAdd((place.Session, place.StopMoves, place.Reward, place.Trail, place.Cap, place.Combination), key =>
-            [.. membersOn(key.Session).Select(member => (series[member.Name].Name.Ticker, map.On(series[member.Name].Name.Ticker, calendar[key.Session]), Result(member.Name, member.Bar, place)))]);
+        var members = walked.GetOrAdd((place.Session, place.StopMoves, place.Reward, place.Trail, place.Cap, place.Combination, place.Waits), key =>
+        {
+            var held = membersOn(key.Session).ToArray();
+            var results = new (string Ticker, string? Sector, double? Result)[held.Length];
+
+            Parallel.For(0, held.Length, at =>
+            {
+                var ticker = series[held[at].Name].Name.Ticker;
+
+                results[at] = (ticker, map.On(ticker, calendar[key.Session]), ResultOf(held[at].Name, held[at].Bar, place));
+            });
+
+            return results;
+        });
         var sector = map.On(ticker, calendar[place.Session]);
         var others = sector is null ? [] : members.Where(member => member.Sector == sector && !string.Equals(member.Ticker, ticker, StringComparison.Ordinal)).Select(member => member.Result).ToArray();
 
@@ -260,6 +280,13 @@ public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyL
 
         return new VerdictPickingLine(read.Length, beat, read.Length > 0 ? 1.0 * beat / read.Length : null);
     }
+
+    // One member's result as the pick's benchmark reads it: under the pick's own waiting order where the walk's comparison placed it
+    // on every member, and otherwise bought at its own next open.
+    double? ResultOf(int name, int bar, VerdictPlace place) =>
+        over is { } read && place.Waits is { } family
+            ? orders.GetOrAdd((place.Combination, family), key => new PlannedListings(read, key.Combination, key.Family)).OfMember(name, bar, (place.Session, place.StopMoves, place.Reward, place.Trail, place.Cap))
+            : Result(name, bar, place);
 
     // One member's result under the plan, in the risk the plan sets on it: none where it reads no typical move.
     double? Result(int name, int bar, VerdictPlace place)

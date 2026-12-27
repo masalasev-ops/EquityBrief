@@ -1170,6 +1170,14 @@ public static class RuleTests
             return Kept(refused!);
         }
 
+        // A rule stating a plan is walked under it, as its orders trade: its own list of the night, five at most with one order a
+        // stock, each bought where its plan's level trades within its window and sold where its plan sells.
+        // see: A long test and its account from 2019 trade as the live orders do
+        if (RuleHooks.Of(HooksOf(p)) is { Plan: not null, Exposure: null })
+        {
+            return new RuleUnderTest(SetupFamilies.Pullback, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, SweepIdeas.Cap, Units(RuleWalk.OwnPullback(own, at, row.Candidate, HooksOf(p), readings).Own));
+        }
+
         // From the January pin move a rule stating a time limit or a cap a night of its own, which the search's own reading
         // walks at its family's.
         // see: Each price family's time limit and cap a night are registered settings, today's where a rule states none
@@ -2080,6 +2088,12 @@ public static class RuleTests
 
         if (version == 0)
         {
+            // A rule stating a plan is walked under it, as its orders trade, and one stating none at the next open under its own sale.
+            // see: A long test and its account from 2019 trade as the live orders do
+            var trades = hooks.Plan is not null
+                ? Units(RuleWalk.OwnSwing(inputs.Read, own, at.Setting, at.Levels, row.Candidate, HooksOf(p), inputs.Readings).Own)
+                : Units(own, own.Costed(own.AtOpen(listings), 1));
+
             // From 21.3 the drift's live rule carries the open floor's walk beside its own over the same listings, as the
             // record command replays it, so the open floor is judged against the rule as a one-setting procedure.
             if (family == DriftRule.Name && StandingOf(row) != Variant)
@@ -2104,10 +2118,10 @@ public static class RuleTests
                     ? OwnDriftBeside(inputs, own, listings, MidDriftConditions)
                     : null;
 
-                return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own, own.Costed(own.AtOpen(listings), 1)), OpenFloor: Units(own, floored),Skipped: skipped, Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor) { Beside = beside };
+                return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, trades, OpenFloor: Units(own, floored), Skipped: skipped, Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor) { Beside = beside };
             }
 
-            return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own, own.Costed(own.AtOpen(listings), 1)), Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor);
+            return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, trades, Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor);
         }
 
         var releases = inputs.Tones!.Of(version)!;

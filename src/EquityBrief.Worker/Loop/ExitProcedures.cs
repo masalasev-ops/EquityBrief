@@ -281,11 +281,11 @@ public static class ExitProcedures
         ];
     }
 
-    // From 23.10 a rule's trades over the listings it is handed under the plan it states, five a night with one open trade a
+    // A rule's trades over the listings it is handed under the plan it states, five a night with one open trade a
     // stock as its own walk keeps them: each listing's order placed from its stock's series on its session as the night places
     // it, filled where its level trades within its window and sold where the plan sells, its result in the rule's own risk at
     // its close after its round trip; one never filled holding its stock through its window with no result; each against the
-    // same plan on every member that session, each bought at its own next open. A listing a skip names is not bought.
+    // same order placed on every member that session. A listing a skip names is not bought.
     // see: At phase 23's restart each price family's live rule takes the plan its long test recommends where it beats today's plan from 2019 above the ruled benchmark, today's plan kept beside it as a variant
     // On the operator's ruling of 2026-11-14, under an exit of the menu each listing is bought as the plan buys it and sold by
     // the exit in place of the plan's sale, against the same exit on every member that session bought at its next open.

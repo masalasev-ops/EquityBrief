@@ -195,7 +195,8 @@ public sealed partial class IndexSweepRunner
             DateOnly through,
             double stopFloor,
             CancellationToken cancellation,
-            Func<IReadOnlyList<string>, Task<IReadOnlyList<SweepMarketSeries>>>? seriesOf = null)
+            Func<IReadOnlyList<string>, Task<IReadOnlyList<SweepMarketSeries>>>? seriesOf = null,
+            Func<IReadOnlyDictionary<string, IReadOnlyList<FiledRevenue>>, Task<IReadOnlyDictionary<string, IReadOnlyList<FiledRevenue>>>>? revenueOn = null)
         {
             var (indexCode, inputs, companies, income) = (read.Index, read.Inputs, read.Companies, read.Income);
             var (series, sessions, members, calendar, firstScored) = (read.Series, read.Sessions, read.Members, read.Calendar, read.FirstScored);
@@ -211,7 +212,10 @@ public sealed partial class IndexSweepRunner
             var isDrift = family == DriftRule.Name;
             var adapter = FamilySweepRunner.For(family, series, allOpen, members, firstScored, calendar, isDrift && stopFloor > 0 ? stopFloor : 0);
             var nightsAdapter = isDrift && stopFloor > 0 ? FamilySweepRunner.For(family, series, allOpen, members, firstScored, calendar) : adapter;
-            var revenue = await history.RevenueAsync(through, cancellation);
+            var pulled = await history.RevenueAsync(through, cancellation);
+
+            // The long read hands the pull's revenue read on to the newest filing the store holds, as the night reads it.
+            var revenue = isDrift && revenueOn is not null ? await revenueOn(pulled) : pulled;
             var analysts = isDrift ? await history.AnalystCountsAsync(cancellation) : new Dictionary<string, IReadOnlyList<(DateOnly Fetched, int Analysts)>>(StringComparer.Ordinal);
             var reports = large.Names
                 .Where(name => industries.ContainsKey(name.Ticker))

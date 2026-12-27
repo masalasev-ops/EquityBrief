@@ -55,9 +55,10 @@ public sealed record VerdictBasis(string Index, string Family, string Half, Date
     }
 }
 
-// What the filings, the results releases and the sector funds hold, read once a run for every index: each row by its content,
-// added up by the day it was filed, accepted or closed on, so a figure restated in place moves what read it where a count of the
-// rows would not. The funds' closes are those the night stores; the earlier ones are said by the pulls and builds that wrote them.
+// What the filings, the results releases, the share counts and splits a company's size is read from and the sector funds hold, read
+// once a run for every index: each row by its content, added up by the day it was filed, accepted, took hold or closed on, so a
+// figure restated in place moves what read it where a count of the rows would not. The funds' closes are those the night stores; the
+// earlier ones are said by the pulls and builds that wrote them.
 public sealed class VerdictFacts
 {
     const string Facts = @"
@@ -65,10 +66,23 @@ public sealed class VerdictFacts
         UNION ALL
         SELECT filed, cik, concept, period_start, period_end, dollars, form, accession FROM filed_fact;";
 
+    // Each quarter's share count as every fetch stored it, each split, and the company each stock is on file under now, which stands
+    // on every day.
+    const string Sizes = @"
+        SELECT filing_date, ticker, period_end, shares, basis_session FROM reported_quarter
+        WHERE shares IS NOT NULL AND filing_date IS NOT NULL AND basis_session IS NOT NULL
+        UNION ALL
+        SELECT ex_date, ticker, new_shares, old_shares, '' FROM long_split
+        UNION ALL
+        SELECT ex_date, ticker, new_shares, old_shares, '' FROM split_event
+        UNION ALL
+        SELECT '', ticker, COALESCE(cik, ''), '', '' FROM (SELECT ticker, cik, MAX(fetched_at) FROM company GROUP BY ticker);";
+
     static readonly string Funds = $"SELECT session_date, series, close FROM market_bar WHERE series IN ({string.Join(", ", GicsSectors.Funds.Values.Order(StringComparer.Ordinal).Select(fund => $"'{fund}'"))});";
 
     readonly Dictionary<string, ulong> facts = new(StringComparer.Ordinal);
     readonly Dictionary<string, ulong> releases = new(StringComparer.Ordinal);
+    readonly Dictionary<string, ulong> sizes = new(StringComparer.Ordinal);
     readonly Dictionary<string, ulong> funds = new(StringComparer.Ordinal);
     readonly string version;
 
@@ -84,6 +98,7 @@ public sealed class VerdictFacts
         var held = new VerdictFacts(FormattableString.Invariant($"{newest} read to {cutoff:yyyy-MM-dd}"));
 
         await AddAsync(connection, Facts, held.facts, cancellation);
+        await AddAsync(connection, Sizes, held.sizes, cancellation);
         await AddAsync(connection, Funds, held.funds, cancellation);
 
         foreach (var (filer, filed) in await EquityBrief.Data.ReleaseReadings.ForLedgerAsync(connection, newest, cancellation))
@@ -98,6 +113,8 @@ public sealed class VerdictFacts
     }
 
     public string FactsTo(DateOnly to) => $"{To(facts, to)}, releases {version}: {To(releases, to)}";
+
+    public string SizesTo(DateOnly to) => To(sizes, to);
 
     public string FundsTo(DateOnly to) => To(funds, to);
 
@@ -146,11 +163,11 @@ public sealed class VerdictFacts
 }
 
 // Everything the sums read for one index, said part by part through a session: each rule's registration with its code version,
-// its plan or exit, each stock's prices as they traded, its volumes where the line reads them, its spans, its report days and its
-// sector, the index's setups, its fund, its market series, the Treasury bills, each pick's stored beta, the filings' facts and the
-// builds and pulls of the long history. A price restated for a dividend or a split paid since is the same price as it traded, so
-// neither moves a line. The sources the sums work with are said by the suite's own hash of them, so any change to one works every
-// line again.
+// its plan or exit, each stock's prices as they traded and its volumes, its spans, its report days and its sector, the index's
+// setups, its fund, its market series, the Treasury bills, each pick's stored beta, the filings' facts, what each company's size is
+// read from and the builds and pulls of the long history. A price restated for a dividend or a split paid since is the same price as
+// it traded, so neither moves a line. The sources the sums work with are said by the suite's own hash of them, so any change to one
+// works every line again.
 // see: The verdict sums store beside each figure what it was worked from, and a later run reuses each one whose inputs stand
 // see: A sums line's opens, highs and lows are compared a month at a time to within the rounding a dividend leaves
 public sealed class VerdictInputs
@@ -170,7 +187,6 @@ public sealed class VerdictInputs
     readonly string filter;
     readonly string builds;
     readonly string pulls;
-    readonly IReadOnlyDictionary<string, PlanCombination?> plans;
     readonly IReadOnlyList<(string Family, DateOnly Session, string Plan)> setups;
     readonly VerdictFacts facts;
     readonly Dictionary<(string Part, DateOnly To), string> said = [];
@@ -191,13 +207,12 @@ public sealed class VerdictInputs
         string filter,
         string builds,
         string pulls,
-        IReadOnlyDictionary<string, PlanCombination?> plans,
         IReadOnlyList<(string Family, DateOnly Session, string Plan)> setups,
         VerdictFacts facts)
     {
         (this.index, this.newest, this.settings, this.names, this.live, this.books, this.rebuilt) = (index, newest, settings, names, live, books, rebuilt);
         (this.fund, this.market, this.vix, this.bills, this.sectors, this.filter, this.builds, this.pulls) = (fund, market, vix, bills, sectors, filter, builds, pulls);
-        (this.plans, this.setups, this.facts) = (plans, setups, facts);
+        (this.setups, this.facts) = (setups, facts);
     }
 
     public DateOnly Newest => newest;
@@ -234,7 +249,6 @@ public sealed class VerdictInputs
         IReadOnlyDictionary<DateOnly, double> vix,
         IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
         VerdictSectorMap sectors,
-        IReadOnlyDictionary<string, PlanCombination?> plans,
         VerdictFacts facts,
         Action<string> progress,
         CancellationToken cancellation)
@@ -290,7 +304,6 @@ public sealed class VerdictInputs
             filter,
             Hash(string.Join(';', builds)),
             Hash(string.Join(';', pulls)),
-            plans,
             setups,
             facts);
     }
@@ -305,13 +318,12 @@ public sealed class VerdictInputs
         Hash(string.Join('\n', picks.OrderBy(one => one.Pick.Night).ThenBy(one => one.Pick.Ticker, StringComparer.Ordinal).Select(one => FormattableString.Invariant($"{one.Pick.Night:yyyy-MM-dd}|{one.Pick.Ticker}|{one.Stored:R}"))));
 
     // What a half of a rule's record stands on through a session, or through the newest where it was not walked, with the betas
-    // stored for its closed picks.
+    // stored for its closed picks. Both halves are read off a walk of the long history, whose costs read every company's size; the
+    // half to 2018 and a book wait for the long ledger's rebuild too.
     public string OfHalf(string family, string half, DateOnly? through, string betas)
     {
         var to = through ?? newest;
         var book = VerdictSums.IsBook(family);
-        var volumes = half == VerdictHalf.Long || book || ReadsLevels(plans.GetValueOrDefault(family) ?? VerdictWalks.Traded);
-        var filed = book || (half == VerdictHalf.Long && index != WalkForwardTester.LargeIndex);
 
         return VerdictBasis.Say(
         [
@@ -320,27 +332,22 @@ public sealed class VerdictInputs
             ("plan", book ? Exit(family) : "the registration's"),
             ("account", AccountOf(VerdictSums.Account)),
             .. through is null ? [("newest session", Text(newest))] : Array.Empty<(string, string)>(),
-            .. half == VerdictHalf.Long || book ? [("long history", (rebuilt.GetValueOrDefault(family) ? "rebuilt" : "being rebuilt") + " " + builds)] : Array.Empty<(string, string)>(),
+            ("long history", (half == VerdictHalf.Long || book ? rebuilt.GetValueOrDefault(family) ? "rebuilt " : "being rebuilt " : string.Empty) + builds),
             ("pulls", pulls),
             ("prices", Once("prices", to, Prices)),
-            .. volumes ? [("volumes", VolumesTo(to))] : Array.Empty<(string, string)>(),
+            ("volumes", VolumesTo(to)),
             ("members", Once("members", to, Members)),
             ("setups", Once("setups " + family, to, _ => SetupsOf(family, to))),
             ("fund", FundTo(to)),
             ("market", MarketTo(to)),
             ("bills", BillsTo(to)),
             ("betas", betas),
-            .. filed ? [("facts", facts.FactsTo(to))] : Array.Empty<(string, string)>(),
+            ("facts", facts.FactsTo(to)),
+            ("sizes", facts.SizesTo(to)),
             .. book ? [("sector funds", facts.FundsTo(to))] : Array.Empty<(string, string)>(),
             .. family == SetupFamilies.Pullback ? [("price checks", filter)] : Array.Empty<(string, string)>(),
         ]);
     }
-
-    // Whether a plan buys or sells at a level read off the volumes traded at each price: a zone, a stop under one, or a band.
-    public static bool ReadsLevels(PlanCombination plan) =>
-        Core.Loop.PlanPoints.Zones.Contains(plan.Entry)
-        || plan.Stop == Core.Loop.PlanPoints.ZoneStop || plan.Stop == Core.Loop.PlanPoints.NearerStop
-        || plan.Exit is Core.Loop.PlanPoints.FirstBand or Core.Loop.PlanPoints.StagedSales;
 
     // What a rule's live account stands on: its trades, its value at each close and its fund beside it, as Accounts walks them.
     public string OfLive(string family, PaperWorked worked)

@@ -24,19 +24,21 @@ public sealed record LongIncome(
 // ones, and each code's sector as the store files it today. It reads the store read-only one statement at a time, as
 // the sweep's own read does, writes nothing, and edits no source a rule pins.
 // see: The long ledger is read over the long spans and the long prices with the store's own closes after them, each setup under the rule as ruled and with a stock whose prices stop ended at its last price
-public sealed class LongHistoryReader : IComponent
+public sealed partial class LongHistoryReader : IComponent
 {
     public static ComponentAccess Access => new(
         Stores:
         [
             new StoreTouch(Store.LongSpan, Touch.Read),
             new StoreTouch(Store.LongHolding, Touch.Read),
+            new StoreTouch(Store.PulledHolding, Touch.Read),
             new StoreTouch(Store.LongBar, Touch.Read),
             new StoreTouch(Store.PulledBar, Touch.Read),
             new StoreTouch(Store.LongSplit, Touch.Read),
             new StoreTouch(Store.PulledSplit, Touch.Read),
             new StoreTouch(Store.SplitEvent, Touch.Read),
             new StoreTouch(Store.LongMarketBar, Touch.Read),
+            new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.SessionMark, Touch.Read),
             new StoreTouch(Store.MarkRuling, Touch.Read),
@@ -52,6 +54,7 @@ public sealed class LongHistoryReader : IComponent
             new StoreTouch(Store.LongFiling, Touch.Read),
             new StoreTouch(Store.LongHeldNone, Touch.Read),
             new StoreTouch(Store.LongFillBar, Touch.Read),
+            new StoreTouch(Store.ReportedQuarter, Touch.Read),
         ],
         Feeds: []);
 
@@ -175,13 +178,20 @@ public sealed class LongHistoryReader : IComponent
         {
             var own = marks.GetValueOrDefault(ticker) ?? [];
             var series = await SeriesAsync(connection, ticker, own, stamp, cancellation);
+            var passed = LongPriceFaults.Passed.FirstOrDefault(one => one.Ticker == ticker);
+
+            if (passed is not null)
+            {
+                own = [.. own, new SessionMark(passed.Last, SessionMarking.HistoryEnds, passed.Why)];
+            }
+
             var readThrough = settled.GetValueOrDefault(ticker)?.Outcome == LongMarks.ReadThrough;
             var end = readThrough ? null : own.Where(mark => mark.Kind == SessionMarking.HistoryEnds).Select(mark => (DateOnly?)mark.Session).Min();
 
             foreach (var (bars, partSpans) in LongMarks.Parts(series, own, held, readThrough))
             {
                 var after = end is { } mark && partSpans.Any(span => span.Joined is { } joined && joined > mark) ? end : null;
-                var upTo = end is not null && after is null ? end : null;
+                var upTo = end is not null && after is null && passed?.Last != end ? end : null;
 
                 var part = await RenamedAsync(connection, ticker, bars, partSpans, (after, upTo), companies, marks, calendar, stamp, cancellation);
 
@@ -203,9 +213,19 @@ public sealed class LongHistoryReader : IComponent
             fingerprint.Append(part.Ticker).Append(':').Append(part.Bars.Length.ToString(CultureInfo.InvariantCulture)).Append(':')
                 .Append(part.Bars.Sum(bar => bar.Close).ToString(CultureInfo.InvariantCulture)).Append(';');
 
+            var bars = await PassedOnAsync(connection, part, companies, marks, calendar, stamp, cancellation);
+
+            // A company read on under its later code is read there only until another company's days under its own code begin, so a day
+            // of a code is one company's alone.
+            // see: A ledger build finds a setup's history by its code and its session, and runs one month over every code before it rebuilds
+            if (parts.FirstOrDefault(other => other.Ticker == part.Ticker && other.Bars is [var theirs, ..] && bars is [var ours, ..] && theirs.Session > ours.Session) is { } next)
+            {
+                bars = [.. bars.Where(bar => bar.Session < next.Bars[0].Session)];
+            }
+
             names.Add(new SweepName(
                 part.Ticker,
-                part.Bars,
+                bars,
                 LongRenames.Without(part.Spans, NotCounted(part, parts, companies, calendar).Union(oneSeries.GetValueOrDefault(part) ?? []).ToHashSet(), calendar),
                 [.. (prints.GetValueOrDefault(part.Ticker) ?? [])],
                 sectors.GetValueOrDefault(part.Ticker),
@@ -236,31 +256,39 @@ public sealed class LongHistoryReader : IComponent
     }
 
     // From 23.7 the named market series' closes through the session given from the long pull, which holds each from 2004 or
-    // its start through the newest session it was asked for, one statement a series, none for a series it holds no session
-    // of; the record the sweeps' own reads take, their pull named as the long one.
+    // its start through the newest session it was asked for, two statements a series, none for a series it holds no session
+    // of; the record the sweeps' own reads take, their pull named as the long one. The nights' own closes follow the pull's last,
+    // so a series runs as far as the stocks it is read beside, whose own bars follow their long prices the same way.
     public async Task<IReadOnlyList<SweepMarketSeries>> SeriesOfAsync(IReadOnlyList<string> named, DateOnly through, CancellationToken cancellation = default)
     {
         await using var connection = await OpenAsync(cancellation);
+
+        async Task<List<(DateOnly, decimal)>> ClosesAsync(string statement, string series)
+        {
+            var closes = new List<(DateOnly, decimal)>();
+
+            await foreach (var row in RowsAsync(connection, statement, [("$series", series), ("$through", Text(through))], cancellation))
+            {
+                closes.Add((Day(row.GetString(0)), Money.FromStorage(row.GetString(1))));
+            }
+
+            return closes;
+        }
 
         var found = new List<SweepMarketSeries>();
 
         foreach (var series in named)
         {
-            var closes = new List<(DateOnly, double)>();
+            var pulled = await ClosesAsync("SELECT session_date, close FROM long_market_bar WHERE series = $series AND session_date <= $through ORDER BY session_date;", series);
 
-            await foreach (var row in RowsAsync(
-                connection,
-                "SELECT session_date, close FROM long_market_bar WHERE series = $series AND session_date <= $through ORDER BY session_date;",
-                [("$series", series), ("$through", Text(through))],
-                cancellation))
+            if (pulled.Count == 0)
             {
-                closes.Add((Day(row.GetString(0)), Core.Prices.Statistic.FromPrice(Money.FromStorage(row.GetString(1)))));
+                continue;
             }
 
-            if (closes.Count > 0)
-            {
-                found.Add(new SweepMarketSeries(series, closes, LongPull));
-            }
+            var nights = await ClosesAsync("SELECT session_date, close FROM market_bar WHERE series = $series AND session_date <= $through ORDER BY session_date;", series);
+
+            found.Add(new SweepMarketSeries(series, [.. Core.Prices.JoinedCloses.Of(pulled, nights).Select(one => (one.Session, Core.Prices.Statistic.FromPrice(one.Close)))], LongPull));
         }
 
         return found;
@@ -712,13 +740,28 @@ public sealed class LongHistoryReader : IComponent
         return settled;
     }
 
+    // A code's prices as the store holds them with each one found false by hand put right, the days another security stood under the
+    // code read from the code that holds the stock's own prices on them.
+    // see: A stored price found false is put right as the long history reads it from a list by hand, and no stored bar is changed
+    static async Task<SweepBar[]> SeriesAsync(SqliteConnection connection, string ticker, IReadOnlyList<SessionMark> marks, string through, CancellationToken cancellation)
+    {
+        var read = await StoredSeriesAsync(connection, ticker, marks, through, cancellation);
+        var own = new Dictionary<string, SweepBar[]>(StringComparer.Ordinal);
+
+        foreach (var other in LongPriceFaults.OwnOf(ticker))
+        {
+            own[other] = await SeriesAsync(connection, other, (await MarksAsync(connection, cancellation)).GetValueOrDefault(other) ?? [], through, cancellation);
+        }
+
+        return LongPriceFaults.Mended(ticker, read, other => own[other]);
+    }
+
     // A code's prices, the long pull's and the store's at the store's scale, the sessions before a start left out and a bad
     // print skipped, then read against the newest pull holding the code as the class the two fall in; its history-ends mark is
-    // read by the parts. From the 24.19 correction the sessions a second source filled are read in last, a hole's only where
-    // the code holds no price for it.
+    // read by the parts. The sessions a second source filled are read in last, a hole's only where the code holds no price for it.
     // see: A code whose long prices part from the newest pull's is read at the pull's adjustment where both are one instrument, and from the pull where the long side is another and thin
     // see: A hole inside a code's own prices is filled from a second source's traded prices where they hold one ratio to the store's on each side, never interpolated
-    static async Task<SweepBar[]> SeriesAsync(SqliteConnection connection, string ticker, IReadOnlyList<SessionMark> marks, string through, CancellationToken cancellation)
+    static async Task<SweepBar[]> StoredSeriesAsync(SqliteConnection connection, string ticker, IReadOnlyList<SessionMark> marks, string through, CancellationToken cancellation)
     {
         var kept = marks.Where(mark => mark.Kind != SessionMarking.HistoryEnds).ToArray();
         var longBars = LongMarks.Parts(await BarsAsync(connection, "long_bar", ticker, through, cancellation), kept, [], true)[0].Bars;
@@ -752,8 +795,8 @@ public sealed class LongHistoryReader : IComponent
         return kept;
     }
 
-    // A code's own series as the reader reads it, its marks but its history's end applied, and the index's calendar, for the
-    // second sources' fill to hold a source's closes to.
+    // A code's own series as the store holds it, its marks but its history's end applied and no price found false put right, and the
+    // index's calendar, for the second sources' fill to hold a source's closes to.
     public async Task<(SweepBar[] Series, IReadOnlyList<DateOnly> Calendar)> CodeSeriesAsync(string ticker, DateOnly through, CancellationToken cancellation = default)
     {
         await using var connection = await OpenAsync(cancellation);
@@ -761,7 +804,7 @@ public sealed class LongHistoryReader : IComponent
         var marks = await MarksAsync(connection, cancellation);
         var stamp = Text(through);
 
-        return (await SeriesAsync(connection, ticker, marks.GetValueOrDefault(ticker) ?? [], stamp, cancellation), await CalendarAsync(connection, stamp, cancellation));
+        return (await StoredSeriesAsync(connection, ticker, marks.GetValueOrDefault(ticker) ?? [], stamp, cancellation), await CalendarAsync(connection, stamp, cancellation));
     }
 
     // From the 24.19 closing plan every long span of the three indices, a code's on an index, for the check's settling to read
@@ -850,10 +893,10 @@ public sealed class LongHistoryReader : IComponent
         var with = new List<(string, string)>();
 
         // A link the operator made by hand reads the later code's prices from its session on in place of the code's own, where a
-        // member span runs past it and the later code's first close there continues the code's last; listed apart otherwise.
+        // member span runs to it or past it and the later code's first close there continues the code's last; listed apart otherwise.
         // see: DDR reads SITC's prices from SITE Centers' 2018 rename by hand where SITC's close there continues DDR's
         // see: Three more codes read their later codes' prices by hand where the later close continues the earlier, each listed as made by hand
-        foreach (var (_, later, from) in LongRenames.ByHand.Where(link => link.Ticker == ticker && spans.Any(span => span.Left is not { } left || left > link.From)))
+        foreach (var (_, later, from) in LongRenames.ByHand.Where(link => link.Ticker == ticker && spans.Any(span => span.Left is not { } left || left >= link.From)))
         {
             var theirs = (await SeriesAsync(connection, later, marks.GetValueOrDefault(later) ?? [], through, cancellation))
                 .Where(bar => (side.After is not { } after || bar.Session > after) && (side.UpTo is not { } upTo || bar.Session <= upTo))
@@ -878,7 +921,7 @@ public sealed class LongHistoryReader : IComponent
 
         if (missing.Count == 0)
         {
-            return new LongPart(ticker, bars, spans, joined, with);
+            return new LongPart(ticker, LongPriceFaults.Stepped(ticker, bars), spans, joined, with);
         }
 
         foreach (var other in companies.Linked(ticker))
@@ -908,10 +951,51 @@ public sealed class LongHistoryReader : IComponent
             lastJoinsFound.Add(new LongJoin(ticker, other, test, taken.Count(session => spans.Any(span => (span.Joined is not { } start || start <= session) && (span.Left is not { } left || left > session)))));
         }
 
-        return new LongPart(ticker, bars, spans, joined, with);
+        return new LongPart(ticker, LongPriceFaults.Stepped(ticker, bars), spans, joined, with);
     }
 
     readonly List<LongJoin> lastJoinsFound = [];
+
+    // The later days of a code its company left for another: the later code's from the first session after this code's last, on this
+    // code's own scale, where the two carried one price series up to it. A trade held that day goes on under them, and no pick is
+    // made from them, since the code's stay in the index ends with its own prices.
+    // see: A company that took another code is read on under it, and a past trade held at the change goes on there
+    async Task<SweepBar[]> PassedOnAsync(
+        SqliteConnection connection,
+        LongPart part,
+        LongCompanies companies,
+        IReadOnlyDictionary<string, List<SessionMark>> marks,
+        IReadOnlyList<DateOnly> calendar,
+        string through,
+        CancellationToken cancellation)
+    {
+        if (part.Bars is not [.., var last]
+            || marks.GetValueOrDefault(part.Ticker)?.Any(mark => mark.Kind == SessionMarking.HistoryEnds) == true
+            || calendar.FirstOrDefault(session => session > last.Session) is var next && next == default)
+        {
+            return part.Bars;
+        }
+
+        foreach (var other in companies.Linked(part.Ticker))
+        {
+            var theirs = await SeriesAsync(connection, other, marks.GetValueOrDefault(other) ?? [], through, cancellation);
+            var of = theirs.ToDictionary(bar => bar.Session);
+            var shared = part.Bars.TakeLast(LongRenames.RatioDays + 1).Where(bar => of.ContainsKey(bar.Session)).Select(bar => (bar.Close, of[bar.Session].Close)).ToArray();
+
+            if (of.ContainsKey(next) && of.TryGetValue(last.Session, out var there) && LongRenames.OneSeries(shared))
+            {
+                var scale = last.Close / there.Close;
+
+                return
+                [
+                    .. part.Bars,
+                    .. theirs.Where(bar => bar.Session > last.Session).Select(bar => bar with { Open = bar.Open * scale, High = bar.High * scale, Low = bar.Low * scale, Close = bar.Close * scale }),
+                ];
+            }
+        }
+
+        return part.Bars;
+    }
 
     // A part's spans the schedules ended past its last traded price, a session whose close moved with no volume traded, ended
     // at that price where its filer's reports stop there, it runs a quarter at most or the operator ended its code there; the
@@ -1045,12 +1129,31 @@ public sealed class LongHistoryReader : IComponent
     static bool Holds(IReadOnlyList<(DateOnly? Joined, DateOnly? Left)> spans, DateOnly session) =>
         spans.Any(span => (span.Joined is not { } joined || joined <= session) && (span.Left is not { } left || left > session));
 
-    // Each code's surprises: the pulled ones where the pull holds the day, and the long calendar's on every other day it
-    // holds a percent for.
+    // The days either side of a stored report inside which another source's date for the code is the same report.
+    const int SameReportDays = 7;
+
+    // Each code's surprises: the pulled ones where the pull holds the day, the long calendar's on every other day it holds a
+    // percent for, and the store's own calendar's for each report neither holds, which are those since the pull, read off
+    // the same detail a night reads them from.
     static async Task<Dictionary<string, List<SweepSurprise>>> SurprisesAsync(SqliteConnection connection, CancellationToken cancellation)
     {
         var surprises = new Dictionary<string, List<SweepSurprise>>(StringComparer.Ordinal);
         var held = new HashSet<(string, DateOnly)>();
+
+        void Add(string ticker, DateOnly day, string timing, double percent)
+        {
+            if (!held.Add((ticker, day)))
+            {
+                return;
+            }
+
+            if (!surprises.TryGetValue(ticker, out var list))
+            {
+                surprises[ticker] = list = [];
+            }
+
+            list.Add(new SweepSurprise(day, timing == "after", percent));
+        }
 
         foreach (var query in new[]
         {
@@ -1060,24 +1163,82 @@ public sealed class LongHistoryReader : IComponent
         {
             await foreach (var row in RowsAsync(connection, query, [], cancellation))
             {
-                var ticker = row.GetString(0);
-                var day = Day(row.GetString(1));
+                Add(row.GetString(0), Day(row.GetString(1)), row.GetString(2), row.GetDouble(3));
+            }
+        }
 
-                if (!held.Add((ticker, day)))
-                {
-                    continue;
-                }
+        await foreach (var row in RowsAsync(connection, "SELECT ticker, event_date, timing, detail FROM calendar WHERE kind = 'earnings';", [], cancellation))
+        {
+            var (ticker, day) = (row.GetString(0), Day(row.GetString(1)));
 
-                if (!surprises.TryGetValue(ticker, out var list))
-                {
-                    surprises[ticker] = list = [];
-                }
-
-                list.Add(new SweepSurprise(day, row.GetString(2) == "after", row.GetDouble(3)));
+            if (SweepHistory.SurpriseIn(row.GetString(3)) is { } percent
+                && surprises.GetValueOrDefault(ticker)?.Any(one => Math.Abs(one.EventDate.DayNumber - day.DayNumber) <= SameReportDays) is not true)
+            {
+                Add(ticker, day, row.GetString(2), percent);
             }
         }
 
         return surprises;
+    }
+
+    // Each code's revenue as filed, for the check that a report's sales grew: the pull's facts handed in, and after the newest
+    // filing they hold for a code the store's own, which each month's refresh and each night's read on, through the filer
+    // the code's newest company row names.
+    // see: A drift print's revenue growth is its quarter's revenue as first filed against the same quarter a year before
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<Core.Families.FiledRevenue>>> RevenueAsync(
+        IReadOnlyDictionary<string, IReadOnlyList<Core.Families.FiledRevenue>> pulled,
+        DateOnly through,
+        CancellationToken cancellation = default)
+    {
+        await using var connection = await OpenAsync(cancellation);
+
+        var filerOf = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var query in new[]
+        {
+            "SELECT ticker, cik FROM pulled_company WHERE cik IS NOT NULL ORDER BY pull;",
+            "SELECT ticker, cik FROM company WHERE cik IS NOT NULL ORDER BY fetched_at;",
+        })
+        {
+            await foreach (var row in RowsAsync(connection, query, [], cancellation))
+            {
+                filerOf[row.GetString(0)] = row.GetString(1).TrimStart('0');
+            }
+        }
+
+        var concepts = string.Join(", ", Core.Families.FirstFiledRevenue.Concepts.Select(concept => "'" + concept + "'"));
+        var later = new Dictionary<string, List<Core.Families.FiledRevenue>>(StringComparer.Ordinal);
+
+        await foreach (var row in RowsAsync(
+            connection,
+            $"SELECT cik, concept, period_start, period_end, dollars, filed, form, accession FROM filed_fact WHERE concept IN ({concepts}) AND filed <= $through;",
+            [("$through", Text(through))],
+            cancellation))
+        {
+            var cik = row.GetString(0).TrimStart('0');
+
+            if (!later.TryGetValue(cik, out var facts))
+            {
+                later[cik] = facts = [];
+            }
+
+            facts.Add(new Core.Families.FiledRevenue(row.GetString(1), Day(row.GetString(2)), Day(row.GetString(3)), Money.FromStorage(row.GetString(4)), Day(row.GetString(5)), row.GetString(6), row.GetString(7)));
+        }
+
+        var revenue = new Dictionary<string, IReadOnlyList<Core.Families.FiledRevenue>>(pulled, StringComparer.Ordinal);
+
+        foreach (var (ticker, cik) in filerOf)
+        {
+            if (later.TryGetValue(cik, out var filed))
+            {
+                var held = pulled.GetValueOrDefault(ticker) ?? [];
+                DateOnly? newest = held.Count > 0 ? held.Max(fact => fact.Filed) : null;
+
+                revenue[ticker] = [.. held, .. filed.Where(fact => newest is not { } day || fact.Filed > day)];
+            }
+        }
+
+        return revenue;
     }
 
     // The index-nights no bar was served for, and the names holding no bar or missing a session inside their own series.

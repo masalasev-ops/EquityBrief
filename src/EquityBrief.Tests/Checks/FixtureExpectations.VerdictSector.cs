@@ -75,8 +75,7 @@ public partial class FixtureExpectations
 
         var line = VerdictSums.Sectors(
             VerdictLine.Unwalked("GSPC", "pullback", VerdictHalf.Recent, VerdictLine.Walked, "constructed", 100_000m) with { Rows = [.. picks.Select(pick => (pick, (Core.Cards.PaperTaken?)null))] },
-            walk,
-            null);
+            walk);
 
         // Each pick's sector, its sector's other members holding a result, their mean, and every member's mean.
         var rows = expected.GetProperty("rows").EnumerateArray().ToArray();
@@ -105,7 +104,6 @@ public partial class FixtureExpectations
         // A sector heavyweight's line says it is held against its sector already and reads no figure.
         var heavy = VerdictSums.Sectors(
             VerdictLine.Unwalked("GSPC", Core.Families.HeavyweightRule.Name, VerdictHalf.Recent, VerdictLine.Walked, "constructed", 100_000m) with { Rows = [.. picks.Select(pick => (pick, (Core.Cards.PaperTaken?)null))] },
-            walk,
             walk);
 
         Assert.Equal(new VerdictSector(0, 0, 0, null, null, VerdictSums.HeldAgainstItsSector), heavy.Sector);
