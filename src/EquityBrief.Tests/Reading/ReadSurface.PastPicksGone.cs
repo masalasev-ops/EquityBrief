@@ -117,7 +117,7 @@ public partial class ReadSurface
         var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));
 
         Assert.Matches("data-adds=\"yes\" data-family=\"pullback\"[^>]*>.*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"0.00\".*?data-now=\"10000.00\".*?data-cash=\"10000.00\".*?data-in-open=\"0.00\"", summary);
-        Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\">revision 1, since <span data-same=\"GSPC pullback since\">2 Nov</span> · <span data-same=\"GSPC pullback trades\">no trades yet</span></span>", summary, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(summary));
         Assert.Contains("No rule holds a trade tonight.</p>", open, StringComparison.Ordinal);
         Assert.Contains("No trade closed yet</p>", closed, StringComparison.Ordinal);

@@ -29,6 +29,7 @@ public partial class ReadSurface
             "Buy at the next open, at whatever price it opens; last close",
             "Sell when",
             "its filings weaken",
+            "On the rule's account90 shares, $4,500, before trading costs",
             "Its setup's record is above. See it",
             "No price is set in advance: it sells when a new filing drops its score below 7 in every 9 of the checks that apply, or after 126 trading days.",
             "How it sells",
@@ -37,6 +38,16 @@ public partial class ReadSurface
 
         Assert.All(parts.Zip(at), one => Assert.True(one.Second >= 0, one.First));
         Assert.Equal(at.Order(), at);
+
+        // Its own order's shares, a 22nd of its account's $100,000 at the $50.00 close; and beside it the breakout's pick, whose account
+        // placed no order for it, says what that account would buy: a tenth of what it is worth once an earlier buy paid its cost.
+        // see: Every page gives an order the shares its strategy's own account buys
+        Assert.Equal(
+            [
+                ("breakout", "<b>199 shares, $9,950, risking $597, before trading costs</b><span class=\"aim-from\">if it is bought</span>"),
+                ("improving", "<b data-fact=\"money\">90 shares, $4,500, before trading costs</b>"),
+            ],
+            Regex.Matches(page, "<article class=\"home-idea[^>]*data-family=\"([a-z]+)\" data-ticker=\"M1\"[^>]*>.*?<div data-rule-account><span>On the rule's account</span>(.*?)</div>", RegexOptions.Singleline).Select(one => (one.Groups[1].Value, one.Groups[2].Value)).ToArray());
 
         var header = Read(Regex.Match(page, "<div class=\"idea-setup-h fam-edge\" data-family=\"improving\">.*?class=\"rec-sub\">[^<]*</span></div>", RegexOptions.Singleline).Value);
 

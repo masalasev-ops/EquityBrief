@@ -172,8 +172,8 @@ public partial class ReadSurface
         // Its header states its cash and what it holds, from the walk the tiles' test works by hand: 7,131.20 in cash beside
         // O1's and S1's 1,000 and O2's 950, how many open the counts' tile beside it says. The breakout's: 9,000 in cash beside
         // O3's 1,000.
-        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"7131.20\" data-invested=\"2950.00\" data-open=\"3\"><b>$7,131</b><span>Cash, beside $2,950 invested in its open trades</span></div>", rule, StringComparison.Ordinal);
-        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"9000.00\" data-invested=\"1000.00\" data-open=\"1\"><b>$9,000</b><span>Cash, beside $1,000 invested in its open trades</span></div>", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/breakout?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"7131.20\" data-invested=\"2950.00\" data-open=\"3\"><b><span data-same=\"MID pullback cash\">$7,131</span></b><span>Cash, beside $2,950 invested in its open trades</span></div>", rule, StringComparison.Ordinal);
+        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"9000.00\" data-invested=\"1000.00\" data-open=\"1\"><b><span data-same=\"MID breakout cash\">$9,000</span></b><span>Cash, beside $1,000 invested in its open trades</span></div>", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/breakout?universe=400")), StringComparison.Ordinal);
 
         foreach (var fold in new[] { "recent", "left", "not-placed" })
         {
@@ -238,7 +238,7 @@ public partial class ReadSurface
         // 30,040, with no replaced revisions' line where no revision is replaced.
         Assert.Contains("<tr data-statement=\"Bounce in an uptrend, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
         Assert.Matches("data-statement=\"Bounce in an uptrend, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
-        Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\">revision 1, since <span data-same=\"SML drift since\">16 Nov</span> · <span data-same=\"SML drift trades\">no trades yet</span>", summary, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.DoesNotContain("data-total-replaced", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
@@ -401,7 +401,7 @@ public partial class ReadSurface
 
     // The pages over a constructed rule of two revisions, its running one holding twelve trades and having closed twelve and its
     // earlier one holding one, beside a rule that has bought nothing: Accounts' cards and its table of every trade open now; one
-    // list's page turned and the other lists at their first; and the earlier revision on a page of its own.
+    // list's page turned and the other lists at their first; and no page of the earlier revision's own.
     [Fact]
     public void AccountsAndARulesPageDrawWhatEachRevisionHoldsAndTurnOneListAtATime()
     {
@@ -442,7 +442,7 @@ public partial class ReadSurface
 
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
-        Assert.Contains("<span class=\"row-note\">revision 2 · <span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span>, <span data-count-of=\"statement-closed-list-improving\" data-count=\"12\" data-count-at=\"#/paper/closed?universe=500\">12 closed</span></span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\">revision 2, since <span data-same=\"GSPC improving since\">16 Nov</span> · <span data-same=\"GSPC improving open\"><span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span></span>, <span data-same=\"GSPC improving closed\"><span data-count-of=\"statement-closed-list-improving\" data-count=\"12\" data-count-at=\"#/paper/closed?universe=500\">12 closed</span></span></span>", accounts, StringComparison.Ordinal);
         Assert.Contains("<td class=\"st-earlier\"><span class=\"st-rule\">Revision 1, its own account</span><span class=\"row-note\"><span data-count-of=\"statement-open-list-improving-earlier\" data-count=\"1\">1 open</span>, <span data-count-of=\"statement-closed-list-improving-earlier\" data-count=\"0\">0 closed</span></span>", accounts, StringComparison.Ordinal);
         Assert.Matches($"data-statement=\"{Regex.Escape(EquityBrief.Core.Families.ImprovingRule.Label)}, revision 2\".*?data-closed-result=\"240.00\".*?data-open-result=\"120.00\".*?data-now=\"100360.00\".*?data-cash=\"99040.00\".*?data-in-open=\"1320.00\"", accounts);
         Assert.Contains("<span class=\"row-note\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
@@ -466,12 +466,12 @@ public partial class ReadSurface
         Assert.Contains("12 open under revision 2 · ", CountMarks.Off(rule), StringComparison.Ordinal);
         Assert.Contains("<span data-earlier-open=\"1\">1 bought under revision 1, still open beside them, $100 invested</span>", rule, StringComparison.Ordinal);
 
-        // The earlier revision on its own page: its one trade and none of the running revision's.
+        // An address naming the earlier revision draws the strategy's page as it stands: the running revision's trades and no other's.
         var earlier = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" });
 
-        Assert.Contains("No longer running", earlier, StringComparison.Ordinal);
-        Assert.Contains("data-ticker=\"O99\"", earlier, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-ticker=\"O01\"", earlier, StringComparison.Ordinal);
+        Assert.Contains("data-ticker=\"O01\"", earlier, StringComparison.Ordinal);
+        Assert.DoesNotContain("O99", earlier, StringComparison.Ordinal);
+        Assert.DoesNotContain("No longer running", earlier, StringComparison.Ordinal);
     }
 
     // Why a quiet rule is quiet: the nights since its revision started on which a check of the market let it buy, read off the

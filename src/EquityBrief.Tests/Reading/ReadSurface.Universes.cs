@@ -138,11 +138,10 @@ public partial class ReadSurface
         Assert.Contains("No picks tonight. 1 stock qualified but was already bought on an earlier night and its trade is still open, named beneath.", pullback, StringComparison.Ordinal);
         Assert.Contains("<p class=\"family-note\">M3 qualified again tonight but its trade from 2026-09-30 on the S&P 500's picks is still open, so it is not bought again.</p>", pullback, StringComparison.Ordinal);
 
-        // The drift carries its line of evidence and says how far the S&P 400's members got.
+        // The drift carries its line of evidence, the published study alone, and says how far the S&P 400's members got.
         var drift = FamilyCardOf(page, "drift");
 
-        Assert.Contains("<p class=\"family-note\">Published evidence finds this drift gone outside microcaps (Martineau 2022), and this tool's own first test of it, over the 1,500 stocks of all three indexes, measured <span class=\"loss\">-0.222</span> per $1 risked against the same plan bought on every one of them.</p>", drift, StringComparison.Ordinal);
-        Assert.Contains("measured <span class=\"loss\">-$0.222</span> per $1 risked against the same plan bought on every one of them.</p>", WebUtility.HtmlDecode(Web.Marks.PageWords.Sent(drift)), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"family-note\">Published evidence finds this drift gone outside microcaps (Martineau 2022).</p>", drift, StringComparison.Ordinal);
         Assert.Contains("No picks tonight. Of the 3 S&P 400 members read, 2 no setup, 1 the price under $5.", drift, StringComparison.Ordinal);
 
         // The heavyweights' card names its design and the sector comparison its index reads, against the 400's fund.
@@ -312,7 +311,7 @@ public partial class ReadSurface
         Assert.Contains("data-title=\"Run: S&P 400 mid cap\"", run, StringComparison.Ordinal);
         Assert.Contains($"<li>3 S&P 400 members read on {IndexNight}</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>2 of 3 S&P 400 members passed a setup, 1 listed and 1 held back by a trade still open on any index's list</li>", run, StringComparison.Ordinal);
-        Assert.Contains("<li>1 S&P 400 trade kept tonight and 0 ended</li>", run, StringComparison.Ordinal);
+        Assert.Contains("<li>the S&P 400's strategies placed 1 order tonight and sold 0 trades</li>", run, StringComparison.Ordinal);
         Assert.Contains("<li>the S&P 400's sector heavyweights rebalanced tonight and hold 1</li>", run, StringComparison.Ordinal);
 
         // Universe: the S&P 600's two members and no other.

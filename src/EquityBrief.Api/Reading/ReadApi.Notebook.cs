@@ -14,7 +14,7 @@ public sealed partial class ReadApi
     const string NotebookRead = $@"
         WITH read AS MATERIALIZED (
             SELECT n.id, COALESCE(n.tested_on, substr(n.entered_at, 1, 10)) AS day, COALESCE(n.tested_on, n.entered_at) AS shown, n.source, n.index_code, n.words, n.line,
-                   n.early_edge, n.late_edge, n.why, n.family, n.adjusted, n.bar, {OneCheckShort.Verdict} AS verdict
+                   n.early_edge, n.late_edge, n.why, n.family, n.adjusted, n.bar, n.run_id, n.source_key, {OneCheckShort.Verdict} AS verdict
             FROM {OneCheckShort.Rows}
             WHERE n.index_code IS NULL OR n.index_code = $index)";
 
@@ -30,7 +30,7 @@ public sealed partial class ReadApi
 
     const string NotebookMatched = NotebookRead + " SELECT COUNT(*) FROM read" + NotebookAsked + ";";
 
-    static string NotebookRows(string sort) => NotebookRead + " SELECT shown, source, index_code, words, line, early_edge, late_edge, verdict, why, family, adjusted, bar, id FROM read" + NotebookAsked + " ORDER BY " + sort switch
+    static string NotebookRows(string sort) => NotebookRead + " SELECT shown, source, index_code, words, line, early_edge, late_edge, verdict, why, family, adjusted, bar, id, run_id, source_key FROM read" + NotebookAsked + " ORDER BY " + sort switch
     {
         NotebookAsk.ByEarly => "early_edge IS NULL, early_edge DESC, id DESC",
         NotebookAsk.ByLate => "late_edge IS NULL, late_edge DESC, id DESC",
@@ -128,6 +128,7 @@ public sealed partial class ReadApi
                     Adjusted = reader.IsDBNull(10) ? null : reader.GetDouble(10),
                     Bar = reader.IsDBNull(11) ? null : reader.GetDouble(11),
                     Id = reader.GetInt64(12),
+                    Ran = OldResults.RunOf(reader.GetString(13), reader.IsDBNull(14) ? null : reader.GetString(14)),
                 });
             }
         }

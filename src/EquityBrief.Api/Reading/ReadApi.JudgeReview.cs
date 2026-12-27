@@ -20,11 +20,30 @@ public sealed partial class ReadApi
         FROM judge_review_ask a LEFT JOIN picker_rule p ON p.review_ask_id = a.id
         ORDER BY a.review_id, a.place;";
 
+    // The picker's versions whose rule's test over past years stands on a page.
+    const string VersionsTested = "SELECT index_code, made FROM picker_version WHERE tested IS NOT NULL;";
+
+    // A review copied what the test of each of the picker's own rules had promised as it was written, so what it copied of a test
+    // left out is left out with it.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     public async Task<IReadOnlyList<ReviewStored>> JudgeReviewsAsync()
     {
         var asks = new Dictionary<long, List<ReviewAskStored>>();
+        var tested = new HashSet<(string Index, int Made)>();
 
         await using var connection = Open();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = VersionsTested;
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                tested.Add((reader.GetString(0), reader.GetInt32(1)));
+            }
+        }
 
         await using (var command = connection.CreateCommand())
         {
@@ -68,10 +87,14 @@ public sealed partial class ReadApi
                     continue;
                 }
 
+                var index = reader.GetString(1);
+
                 reviews.Add(new ReviewStored(
-                    reader.GetString(1),
+                    index,
                     DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    figures,
+                    OldResults.Now is null
+                        ? figures
+                        : figures with { Rules = [.. figures.Rules.Select(rule => tested.Contains((index, rule.Made)) ? rule : rule with { Promised = null, PromisedTrades = 0 })] },
                     JsonSerializer.Deserialize<ReviewCounted[]>(reader.GetString(4)) ?? [],
                     reader.GetString(5),
                     reader.IsDBNull(6) ? null : reader.GetString(6),

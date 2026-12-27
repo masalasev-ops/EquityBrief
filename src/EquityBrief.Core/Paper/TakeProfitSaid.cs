@@ -26,7 +26,7 @@ public static class TakeProfitSaid
         {
             if (half.FirstOrDefault(level => level.Level == 0) is not { } own)
             {
-                said.Add($"{years}: not tested yet.");
+                said.Add($"{years}: {OldResults.NoneYetOr("not tested yet")}.");
 
                 continue;
             }
@@ -51,7 +51,7 @@ public static class TakeProfitSaid
         [
             .. new[] { (Years: Early, Half: account.Long), (Years: Late, Half: account.Recent) }.Select(one =>
                 one.Half.FirstOrDefault(level => level.Level == 0) is not { } own
-                    ? $"{one.Years}: not tested yet."
+                    ? $"{one.Years}: {OldResults.NoneYetOr("not tested yet")}."
                     : string.Create(CultureInfo.InvariantCulture, $"{one.Years}: {LeadWords.Said(book, own.Close)} {LeadWords.Than(account.Account)}, over {own.Counted:#,0} {(book ? "months" : "picks")}.")),
         ];
     }

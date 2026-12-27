@@ -99,9 +99,18 @@ public sealed record PaperAccountView(
     // read it.
     public string? Tested { get; init; }
 
+    // The run of that test, which its verdict, its test years and its chance of luck are read from; none where no test read it.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public string? TestRun { get; init; }
+
     // The first session its version's registration counts from, the day it starts, none where no registration starts the
     // account.
     public DateOnly? VersionFrom { get; init; }
+
+    // The first session of the settings its strategy runs, where they began after the night drawn: the account counts nothing on that
+    // night, and the page says so in the place of what it would count. None on any other night.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public DateOnly? NewFrom { get; init; }
 
     // Its finished trades that made money, off the trades its results count.
     public PaperWinners Winners { get; init; } = PaperAccount.Winners([], DateOnly.MinValue);
@@ -125,4 +134,9 @@ public sealed record PaperAccountView(
     // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
     // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
     public Loop.LoopPass? Passed { get; init; }
+
+    // What its rule made without the trades the account bought while it held the stock, which its walk's return counts; none where
+    // it bought no such trade and the two are one.
+    // see: An account's return is its money over what it started with, and its rule's own result is named beside it
+    public double? RuleReturn { get; init; }
 }

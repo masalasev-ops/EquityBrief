@@ -20,7 +20,7 @@ public sealed partial class ReadApi
         ORDER BY family, population, (losers_in_band * 1.0 / losers) - (in_band * 1.0 / picks) DESC, reading;";
 
     const string ResearchIdeas = @"
-        SELECT i.family, i.rank, i.line, i.reason, i.outcome, n.verdict, n.why
+        SELECT i.family, i.rank, i.line, i.reason, i.outcome, n.verdict, n.why, n.run_id
         FROM research_idea i LEFT JOIN notebook n ON n.id = i.notebook_id
         WHERE i.run_id = $run_id AND i.index_code = $index
         ORDER BY i.family, i.rank;";
@@ -83,10 +83,13 @@ public sealed partial class ReadApi
                     reader.GetString(3),
                     reader.GetString(4),
                     reader.IsDBNull(5) ? null : reader.GetString(5),
-                    reader.IsDBNull(6) ? null : reader.GetString(6)));
+                    reader.IsDBNull(6) ? null : reader.GetString(6))
+                {
+                    Ran = reader.IsDBNull(7) ? null : reader.GetString(7),
+                });
             }
         }
 
-        return week with { Failures = failures, Ideas = ideas, Index = index };
+        return week with { Failures = failures, Ideas = ideas, Index = index, Run = runId };
     }
 }

@@ -49,6 +49,7 @@ public sealed partial class MarkRenderer
             var head = accounts.FirstOrDefault(account => account.Head && account.Family == family);
             var name = FamilyName(family);
             var why = head is null ? $"it trades no account on the {indexName}"
+                : head.NewFrom is { } newer ? $"its new settings run from {ShortDay(newer)}, so it draws no line yet"
                 : head.Walk is not { Values.Count: > 0 } || head.Walk.Taken == 0 ? "it has bought nothing since its revision began, so it draws no line yet"
                 : null;
 
@@ -61,10 +62,10 @@ public sealed partial class MarkRenderer
     }
 
     // Why a rule with no trade and no order since its revision started is quiet: how many of the nights it was read on its market
-    // check let it buy. None where it holds one, or where no night of it is read.
+    // check let it buy. None where it holds one, where no night of it is read, or where no night has run its settings yet.
     public static string? QuietWords(PaperAccountView head, int held, int closed, int waiting, IReadOnlyList<(DateOnly Night, bool LetBuy)>? nights)
     {
-        if (held + closed + waiting > 0 || nights is null || (head.Revision?.From ?? head.Since) is not { } since)
+        if (held + closed + waiting > 0 || nights is null || head.NewFrom is not null || (head.Revision?.From ?? head.Since) is not { } since)
         {
             return null;
         }

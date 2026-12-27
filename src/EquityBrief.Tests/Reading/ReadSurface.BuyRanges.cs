@@ -49,7 +49,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=long")), "<section class=\"card\" data-card=\"loop-ranges\"[^>]*>.*?</section>").Single();
 
         Assert.Contains("<h2>How far from the last close a buy may open</h2>", ranges, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-ranges=\"chosen\">The test of 1 Dec 2026 on the S&P 600 chose a ceiling 1 typical day above the last close and a floor 2 typical days under it: the most gained a pick over 2005 to 2018. " + EquityBrief.Web.App.SinglePageApp.BuyRangeUnread + "</p>", ranges, StringComparison.Ordinal);
@@ -69,7 +69,7 @@ public partial class ReadSurface
 
         // The width in use stands apart from the one the test chose: marked in each years' table, and its stored gain, its buys
         // and the open's gain the page's tiles. An index whose test walked no such width marks none and draws the open's alone.
-        var inUse = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+        var inUse = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\"[^>]*>.*?</section>").Single();
 
         Assert.Equal(2, Regex.Matches(inUse, "<tr data-width=\"0.5 / 2\" data-in-use>").Count);
         Assert.Single(Regex.Matches(inUse, "<tr data-width=\"2 / none\" data-chosen>"));
@@ -112,7 +112,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\"[^>]*>.*?</section>").Single();
 
         Assert.Contains("<p class=\"lm-small\" data-ranges=\"provisional\">Provisional: walked as the AI stock picker buys, under each plan of its menu, over every stock and session the four price families flagged, since the picker has no history of its own. It runs again over every member on every session once that table is rebuilt, and that width replaces this one from the next night.</p>", ranges, StringComparison.Ordinal);
         Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><div class=\"setup-switch range-choices\" data-range-choices=\"1\"><p class=\"lm-p\"><label>Plan <select class=\"setup-switch-select\"><option value=\"range-0\">1 week, the whole at 2 times the risk</option></select></label>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);
@@ -125,7 +125,7 @@ public partial class ReadSurface
             "INSERT INTO buy_range_width (run_id, index_code, family, width, ceiling, floor, years, offered, bought, above, below, edge, missed, saved, chosen, written_at) VALUES "
             + RangeRow("ranges-4", "GSPC", "all", "1 / 2", "1", "2", "early", 1200, 1000, 150, 50, "0.07", "0.01", "0.03", 1) + ";");
 
-        var rules = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+        var rules = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\"[^>]*>.*?</section>").Single();
 
         Assert.DoesNotContain("data-ranges=\"provisional\"", rules, StringComparison.Ordinal);
         Assert.Contains("<summary>Each setup on its own</summary>", rules, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+        var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\"[^>]*>.*?</section>").Single();
 
         Assert.Contains($"<p class=\"lm-small\" data-ranges=\"every-member\">{EquityBrief.Web.App.SinglePageApp.BuyRangeEveryMember}</p>", ranges, StringComparison.Ordinal);
         Assert.Contains("the most gained a pick over 2005 to 2018. It replaces the provisional width from the next night where it differs.</p>", ranges, StringComparison.Ordinal);

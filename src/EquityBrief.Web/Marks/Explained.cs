@@ -47,12 +47,14 @@ public static partial class Explained
         new("No score ranks it yet", "The score fitted to past cases by code has not passed its test"),
         new("Why these figures are optimistic", "Its settings were chosen on these same years"),
         new("No record yet", "No record yet: the strategy's record is drawn once"),
+        new("No new results yet", "No new results yet: new ones come only from a run by hand", 2),
 
         // How a plan buys, is sized and sells.
         new("If it rises instead", "If it rises from here, there is no trade."),
         new("If it never gets there", "If it never gets there, nothing is bought."),
         new("Sized on the example account", "Sized on the example account of"),
-        new("More than a rule's account buys", "This is more than a rule's own account buys"),
+        new("Started with the example's money", "Each strategy's account starts with the example's"),
+        new("Held to its limit on one stock", "Fewer shares than its risk a trade allows"),
         .. StrategyNames.All.Select(one => new Explanation("Sold by these exits alone", $"This is {StrategyNames.Owning(one.Key)} own plan, and its trade is sold by these exits alone.")),
         new("The other way in", "The entry and exit plan on the stock's full page is another way in"),
         new("The other way in", "The entry and exit plan below it is another way in"),
@@ -84,6 +86,7 @@ public static partial class Explained
         new("Kept as a record only", "It is followed each night from what the rule stored"),
         new("What forming means", "Each passed every step of this strategy but one tonight"),
         new("Where its record is", "No record is drawn here tonight: a pick's card states"),
+        new("Where its record is", "Its record over past years has no new results yet.", 2),
         new("Not tested yet", "It has not been tested yet, so its picks count toward nothing"),
         new("How this index's rules differ", "Unlike the S&P 500's rules, a stock is read only at"),
 
@@ -151,8 +154,8 @@ public static partial class Explained
         // A plan's odds, its prices and its days.
         "Past cases like it reached the take-profit", "Past cases like it were stopped", "On average, past cases like it made", "A move of this size usually takes this stock about",
         "past cases most like this one under this strategy", "Past cases most like this one: of the", "Too few past cases like this one to count",
-        "This pick's order ended without a buy", "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled",
-        "It is worth taking if it reaches its", "shares are the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
+        "This pick's order ended without a buy", "Random picks, 100 of", "No past holdings of this strategy are stored", "Past orders this far away with this long left", "Too few past orders to say how often they filled", "no new results yet",
+        "It is worth taking if it reaches its", "the whole position, bought at once", "The whole position is at risk", "trading days are left", "rading day is left",
         "Cancelled if not filled by", "The give-up price stays where it is", "The give-up price rises as the stock climbs", "it is near its highs for the past year", ", picks like this were ",
 
         // How it sells.

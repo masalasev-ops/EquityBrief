@@ -118,7 +118,7 @@ public static class PaperWork
     public static async Task<PaperWorked> WorkAsync(IPaperReads reads, string code, string name, bool large, DateOnly night, AccountSettings? settings, bool yours = true)
     {
         var read = await SourcesAsync(reads, code, name, large, night, yours);
-        var sources = read.Accounts;
+        var sources = PaperBooks.BegunBy(read.Accounts, code, night);
         (string Ticker, DateOnly Session)[] bought = [.. sources.SelectMany(account => account.Trades.Select(one => (one.Trade.Ticker, one.Trade.Bought))).Distinct()];
 
         // The trades an account leaves out are read for their trade log's result so far, and walked by nothing.

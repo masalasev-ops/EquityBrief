@@ -69,7 +69,7 @@ public partial class ReadSurface
     public async Task AFrozenQualityCardDrawsItsLiveRulesHoldingsTheDayItWentLiveAndItsRecordedAnswerInTheReadersWords()
     {
         using var store = await FrozenQualityStore();
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
@@ -92,7 +92,7 @@ public partial class ReadSurface
     public async Task PaperTradingKeepsAnAccountForTheFrozenQualityRuleAndEachVersionAndItsPickersListTheFamily()
     {
         using var store = await FrozenQualityStore();
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&variants=quality&rule=quality"));

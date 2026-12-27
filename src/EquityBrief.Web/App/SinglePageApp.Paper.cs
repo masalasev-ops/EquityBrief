@@ -13,7 +13,7 @@ public sealed partial class SinglePageApp
 {
     // How paper trading is read, opened from its fold.
     public const string PaperGuide =
-        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Plans, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought after the night that picked it at its order's price, in its range from that night's close, or at the open where it opens under them, sized off the account's value at its buy by the card's own sizing, risking the risk setting and holding at most a tenth of the account; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The statement draws each running revision's account from what it started with to what it holds now, its return since it started running beside the index's fund over the same days, and every row adds up; the chart draws each account's return session by session, and a key's press hides or shows its line. A revision's account counts only its own trades, and the trades of earlier revisions stay under their own revision, left out of every figure of the running one. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
+        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Plans, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought after the night that picked it at its order's price, in its range from that night's close, or at the open where it opens under them, sized off its own account's value at its buy, by its risk or in equal amounts as its rule's page says, and never more than a tenth of that account in one stock; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The statement draws each running revision's account from what it started with to what it holds now, its return since it started running beside the index's fund over the same days, and every row adds up; the chart draws each account's return session by session, and a key's press hides or shows its line. An account counts only the trades its running revision bought. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
 
     // From 22.17 how the read-only copy's paper trading is read, and what it is, which name no variant and no version.
     public const string PlainPaperGuide =
@@ -60,17 +60,23 @@ public sealed partial class SinglePageApp
             })));
         region.Append(selector);
 
+        // Which strategies run other settings from the next night on, on every page but the operator's own trades, none of which is
+        // left out.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        region.Append(night is { } on && part != MinePartName ? MarkRenderer.NewSettingsLine(reading.Code, on) : string.Empty);
+
         // Until the operator saves an account, every account is walked on the example and the page says so at its top.
         if (settings is null && example is { } shown)
         {
-            region.Append(Invariant($"<p class=\"notice paper-example\" data-example=\"true\"><b>Example account</b>: {shown.Size:#,0} dollars, {shown.Risk:0.##} per cent of it risked a trade. Change the account to save your own, and every account is walked on yours.</p>"));
+            region.Append(Invariant($"<p class=\"notice paper-example\" data-example=\"true\"><b>Example account</b>: each rule's account started with {shown.Size:#,0} dollars. Change the account to save your own, and every account is walked on yours.</p>"));
         }
 
-        // The account's line, the settings each rule's copy is walked on, a position at most a tenth of it whatever a pick's
-        // card is capped at, the form behind its press.
+        // The account's line: the size each rule's copy starts with, how each strategy sizes a trade, and the operator's own limit, which
+        // their own trades alone are held to.
         // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at
+        // see: Every page gives an order the shares its strategy's own account buys
         var line = walked is { } used
-            ? Invariant($"<p class=\"paper-line\" data-size=\"{(settings is null ? "example" : "kept")}\" data-cap=\"{EquityBrief.Core.Cards.PaperAccount.AccountCap.ToString(CultureInfo.InvariantCulture)}\"><span>Account <b>${used.Size:#,0}</b></span><span>Risk a trade <b>{used.Risk:0.##}%</b></span><span>Most in one stock <b>{EquityBrief.Core.Cards.PaperAccount.AccountCap * 100:0.##}%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to {used.Cap * 100:0.##}%, your own limit.</span></p>")
+            ? Invariant($"<p class=\"paper-line\" data-size=\"{(settings is null ? "example" : "kept")}\" data-cap=\"{EquityBrief.Core.Cards.PaperAccount.AccountCap.ToString(CultureInfo.InvariantCulture)}\"><span>Account <b>${used.Size:#,0}</b></span><span>Each rule trades its own copy of this account.</span><span data-sizes>{Escaped(EquityBrief.Core.Paper.HowItSizes.OfAll(accounts.Where(account => account.Head).Select(account => account.Family), used.Risk))}</span><span>Your own trades can take up to {used.Cap * 100:0.##}% in one stock, your own limit.</span></p>")
             : "<p class=\"paper-line degraded\">No account is kept: set the three to walk the accounts.</p>";
 
         // The read-only copy draws each family's live or provisional account alone, with its earlier trades in their fold: no
@@ -85,7 +91,7 @@ public sealed partial class SinglePageApp
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         if (!plain)
         {
-            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses, page.Morning) : string.Empty);
+            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code, page.Statuses, page.Morning, page.WaitingCash) : string.Empty);
             region.Append(part is null or AccountsPartName ? AccountsPart(marks, night, page, link with { Rule = null, Pick = null, Tab = null, Page = 1 }, settings, proposedCap, example, line) : string.Empty);
             region.Append(part is null or ClosedPartName ? ClosedPart(marks, night, page, link, walked is not null) : string.Empty);
             region.Append(part is null or RulePartName ? RulePart(marks, night, page, link with { Rule = rule }) : string.Empty);
@@ -105,7 +111,7 @@ public sealed partial class SinglePageApp
 
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.PaperAccountSummary(settings, example) + Invariant($"<p class=\"paper-what\">{Escaped(plain ? PlainPaperWhat : PaperWhat)}</p>") + line
+            MarkRenderer.PaperAccountSaid(settings, example) + Invariant($"<p class=\"paper-what\">{Escaped(plain ? PlainPaperWhat : PaperWhat)}</p>") + line
                 + Invariant($"<details class=\"paper-change\"{(walked is null ? " open" : string.Empty)}><summary>Change the account</summary>{AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap)}</details>"),
             title: "Each rule's trades, in your money",
             region: "account"));

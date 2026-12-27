@@ -108,9 +108,6 @@ public sealed partial class MarkRenderer
         (PlanEntryView.Reached, "Reached, not bought", "Reached its price today, not bought"),
     ];
 
-    // The account the plans' shares and money are sized on, as the page that draws them hands it.
-    EquityBrief.Core.Cards.AccountSettings sizedOn = EquityBrief.Core.Cards.AccountSettings.Example;
-
     // What a stock bought on the night's stop and take-profit boxes say: they are set on the trade it bought.
     public const string SetOnTheTrade = "set on the trade";
 
@@ -126,9 +123,8 @@ public sealed partial class MarkRenderer
 
     // Every plan from the latest night: the filter with each group's count, the list in its three groups, and beside it the plan chosen,
     // each other plan drawn and hidden until its row is chosen; full screen on a phone where the address names one.
-    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null, EquityBrief.Core.Cards.AccountSettings? account = null, PlansAsked? asked = null)
+    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null, EquityBrief.Core.Paper.RuleAccounts? accounts = null, PlansAsked? asked = null, string freeCash = "")
     {
-        sizedOn = account ?? EquityBrief.Core.Cards.AccountSettings.Example;
         var body = new StringBuilder();
         addressed ??= [];
 
@@ -193,8 +189,8 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<div class=\"card-h\"><div><h2>Every plan from {(asked?.Past is { } earlier ? "the night of " + earlier.ToString("d MMM yyyy", Invariant) : "the latest night")}</h2></div></div><div class=\"card-b\">");
         var reshuffled = entries.Count(entry => entry is { Group: PlanEntryView.New, Planless: not null, Family: EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name });
 
-        body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(PlansSaid(counts, reshuffled))}</p>");
-        body.Append("<p class=\"tn-sub\">Every stock the rules have a plan for: tonight's new ideas, orders still waiting from earlier nights, and trades already held that met the rules again. Pick one to see its full plan. Home's \"See the plan\" opens the same view.</p>");
+        body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(PlansSaid(counts, reshuffled, RunningSettings.NewSince(App.Universes.Of(universeWord).Code, night).Count > 0))}</p>");
+        body.Append("<p class=\"tn-sub\">Every stock the rules have a plan for: tonight's new ideas, orders still waiting from earlier nights, and trades already held that met the rules again. Pick one to see its full plan. Home's \"See the plan\" opens the same view.</p>").Append(freeCash);
 
         if (entries.Count == 0 && chosen is null)
         {
@@ -251,19 +247,23 @@ public sealed partial class MarkRenderer
 
         foreach (var entry in entries.Concat(addressed.Where(held => !entries.Any(entry => entry.Ticker == held.Ticker))))
         {
-            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry), asked?.NewsFrom));
+            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry), asked?.NewsFrom, accounts));
         }
 
         return body.Append("</div></div></section>").ToString();
     }
 
-    // The plans counted in a sentence, each group apart.
-    static string PlansSaid(IReadOnlyDictionary<string, int> counts, int reshuffled)
+    // The plans counted in a sentence, each group apart; where none is held, those of the settings running now alone where a strategy's
+    // began after the night, whose older ones' plans no page draws.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    static string PlansSaid(IReadOnlyDictionary<string, int> counts, int reshuffled, bool newer = false)
     {
         var all = counts.Values.Sum();
 
         return all == 0
-            ? "No stock holds a plan tonight: no setup found a new idea, no order waits for its price and no stock already held met the rules again."
+            ? newer
+                ? "No stock holds a plan tonight from the settings running now."
+                : "No stock holds a plan tonight: no setup found a new idea, no order waits for its price and no stock already held met the rules again."
             : Formatted($"{Counted(all, "plan", "plans")}: {counts[PlanEntryView.New]} new{(reshuffled == 0 ? string.Empty : Formatted($", {reshuffled} of them from the monthly books' reshuffle"))}, {counts[PlanEntryView.Waiting]} waiting to buy, {counts[PlanEntryView.BoughtToday]} bought today and {counts[PlanEntryView.Held]} already held that met the rules again.")
                 + (counts[PlanEntryView.Reached] is var reached and > 0 ? Formatted($" {reached} {(reached == 1 ? "order reached its price today and was" : "orders reached their price today and were")} not bought.") : string.Empty);
     }
@@ -353,7 +353,7 @@ public sealed partial class MarkRenderer
 
     // One plan, the same design for every kind: its header, its buy condition, the price line, the four plan figures, why it is
     // here, and tabs for sizing and exits, why it qualified, what could go wrong, its setup's record and the operator's trade.
-    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null, DateOnly? newsFrom = null)
+    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null, DateOnly? newsFrom = null, EquityBrief.Core.Paper.RuleAccounts? accounts = null)
     {
         var body = new StringBuilder();
         var card = entry.Card;
@@ -392,7 +392,7 @@ public sealed partial class MarkRenderer
         var captioned = ladder.Contains("<figcaption", StringComparison.Ordinal);
 
         body.Append(ladder);
-        body.Append(FourFigures(entry, night, sizedOn));
+        body.Append(FourFigures(entry, night, accounts));
         body.Append(WhyHere(entry, night, newsFrom));
 
         if (Copying)
@@ -706,7 +706,7 @@ public sealed partial class MarkRenderer
 
     // The four plan figures: what it buys at, the close that sells it at a loss, the price it takes profit at, and how long it
     // is held otherwise.
-    static string FourFigures(PlanEntryView entry, DateOnly night, EquityBrief.Core.Cards.AccountSettings sizedOn)
+    static string FourFigures(PlanEntryView entry, DateOnly night, EquityBrief.Core.Paper.RuleAccounts? accounts)
     {
         var card = entry.Card;
         var (stop, buy, _, take) = Prices(entry);
@@ -802,18 +802,23 @@ public sealed partial class MarkRenderer
 
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : sales?.After ?? "No limit stated", entry.Group != PlanEntryView.Waiting && last is { } ends ? "about " + ends.ToString("d MMM", Invariant) : null);
 
-        // First what the rule's own account holds or would buy, which its stock's page, Orders and Accounts state alike.
+        // Its shares and money on the rule's own account: those its order or its trade holds, as its stock's page, Orders and Accounts state
+        // them, and for a plan that account placed no order on, or an order that reached its price and was not bought, what it would buy,
+        // at the close where the plan names no price and buys at the next open.
+        // see: Every page gives an order the shares its strategy's own account buys
         // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
         if (entry.Status is { Shares: > 0, Money: { Length: > 0 } money, Kind: var kind } && entry.Group != PlanEntryView.Reached)
         {
             Figure("rule-account", App.SinglePageApp.RuleAccountLabel, App.SinglePageApp.MoneySaid(money, kind, entry.Order?.Stated), null, App.SinglePageApp.MoneyFact);
         }
-
-        // Its shares and money on the account, at the price it buys at, or paid where it was bought.
-        // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
-        if (EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, entry.Order?.Paid ?? buy, stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(entry.Family, entry.Planless?.Holdings)) is { } sized)
+        else if (entry.Group is not (PlanEntryView.Held or PlanEntryView.BoughtToday)
+            && accounts?.SizeOf(entry.Family, null, buy ?? (card is { Zone: null } ? entry.Close : null), stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(entry.Family, entry.Planless?.Holdings)) is { } would)
         {
-            Figure("account", EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel, sized, App.SinglePageApp.SizedNote(sizedOn));
+            Figure(
+                "rule-account",
+                App.SinglePageApp.RuleAccountLabel,
+                App.SinglePageApp.MoneySaid(EquityBrief.Core.Paper.OrderStatuses.MoneyOf(would), null),
+                entry.Group == PlanEntryView.Reached || card?.NotPlaced is not null ? App.SinglePageApp.HadItBought : App.SinglePageApp.IfBought);
         }
 
         // A card that can hold no odds says why in their place: a book's, and one with a stop whose time limit is not stored.

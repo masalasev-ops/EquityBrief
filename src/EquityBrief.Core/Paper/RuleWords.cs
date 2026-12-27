@@ -81,9 +81,11 @@ public sealed record IndexRuleSettings(
 // see: Every page reads one index at a time chosen under Universe, and every figure names its index
 public static class RuleWords
 {
-    // The line the drift's card carries on the S&P 400 and 600.
+    // The line the drift's card carries on the S&P 400 and 600: what others published against it, and no result of an
+    // older test of the tool's own.
     // see: The 400's and 600's earnings drift lists from the first night with the evidence against it on its card
-    public const string DriftEvidence = "Published evidence finds this drift gone outside microcaps (Martineau 2022), and the 14.8 test measured -0.222 on the 1,500.";
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public const string DriftEvidence = "Published evidence finds this drift gone outside microcaps (Martineau 2022).";
 
     static string Number(double value) =>
         double.IsPositiveInfinity(value) ? "off" : value.ToString("0.##", CultureInfo.InvariantCulture);

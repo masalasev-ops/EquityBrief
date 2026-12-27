@@ -112,6 +112,45 @@ public partial class ReadSurface
     static IReadOnlyList<string> LinesOf(BriefView view, string panel) =>
         [.. view.Panels.Single(one => one.Key == panel).Lines.Select(line => line.Words)];
 
+    // A pick's size on its rule's own account, that account standing at what the settings start it with, as the pick's card works it.
+    // see: Every page gives an order the shares its strategy's own account buys
+    static CardMoneyView? OnItsRulesAccount(BriefListed listed, AccountSettings account) =>
+        CardScreen.View(listed.Card!, CardContext.None with { Accounts = new EquityBrief.Core.Paper.RuleAccounts(account, new Dictionary<string, decimal>(StringComparer.Ordinal) { [listed.Family] = account.Size }) }).Money;
+
+    // The size line of a stock its rule picked, in each of its forms: the order's own shares with the order's key, the ones its account
+    // would buy, those of an order buying in a range, a book's with a stop and with none, and none where the account buys nothing. It
+    // never works a size of its own, whatever limit the operator sets for their own trades.
+    [Fact]
+    public void TheBriefsSizeLineStatesTheSharesItsCardStates()
+    {
+        var account = new AccountSettings(100_000m, 1m, 0.5m);
+        var would = OnItsRulesAccount(PullbackListed(), account)!;
+        var inputs = BriefOf(BriefMember(), PullbackListed(), account: account);
+
+        BriefLine Size(CardMoneyView? money) => BriefScreen.Of(inputs with { Money = money }).Panels.Single(one => one.Key == "way-in").Lines.Single(line => line.Key == "size");
+
+        Assert.Equal(new BriefLine("size", "On the rule's account it would be 100 shares, $10,000, 10.0% of the account, $400 at risk to the stop, $1,000 to the target.", "100"), Size(would));
+
+        var ordered = new CardMoneyView(65, 769.60m, 9742.85m, 0.0966m, null, false, false, 1m, 500m) { Order = "Bounce|AWK|2026-12-23" };
+
+        Assert.Equal(new BriefLine("size", "On the rule's account: 65 shares, $9,743, 9.7% of the account, $770 at risk to the stop, $500 to the target.", "65") { OrderKey = "Bounce|AWK|2026-12-23" }, Size(ordered));
+        Assert.Equal("On the rule's account: 65 shares, up to $9,743, 9.7% of the account, $770 at risk to the stop.", Size(ordered with { AtMost = true, ToTarget = null }).Words);
+        Assert.Equal("On the rule's account: 1 share, $9,743, 9.7% of the account, its fixed share of the account in each stock.", Size(ordered with { Shares = 1, WholeAtRisk = true }).Words);
+        Assert.Equal(new BriefLine("size", "No size: its rule's account would buy none of it."), Size(null));
+
+        // A book's pick with no stop: the whole position is at risk.
+        var book = new BriefListed(HeavyweightRule.Name, HeavyweightsPick("GSPC"));
+        var held = BriefScreen.Of(BriefOf(BriefMember(), book, account: account) with { Money = OnItsRulesAccount(book, account) }).Panels.Single(one => one.Key == "way-in").Lines;
+
+        Assert.Equal("On the rule's account it would be 90 shares, $4,500, 4.5% of the account, the whole position at risk.", held.Single(line => line.Key == "size").Words);
+
+        // Only a size on the account the example starts says where that account's money comes from.
+        Assert.DoesNotContain(held, line => line.Key == "size-example");
+        Assert.Equal(
+            AccountSettings.ExampleStarts,
+            BriefScreen.Of(inputs with { Money = OnItsRulesAccount(PullbackListed(), AccountSettings.Example) }).Panels.Single(one => one.Key == "way-in").Lines.Single(line => line.Key == "size-example").Words);
+    }
+
     // 22.20: two falls and two rises compare by size, so sales down 2.9% against down 29.2% is slower, and a rise beside a
     // fall, or nothing beside either, has no pace.
     [Theory]
@@ -133,8 +172,9 @@ public partial class ReadSurface
     [Fact]
     public void EveryLineOfTheBriefIsWrittenFromItsFigureAsWorkedByHand()
     {
-        // Listed under the pullback with its card's plan, an account of 100,000 risking 1% a trade capped at half: 1,000 at
-        // risk over the stop's 4 buys 250 shares, under the cap's 500, a position of 25,000 or a quarter of the account.
+        // Listed under the pullback with its card's plan, its rule's own account of 100,000 risking 1% a trade: 1,000 at risk over
+        // the stop's 4 is 250 shares, and no more than a tenth of the account goes into one stock, 100 shares, whatever the operator
+        // sets for their own trades.
         var view = BriefScreen.Of(BriefOf(
             BriefMember(),
             PullbackListed(),
@@ -150,7 +190,7 @@ public partial class ReadSurface
                 new BriefStanding(FundamentalsRule.Name, BriefStates.NotClose, Missed: 2),
                 new BriefStanding(DipRule.Name, BriefStates.NotRead),
                 new BriefStanding(SetupFamilies.SectorHeavyweights.Name, BriefStates.NotHeld),
-            ]) with { Score = ScoreRowOf(EightOfNine()) });
+            ]) with { Score = ScoreRowOf(EightOfNine()), Money = OnItsRulesAccount(PullbackListed(), new AccountSettings(100_000m, 1m, 0.5m)) });
         const string pullback = "Bounce in an uptrend";
 
         Assert.Equal($"XYZ is in an uptrend, 2.0 typical days' moves above its nearest support and 3.0 typical days' moves below its nearest resistance. Its business reads improving, from sales and operating margin. Tonight {pullback} picked it.", view.Summary);
@@ -183,7 +223,7 @@ public partial class ReadSurface
                 $"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.",
                 "Sell at the next trading day's open after a day that closes below 96.00.",
                 "Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.",
-                "Your size: 250 shares, $25,000.00, 25.0% of the account, $1,000.00 at risk to the stop, $2,500.00 to the target.",
+                "On the rule's account it would be 100 shares, $10,000, 10.0% of the account, $400 at risk to the stop, $1,000 to the target.",
             ],
             LinesOf(view, "way-in"));
         Assert.Equal(
@@ -252,7 +292,7 @@ public partial class ReadSurface
     {
         // On no list, the night's levels plan: its first zone of 95 to 97 with its stop under 92, and its first sale at 108
         // read by the trade step at 2.28 times the risk; sized off the zone's high edge over the stop, 1,000 at risk over 5
-        // buying 200 shares of 97.
+        // buying 200 shares of 97, on the operator's own limit, because no rule's account has this plan.
         IReadOnlyList<PlanRow> levels =
         [
             new PlanRow(95m, 97m, PlanKind.Tranche, "buy on a touch, stop on a daily close below 92.00", true, "a touch", 92m),
@@ -266,6 +306,7 @@ public partial class ReadSurface
                 "Its stop: a daily close below 92.00.",
                 "Its first sale at $108.00: risk $1 to make $2.28.",
                 "Your size: 200 shares, $19,400.00, 19.4% of the account, $1,000.00 at risk to the stop, $2,200.00 to the target.",
+                "No rule's account has this plan, so it is sized for you, by your own limit on one stock.",
             ],
             LinesOf(BriefScreen.Of(BriefOf(BriefMember(), levels: levels, account: new AccountSettings(100_000m, 1m, 0.5m))), "way-in"));
 
@@ -346,8 +387,8 @@ public partial class ReadSurface
         Assert.Equal($"Picked tonight by {pullback}: buy at the next open, at whatever price it opens; tonight's close 100.00.", f1.Lines["buy"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes below 96.00.", f1.Lines["stop"]);
         Assert.Equal("Sell at the next trading day's open after a day that closes at or above 110.00. Otherwise sell at the close 21 trading days after the buy.", f1.Lines["exit"]);
-        Assert.Equal("On the example account: 200 shares, $20,000.00, 20.0% of the account, $800.00 at risk to the stop, $2,000.00 to the target.", f1.Lines["size"]);
-        Assert.Equal("Sized on the example account of $100,000 risking 1% a trade, as Paper trading uses, until you save your own: set your account's size and risk.", f1.Lines["size-example"]);
+        Assert.Equal("On the rule's account: 100 shares, $10,000, 10.0% of the account, $400 at risk to the stop, $1,000 to the target.", f1.Lines["size"]);
+        Assert.Equal("Each strategy's account starts with the example's $100,000, as Paper trading uses, until you save your own: set your account's size and risk.", f1.Lines["size-example"]);
         Assert.Equal($"pullback|listed|{pullback}: picked tonight", f1.Chips[0]);
 
         var n1 = await Brief("N1");

@@ -67,6 +67,10 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
 
     public long? Shares { get; init; }
 
+    // What its shares cost at the price it waits for, the most it pays where it buys in a range; none where it buys at whatever price
+    // its stock opens at.
+    public decimal? AtItsPrice => Price is { } at ? (Shares ?? 0) * at : null;
+
     // What a book's open trade whose half has sold says after its buy, which its words carry; none for every other.
     public string? HalfSold { get; init; }
 
@@ -430,9 +434,13 @@ public static class OrderStatuses
             {
                 Stop = stop,
                 Shares = plan.Shares,
-                Money = plan.Shares.ToString("#,0", CultureInfo.InvariantCulture) + (plan.Shares == 1 ? " share, " : " shares, ") + OrderChanges.Dollars(plan.Value) + (plan.WholeAtRisk ? string.Empty : ", risking " + OrderChanges.Dollars(plan.AtRisk)),
+                Money = MoneyOf(plan),
             }
             : state with { Stop = stop };
+
+    // A plan's shares, what they cost and what they lose at its stop, as an order's record words them.
+    public static string MoneyOf(PositionPlan plan) =>
+        plan.Shares.ToString("#,0", CultureInfo.InvariantCulture) + (plan.Shares == 1 ? " share, " : " shares, ") + OrderChanges.Dollars(plan.Value) + (plan.WholeAtRisk ? string.Empty : ", risking " + OrderChanges.Dollars(plan.AtRisk));
 
     // A trade an account's walk holds: none of it bought and why, bought and open, or sold, one sold after the day kept beside
     // its sale as that day left it.

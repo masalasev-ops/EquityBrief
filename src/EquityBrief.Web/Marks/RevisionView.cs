@@ -17,7 +17,11 @@ public sealed record NameTradeView(string Family, string Revision, bool Waiting,
 }
 
 // A revision's plan in five plain rows, read from its registration.
-public sealed record PlanRowsView(string LooksFor, string Buys, string Loss, string Profit, string Limit);
+public sealed record PlanRowsView(string LooksFor, string Buys, string Loss, string Profit, string Limit)
+{
+    // How its account sizes a trade; none for a variant, which sizes as the rule it varies.
+    public string? Sizes { get; init; }
+}
 
 // An order a rule placed on an earlier night and has not bought, as its Waiting to buy tab draws it: its stock and company,
 // the night it was placed, the price it buys at, none for one buying at the next open, the night's close, the stop and the one

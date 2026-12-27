@@ -4,12 +4,17 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// What a page hands its cards beyond what the night stored: the operator's account where it is set, their open taken
-// trades, the trades taken from the cards drawn, whether the page draws the card's presses, and the setting the
-// short-term dip's night ran on, the provisional setting where the page hands none. An export hands none.
-public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account, IReadOnlyList<TakenTradeRow> Open, IReadOnlyList<TakenTradeRow> Taken, bool Pressable, IReadOnlyList<TakenRecordRow>? Records = null, EquityBrief.Core.Families.DipSetting? Dip = null, CardOpenFloorView? OpenFloor = null, IReadOnlyDictionary<string, DateOnly>? NewestReports = null, IReadOnlyDictionary<string, IReadOnlyList<DateOnly>>? ReportDays = null)
+// What a page hands its cards beyond what the night stored: the operator's open taken trades, the trades taken from the cards
+// drawn, whether the page draws the card's presses, and the setting the short-term dip's night ran on, the provisional
+// setting where the page hands none. An export hands none.
+public sealed record CardContext(IReadOnlyList<TakenTradeRow> Open, IReadOnlyList<TakenTradeRow> Taken, bool Pressable, IReadOnlyList<TakenRecordRow>? Records = null, EquityBrief.Core.Families.DipSetting? Dip = null, CardOpenFloorView? OpenFloor = null, IReadOnlyDictionary<string, DateOnly>? NewestReports = null, IReadOnlyDictionary<string, IReadOnlyList<DateOnly>>? ReportDays = null)
 {
-    public static CardContext None { get; } = new(null, [], [], false);
+    public static CardContext None { get; } = new([], [], false);
+
+    // What each rule's account of the page's index was worth at the end of the night the page draws, which its plans are sized on; none
+    // on an export and the read-only copy, whose cards state no size.
+    // see: Every page gives an order the shares its strategy's own account buys
+    public EquityBrief.Core.Paper.RuleAccounts? Accounts { get; init; }
 
     // From the 22.6 correction of 2026-11-09 each setup's record over the long history, by index and family, which every
     // page drawing a pick's card hands it, the read-only copy's among them.
@@ -39,8 +44,8 @@ public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account
 
 // The projection from the cards the night stored to the cards a page draws in place beneath each pick. It reads back
 // each line's verdict and words and the rule's record as the night wrote them, words the rule's management from the
-// stored plan, and works out two things alone where the card is drawn, since the store holds neither: the plan in the
-// operator's money from their account, and the sixth line from their open trades.
+// stored plan, and works out two things alone where the card is drawn, since the store holds neither: the plan's size on
+// its rule's own account, and the sixth line from the operator's open trades.
 // see: A screen reads and renders, and each figure it works out at a price or from stored figures has one function in the core
 // see: A pick's card advises on the trade and removes no pick, and code computes every figure on it
 public static class CardScreen
@@ -123,12 +128,8 @@ public static class CardScreen
                 ? TakeProfitOf(order, EquityBrief.Core.Prices.Statistic.FromPrice(close), placedStop)
                 : null);
 
-        // A page the operator reads sizes on the example until they save their own; an export and the read-only copy size on nothing.
-        // see: A pick's plan is sized on the example account until the operator saves their own
-        var sizedOn = given.Account ?? (given.Pressable ? EquityBrief.Core.Cards.AccountSettings.Example : null);
-        var money = sizedOn is { } account
-            ? EquityBrief.Core.Cards.PositionSize.AsItsAccountBuys(account, sizedEntry, stopDrawn, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(row.Family, row.BookHoldings), row.RoundTrip)
-            : null;
+        // The order the plan drawn was placed as: the earlier one that waits, or the card's own.
+        var asPlaced = waits ?? (given.Held is { } states && states.Index == row.Index ? states.Orders.OfFamily(row.Family, row.Ticker, row.Night) : null);
 
         var card = new DecisionCardView(
             row.Index,
@@ -147,19 +148,7 @@ public static class CardScreen
             : dip
                 ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, cap, takeProfit?.Price)
                 : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true),
-            money is { } plan && sizedOn is { } held
-                ? new CardMoneyView(
-                    plan.Shares,
-                    plan.AtRisk,
-                    plan.Value,
-                    plan.ShareOfAccount,
-                    plan.RoundTrip,
-                    plan.Capped,
-                    plan.WholeAtRisk,
-                    held.RiskPercent,
-                    targetDrawn is { } target && sizedEntry is { } bought && target > bought ? plan.Shares * (target - bought) : null,
-                    given.Account is null)
-                : null,
+            MoneyOf(row, given.Accounts, asPlaced, sizedEntry, stopDrawn, targetDrawn),
             [
                 .. given.Taken
                     .Where(taken => taken.Ticker == row.Ticker && taken.Index == row.Index && taken.Family == row.Family && taken.Night == row.Night)
@@ -209,6 +198,37 @@ public static class CardScreen
         return trade is not null ? AsHeld(card, row, trade) : card.Unplaced ? card.WithNoOrder() : card;
     }
 
+    // A plan's size on the account of the rule that buys it, at the price its order buys at: the shares of the order that account placed,
+    // and where it placed none the shares it would buy that night.
+    // see: Every page gives an order the shares its strategy's own account buys
+    static CardMoneyView? MoneyOf(DecisionCardRow row, EquityBrief.Core.Paper.RuleAccounts? accounts, EquityBrief.Core.Paper.OrderStatus? order, decimal? entry, decimal? stop, decimal? target)
+    {
+        var price = order?.Paid ?? order?.Price ?? entry;
+        var family = order?.Family ?? row.Family;
+
+        if (accounts?.SizeOf(family, order, price, stop, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(family, row.BookHoldings), row.RoundTrip) is not { } plan)
+        {
+            return null;
+        }
+
+        return new CardMoneyView(
+            plan.Shares,
+            plan.AtRisk,
+            plan.Value,
+            plan.ShareOfAccount,
+            plan.RoundTrip,
+            plan.Capped,
+            plan.WholeAtRisk,
+            accounts.Settings.RiskPercent,
+            target is { } aim && price is { } at && aim > at ? plan.Shares * (aim - at) : null,
+            ReferenceEquals(accounts.Settings, EquityBrief.Core.Cards.AccountSettings.Example))
+        {
+            At = price,
+            AtMost = order is { Ranged: true, Paid: null },
+            Order = order is { Shares: > 0 } ? EquityBrief.Core.Paper.OrderStatuses.Key(order.Who, order.Ticker, order.Listed) : null,
+        };
+    }
+
     // The card with the trade its rule's account holds in the stock in its plan's place, sold as that trade's own plan sells it from
     // the price paid, by the order as it stood on the night drawn.
     // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
@@ -236,6 +256,12 @@ public static class CardScreen
         if (HeldAgainView.Of(row.HeldAgain) is not { } marked)
         {
             return (null, null, null);
+        }
+
+        // Its own rule's order of the night, which its card draws as any idea's; no trade or order stands behind it.
+        if (marked.Alone)
+        {
+            return (marked with { LastClose = row.Entry }, null, null);
         }
 
         var kept = row.HeldTrade;

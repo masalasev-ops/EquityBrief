@@ -54,8 +54,9 @@ public static class RevisionTags
     public static RevisionView? At(string family, DateOnly listed) =>
         Held.Value is { } held && held.Families.TryGetValue(family, out var revisions) ? revisions.LastOrDefault(revision => revision.From <= listed) : null;
 
-    // The tag itself, a link to that revision on Paper trading; nothing where no revision is read. An order an earlier
+    // The tag itself, a link to its rule's page on Paper trading; nothing where no revision is read. An order an earlier
     // revision placed and still waits on says so: "Placed by revision x, ran <date> to <date>".
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public static string For(string family, DateOnly listed, bool order = false)
     {
         if (Held.Value is not { } held || At(family, listed) is not { } revision)
@@ -63,7 +64,7 @@ public static class RevisionTags
             return string.Empty;
         }
 
-        var link = new PaperLink(held.Universe, Rule: family) { Pick = revision.Running ? null : PaperLink.RevisionPrefix + revision.Number.ToString(CultureInfo.InvariantCulture) };
+        var link = new PaperLink(held.Universe, Rule: family);
 
         return "<a class=\"vtag\" data-revision=\"" + revision.Number.ToString(CultureInfo.InvariantCulture) + "\" data-family=\"" + System.Net.WebUtility.HtmlEncode(family) + "\" href=\"" + System.Net.WebUtility.HtmlEncode(link.Href) + "\">" + System.Net.WebUtility.HtmlEncode(order && !revision.Running ? PlacedBy(revision) : revision.Tag) + "</a>";
     }
@@ -77,7 +78,7 @@ public static class RevisionTags
             return string.Empty;
         }
 
-        var link = new PaperLink(held.Universe, Rule: family) { Pick = revision.Running ? null : PaperLink.RevisionPrefix + revision.Number.ToString(CultureInfo.InvariantCulture) };
+        var link = new PaperLink(held.Universe, Rule: family);
         var full = revision.Running ? revision.Tag : PlacedBy(revision);
 
         return "<a class=\"vtag wo-rev-chip\" data-revision=\"" + revision.Number.ToString(CultureInfo.InvariantCulture) + "\" data-family=\"" + System.Net.WebUtility.HtmlEncode(family) + "\" title=\"" + System.Net.WebUtility.HtmlEncode(full) + "\" href=\"" + System.Net.WebUtility.HtmlEncode(link.Href) + "\">" + System.Net.WebUtility.HtmlEncode(ShortWords(revision)) + "</a>";

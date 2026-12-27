@@ -79,7 +79,7 @@ public partial class ReadSurface
     public void EachYearOfTheMonthlyTestIsABarWhoseSideLengthAndFigureAreItsStoredYears(string family, bool book)
     {
         var head = JudgedHead(family, book);
-        var html = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head));
+        var html = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head, new PaperLink("500")));
         var rows = YearRows(html, "data-test-years");
 
         YearsAreTheirBars(rows, book);
@@ -100,7 +100,7 @@ public partial class ReadSurface
     public void AYearWorseByMoreThanAnyWasBetterIsTheWidestBar()
     {
         var head = JudgedHead("pullback", false) with { Boxes = [new PaperYear(2024, true, PaperAccount.Better, 0.10, 50), new PaperYear(2025, true, PaperAccount.Worse, -0.40, 60)] };
-        var rows = YearRows(WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head)), "data-test-years");
+        var rows = YearRows(WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head), head, new PaperLink("500"))), "data-test-years");
 
         Assert.Equal([("yb-up", 100, 25), ("yb-down", 0, 100)], rows.Select(row => (row.Bar, row.From, row.Long)));
     }
@@ -145,7 +145,7 @@ public partial class ReadSurface
 
         var own = new PaperLongVerdict("pullback", PaperAccountView.Live, true, 0.01, 10, 12, 900, null, 2007, 500, 12, 400, 10, false);
         var head = JudgedHead("pullback", false);
-        var drawn = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head, own: own), head));
+        var drawn = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(head, own: own), head, new PaperLink("500")));
         var spans = Spans(drawn);
 
         Assert.Equal(
@@ -166,10 +166,10 @@ public partial class ReadSurface
 
         Assert.Equal(
             [("Settings chosen", "2019 to 2026"), ("Stop and take-profit chosen", "before 2019"), ("Monthly test", "2022 to 2026")],
-            Spans(WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(book), book))).Select(span => (span.Name, span.Years)));
+            Spans(WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(book), book, new PaperLink("500")))).Select(span => (span.Name, span.Years)));
 
         var untested = head with { Boxes = [], Years = [], Verdict = RuleVerdict.NotTested };
-        var none = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(untested), untested));
+        var none = WebUtility.HtmlDecode(new MarkRenderer().HowItHasDone(JudgedPage(untested), untested, new PaperLink("500")));
 
         Assert.Equal([("Settings chosen", "from 2019"), ("Take-profit chosen", "2005 to 2018")], Spans(none).Select(span => (span.Name, span.Years)));
         Assert.Contains("<p class=\"sh-line\" data-not-judged>No monthly test has judged it yet.</p>", none, StringComparison.Ordinal);

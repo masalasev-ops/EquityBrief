@@ -13,7 +13,8 @@ namespace EquityBrief.Web.App;
 public static class Cards
 {
     // A region computed from the nightly store: a slate rule across its top and a stamp
-    // naming the night its figures are from.
+    // naming the night its figures are from. One drawing what a test of past years found names
+    // the test's run, which the sweep reads.
     public static string Computed(
         string label,
         string body,
@@ -22,7 +23,8 @@ public static class Cards
         string? stamp = null,
         string? id = null,
         string? region = null,
-        string? role = null)
+        string? role = null,
+        Marks.PastResult? past = null)
     {
         var card = new StringBuilder();
 
@@ -30,6 +32,7 @@ public static class Cards
         card.Append(id is null ? string.Empty : $" id=\"{Escaped(id)}\"");
         card.Append(role is null ? string.Empty : $" data-role=\"{Escaped(role)}\"");
         card.Append(region is null ? string.Empty : $" data-card=\"{Escaped(region)}\"");
+        card.Append(past?.Attributes);
         card.Append("><div class=\"card-h\"><div>");
         card.Append($"<div class=\"lbl\">{Escaped(label)}</div>");
         card.Append(title is null ? string.Empty : $"<h2>{title}</h2>");

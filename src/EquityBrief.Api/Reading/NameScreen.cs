@@ -1753,7 +1753,11 @@ public static partial class NameScreen
         // page's opening line names.
         WaitingOrderView? waitingOrder = null,
         // The stock's one page's tabs, which the report's sections are drawn under where they are handed.
-        IDictionary<string, System.Text.StringBuilder>? tabs = null)
+        IDictionary<string, System.Text.StringBuilder>? tabs = null,
+        // Whether a strategy of the stock's index runs settings that began after the night the page is of, whose older ones' lists,
+        // gates and plans no page draws.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        bool newer = false)
     {
         var accepted = written ?? [];
         var leftOut = LeftOut(sections ?? []);
@@ -2011,7 +2015,7 @@ public static partial class NameScreen
             gates is not null && missed is not null ? (gates.SessionDate, missed) : null,
             says,
             news,
-            TonightScreen.ListedUnder(ticker, familyPicks ?? []),
+            TonightScreen.ListedUnder(indexCode ?? Universes.Large.Code, ticker, familyPicks ?? [], (decisionCards ?? []).Select(card => card.Family)),
             heavyweight,
             memberReading is null ? null : Member(memberReading, ratings) with { SharesFiledOn = sharesFiledOn },
             cards,
@@ -2021,7 +2025,7 @@ public static partial class NameScreen
             // A written headline the stored directions contradict gives way to the one code writes.
             // see: A written sentence the stored latest quarter contradicts is withheld where it is drawn, and two sources disagreeing on a beat or a miss are named in one sentence in its place
             headline: (WrittenHeadline(accepted) is { } writtenHeadline && EquityBrief.Core.Research.Directions.Clashes(writtenHeadline.Sentence, EquityBrief.Core.Research.Directions.For(reportView?.Quarter, writtenHeadline.WrittenOn)).Count == 0 ? writtenHeadline : null)
-                ?? Headline(member?.Name ?? ticker, cards, Passed(listing, gates), missed, reading?.State, ladder?.TrendState, waitingOrder, heldTrade),
+                ?? Headline(member?.Name ?? ticker, cards, Passed(listing, gates), missed, reading?.State, ladder?.TrendState, waitingOrder, heldTrade, newer),
             tiles: tiles,
             asksForQuotes: asksForQuotes,
             report: reportView,
@@ -2057,7 +2061,8 @@ public static partial class NameScreen
             lateBar: lateBar,
             filedShown: FiledShown(filings, secFiled),
             entryCheck: entryCheck,
-            tabs: tabs);
+            tabs: tabs,
+            newer: newer);
     }
 
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was
@@ -2318,9 +2323,10 @@ public static partial class NameScreen
             : null;
 
     // The sentence under the masthead where no written one is accepted: whether a rule picked the name tonight and which,
-    // or how close it came, its business as its reported quarters read it and its trend, with no figure in it.
+    // or how close it came, its business as its reported quarters read it and its trend, with no figure in it. On a night before a
+    // strategy's running settings began it names no list, since an older setting's may hold it.
     // see: The headline carries no figure and is written last from the accepted claims, and code writes it where none is accepted
-    public static HeadlineView Headline(string company, DecisionCardView? card, FilterWhy? passed, EquityBrief.Core.Filter.MissedGate? missed, string? state, string? trend, WaitingOrderView? waiting = null, HeldTradeView? held = null)
+    public static HeadlineView Headline(string company, DecisionCardView? card, FilterWhy? passed, EquityBrief.Core.Filter.MissedGate? missed, string? state, string? trend, WaitingOrderView? waiting = null, HeldTradeView? held = null, bool newer = false)
     {
         // From the operator's order of 2026-11-14 a stock an order waits to buy, or a trade holds, opens on that, in their words;
         // a held stock its setup's rules met again tonight saying it is not bought again.
@@ -2390,7 +2396,7 @@ public static partial class NameScreen
                 ? $"{named} passed the swing filter tonight: {business}, {chart}."
                 : missed is not null
                     ? $"{named} is one step from qualifying tonight: {business}, {chart}."
-                    : $"{named} is on no list tonight: {business}, {chart}.";
+                    : $"{named}{(newer ? string.Empty : " is on no list tonight")}: {business}, {chart}.";
 
         return new HeadlineView(said, Written: false) { Company = named };
     }

@@ -98,8 +98,8 @@ public static partial class TonightScreen
             ];
 
             IReadOnlyList<string> notes = family.Name == DriftRule.Name
-                ? [RuleWords.DriftEvidence, .. Notes(family, own, listedUnder)]
-                : Notes(family, own, listedUnder);
+                ? [RuleWords.DriftEvidence, .. Notes(universe.Code, family, own, listedUnder)]
+                : Notes(universe.Code, family, own, listedUnder);
 
             cards.Add(new FamilyCardView(
                 family.Name,
@@ -120,10 +120,12 @@ public static partial class TonightScreen
                 listed,
                 notes,
                 listed.Length > 0 ? null : IndexEmpty(universe, night, settings, own, [.. results.Where(result => result.Family == family.Name)], checks, family.Name),
-                HeldBack: own.Count(pick => pick.State == FamilyList.OpenTrade),
+                HeldBack: HeldBackBy(universe.Code, family.Name, own).Count,
                 Passes: Passes(own))
             {
-                HeldBackBy = HeldBackBy(family.Name, own),
+                Index = universe.Code,
+                HeldBackBy = HeldBackBy(universe.Code, family.Name, own),
+                HeldByOlder = HeldByOlder(universe.Code, own),
             });
         }
 

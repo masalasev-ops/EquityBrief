@@ -2,6 +2,7 @@ using System.Globalization;
 using EquityBrief.Api.Passes;
 using EquityBrief.Core.Loop;
 using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -23,7 +24,11 @@ public sealed partial class ReadApi
                a.outcome, a.cause, a.line, a.reason,
                c.confirmed_at,
                (SELECT n.verdict FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1),
-               (SELECT n.why FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1)
+               (SELECT n.why FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1),
+               (SELECT n.index_code FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1),
+               (SELECT n.family FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1),
+               (SELECT n.run_id FROM notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' ORDER BY n.id DESC LIMIT 1),
+               EXISTS (SELECT 1 FROM main.notebook n WHERE n.line = COALESCE(c.line, a.line) AND n.source = 'the idea box' AND n.tested_on IS NOT NULL)
         FROM idea_box b
         LEFT JOIN idea_box_answer a ON a.press_id = b.id AND a.attempt = (SELECT MAX(attempt) FROM idea_box_answer WHERE press_id = b.id)
         LEFT JOIN idea_box_confirm c ON c.press_id = b.id
@@ -113,7 +118,11 @@ public sealed partial class ReadApi
         {
             string? Text(int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
 
-            ideas.Add(new IdeaBoxView(reader.GetInt64(0), reader.GetString(1), DayThere(reader.GetString(2)), Text(3), Text(4), Text(5), Text(6), Text(7) is { } at ? DayThere(at) : null, Text(8), Text(9)));
+            ideas.Add(new IdeaBoxView(reader.GetInt64(0), reader.GetString(1), DayThere(reader.GetString(2)), Text(3), Text(4), Text(5), Text(6), Text(7) is { } at ? DayThere(at) : null, Text(8), Text(9))
+            {
+                Test = Text(10) is { } index && Text(11) is { } family ? PastResult.Of(index, family, Text(12)) : null,
+                TestLeftOut = reader.GetInt64(13) == 1 && Text(8) is null,
+            });
         }
 
         return ideas;

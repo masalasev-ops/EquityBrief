@@ -164,6 +164,14 @@ public sealed record PaperPageView(
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
     public IReadOnlyList<PaperStatementRow> Statement { get; init; } = [];
 
+    // Each running strategy's one set of figures on the index, and their accounts together, which every page draws alike; none
+    // before the account settings are set.
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+    public EquityBrief.Core.Paper.IndexStandings? Standings { get; init; }
+
+    // Each running strategy's free cash beside what its waiting orders would all cost, none for one with no order waiting.
+    public IReadOnlyList<EquityBrief.Core.Paper.WaitingCash> WaitingCash { get; init; } = [];
+
     // Each running rule's picks no account bought, its earlier revisions' named by the revision that listed them, each with the
     // account's reason: in no count, total or return.
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
@@ -199,7 +207,7 @@ public sealed record PaperPageView(
     public static string ProfitKey(string account, string ticker, DateOnly listed) =>
         account + "|" + ticker + "|" + listed.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    // Each running rule's plan in five plain rows by its key, and each earlier revision's by its key and number.
+    // Each running rule's and variant's plan in plain rows by its key.
     public IReadOnlyDictionary<string, PlanRowsView> Plans { get; init; } = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal);
 
     // From the 22.25 correction of 2026-11-11 this version's trades the accounts' walks did not buy by the night, each with
@@ -226,9 +234,10 @@ public sealed record PaperPageView(
 public sealed record PaperComingView(string Family, string Short, string? Changes, string Words, DateOnly Registered, DateOnly? FirstNight);
 
 // From the 21.11 correction of 2026-11-07 the live setups' accounts, averaged, as its page draws it: its walk, the day it
-// counts from, the day every live account counts, the trades it holds open and has closed, how many accounts it averages,
+// counts from, the day the first live account began, the trades it holds open and has closed, how many accounts it averages,
 // and each trade and each skip of those accounts over its days with the family whose account it is.
 // see: The averaged account gives each live rule's own account an equal share, from the day every one of them counts
+// see: The accounts together count from the first day any of them began, for the strategies and the fund alike
 public sealed record PaperCombinedView(PaperWalk Walk, DateOnly Since, int Open, int Closed, int Accounts, IReadOnlyList<PaperCombinedTradeView> Trades)
 {
     public const string Key = "combined";
@@ -271,8 +280,8 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
 
     public const string ClosedValue = "closed";
 
-    // What of the rule is drawn, its running revision where none is named, a variant by its key or an earlier revision by its
-    // number; and the list whose page the address turns, with that page.
+    // What of the rule is drawn, a variant by its key and its running revision where none is named or the address names a
+    // revision by its number; and the list whose page the address turns, with that page.
     public string? Pick { get; init; }
 
     public string? Tab { get; init; }
@@ -295,9 +304,6 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
     public const string VariantTabKey = "vtab";
 
     public const string VariantPageKey = "vpage";
-
-    // The value Show names an earlier revision by.
-    public const string RevisionPrefix = "revision-";
 
     // A link naming a rule, or a list of one, is that rule's page, what of it is drawn the last part of its address; any other
     // is Accounts.
@@ -627,7 +633,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"paper-tiles\" data-tiles=\"{heads.Length + (combined is null ? 0 : 1)}\">");
 
         // From 21.11 the combined account's tile first, from the 21.11 correction of 2026-11-07 the live setups' accounts
-        // averaged: its return since the day every live account counts, what its accounts hold and what they skipped.
+        // averaged: its return since the first of them began, what its accounts hold and what they skipped.
         if (combined is { } all)
         {
             var together = all.Walk.Return;
@@ -1245,14 +1251,14 @@ public sealed partial class MarkRenderer
     // model's cutoff does not count; none for any other.
     // The one line a family draws where its live or provisional rule and every version standing beside it have made no trade
     // since the rule's record began: why none could trade where each version narrows the rule, and otherwise how many of
-    // them narrow it, widen it or take its picks another way; none where any has traded, a version waits on its first night
-    // or the family has no version.
+    // them narrow it, widen it or take its picks another way; none where any has traded, a version waits on its first night,
+    // no night has run the rule's settings yet or the family has no version.
     public static string? NoTradeLine(IReadOnlyList<PaperAccountView> rows, int coming, string family)
     {
         var head = rows.FirstOrDefault(row => row.Head);
         var versions = rows.Where(row => !row.Head).ToArray();
 
-        if (head is null || versions.Length == 0 || coming > 0 || rows.Any(row => (row.Overlap?.Trades ?? row.Trades) > 0))
+        if (head is null || head.NewFrom is not null || versions.Length == 0 || coming > 0 || rows.Any(row => (row.Overlap?.Trades ?? row.Trades) > 0))
         {
             return null;
         }
@@ -1465,10 +1471,10 @@ public sealed partial class MarkRenderer
     // far where it is open, or why that account skipped it.
     // see: The averaged account gives each live rule's own account an equal share, from the day every one of them counts
     public static string AveragedLine(PaperCombinedView all) =>
-        Formatted($"Each of the {all.Accounts} live setups' own accounts holds an equal share of this one from {DayOf(all.Since)}, the day every one of them counts, so it holds what each holds and skips what each skips, and no pick twice: following every rule reads the same. Each row is a trade as its setup's own account bought it, its shares that account's.");
+        Formatted($"Each of the {all.Accounts} live setups' own accounts holds an equal share of this one from {DayOf(all.Since)}, the day the first of them began, so it holds what each holds and skips what each skips, and no pick twice: following every rule reads the same. Each row is a trade as its setup's own account bought it, its shares that account's.");
 
-    // How each monthly book's holdings are sized, as the code sizes them: in its own setup's account, an equal share of that
-    // account across the most holdings its book can hold, at most a tenth of it; none where the account holds no book.
+    // How the books' holdings are sized, as the code sizes them: each book's own account split into equal parts, one to a stock and at
+    // most a tenth of the account; none where the account holds no book.
     // see: A holding with no stop is sized at an equal share of the account across the most holdings its book can hold
     public static string? BooksLine(PaperCombinedView all)
     {
@@ -1481,8 +1487,8 @@ public sealed partial class MarkRenderer
 
         return books.Length == 0 || all.Size <= 0m
             ? null
-            : "Each holding of a monthly setup is sized in its own setup's account at an equal share of that account across the most holdings the setup can hold, never more than a tenth of it: "
-                + string.Join("; ", books.Select(book => Formatted($"{FamilyName(book.Family)} across {book.Holdings}, about ${Math.Min(all.Size / book.Holdings, all.Size * PaperAccount.AccountCap):#,0} a holding on ${all.Size:#,0}")))
+            : "Some setups put an equal amount in each stock, whatever its stop, and never more than a tenth of their own account: "
+                + string.Join("; ", books.Select(book => Formatted($"{FamilyName(book.Family)} splits its account into {book.Holdings} parts, about ${Math.Min(all.Size / book.Holdings, all.Size * PaperAccount.AccountCap):#,0} a holding on ${all.Size:#,0}")))
                 + ". An account's value moves with its trades, so each position's dollars stand beside it.";
     }
 

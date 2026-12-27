@@ -124,12 +124,12 @@ public static partial class TonightScreen
             return cards;
         }
 
-        var (lineDrawn, lost, frozen) = SweepLines([.. answers.Where(answer => answer.Family == DipRule.Name)], new FamilyFreezes(live.Candidate, Freezes(family, register, at), null), false);
+        var (lineDrawn, lost, frozen, settings) = SweepLines([.. answers.Where(answer => answer.Family == DipRule.Name)], new FamilyFreezes(live.Candidate, Freezes(family, register, at), null), false);
 
         return
         [
             .. cards.Select(card => card.Family == DipRule.Name
-                ? card with { LiveSince = DateOnly.FromDateTime(live.RegisteredAt.UtcDateTime), Variants = variants, SweepFoundNone = lineDrawn, SweepLost = lost, Frozen = frozen }
+                ? card with { LiveSince = DateOnly.FromDateTime(live.RegisteredAt.UtcDateTime), Variants = variants, SweepFoundNone = lineDrawn, SweepLost = lost, Frozen = frozen, SettingsFixed = settings }
                 : card),
         ];
     }
@@ -206,6 +206,7 @@ public static partial class TonightScreen
             Passes: [.. picks.OrderBy(pick => pick.Place ?? int.MaxValue).ThenBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => pick.Ticker)],
             NotComputed: night.Fault is not null)
         {
+            Index = universe.Code,
             HeldBackBy = DipHeldBack(picks),
         };
     }

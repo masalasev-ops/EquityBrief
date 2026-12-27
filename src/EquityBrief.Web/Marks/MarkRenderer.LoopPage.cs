@@ -95,14 +95,13 @@ public sealed partial class MarkRenderer
             var own = tried.GetValueOrDefault(row.Family) ?? [];
             var nearest = NearestOf(own);
             var (result, kind) = CheckUpResult(row, row.Word);
-            var standing = standings.GetValueOrDefault(row.Family);
+            var standing = standings.GetValueOrDefault(row.Family) is { } stood && row.Before ? stood with { Measured = null } : standings.GetValueOrDefault(row.Family);
 
             html.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-tested=\"{row.Tries.Tested}\" data-strongest=\"{Escaped(nearest?.Proposal ?? "none")}\" data-put=\"{Escaped(row.Put?.Proposal ?? "none")}\"{ChangeMark(run, nearest)}>");
-            html.Append(Invariant, $"<td data-h=\"Strategy\"><a class=\"cu-open-link\" href=\"{route(row.Family, null)}\" data-family-page=\"{Escaped(row.Family)}\">{FamilyMark(row.Family)}</a></td>");
-            html.Append($"<td data-h=\"Today's rule\">{(standing?.Trading is { } trading ? $"<b data-revision=\"{trading.Number.ToString(Invariant)}\">{Escaped(trading.Name)}</b>, since {Escaped(RevisionView.Day(trading.From))}<br>" : string.Empty)}<span class=\"muted\">{Escaped(LoopPlain.Does(row.Family))}</span>{MeasuredNote(standing)}</td>");
+            html.Append(TodaysRule(row.Family, standing, route));
             html.Append(Invariant, $"<td class=\"r num\" data-h=\"Changes tested\">{row.Tries.Tested}</td><td class=\"r num\" data-h=\"Searches that found nothing\">{row.Tries.Quiet}</td>");
             html.Append(nearest is null
-                ? $"<td data-h=\"Nearest change\"><span class=\"muted\">{(own.Count == 0 ? "Nothing was tried." : "Every search found nothing better than today's rule.")}</span></td>"
+                ? $"<td data-h=\"Nearest change\"><span class=\"muted\">{(own.Count > 0 ? "Every search found nothing better than today's rule." : row.Before ? OldResults.OfNewSettings : "Nothing was tried.")}</span></td>"
                 : $"<td data-h=\"Nearest change\"><a href=\"{route(row.Family, nearest.Proposal)}\">{Escaped(LoopPlain.Tried(nearest))}</a></td>");
             html.Append($"<td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td>");
             html.Append($"<td class=\"r num\" data-h=\"{LoopLeadHeading}\">{(nearest is null ? "none" : LoopLead(nearest.Unit, nearest.Trimmed))}</td>");
@@ -113,6 +112,17 @@ public sealed partial class MarkRenderer
 
         return html.Append("</tbody></table></div>").ToString();
     }
+
+    // A strategy linked to its page and the rule it runs, the first two cells of its row.
+    static string TodaysRule(string family, LoopStanding? standing, Func<string, string?, string> route) =>
+        Formatted($"<td data-h=\"Strategy\"><a class=\"cu-open-link\" href=\"{route(family, null)}\" data-family-page=\"{Escaped(family)}\">{FamilyMark(family)}</a></td>")
+        + $"<td data-h=\"Today's rule\">{(standing?.Trading is { } trading ? $"<b data-revision=\"{trading.Number.ToString(Invariant)}\">{Escaped(trading.Name)}</b>, since {Escaped(RevisionView.Day(trading.From))}<br>" : string.Empty)}<span class=\"muted\">{Escaped(LoopPlain.Does(family))}</span>{MeasuredNote(standing)}</td>";
+
+    // What each strategy runs today with its settings, where no run's tests are drawn beside it.
+    public static string LoopToday(IReadOnlyList<string> families, IReadOnlyDictionary<string, LoopStanding> standings, IReadOnlyDictionary<string, IReadOnlyList<string>> chips, Func<string, string?, string> route) =>
+        Formatted($"<div class=\"tbl-wrap\"><table class=\"loop-summary lp-strategies\" data-families=\"{families.Count}\"><thead><tr><th>Strategy</th><th>Today's rule</th><th>Its settings</th></tr></thead><tbody>")
+        + string.Concat(families.Select(family => $"<tr data-family=\"{Escaped(family)}\">{TodaysRule(family, standings.GetValueOrDefault(family), route)}<td data-h=\"Its settings\">{LoopChips(chips.GetValueOrDefault(family) ?? [])}</td></tr>"))
+        + "</tbody></table></div>";
 
     public const int RunsDrawn = 6;
 
@@ -211,15 +221,18 @@ public sealed partial class MarkRenderer
         }
     }
 
-    // A strategy's nearest change of each stored run, newest first.
-    public string LoopByRun(IReadOnlyList<LoopNearest> runs)
+    // A strategy's nearest change of each stored run, newest first, each under the run that tested it. A run worked before the settings it
+    // runs today is no row of it: what that run found of them is drawn nowhere.
+    public string LoopByRun(IReadOnlyList<LoopNearest> runs, string? index = null, string family = "")
     {
         var html = new StringBuilder("<p class=\"lm-small\" data-summary>The nearest change of each month's run, so one that keeps coming close can be seen and given more history.</p><div class=\"tbl-wrap\"><table class=\"lm-table lp-by-run\"><thead><tr><th>Run</th><th>Nearest change</th><th>Chance it is luck</th><th>Verdict</th></tr></thead><tbody>");
 
-        foreach (var run in runs.OrderByDescending(run => run.Month, StringComparer.Ordinal))
+        foreach (var run in runs.Where(run => index is null || run.Run is not { } worked || !OldResults.Old(worked.RunId, index, family)).OrderByDescending(run => run.Month, StringComparer.Ordinal))
         {
+            var tested = index is null || run.Proposal is null ? null : PastResult.Of(index, family, run.Run?.RunId);
+
             html.Append(run.Proposal is { } nearest
-                ? $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{nearest.Adjusted?.ToString("R", Invariant) ?? "none"}\"{ChangeMark(run.Run, nearest)}><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\">{Escaped(LoopPlain.Tried(nearest))}</td><td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td><td data-h=\"Verdict\">{Escaped(MonthVerdict(nearest))}</td></tr>"
+                ? $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"{nearest.Adjusted?.ToString("R", Invariant) ?? "none"}\"{tested?.Attributes}{ChangeMark(run.Run, nearest)}><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\">{Escaped(LoopPlain.Tried(nearest))}</td><td data-h=\"Chance it is luck\">{ChangeLuck(nearest)}</td><td data-h=\"Verdict\">{Escaped(MonthVerdict(nearest))}</td></tr>"
                 : $"<tr data-month=\"{Escaped(run.Month)}\" data-adjusted=\"none\"><td data-h=\"Run\">{Escaped(FittedMonth(run.Month))}</td><td data-h=\"Nearest change\" class=\"muted\" colspan=\"3\">No change was tested: every search found nothing better than the rule of the day, or none ran.</td></tr>");
         }
 

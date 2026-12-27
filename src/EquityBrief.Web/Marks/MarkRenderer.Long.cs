@@ -25,6 +25,9 @@ public sealed record PaperLongVerdict(
     bool Book)
 {
     public IReadOnlyList<string> Missed { get; init; } = [];
+
+    // The run that walked it.
+    public string? Run { get; init; }
 }
 
 // From 23.7 the scorecard's part over the long history beneath the verdict across the three indices: the rule's own verdict

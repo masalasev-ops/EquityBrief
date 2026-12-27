@@ -39,7 +39,7 @@ public partial class ReadSurface
         HeldByRule(store, live, "H3", "2026-09-01", null, null, null);
         HeldByRule(store, bothExits, "H5", "2026-09-01", null, null, null);
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(TheSwitch));
         using var client = host.CreateClient();
 
         // By default the live rule, first among the choices and selected, no band, and the variants by their numbers.

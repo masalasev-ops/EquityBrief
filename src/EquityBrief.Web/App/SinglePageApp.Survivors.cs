@@ -40,6 +40,9 @@ public sealed record SurvivorRow(
     public string Family { get; init; } = string.Empty;
 
     public string Strategy => BookDays is not null ? EquityBrief.Core.Families.QualityRule.Name : Family;
+
+    // The run whose test it passed.
+    public string? Ran { get; init; }
 }
 
 // The survivors on the Improvement loop page for the index it reads: those running in the background as their setup's
@@ -51,7 +54,8 @@ public sealed partial class SinglePageApp
 {
     public const string SurvivorsLede = "From the night it passes, a survivor is walked every night by itself, as a variant of its setup's running revision where it has a slot, like a paper account no one trades. No survivor sets the buys on Home or Plans.";
 
-    // What a survivor is beside the notebook's count of passes, which holds passes that never run by themselves.
+    // What a survivor is beside the notebook's count of passes, which holds passes that never run by themselves; not said while the
+    // notebook counts no old test.
     public const string SurvivorsCounted = "The notebook on Every idea tested counts every pass, among them the tests of the buy and sell points and the monthly run's changes, which you decide on and which do not run here.";
 
     public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first. A ranked group of stocks that passed runs on an account of its own here, its stocks bought and sold on paper alone, and is judged in points a month against the same money spread equally over the index's stocks.";
@@ -72,13 +76,27 @@ public sealed partial class SinglePageApp
 
         if (survivors.Count == 0)
         {
-            return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-summary>No idea from the researcher, the searches over the long history or your own has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself. {Escaped(SurvivorsCounted)}</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
+            return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-summary>No idea from the researcher, the searches over the long history or your own has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself.{(OldResults.Waits(chosen.Code) ? string.Empty : " " + Escaped(SurvivorsCounted))}</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
         }
 
         var running = survivors.Where(one => one.State == Survivors.Registered).ToArray();
         var waiting = survivors.Where(one => one.State == Survivors.Queued).ToArray();
         var retired = survivors.Where(one => one.State == Survivors.Retired).ToArray();
         var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-survivors=\"count\">On the {Escaped(chosen.Name)}: {running.Length} running in the background, {waiting.Length} waiting for a slot, {retired.Length} retired.</p>"));
+
+        // Where the test an idea passed is left out as old, the day it passed stands as the day it went on paper, which is all it
+        // still says, and so do the heading over the days and the card's own.
+        bool Counts(SurvivorRow one) => OldResults.Counts(one.Ran, chosen.Code, one.Strategy, OldResults.ReadByAnIdea(one.Family));
+
+        var passes = survivors.All(Counts);
+        var since = passes ? "Passed" : "On paper since";
+
+        string Passed(SurvivorRow one) => Counts(one)
+            ? $"<span{Marks.PastResult.Of(chosen.Code, one.Strategy, one.Ran).Attributes}>{PassedOn(one.Passed)}</span>"
+            : PassedOn(one.Passed);
+
+        string Expected(SurvivorRow one) =>
+            one.Reviewed == 0 ? OldResults.NoneByHandOr(ExpectedWords(0, 0, null), chosen.Code) : ExpectedWords(one.Reviewed, one.Figured, one.Expected);
 
         // The plan every rule idea listed shares is said once above them, and each row keeps what is its own.
         string?[] plans = [.. survivors.Where(one => one.BookDays is null).Select(one => PlanOf(IdeaWords.Plain(one.Words)))];
@@ -92,38 +110,43 @@ public sealed partial class SinglePageApp
         }
 
         html.Append("<p class=\"lm-h\">Running in the background</p>");
-        html.Append(running.Length == 0 ? "<p class=\"empty\">None yet.</p>" : Table(["Variant", "Passed", "Nights walked", $"Closed trades, of the {PromotionRule.Trades} a case needs", "Per $1 risked"], running.Select(one =>
+        html.Append(running.Length == 0 ? "<p class=\"empty\">None yet.</p>" : Table(["Variant", since, "Nights walked", $"Closed trades, of the {PromotionRule.Trades} a case needs", "Per $1 risked"], running.Select(one =>
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>{IdeaWords.AsTested(LineCode(one.Line))}", Passed(one), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
         })));
 
         html.Append("<p class=\"lm-h\">Waiting for a slot</p>");
         html.Append($"<p class=\"lm-p\">{Escaped(QueueLine)}</p>");
-        html.Append(waiting.Length == 0 ? "<p class=\"empty\">None waiting.</p>" : Table(["#", "Survivor", "Passed", "Nights walked", "Its record so far", ExpectedHeading, "Why it waits"], waiting.Select((one, at) =>
+        html.Append(waiting.Length == 0 ? "<p class=\"empty\">None waiting.</p>" : Table(["#", "Survivor", since, "Nights walked", "Its record so far", ExpectedHeading, "Why it waits"], waiting.Select((one, at) =>
         {
             var (closed, made) = Survivors.Record(one.Queued, 0, null);
 
             // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
             if (one.BookDays is { } days)
             {
-                return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
+                return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", Passed(one), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
             }
 
-            return (one.State, new[] { Number(at + 1), $"{Escaped(Own(one))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
+            return (one.State, new[] { Number(at + 1), $"{Escaped(Own(one))}{IdeaWords.AsTested(LineCode(one.Line))}", Passed(one), Number(one.Nights), RecordWords(closed, made), Escaped(Expected(one)), Escaped(one.Why) });
         })));
         html.Append($"<p class=\"lm-p\" data-survivor-expected>{Escaped(ExpectedNote)}</p>");
 
+        if (OldResults.WaitsByHand(chosen.Code) && waiting.Any(one => one.BookDays is null && one.Reviewed == 0))
+        {
+            html.Append($"<p class=\"lm-p\" data-none-yet>{Escaped(OldResults.ByHandAlone)}</p>");
+        }
+
         html.Append("<p class=\"lm-h\">Retired</p>");
-        html.Append(retired.Length == 0 ? "<p class=\"empty\">None retired.</p>" : Table(["Survivor", "Passed", "Its record", "Why"], retired.Select(one =>
+        html.Append(retired.Length == 0 ? "<p class=\"empty\">None retired.</p>" : Table(["Survivor", since, "Its record", "Why"], retired.Select(one =>
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? Own(one))}{(one.Candidate is null ? string.Empty : $"<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>")}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), RecordWords(closed, made), Escaped(one.Why) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? Own(one))}{(one.Candidate is null ? string.Empty : $"<span class=\"lm-small\" data-plain>{Escaped(Own(one))}</span>")}{IdeaWords.AsTested(LineCode(one.Line))}", Passed(one), RecordWords(closed, made), Escaped(one.Why) });
         })));
 
-        return Cards.Computed("Survivors and the queue", html.ToString(), title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
+        return Cards.Computed("Survivors and the queue", html.ToString(), title: passes ? "Ideas that passed, running by themselves" : "Ideas running on paper by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
     }
 
     public const string SharedPlanOpening = "Every idea listed here is bought and sold the same way:";

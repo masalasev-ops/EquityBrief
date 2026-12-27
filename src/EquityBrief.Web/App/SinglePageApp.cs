@@ -381,6 +381,7 @@ public sealed partial class SinglePageApp : IComponent
                 ? card.HeldBack > 0 ? HeldBack(card) : "listing tonight"
                 : card.NotComputed ? "not computed tonight"
                 : !open ? "the market check closed"
+                : card.HeldAgain.Any(one => one.HeldAgain is { Alone: true }) ? "ordered tonight"
                 : card.HeldBack > 0 ? HeldBack(card)
                 : forming > 0 ? Invariant($"{forming} forming")
                 : "nothing tonight";
@@ -1891,7 +1892,9 @@ public sealed partial class SinglePageApp : IComponent
         EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null,
         // Where the stock's one page draws the report under its tabs: each card is added to its tab's panel in place of the
         // page's body, and the masthead, the notices the chart page draws and the contents are left to that page.
-        IDictionary<string, StringBuilder>? tabs = null)
+        IDictionary<string, StringBuilder>? tabs = null,
+        // Whether a strategy of the stock's index runs settings that began after the night the page is of.
+        bool newer = false)
     {
         var region = new StringBuilder();
         var sections = written ?? [];
@@ -2049,7 +2052,7 @@ public sealed partial class SinglePageApp : IComponent
                 ? marks.WhyItPassed(ticker, filtered)
                 : missed is { } oneShort
                     ? marks.WhyItIsClose(ticker, oneShort.Evening, oneShort.Gate)
-                    : marks.WhyItIsHere(ticker, firedReasons, listedUnder is { Family: { } family } ? listedUnder.Heading ?? family : null));
+                    : marks.WhyItIsHere(ticker, firedReasons, listedUnder is { Family: { } family } ? listedUnder.Heading ?? family : null, newer));
 
         rules.Append(passed is not null || missed is not null || firedReasons.Count > 0
             ? Fold(
@@ -2189,7 +2192,8 @@ public sealed partial class SinglePageApp : IComponent
                     listedUnder,
                     mast?.Index,
                     decision,
-                    held),
+                    held,
+                    newer),
                 title: "The short version, written by code",
                 stamp: Cards.Night(session),
                 id: SectionId(MarkRenderer.TheShortVersion),
@@ -2661,7 +2665,7 @@ public sealed partial class SinglePageApp : IComponent
                 segmentBody.ToString(),
                 title: "What it sells and where the revenue comes from",
                 filed: filedOn is not null,
-                note: filedOn is null ? null : report?.Quarter is { Reported: { } newer } && newer > filedOn ? "from the filing before the newest quarter, whose filing is not stored yet" : "from the filing",
+                note: filedOn is null ? null : report?.Quarter is { Reported: { } newestReported } && newestReported > filedOn ?"from the filing before the newest quarter, whose filing is not stored yet" : "from the filing",
                 id: "segments"),
                 segmentsNew);
         }
@@ -3405,8 +3409,13 @@ public sealed partial class SinglePageApp : IComponent
         // see: Tonight's list is the swing filter's with improving businesses drawn first, and an evening is listed and ordered by the rule that listed it
         var byState = rows.Any(row => row.Business is not null);
 
+        // The one list of a night before the families drew the page is what the settings the pullback ran then passed. Where it runs
+        // others since, the page says from which day and draws none of the list, the stocks one gate short or their plans.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var older = families is null && byFilter && RunningSettings.NewSince(Universes.Large.Code, EquityBrief.Core.Families.SetupFamilies.Pullback, night) is not null;
+
         region.Append(Invariant($"<section class=\"tonight\" data-night=\"{night:yyyy-MM-dd}\" data-index=\"{index}\" data-fired=\"{fired}\" data-rule=\"{Escaped(rule?.Rule ?? EquityBrief.Core.Shortlist.ListRules.Reasons)}\" "));
-        region.Append(Invariant($"data-selected=\"{Escaped(selectedTicker ?? "none")}\">"));
+        region.Append(Invariant($"data-selected=\"{Escaped(older ? "none" : selectedTicker ?? "none")}\">"));
 
         region.Append(Cards.Masthead(
             heading,
@@ -3414,6 +3423,7 @@ public sealed partial class SinglePageApp : IComponent
             Invariant($"<span class=\"asof-words\">Night of {night:yyyy-MM-dd}, computed after the close{due}</span>") + Cards.NightPicker(night, held ?? [], NightRoute, TonightRoute)));
 
         region.Append(selector);
+        region.Append(older ? MarkRenderer.NewSettingsLine(Universes.Large.Code, night) : string.Empty);
 
         // A night before the families drew the page keeps its night card and its watch list card; on a night they drew
         // it, the tiles carry the passes, the market line the breadth, the link to what ran and the watch list's line.
@@ -3421,7 +3431,7 @@ public sealed partial class SinglePageApp : IComponent
         {
             region.Append(Cards.Computed(
                 Invariant($"Night of {night:yyyy-MM-dd} · computed after the close"),
-                marks.NightHeader(night, index, fired, market, byFilter ? listed : null)
+                marks.NightHeader(night, index, fired, market, byFilter && !older ? listed : null)
                     + Invariant($"<p class=\"oneline\"><a href=\"{RunRoute}{night:yyyy-MM-dd}\">What ran tonight, what it cost and how the code is checked</a></p>"),
                 stamp: Cards.Night(night),
                 region: "night"));
@@ -3465,7 +3475,7 @@ public sealed partial class SinglePageApp : IComponent
                 longRecords: longRecords,
                 extras: extras));
         }
-        else if (families is null)
+        else if (families is null && !older)
         {
         region.Append(Cards.Computed(
             "The list",
@@ -3492,7 +3502,7 @@ public sealed partial class SinglePageApp : IComponent
         // night is still open. A stock holds one open trade at a time, so none of these is a new trade. On a
         // night the families drew the list, the card of the family that passed the stock says so in a note.
         // see: A stock holds one open trade on each rule's list, and it is free the night after its trade ends
-        if (byFilter && stillOpen is not null && families is null)
+        if (byFilter && stillOpen is not null && families is null && !older)
         {
             region.Append(Cards.Computed(
                 "Still open",
@@ -3511,7 +3521,7 @@ public sealed partial class SinglePageApp : IComponent
         // nothing, which its key says. On a night the families drew the page's list each setup's card draws its own
         // behind an expander instead.
         // see: A member that missed exactly one gate and no exclusion is drawn close to a buy point nearest first, and recommends nothing
-        if (families is null && byFilter && close is not null)
+        if (families is null && byFilter && close is not null && !older)
         {
             region.Append(Cards.Computed(
                 "Close to a buy point",
@@ -3531,7 +3541,7 @@ public sealed partial class SinglePageApp : IComponent
         // 22.6 no plan is drawn here: a pick's card beneath its row holds its setup's own plan, and from the 22.6
         // correction of 2026-10-25 the stock's entry and exit plan beneath it.
         // see: A pick's page heads its rule's plan as traded and draws every other way in open beneath it, headed as not traded
-        var byFamilies = families is not null;
+        var byFamilies = families is not null || older;
 
         if (!byFamilies && selectedName.Length > 0 && selectedTicker is { } chosen)
         {
@@ -3702,10 +3712,16 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<ReasonTrackRow>? totals = null,
         int fired = 0,
         bool listedByFilter = true,
-        IReadOnlyList<DateOnly>? oldCorrections = null)
+        IReadOnlyList<DateOnly>? oldCorrections = null,
+        EquityBrief.Core.Paper.PaperStatement? pullback = null)
     {
         var region = new StringBuilder();
         var heading = RunEntry + ": " + Universes.Large.Titled;
+
+        // On a night before the settings the pullback runs now began, the list was an older setting's: its picks, what was new on it and
+        // how it carried over are drawn nowhere, and the line under the night's heading says so once.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var older = EquityBrief.Core.Paper.RunningSettings.NewSince(Universes.Large.Code, EquityBrief.Core.Families.SetupFamilies.Pullback, night) is not null;
 
         region.Append(Invariant($"<section class=\"run\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{Universes.Large.Word}\" data-stages=\"{health.Stages.Count}\">"));
 
@@ -3721,6 +3737,7 @@ public sealed partial class SinglePageApp : IComponent
 
         region.Append(HealthRegion(marks, night, health));
         region.Append(NightHeading(Universes.Large.Possessive));
+        region.Append(MarkRenderer.NewSettingsLine(Universes.Large.Code, night));
 
         // The market and the funnel side by side, each a picture with its words beneath.
         region.Append("<div class=\"run-pair\">");
@@ -3746,9 +3763,9 @@ public sealed partial class SinglePageApp : IComponent
 
         region.Append("</div>");
 
-        region.Append(trades is { } picked ? marks.TradesLine(picked, PaperAccountsRoute) : string.Empty);
+        region.Append(trades is { } picked ? marks.TradesLine(picked, PaperAccountsRoute, pullback) : string.Empty);
 
-        if (fresh is { } evenings)
+        if (fresh is { } evenings && !older)
         {
             region.Append(Cards.Computed(
                 "Freshness",
@@ -3761,7 +3778,7 @@ public sealed partial class SinglePageApp : IComponent
 
         // Tonight's picks beside a version's, picks only.
         // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
-        if (compare is { } compared)
+        if (compare is { } compared && !older)
         {
             region.Append(MarkRenderer.BoardPart(MarkRenderer.ComparePart, Cards.Computed(
                 "Variants",
@@ -3845,15 +3862,18 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         // The list from night to night: of tonight's names, how many were on it before.
-        region.Append(RunFold("overlap", "The list from night to night, as counts"));
-        region.Append(Cards.Computed(
-            Invariant($"Overlap of {night:yyyy-MM-dd}"),
-            marks.Overlap(overlap),
-            title: "The list from night to night",
-            lede: "How many of the night's names were on the list the evening before and over the five and twenty evenings before, each evening read by the rule that listed it.",
-            stamp: Cards.Night(night),
-            region: "overlap"));
-        region.Append(Folded);
+        if (!older)
+        {
+            region.Append(RunFold("overlap", "The list from night to night, as counts"));
+            region.Append(Cards.Computed(
+                Invariant($"Overlap of {night:yyyy-MM-dd}"),
+                marks.Overlap(overlap),
+                title: "The list from night to night",
+                lede: "How many of the night's names were on the list the evening before and over the five and twenty evenings before, each evening read by the rule that listed it.",
+                stamp: Cards.Night(night),
+                region: "overlap"));
+            region.Append(Folded);
+        }
 
         region.Append(RunFold("candidates", "The background versions and their statistics"));
         region.Append(Cards.Computed(
@@ -3896,9 +3916,9 @@ public sealed partial class SinglePageApp : IComponent
         {
             region.Append(Cards.Computed(
                 "Setup families",
-                marks.FamilyRun(setupFamilies) + (familyRecords is { Count: > 0 } ? marks.FamilyRecords(familyRecords) : string.Empty) + Cards.Key(
+                marks.FamilyRun(setupFamilies, Universes.Large.Code) + (familyRecords is { Count: > 0 } ? marks.FamilyRecords(familyRecords) : string.Empty) + Cards.Key(
                     "How to read it.",
-                    "Each row is one setup the page is drawn from. A live setup's rule is registered and its record counts from that day; a provisional one runs on settings taken from published evidence until its sweep proposes the values its freeze registers.",
+                    "Each row is one setup the page is drawn from. A running setup's trades are those its account has bought since the settings it runs now began, as Accounts counts them, and the picks beneath are every one its list kept, whether or not its account bought it; a provisional one runs on settings taken from published evidence until its sweep proposes the values its freeze registers.",
                     "A provisional setup's trades are listed and followed like any other and are in no share and no record until its freeze."),
                 title: "The setups the page is drawn from",
                 lede: "One row a setup, in the page's order: where its rule stands, what it lists tonight and how its trades stand.",
@@ -4046,7 +4066,8 @@ public sealed partial class SinglePageApp : IComponent
 
     // The account's page: the size of the operator's account, the risk a trade in per cent of it and the position cap,
     // each kept in a file of their own under the data root and in no store, log or export, written whole by the press.
-    // A pick's card sizes its plan from them; where they are not set the card draws its plan in prices and risks.
+    // The size and the risk size every strategy's account, whose shares its cards draw; the cap limits the operator's own
+    // trades and a stock's levels plan. Where they are not set the example account stands in for them.
     // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
     // Paper trading's "Your trades" for the index the page reads: every trade the operator took from that index's cards,
     // open ones first in the order taken and then the ended newest first, each with its card's family and night, its
@@ -4088,7 +4109,7 @@ public sealed partial class SinglePageApp : IComponent
         {
             region.Append(Cards.Computed(
                 LedgerEntry,
-                "<p class=\"degraded\" data-summary data-ledger=\"none\">The ledger holds no past case on this index yet. Each night appends the stocks its families' loose gates pass, and the history build writes the years before the store's own.</p>",
+                "<p class=\"degraded\" data-summary data-ledger=\"none\">" + OldResults.Or("The ledger holds no past case on this index yet. Each night appends the stocks its families' loose gates pass, and the history build writes the years before the store's own.", reading.Code) + "</p>",
                 title: "Every near-setup",
                 stamp: Cards.Night(night),
                 region: "ledger-none"));
@@ -4271,11 +4292,18 @@ public sealed partial class SinglePageApp : IComponent
         // A strategy's own page, opened at one of its changes where one is named.
         string To(string family, string? change) => Here("&amp;strategy=" + Uri.EscapeDataString(family) + (change is null ? string.Empty : "&amp;" + ChangeKey + "=" + Uri.EscapeDataString(change)));
 
+        // Whether the run drawn was worked before the settings a strategy runs today, so that nothing it found of that strategy is drawn.
+        bool Before(string family) => run is { } worked && EquityBrief.Core.Paper.OldResults.Old(worked.RunId, reading.Code, family);
+
+        var since = shown is not null && Before(shown);
+
         region.Append(Invariant($"<section class=\"loop\" data-universe=\"{reading.Word}\" data-month=\"{Escaped(run?.Month ?? "none")}\" data-run=\"{Escaped(run?.RunId ?? "none")}\" data-proposals=\"{proposals.Count}\" data-shown=\"{Escaped(shown ?? (onLong ? LoopLongPart : "opening"))}\"{(opensAt is null ? string.Empty : $" data-opens-at=\"{opensAt}\"")}>"));
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
+            since ? EquityBrief.Core.Paper.OldResults.NoneYetSentence
+                : run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}")
+                : EquityBrief.Core.Paper.OldResults.NoneYetSaid("No tester run is stored for this index")));
         region.Append(selector);
         region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month, EarlierRun = earlierRun, Tests = monthTests ?? [] }, shown));
 
@@ -4303,22 +4331,52 @@ public sealed partial class SinglePageApp : IComponent
                     region: "loop-alarm")
                 + "</div>";
 
-        if (run is null)
+        // With no run to draw, a page keeps what each strategy runs today, the changes still on paper and what the operator decided; and so
+        // does the page of a strategy whose settings have changed since the run.
+        // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+        if (run is null || since)
         {
-            region.Append(Cards.Computed(
+            var noTests = Cards.Computed(
                 MarkRenderer.CheckUpName,
-                "<p class=\"degraded\" data-summary data-loop=\"none\">No tester run is stored for this index. The tester runs by hand with 'loop-test' on each index, and each month in the monthly run.</p>",
+                $"<p class=\"degraded\" data-summary data-loop=\"none\">{Escaped(since ? EquityBrief.Core.Paper.OldResults.OfNewSettings : EquityBrief.Core.Paper.OldResults.Or("No tester run is stored for this index. The tester runs by hand with 'loop-test' on each index, and each month in the monthly run."))}</p>",
                 title: MarkRenderer.CheckUpName,
                 stamp: Cards.Night(night),
-                region: "loop-none"));
+                region: "loop-none");
+            var trades = standings?.Values.Any(standing => standing.Trading is not null) == true;
 
-            if (onLong && longRead is { } heldLong)
+            if (onLong)
             {
-                region.Append(LongOpening(reading, heldLong.Searches, heldLong.Points));
-                region.Append(LongSearchCard(reading, heldLong.Searches, heldLong.Points));
+                // The long history's own cards say how new results of theirs come, which is by no monthly run.
+                region.Append(EquityBrief.Core.Paper.OldResults.Waits() ? string.Empty : noTests);
+                region.Append(longRead is { } heldLong ? LongOpening(reading, heldLong.Searches, heldLong.Points) + LongSearchCard(reading, heldLong.Searches, heldLong.Points) : string.Empty);
             }
-            else if (shown is null && !onLong)
+            else if (shown is not null)
             {
+                region.Append(StrategyPills(shown, To));
+                region.Append(Invariant($"<div class=\"loop-strategy-head\" data-strategy=\"{Escaped(shown)}\"><h3>{MarkRenderer.FamilyMark(shown)} on the {Escaped(reading.Name)}</h3><p class=\"cu-does\">{Escaped(LoopPlain.Does(shown))}</p></div>"));
+                region.Append(trades
+                    ? Cards.Computed(
+                        "What it buys and sells by",
+                        StrategyRule(shown, reading, chips?.GetValueOrDefault(shown) ?? [], standings!.GetValueOrDefault(shown) is { } standing ? standing with { Measured = null } : null, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == shown), laterLong?.GetValueOrDefault(shown), [], string.Empty, frame),
+                        title: "Today's rule",
+                        stamp: Cards.Night(night),
+                        region: "loop-rule")
+                    : string.Empty);
+                region.Append(noTests);
+            }
+            else
+            {
+                region.Append(noTests);
+                region.Append(trades
+                    ? Cards.Computed(
+                        Invariant($"All {LoopFamilies.Count} strategies"),
+                        MarkRenderer.CardSummary("The rule each strategy trades by today, with its settings.")
+                            + MarkRenderer.LoopToday(LoopFamilies, standings!, chips ?? new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal), To),
+                        title: "What each strategy runs today",
+                        stamp: Cards.Night(night),
+                        region: "loop-today")
+                    : string.Empty);
+                region.Append(still is null ? string.Empty : StillJudgedCard(marks, reading, still, night, account: account));
                 region.Append(namedParts);
             }
 
@@ -4333,6 +4391,13 @@ public sealed partial class SinglePageApp : IComponent
         var changes = new StringBuilder();
         var putUp = new List<EquityBrief.Core.Loop.LoopProposalRow>();
         var words = decided is null ? [] : decided.Decisions.Where(one => one.Run == run.RunId).ToArray();
+        var ranBy = run.RunId;
+
+        // What the month's run found, for the strategies named or for each it read under the settings of today.
+        PastResult Tested(params string[] families) => PastResult.Of(reading.Code, families.Length > 0 ? families : [.. LoopFamilies.Where(family => !Before(family))], ranBy);
+
+        // The same with the verdict across the three indices a card draws beside it.
+        PastResult Across(IReadOnlyList<string> families, params IEnumerable<string?> others) => PastResult.Of(reading.Code, families, [ranBy, .. others.OfType<string>()]);
 
         foreach (var family in LoopFamilies)
         {
@@ -4365,7 +4430,10 @@ public sealed partial class SinglePageApp : IComponent
                 presses,
                 put is not null ? null : LoopWaiting(family, run, own, decided),
                 (pooled ?? []).FirstOrDefault(pool => pool.Own && pool.Family == family),
-                word);
+                word)
+            {
+                Before = Before(family),
+            };
 
             summary.Add(row);
 
@@ -4379,7 +4447,7 @@ public sealed partial class SinglePageApp : IComponent
                 changes.Append(marks.CheckUpChangeBlock(new CheckUpChange(put, [.. tests.Where(test => test.Family == family && test.Proposal == put.Proposal)], presses, word, row.Pooled, replaced)
                 {
                     Paper = paper is null ? string.Empty : SinceOnPaper(marks, reading, paper.GetValueOrDefault(PaperSinceKey(family, put.Proposal))),
-                    Sums = sumsRead ? MarkRenderer.LoopSumsTable(sums, family, run.RunId, put.Proposal) : string.Empty,
+                    Sums = sumsRead ? MarkRenderer.LoopSumsTable(sums, reading.Code, family, run.RunId, put.Proposal) : string.Empty,
                     Account = account ?? EquityBrief.Core.Cards.AccountSettings.Example,
                     Notes = false,
                 }));
@@ -4405,7 +4473,7 @@ public sealed partial class SinglePageApp : IComponent
             region.Append("</div>");
             region.Append(Cards.Computed(
                 "What every change is measured against",
-                StrategyRule(family, reading, row.Chips, standing, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == family), laterLong?.GetValueOrDefault(family), own, run.Month, frame)
+                StrategyRule(family, reading, row.Chips, standing, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == family), laterLong?.GetValueOrDefault(family), own, ranBy, frame)
                     + "<details class=\"cu-measured\"><summary>The rule as the test measured it, in one sentence</summary>" + marks.LoopRule(family, own.FirstOrDefault()?.Current) + "</details>",
                 title: "Today's rule",
                 stamp: Cards.Night(night),
@@ -4418,7 +4486,8 @@ public sealed partial class SinglePageApp : IComponent
                 body.ToString(),
                 title: Escaped(MarkRenderer.FamilyName(family)) +": this month's changes, by where they came from",
                 stamp: Cards.Night(night),
-                region: "loop-" + family));
+                region: "loop-" + family,
+                past: Across([family], row.Pooled?.RunId)));
 
             region.Append("<div class=\"lp-pair\">");
             region.Append(Cards.Computed(
@@ -4428,10 +4497,12 @@ public sealed partial class SinglePageApp : IComponent
                     : marks.LoopNearestYears(nearest, [.. tests.Where(test => test.Family == family && test.Proposal == nearest.Proposal)], account ?? EquityBrief.Core.Cards.AccountSettings.Example),
                 title: "Against today's rule on each test year",
                 stamp: Cards.Night(night),
-                region: "loop-years"));
+                region: "loop-years",
+                past: nearest is null ? null : Tested(family)));
+
             region.Append(Cards.Computed(
                 "Month by month",
-                marks.LoopByRun(runs?.GetValueOrDefault(family) ?? [new LoopNearest(run.Month, nearest, run)]),
+                marks.LoopByRun(runs?.GetValueOrDefault(family) ?? [new LoopNearest(run.Month, nearest, run)], reading.Code, family),
                 title: "The nearest change each month",
                 stamp: Cards.Night(night),
                 region: "loop-runs"));
@@ -4452,7 +4523,8 @@ public sealed partial class SinglePageApp : IComponent
                 fold.ToString(),
                 title: "The full workings",
                 stamp: Cards.Night(night),
-                region: "loop-workings"));
+                region: "loop-workings",
+                past: Across([family], [row.Pooled?.RunId, .. (choices ?? []).Where(choice => choice.Family == family).Select(choice => choice.Run ?? PastResult.Undated)])));
         }
 
         // From 23.8 the long history's searches and buy and sell points, each a change tried.
@@ -4485,7 +4557,8 @@ public sealed partial class SinglePageApp : IComponent
                 title: Invariant($"{month}: {(state.Put > 0 ? (state.Put == 1 ? "one change passed all four checks" : $"{state.Put} changes passed all four checks") : "no change passed all four checks")}"),
                 lede: "Once a month the system tries small changes to each strategy on past years. A change only reaches you if it clearly beats what we do today.",
                 stamp: Cards.Night(night),
-                region: "loop-headline"));
+                region: "loop-headline",
+                past: Tested()));
 
             if (changes.Length > 0)
             {
@@ -4495,7 +4568,8 @@ public sealed partial class SinglePageApp : IComponent
                         + MarkRenderer.YearsNotes([.. putUp.Concat((still ?? []).Select(one => one.Proposal))], account ?? EquityBrief.Core.Cards.AccountSettings.Example) + changes,
                     title: state.Put == 1 ? "The change that passed" : "The changes that passed",
                     stamp: Cards.Night(night),
-                    region: "loop-passed"));
+                    region: "loop-passed",
+                    past: Across([.. putUp.Select(one => one.Family).Distinct(StringComparer.Ordinal)], [.. summary.Where(row => row is { Put: not null, Pooled.Passed: false }).Select(row => row.Pooled!.RunId)])));
             }
 
             region.Append(Cards.Computed(
@@ -4506,14 +4580,16 @@ public sealed partial class SinglePageApp : IComponent
                     + "<p class=\"cu-hint\">Open a strategy to see every change tried for it.</p>",
                 title: "What each strategy runs today, and the nearest change to beating it",
                 stamp: Cards.Night(night),
-                region: "loop-summary"));
+                region: "loop-summary",
+                past: Tested()));
 
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 marks.LoopScatter(run, tried, To),
                 title: "How close each change came",
                 stamp: Cards.Night(night),
-                region: "loop-scatter"));
+                region: "loop-scatter",
+                past: Tested()));
 
             // The changes of earlier months still running on paper, then every change tried this month, nearest the bar first.
             // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
@@ -4527,7 +4603,8 @@ public sealed partial class SinglePageApp : IComponent
                 marks.CheckUpMonthTable(run, tried, To, family => Here(family is null ? string.Empty : "&amp;" + MonthChangesKey + "=" + Uri.EscapeDataString(family)), monthChanges is not null && LoopFamilies.Contains(monthChanges, StringComparer.Ordinal) ? monthChanges : null),
                 title: Invariant($"{month}'s run: {tries.Tested} {(tries.Tested == 1 ? "change" : "changes")} tested, nearest the bar first"),
                 stamp: Cards.Night(night),
-                region: "loop-month"));
+                region: "loop-month",
+                past: Tested()));
 
             region.Append(namedParts);
         }
@@ -4632,7 +4709,7 @@ public sealed partial class SinglePageApp : IComponent
         body.Append(Invariant($"<label>Risk a trade, % <input name=\"risk\" inputmode=\"decimal\" required value=\"{(riskPercent is { } risk ? risk.ToString(CultureInfo.InvariantCulture) : string.Empty)}\"></label> "));
         body.Append(Invariant($"<label>Your limit on one stock, share of the account <input name=\"cap\" inputmode=\"decimal\" required value=\"{(positionCap ?? proposedCap).ToString(CultureInfo.InvariantCulture)}\"></label> "));
         body.Append("<button type=\"submit\" class=\"btn\">Save</button></form>");
-        // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
+        // see: Every page gives an order the shares its strategy's own account buys
         body.Append(Invariant($"<p class=\"pp-note\" data-two-limits>{Escaped(YourLimit)}</p>"));
         body.Append("<p class=\"degraded\">Kept on this machine in a file of their own under the data folder, never in the store, a log or an exported report.</p>");
 
@@ -4645,12 +4722,12 @@ public sealed partial class SinglePageApp : IComponent
         var set = size is not null;
 
         region.Append(Invariant($"<section class=\"account\" data-set=\"{(set ? "true" : "false")}\">"));
-        region.Append(Cards.Masthead("Account", "<span class=\"m-screen\">Account</span>", set ? "Your plan is sized from these" : "Not set"));
+        region.Append(Cards.Masthead("Account", "<span class=\"m-screen\">Account</span>", set ? "Every rule's account starts from these" : "Not set"));
         region.Append(Cards.Computed(
             "Account",
             AccountForm(size, riskPercent, positionCap, proposedCap),
             title: "Your account",
-            lede: "A pick's card sizes its plan from these: the shares the risk a trade buys over the stop's distance, no more than the cap allows.",
+            lede: AccountUse,
             region: "account"));
         region.Append("</section>");
 
@@ -4686,6 +4763,7 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(selector);
         region.Append(HealthRegion(marks, night, health));
         region.Append(NightHeading(universe.Possessive));
+        region.Append(MarkRenderer.NewSettingsLine(universe.Code, night));
 
         var body = new StringBuilder();
 
@@ -4714,9 +4792,23 @@ public sealed partial class SinglePageApp : IComponent
                 : view.Breadth is { } breadth
                     ? Invariant($"<li>the {Escaped(universe.Possessive)} breadth: {EquityBrief.Core.Cards.FloorShare.Percent(breadth, view.Floor)}% of its members above their 200-day average, {(view.MarketOpen ? "at or above" : "below")} its floor of {view.Floor * 100:0.#}%, so its swing lists were {(view.MarketOpen ? "open" : "closed")}</li>")
                     : Invariant($"<li>the {Escaped(universe.Possessive)} breadth was not available, so its swing lists were {(view.MarketOpen ? "open" : "closed")}</li>"));
-            body.Append(Invariant($"<li>{view.Passed} of {view.Members} {Escaped(universe.Name)} members passed a setup, {view.Listed} listed and {view.HeldBack} held back by a trade still open on any index's list</li>"));
-            body.Append(Invariant($"<li>{view.Kept} {Escaped(universe.Name)} {(view.Kept == 1 ? "trade" : "trades")} kept tonight and {view.Ended} ended</li>"));
-            body.Append(Invariant($"<li>the {Escaped(universe.Possessive)} sector heavyweights {(view.Rebalanced ? "rebalanced" : "carried their holdings")} tonight and hold {view.Holdings}</li>"));
+            // What the running settings listed, ordered, sold and held, a line only older ones filled left out.
+            // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+            if (view.ListedByRunning)
+            {
+                body.Append(Invariant($"<li>{view.Passed} of {view.Members} {Escaped(universe.Name)} members passed a setup, {view.Listed} listed and {view.HeldBack} held back by a trade still open on any index's list</li>"));
+            }
+
+            if (view.AnyRunning)
+            {
+                body.Append(Invariant($"<li>the {Escaped(universe.Possessive)} strategies placed {view.Kept} {(view.Kept == 1 ? "order" : "orders")} tonight and sold {view.Ended} {(view.Ended == 1 ? "trade" : "trades")}</li>"));
+            }
+
+            if (view.HeavyweightsRunning)
+            {
+                body.Append(Invariant($"<li>the {Escaped(universe.Possessive)} sector heavyweights {(view.Rebalanced ? "rebalanced" : "carried their holdings")} tonight and hold {view.Holdings}</li>"));
+            }
+
             body.Append("</ul>");
         }
 
@@ -4738,9 +4830,9 @@ public sealed partial class SinglePageApp : IComponent
 
         region.Append(Cards.Computed(
             "Setups",
-            stretches + marks.FamilyRun(setups) + Cards.Key(
+            stretches + marks.FamilyRun(setups, universe.Code) + Cards.Key(
                 "How to read it.",
-                Invariant($"One row a setup of the {universe.Possessive} page, each on provisional settings until its freeze: what it listed tonight and every trade its list has kept, open and finished."),
+                Invariant($"One row a setup of the {universe.Possessive} page, each on provisional settings until its freeze: what it listed tonight and the trades its account has bought since the settings it runs now began, as Accounts counts them; a provisional one's, every trade its list has kept."),
                 "A provisional rule's record starts at its freeze, so no record is read here until the operator freezes it."),
             title: Invariant($"The {universe.Possessive} setups"),
             lede: "Each a rule of its own on the index's own members, listing at most five a night.",
@@ -4755,7 +4847,7 @@ public sealed partial class SinglePageApp : IComponent
                 "Records",
                 marks.FamilyRecords(records) + Cards.Key(
                     "How to read it.",
-                    Invariant($"One row a rule a freeze registered on the {universe.Name}, each family's live rule first: the trades its own list kept, those decided with their edge, being each trade's result less its own round trip at the published table less the same plan on every member of the index that night, in multiples of the risk, its whole blocks of 63 sessions against the look they wait for, and the level its looks are read at, its family's own share over its own rules on the index."),
+                    Invariant($"One row a rule a freeze registered on the {universe.Name}, each family's live rule first: the picks its own list kept, whether or not its account bought them, those decided with their edge, being each pick's result less its own round trip at the published table less the same plan on every member of the index that night, in multiples of the risk, its whole blocks of 63 sessions against the look they wait for, and the level its looks are read at, its family's own share over its own rules on the index."),
                     "A rule passes a checkpoint only where its blocks' sign-flip test falls under its level at a look."),
                 title: Invariant($"The {universe.Possessive} registered rules"),
                 lede: "Each frozen family's rules, read over their own trades.",

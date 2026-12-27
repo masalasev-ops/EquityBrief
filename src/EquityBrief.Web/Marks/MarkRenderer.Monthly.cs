@@ -75,6 +75,10 @@ public sealed partial class MarkRenderer
 
             html.Append("</tbody></table></div>");
         }
+        else if (OldResults.Waits())
+        {
+            html.Append(Invariant, $"<p class=\"degraded\" data-none-yet>{OldResults.Or(string.Empty)}</p>");
+        }
 
         html.Append(Invariant, $"<p class=\"mr-links\"><a href=\"{Escaped(loop)}\">The Improvement loop &#8594;</a> <a href=\"{Escaped(paper)}\">Paper trading &#8594;</a></p>");
         html.Append(Invariant, $"<p class=\"mr-shape\" data-ordinary=\"{view.Ordinary}\" data-wanted=\"{view.Wanted}\">The shape clock: {view.Ordinary} of the {view.Wanted} ordinary nights {(view.Version is { } version ? "under filter version " + Escaped(version) : "under no open filter version")}, after which the page proposes how many stocks each check should pass.</p>");

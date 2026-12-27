@@ -124,6 +124,11 @@ public sealed record BriefInputs(
     public DecisionCardRow? Booked { get; init; }
 
     public ImprovingSweepSetting Fundamentals { get; init; } = ImprovingGrid.Starting;
+
+    // The shares and money of the picked stock on its rule's own account, as its card draws them; none where that account buys none, and
+    // on the read-only copy.
+    // see: Every page gives an order the shares its strategy's own account buys
+    public CardMoneyView? Money { get; init; }
 }
 
 // A stock's brief read, written by code from templates over the figures the full page and the decision card already
@@ -514,17 +519,17 @@ public static class BriefScreen
 
     // The plan the way in reads: the listing rule's buy and stop, or the levels plan's first tranche; none where neither
     // is stored.
-    sealed record WayInPlan(decimal Buy, decimal? Stop, int? Cap, int? BookHoldings, decimal? RoundTrip, decimal? Target = null);
+    sealed record WayInPlan(decimal Buy, decimal? Stop, int? Cap, decimal? Target = null);
 
     static WayInPlan? PlanOf(BriefInputs inputs)
     {
         if (inputs.Listed is { } listed)
         {
-            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(listed.Family, card.BookHoldings), card.RoundTrip, card.Target) : null;
+            return listed.Card is { Entry: { } entry } card ? new WayInPlan(entry, card.Stop, card.Cap) : null;
         }
 
         return inputs.Levels.FirstOrDefault(row => row.Kind == PlanKind.Tranche && row.Traded) is { } tranche
-            ? new WayInPlan(tranche.HighEdge, tranche.Stop, null, null, null, inputs.Levels.FirstOrDefault(row => row.Kind == PlanKind.Exit && row.Traded)?.LowEdge)
+            ? new WayInPlan(tranche.HighEdge, tranche.Stop, null, inputs.Levels.FirstOrDefault(row => row.Kind == PlanKind.Exit && row.Traded)?.LowEdge)
             : null;
     }
 
@@ -565,7 +570,7 @@ public static class BriefScreen
                 new BriefLine("buy", Invariant($"Picked tonight by {Label(listedOnAPlan.Family)}: buy only if it dips to about {Price(zone.Price)} within {zone.Within} trading days; if it never does, there is no trade."), zone.Price.ToString(CultureInfo.InvariantCulture)),
                 new BriefLine("stop", planSteps[0]),
                 new BriefLine("exit", string.Join(" ", planSteps.Skip(1))),
-                .. Size(inputs, plan),
+                .. OnItsRulesAccount(inputs, planned.Stop),
             ];
         }
 
@@ -587,7 +592,7 @@ public static class BriefScreen
                 new BriefLine("buy", buys, entry.ToString(CultureInfo.InvariantCulture)),
                 new BriefLine("stop", steps.Count > 0 ? steps[0] : "No stop is stored."),
                 new BriefLine("exit", steps.Count > 1 ? string.Join(" ", steps.Skip(1)) : "No target or exit is stored."),
-                .. Size(inputs, plan),
+                .. OnItsRulesAccount(inputs, card.Stop),
             ];
         }
 
@@ -641,7 +646,7 @@ public static class BriefScreen
                 new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
                     ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
                     : $"{new EquityBrief.Core.Paper.BookSales().When}, or on its last day in the index.")),
-                .. Size(inputs, buyAt is { } at ? new WayInPlan(at, stopAt, inputs.Booked!.Cap, EquityBrief.Core.Paper.PaperBooks.HoldingsOf(bought.Family, inputs.Booked.BookHoldings), inputs.Booked.RoundTrip, takeAt) : null),
+                .. OnItsRulesAccount(inputs, stopAt),
             ];
         }
 
@@ -681,26 +686,30 @@ public static class BriefScreen
         ];
     }
 
-    // The size through the decision card's own function, on the account saved or on the example until one is, which says
-    // so and links the settings. None is handed only to the read-only copy, whose reader never sees this line.
+    // No account is handed only to the read-only copy, whose reader never sees this line.
+    static readonly BriefLine NoAccount = new("size", "Your account is not set:", Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: " to see a size.");
+
+    static BriefLine[] OnTheExample(bool example, string says) =>
+        example ? [new BriefLine("size-example", says, Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: ".")] : [];
+
+    // The levels plan's size, which no rule's account buys: on the account saved, or on the example until one is, which says so and links
+    // the settings.
     // see: A pick's plan is sized on the example account until the operator saves their own
     static IReadOnlyList<BriefLine> Size(BriefInputs inputs, WayInPlan? plan)
     {
         if (inputs.Account is not { } account)
         {
-            return [new BriefLine("size", "Your account is not set:", Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: " to see a size.")];
+            return [NoAccount];
         }
 
-        BriefLine[] saying = inputs.SizedOnExample
-            ? [new BriefLine("size-example", AccountSettings.ExampleSaid, Href: MarkRenderer.AccountRoute, LinkWords: "set your account's size and risk", After: ".")]
-            : [];
+        BriefLine[] saying = [new BriefLine("size-own", SinglePageApp.SizedForYou), .. OnTheExample(inputs.SizedOnExample, AccountSettings.ExampleSaid)];
 
-        if (plan is null || PositionSize.AsItsAccountBuys(account, plan.Buy, plan.Stop, plan.BookHoldings, plan.RoundTrip) is not { } size)
+        if (plan is null || PositionSize.Of(account, plan.Buy, plan.Stop, null, null) is not { } size)
         {
             return [new BriefLine("size", "No size: the plan states no stop under its buy."), .. saying];
         }
 
-        var toTarget = plan.Target is { } target && target > plan.Buy && !size.WholeAtRisk
+        var toTarget = plan.Target is { } target && target > plan.Buy
             ? Invariant($", ${(size.Shares * (target - plan.Buy)).ToString("N2", CultureInfo.InvariantCulture)} to the target")
             : string.Empty;
 
@@ -708,11 +717,36 @@ public static class BriefScreen
         [
             new BriefLine(
                 "size",
-                Invariant($"{(inputs.SizedOnExample ? "On the example account" : "Your size")}: {size.Shares:N0} shares, ${size.Value.ToString("N2", CultureInfo.InvariantCulture)}, {size.ShareOfAccount:0.0%} of the account") + (size.WholeAtRisk
-                    ? ", the whole position at risk."
-                    : Invariant($", ${size.AtRisk.ToString("N2", CultureInfo.InvariantCulture)} at risk to the stop{toTarget}.")),
+                Invariant($"{(inputs.SizedOnExample ? "On the example account" : "Your size")}: {size.Shares:N0} shares, ${size.Value.ToString("N2", CultureInfo.InvariantCulture)}, {size.ShareOfAccount:0.0%} of the account, ${size.AtRisk.ToString("N2", CultureInfo.InvariantCulture)} at risk to the stop{toTarget}."),
                 size.Shares.ToString(CultureInfo.InvariantCulture)),
             .. saying,
+        ];
+    }
+
+    // A pick's shares and money on its rule's own account, as its card and Orders draw them: its order's own, or what that account would
+    // buy where it placed none.
+    // see: Every page gives an order the shares its strategy's own account buys
+    static IReadOnlyList<BriefLine> OnItsRulesAccount(BriefInputs inputs, decimal? stop)
+    {
+        if (inputs.Account is null)
+        {
+            return [NoAccount];
+        }
+
+        if (inputs.Money is not { } money)
+        {
+            return [new BriefLine("size", "No size: its rule's account would buy none of it.")];
+        }
+
+        var held = Invariant($"{(money.Order is null ? " it would be " : ": ")}{money.Shares:N0} {(money.Shares == 1 ? "share" : "shares")}, {(money.AtMost ? "up to " : string.Empty)}{EquityBrief.Core.Paper.OrderChanges.Dollars(money.Value)}, {money.ShareOfAccount:0.0%} of the account");
+        var risked = !money.WholeAtRisk ? Invariant($", {EquityBrief.Core.Paper.OrderChanges.Dollars(money.AtRisk)} at risk to the stop{(money.ToTarget is { } toTarget ? $", {EquityBrief.Core.Paper.OrderChanges.Dollars(toTarget)} to the target" : string.Empty)}.")
+            : stop is null ? ", the whole position at risk."
+            : ", its fixed share of the account in each stock.";
+
+        return
+        [
+            new BriefLine("size", SinglePageApp.RuleAccountLabel + held + risked, money.Shares.ToString(CultureInfo.InvariantCulture)) { OrderKey = money.Order },
+            .. OnTheExample(money.Example, AccountSettings.ExampleStarts),
         ];
     }
 

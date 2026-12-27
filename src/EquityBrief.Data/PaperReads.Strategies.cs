@@ -727,7 +727,7 @@ public sealed partial class PaperReads
                   AND NOT EXISTS (SELECT 1 FROM json_each($prefixes) WHERE substr(run_log.stage, 1, length(value)) = value)
                 ORDER BY rowid DESC LIMIT 1),
                (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM account_fill) || '.' ||
-               (SELECT IFNULL(MAX(rowid), 0) FROM range_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM order_change) || '.' ||
+               (SELECT IFNULL(MAX(rowid), 0) FROM range_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM main.order_change) || '.' ||
                (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
                (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
 

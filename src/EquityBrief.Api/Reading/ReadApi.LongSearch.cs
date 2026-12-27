@@ -8,12 +8,12 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string LongSearchesOn = @"
-        SELECT family, through, first_test_year, words, current_words, units, adjusted, better, counted, searches, passed, fund_edge, current_fund_edge, rule_left_out, change_left_out, (SELECT MIN(started_at) FROM run_log WHERE run_log.run_id = long_search.run_id)
+        SELECT family, through, first_test_year, words, current_words, units, adjusted, better, counted, searches, passed, fund_edge, current_fund_edge, rule_left_out, change_left_out, (SELECT MIN(started_at) FROM run_log WHERE run_log.run_id = long_search.run_id), run_id
         FROM long_search WHERE rowid IN (SELECT MAX(rowid) FROM long_search WHERE index_code = $index GROUP BY family)
         ORDER BY family;";
 
     const string PlanPointsOn = @"
-        SELECT family, through, setups, combination, fills, fill_rate, edge_per_pick, traded_fills, traded_edge_per_pick, later_edge_per_pick, traded_later_edge_per_pick, fund_edge_per_pick, traded_fund_edge_per_pick, later_fund_edge_per_pick, traded_later_fund_edge_per_pick
+        SELECT family, through, setups, combination, fills, fill_rate, edge_per_pick, traded_fills, traded_edge_per_pick, later_edge_per_pick, traded_later_edge_per_pick, fund_edge_per_pick, traded_fund_edge_per_pick, later_fund_edge_per_pick, traded_later_fund_edge_per_pick, run_id
         FROM plan_point WHERE rowid IN (SELECT MAX(rowid) FROM plan_point WHERE index_code = $index GROUP BY family)
         ORDER BY family;";
 
@@ -49,6 +49,7 @@ public sealed partial class ReadApi
                     CurrentFundEdge = reader.IsDBNull(12) ? null : reader.GetDouble(12),
                     LeftOut = Core.Loop.LeftOutCounts.Of(reader.IsDBNull(13) ? null : reader.GetInt32(13), reader.IsDBNull(14) ? null : reader.GetInt32(14)),
                     StartedAt = reader.IsDBNull(15) ? null : StampOf(reader.GetString(15)),
+                    Run = reader.GetString(16),
                 });
             }
         }
@@ -79,6 +80,7 @@ public sealed partial class ReadApi
                     TradedFundEdgePerPick = reader.IsDBNull(12) ? null : reader.GetDouble(12),
                     LaterFundEdgePerPick = reader.IsDBNull(13) ? null : reader.GetDouble(13),
                     TradedLaterFundEdgePerPick = reader.IsDBNull(14) ? null : reader.GetDouble(14),
+                    Run = reader.GetString(15),
                 });
             }
         }

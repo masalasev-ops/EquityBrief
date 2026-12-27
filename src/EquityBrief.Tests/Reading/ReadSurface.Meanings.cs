@@ -55,12 +55,12 @@ public partial class ReadSurface
 
         var shortened = drawn.Where(heading => heading.Says.StartsWith(heading.Whole, StringComparison.Ordinal)).Distinct().ToArray();
 
-        // The sixteen the two constructed stores draw, Home's fund column on each index among them, each by its whole wording, a trade's cost the one opening on what it counts.
+        // The seventeen the two constructed stores draw, Home's fund column on each index among them, each by its whole wording, a trade's cost the one opening on what it counts.
         Assert.Equal(
             [
                 "Against the same plan on every stock", "Cost: its shares at the price it buys or bought at, before trading costs. A line beneath says what the buy cost to trade, which the profit or loss counts", "From 2019, against the index's stocks",
-                "IJH, the S&P 400's fund, over the same days", "IJR, the S&P 600's fund, over the same days", "Long test, selling after a close",
-                "Long test, selling during the day", "Median over the ordinary nights", "Paper record, selling after a close",
+                "IJH, the S&P 400's fund, over the same days", "IJR, the S&P 600's fund, over the same days", "Its whole account, idle cash included, against the fund",
+                "Long test, selling after a close", "Long test, selling during the day", "Median over the ordinary nights", "Paper record, selling after a close",
                 "Paper record, selling during the day", "SPY, the S&P 500's fund, over the same days", "Sells at the close of a day that closes below",
                 "Sells at the next open after a close below", "Stop: sells on a close below", "Take-profit: sells on a close at or above",
                 "Takes profit after a close at or above",

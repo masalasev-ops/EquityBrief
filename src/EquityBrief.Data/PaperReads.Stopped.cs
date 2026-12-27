@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Paper;
 using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Data;
@@ -32,16 +33,21 @@ public sealed partial class PaperReads
     const string ColumnsHeld = @"
         SELECT held.name, held.wr, own.name
         FROM pragma_table_list held JOIN pragma_table_info(held.name, 'main') own
-        WHERE held.schema = 'main' AND held.type = 'table' AND held.name NOT LIKE 'sqlite_%';
+        WHERE held.schema = 'main' AND held.type = 'table' AND held.name NOT LIKE 'sqlite_%'
+        ORDER BY held.name, own.cid;
     ";
 
-    const string ViewsHeld = "SELECT COUNT(*) FROM temp.sqlite_master WHERE type = 'view';";
+    const string ViewsHeld = "SELECT name, sql FROM temp.sqlite_master WHERE type = 'view';";
+
+    // A view of the connection's own saying what its other views leave out, so one handed back by its pool is laid again where a
+    // stop or a change of settings has come since.
+    public const string LeftOut = "rows_left_out";
 
     // The register's rows of every strategy ever stopped, by the store and the newest row they were read through, since the
     // register only grows.
     static readonly ConcurrentDictionary<string, (long Newest, IReadOnlyList<RegisterRow> Rows)> OfTheStopped = new(StringComparer.OrdinalIgnoreCase);
 
-    static readonly ConcurrentDictionary<string, (long Schema, string Stopped, IReadOnlyList<string> Views)> ViewsOf = new(StringComparer.OrdinalIgnoreCase);
+    static readonly ConcurrentDictionary<string, (long Schema, string Without, IReadOnlyList<string> Views)> ViewsOf = new(StringComparer.OrdinalIgnoreCase);
 
     // The strategies stopped in a store as of an instant, none in a store that is not there or holds no register yet.
     public static IReadOnlyList<StoppedStrategy> StoppedIn(string databaseFile, DateTimeOffset at)
@@ -79,35 +85,73 @@ public sealed partial class PaperReads
         return kept.Rows.Count == 0 ? [] : StoppedStrategies.In(kept.Rows, at);
     }
 
-    // The text a connection of the pages' and the accounts' is opened by, and what it leaves out once it is open: nothing, and the
-    // store as it stands, where no strategy is stopped.
-    public static string OpenedBy(string connectionString) => StoppedStrategies.Now.Count == 0 ? connectionString : connectionString + PoolOfItsOwn;
+    // The text a connection of the pages' and the accounts' is opened by, and what it leaves out once it is open: every row of a
+    // strategy stopped, where the settings running are held each of a replaced setting's, and where the old results are left out
+    // each of those. Nothing, and the store as it stands, where none is held.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public static string OpenedBy(string connectionString) => LeavesNothingOut ? connectionString : connectionString + PoolOfItsOwn;
 
-    public static void LeaveOutTheStopped(SqliteConnection connection, string databaseFile)
+    static bool LeavesNothingOut => StoppedStrategies.Now.Count == 0 && RunningSettings.Now.Count == 0 && OldResults.Now is null;
+
+    // What a read made now leaves out, as the one text a connection and an answer kept are told apart by.
+    public static string LeftOutNow => string.Join(',', StoppedStrategies.Now.Select(one => one.Name)) + "|" + RunningSettings.Key + "|" + OldResults.Key;
+
+    public static void LeaveOut(SqliteConnection connection, string databaseFile)
     {
-        if (StoppedStrategies.Now is not { Count: > 0 } stopped || Counted(connection, ViewsHeld) > 0)
+        var (stopped, running) = (StoppedStrategies.Now, RunningSettings.Now);
+
+        if (LeavesNothingOut)
+        {
+            return;
+        }
+
+        var without = LeftOutNow;
+        var says = $"CREATE VIEW {LeftOut} AS SELECT '{without}' AS held";
+        var held = Held(connection);
+
+        if (held.GetValueOrDefault(LeftOut) == says)
         {
             return;
         }
 
         var schema = Counted(connection, "PRAGMA main.schema_version;");
-        var names = string.Join(',', stopped.Select(one => one.Name));
 
-        if (!ViewsOf.TryGetValue(databaseFile, out var views) || views.Schema != schema || views.Stopped != names)
+        if (!ViewsOf.TryGetValue(databaseFile, out var views) || views.Schema != schema || views.Without != without)
         {
-            views = (schema, names, ViewsWithout(connection, [.. stopped.Select(one => one.Name)]));
+            views = (schema, without, ViewsWithout(connection, [.. stopped.Select(one => one.Name)], running));
             ViewsOf[databaseFile] = views;
         }
 
         using var laid = connection.CreateCommand();
 
-        laid.CommandText = string.Concat(views.Views);
+        laid.CommandText = string.Concat(held.Keys.Select(view => $"DROP VIEW temp.{view};\n"))
+            + string.Concat(views.Views)
+            + says.Replace("CREATE VIEW", "CREATE TEMP VIEW", StringComparison.Ordinal) + ";";
         laid.ExecuteNonQuery();
     }
 
-    static IReadOnlyList<string> ViewsWithout(SqliteConnection connection, IReadOnlyList<string> strategies)
+    static IReadOnlyDictionary<string, string> Held(SqliteConnection connection)
     {
-        var tables = new Dictionary<string, (bool Rowid, HashSet<string> Columns)>(StringComparer.Ordinal);
+        using var command = connection.CreateCommand();
+
+        command.CommandText = ViewsHeld;
+
+        var held = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        using var reader = command.ExecuteReader();
+
+        while (reader.Read())
+        {
+            held[reader.GetString(0)] = reader.GetString(1);
+        }
+
+        return held;
+    }
+
+    static IReadOnlyList<string> ViewsWithout(SqliteConnection connection, IReadOnlyList<string> strategies, IReadOnlyList<RunningSetting> running)
+    {
+        var tables = new Dictionary<string, (bool Rowid, HashSet<string> Columns, List<string> InOrder)>(StringComparer.Ordinal);
 
         using var command = connection.CreateCommand();
 
@@ -121,10 +165,11 @@ public sealed partial class PaperReads
 
                 if (!tables.TryGetValue(name, out var held))
                 {
-                    tables[name] = held = (rowid, new HashSet<string>(StringComparer.Ordinal));
+                    tables[name] = held = (rowid, new HashSet<string>(StringComparer.Ordinal), []);
                 }
 
                 held.Columns.Add(reader.GetString(2));
+                held.InOrder.Add(reader.GetString(2));
             }
         }
 
@@ -133,11 +178,24 @@ public sealed partial class PaperReads
             .. tables
                 .Where(table => !ReadWhole.Contains(table.Key))
                 .OrderBy(table => table.Key, StringComparer.Ordinal)
-                .Select(table => (Name: table.Key, table.Value.Rowid, Kept: strategies.SelectMany(strategy => KeptWithout(strategy, table.Key, table.Value.Columns)).ToArray()))
-                .Where(table => table.Kept.Length > 0)
-                .Select(table => $"CREATE TEMP VIEW {table.Name} AS SELECT *{(table.Rowid ? ", rowid AS rowid" : string.Empty)} FROM main.{table.Name} WHERE {string.Join(" AND ", table.Kept)};\n"),
+                .Select(table => (
+                    Name: table.Key,
+                    table.Value.Rowid,
+                    table.Value.InOrder,
+                    Kept: strategies.SelectMany(strategy => KeptWithout(strategy, table.Key, table.Value.Columns))
+                        .Concat(KeptFrom(running, table.Key, table.Value.Columns))
+                        .Concat(KeptFromOld(running, table.Key, table.Value.Columns))
+                        .ToArray(),
+                    Emptied: EmptiedOfOld(running, table.Key, table.Value.Columns)))
+                .Where(table => table.Kept.Length > 0 || table.Emptied.Count > 0)
+                .Select(table => $"CREATE TEMP VIEW {table.Name} AS SELECT {Columns(table.InOrder, table.Emptied)}{(table.Rowid ? ", rowid AS rowid" : string.Empty)} FROM main.{table.Name} AS kept{(table.Kept.Length > 0 ? " WHERE " + string.Join(" AND ", table.Kept) : string.Empty)};\n"),
         ];
     }
+
+    static string Columns(IReadOnlyList<string> columns, IReadOnlyDictionary<string, string> emptied) =>
+        emptied.Count == 0
+            ? "*"
+            : string.Join(", ", columns.Select(column => emptied.TryGetValue(column, out var stands) ? $"CASE WHEN {stands} THEN \"{column}\" END AS \"{column}\"" : $"\"{column}\""));
 
     // What a table's row must hold to be of no strategy stopped: none of a table the strategy's own step writes, and otherwise
     // another word in each column that would name it.

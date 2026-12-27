@@ -307,8 +307,17 @@ public sealed class FillCheck(
         var quotes = asked.Count == 0 ? [] : (await feed.LowsAsync(asked, cancellation)).GroupBy(low => low.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
         var runId = FormattableString.Invariant($"{Stage}-{day:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}");
         (Watched Watched, string State)[] states = [.. watched.Select(one => (one, ReachChecks.StateOf(one, quotes.TryGetValue(one.Ticker, out var quote) ? quote.Quote : null)))];
-        var seenBefore = await ReachedEarlierAsync(day, cancellation);
         var accounts = new PaperReads(databaseFile);
+
+        // What no page draws no message tells: a trade a replaced setting bought, but for one the operator marked as bought.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var running = RunningSettings.Of(await accounts.RegisteredCandidatesAsync(), clock.UtcNow);
+        var own = await accounts.TakenTradesAsync();
+
+        bool Told(string index, string who, string ticker, DateOnly listed) =>
+            !RunningSettings.Replaced(running, index, who, listed) || own.Any(one => one.Is(index, who, ticker));
+
+        var seenBefore = await ReachedEarlierAsync(day, Told, cancellation);
         var readAgain = await ReadAgainAsync(accounts, day, slot, states, output, cancellation);
 
         await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
@@ -326,7 +335,9 @@ public sealed class FillCheck(
 
         // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price, of an order
         // the news held back only where it held back each the stock reached.
-        foreach (var stock in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, one => one.Watched, StringComparer.Ordinal))
+        foreach (var stock in states
+            .Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker) && Told(one.Watched.Index, one.Watched.Who, one.Watched.Ticker, one.Watched.Listed))
+            .GroupBy(one => one.Watched.Ticker, one => one.Watched, StringComparer.Ordinal))
         {
             var first = stock.FirstOrDefault(one => !HeldBack(one)) ?? stock.First();
             string[] alsoHeld = [.. stock.Where(one => one != first && HeldBack(one)).Select(one => OrderChanges.AsDrawn(one.Who)).Distinct(StringComparer.Ordinal)];
@@ -501,14 +512,14 @@ public sealed class FillCheck(
         return Convert.ToInt32(await select.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture);
     }
 
-    // The stocks an earlier check of the day already saw reach their price, each messaged then.
-    async Task<IReadOnlySet<string>> ReachedEarlierAsync(DateOnly day, CancellationToken cancellation)
+    // The stocks an earlier check of the day already saw reach their price, each messaged then, but for those no message tells.
+    async Task<IReadOnlySet<string>> ReachedEarlierAsync(DateOnly day, Func<string, string, string, DateOnly, bool> told, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
         await using var select = connection.CreateCommand();
 
-        select.CommandText = "SELECT DISTINCT ticker FROM reach_check WHERE session_date = $day AND state = 'reached';";
+        select.CommandText = "SELECT DISTINCT index_code, who, ticker, listed FROM reach_check WHERE session_date = $day AND state = 'reached';";
         select.Parameters.AddWithValue("$day", Text(day));
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -517,7 +528,10 @@ public sealed class FillCheck(
 
         while (await rows.ReadAsync(cancellation))
         {
-            seen.Add(rows.GetString(0));
+            if (told(rows.GetString(0), rows.GetString(1), rows.GetString(2), DateOnly.ParseExact(rows.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture)))
+            {
+                seen.Add(rows.GetString(2));
+            }
         }
 
         return seen;

@@ -3002,9 +3002,12 @@ public sealed partial class MarkRenderer : IComponent
     // made it true. A label is what the list row shows; a sentence is what the
     // name page owes, because this is the page a reader acts from. A name no
     // reason fired for that the page's list holds under a family says the family,
-    // since that list is the page's and the swing filter's is one family's.
+    // since that list is the page's and the swing filter's is one family's. On a night
+    // before a strategy's running settings began it says what those alone listed, since
+    // what an older one listed is drawn on no page.
     // see: Every figure carries a plain-language key
-    public string WhyItIsHere(string ticker, IReadOnlyList<FiredReason> reasons, string? listedUnder = null)
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public string WhyItIsHere(string ticker, IReadOnlyList<FiredReason> reasons, string? listedUnder = null, bool newer = false)
     {
         var why = new StringBuilder();
 
@@ -3014,7 +3017,7 @@ public sealed partial class MarkRenderer : IComponent
         {
             why.Append(listedUnder is { } family
                 ? Formatted($"<p class=\"degraded\" data-listed=\"family\">the swing filter did not list this name; the page's list holds it under {Escaped(family)}</p></section>")
-                : "<p class=\"degraded\" data-listed=\"false\">this name is not on tonight's list</p></section>");
+                : Formatted($"<p class=\"degraded\" data-listed=\"false\">{(newer ? "the settings running now did not list this name on this night" : "this name is not on tonight's list")}</p></section>"));
 
             return why.ToString();
         }
@@ -4645,8 +4648,10 @@ public sealed partial class MarkRenderer : IComponent
     // night drew, dated where the page is for an earlier night and called tonight's where it is not, as the
     // page's reasons are, since the newest bar can be a night the list has not yet been drawn for. A setup on the
     // stock's own index listing it names that index's list and the setup, so it reads as not on a list only where no
-    // list of its index holds it.
+    // list of its index holds it. On a night before a strategy's running settings began it says so of the settings
+    // running now alone.
     // see: The short version and the headline are written last from the accepted claims alone, and code writes each where none is accepted
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string ShortVersionByCode(
         string ticker,
         string reason,
@@ -4659,7 +4664,8 @@ public sealed partial class MarkRenderer : IComponent
         ListedUnderView? listedUnder = null,
         string? index = null,
         DecisionCardView? card = null,
-        HeldTradeView? held = null)
+        HeldTradeView? held = null,
+        bool newer = false)
     {
         var list = earlierNight is { } on ? "the list on " + on.ToString("yyyy-MM-dd", Invariant) : "tonight's list";
         var indexList = index is null ? list : earlierNight is { } dated ? "the " + index + " list on " + dated.ToString("yyyy-MM-dd", Invariant) : "tonight's " + index + " list";
@@ -4678,7 +4684,7 @@ public sealed partial class MarkRenderer : IComponent
                     ? FormattableString.Invariant($"On {list} for {Counted(fired.Count, "reason", "reasons")}: {string.Join(", ", fired.Select(one => one.Name))}.")
                     : listedUnder is { Family: { } listedFamily } listing
                         ? $"On {indexList} under {listing.Heading ?? listedFamily}."
-                        : FormattableString.Invariant($"Not on {list}."));
+                        : $"Not on {list}{(newer ? " by the settings running now" : string.Empty)}.");
 
         var business = says is null
             ? "No reading of its reported quarters is stored for this night."
@@ -4717,7 +4723,9 @@ public sealed partial class MarkRenderer : IComponent
                     ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
                         ? FormattableString.Invariant($"Its trade is the one {FamilyName(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
-                        : "No plan with an entry, a stop and a target is stored for this night.";
+                        : newer
+                            ? "The settings running now made no plan for it on this night."
+                            : "No plan with an entry, a stop and a target is stored for this night.";
 
         var drawn = new StringBuilder();
 
@@ -5531,7 +5539,7 @@ public sealed partial class MarkRenderer : IComponent
         drawn.Append(Invariant, $"<p data-trials=\"{region.Trials}\">{region.Registered} candidate condition(s) have ever been registered, which are {region.Trials} distinct trial(s) counted, ");
         drawn.Append(Invariant, $"the rules still running and the rules a look has read, and the level at the graph's first step is {EquityBrief.Core.Cards.ChanceWords.Level(region.Significance)} divided by them. ");
         drawn.Append(Invariant, $"A verdict is read at {looks} non-empty blocks of {region.BlockSessions} sessions and at no other time, ");
-        drawn.Append(Invariant, $"over the setups whose whole outcome window has closed, against a bar simulated from each setup's own plan at a round trip of {region.Cost:0.#} basis points, with {region.Sensitivity:0.#} shown beside it.</p>");
+        drawn.Append(Invariant, $"over the setups whose whole outcome window has closed, against a bar simulated from each setup's own plan at a round trip of {region.Cost:0.#} basis points, with {region.Sensitivity:0.#} shown beside it.{(region.Registered > region.Candidates.Count ? " Those retired before any look read them are not listed." : string.Empty)}</p>");
 
         foreach (var candidate in region.Candidates)
         {
@@ -8230,10 +8238,28 @@ public sealed partial class MarkRenderer : IComponent
         return picture.ToString();
     }
 
-    // From 19.7 the live list's trades on the Run page in one line linking Paper trading's Accounts: how many it listed, how many are open and how many decided against the count a share waits on.
+    // The pullback's trades on the Run page in one line linking Paper trading's Accounts: how many its account bought under the settings
+    // it runs now, how many of them are open and closed, each marked as every page marks it, and how many of its picks are decided
+    // against the count a share waits on, which counts a pick its account never bought too. On a night before those settings began it
+    // counts none and says from which day they run.
     // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
-    public string TradesLine(PicksSummary summary, string picks) =>
-        Formatted($"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{summary.Open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">The pullback's trades under every version, part of {TradeGroupsView.SystemWords}: {summary.Bought} bought, {summary.Open} still open{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {summary.Decided} decided of the {summary.MinimumDecided} a share waits on{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. Every rule's trades, open and closed, are on <a href=\"{Escaped(picks)}\">Paper trading's Accounts</a>.</p>");
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+    public string TradesLine(PicksSummary summary, string picks, EquityBrief.Core.Paper.PaperStatement? account = null)
+    {
+        var (index, strategy) = (App.Universes.Large.Code, EquityBrief.Core.Families.SetupFamilies.Pullback);
+        var from = summary.Night is { } night ? EquityBrief.Core.Paper.RunningSettings.NewSince(index, strategy, night) : null;
+        var (bought, open, closed) = account is null ? (summary.Bought, summary.Open, summary.Finished) : (account.Trades.Count, account.OpenCount, account.ClosedCount);
+        var line = new StringBuilder();
+
+        line.Append(Invariant, $"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">");
+        line.Append(from is { } since ? Formatted($"The pullback's trades under its new settings, which run from {DayOf(since)}") : "The pullback's trades under the settings running now");
+        line.Append(Invariant, $", part of {TradeGroupsView.SystemWords}: {SameFigures.Of(index, strategy, SameFigures.Trades, Formatted($"{bought} bought"))}, {SameFigures.Of(index, strategy, SameFigures.Open, Formatted($"{open} still open"))}");
+        line.Append(Invariant, $"{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {SameFigures.Of(index, strategy, SameFigures.Closed, Formatted($"{closed} closed"))}{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. ");
+        line.Append(Invariant, $"{summary.Decided} of its picks, bought or not, {(summary.Decided == 1 ? "has" : "have")} reached a take-profit or a stop, of the {summary.MinimumDecided} a share waits on. ");
+        line.Append(Invariant, $"Every rule's trades, open and closed, are on <a href=\"{Escaped(picks)}\">Paper trading's Accounts</a>.</p>");
+
+        return line.ToString();
+    }
 
     // Is the list finding new stocks, section 15.10's fifth region: a bar for each evening up to the night, the
     // part new that evening and the part also on the list the evening before, and the night's split in words.

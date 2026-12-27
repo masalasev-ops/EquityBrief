@@ -400,9 +400,9 @@ public static class RevisionScreen
 
     static string Capitalise(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
-    // Each running rule's plan rows by its account's key, and each earlier revision's by the key and its number, every
-    // variant's by its own key.
-    public static IReadOnlyDictionary<string, PlanRowsView> Plans(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<CandidateRow> register, string index)
+    // Each running rule's plan rows by its account's key, with how its account sizes a trade at the risk the settings state, and
+    // every variant's by its own key.
+    public static IReadOnlyDictionary<string, PlanRowsView> Plans(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<CandidateRow> register, string index, decimal risk)
     {
         var plans = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal);
 
@@ -412,16 +412,23 @@ public static class RevisionScreen
 
             var rows = PlanRows(source.Family, index, standing, source.Revisions.LastOrDefault()?.From);
 
-            plans[source.Key] = source.Standing == PaperAccountView.Live && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
-
-            foreach (var revision in source.Revisions.Take(Math.Max(0, source.Revisions.Count - 1)))
+            if (source.Standing != PaperAccountView.Variant)
             {
-                plans[EarlierKey(source.Key, revision.Number)] = PlanRows(source.Family, index, register.FirstOrDefault(row => row.Id == revision.Registration), revision.From);
+                rows = rows with { Sizes = HowItSizes.Of(source.Family, risk, PartsOf(source.Family, standing)) };
             }
+
+            plans[source.Key] = source.Standing == PaperAccountView.Live && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
         }
 
         return plans;
     }
+
+    // The parts Quality at a fair price's account is split into, the holdings its registration states; no other rule states any.
+    static int? PartsOf(string family, CandidateRow? row) =>
+        family == EquityBrief.Core.Families.QualityRule.Name && row is not null
+            && EquityBrief.Core.Candidates.CandidateEvaluator.Read(row.Parameters).TryGetValue(EquityBrief.Core.Candidates.QualityCandidate.BookParameter, out var held)
+            ? (int)held
+            : null;
 
     // Whether a registration states a plan the test of its buy and sell points chose.
     static bool Planned(CandidateRow row)

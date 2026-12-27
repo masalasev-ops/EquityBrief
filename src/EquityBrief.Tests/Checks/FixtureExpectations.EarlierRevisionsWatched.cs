@@ -118,7 +118,9 @@ public partial class FixtureExpectations
     // name the sale and the fill under their revisions, KTOS as selling at tomorrow's open and nowhere as a difference, and the picks
     // proof holds the fill line to revision 1's own account. Three more orders revision 1 placed reached their price with no cash
     // left, with the stock held already and on an open under the stop: each line names the revision before the reason, and the row
-    // To remove draws keeps the reason's own sentence.
+    // To remove draws keeps the reason's own sentence. The night's message tells none of the seven, but for the sale of an MTN the
+    // operator marked as bought, and tells the running revision's own sale.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
     public void AnEarlierRevisionsBuyAndSaleAreNamedByTheOrderChangesUnderTheirRevisionAndHeldByTheProof()
     {
@@ -146,7 +148,9 @@ public partial class FixtureExpectations
 
         Assert.Equal((OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", (long?)60L), (filled.Row!.Rule, filled.Row.Shares));
         Assert.StartsWith($"CART, {PullbackOnTheMidCaps}: bought under revision 1 at $38.00; ", filled.Words, StringComparison.Ordinal);
-        Assert.EndsWith("at or over it: sells at tomorrow's open", Assert.Single(summary.Of(OrderChanges.RoseOver)).Words, StringComparison.Ordinal);
+        Assert.Equal(
+            $"KTOS, {PullbackOnTheMidCaps}: bought under revision 2, rose past its take-profit of $50.00 during the day, the 10 am check reading its high at $50.40; closed at $51.00, at or over it: sells at tomorrow's open",
+            Assert.Single(summary.Of(OrderChanges.RoseOver)).Words);
         Assert.Empty(summary.Of(OrderChanges.Differs));
 
         OrderChange[] unbought = [.. summary.Of(OrderChanges.Ended)];
@@ -162,6 +166,16 @@ public partial class FixtureExpectations
         Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));
         Assert.All(unbought, change => Assert.Contains(RemoveReasons.Every, one => one.Reason == change.Row!.Note));
         Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
+
+        var running = $"RUN, {PullbackOnTheMidCaps}: sold at $20.00 at the next open after closing under its stop of $21.00, -9.0% in price";
+        var worked = summary with { Changes = [.. summary.Changes, new OrderChange(OrderChanges.Sold, "MID", PullbackOnTheMidCaps, "RUN", running)] };
+        var own = new TakenTradeRow("MTN", "2026-11-23T15:00:00Z", "MID", "pullback", mtn.ListedOn, null, 145m, mtn.Bought, false, true, 127.25m, 163.99m, null, 63, null, null, null);
+        string[] Told(params TakenTradeRow[] taken) => [.. OrderChanges.Message(worked.Told(taken)).Split('\n').Where(line => line.StartsWith("- ", StringComparison.Ordinal))];
+
+        Assert.Equal(8, worked.Changes.Count);
+        Assert.Equal(["- " + running], Told());
+        Assert.Equal(["- " + running], Told(own with { Family = BreakoutRule.Name }, own with { Index = "SML" }, own with { Ticker = "CARTS" }));
+        Assert.Equal(["- " + summary.Of(OrderChanges.Sold)[0].Words, "- " + running], Told(own));
     }
 
     // A rule of three revisions, from 5 Oct, 19 Oct and 2 Nov, whose trades are listed on the last night before each start, on the

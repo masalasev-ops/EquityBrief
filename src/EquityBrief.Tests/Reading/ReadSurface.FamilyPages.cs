@@ -137,12 +137,12 @@ public partial class ReadSurface
         var minute = Assert.Single(Blocks(page, "<section class=\"tn-glance\".*?</section>"));
         Assert.StartsWith("<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"7\" data-open-trades=\"1\" data-ended=\"0\" data-one-step=\"2\">", minute, StringComparison.Ordinal);
         // From the operator's order of 2026-11-14 the line beneath names the setup that found nothing, the drift, the
-        // fundamentals drawing no tile, and the open line names the index and those the current rules bought since the
-        // earliest of the live rules' versions, the pullback's of 25 Sep.
+        // fundamentals drawing no tile, and the open line names the index and says the current rules bought every one of
+        // them, since the earliest of the live rules' versions, the pullback's of 25 Sep.
         Assert.Contains("<span class=\"g-s\">7 new picks to buy at Monday's open, from Bounce in an uptrend and Breakout.</span>", minute, StringComparison.Ordinal);
         Assert.Contains("Strong earnings found nothing tonight.", Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>")), StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", minute, StringComparison.Ordinal);
-        Assert.Matches("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, 8 of them bought under the current rules since 25 Sep\\. See them on <a href=\"#/paper/accounts(\\?universe=500)?\">Paper trading's Accounts</a></p>", page);
+        Assert.Matches("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, all bought under the current rules since 25 Sep\\. See them on <a href=\"#/paper/accounts(\\?universe=500)?\">Paper trading's Accounts</a></p>", page);
         Assert.Contains(FormattableString.Invariant($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>2 stocks are one step from qualifying.</b></p><p class=\"minute-said\">They could become picks in the next few nights. <a class=\"close-open\" href=\"#/night/{TheSwitch}?universe=500&close=open\">See which, and the step each is missing</a></p></div>"), page, StringComparison.Ordinal);
 
         // Read back against the store: the buy points are the listed rows, and the open trade is the one
@@ -486,10 +486,11 @@ public partial class ReadSurface
         // A name no setup passed says nothing of the list.
         Assert.DoesNotContain("class=\"listed-under\"", WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/N1/{TheSwitch}")), StringComparison.Ordinal);
 
-        // The run page: a row a setup in the page's order. The pullback is live since the day its candidate
-        // was registered, with two variants, five listed tonight and six trades, all open; the breakout is
-        // provisional, lists two tonight and has three trades, two open and one finished, and its record is
-        // the ruling's words.
+        // The run page: a row a setup in the page's order. The pullback runs since the day its candidate
+        // was registered, with two variants, five listed tonight and five trades, all open, as Accounts counts
+        // them: HELD, which the one list picked the evening before the setups had lists of their own, is no trade
+        // of its account. The breakout is provisional, lists two tonight and has three trades by its list, two open
+        // and one finished, and its record is the ruling's words.
         var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{TheSwitch}"));
         var table = Assert.Single(Blocks(run, "<table class=\"list-table family-run\".*?</table>"));
 
@@ -500,15 +501,15 @@ public partial class ReadSurface
             Regex.Matches(table, "<tr data-family=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
         Assert.Equal(
             [
-                "<tr data-family=\"pullback\" data-state=\"live\" data-live-since=\"2026-09-25\" data-variants=\"2\" data-listed=\"5\" data-trades=\"6\" data-open=\"6\" data-finished=\"0\">",
+                "<tr data-family=\"pullback\" data-state=\"live\" data-live-since=\"2026-09-25\" data-variants=\"2\" data-listed=\"5\" data-trades=\"5\" data-open=\"5\" data-finished=\"0\">",
                 "<tr data-family=\"breakout\" data-state=\"provisional\" data-live-since=\"none\" data-variants=\"0\" data-listed=\"2\" data-trades=\"3\" data-open=\"2\" data-finished=\"1\">",
             ],
             Regex.Matches(table, "<tr data-family=\"(?:pullback|breakout)\"[^>]*>").Select(match => match.Value));
         Assert.Contains("<td class=\"family-record\">provisional: not yet frozen; its record starts at the freeze</td>", table, StringComparison.Ordinal);
         Assert.Contains(
-            FormattableString.Invariant($"<td class=\"family-record\">0 decided of the {ReasonVerdict.MinimumResolved} its record waits for, on 0 of {ReasonVerdict.MinimumSessions} nights</td>"),
+            FormattableString.Invariant($"<td class=\"family-record\">0 picks decided of the {ReasonVerdict.MinimumResolved} its record waits for, on 0 of {ReasonVerdict.MinimumSessions} nights</td>"),
             table,
             StringComparison.Ordinal);
-        Assert.Contains("<td>live since 2026-09-25</td>", table, StringComparison.Ordinal);
+        Assert.Contains("<td>running since <span data-same=\"GSPC pullback since\">25 Sep</span></td>", table, StringComparison.Ordinal);
     }
 }

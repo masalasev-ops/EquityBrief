@@ -58,11 +58,21 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
 // apart from the walk's own sums so the two are held to each other. What it started with, plus its closed trades' results,
 // plus its open trades' results, plus what the trades left out of the rule's results made or lost, is what it holds now; and
 // its cash plus what its open trades are worth is what it holds now. A statement that misses either by more than a cent does
-// not add up. Its closed and open results and its return count without the trades left out.
+// not add up. Its closed and open results count without the trades left out, and its return with them.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
 // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+// see: An account's return is its money over what it started with, and its rule's own result is named beside it
 public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, IReadOnlyList<StatementTrade> Trades, double? Fund = null)
 {
+    // What each comparison with an index's fund is called on every page, for what it compares.
+    // see: Each comparison with a fund is named for what it compares
+    public const string StocksAgainstWords = "Its stocks against the fund";
+
+    public const string AccountAgainstWords = "Its whole account, idle cash included, against the fund";
+
+    // The same at a column heading's length, its whole name opening beside it.
+    public const string AccountAgainstShort = "Whole account against the fund";
+
     public const decimal Tolerance = 0.01m;
 
     public decimal Closed => Trades.Where(trade => !trade.Open && !trade.LeftOut).Sum(trade => trade.Result);
@@ -79,7 +89,19 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
 
     public bool AddsUp => Math.Abs(Started + Closed + OpenResult + LeftOut - Now) <= Tolerance && Math.Abs(Cash + InOpen - Now) <= Tolerance;
 
-    public double? Return => Started > 0m ? Statistic.FromRatio(((Now - LeftOut) / Started) - 1m) : null;
+    // What it made or lost in all, and the same over what it started with.
+    public decimal Made => Now - Started;
+
+    public double? Return => Started > 0m ? Statistic.FromRatio((Now / Started) - 1m) : null;
+
+    // The same without the trades left out of its rule's results.
+    public double? RuleReturn => Started > 0m ? Statistic.FromRatio(((Now - LeftOut) / Started) - 1m) : null;
+
+    // The whole account beside the same start put in its index's fund on its first day, none where the fund's closes were not read.
+    public decimal? AccountAgainst => Fund is { } moved ? Made - Statistic.ToPrice(moved * Statistic.FromPrice(Started)) : null;
+
+    // Its trades beside the same money in the fund over each trade's own days, none where they were not read.
+    public decimal? StocksAgainst { get; init; }
 
     // An account's statement off its walk: each trade the walk bought, sold where the walk sold it, on a session it walked, and
     // marked as the walk marks it at its last session otherwise.
@@ -91,6 +113,10 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
 
         return new PaperStatement(started, walk.Values.Count > 0 ? walk.Held ?? walk.Values[^1].Value : started, walk.Cash, trades, walk.FundReturn);
     }
+
+    // The same of an account that may have walked no session yet, which stands at what it started with.
+    public static PaperStatement OfAccount(PaperWalk? walk, decimal started, Func<string, DateOnly, decimal?> close) =>
+        walk is null ? new PaperStatement(started, started, started, []) : Of(walk, started, close);
 
     // One trade in the shares bought of it: sold where it ended on a session reached, and otherwise marked at the last.
     public static StatementTrade Stated(PaperTaken taken, DateOnly? last, Func<DateOnly, bool> reached, Func<string, DateOnly, decimal?> close)

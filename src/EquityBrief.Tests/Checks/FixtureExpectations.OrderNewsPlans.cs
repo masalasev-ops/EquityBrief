@@ -457,8 +457,9 @@ public partial class FixtureExpectations
         using var host = new Reading.ReadSurface.Host(store.Root, FixedClock.At(at, SessionZones.UnitedStates));
         using var client = host.CreateClient();
         var counts = WebUtility.HtmlDecode(await client.GetStringAsync(CountsProof.Route));
+        var picks = (await client.GetStringAsync(PicksProof.Route + "?format=text")).TrimEnd();
 
-        Assert.EndsWith("picks-proof mismatches: 0", (await client.GetStringAsync(PicksProof.Route + "?format=text")).TrimEnd(), StringComparison.Ordinal);
+        Assert.True(picks.EndsWith("picks-proof mismatches: 0", StringComparison.Ordinal), picks);
         Assert.DoesNotContain("data-verdict=\"fail\"", counts, StringComparison.Ordinal);
         Assert.Equal(3, Regex.Matches(counts, "<li data-verdict=\"pass\">pass: Home's orders waiting are those earlier nights placed and tonight's reshuffle's").Count);
     }

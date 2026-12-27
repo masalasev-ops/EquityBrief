@@ -127,9 +127,9 @@ public partial class ReadSurface
         var setups = Assert.Single(Blocks(run, "<table class=\"list-table family-run\".*?</table>"));
 
         Assert.Contains("<tr data-family=\"breakout\" data-state=\"live\" data-live-since=\"2026-01-02\" data-variants=\"1\"", setups, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"family-record\">2 of 5 trades decided, an edge of 0.100; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"family-record\">2 of 5 picks decided, an edge of 0.100; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
         Assert.Contains("<tr data-family=\"drift\" data-state=\"live\" data-live-since=\"2026-01-02\" data-variants=\"0\"", setups, StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"family-record\">no trade kept yet; its first look reads 8 whole blocks of {EquityBrief.Core.Returns.Blocks.Sessions} sessions</td>", setups, StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"family-record\">no pick kept yet; its first look reads 8 whole blocks of {EquityBrief.Core.Returns.Blocks.Sessions} sessions</td>", setups, StringComparison.Ordinal);
 
         // A setup's level moves with its own rules alone: a pullback rule registered beside them leaves both.
         RegisteredRule(store, 106, new Registration("the pullback at another setting", "rule", "test", SwingFilterRule.EvaluatorName, SwingFilterRule.ParametersOf(Core.Filter.FilterSettings.Proposed)), "2026-01-04T12:00:00Z");
@@ -312,7 +312,7 @@ public partial class ReadSurface
 
         RegisteredRule(later, 300, TheSetupFamilies.Breakouts[0], "2026-10-03T00:00:01Z");
 
-        using var laterHost = new Host(later.Root);
+        using var laterHost = new Host(later.Root, OnTheEveningOf(TheSwitch));
         using var laterClient = laterHost.CreateClient();
 
         Assert.Contains("data-state=\"provisional\"", FamilyCardOf(WebUtility.HtmlDecode(await laterClient.GetStringAsync($"/screens/tonight/{TheSwitch}")), BreakoutRule.Name), StringComparison.Ordinal);

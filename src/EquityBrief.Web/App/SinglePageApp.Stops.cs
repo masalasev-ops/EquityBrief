@@ -23,6 +23,13 @@ public sealed partial class SinglePageApp
     // account's own figures with its counts, and its paper record.
     static string StopsTable(string code, string name, IReadOnlyList<string> families, IReadOnlyList<StopAccount> accounts, DateOnly night)
     {
+        // A strategy's long test by the sums' run that worked it. The AI stock picker's row reads its own ended trades and is no test
+        // of past years.
+        PastResult? TestOf(string family) =>
+            family != StopVariants.Picker && accounts.FirstOrDefault(one => one.Index == code && one.Account == family) is { } account && (account.Long is not null || account.Recent is not null)
+                ? PastResult.Of(code, family, account.Run)
+                : null;
+
         var html = new StringBuilder($"<h4 class=\"lm-h\">{Escaped(name)}</h4><div class=\"tbl-wrap\"><table class=\"lm-table tp-stops\" data-index=\"{Escaped(name)}\"><thead><tr><th>Setup</th><th>How it sells</th><th>Long test</th><th>Paper record</th></tr></thead><tbody>");
 
         foreach (var family in families.Append(StopVariants.Picker))
@@ -38,13 +45,13 @@ public sealed partial class SinglePageApp
 
                 if (setting is null)
                 {
-                    html.Append($"<td data-h=\"How it sells\">{Escaped(StopsSaid.NotChosen)}</td><td data-h=\"Long test\">{TakeProfitDue.NotTested}</td><td data-h=\"Paper record\">{TakeProfitDue.NotTrading}</td></tr>");
+                    html.Append($"<td data-h=\"How it sells\">{Escaped(OldResults.Waits() ? StopsSaid.NoneChosen + "." : StopsSaid.NotChosen)}</td><td data-h=\"Long test\">{OldResults.NoneYetSaid(TakeProfitDue.NotTested)}</td><td data-h=\"Paper record\">{TakeProfitDue.NotTrading}</td></tr>");
 
                     continue;
                 }
 
                 html.Append($"<td data-h=\"How it sells\">{Escaped(StopsSaid.Does(account, setting) + (kind == StopVariants.Chosen ? " " + StopsSaid.ChosenBy(account) : string.Empty))}</td>");
-                html.Append($"<td data-h=\"Long test\">{StopsTested(account, setting, kind)}</td><td data-h=\"Paper record\">{Escaped(StopsSaid.Paper(account, kind, night))}</td></tr>");
+                html.Append($"<td data-h=\"Long test\"{TestOf(family)?.Attributes}>{StopsTested(account, setting, kind)}</td><td data-h=\"Paper record\">{Escaped(StopsSaid.Paper(account, kind, night))}</td></tr>");
             }
         }
 

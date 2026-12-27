@@ -24,10 +24,21 @@ public sealed record CardRecordView(
     DateOnly Through,
     string Membership);
 
-// A pick's plan in the operator's money as the card's one function worked it: the shares, the dollars at risk, the
-// position's value and its share of the account, the round trip in dollars, whether the cap sized it, and whether the
-// whole position is at risk for a holding with no stop.
-public sealed record CardMoneyView(long Shares, decimal AtRisk, decimal Value, decimal ShareOfAccount, decimal? RoundTrip, bool Capped, bool WholeAtRisk, decimal RiskPercent, decimal? ToTarget = null, bool Example = false);
+// A plan's size on its strategy's own account, as the card's one function worked it: the shares, the dollars at risk, the
+// position's value and its share of the account, the round trip in dollars, whether the account's limit on one stock sized
+// it, whether the whole position is at risk for a holding with no stop, and whether the account started with the example's money.
+public sealed record CardMoneyView(long Shares, decimal AtRisk, decimal Value, decimal ShareOfAccount, decimal? RoundTrip, bool Capped, bool WholeAtRisk, decimal RiskPercent, decimal? ToTarget = null, bool Example = false)
+{
+    // The price it is sized at, the most it pays where it buys in a range.
+    public decimal? At { get; init; }
+
+    public bool AtMost { get; init; }
+
+    // The key of the order its account placed, whose own shares these are; none where the account placed none, and the shares are the
+    // ones it would buy.
+    // see: Every page gives an order the shares its strategy's own account buys
+    public string? Order { get; init; }
+}
 
 // A trade the operator took from the card: when, at what fill and for which session, whether the fill is still the
 // plan's buy, and its exit where one is recorded; removable only before a night has followed it.
@@ -188,7 +199,12 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     public bool Bought => Fill is not null;
 
     // An order still waiting: not bought and not ended by its fill step.
-    public bool Waiting => !Bought && Ended is null;
+    public bool Waiting => !Bought && Ended is null && !Alone;
+
+    // Ordered by its own rule on a night an older setting's trade kept it off that rule's list: one of the rule's ideas, no holder
+    // named, since no page draws that trade.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public bool Alone { get; init; }
 
     // Whether Plans holds a plan for it: its setup's own order of tonight, the trade bought or the order still waiting. An order
     // that ended left none.
@@ -225,7 +241,9 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
         var open = "bought it on " + Day(BoughtOn ?? Night) + " and that trade " + (then ? "was" : "is") + " still open";
         var unfilled = "placed its order on " + Day(Night) + " and it " + (then ? "had" : "has") + " not been filled";
 
-        return Ordered && matched != Family
+        return Alone
+            ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules {when} and its order was placed") + (OrderedAt is { } alone ? FormattableString.Invariant($": it buys if it falls to ${alone:N2}.") : ".")
+        : Ordered && matched != Family
             ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules {when}. {Capital(Setup(Family))} {(Bought ? open : Ended is { } endedWhy ? "listed it on " + Day(Night) + " and its order bought nothing: " + endedWhy : unfilled)}; the {Setup(matched)}'s own account {(then ? "held" : "holds")} no trade in it, so its rule placed its order {(then ? "that night" : when)}") + (OrderedAt is { } at ? FormattableString.Invariant($": it buys if it falls to ${at:N2}.") : ".")
         : Bought
             ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules again {when}. {Capital(Setup(Family))} {open}, so paper trading {(then ? "would not buy it again until it ended" : "will not buy it again until it ends")}.")
@@ -269,8 +287,12 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
         {
             Ordered = root.TryGetProperty(OrderedKey, out _),
             OrderedAt = root.TryGetProperty(OrderedKey, out var ordered) && ordered.GetString() is { Length: > 0 } price ? decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture) : null,
+            Alone = root.TryGetProperty(AloneKey, out _),
         };
     }
+
+    // The key the read adds to a card whose own rule ordered it while an older setting's trade held it.
+    public const string AloneKey = "alone";
 
     // The key the read adds to a held card's trade where its own setup's live rule ordered it anyway, its value the price.
     public const string OrderedKey = "ordered";
@@ -1209,23 +1231,17 @@ public sealed partial class MarkRenderer
 
         if (card.Money is { } money)
         {
-            body.Append(Invariant, $"<p class=\"card-money\" data-shares=\"{money.Shares}\" data-at-risk=\"{money.AtRisk.ToString("0.00", Invariant)}\"{(money.ToTarget is { } reach ? $" data-to-target=\"{reach.ToString("0.00", Invariant)}\"" : string.Empty)}{(money.Example ? " data-account=\"example\"" : string.Empty)}>");
-            body.Append(Invariant, $"{(money.Example ? "On the example account" : "In your money")}: {money.Shares:N0} shares at {card.Buys?.ToString("0.00", Invariant)}, a position of ${money.Value.ToString("N2", Invariant)}, {money.ShareOfAccount:0.0%} of {(money.Example ? "the" : "your")} account");
+            body.Append(Invariant, $"<p class=\"card-money\" data-shares=\"{money.Shares}\" data-at-risk=\"{money.AtRisk.ToString("0.00", Invariant)}\"{(money.ToTarget is { } reach ? $" data-to-target=\"{reach.ToString("0.00", Invariant)}\"" : string.Empty)}{(money.Example ? " data-account=\"example\"" : string.Empty)}{(money.Order is { } key ? $" data-key=\"{Escaped(key)}\"" : string.Empty)}>");
+            body.Append(OnItsRulesAccount(money));
             body.Append(money.WholeAtRisk
                 ? card.Stop is null
                     ? ". The whole position is at risk: nothing sells it at a price set in advance."
-                    : $". It buys a fixed share of the account in each stock, so the stop at {card.Stop.Value.ToString("0.00", Invariant)} does not change how many shares it buys."
-                : Formatted($", with ${money.AtRisk.ToString("N2", Invariant)} at risk to the stop at {card.Stop?.ToString("0.00", Invariant)}, the {money.RiskPercent.ToString("0.##", Invariant)}% a trade {(money.Example ? "the example gives" : "your settings give")}{(money.ToTarget is { } toTarget ? Formatted($", and ${toTarget.ToString("N2", Invariant)} to the target at {card.Target?.ToString("0.00", Invariant)}") : string.Empty)}."));
+                    : $". It buys a fixed share of the account in each stock, so the stop at {Figures.Dollars(card.Stop.Value)} does not change how many shares it buys."
+                : Formatted($", with {EquityBrief.Core.Paper.OrderChanges.Dollars(money.AtRisk)} at risk to the stop{(card.Stop is { } floor ? " at " + Figures.Dollars(floor) : string.Empty)}{(money.Capped ? string.Empty : Formatted($", its {money.RiskPercent:0.##}% a trade"))}{(money.ToTarget is { } toTarget ? Formatted($", and {EquityBrief.Core.Paper.OrderChanges.Dollars(toTarget)} to the target{(card.Target is { } aimed ? " at " + Figures.Dollars(aimed) : string.Empty)}") : string.Empty)}."));
 
             if (money.Capped)
             {
-                body.Append(" Fewer shares than the risk allows: your limit on one stock holds it down.");
-            }
-
-            // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
-            if (money.ShareOfAccount > EquityBrief.Core.Cards.PaperAccount.AccountCap)
-            {
-                body.Append(' ').Append(Escaped(App.SinglePageApp.TwoLimits));
+                body.Append(' ').Append(Escaped(App.SinglePageApp.HeldToItsLimit));
             }
 
             if (money.RoundTrip is { } trip)
@@ -1238,7 +1254,7 @@ public sealed partial class MarkRenderer
 
             if (money.Example)
             {
-                body.Append(Invariant, $"<p class=\"card-note\" data-account=\"example\">{Escaped(EquityBrief.Core.Cards.AccountSettings.ExampleSaid)} <a href=\"{AccountRoute}\">set your account's size and risk</a>.</p>");
+                body.Append(Invariant, $"<p class=\"card-note\" data-account=\"example\">{Escaped(EquityBrief.Core.Cards.AccountSettings.ExampleStarts)} <a href=\"{AccountRoute}\">set your account's size and risk</a>.</p>");
             }
         }
 
@@ -1267,6 +1283,21 @@ public sealed partial class MarkRenderer
         [EquityBrief.Core.Cards.CardLines.CostName] = "Cost to trade",
         [EquityBrief.Core.Cards.CardLines.ConcentrationName] = "Your other trades",
     };
+
+    // A plan's shares on its strategy's own account and what they come to, an order's own marked as its record's.
+    // see: Every page gives an order the shares its strategy's own account buys
+    static string OnItsRulesAccount(CardMoneyView money)
+    {
+        var most = money.AtMost ? "up to " : string.Empty;
+
+        string Marked(string fact, string words) => money.Order is null ? words : $"<span{App.SinglePageApp.FactMark(fact)}>{words}</span>";
+
+        return App.SinglePageApp.RuleAccountLabel + (money.Order is null ? " it would be " : ": ")
+            + Marked(App.SinglePageApp.SharesFact, Formatted($"{money.Shares:#,0} {(money.Shares == 1 ? "share" : "shares")}"))
+            + (money.At is { } price ? " at " + most + Figures.Dollars(price) : string.Empty)
+            + ", a position of " + most + Marked(App.SinglePageApp.CostFact, EquityBrief.Core.Paper.OrderChanges.Dollars(money.Value))
+            + Formatted($", {money.ShareOfAccount:0.0%} of the account");
+    }
 
     // Other checks: every checklist line but the steps it passed and its report's, each with its mark and the night's
     // words said plainly, none of them removing the pick.
@@ -1611,8 +1642,9 @@ public sealed partial class MarkRenderer
 
     // How this setup has done, under the setup's own heading and never the stock's: its record over every stock it bought
     // as a sentence and tiles, from its replay over the pulled history, or the trades against the minimum a record is read
-    // from before it, and a dashed outline saying why where the rule has not been replayed.
+    // from before it, and a dashed outline saying why where the rule has not been replayed or the older replay was taken off.
     // see: A rule's record is replayed at its one setting by the sweep's own code over the pulled history, after costs on every index
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     static string RuleRecord(DecisionCardView card)
     {
         if (card.Record is null && card.Approved is { } approved)
@@ -1622,7 +1654,7 @@ public sealed partial class MarkRenderer
 
         if (card.Record is not { } record)
         {
-            return "<section class=\"card-record outline\" data-trades=\"none\"><h5>How this setup has done</h5><p class=\"degraded\">No record yet: the setup's record is drawn once its trades over the past years have been replayed.</p></section>";
+            return $"<section class=\"card-record outline\" data-trades=\"none\"><h5>How this setup has done</h5><p class=\"degraded\">{OldResults.CardOr("No record yet: the setup's record is drawn once its trades over the past years have been replayed.", card.Index)}</p></section>";
         }
 
         var body = new StringBuilder();

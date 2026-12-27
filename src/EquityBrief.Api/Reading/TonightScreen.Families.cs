@@ -123,12 +123,14 @@ public static partial class TonightScreen
                 liveSince,
                 variants,
                 listed,
-                Notes(family, own, listedUnder),
+                Notes(Universes.Large.Code, family, own, listedUnder),
                 listed.Length > 0 ? null : Empty(family, own, rule, [.. (results ?? []).Where(result => result.Family == family.Name)]),
-                HeldBack: own.Count(pick => pick.State == FamilyList.OpenTrade),
+                HeldBack: HeldBackBy(Universes.Large.Code, family.Name, own).Count,
                 Passes: Passes(own))
             {
-                HeldBackBy = HeldBackBy(family.Name, own),
+                Index = Universes.Large.Code,
+                HeldBackBy = HeldBackBy(Universes.Large.Code, family.Name, own),
+                HeldByOlder = HeldByOlder(Universes.Large.Code, own),
             });
         }
 
@@ -421,32 +423,41 @@ public static partial class TonightScreen
     [
         .. cards.Select(card =>
         {
-            var (drawn, lost, frozen) = SweepLines([.. answers.Where(answer => answer.Family == card.Family)], standing(card.Family), card.Family == HeavyweightRule.Name);
+            var (drawn, lost, frozen, settings) = SweepLines([.. answers.Where(answer => answer.Family == card.Family)], standing(card.Family), card.Family == HeavyweightRule.Name);
 
-            return card with { SweepFoundNone = drawn, SweepLost = lost, Frozen = frozen };
+            return card with { SweepFoundNone = drawn, SweepLost = lost, Frozen = frozen, SettingsFixed = settings };
         }),
     ];
 
     // The heavyweights' card with its line and its figures, as a swing card's.
     public static HeavyweightCardView WithSweepLine(HeavyweightCardView card, IReadOnlyList<RecordedAnswer> answers, FamilyFreezes standing)
     {
-        var (drawn, lost, frozen) = SweepLines([.. answers.Where(answer => answer.Family == HeavyweightRule.Name)], standing, true);
+        var (drawn, lost, frozen, settings) = SweepLines([.. answers.Where(answer => answer.Family == HeavyweightRule.Name)], standing, true);
 
-        return card with { SweepFoundNone = drawn, SweepLost = lost, Frozen = frozen };
+        return card with { SweepFoundNone = drawn, SweepLost = lost, Frozen = frozen, SettingsFixed = settings };
     }
 
-    // A family's line, the years its kept line adds, and its frozen card's figures, from its answers and its freezes.
-    static (bool Drawn, IReadOnlyList<int>? Lost, FrozenSweepView? Frozen) SweepLines(IReadOnlyList<RecordedAnswer> answers, FamilyFreezes standing, bool points)
+    // A family's line, the years its kept line adds, and its frozen card's figures, from its answers and its freezes; and where
+    // those figures are left out, when its settings were fixed and who chose them.
+    static (bool Drawn, IReadOnlyList<int>? Lost, FrozenSweepView? Frozen, SettingsFixedView? Fixed) SweepLines(IReadOnlyList<RecordedAnswer> answers, FamilyFreezes standing, bool points)
     {
         var drawn = SweepLine.Drawn(answers, standing.Freezes, standing.Live);
         var lost = drawn && SweepLine.KeptAt(answers, standing.Freezes, standing.Live) is { } kept && SweepLine.Followed(answers, kept, standing.Design) is { Figures: { } held }
             ? SweepLine.LostIn(held)
             : null;
-        var frozen = SweepLine.LiveFreeze(standing.Freezes, standing.Live) is { } made && SweepLine.Followed(answers, made, standing.Design) is { Figures: { } figures } followed
-            ? new FrozenSweepView(DateOnly.FromDateTime(made.At.UtcDateTime), followed.Run, followed.Answer, figures, points)
-            : null;
 
-        return (drawn, lost, frozen);
+        if (SweepLine.LiveFreeze(standing.Freezes, standing.Live) is not { } made || SweepLine.Followed(answers, made, standing.Design) is not { } followed)
+        {
+            return (drawn, lost, null, null);
+        }
+
+        var on = DateOnly.FromDateTime(made.At.UtcDateTime);
+
+        return (
+            drawn,
+            lost,
+            followed.Figures is { } figures ? new FrozenSweepView(on, followed.Run, followed.Answer, figures, points) : null,
+            followed.LeftOut ? new SettingsFixedView(on, followed.RuledOn) : null);
     }
 
     static (RegisterRow? Live, int Variants) StandingRows(string name, IReadOnlyList<CandidateRow> register, DateOnly night) =>
@@ -487,9 +498,23 @@ public static partial class TonightScreen
         [.. also.Where(name => !OutOfSight(name)).Select(name => SetupFamilies.Named(name)?.Label ?? name)];
 
     // The stocks a family passed on the night that an earlier night's pick holds back, by ticker, each with the three notes a page
-    // draws one of: its trade still open, its order still waiting, or that order ended with nothing bought.
-    static IReadOnlyList<HeldBackView> HeldBackBy(string family, IEnumerable<FamilyPickRow> own) =>
-        [.. own.Where(pick => pick.State == FamilyList.OpenTrade).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => HeldBackOf(family, pick.Ticker, pick.HeldFamily, pick.HeldNight, pick.HeldIndex))];
+    // draws one of: its trade still open, its order still waiting, or that order ended with nothing bought. One a trade of settings
+    // replaced since held back stands apart, as no page draws that trade.
+    static IReadOnlyList<HeldBackView> HeldBackBy(string index, string family, IEnumerable<FamilyPickRow> own) =>
+        [.. own.Where(pick => pick.State == FamilyList.OpenTrade && !ByOlder(index, pick)).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => HeldBackOf(family, pick.Ticker, pick.HeldFamily, pick.HeldNight, pick.HeldIndex))];
+
+    // Whether the pick holding a stock back was made under settings its strategy has replaced since.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    static bool ByOlder(string index, FamilyPickRow pick) =>
+        EquityBrief.Core.Paper.RunningSettings.Older(pick.HeldIndex ?? index, pick.HeldFamily ?? pick.Family, pick.HeldNight);
+
+    // The stocks a family passed that such a pick held back, each with the one sentence saying why the night's list leaves it out: the
+    // strategy whose older settings had it, and nothing of their trade.
+    static IReadOnlyList<(string Ticker, string Note)> HeldByOlder(string index, IEnumerable<FamilyPickRow> own) =>
+        [.. own.Where(pick => pick.State == FamilyList.OpenTrade && ByOlder(index, pick)).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => (pick.Ticker, $"{pick.Ticker} also qualified here tonight and is not listed, because {OlderOf(pick)} still had it."))];
+
+    static string OlderOf(FamilyPickRow pick) =>
+        pick.HeldFamily is { } holder && holder != pick.Family ? "the older settings of " + EquityBrief.Core.Paper.StrategyNames.Of(holder) : "this strategy's older settings";
 
     static HeldBackView HeldBackOf(string matched, string ticker, string? heldFamily, DateOnly? heldNight, string? heldIndex)
     {
@@ -516,11 +541,12 @@ public static partial class TonightScreen
     // The notes beneath a family's picks: each stock it passed that a trade still open holds back, each one
     // the page lists under an earlier family, and how many it passed beyond the five it lists.
     // see: A stock holds one trade across every swing family, and one qualifying under two is listed once under the first in the page's order
-    static IReadOnlyList<string> Notes(SetupFamily family, IReadOnlyList<FamilyPickRow> own, IReadOnlyDictionary<string, string> listedUnder)
+    static IReadOnlyList<string> Notes(string index, SetupFamily family, IReadOnlyList<FamilyPickRow> own, IReadOnlyDictionary<string, string> listedUnder)
     {
         var notes = new List<string>();
 
-        notes.AddRange(HeldBackBy(family.Name, own).Select(held => held.Open));
+        notes.AddRange(HeldBackBy(index, family.Name, own).Select(held => held.Open));
+        notes.AddRange(HeldByOlder(index, own).Select(held => held.Note));
 
         foreach (var shared in own.Where(pick => pick.State == FamilyList.UnderAnother).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
         {
@@ -612,6 +638,12 @@ public static partial class TonightScreen
         return rows;
     }
 
+    // Those of them read by the settings their strategy runs now: on a night before those began the gate missed was an older
+    // setting's, which no page draws.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public static IReadOnlyList<CloseToBuyCell> OfTheRunningSettings(string index, DateOnly night, IReadOnlyList<CloseToBuyCell> close) =>
+        [.. close.Where(cell => RunningSettings.NewSince(index, cell.Family, night) is null)];
+
     // Tonight's one card of the stocks one gate short across every setup, from 19.8: the rows each family's card draws, in
     // the page's family order with each family's rows in its own card's order, each with the sessions to its next report as
     // the watch list counts them and whether the watch list holds it.
@@ -676,7 +708,7 @@ public static partial class TonightScreen
                         ? SetupFamilies.Provisional
                         : family.Name != SetupFamilies.Pullback && live is not null
                             ? RecordWords(live)
-                            : FormattableString.Invariant($"{summary.Decided} decided of the {summary.MinimumDecided} its record waits for, on {summary.DecidedNights} of {summary.MinimumNights} nights"));
+                            : FormattableString.Invariant($"{summary.Decided} picks decided of the {summary.MinimumDecided} its record waits for, on {summary.DecidedNights} of {summary.MinimumNights} nights"));
             }),
         ];
     }
@@ -759,12 +791,12 @@ public static partial class TonightScreen
                 record.View.Restarted)),
     ];
 
-    // A registered rule's record in words: its trades, the decided ones and their edge, and the whole blocks
-    // against the look they wait for, or what its last look read.
+    // A registered rule's record in words: the picks its own list kept, whether or not an account bought them, the decided ones and their
+    // edge, and the whole blocks against the look they wait for, or what its last look read.
     public static string RecordWords(FamilyRecordView view) =>
         view.Trades == 0
-            ? FormattableString.Invariant($"no trade kept yet; its first look reads {view.NextLook} whole blocks of {EquityBrief.Core.Returns.Blocks.Sessions} sessions")
-            : FormattableString.Invariant($"{view.Decided} of {view.Trades} trades decided")
+            ? FormattableString.Invariant($"no pick kept yet; its first look reads {view.NextLook} whole blocks of {EquityBrief.Core.Returns.Blocks.Sessions} sessions")
+            : FormattableString.Invariant($"{view.Decided} of {view.Trades} picks decided")
                 + (view.Edge is { } edge ? FormattableString.Invariant($", an edge of {edge:0.000}") : string.Empty)
                 + (view.EdgeAfterCosts is { } after ? FormattableString.Invariant($" and {after:0.000} after each trade's own round trip over the {view.Priced} priced") : string.Empty)
                 + (view.LooksTaken == 0
@@ -774,11 +806,13 @@ public static partial class TonightScreen
     // What a name's page says of the page's list on its night, from the name's own rows on it: the setup that
     // lists it, its place and the labels of the other setups it qualified under, and a sentence for a setup
     // that passed it while a trade for it is still open or past that setup's five. Nothing where the
-    // families drew no row for the name.
+    // families drew no row for the name. One a trade of older settings kept off a list says so, but where the page draws that
+    // setup's own card of it, which says what its rule did.
     // see: A stock holds one trade across every swing family, and one qualifying under two is listed once under the first in the page's order
-    public static ListedUnderView? ListedUnder(string ticker, IReadOnlyList<FamilyPickRow> picks)
+    public static ListedUnderView? ListedUnder(string index, string ticker, IReadOnlyList<FamilyPickRow> picks, IEnumerable<string> carded)
     {
-        var own = picks.Where(pick => pick.Ticker == ticker).ToArray();
+        var drawn = carded.ToHashSet(StringComparer.Ordinal);
+        var own = picks.Where(pick => pick.Ticker == ticker && !(pick.State == FamilyList.OpenTrade && drawn.Contains(pick.Family) && ByOlder(index, pick))).ToArray();
 
         if (own.Length == 0)
         {
@@ -792,7 +826,9 @@ public static partial class TonightScreen
         {
             var heading = SetupFamilies.Named(pick.Family)?.Heading ?? pick.Family;
 
-            held.Add(pick.State == FamilyList.OpenTrade
+            held.Add(pick.State == FamilyList.OpenTrade && ByOlder(index, pick)
+                ? $"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: {OlderOf(pick)} still had it."
+                : pick.State == FamilyList.OpenTrade
                 ? $"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: its trade from {(pick.HeldNight is { } from ? from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night")} is still open."
                 : FormattableString.Invariant($"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: it is past that setup's {SetupFamilies.ListedANight} for the night."));
         }

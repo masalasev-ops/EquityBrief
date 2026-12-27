@@ -908,6 +908,10 @@ public sealed partial class ReadApi : IComponent
 
     public IReadOnlyDictionary<string, string> IndustryOverrides { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
+    // Whether a request leaves out the old results of past years: every one the site draws does.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public bool LeavesOldResultsOut { get; init; }
+
     // The settings keys the model profiles are read under, the paid ones and the local ones, and the profile each research
     // section is written under, which a page reads each job's lane from.
     // see: Every report names the profile each of its jobs ran under and whether it is paid or local, read off the job's own row
@@ -1939,7 +1943,7 @@ public sealed partial class ReadApi : IComponent
 
         waits.CommandText = string.Create(CultureInfo.InvariantCulture, $"PRAGMA busy_timeout = {PressWaits};");
         waits.ExecuteNonQuery();
-        PaperReads.LeaveOutTheStopped(connection, databaseFile);
+        PaperReads.LeaveOut(connection, databaseFile);
 
         return connection;
     }
@@ -1951,6 +1955,34 @@ public sealed partial class ReadApi : IComponent
         using var connection = Open();
 
         return PaperReads.StoppedOn(connection, databaseFile, clock.UtcNow);
+    }
+
+    // What a request leaves out of everything it reads, lists and counts, held from its start to its end: the strategies the
+    // operator stopped, what each strategy's settings before the ones running now picked, ordered, bought and sold, and the old
+    // results of past years.
+    // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public IDisposable LeavingOut()
+    {
+        var stopped = EquityBrief.Core.Candidates.StoppedStrategies.Use(Stopped());
+
+        using var connection = Open();
+
+        var running = RunningSettings.Use(PaperReads.RunningOn(connection, databaseFile, clock.UtcNow));
+        var results = OldResults.Use(LeavesOldResultsOut ? PaperReads.PastResultsOn(connection, clock.UtcNow) : null);
+
+        return new LeftOut(() =>
+        {
+            results.Dispose();
+            running.Dispose();
+            stopped.Dispose();
+        });
+    }
+
+    sealed class LeftOut(Action ended) : IDisposable
+    {
+        public void Dispose() => ended();
     }
 
     // On the operator's answer of 2026-11-17, item 6, a member's company as every page names it: as the provider's symbol list
@@ -2591,19 +2623,26 @@ public sealed partial class ReadApi : IComponent
     {
         var rows = new List<ListingRow>();
 
+        // Before the families drew a night's list the filter alone did, under settings Bounce no longer runs.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var running = RunningSettings.From(EquityBrief.Core.Families.QualityRule.LargeIndex, EquityBrief.Core.Families.SetupFamilies.Pullback);
+
         await using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {
+            var night = DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var rule = reader.GetString(7);
+
             rows.Add(new ListingRow(
                 reader.GetString(0),
-                DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                night,
                 reader.GetString(2),
                 reader.GetInt32(3),
                 reader.GetString(4),
                 reader.IsDBNull(5) ? null : reader.GetInt32(5),
-                reader.GetInt64(6) == 1,
-                reader.GetString(7)));
+                reader.GetInt64(6) == 1 && !(rule == EquityBrief.Core.Shortlist.ListRules.Filter && night < running),
+                rule));
         }
 
         return rows;
@@ -4020,15 +4059,44 @@ public sealed partial class ReadApi : IComponent
         // see: A stock its rule's live account already holds is drawn as met again on every page and never ordered twice
         // A card the night stored as held by another setup's trade, whose own setup's live rule ordered the stock that night all
         // the same, its own account holding none, says so and the price its order buys at.
+        // A card held by a trade of settings replaced since names nothing of that trade: it is met again where its own rule's
+        // account holds the stock, an idea of its own where its rule ordered it, and no card otherwise.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var unheld = new HashSet<int>();
+
         foreach (var group in rows.Select((row, at) => (Row: row, At: at)).GroupBy(one => (one.Row.Index, one.Row.Night)).ToArray())
         {
             // From the operator's order of 2026-11-25, item 3, the trades of the cards' own stocks alone.
             var planned = await Paper.PlannedTradesOfAsync(group.Key.Index, group.Key.Night, [.. group.Select(one => one.Row.Ticker).Distinct(StringComparer.Ordinal)]);
             var holds = EquityBrief.Core.Paper.PlannedTrades.HeldOn(planned, group.Key.Night);
 
-            foreach (var (row, at) in group)
+            foreach (var (stands, at) in group)
             {
-                if (row.HeldAgain is null && holds.TryGetValue((row.Family, row.Ticker), out var holding))
+                var older = HeldAgainView.Of(stands.HeldAgain) is { } holder
+                    && EquityBrief.Core.Paper.RunningSettings.Older(holder.Index.Length > 0 ? holder.Index : stands.Index, holder.Family, holder.Night);
+                var row = older ? stands with { HeldAgain = null } : stands;
+
+                if (older && !holds.ContainsKey((row.Family, row.Ticker)))
+                {
+                    if (planned.FirstOrDefault(one => one.Live && one.Family == row.Family && one.Ticker == row.Ticker && one.Listed == row.Night) is { } own)
+                    {
+                        rows[at] = row with
+                        {
+                            HeldAgain = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+                            {
+                                ["family"] = row.Family,
+                                ["index"] = row.Index,
+                                [HeldAgainView.OrderedKey] = EquityBrief.Core.Paper.PlannedTrades.Price(own) is { } waitsAt ? waitsAt.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty,
+                                [HeldAgainView.AloneKey] = "true",
+                            }),
+                        };
+                    }
+                    else
+                    {
+                        unheld.Add(at);
+                    }
+                }
+                else if (row.HeldAgain is null && holds.TryGetValue((row.Family, row.Ticker), out var holding))
                 {
                     rows[at] = row with { HeldAgain = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { ["family"] = row.Family, ["night"] = holding.Listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["index"] = row.Index }) };
                 }
@@ -4044,6 +4112,8 @@ public sealed partial class ReadApi : IComponent
                 rows[at] = rows[at] with { Planned = [.. planned.Where(one => one.Live && one.Ticker == row.Ticker)] };
             }
         }
+
+        rows = [.. rows.Where((_, at) => !unheld.Contains(at))];
 
         var nights = rows.Select(row => row.Night).Distinct().ToArray();
         var entry = new Dictionary<DateOnly, IReadOnlyDictionary<string, EquityBrief.Core.EntryCheck.EntryReading>>();
@@ -6381,6 +6451,7 @@ public sealed partial class ReadApi : IComponent
 
         while (await reader.ReadAsync())
         {
+            DateOnly? ruledOn = reader.IsDBNull(17) ? null : DateOnly.ParseExact(reader.GetString(17), "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var figures = reader.IsDBNull(6) || reader.IsDBNull(7)
                 ? null
                 : new AnswerFigures(
@@ -6395,7 +6466,7 @@ public sealed partial class ReadApi : IComponent
                     reader.IsDBNull(14) ? null : reader.GetString(14),
                     Real(15),
                     reader.IsDBNull(16) ? null : reader.GetInt64(16) == 1,
-                    reader.IsDBNull(17) ? null : DateOnly.ParseExact(reader.GetString(17), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    ruledOn,
                     reader.IsDBNull(18) ? null : reader.GetInt64(18) == 1);
 
             rows.Add(new RecordedAnswer(
@@ -6403,9 +6474,13 @@ public sealed partial class ReadApi : IComponent
                 reader.GetString(1),
                 reader.GetString(2),
                 reader.IsDBNull(3) ? null : reader.GetString(3),
-                reader.GetString(4),
+                reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
                 DateTimeOffset.ParseExact(reader.GetString(5), "yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal),
-                figures));
+                figures)
+            {
+                LeftOut = reader.IsDBNull(4),
+                RuledOn = ruledOn,
+            });
         }
 
         return rows;

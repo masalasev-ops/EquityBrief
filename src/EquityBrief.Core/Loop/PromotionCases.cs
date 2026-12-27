@@ -62,6 +62,11 @@ public sealed record PromotionRowView(
 {
     // The running revision's own result over the long history's years judged, none where no long test of it is stored.
     public PromotionLong? Long { get; init; }
+
+    // How many more trades its account closed over the same nights, each bought while it already held the stock: in its account, and in no
+    // result of its rule's.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    public int LeftOut { get; init; }
 }
 
 // The case for promotion's rows on one index, read off Paper trading's accounts as the core works them: each running revision
@@ -154,6 +159,7 @@ public static class PromotionCases
                 ownExits is not null && ownExits.TryGetValue(head.Family, out var exit) ? exit : null)
             {
                 Long = runningLong.GetValueOrDefault(head.Family),
+                LeftOut = LeftOut(head, PromotionRule.SameFrom(runningFrom, runningFrom), night),
             });
         }
 
@@ -183,6 +189,10 @@ public static class PromotionCases
         view.Walk is { } walk
             ? [.. walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(own => own.Trade == one.Trade).Result))]
             : source.Trades;
+
+    // The trades an account closed by a night, of those listed from a day on, that its rule's results leave out.
+    static int LeftOut(PaperAccountView view, DateOnly from, DateOnly night) =>
+        view.Walk?.Trades.Count(one => one is { Skipped: null, LeftOut: true } && one.Trade.ListedOn >= from && one.Trade.ListedOn <= night && one.Trade.Ended <= night) ?? 0;
 
     static int Listed(PaperAccountSource source, DateOnly from, DateOnly night) =>
         source.Trades.Count(one => one.Trade.ListedOn >= from && one.Trade.ListedOn <= night);

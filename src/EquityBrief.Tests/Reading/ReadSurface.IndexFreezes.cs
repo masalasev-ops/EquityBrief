@@ -76,7 +76,7 @@ public partial class ReadSurface
                 RecordAnswer(store, "20261002T130000Z", "MID", "breakout", null, "none passed", answeredAgainAt);
             }
 
-            using var host = new Host(store.Root);
+            using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
             using var client = host.CreateClient();
 
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
@@ -169,7 +169,7 @@ public partial class ReadSurface
         var setups = Assert.Single(Blocks(run, "<table class=\"list-table family-run\".*?</table>"));
 
         Assert.Contains("<tr data-family=\"breakout\" data-state=\"live\" data-live-since=\"2026-01-02\" data-variants=\"1\"", setups, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"family-record\">2 of 3 trades decided, an edge after each trade's own round trip of 0.100; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"family-record\">2 of 3 picks decided, an edge after each trade's own round trip of 0.100; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
         Assert.Contains("<tr data-family=\"drift\" data-state=\"provisional\"", setups, StringComparison.Ordinal);
 
         // A page with no freeze standing draws no records card.
@@ -219,17 +219,17 @@ public partial class ReadSurface
     [Fact]
     public async Task AnSAndP400HeavyweightsFreezeDrawsItsCardFromItsLiveRulesOwnBookAndItsRecordInPoints()
     {
-        // Both heavyweights designs' sweeps on the S&P 400 found none, recorded the day before the night, and the family
-        // frozen at the instant given.
-        async Task<(string Page, string Card, string Run)> Pages(bool readByIt, string at = "2026-10-02T12:00:00Z")
+        // Both heavyweights designs' sweeps on the S&P 400 found none, recorded the day before M3 was bought, and the family
+        // frozen at the instant given, on the morning M3 was bought where none is.
+        async Task<(string Page, string Card, string Run)> Pages(bool readByIt, string at = "2026-09-01T12:00:00Z")
         {
             using var store = UniversesStore();
 
-            RecordAnswer(store, "20261001T120000Z", "MID", "heavyweight", "a", "none passed", "2026-10-01T12:00:00Z");
-            RecordAnswer(store, "20261001T120100Z", "MID", "heavyweight", "b", "none passed", "2026-10-01T12:01:00Z");
+            RecordAnswer(store, "20260831T120000Z", "MID", "heavyweight", "a", "none passed", "2026-08-31T12:00:00Z");
+            RecordAnswer(store, "20260831T120100Z", "MID", "heavyweight", "b", "none passed", "2026-08-31T12:01:00Z");
             FreezeTheHeavyweights(store, readByIt, at);
 
-            using var host = new Host(store.Root);
+            using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
             using var client = host.CreateClient();
 
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
@@ -242,7 +242,7 @@ public partial class ReadSurface
         // the sweeps' line is kept at the freeze made on both designs' answers.
         var (page, card, run) = await Pages(readByIt: true);
 
-        Assert.Contains("data-state=\"live\" data-live-since=\"2026-10-02\" data-variants=\"1\" data-last-rebalance=\"2026-10-02\" data-next-rebalance=\"2026-11-03\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-state=\"live\" data-live-since=\"2026-09-01\" data-variants=\"1\" data-last-rebalance=\"2026-10-02\" data-next-rebalance=\"2026-11-03\"", card, StringComparison.Ordinal);
         Assert.Contains(SweepLineDrawn, card, StringComparison.Ordinal);
         Assert.Matches(RowPill, card);
         Assert.Contains("data-holdings=\"1\" data-state=\"live\"", card, StringComparison.Ordinal);
@@ -266,7 +266,17 @@ public partial class ReadSurface
         Assert.Contains("data-live=\"true\" data-trades=\"2\" data-decided=\"1\" data-edge=\"0.038\"", rows[0], StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+3.8</span> points</td>", rows[0], StringComparison.Ordinal);
         Assert.Contains("data-live=\"false\" data-trades=\"0\" data-decided=\"0\" data-edge=\"none\"", rows[1], StringComparison.Ordinal);
-        Assert.Contains("<tr data-family=\"heavyweight\" data-state=\"live\" data-live-since=\"2026-10-02\" data-variants=\"1\"", Assert.Single(Blocks(run, "<table class=\"list-table family-run\".*?</table>")), StringComparison.Ordinal);
+        Assert.Contains("<tr data-family=\"heavyweight\" data-state=\"live\" data-live-since=\"2026-09-01\" data-variants=\"1\"", Assert.Single(Blocks(run, "<table class=\"list-table family-run\".*?</table>")), StringComparison.Ordinal);
+
+        // Frozen on the night itself: M1 is the running settings' own, and M3, bought a month before them, is drawn on neither
+        // page.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var (_, ownAlone, ownRun) = await Pages(readByIt: true, at: "2026-10-02T12:00:00Z");
+
+        Assert.Contains("data-state=\"live\" data-live-since=\"2026-10-02\"", ownAlone, StringComparison.Ordinal);
+        Assert.Contains("data-ticker=\"M1\"", ownAlone, StringComparison.Ordinal);
+        Assert.DoesNotContain("M3", ownAlone, StringComparison.Ordinal);
+        Assert.Contains("data-live=\"true\" data-trades=\"1\" data-decided=\"0\" data-edge=\"none\"", Assert.Single(Blocks(ownRun, "<table class=\"list-table family-records\".*?</table>")), StringComparison.Ordinal);
 
         // A freeze the night did not read: the card is the index's own book, provisional, holding M2, its sweeps' line
         // drawn.
@@ -295,7 +305,7 @@ public partial class ReadSurface
             FreezeTheHeavyweights(store, readByIt: true, settings: settings);
             store.Execute(FormattableString.Invariant($"UPDATE index_heavyweight_rule_holding SET lead = {(lead is { } stored ? stored.ToString("R", CultureInfo.InvariantCulture) : "NULL")} WHERE ticker = 'M1';"));
 
-            using var host = new Host(store.Root);
+            using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
             using var client = host.CreateClient();
 
             return HeavyweightCardOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")));

@@ -45,8 +45,8 @@ public partial class ReadSurface
 
         var due = await client.GetStringAsync("/screens/loop/case?universe=500");
 
-        Assert.Contains("<td data-h=\"Long test, selling after a close\">From 2019: $0.80 more per $1 risked than the index's other stocks bought the same way, over 10 trades.</td>", due, StringComparison.Ordinal);
-        Assert.DoesNotContain("selling after a close\">From 2019: $0.30 more", due, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Long test, selling after a close\" data-past-run=\"loop-rules-long-GSPC-20261002T120000Z\" data-past-of=\"GSPC|breakout\">From 2019: $0.80 more per $1 risked than the index's other stocks bought the same way, over 10 trades.</td>", due, StringComparison.Ordinal);
+        Assert.DoesNotContain("From 2019: $0.30 more", due, StringComparison.Ordinal);
         Assert.Empty(await SweptAsync(store, due));
 
         // The benchmark's nought drawn in the figure's place is found.

@@ -218,7 +218,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
         using var named = Core.Judge.PickerNames.Use(await new PaperReads(databaseFile).SkippingVersionsAsync());
 
-        var sent = quiet ? "written again" : await PhoneMessages.SendAsync(phone, FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation);
+        var told = summary.Told(await new PaperReads(databaseFile).TakenTradesAsync());
+        var sent = quiet ? "written again" : await PhoneMessages.SendAsync(phone, FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(told), cancellation);
         var detail = FormattableString.Invariant($"{summary.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{summary.Of(list.List).Count} {list.List}"))}{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, summary.Changes.Count, detail, cancellation);

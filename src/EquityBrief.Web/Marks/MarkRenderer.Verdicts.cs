@@ -7,8 +7,8 @@ using EquityBrief.Core.Verdicts;
 namespace EquityBrief.Web.Marks;
 
 // A rule page's four cards off the newest finished sums run, each figure as its row stores it and none worked here: how the
-// rule reached its running revision, each revision with why it was made and whether it altered a trade, the earlier
-// revisions' own cells as their table drew them; the rule followed as one account beside its index's fund; its record a year
+// rule reached its running revision, each revision with when it ran and why it was made, and what the running one has bought and
+// made; the rule followed as one account beside its index's fund; its record a year
 // at a time and by its index against its 200-day average; and three ways its record can look like skill when it is not.
 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
@@ -16,9 +16,9 @@ public sealed partial class MarkRenderer
 {
     public const string NotWorkedOut = "Not worked out yet. These figures are worked out by a job of their own outside the night, and its first run fills them in.";
 
-    public const string HistorySummary = "One line for each revision, newest first: when it ran, what changed going into it and why, what it bought, and how those trades did against buying the index's other stocks the same way on the same days.";
+    public const string HistorySummary = "One line for each revision, newest first: when it ran, what changed going into it and why, and what the next one changed. Beneath them, what the revision running now has bought and made.";
 
-    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. A trade an earlier revision bought stays with that revision and sells by its plan.";
+    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. What an earlier revision bought and made is kept, and stands on no page and in no total.";
 
     // A revision's closed trades against the index's other stocks: its mean over the trades compared, how many of those closed
     // they are and what the rest wait on or why they never will be; a row a run wrote before it counted them says the next run
@@ -90,51 +90,72 @@ public sealed partial class MarkRenderer
     public static string HistoryTitle(PaperAccountView head) =>
         FormattableString.Invariant($"How {FamilyName(head.Family)} reached {(head.Revisions.FirstOrDefault(revision => revision.Running) is { } running ? "revision " + running.Number : "its starting settings")}");
 
-    // Each revision newest first: the five cells and the link the earlier revisions table drew, read from the page as it drew
-    // them, and the four the sums stored, each matched by its number.
-    public static string HistoryCard(PaperPageView page, PaperAccountView head, PaperLink link)
+    // Each revision newest first, what changed going into it and why as the sums stored them, matched by its number, and what the next
+    // one changed; then what the revision running now has bought and made, once a night has run it. What an earlier one bought or made
+    // stands nowhere.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public static string HistoryCard(PaperPageView page, PaperAccountView head)
     {
         var stored = page.Sums?.Of(head.Family)?.Revisions ?? [];
         var html = new StringBuilder(CardSummary(HistorySummary));
         RevisionView[] revisions = [.. head.Revisions.Where(revision => revision.Running), .. head.Revisions.Where(revision => !revision.Running).Reverse()];
+        var notYet = Escaped(page.Sums is null ? "Not worked out yet" : "Not in the newest run");
 
         if (page.Sums is null)
         {
             html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(NotWorkedOut)}</p>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-history data-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\" data-revisions=\"{revisions.Length}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th><th>What the next revision changed</th><th class=\"r\">Trades</th><th class=\"r\">Result</th><th>Against the other stocks</th><th>Did the change alter a trade?</th><th></th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-history data-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\" data-revisions=\"{revisions.Length}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th><th>What the next revision changed</th></tr></thead><tbody>"));
 
         foreach (var revision in revisions)
         {
             var next = head.Revisions.FirstOrDefault(one => one.Number == revision.Number + 1);
-            PaperBoughtView[] trades = revision.Running
-                ? [.. Counted(page.Open.Concat(page.Closed)).Where(trade => trade.Account == head.Key)]
-                : [.. Counted(page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Version == revision.Name)];
-            double[] ended = [.. ResultsOf(trades)];
-            var href = revision.Running
-                ? (link with { Pick = null, Tab = null, Page = 1 }).Href
-                : (link with { Pick = PaperLink.RevisionPrefix + revision.Number.ToString(Invariant), Tab = null, Page = 1 }).Href;
             var row = stored.FirstOrDefault(one => one.Number == revision.Number);
-            var notYet = Escaped(page.Sums is null ? "Not worked out yet" : "Not in the newest run");
 
             html.Append(FormattableString.Invariant($"<tr data-revision=\"{revision.Number}\" data-running=\"{(revision.Running ? "yes" : "no")}\" data-why=\"{Escaped(row?.Why ?? "none")}\">"));
             html.Append(FormattableString.Invariant($"<td>{Escaped(revision.Name)}</td>"));
             html.Append(FormattableString.Invariant($"<td>{Escaped(revision.Until is { } until ? RevisionView.Ran(revision.From, until) : "Since " + RevisionView.Day(revision.From))}</td>"));
             html.Append(FormattableString.Invariant($"<td>{(row is null ? notYet : Escaped(row.Changed))}</td>"));
             html.Append(FormattableString.Invariant($"<td>{(row is null ? notYet : Escaped(row.Why) + (row.WhyFrom is { } from ? "<br><span class=\"why-from\">From: " + Escaped(from) + "</span>" : string.Empty))}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td>"));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td>"));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : AgainstOthersCell(row, head.Family))}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td>"));
-            html.Append(FormattableString.Invariant($"<td><a href=\"{Escaped(href)}\">Open its trades</a></td></tr>"));
+            html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td></tr>"));
         }
 
-        return html.Append(FormattableString.Invariant($"</tbody></table></div><p class=\"plan-foot\">{Escaped(HistoryFoot)}</p>")).ToString();
+        html.Append("</tbody></table></div>");
+        html.Append(head.NewFrom is { } newer ? FormattableString.Invariant($"<p class=\"sh-line\" data-new-from=\"{DayOf(newer)}\">{Escaped(FamilyName(head.Family))} runs new settings from {RevisionView.Day(newer)}. What they buy and make stands here once a night has run them.</p>")
+            : revisions.FirstOrDefault(revision => revision.Running) is { } now ? RunningSoFar(page, head, now, stored.FirstOrDefault(one => one.Number == now.Number), notYet)
+            : string.Empty);
+
+        return html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">{Escaped(HistoryFoot)}</p>")).ToString();
     }
 
-    // The rule followed as one account over each half, beside its index's fund, and its live line since it started running.
+    // What the revision running now has bought and made, how that stands against the index's other stocks, and whether the change that
+    // made it altered a trade, the last two as the sums stored them: of its own paper trades, so no past test's. Its trades count
+    // without those bought of a stock it held, which are counted beside them; and where one has closed since that run, the day it
+    // ran and how many had closed by then stand beneath.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    static string RunningSoFar(PaperPageView page, PaperAccountView head, RevisionView running, VerdictRevisionView? row, string notYet)
+    {
+        PaperBoughtView[] bought = [.. page.Open.Concat(page.Closed).Where(trade => trade.Account == head.Key)];
+        PaperBoughtView[] trades = [.. Counted(bought)];
+        double[] ended = [.. ResultsOf(trades)];
+        var again = bought.Length - trades.Length;
+        var html = new StringBuilder(FormattableString.Invariant($"<h3 class=\"st-h\">What {Escaped(running.Name.ToLowerInvariant())} has done since {running.From:d MMM}</h3>"));
+
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-running-revision=\"{running.Number}\"><thead><tr><th class=\"r\">Trades</th><th class=\"r\">Result</th><th>Against the other stocks</th><th>Did the change alter a trade?</th></tr></thead><tbody><tr>"));
+        html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}{(again > 0 ? FormattableString.Invariant($"<span class=\"row-note\">and {again} more of a stock it held</span>") : string.Empty)}</td>"));
+        html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
+        html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : AgainstOthersCell(row, head.Family))}</td>"));
+        html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td></tr></tbody></table></div>"));
+        html.Append(row is not null && row.Closed != ended.Length && page.Sums is { } sums
+            ? FormattableString.Invariant($"<p class=\"plan-foot\" data-closed-then=\"{row.Closed}\">The last two columns were worked out on {RevisionView.Day(sums.WorkedOn)}, when {(row.Closed == 0 ? "none" : row.Closed)} of its trades had closed.</p>")
+            : string.Empty);
+
+        return html.ToString();
+    }
+
+    // The rule followed as one account over each half, beside its index's fund, and its live line since it started running, which
+    // stands where neither half does.
     public static string AccountCard(PaperPageView page, PaperAccountView head)
     {
         var html = new StringBuilder();
@@ -147,7 +168,25 @@ public sealed partial class MarkRenderer
         var fund = sums.Accounts.FirstOrDefault()?.Fund ?? "SPY";
 
         html.Append(CardSummary(AccountSummary(head.Family, fund)));
-        html.Append("<p class=\"sh-line\" data-dividends>Both without dividends.</p>");
+        html.Append(sums.HoldsPastYears ? AccountHalves(head, sums) : NotYet());
+        html.Append(FormattableString.Invariant($"<p class=\"sh-line\">{Escaped(SharpeSaid)}</p>"));
+
+        if (sums.Half(VerdictHalves.Live) is { First: { } first } live)
+        {
+            var wait = VerdictArithmetic.LiveLineWait;
+
+            html.Append(live.Weeks < wait
+                ? FormattableString.Invariant($"<p class=\"sh-line\" data-live-weeks=\"{live.Weeks}\" data-live-to-go=\"{wait - live.Weeks}\">Since it started running on {RevisionView.Day(first)}: {live.Weeks} weeks of results. A Sharpe ratio and a worst fall need {wait} weeks, so they show here in {wait - live.Weeks} more weeks.</p>")
+                : FormattableString.Invariant($"<p class=\"sh-line\" data-live-weeks=\"{live.Weeks}\" data-live-to-go=\"0\">Since it started running on {RevisionView.Day(first)}, over {live.Weeks} weeks: Sharpe ratio {Ratio(live.Sharpe)} ({live.Fund}: {Ratio(live.FundSharpe)}); worst fall {(live.Fall is { } fall ? Fallen(fall) : "none")} ({live.Fund}: {(live.FundFall is { } fundFall ? Fallen(fundFall) : "none")}).</p>"));
+        }
+
+        return html.Append(Stamp(page.Sums!)).ToString();
+    }
+
+    static string AccountHalves(PaperAccountView head, VerdictFamilyView sums)
+    {
+        var html = new StringBuilder("<p class=\"sh-line\" data-dividends>Both without dividends.</p>");
+
         html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-account-card data-family=\"{Escaped(head.Family)}\"><thead><tr><th></th>{string.Concat(Halves.Select(half => "<th>" + Escaped(half.Words) + "</th>"))}</tr></thead><tbody>"));
 
         string Cells(Func<VerdictAccountView, string> cell) =>
@@ -163,25 +202,14 @@ public sealed partial class MarkRenderer
             : one.FallBack is not null ? FormattableString.Invariant($"{WeeksSaid(one.FallWeeks ?? 0)} after the low ({one.Fund}: {(one.FundFallWeeks is { } weeks ? WeeksSaid(weeks) : "none")})")
             : FormattableString.Invariant($"Not back yet, {WeeksSaid(one.FallWeeks ?? 0)} after the low"))).Append("</tr>");
         html.Append("<tr data-row=\"taken\"><td>Trades it took</td>").Append(Cells(one => FormattableString.Invariant($"{one.Taken}, and {one.NoCash} it had no cash for"))).Append("</tr>");
-        html.Append("</tbody></table></div>");
-        html.Append(FormattableString.Invariant($"<p class=\"sh-line\">{Escaped(SharpeSaid)}</p>"));
 
-        if (sums.Half(VerdictHalves.Live) is { First: { } first } live)
-        {
-            var wait = VerdictArithmetic.LiveLineWait;
-
-            html.Append(live.Weeks < wait
-                ? FormattableString.Invariant($"<p class=\"sh-line\" data-live-weeks=\"{live.Weeks}\" data-live-to-go=\"{wait - live.Weeks}\">Since it started running on {RevisionView.Day(first)}: {live.Weeks} weeks of results. A Sharpe ratio and a worst fall need {wait} weeks, so they show here in {wait - live.Weeks} more weeks.</p>")
-                : FormattableString.Invariant($"<p class=\"sh-line\" data-live-weeks=\"{live.Weeks}\" data-live-to-go=\"0\">Since it started running on {RevisionView.Day(first)}, over {live.Weeks} weeks: Sharpe ratio {Ratio(live.Sharpe)} ({live.Fund}: {Ratio(live.FundSharpe)}); worst fall {(live.Fall is { } fall ? Fallen(fall) : "none")} ({live.Fund}: {(live.FundFall is { } fundFall ? Fallen(fundFall) : "none")}).</p>"));
-        }
-
-        return html.Append(Stamp(page.Sums!)).ToString();
+        return html.Append("</tbody></table></div>").ToString();
     }
 
     // The record a year at a time over each half, and its picks split by its index against its 200-day average.
     public static string YearsCard(PaperPageView page, PaperAccountView head)
     {
-        if (page.Sums?.Of(head.Family) is not { } sums)
+        if (page.Sums?.Of(head.Family) is not { HoldsPastYears: true } sums)
         {
             return CardSummary(IsBook(head.Family) ? BookYearsSummary(head.Family) : YearsSummary) + NotYet();
         }
@@ -256,7 +284,7 @@ public sealed partial class MarkRenderer
     // Beta and the result after it, the same-sector line and picking against trading, each half a column.
     public static string SourcesCard(PaperPageView page, PaperAccountView head)
     {
-        if (page.Sums?.Of(head.Family) is not { } sums)
+        if (page.Sums?.Of(head.Family) is not { HoldsPastYears: true } sums)
         {
             return CardSummary(SourcesSummary) + NotYet();
         }
@@ -352,11 +380,12 @@ public sealed partial class MarkRenderer
     static string AccountSummary(string family, string? fund) =>
         "Every trade the rule would have bought, walked as one account: "
         + (IsBook(family)
-            ? "an equal share of the account in each stock, split across the most stocks the rule can own at once, and no buy without the cash for it."
+            ? "an equal amount in each stock, whatever its stop, and no buy without the cash for it."
             : "1% of the account risked a trade, at most 10% of it in one stock, and no buy without the cash for it.")
         + (fund is null ? string.Empty : FormattableString.Invariant($" Beside it, {fund}, {IndexOfFund(fund)}'s fund, bought and kept over the same weeks."));
 
-    static string NotYet() => FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(NotWorkedOut)}</p>");
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    static string NotYet() => FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(OldResults.Or(NotWorkedOut))}</p>");
 
     static string Stamp(VerdictSumsView sums) =>
         FormattableString.Invariant($"<p class=\"plan-foot\" data-sums-run=\"{Escaped(sums.RunId)}\">Worked out on {RevisionView.Day(sums.WorkedOn)} from the store as it stood that day.</p>");

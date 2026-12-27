@@ -54,7 +54,7 @@ public sealed partial class PaperReads
                                  ELSE CASE json_extract(v.settings, '$.trade') WHEN $clearPlan THEN $clear ELSE $swing END END
         LEFT JOIN fundamental_reading s ON s.ticker = g.ticker AND s.session_date = g.session_date
         LEFT JOIN trade_fill tf ON tf.source = 'forward_return' AND tf.index_code = 'GSPC' AND tf.owner = f.horizon AND tf.ticker = g.ticker AND tf.session_date = g.session_date
-        WHERE g.session_date <= $on AND ($ticker IS NULL OR g.ticker = $ticker)
+        WHERE g.session_date <= $on AND ($ticker IS NULL OR g.ticker = $ticker) AND ($running IS NULL OR g.session_date >= $running)
           AND CASE WHEN " + Core.Families.FamilyList.HasPicks("g.session_date") + @"
                    THEN EXISTS (SELECT 1 FROM family_pick fp
                                 WHERE fp.session_date = g.session_date AND fp.ticker = g.ticker AND fp.family = $pullback AND fp.state = $listed)
@@ -110,6 +110,13 @@ public sealed partial class PaperReads
         command.Parameters.AddWithValue("$swing", Core.Returns.ForwardReturnSeries.Swing);
         command.Parameters.AddWithValue("$pullback", Core.Families.SetupFamilies.Pullback);
         command.Parameters.AddWithValue("$listed", Core.Families.FamilyList.Listed);
+
+        // The pullback's picks are read off the filter's answers, whose rows are readings of every member and stay whole, so the
+        // first session of its running settings is asked for here.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        command.Parameters.AddWithValue(
+            "$running",
+            (object?)RunningSettings.From(Core.Families.QualityRule.LargeIndex, Core.Families.SetupFamilies.Pullback)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? DBNull.Value);
 
         var rows = new List<PickRow>();
 

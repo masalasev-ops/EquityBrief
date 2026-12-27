@@ -45,7 +45,7 @@ public partial class ReadSurface
         var view = Assert.Single(PaperBooks.Views([source], [], [], AccountSettings.Example, LeftOutDays, night, LeftOutClose, _ => null));
         var page = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, SetupFamilies.Pullback, "SPY", _ => null, settings: AccountSettings.Example);
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));
-        var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, view, null, new PaperLink("500")));
+        var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, view, new PaperLink("500")));
 
         Assert.Equal((86_000m, 101_750m), (view.Walk!.Cash, view.Walk.Values[^1].Value));
 

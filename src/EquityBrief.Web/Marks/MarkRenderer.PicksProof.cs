@@ -6,6 +6,7 @@ namespace EquityBrief.Web.Marks;
 // The Run page's list of the last 20 nights' picks proofs, whose row needs a look until a later night's proof passes.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
 // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+// see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
 public sealed partial class MarkRenderer
 {
     public const string ProofCardId = "picks-proof";
@@ -18,7 +19,7 @@ public sealed partial class MarkRenderer
     {
         var html = new StringBuilder(Formatted($"<section class=\"card proof-card\" id=\"{ProofCardId}\" data-card=\"{ProofCardId}\" data-nights=\"{proofs.Count}\"><div class=\"card-h\"><div><h2>{ProofHeading}</h2></div></div><div class=\"card-b\">"));
 
-        html.Append("<p class=\"card-summary\">After each night a check reads every live rule's order and trade on Home, Plans and Paper trading and holds each to the night's records.</p>");
+        html.Append("<p class=\"card-summary\">After each night a check reads every live rule's order and trade on Home, Plans and Paper trading and holds each to the night's records. It holds the pages to each other too: each strategy's trades, money, return, start day and comparisons with its fund, and each order's shares.</p>");
 
         if (proofs.Count == 0)
         {
@@ -49,7 +50,7 @@ public sealed partial class MarkRenderer
 
         if (proofs[0] is { Warns: true, Lines.Count: > 0 } newest)
         {
-            html.Append(Formatted($"<h3 class=\"proof-list-h\">Every stock the check of {newest.Night.ToString("d MMM", Invariant)} found</h3><ol class=\"proof-list\" data-lines=\"{newest.Lines.Count}\">"));
+            html.Append(Formatted($"<h3 class=\"proof-list-h\">Everything the check of {newest.Night.ToString("d MMM", Invariant)} found</h3><ol class=\"proof-list\" data-lines=\"{newest.Lines.Count}\">"));
 
             foreach (var line in newest.Lines)
             {

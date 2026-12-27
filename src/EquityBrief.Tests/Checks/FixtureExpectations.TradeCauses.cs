@@ -290,7 +290,7 @@ public partial class FixtureExpectations
     // The S&P 500's Bounce holds two, AAA whose plan waited at $101.00 and takes profit at $116.00, twice its $8.00 at risk over its
     // $100.00, and BBB whose own row says it waited at $99.00. A variant of it kept on paper holds VAR, and AAA under a plan of its own;
     // and Breakout's account has not been walked.
-    // see: Only the settings running now are analysed and tested and reported, and a replaced setting's trades stand on the Older settings page alone
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
     public void TheReportReadsTheRunningRulesOwnTradesWithThePricesTheirPlansStatedAndNoVariantsBesideThem()
     {

@@ -434,7 +434,7 @@ public partial class FixtureExpectations
         var connection = new SqliteConnection(PaperReads.OpenedBy(StoreConnection.For(store.DatabaseFile)));
 
         connection.Open();
-        PaperReads.LeaveOutTheStopped(connection, store.DatabaseFile);
+        PaperReads.LeaveOut(connection, store.DatabaseFile);
 
         return connection;
     }
@@ -576,7 +576,7 @@ public partial class FixtureExpectations
 
             var naming = columns.Where(one => one.Column is "family" or "evaluator" or "who" || one.Table.StartsWith("dip_", StringComparison.Ordinal)).Select(one => one.Table).Append("trade_fill").Append("run_log").Distinct().ToArray();
 
-            command.CommandText = "SELECT group_concat(name, ' ') FROM (SELECT name FROM temp.sqlite_master WHERE type = 'view' ORDER BY name);";
+            command.CommandText = $"SELECT group_concat(name, ' ') FROM (SELECT name FROM temp.sqlite_master WHERE type = 'view' AND name <> '{PaperReads.LeftOut}' ORDER BY name);";
 
             var hidden = Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture)!.Split(' ');
 

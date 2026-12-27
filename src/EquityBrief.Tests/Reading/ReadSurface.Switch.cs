@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Shortlist;
 using EquityBrief.Tests.Checks;
 using EquityBrief.Tests.Harness;
@@ -242,6 +243,58 @@ public partial class ReadSurface
         // The card says the order it was drawn in, and says it of this evening's rule.
         Assert.Contains("Names that fired tonight", page, StringComparison.Ordinal);
         Assert.Contains("Most reasons first, then the plan's reward to risk.", page, StringComparison.Ordinal);
+    }
+
+    // The one list of an evening before the strategies had cards of their own is what the settings Bounce in an uptrend ran then passed.
+    // Once it runs others the page keeps the market and the watch list, says from which day the new ones run, and draws no stock the
+    // older ones passed or nearly passed, no count of them and no plan.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    [Fact]
+    public async Task AnEveningOneListWasDrawnOnNamesNoneOfItsStocksOnceTheSettingsThatListedItAreReplaced()
+    {
+        using var store = SwitchStore();
+
+        store.Execute(
+            "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) VALUES " +
+            "(1, 'the live swing filter, version 1', 'rule', 'test', 'swing-filter', '{}', 'v', 'registered', NULL, '2026-11-15T20:00:00Z', NULL);");
+
+        async Task<string> PlansAt(string evening)
+        {
+            using var host = new Host(store.Root, OnTheEveningOf(evening));
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
+        }
+
+        static string[] Cards(string page) => [.. Regex.Matches(page, "<section class=\"card\"[^>]*? data-card=\"([a-z-]+)\"").Select(card => card.Groups[1].Value)];
+
+        var then = await PlansAt(TheSwitch);
+
+        Assert.True(string.Join(' ', Cards(then)) == "market-strip night watch list still-open close selected", string.Join(' ', Cards(then)));
+        Assert.Contains("data-listed=\"40\"", then, StringComparison.Ordinal);
+
+        var since = await PlansAt("2026-11-20");
+
+        Assert.True(string.Join(' ', Cards(since)) == "market-strip night watch", string.Join(' ', Cards(since)));
+        Assert.Contains($"data-new-settings=\"{TheSwitch}\">New settings run from 16 Nov for Bounce in an uptrend. What its older settings picked and bought is not shown.</p>", since, StringComparison.Ordinal);
+        Assert.Contains("data-selected=\"none\"", since, StringComparison.Ordinal);
+        Assert.Contains("data-listed=\"none\"", since, StringComparison.Ordinal);
+        Assert.Contains($"6 of 45 S&P 500 members fired on {TheSwitch}</p>", since, StringComparison.Ordinal);
+        Assert.DoesNotMatch("\\bZ[0-9]{2}\\b", since);
+        Assert.Equal(["40"], Strings(store, $"SELECT COUNT(*) FROM gate_result WHERE session_date = '{TheSwitch}' AND passed = 1;"));
+
+        // And no reader of the evening's picks is handed one of them.
+        async Task<int> PickedAt(string evening)
+        {
+            var api = new ReadApi(store.DatabaseFile, OnTheEveningOf(evening));
+
+            using (api.LeavingOut())
+            {
+                return (await api.PicksAsync(DateOnly.Parse(TheSwitch, CultureInfo.InvariantCulture))).Count;
+            }
+        }
+
+        Assert.Equal((40, 0), (await PickedAt(TheSwitch), await PickedAt("2026-11-20")));
     }
 
     [Fact]

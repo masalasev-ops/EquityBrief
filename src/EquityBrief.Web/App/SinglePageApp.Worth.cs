@@ -38,7 +38,7 @@ public sealed partial class SinglePageApp
 
         if (view.Caused.Trades.Count > 0)
         {
-            html.Append(Card("By size of company", MarkRenderer.WorthSizes(view.Caused), "worth-sizes"));
+            html.Append(Card("By size of company", MarkRenderer.WorthSizes(view.Caused, view.Standings), "worth-sizes"));
             html.Append(Card("The causes, and what was known before each buy", MarkRenderer.WorthCauses(view.Caused), "worth-causes"));
             html.Append(Card("Three ideas to test", MarkRenderer.WorthChecks(view.Caused), "worth-checks"));
             html.Append(Card("Every trade", MarkRenderer.WorthTrades(view), "worth-trades"));

@@ -230,15 +230,17 @@ public partial class ReadSurface
         Assert.Equal(WorryItem.Held, Read([], Call("KO", "1.50"), Call("KO", "0.50"))[6].State);
     }
 
-    // From 19.7 the live list's trades in one line: how many it listed, how many are open and how many decided against the
-    // count a share waits on, and no share; linking Paper trading's Accounts, Past picks gone.
+    // The pullback's trades in one line: how many were bought, are open and are closed, each marked for the night's check, how many of its
+    // picks have reached a take-profit or a stop against the count a share waits on, and no share; linking Paper trading's Accounts.
     [Fact]
     public void TheTradesLineCountsTheListsTradesAndLinksTheirTradeLog()
     {
         var line = WebUtility.HtmlDecode(new MarkRenderer().TradesLine(new PicksSummary(300, 70, 10, 140, 120, 30, 0, 260, 64, 250, 60, 53.8, 41.2, 0.21), "#/paper/accounts"));
 
         Assert.Equal(
-            "<p class=\"run-trades\" data-listed=\"300\" data-open=\"10\" data-decided=\"260\" data-needed=\"250\" data-to-buy=\"0\">The pullback's trades under every version, part of the system's trades: 300 bought, 10 still open, 260 decided of the 250 a share waits on. Every rule's trades, open and closed, are on <a href=\"#/paper/accounts\">Paper trading's Accounts</a>.</p>",
+            "<p class=\"run-trades\" data-listed=\"300\" data-open=\"10\" data-decided=\"260\" data-needed=\"250\" data-to-buy=\"0\">The pullback's trades under the settings running now, part of the system's trades: "
+            + "<span data-same=\"GSPC pullback trades\">300 bought</span>, <span data-same=\"GSPC pullback open\">10 still open</span>, <span data-same=\"GSPC pullback closed\">290 closed</span>. "
+            + "260 of its picks, bought or not, have reached a take-profit or a stop, of the 250 a share waits on. Every rule's trades, open and closed, are on <a href=\"#/paper/accounts\">Paper trading's Accounts</a>.</p>",
             line);
         Assert.DoesNotContain("53.8", line, StringComparison.Ordinal);
     }
@@ -269,7 +271,7 @@ public partial class ReadSurface
         Assert.Contains(System.Text.RegularExpressions.Regex.Match(page[row..], "data-status-row=\"([a-z-]+)\"").Groups[1].Value, new[] { "task-equitybrief-offpeak", StatusScreen.NightKey });
         Assert.DoesNotContain("data-heading=\"research\"", page, StringComparison.Ordinal);
 
-        // From 19.7 the trades are one line above the detail, and the checklist stands under its heading, Health first.
+        // The trades are one line above the detail, and the checklist stands under its heading, Health first.
         Assert.True(page.IndexOf("<p class=\"run-trades\" data-listed=\"1\"", StringComparison.Ordinal) is var trades && trades > 0 && trades < detail);
         Assert.DoesNotContain("trades-picture", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf("data-heading=\"health\"", StringComparison.Ordinal) is var health && health > 0 && health < page.IndexOf("data-card=\"worry-picture\"", StringComparison.Ordinal));

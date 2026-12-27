@@ -22,7 +22,7 @@ public partial class ReadSurface
     public async Task AFrozenBooksCardDrawsItsOwnExitBesideItsLiveBookAsARecordThatDrawsNoPick()
     {
         using var store = await FrozenQualityStore();
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));

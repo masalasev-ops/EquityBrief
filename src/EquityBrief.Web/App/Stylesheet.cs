@@ -860,7 +860,7 @@ button.ap-arrow:disabled{opacity:.35;cursor:default}
 .cu-tile{background:var(--plot);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column}
 .cu-figure{font:600 28px/1.15 var(--serif)}
 .cu-label{font-size:13px;color:var(--soft)}
-.cu-change{display:flex;flex-direction:column;gap:14px}
+.cu-change,.cu-tested{display:flex;flex-direction:column;gap:14px}
 .cu-change+.cu-change{border-top:1px solid var(--hair);margin-top:18px;padding-top:18px}
 .cu-change-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .cu-state[data-state='waiting']{background:var(--warn-fill);color:var(--warn)}
@@ -2289,7 +2289,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
  .home-results .home-rules thead{display:none}
  .home-results .home-rules{display:block;min-width:0} .home-results .home-rules tbody{display:block}
  .home-results .home-rules tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;padding:10px 0;border-bottom:1px solid var(--hair)}
- .home-results .home-rules td{display:block;border:0;padding:0;text-align:left}
+ .home-results .home-rules td{display:block;height:auto;border:0;padding:0;text-align:left}
  .home-results .home-rules td:first-child,.home-results .home-rules td[data-no-trades]{grid-column:1/-1}
  .home-results .home-rules td[data-h]::before{content:attr(data-h);display:block;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 }
@@ -2316,6 +2316,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .wo-arrow{width:34px;height:34px;border:1px solid var(--hair-2);border-radius:50%;background:var(--surface);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
 .wo-arrow:disabled{opacity:.4;cursor:default}
 .wo-said{margin:4px 0 10px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.wait-cash{margin:8px 0 12px;font-size:14px;line-height:1.5;color:var(--ink-2)} .wait-cash ul{margin:0;padding:0;list-style:none} .wait-cash p{margin:0;max-width:90ch} .wait-cash b{color:var(--ink)}
 .wo-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .wo-chip{font:600 12.5px var(--sans);padding:3px 9px;border:1px solid var(--hair-2);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
 .wo-chip span{font-weight:400;color:var(--ink-2);margin-left:5px}
@@ -2420,7 +2421,6 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .pick-bar select{min-height:38px;padding:0 10px;border-radius:6px;border:1px solid var(--hair-2);background:var(--page);color:var(--ink);font:500 14px var(--sans);text-transform:none;letter-spacing:0;text-overflow:ellipsis}
 .pick-bar label{flex:1 1 300px;min-width:0;max-width:520px}
 .vstate{display:inline-flex;align-items:center;font:600 11.5px var(--sans);border-radius:999px;padding:2px 9px;white-space:nowrap}
-.vstate.old{background:var(--s1);color:var(--ink-2)}
 .vstate.run{background:var(--up);color:var(--surface)}
 .vtag{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink-2);border:1px solid var(--hair-2);border-radius:999px;padding:2px 10px;text-decoration:none;margin-top:4px}
 .plan-box{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--hair-2);border-radius:8px;overflow:hidden;margin:14px 0 6px}
@@ -2494,7 +2494,6 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .setup-tiles a :is(span,b) [data-count-of],.judge-tiles .tile :is(span,b) [data-count-of],.idx-tiles :is(span,b) [data-count-of]{display:inline;font-size:inherit;color:inherit}
 .running-line{margin:8px 0 0;font-size:14.5px;color:var(--ink-2)}
 .running{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 4px;padding:12px 16px;border:2px solid var(--up);border-radius:10px;background:var(--up-fill)}
-.running.was-running{border-color:var(--hair-2);background:var(--s1)}
 .running .big{font:600 19px var(--sans);color:var(--ink)}
 .running .was{flex-basis:100%;font-size:13.5px;color:var(--ink-2)}
 .rev-tile{display:block;font:600 13px var(--sans);color:var(--up);margin-top:2px}

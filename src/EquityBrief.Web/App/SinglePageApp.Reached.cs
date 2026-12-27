@@ -263,6 +263,12 @@ public sealed partial class SinglePageApp
         html.Append(Invariant($"<p class=\"rt-sees\" data-reached-sees>{Escaped(CheckSees)}</p>"));
         html.Append(Invariant($"<p class=\"lede\">Every stock that reached its price during {(view.Named ? "the session of " + day : "today's session")}, on the {Escaped(chosen.Name)}. Checked at 10 am, 3 pm and 4:30 pm ET, from quotes delayed about 15 minutes. The evening run stays the record of what was bought and sold.</p>"));
 
+        // On a day before a strategy's running settings began the page says so once, and counts the settings running now alone.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var newer = MarkRenderer.NewSettingsLine(chosen.Code, view.Day);
+
+        html.Append(newer);
+
         if (view.Last is not { } last)
         {
             var (state, words) =
@@ -287,7 +293,7 @@ public sealed partial class SinglePageApp
 
         if (view.Buys.Count + view.HeldBack.Count + view.TakeProfits.Count + view.Below.Count + view.Outside.Count == 0)
         {
-            html.Append(Invariant($"<p class=\"rt-none\" data-reached-state=\"none\">{(view.Named ? "Nothing reached its price on " + day + "." : NothingYet)} Last checked at {ReachChecks.Words(last)}.</p>"));
+            html.Append(Invariant($"<p class=\"rt-none\" data-reached-state=\"none\">{(view.Named ? (newer.Length == 0 ? "Nothing" : "Nothing the settings running now placed") + " reached its price on " + day + "." : NothingYet)} Last checked at {ReachChecks.Words(last)}.</p>"));
         }
 
         var written = view.Written;

@@ -470,13 +470,14 @@ public sealed partial class MarkRenderer
 
     // A plan naming no price above its buy, held to its stop or its time limit: the rule's record over every pick like it from
     // 2019 through the newest year its test read, how far they moved by their sale on average and how many of them were up, said
-    // as the rule's record and not the stock's chance; until the test has written it, that it is being worked out.
+    // as the rule's record and not the stock's chance; until the test has written it, that it is being worked out, and where the
+    // older one was taken off that no new one stands.
     // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
     public static string TimeLimitRecordWords(SetupLongRecord? record)
     {
         if (record is not { LiveMove: { } move, LiveUp: { } up })
         {
-            return RecordBeingWorkedOut;
+            return OldResults.NoneByHandSaid(RecordBeingWorkedOut, record?.Index);
         }
 
         var percent = Math.Round(move * 100, 1, MidpointRounding.AwayFromZero);

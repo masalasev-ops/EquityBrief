@@ -5372,9 +5372,11 @@ public partial class ReadSurface
     // A clock handed in stands in for the machine's, for a page that reads the session the day holds.
     // From 21.13 the market strip's quotes come from the feed handed in, and from one that answers nothing otherwise, so no
     // test asks Yahoo whatever hour it runs at.
-    internal sealed class Host(string root, IClock? clock = null, EquityBrief.Core.Providers.IStripQuoteFeed? quotes = null, bool asSent = false) : PageFactory
+    internal sealed class Host(string root, IClock? clock = null, EquityBrief.Core.Providers.IStripQuoteFeed? quotes = null, bool asSent = false, bool oldResults = true) : PageFactory
     {
         protected override bool AsSent => asSent;
+
+        protected override bool OldResults => oldResults;
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -5392,6 +5394,11 @@ public partial class ReadSurface
             });
         }
     }
+
+    // The evening of a night, for a page of it opened as it stood then: opened with no clock it is read on the machine's own date, by
+    // which every portfolio's settings have been changed since and the page draws none of what the older ones held.
+    internal static IClock OnTheEveningOf(string night) =>
+        FixedClock.At(new DateTimeOffset(DateOnly.ParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToDateTime(new TimeOnly(23, 50)), TimeSpan.Zero), SessionZones.UnitedStates);
 
     // A running rule's pill on its card: its revision and the day it started running, or the day its rule was registered
     // where the page reads no revision; from 24.48 on its row of the setups' table on Tonight, the day it first ran.

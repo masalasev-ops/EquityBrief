@@ -8,7 +8,11 @@ namespace EquityBrief.Web.Marks;
 // From 21.10 one version-choosing procedure as the newest per-rule test on an index walked it: its family and name, what
 // it does with the version it would run now, its trades over the test years, its adjusted p, whether it passed, and why
 // the history could not walk it where it could not.
-public sealed record LoopChoiceView(string Family, string Rule, string Words, int? Units, double? Adjusted, bool Passed, string? Why);
+public sealed record LoopChoiceView(string Family, string Rule, string Words, int? Units, double? Adjusted, bool Passed, string? Why)
+{
+    // The test that walked it.
+    public string? Run { get; init; }
+}
 
 // What a Loop page draws of the operator's word: every decision on the index with what the apply step did, the settings
 // approvals stored, the live alarm's periods, and the index's newest run, the one whose proposals are put to the operator;
@@ -492,7 +496,7 @@ public sealed partial class MarkRenderer
                 var read = !period.Counted ? "not counted, too few units" : period.Under ? $"under the low, {period.Streak} running" : "at or above the low";
 
                 html.Append(Invariant, $"<tr data-period=\"{period.Period.ToString("yyyy-MM-dd", Invariant)}\" data-units=\"{period.Units}\" data-counted=\"{(period.Counted ? 1 : 0)}\" data-under=\"{(period.Under ? 1 : 0)}\" data-streak=\"{period.Streak}\" data-reference=\"{Escaped(period.Reference)}\">");
-                html.Append(Invariant, $"<td class=\"num\">{period.Period.ToString("yyyy-MM", Invariant)}</td><td class=\"r num\">{period.Units}</td><td class=\"r num\">{Figure(period.Edge)}</td><td class=\"r num\">{Figure(period.Low)}</td><td>{Escaped(read)}</td></tr>");
+                html.Append(Invariant, $"<td class=\"num\">{period.Period.ToString("yyyy-MM", Invariant)}</td><td class=\"r num\">{period.Units}</td><td class=\"r num\">{Figure(period.Edge)}</td><td class=\"r num\"{PastResult.Of(index, family.Key, period.Reference).Attributes}>{Figure(period.Low)}</td><td>{Escaped(read)}</td></tr>");
             }
 
             html.Append("</tbody></table></div></div>");

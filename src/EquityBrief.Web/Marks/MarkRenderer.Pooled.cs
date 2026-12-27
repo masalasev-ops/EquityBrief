@@ -68,16 +68,17 @@ public sealed partial class MarkRenderer
     }
 
     // The scorecard's part: the head's setup summed across the indices with what it read, the line saying each index's own
-    // verdict stands and an approval changes one index's rule, and the passes luck alone would bring.
-    public static string PooledPart(LoopPooledRow? own, int setups)
+    // verdict stands and an approval changes one index's rule, and the passes luck alone would bring; it names the run that summed
+    // it, which the sweep reads.
+    public static string PooledPart(LoopPooledRow? own, int setups, PastResult? past = null)
     {
         var html = new StringBuilder();
 
-        html.Append(Formatted($"<div class=\"score-pooled\" data-pooled=\"{(own is null ? "none" : own.Passed ? "passed" : "did not pass")}\"><h4>{PooledHeading}</h4>"));
+        html.Append(Formatted($"<div class=\"score-pooled\" data-pooled=\"{(own is null ? "none" : own.Passed ? "passed" : "did not pass")}\"{past?.Attributes}><h4>{PooledHeading}</h4>"));
 
         if (own is null)
         {
-            html.Append("<p class=\"degraded\" data-pooled-line=\"none\">No monthly test has summed this setup across the three indexes yet.</p></div>");
+            html.Append(Formatted($"<p class=\"degraded\" data-pooled-line=\"none\">{EquityBrief.Core.Paper.OldResults.NoneYetSaid("No monthly test has summed this setup across the three indexes yet.")}</p></div>"));
 
             return html.ToString();
         }

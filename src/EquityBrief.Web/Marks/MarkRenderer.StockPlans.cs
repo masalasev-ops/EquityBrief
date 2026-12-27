@@ -248,7 +248,7 @@ public sealed partial class MarkRenderer
     {
         if (view.Every.Count == 0)
         {
-            return "<p class=\"card-summary\" data-summary data-qualified=\"0\">No rule and no account has picked it since the accounts began.</p>";
+            return "<p class=\"card-summary\" data-summary data-qualified=\"0\">No rule at the settings running now, and no account, has picked it.</p>";
         }
 
         // A rule's or an account's picks of the stock stand together under its name with their count, the newest first.

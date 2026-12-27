@@ -26,8 +26,9 @@ public static class PageColumn
     public sealed record Boxed(string Box, double Inset, double TopBorder);
 
     // A page as the script reads it: the window's width, the page's own width, every block it read, the innermost elements
-    // running past the window's right edge, each named with where it ends, and its top-level boxes.
-    public sealed record Laid(double Width, double ScrollWidth, IReadOnlyList<Placed> Blocks, IReadOnlyList<string>? Past = null, IReadOnlyList<Boxed>? Boxes = null);
+    // running past the window's right edge, each named with where it ends, its top-level boxes, and the cells of a table laid out as
+    // blocks, as a phone draws one, whose words run past their own foot.
+    public sealed record Laid(double Width, double ScrollWidth, IReadOnlyList<Placed> Blocks, IReadOnlyList<string>? Past = null, IReadOnlyList<Boxed>? Boxes = null, IReadOnlyList<string>? Under = null);
 
     // From the operator's order of 2026-11-28 on Tonight's cards: every top-level box a page draws, the first element below the
     // screen with a side border or a background of its own, a link or button laid out as a block holding two parts or more, as a
@@ -51,8 +52,8 @@ public static class PageColumn
             .Select(box => Invariant($"{page}: {box.Box} starts its text {box.Inset:0.#} px in under a {box.TopBorder:0.#} px top border, where the page's boxes start {inset:0} px in under {border:0} px"))];
     }
 
-    // Each block of a page off the edges it sits on, naming the block, what it sits in, where it runs and where it should; and a
-    // page wider than its window.
+    // Each block of a page off the edges it sits on, naming the block, what it sits in, where it runs and where it should; a page
+    // wider than its window; and each cell whose words run over what stands beneath it.
     public static IReadOnlyList<string> Faults(string page, Laid laid)
     {
         var faults = new List<string>();
@@ -81,6 +82,8 @@ public static class PageColumn
                 faults.Add(Invariant($"{page}: {block.Block} in {block.Within} runs {block.Left:0.#} to {block.Right:0.#}, where its edges are {block.InnerLeft:0.#} to {block.InnerRight:0.#}"));
             }
         }
+
+        faults.AddRange((laid.Under ?? []).Select(cell => $"{page}: {cell}, over what stands beneath it"));
 
         return faults;
     }
@@ -153,7 +156,8 @@ public static class PageColumn
             }
           };
           tops(screen);
-          return JSON.stringify({ Width: innerWidth, ScrollWidth: document.documentElement.scrollWidth, Blocks: blocks, Past: past, Boxes: boxes });
+          const under = [...screen.querySelectorAll('td')].filter((one) => shown(one) && getComputedStyle(one).display === 'block' && one.scrollHeight > one.clientHeight + 1).slice(0, 4).map((one) => name(one.closest('table')) + ' draws ' + one.scrollHeight + ' px of words in a cell of ' + one.clientHeight + ' px');
+          return JSON.stringify({ Width: innerWidth, ScrollWidth: document.documentElement.scrollWidth, Blocks: blocks, Past: past, Boxes: boxes, Under: under });
         })()
         """;
 }

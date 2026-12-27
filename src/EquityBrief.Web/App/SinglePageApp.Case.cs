@@ -196,7 +196,7 @@ public sealed partial class SinglePageApp
         html.Append("<div class=\"lm-wide\" data-part=\"figures\"><h4>The figures</h4>");
         html.Append($"<div class=\"tbl-wrap\"><table class=\"lm-table lm-narrow\"><thead><tr><th></th><th class=\"r\">The variant</th><th class=\"r\">{Escaped(RevisionView.Named(one.Revision))}, running since {Day(one.RevisionFrom)}</th></tr></thead><tbody>");
         html.Append($"<tr data-row=\"same\"><td>Same nights since {Day(one.Same.From)}, {(one.Book ? "what its holdings made, in points a month" : "what each trade made per $1 risked")}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(Record(one.Book, one.Same))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(Record(one.Book, one.RunningSame))}</td></tr>");
-        html.Append($"<tr data-row=\"long\"><td>Long history, chosen on 2005 to 2018, judged from 2019, how much more or less it made than {LeadWords.Stocks(one.Family)}{(LongTestLine(one) is { } test ? $"<br><small data-part=\"long-test\">{Escaped(test)}</small>" : string.Empty)}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(LongFigure(one.Book, one.Long))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(LongFigure(one.Book, one.RunningLong))}</td></tr>");
+        html.Append($"<tr data-row=\"long\"{LongRead(one)?.Attributes}><td>Long history, chosen on 2005 to 2018, judged from 2019, how much more or less it made than {LeadWords.Stocks(one.Family)}{(LongTestLine(one) is { } test ? $"<br><small data-part=\"long-test\">{Escaped(test)}</small>" : string.Empty)}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(LongFigure(one.Book, one.Long))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(LongFigure(one.Book, one.RunningLong))}</td></tr>");
         html.Append($"</tbody></table></div><p class=\"lm-small\" data-part=\"conditions\">{Escaped(ConditionsLine(one))}</p>{MarkRenderer.LeftOutLine(one.LeftOut)}</div>");
         html.Append($"<div data-part=\"picks\"><h4>What its picks looked like</h4><p>{Escaped(PicksLine(one))}</p></div>");
         var words = view.Words is not null && view.Words.TryGetValue(CaseKey(one.Index, one.Family, one.Variant), out var written) ? written : null;
@@ -235,6 +235,13 @@ public sealed partial class SinglePageApp
 
         return html.ToString();
     }
+
+    // The long test a case reads its figures over past years from; none where none has judged the variant.
+    static PastResult? LongRead(PromotionCaseView one) =>
+        one.Long?.Figure is null && one.RunningLong?.Figure is null ? null : PastResult.Of(one.Index, one.Family, one.LongTestRun ?? one.Long?.Run ?? one.RunningLong?.Run);
+
+    // The same where whether a variant meets the rule was settled by that test: it had enough trades and led over the same nights.
+    static PastResult? SettledByTheLong(PromotionCaseView one) => one.Conditions is { Enough: true, SameNights: true } ? LongRead(one) : null;
 
     // The key a case's words are read under: its index, its setup and its variant.
     public static string CaseKey(string index, string family, string variant) => index + "|" + family + "|" + variant;
@@ -275,8 +282,11 @@ public sealed partial class SinglePageApp
             ? $"{PromotionRule.Months} months, {Yes(one.Conditions.Enough)}, {one.Same.Months}"
             : $"{PromotionRule.Trades} closed trades, {Yes(one.Conditions.Enough)}, {one.Same.Closed}";
 
-        return $"Each condition: beat {revision} over the same nights, {Yes(one.Conditions.SameNights)}; over the long history, {Yes(one.Conditions.LongHistory)}; {count}.";
+        return $"Each condition: beat {revision} over the same nights, {Yes(one.Conditions.SameNights)}; over the long history, {(LongTestLeftOut(one) ? OldResults.NoneYet : Yes(one.Conditions.LongHistory))}; {count}.";
     }
+
+    // Whether a variant or the revision it is read against has no long test to read because the old ones are left out.
+    static bool LongTestLeftOut(PromotionCaseView one) => (one.Long?.Figure is null || one.RunningLong?.Figure is null) && OldResults.Waits();
 
     public static string PicksLine(PromotionCaseView one)
     {
@@ -365,20 +375,20 @@ public sealed partial class SinglePageApp
         {
             var best = row.Variants.OrderByDescending(one => one.Conditions.Meets).ThenByDescending(one => PromotionRule.Nearness(one.Book, one.Conditions, one.Same, one.RunningSame)).FirstOrDefault();
             var running = row.Revision is { } number && row.RevisionFrom is { } from
-                ? $"{RevisionView.Named(number)}, running since {Day(from)}: {(row.Running is { } record ? Record(row.Book, record) : "none yet")}"
+                ? $"{RevisionView.Named(number)}, running since {Day(from)}: {(row.Running is { } record ? Record(row.Book, record) : "none yet")}{LeavingOut(row.LeftOut)}"
                 : "No registered revision";
 
             html.Append($"<tr data-family=\"{Escaped(row.Family)}\"><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(running)}</td>");
             html.Append(best is null
                 ? "<td data-h=\"Its best variant\">No variant runs beside it</td><td data-h=\"Meets the rule?\">No variant to read</td></tr>"
-                : $"<td data-h=\"Its best variant\">{Escaped(VariantWords(best))}: {Escaped(Record(best.Book, best.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(best.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(best))}</td></tr>");
+                : $"<td data-h=\"Its best variant\">{Escaped(VariantWords(best))}: {Escaped(Record(best.Book, best.Same))}</td>{MeetsCell(best)}</tr>");
 
             // Under the best variant every other one, each on a row of its own with its count, the one from a change the monthly run
             // passed named as such; none is folded away.
             // see: The case page draws every variant of each running revision on a row of its own and folds none
             foreach (var passed in row.Variants.Where(one => !ReferenceEquals(one, best)).OrderByDescending(one => one.Passed is not null).ThenByDescending(one => PromotionRule.Nearness(one.Book, one.Conditions, one.Same, one.RunningSame)))
             {
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-variant=\"{Escaped(passed.Variant)}\"{(passed.Passed is null ? string.Empty : " data-passed-variant")}><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">{Escaped(VariantWords(passed))}: {Escaped(Record(passed.Book, passed.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(passed.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(passed))}</td></tr>");
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-variant=\"{Escaped(passed.Variant)}\"{(passed.Passed is null ? string.Empty : " data-passed-variant")}><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">{Escaped(VariantWords(passed))}: {Escaped(Record(passed.Book, passed.Same))}</td>{MeetsCell(passed)}</tr>");
             }
 
             if (row.OwnExit is { } own)
@@ -391,6 +401,9 @@ public sealed partial class SinglePageApp
 
         return html.ToString();
     }
+
+    static string MeetsCell(PromotionCaseView one) =>
+        $"<td data-h=\"Meets the rule?\" data-meets=\"{(one.Conditions.Meets ? "yes" : "no")}\"{SettledByTheLong(one)?.Attributes}>{Escaped(Meets(one))}</td>";
 
     // A variant's name, and for one from a change the monthly run passed, that it is that change.
     public static string VariantWords(PromotionCaseView one) =>
@@ -407,6 +420,7 @@ public sealed partial class SinglePageApp
         one.Conditions.Meets ? "Yes. Its case is above."
         : !one.Conditions.Enough ? (one.Book ? $"Not yet: {one.Same.Months} of {PromotionRule.Months} months." : $"Not yet: {one.Same.Closed} of {PromotionRule.Trades} trades.")
         : !one.Conditions.SameNights ? "Not yet: not ahead over the same nights."
+        : LongTestLeftOut(one) ? $"Not yet: {OldResults.NoneYet} over the long history."
         : "Not yet: not ahead over the long history.";
 
     public static string Record(bool book, PromotionRecord record) =>
@@ -415,6 +429,14 @@ public sealed partial class SinglePageApp
             : book && record.Months == 0 ? FirstMonth(figure)
             : book ? string.Create(CultureInfo.InvariantCulture, $"{Points(figure)} over {record.Months} month{(record.Months == 1 ? string.Empty : "s")}")
             : string.Create(CultureInfo.InvariantCulture, $"{Signed(figure)} over {record.Closed} closed");
+
+    // What its result leaves out of the trades its account closed, so that its count and the one Accounts gives add up.
+    public static string LeavingOut(int trades) => trades switch
+    {
+        0 => string.Empty,
+        1 => ", leaving out 1 more it bought of a stock it already held",
+        _ => FormattableString.Invariant($", leaving out {trades} more it bought of stocks it already held"),
+    };
 
     // What the decision due at the monthly run is, said over its entry.
     public const string TakeProfitDueLede = "Today every account sells after a close at or above its take-profit. " + Core.Paper.HowItSells.EveryAccount + " At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
@@ -445,10 +467,11 @@ public sealed partial class SinglePageApp
                 var account = AccountOf(row.Index, row.Family);
 
                 var untested = account.Long.Count + account.Recent.Count == 0;
+                var past = LongTested(row, account);
 
                 html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{(untested ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure)) : string.Empty)}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
-                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(untested ? LongTestAlone(row) : string.Join(" ", TakeProfitSaid.AfterAClose(account)))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
-                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}>{(untested ? TakeProfitDue.NotTested : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
+                html.Append($"<td data-h=\"Long test, selling after a close\"{past?.Attributes}>{Escaped(untested ? LongTestAlone(row) : string.Join(" ", TakeProfitSaid.AfterAClose(account)))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
+                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}{(untested ? null : past?.Attributes)}>{(untested ? OldResults.NoneYetSaid(TakeProfitDue.NotTested) : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
             }
 
             var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
@@ -464,10 +487,22 @@ public sealed partial class SinglePageApp
             read.Stops,
             on);
 
+        // Said once over every index's tables while no long test of any of them is drawn.
+        var none = OldResults.Waits() && rows.All(row => row.Revision is null || LongTested(row, AccountOf(row.Index, row.Family)) is null)
+            ? $"<p data-none-yet>{Escaped(OldResults.Or(string.Empty))}</p>"
+            : string.Empty;
+
         return html.Length > 0
-            ? $"{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}{stops}"
+            ? $"{none}{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}{stops}"
             : "<p class=\"degraded\">No running revision is stored yet.</p>";
     }
+
+    // An account's long test by the run that worked it: the sums' study of its take-profit, or its rule's own long test where that
+    // study read no pick of it; none where neither has walked it.
+    static PastResult? LongTested(PromotionRowView row, TakeProfitAccount account) =>
+        account.Long.Count + account.Recent.Count > 0 ? PastResult.Of(row.Index, row.Family, account.Run)
+        : row.Long?.Figure is not null ? PastResult.Of(row.Index, row.Family, row.Long.Run)
+        : null;
 
     static string TakeProfitTested(TakeProfitAccount account) => $" data-during=\"{(account.Long.Count + account.Recent.Count == 0 ? "untested" : "tested")}\"";
 
@@ -482,6 +517,14 @@ public sealed partial class SinglePageApp
                 : string.Empty));
 
         return $"{marks}{Escaped(string.Join(" ", TakeProfitSaid.Long(account)))}<small class=\"tp-counts\">{Escaped(string.Join(" ", TakeProfitSaid.Counts(account)))}</small>";
+    }
+
+    // The same as a strategy's own tab draws it, in a paragraph of its own.
+    static string TakeProfitTestedOnce(TakeProfitAccount account)
+    {
+        var past = account.Long.Count + account.Recent.Count > 0 ? PastResult.Of(account.Index, account.Account, account.Run) : null;
+
+        return $"<p{past?.Attributes}>{TakeProfitLong(account)}</p>";
     }
 
     // An account's paper record selling after a close, with the day it counts from: over the trades listed since its variant started,
@@ -515,13 +558,13 @@ public sealed partial class SinglePageApp
 
     // The long test's figure is its lead over the stocks it compares the rule's with, never what the rule's own trades made.
     static string LongFigure(bool book, PromotionLong? figure) =>
-        figure?.Figure is { } made ? LeadWords.Said(book, made) : "not tested yet";
+        figure?.Figure is { } made ? LeadWords.Said(book, made) : OldResults.NoneYetOr("not tested yet");
 
     // The rule's long test alone, where the study of its take-profit has read no pick of it.
     static string LongTestAlone(PromotionRowView row) =>
         row.Long?.Figure is { } made
             ? string.Create(CultureInfo.InvariantCulture, $"From 2019: {LeadWords.Said(row.Book, made)} {LeadWords.Than(row.Family)}, over {row.Long.Units:#,0} {(row.Book ? "months" : "trades")}.")
-            : LongFigure(row.Book, row.Long);
+            : OldResults.NoneYetSaid(LongFigure(row.Book, row.Long));
 
     static string Points(double points) => Core.SignedFigure.Of(points, "0.00") + " points a month";
 

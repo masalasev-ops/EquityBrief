@@ -12,7 +12,10 @@ public static class StopsSaid
 {
     public const string Title = "Stops and stops that follow the price up, tested beside this decision. Nothing here changes how an account sells before the run of 6 Feb 2027";
 
-    public const string NotChosen = "No way of selling is chosen yet: the long test has not been walked.";
+    public const string NotChosen = NoneChosen + ": the long test has not been walked.";
+
+    // The same where a long test was walked and is left out as old.
+    public const string NoneChosen = "No way of selling is chosen yet";
 
     // What the AI stock picker's cell opens with, its picks having no long history.
     public const string PickersOwn = "No long history: these are its own ended trades since its first night, and they choose nothing.";
@@ -30,9 +33,11 @@ public static class StopsSaid
     // What a version does, in one sentence.
     public static string Does(StopAccount account, StopSetting setting) => Capital(StopSettings.Said(setting, IsBook(account))) + ".";
 
-    // How a chosen setting was chosen, read as the choice itself reads it.
+    // How a chosen setting was chosen, read as the choice itself reads it: by the years alone where the test that chose it is left
+    // out as old.
     public static string ChosenBy(StopAccount account) =>
-        StopVariants.OwnChoice(account) is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
+        account.Long is null && OldResults.Waits() ? "Chosen over 2005 to 2018."
+        : StopVariants.OwnChoice(account) is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
 
     // A setting's lead in each half against selling as the account does today over the same trades.
     public static IReadOnlyList<string> Long(StopAccount account, StopSetting setting)
@@ -49,7 +54,7 @@ public static class StopsSaid
 
             if (half?.At(setting) is not { } own || half.At(StopSetting.AsToday) is not { } today)
             {
-                said.Add($"{Years(account, early)}: not tested yet.");
+                said.Add($"{Years(account, early)}: {OldResults.NoneYetOr("not tested yet")}.");
 
                 continue;
             }

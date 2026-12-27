@@ -25,6 +25,9 @@ public sealed record StopAccount(string Index, string Account, StopHalfTest? Lon
 {
     public bool IsPicker => Account == StopVariants.Picker;
 
+    // The run of the sums that worked its long test, none where none did.
+    public string? Run { get; init; }
+
     public StopPaperRecord? PaperOf(string kind) => Paper.FirstOrDefault(one => one.Kind == kind);
 }
 

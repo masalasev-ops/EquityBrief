@@ -46,7 +46,9 @@ public static class PlanWords
     public static string BreakEvenSaid(decimal rewardToRisk, string exit) =>
         $"It is worth taking if it reaches {exit} before its stop more than {(BreakEven(rewardToRisk) * 100).ToString("0.0", CultureInfo.InvariantCulture)}% of the time.";
 
-    // The example's shares named as the whole position for a plan buying it at once.
+    // A plan's shares named as the whole position where it is bought at once.
     public static string WholePosition(long shares) =>
-        $"The {shares.ToString("N0", CultureInfo.InvariantCulture)} shares are the whole position, bought at once.";
+        shares == 1
+            ? "The one share is the whole position, bought at once."
+            : $"The {shares.ToString("N0", CultureInfo.InvariantCulture)} shares are the whole position, bought at once.";
 }

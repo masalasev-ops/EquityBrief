@@ -60,7 +60,8 @@ public sealed partial class PaperReads
         WHERE index_code = $index AND session_date >= $from AND session_date < $night
         ORDER BY session_date, run_id;";
 
-    const string WrittenNights = "SELECT MIN(session_date), MAX(session_date) FROM order_change;";
+    // Off the store's own table and no view of it, since a night whose every line a page leaves out was written all the same.
+    const string WrittenNights = "SELECT MIN(session_date), MAX(session_date) FROM main.order_change;";
 
     // One account's stored picks on an index from a night to a night: the running version's, a paper version's by its run's
     // ending, or with `partner` the trained partner's; each with its night, rank, stock, hold, take-profit shape, close, typical

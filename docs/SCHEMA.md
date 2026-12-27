@@ -1644,13 +1644,13 @@ Grain: one row per sums run, index, family and revision of the family's live rul
 | `number` | INTEGER | the revision's number, counted from 1 in the order the revisions ran |
 | `first_session` | TEXT | the first session it ran |
 | `last_session` | TEXT | the session before the next revision's first; null for the revision running now |
-| `changed` | TEXT | what changed going into it: `Its first settings` for the first, the code change's sentence after `A change in how it trades: `, and otherwise the settings in the words the rule page's earlier revisions draw them in |
+| `changed` | TEXT | what changed going into it: `Its first settings` for the first, the code change's sentence after `A change in how it trades: `, and otherwise the settings in the words the rule page's list of revisions draws them in |
 | `why` | TEXT | its line in the committed reasons list, keyed by the rule's evaluator and the revision's first session, or `No reason recorded` where the list holds none |
 | `why_from` | TEXT | where the line came from: a decision by its name, a PROGRESS entry by its heading or a loop approval by its change, index and month; null where no line stands |
 | `next_changed` | TEXT | what the next revision changed, as the rule page draws it; null for the revision running now |
 | `trades` | INTEGER | the trades it bought as the rule page counts them, its own account's, the running revision's those its walk took |
 | `closed` | INTEGER | those of them that closed by the run's newest session |
-| `result` | REAL | the mean result per $1 risked of its closed trades holding a stop, as the earlier revisions table draws it, a statistic; null where none closed |
+| `result` | REAL | the mean result per $1 risked of its closed trades holding a stop, a statistic; null where none closed. The rule's page draws the running revision's alone |
 | `edge` | REAL | the mean result less the benchmark of its closed trades holding one, a statistic; null where none |
 | `altered` | TEXT | `first`, `code`, `same`, `differs` or `not walked` |
 | `walked` | INTEGER | for a walked change, how many of its `trades` could be walked again; null otherwise. A run before 27.0a counted here every setup of the revision's nights its own plan's walk bought |

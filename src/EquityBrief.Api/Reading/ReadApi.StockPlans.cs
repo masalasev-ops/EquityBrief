@@ -83,9 +83,10 @@ public sealed partial class ReadApi
                 var missed = FamilyRule.GatesOf(reader.GetString(2)).Where(gate => !gate.Passed).ToArray();
                 var night = Session(reader.GetString(1));
 
-                // A rule out of sight is named on no page.
+                // A rule out of sight is named on no page, nor what a setting since replaced answered.
                 // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-                if (missed.Length > 0 && reader.GetString(0) != FundamentalsRule.Name
+                // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+                if (missed.Length > 0 && reader.GetString(0) != FundamentalsRule.Name && !(night < RunningSettings.From(index, reader.GetString(0)))
                     && (nearest is null || missed.Length < nearest.Missed || (missed.Length == nearest.Missed && night > nearest.Night)))
                 {
                     nearest = new NearestNight(reader.GetString(0), night, missed.Length, missed[0].Name, missed[0].Reason);

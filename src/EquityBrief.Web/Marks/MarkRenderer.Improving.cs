@@ -164,7 +164,7 @@ public sealed partial class MarkRenderer
         // From 22.15 a frozen card's line from its own recorded answer, as every frozen card draws it, and beneath it in
         // the same breath what its history was read with.
         // see: Each index's Fundamentals rule is frozen on the operator's answers of 2026-10-28 with its one-step neighbours as versions
-        if (card.Fixed is { } fixedOn)
+        if (card.Fixed is { LeftOut: false } fixedOn)
         {
             body.Append(Invariant, $"<p class=\"family-frozen improving-fixed\" data-fixed=\"{DayOf(fixedOn.FixedOn)}\" data-trades=\"{fixedOn.Holdings}\" data-edge=\"{(fixedOn.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\" ");
             body.Append(Invariant, $"data-years=\"{fixedOn.YearsWithHoldings}\" data-ahead=\"{fixedOn.YearsAhead}\" data-beat-luck=\"{(fixedOn.BeatLuck is { } beat ? Flag(beat) : "none")}\" data-tester-passed=\"{(fixedOn.TesterPassed is { } passed ? Flag(passed) : "none")}\">");

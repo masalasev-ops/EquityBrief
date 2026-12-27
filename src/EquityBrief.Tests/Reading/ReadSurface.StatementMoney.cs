@@ -8,9 +8,10 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// Every place a page draws a trade's money draws its account's statement's money and per cent of cost under the trade's key, an
-// earlier revision's trade and a picker's among them, and the sweep holds the dollar figure drawn beside each mark to it.
+// Every place a page draws a trade's money draws its account's statement's money and per cent of cost under the trade's key, a
+// picker's among them, and the sweep holds the dollar figure drawn beside each mark to it; a replaced setting's trade is drawn in none.
 // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
+// see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
 public partial class ReadSurface
 {
     // The S&P 400's live breakout, each trade paying a tenth of its risk a share to trade. Listed the week before its
@@ -69,8 +70,6 @@ public partial class ReadSurface
         return store;
     }
 
-    const string EarlierKey = "New high on the S&amp;P 400|E1|2026-09-14";
-
     const string RunningKey = "New high on the S&amp;P 400|R1|2026-09-28";
 
     // Each element opening with the words given, up to the first end after it.
@@ -98,60 +97,52 @@ public partial class ReadSurface
         return html[..money.Index] + moved.ToString("#,0", CultureInfo.InvariantCulture) + html[(money.Index + money.Length)..];
     }
 
-    // The S&P 400's live breakout with E1, bought before its registration and so in its earlier row, and R1, bought by its
-    // running revision: Accounts' statement, where the open trades stand and what is coming up, and each stock's page with its
-    // plan and its line coming up, each draw the trade's money and per cent of cost as the account's statement holds them under
-    // its key. E1 is walked with no trading cost, 20 shares at $50.00, $1,000.00, worth $1,056.00 at $52.80, +$56.00 and 5.6%;
-    // R1 pays a tenth of its $3 risk, half at the buy: 25 shares at $40.00 and $3.75, $1,003.75, worth $1,050.00 at $42.00,
-    // +$46.25 and 4.6% of cost where its price moved 5.0%. A money moved where it is drawn, and a mark moved on Accounts'
-    // statement alone, are each found.
+    // The S&P 400's live breakout with R1, bought by its running revision: Accounts' statement, where the open trades stand and what
+    // is coming up, and its stock's page with its plan and its line coming up, each draw the trade's money and per cent of cost as
+    // the account's statement holds them under its key. R1 pays a tenth of its $3 risk, half at the buy: 25 shares at $40.00 and
+    // $3.75, $1,003.75, worth $1,050.00 at $42.00, +$46.25 and 4.6% of cost where its price moved 5.0%. A money moved where it is
+    // drawn, and a mark moved on Accounts' statement alone, are each found. E1 and E2, bought before that revision, are on none of
+    // the pages, and their rows stay stored.
     [Fact]
-    public async Task AnEarlierRevisionsOpenTradeDrawsItsStatementsMoneyUnderOneKeyOnEveryPage()
+    public async Task AnOpenTradeDrawsItsStatementsMoneyUnderOneKeyOnEveryPageAndAReplacedSettingsIsDrawnOnNone()
     {
         using var store = EarlierRevisionStore();
 
         var accounts = SiteSweep.OnIndex(SinglePageApp.PaperAccountsRoute, Universes.Mid);
+        var stock = SiteSweep.OnIndex(SinglePageApp.ChartRoute + "R1", Universes.Mid);
         var pages = await MoneyPagesAsync(store, Universes.Mid, accounts, SiteSweep.OnIndex(SinglePageApp.PaperClosedRoute, Universes.Mid));
         var found = await TradeMoneyFound(pages);
 
         Assert.Equal([], found);
 
-        foreach (var (key, ticker, mark) in new[]
-        {
-            (EarlierKey, "E1", "data-oc-result=\"56.00\" data-oc-cost=\"1000.00\" data-oc-buy=\"50.00\""),
-            (RunningKey, "R1", "data-oc-result=\"46.25\" data-oc-cost=\"1003.75\" data-oc-buy=\"40.00\""),
-        })
-        {
-            var onAccounts = PlacesOf(pages[accounts].Html, key, ticker);
-            var onItsPage = PlacesOf(pages[SiteSweep.OnIndex(SinglePageApp.ChartRoute + ticker, Universes.Mid)].Html, key, ticker);
+        var onAccounts = PlacesOf(pages[accounts].Html, RunningKey, "R1");
+        var onItsPage = PlacesOf(pages[stock].Html, RunningKey, "R1");
 
-            Assert.Equal(3, onAccounts.Length);
-            Assert.Equal(2, onItsPage.Length);
-            Assert.All(onAccounts.Concat(onItsPage), place => Assert.Contains($"data-oc-key=\"{key}\" {mark}", place, StringComparison.Ordinal));
-        }
+        Assert.Equal((3, 2), (onAccounts.Length, onItsPage.Length));
+        Assert.All(onAccounts.Concat(onItsPage), place => Assert.Contains($"data-oc-key=\"{RunningKey}\" data-oc-result=\"46.25\" data-oc-cost=\"1003.75\" data-oc-buy=\"40.00\"", place, StringComparison.Ordinal));
+        Assert.All(onAccounts, place => Assert.Contains("4.6%</span> of cost, with trading costs, so far", place, StringComparison.Ordinal));
 
-        Assert.All(PlacesOf(pages[accounts].Html, RunningKey, "R1"), place => Assert.Contains("4.6%</span> of cost, with trading costs, so far", place, StringComparison.Ordinal));
+        Assert.DoesNotContain(pages.Values, page => Regex.IsMatch(page.Html, "\\bE[12]\\b"));
+        Assert.Equal(2, Scalar(store, "SELECT COUNT(*) FROM index_rule_trade WHERE ticker IN ('E1', 'E2');"));
 
-        // E1's money moved where its statement draws it, and its mark moved on that row alone.
+        // R1's money moved where its statement draws it, and its mark moved on that row alone.
         for (var nth = 0; nth < 3; nth++)
         {
-            var moved = await TradeMoneyFound(new Dictionary<string, SiteSweep.Drawn>(pages, StringComparer.Ordinal) { [accounts] = pages[accounts] with { Html = PlantedDrawnMoney(pages[accounts].Html, EarlierKey, nth) } });
+            var moved = await TradeMoneyFound(new Dictionary<string, SiteSweep.Drawn>(pages, StringComparer.Ordinal) { [accounts] = pages[accounts] with { Html = PlantedDrawnMoney(pages[accounts].Html, RunningKey, nth) } });
 
             Assert.Contains(moved, one => one.StartsWith(accounts + ": ", StringComparison.Ordinal) && one.Contains("stands beside", StringComparison.Ordinal));
         }
 
-        var statementRow = PlacesOf(pages[accounts].Html, EarlierKey, "E1")[0];
-        var planted = await TradeMoneyFound(new Dictionary<string, SiteSweep.Drawn>(pages, StringComparer.Ordinal) { [accounts] = pages[accounts] with { Html = pages[accounts].Html.Replace(statementRow, statementRow.Replace("data-oc-result=\"56.00\"", "data-oc-result=\"57.00\"", StringComparison.Ordinal), StringComparison.Ordinal) } });
+        var statementRow = onAccounts[0];
+        var planted = await TradeMoneyFound(new Dictionary<string, SiteSweep.Drawn>(pages, StringComparer.Ordinal) { [accounts] = pages[accounts] with { Html = pages[accounts].Html.Replace(statementRow, statementRow.Replace("data-oc-result=\"46.25\"", "data-oc-result=\"47.25\"", StringComparison.Ordinal), StringComparison.Ordinal) } });
 
         Assert.Contains(planted, one => one.StartsWith(accounts + ": ", StringComparison.Ordinal) && one.Contains("drawn two ways on this page", StringComparison.Ordinal));
     }
 
-    // Closed trades' table of every running revision's trades and its table of the earlier versions' trades, and the breakout
-    // page's open trades, its closed tab and its last five days: each draws the trade's money and per cent of cost as its
-    // account's statement holds them, under its key. R1 open at +$46.25 on $1,003.75, 4.6% of cost where its price moved 5.0%;
-    // R2 sold at $31.00, 33 shares at $30.00 and $4.95 to trade, $994.95, and $4.95 to sell, +$23.10 and 2.3% of
-    // cost where its price moved 3.3%; E1 in the earlier versions, walked with no trading cost, +$56.00 on $1,000.00. A mark
-    // moved in any one of the five is found.
+    // Closed trades' table of every running revision's trades, and the breakout page's open trades, its closed tab and its last five
+    // days: each draws the trade's money and per cent of cost as its account's statement holds them, under its key. R1 open at
+    // +$46.25 on $1,003.75, 4.6% of cost where its price moved 5.0%; R2 sold at $31.00, 33 shares at $30.00 and $4.95 to trade,
+    // $994.95, and $4.95 to sell, +$23.10 and 2.3% of cost where its price moved 3.3%. A mark moved in any one of the four is found.
     [Fact]
     public async Task EachTableOfATradesResultDrawsItsStatementsMoneyAndPerCentOfCostAndAMovedMarkIsFound()
     {
@@ -171,7 +162,6 @@ public partial class ReadSurface
         foreach (var (address, opens, key, mark, share) in new[]
         {
             (closed, "<table class=\"paper-combined-table\"", RunningKey, open, "4.6%</span> of cost, with trading costs"),
-            (closed, "<details class=\"paper-earlier\" data-earlier=", EarlierKey, "data-oc-result=\"56.00\" data-oc-cost=\"1000.00\" data-oc-buy=\"50.00\"", "5.6%</span> of cost, before trading costs"),
             (rule, "<table class=\"list-table revision-open\"", RunningKey, open, "4.6%</span> of cost, with trading costs"),
             (rule, "<table class=\"list-table revision-closed\"", soldKey, sold, "2.3%</span> of cost, with trading costs"),
             (rule, "<table class=\"paper-bought paper-recent\"", soldKey, sold, "2.3%</span> of cost, with trading costs"),
@@ -190,16 +180,17 @@ public partial class ReadSurface
         }
     }
 
-    // The same store with R3, listed by the running revision at 30 over 27 with no round trip stored and no bar held on the
-    // session it was bought, so its own account's walk prices it none: 33 shares at $30.00, $990.00, worth $1,039.50 at $31.50,
-    // +$49.50 and 5.0%. It has a report due in the next week.
+    // The same store with R3 and R4, listed by the running revision with no round trip stored and no bar held on the session each was
+    // bought, so its own account's walk prices them none: R3 at 30 over 27, 33 shares at $30.00, $990.00, worth $1,039.50 at $31.50,
+    // +$49.50 and 5.0%, with a report due in the next week; and R4 at 20 over 18, sold on its limit of 3 at 22, 10.0%.
     static TemporaryStore UnchargedTradesStore()
     {
         var store = EarlierRevisionStore();
 
         store.Execute(
             "INSERT INTO index_rule_trade (candidate, index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, risk_moves, reward_to_risk, ended_on, result, cost) " +
-            "SELECT candidate, 'MID', 'breakout', 'R3', '2026-09-29', 1, '30', '27', NULL, '3', 20, 1.5, NULL, NULL, NULL, NULL FROM index_rule_trade WHERE ticker = 'R1';");
+            "SELECT candidate, 'MID', 'breakout', 'R3', '2026-09-29', 1, '30', '27', NULL, '3', 20, 1.5, NULL, NULL, NULL, NULL FROM index_rule_trade WHERE ticker = 'R1' UNION ALL " +
+            "SELECT candidate, 'MID', 'breakout', 'R4', '2026-09-29', 2, '20', '18', NULL, '3', 3, 1.5, NULL, '2026-10-02', 1.0, NULL FROM index_rule_trade WHERE ticker = 'R1';");
         FillAtTheirOwnBuy(store);
 
         foreach (var (session, close) in new[] { ("2026-09-28", "30"), ("2026-09-30", "30.50"), ("2026-10-01", "31"), ("2026-10-02", "31.50") })
@@ -207,18 +198,22 @@ public partial class ReadSurface
             PickBar(store, "R3", session, close);
         }
 
-        store.Execute("INSERT INTO membership (index_code, ticker, joined, \"left\", observed_at, sector, name) VALUES ('MID', 'R3', NULL, NULL, '2026-10-02T21:00:00Z', 'Energy', 'Running Three');");
+        foreach (var (session, close) in new[] { ("2026-09-28", "20"), ("2026-09-30", "20"), ("2026-10-01", "21"), ("2026-10-02", "22") })
+        {
+            PickBar(store, "R4", session, close);
+        }
+
+        store.Execute("INSERT INTO membership (index_code, ticker, joined, \"left\", observed_at, sector, name) VALUES ('MID', 'R3', NULL, NULL, '2026-10-02T21:00:00Z', 'Energy', 'Running Three'), ('MID', 'R4', NULL, NULL, '2026-10-02T21:00:00Z', 'Energy', 'Running Four');");
         store.Execute("INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('R3', '2026-10-02', 'atr14', 1, 14);");
         store.Execute("INSERT INTO calendar (ticker, event_date, kind, timing, detail, observed_at) VALUES ('R3', '2026-10-08', 'earnings', 'after', '{}', '2026-10-02T21:00:00Z');");
 
         return store;
     }
 
-    // Five trades of one rule, each read on Accounts, Closed trades, its stock's page and its replay where it is sold: R1 and R2,
-    // whose round trip the running revision's walk priced, read their per cent of cost with trading costs; E1 and E2, whose
-    // revision's walk prices none, and R3, a trade of the running revision's own it priced none, read theirs before trading
-    // costs. An open one adds "so far", the line of its plan on its stock's page reads the same, and no column's meaning says
-    // the costs are in.
+    // Four trades of one rule, each read on Accounts, Closed trades, its stock's page and its replay where one is drawn: R1 and R2,
+    // whose round trip the rule's walk priced, read their per cent of cost with trading costs; R3 and R4, which it priced none, read
+    // theirs before trading costs. An open one adds "so far", the line of its plan on its stock's page reads the same, and no
+    // column's meaning says the costs are in.
     // see: A trade its account charged no trading cost has its per cent read as before trading costs on every page
     [Fact]
     public async Task ATradesPerCentOfCostSaysWhetherItsAccountChargedItsTradingCostOnEveryPage()
@@ -238,11 +233,10 @@ public partial class ReadSurface
 
         foreach (var (key, words, open) in new[]
         {
-            ($"{rule}|E1|2026-09-14", "+5.6% " + before + ", so far", true),
-            ($"{rule}|E2|2026-09-15", "+10.0% " + before, false),
             ($"{rule}|R1|2026-09-28", "+4.6% " + with + ", so far", true),
             ($"{rule}|R2|2026-09-28", "+2.3% " + with, false),
             ($"{rule}|R3|2026-09-29", "+5.0% " + before + ", so far", true),
+            ($"{rule}|R4|2026-09-29", "+10.0% " + before, false),
         })
         {
             var ticker = key.Split('|')[1];
@@ -263,7 +257,8 @@ public partial class ReadSurface
             }
             else
             {
-                Assert.Single(pages.Values, page => page.Address.StartsWith(SinglePageApp.ReplayRoute, StringComparison.Ordinal) && Read(page.Html).Length > 0);
+                // A replay is drawn from the day a trade was bought, which R4 has no bar of.
+                Assert.Equal(words == "+10.0% " + before ? 0 : 1, pages.Values.Count(page => page.Address.StartsWith(SinglePageApp.ReplayRoute, StringComparison.Ordinal) && Read(page.Html).Length > 0));
 
                 // The money above the per cent on its stock's card says the same of the costs: made before them where the account
                 // charged none, and after them where it did.
@@ -517,23 +512,18 @@ public partial class ReadSurface
         }
     }
 
-    // Closed trades' fold of what a rule's earlier revisions bought says whose they are and what became of them, and for one
-    // trade says one; every page reads a rule's version as its revision, the fold's opening among them.
+    // Closed trades draws no fold of what a rule's earlier revisions bought, none of their trades and no count of them.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
-    public async Task TheFoldOfEarlierVersionsTradesSaysEachRanToItsExitInItsOwnRevisionsAccount()
+    public async Task ClosedTradesDrawsNoFoldOfWhatEarlierRevisionsBought()
     {
         using var store = EarlierRevisionStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
+        var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400"));
 
-        async Task<string> Fold() => Regex.Match(System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/closed?universe=400")), "<details class=\"paper-earlier\"[^>]*><summary>(?<says>.*?)</summary>").Groups["says"].Value;
-
-        Assert.Equal("Earlier revisions: 2 trades a rule's earlier revisions bought, each run to its exit in that revision's own account", await Fold());
-
-        store.Execute("DELETE FROM trade_fill WHERE ticker = 'E2'; DELETE FROM index_rule_trade WHERE ticker = 'E2';");
-
-        Assert.Equal("Earlier revisions: 1 trade a rule's earlier revisions bought, each run to its exit in that revision's own account", await Fold());
-        Assert.DoesNotContain("left out of every account</summary>", await client.GetStringAsync("/screens/paper/closed?universe=400"), StringComparison.Ordinal);
+        Assert.Contains("R2", page, StringComparison.Ordinal);
+        Assert.DoesNotMatch("paper-earlier|earlier revision|\\bE[12]\\b", page);
     }
 
     // The AI stock picker's earlier version on the S&P 500 holding DDD for two weeks from its buy at 100, alone in its account,

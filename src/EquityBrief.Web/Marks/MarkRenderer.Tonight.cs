@@ -21,6 +21,19 @@ public sealed record OneMinuteView(MarketLineView Line, IReadOnlyList<SetupTileV
 
     // From the operator's answers of 2026-11-16 how many of tonight's new picks are bought only if the price dips to the buy price.
     public int OnDip { get; init; }
+
+    // The strategy of each stock its own rule ordered tonight while another trade kept it off the night's list, each one of tonight's
+    // new picks.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    public IReadOnlyList<string> AlsoOrdered { get; init; } = [];
+
+    // Whether a strategy found a pick tonight, listed or ordered by its own rule all the same.
+    public bool Found(SetupTileView tile) => tile.Count > 0 || AlsoOrdered.Contains(tile.Family);
+
+    // The strategies whose running settings began after the night, whose older settings' picks and trades no page draws: each
+    // sentence that would say there were none counts the settings running now and says so.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public IReadOnlyCollection<string> Newer { get; init; } = [];
 }
 
 // One setup in the reader's words: the line its tile states what it looks for in, and the two sentences its card's header
@@ -253,11 +266,22 @@ public sealed partial class MarkRenderer
         return Formatted($"<p class=\"tn-open\" data-line=\"open\">{Escaped(open)} {OpenLinks(view)}</p>");
     }
 
-    // How many setups found a pick tonight, in a sentence.
-    public static string FindingWords(int finding, int setups) =>
-        finding == 0
-            ? Formatted($"None of the {setups} setups found a pick tonight.")
-            : Formatted($"{finding} of the {setups} setups found {(finding == 1 ? "a pick" : "picks")} tonight.");
+    // How many setups found a pick tonight, in a sentence: of those whose running settings had begun by the night where some began
+    // later, and nothing where none had.
+    public static string FindingWords(int finding, int setups, int newer = 0)
+    {
+        var begun = setups - newer;
+        var already = newer == 0 ? string.Empty : " already on today's settings";
+
+        return begun switch
+        {
+            <= 0 => string.Empty,
+            1 when newer > 0 => Formatted($"The one setup{already} found {(finding == 0 ? "no" : "a")} pick tonight."),
+            _ => finding == 0
+                ? Formatted($"None of the {begun} setups{already} found a pick tonight.")
+                : Formatted($"{finding} of the {begun} setups{already} found {(finding == 1 ? "a pick" : "picks")} tonight."),
+        };
+    }
 
     // The setups that found nothing tonight, or the stocks met again, as the one-minute card's line beneath the picks said it.
     public static string QuietWords(OneMinuteView view) => PicksWords(view).Said;
@@ -269,8 +293,9 @@ public sealed partial class MarkRenderer
 
     public int WordsCount(DateOnly night, string universe) => WordsOf(night, universe).Length;
 
-    // The stocks one step from qualifying in a sentence, which from 22.17 the read-only copy draws none of.
-    public string OneStepLine(MarketLineView line)
+    // The stocks one step from qualifying in a sentence, which the read-only copy draws none of; those of the settings running now
+    // where a strategy's began after the night.
+    public string OneStepLine(MarketLineView line, bool newer = false)
     {
         if (Copying)
         {
@@ -283,13 +308,15 @@ public sealed partial class MarkRenderer
         }
 
         var near = line.Close == 0
-            ? "No stock is one step from qualifying."
+            ? newer ? "No stock is one step from qualifying by the settings running now." : "No stock is one step from qualifying."
             : line.Close == 1 ? "1 stock is one step from qualifying." : Formatted($"{line.Close} stocks are one step from qualifying.");
         var see = line.Close > 0 && line.CloseHref is { } href
             ? Formatted($" <a class=\"close-open\" href=\"{Escaped(href)}\">See which, and the step each is missing</a>")
             : string.Empty;
 
-        return Formatted($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>{Escaped(near)}</b></p><p class=\"minute-said\">{(line.Close > 0 ? "They could become picks in the next few nights." : "None is close tonight.")}{see}</p></div>");
+        var beneath = (line.Close > 0 ? "They could become picks in the next few nights." : newer ? string.Empty : "None is close tonight.") + see;
+
+        return Formatted($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>{Escaped(near)}</b></p>{(beneath.Length == 0 ? string.Empty : Formatted($"<p class=\"minute-said\">{beneath}</p>"))}</div>");
     }
 
     // Tonight's new picks in a sentence, and beneath it the setups that found nothing or the stocks met again.
@@ -298,7 +325,7 @@ public sealed partial class MarkRenderer
         var line = view.Line;
 
         // Tonight's picks and the setups they came from.
-        var listing = view.Tiles.Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Count > 0).Select(tile => FamilyName(tile.Family)).ToList();
+        var listing = view.Tiles.Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && view.Found(tile)).Select(tile => FamilyName(tile.Family)).ToList();
         var setups = view.Tiles.Count(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name) + (view.Fundamentals is null ? 0 : 1);
 
         if (view.Fundamentals > 0)
@@ -313,7 +340,7 @@ public sealed partial class MarkRenderer
             _ => ", from " + Listed(listing),
         };
         var opens = OpenDay(view.Night);
-        var newPicks = line.BuyPoints + (view.Fundamentals ?? 0);
+        var newPicks = line.BuyPoints + (view.Fundamentals ?? 0) + view.AlsoOrdered.Count;
         var reshuffled = (view.Groups ?? line.Groups)?.ToBuyFromReshuffles ?? 0;
 
         // On the operator's answers of 2026-11-16, item 1a: the picks bought at the next session's open and those bought only on
@@ -322,7 +349,7 @@ public sealed partial class MarkRenderer
         var onDip = Math.Min(view.OnDip, newPicks);
         var atOpen = newPicks - onDip;
         var picks = (newPicks == 0
-            ? "No new picks to buy at " + opens + " open."
+            ? "No new picks to buy at " + opens + " open" + (view.Newer.Count == 0 ? string.Empty : " from the settings running now") + "."
             : onDip == 0
                 ? Counted(newPicks, "new pick", "new picks") + " to buy at " + opens + " open" + from + "."
                 : atOpen == 0
@@ -335,18 +362,20 @@ public sealed partial class MarkRenderer
         // no stock met all the rules of any setup.
         // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
         var quietSetups = view.Tiles
-            .Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && tile.Count == 0)
+            .Where(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && !view.Found(tile) && !view.Newer.Contains(tile.Family))
             .Select(tile => FamilyName(tile.Family))
             .ToList();
         var said = newPicks > 0
             ? quietSetups.Count == 0
-                ? "Every setup found something new tonight."
+                ? view.Newer.Count == 0 ? "Every setup found something new tonight." : string.Empty
                 : Listed(quietSetups) + " found nothing tonight."
             : view.HeldAgain.Count > 0
                 ? "No new picks. " + string.Join(" ", view.HeldAgain.Select(held => FormattableString.Invariant($"{held.Ticker} met the {FamilyName(held.Family)} rules again but {(view.NotFilled.Contains(held.Ticker) ? "its earlier order has not been filled" : "is already held")}; its card is below.")))
-                : line.Passed is 0
-                    ? Formatted($"No {line.Index} stock met all the rules of any of the {setups} setups tonight.")
-                    : "No setup found anything new.";
+                : view.Newer.Count > 0
+                    ? string.Empty
+                    : line.Passed is 0
+                        ? Formatted($"No {line.Index} stock met all the rules of any of the {setups} setups tonight.")
+                        : "No setup found anything new.";
 
         return (picks, said);
     }
@@ -366,9 +395,9 @@ public sealed partial class MarkRenderer
             : line.OpenTrades == 0
                 ? "No trade from an earlier night is still open."
                 : Counted(line.OpenTrades, "trade from an earlier night is still open.", "trades from earlier nights are still open.");
-        var why = view.Selling is { Count: > 0 } selling ? SellingWords(selling, opens) : "None ended tonight.";
+        var why = view.Selling is { Count: > 0 } selling ? SellingWords(selling, opens) : view.Newer.Count == 0 ? "None ended tonight." : "None of them ended tonight.";
 
-        return (open, why);
+        return view.Newer.Count == 0 ? (open, why) : (open + " Older settings' trades are not counted.", "Bought by the settings running now. " + why);
     }
 
     // From the operator's order of 2026-11-26 Tonight's five tiles at a glance, each a sentence and one press: the market check
@@ -400,7 +429,7 @@ public sealed partial class MarkRenderer
         decimal[] gaps = [.. waiting.Select(plan => plan.Gap).OfType<decimal>()];
         var there = gaps.Count(gap => gap <= 0m);
         var waits = waiting.Length == 0
-            ? "No order from an earlier night waits for its price."
+            ? view.Newer.Count == 0 ? "No order from an earlier night waits for its price." : "No order of the settings running now waits for its price."
             : "Orders from earlier nights."
                 + (there > 0 ? Formatted($" {there} of them {(there == 1 ? "stands" : "stand")} at or below {(there == 1 ? "its" : "their")} buy price now.")
                     : gaps.Length > 0 ? Formatted($" The nearest needs to fall {gaps.Min() * 100:0.0}% from its last close to reach its buy price.") : string.Empty)

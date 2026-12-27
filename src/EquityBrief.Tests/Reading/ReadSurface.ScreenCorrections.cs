@@ -186,8 +186,8 @@ public partial class ReadSurface
             Regex.Matches(form, "<label>([^<]+) <input name=\"(?:size|risk|cap)\"").Select(match => match.Groups[1].Value));
 
         // The form says what the limit it asks for is used for, and that a rule's account keeps to its own.
-        // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
-        Assert.Contains("data-two-limits>Your limit on one stock is used only where a card sizes a trade for you. Every rule's own account keeps to 10% in one stock whatever you set here.</p>", form, StringComparison.Ordinal);
+        // see: Every page gives an order the shares its strategy's own account buys
+        Assert.Contains("data-two-limits>Your limit on one stock is for your own trades, and for a plan on a stock's page that no rule's account has. Every rule's own account keeps to 10% in one stock whatever you set here.</p>", form, StringComparison.Ordinal);
 
         var css = Stylesheet.Css;
         var block = css[css.IndexOf("@media (max-width:560px){\n form.account-control", StringComparison.Ordinal)..];
@@ -261,8 +261,9 @@ public partial class ReadSurface
         // No settings are kept, so the page names the example at its top, walks the accounts on it and draws the account's
         // line, the statement and the chart, the form in a card of its own that Change the account opens and left empty for the operator's own.
         Assert.Contains("data-walked=\"true\" data-example=\"true\"", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"notice paper-example\" data-example=\"true\"><b>Example account</b>: 100,000 dollars, 1 per cent of it risked a trade. Change the account to save your own, and every account is walked on yours.</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"paper-line\" data-size=\"example\" data-cap=\"0.1\"><span>Account <b>$100,000</b></span><span>Risk a trade <b>1%</b></span><span>Most in one stock <b>10%</b></span><span>Each rule trades its own copy of this account.</span><span>Where a card sizes a trade for you, one stock can take up to 20%, your own limit.</span></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"notice paper-example\" data-example=\"true\"><b>Example account</b>: each rule's account started with 100,000 dollars. Change the account to save your own, and every account is walked on yours.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"paper-line\" data-size=\"example\" data-cap=\"0.1\"><span>Account <b>$100,000</b></span><span>Each rule trades its own copy of this account.</span><span data-sizes>Bounce in an uptrend, Breakout, Strong earnings and Short-term dip put up to 1% of their account at risk on a trade.", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Your own trades can take up to 20% in one stock, your own limit.</span></p>", page, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"paper-change\"><a href=\"{SinglePageApp.PaperSizeRoute}&universe=500\">Change the account</a></p>", page, StringComparison.Ordinal);
         Assert.Contains("data-card=\"account-size\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-paper-chart=\"unset\"", page, StringComparison.Ordinal);
@@ -285,7 +286,8 @@ public partial class ReadSurface
         var saved = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper"));
 
         Assert.Contains("data-walked=\"true\" data-example=\"false\"", saved, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"paper-line\" data-size=\"kept\" data-cap=\"0.1\"><span>Account <b>$50,000</b></span><span>Risk a trade <b>0.5%</b></span><span>Most in one stock <b>10%</b></span>", saved, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"paper-line\" data-size=\"kept\" data-cap=\"0.1\"><span>Account <b>$50,000</b></span><span>Each rule trades its own copy of this account.</span><span data-sizes>Bounce in an uptrend, Breakout, Strong earnings and Short-term dip put up to 0.5% of their account at risk on a trade.", saved, StringComparison.Ordinal);
+        Assert.Contains("<span>Your own trades can take up to 10% in one stock, your own limit.</span></p>", saved, StringComparison.Ordinal);
         Assert.DoesNotContain("paper-example", saved, StringComparison.Ordinal);
     }
 

@@ -214,7 +214,7 @@ public partial class ReadSurface
 
         RegisteredAgainInTheFreeze(store, family == QualityRule.Name ? MidLive : MidImprovingLive, 900);
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
         var section = Assert.Single(Blocks(page, $"<section class=\"card setup-card\" id=\"setup-{family}\".*?</section></div></section>"));
@@ -313,7 +313,8 @@ public partial class ReadSurface
     [Fact]
     public async Task APastNightsPlansBeforeARulesFirstRevisionSayWhenItFirstRanAndNameNoRevision()
     {
-        // The rule's one registration is of Saturday 3 Oct and its first session 5 Oct, so on the night of 2 Oct no revision had run.
+        // The rule's one registration is of Saturday 3 Oct and its first session 5 Oct, so on the night of 2 Oct no revision had run, and
+        // what the setting before it listed is said to be left out once in its panel's place.
         using var store = UniversesStore();
 
         RegisteredAgainBeforeTheNextSession(store, null);
@@ -323,8 +324,8 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
 
         Assert.Contains("<b>Breakout</b></td><td><span class=\"status-pill live\">First ran 5 Oct 2026</span>", page, StringComparison.Ordinal);
-        Assert.Contains("It started running on 5 Oct 2026.", page, StringComparison.Ordinal);
-        Assert.Contains("data-plan=\"M1\" data-g=\"new\" data-family=\"breakout\"", page, StringComparison.Ordinal);
+        Assert.Contains("Breakout runs new settings from 5 Oct 2026, and what its older ones read, picked and held on this night is not shown.", page, StringComparison.Ordinal);
+        Assert.DoesNotMatch("data-plan=\"M1\"[^>]*data-family=\"breakout\"", page);
         Assert.DoesNotMatch("<a class=\"vtag\"[^>]*data-family=\"breakout\"", page);
         Assert.DoesNotContain("unning since 5 Oct 2026", page, StringComparison.Ordinal);
     }

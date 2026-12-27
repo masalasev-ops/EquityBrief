@@ -412,7 +412,7 @@ public partial class ReadSurface
         // pullback's from 2026-09-28, 50 to 51, two per cent; the breakout's from 2026-09-29, a session IJH holds no close
         // for, so the day its closes start.
         Assert.Contains("<th class=\"r\">IJH, same days</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\"><span class=\"gain\">+2.0%</span></td>", Assert.Single(Blocks(page, StatementHead + " data-family=\"pullback\".*?</tr>")), StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\" data-same=\"MID pullback fund\"><span class=\"gain\">+2.0%</span></td>", Assert.Single(Blocks(page, StatementHead + " data-family=\"pullback\".*?</tr>")), StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\" data-fund-from=\"2026-10-02\">its closes start on <span class=\"day\">2026-10-02</span>, after this account's first day</span>", Assert.Single(Blocks(page, StatementHead + " data-family=\"breakout\".*?</tr>")), StringComparison.Ordinal);
         Assert.DoesNotContain("paper-tile fund", page, StringComparison.Ordinal);
 

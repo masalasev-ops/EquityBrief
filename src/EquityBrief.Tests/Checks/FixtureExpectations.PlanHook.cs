@@ -274,7 +274,8 @@ public partial class FixtureExpectations
         Assert.True(zone.NoBuy);
         Assert.Equal(((decimal?)null, (decimal?)null), (stop, target));
 
-        var drawn = Api.Reading.CardScreen.View(new Api.Reading.DecisionCardRow("MID", new DateOnly(2026, 11, 10), "dip", "AAA", 1, 100m, 95m, null, "The dip on the S&P 400", "{}", "[]", null) { Plan = unplaced.Json() }, new Api.Reading.CardContext(null, [], [], true));
+        var accounts = new RuleAccounts(EquityBrief.Core.Cards.AccountSettings.Example, new Dictionary<string, decimal>(StringComparer.Ordinal) { ["dip"] = 100_000m });
+        var drawn = Api.Reading.CardScreen.View(new Api.Reading.DecisionCardRow("MID", new DateOnly(2026, 11, 10), "dip", "AAA", 1, 100m, 95m, null, "The dip on the S&P 400", "{}", "[]", null) { Plan = unplaced.Json() }, new Api.Reading.CardContext([], [], true) { Accounts = accounts });
 
         Assert.True(drawn.Zone!.NoBuy);
         Assert.Equal(((decimal?)null, (decimal?)null), (drawn.Stop, drawn.Target));
