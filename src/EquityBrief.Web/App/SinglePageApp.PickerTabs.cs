@@ -380,9 +380,16 @@ public sealed partial class SinglePageApp
             new JudgeLineView(againstWords, against is null ? [] : SameDays(against.Values, version)),
         ];
 
+        // An account that began after this one starts the chart, and then a line's figure is not the account's own since its first night.
+        // see: Every line of the AI stock picker's charts starts on the first day all of its accounts were running
+        var from = ChartFrom(lines);
+        var since = version.Values.Count == 0 || version.Values[0].Session >= from
+            ? "from the account's first night"
+            : string.Create(CultureInfo.InvariantCulture, $"from {from:d MMM}, the first night all of these accounts were running, so a figure here can differ from the account's own since its first night");
+
         return "<section class=\"card\" data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against statistics only, the rules, random picks and the index</h2></div></div><div class=\"card-b\">"
             + JudgeChart(lines, [], "The account against statistics only, the rules, random picks and the index", AccountLineWaits)
-            + "<p class=\"pp-note\">Each line is the same money with the same sizing and costs, from the account's first night. Nights replayed from before the picker started are not drawn here.</p></div></section>";
+            + $"<p class=\"pp-note\" data-chart-from=\"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">Each line is the same money with the same sizing and costs, {since}. Nights replayed from before the picker started are not drawn here.</p></div></section>";
     }
 
     // One list's page of rows, its pager and its rows, the page asked for held to the pages the list has.
@@ -634,10 +641,29 @@ public sealed partial class SinglePageApp
             null,
             "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Shares and money</th><th>Where it stands</th>",
             [.. rows.Select(pick => RowOf(pick, WaitingCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td data-waiting-money{FactMark(MoneyFact)}>{Escaped(WaitingMoney(pick.Status) ?? "its account sized none")}</td><td>{WhereItStands(pick)}</td></tr>")],
-            Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href(), WaitingCounted),
+            FreeCash(version, waiting) + Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href(), WaitingCounted),
             "No order of this account is waiting.");
 
         return list[..^End.Length] + notBought + End;
+    }
+
+    // The account's free cash beside what every order it has waiting would cost, as a strategy's own page says it; nothing where a
+    // pick's order is not read.
+    static string FreeCash(JudgeVersionView version, IReadOnlyList<JudgeCardView> waiting)
+    {
+        Core.Paper.OrderStatus[] orders = [.. waiting.Select(pick => pick.Status).OfType<Core.Paper.OrderStatus>()];
+
+        if (version.Walk is not { } walk || orders.Length == 0 || orders.Length < waiting.Count)
+        {
+            return string.Empty;
+        }
+
+        var said = MarkRenderer.WaitingCashSaid(
+            Core.Paper.WaitingCash.Of(RecordKey, orders.Max(order => order.Listed), walk.Cash, orders),
+            words => CountSame(WaitingCounted, orders.Length, words),
+            (_, drawn) => drawn);
+
+        return $"<div class=\"wait-cash\"><p>This account {said}</p><p>{MarkRenderer.NoCashLeft}</p></div>";
     }
 
     // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing stop or

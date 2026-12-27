@@ -148,10 +148,11 @@ public static partial class TonightScreen
     }
 
     // From 22.11 a fixed card's line read off the answer its history test recorded before its freeze, none where none was
-    // recorded or it states no figures.
+    // recorded or it states no figures; the day alone where its figures are left out.
     // see: A frozen card on the S&P 400 or 600 states its sweep's figures and that no setting beat luck or the tester's bar
     public static QualityFixedView? QualityFixed(DateOnly fixedOn, EquityBrief.Core.Sweep.RecordedAnswer? answer) =>
-        answer?.Figures is { } figures
+        answer is { LeftOut: true } ? new QualityFixedView(fixedOn, fixedOn.Year, 0, null, 0, 0, null, null) { LeftOut = true }
+        : answer?.Figures is { } figures
             ? new QualityFixedView(
                 fixedOn,
                 figures.YearEdges.Count > 0 ? figures.YearEdges.Keys.Min() : fixedOn.Year,

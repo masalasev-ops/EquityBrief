@@ -93,10 +93,12 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
 
     // From the operator's order of 2026-11-14 Tonight's line on the open trades in their words: how many are open on the index,
     // every setup's live or provisional rule under any version, how many of them the current rules bought, since the day they
-    // started, and how many a rule bought before its first registration, on a night before that registration.
+    // started, and how many a rule bought before its first registration, on a night before that registration. Where the current
+    // rules bought every one of them it gives the count once.
     public string OpenLine(string index)
     {
-        var current = FormattableString.Invariant($"{Registered} of them {CurrentWords}{(VersionSince is { } since ? " since " + Day(since) : string.Empty)}");
+        var those = System.Open == 0 || Registered < System.Open ? FormattableString.Invariant($"{Registered} of them ") : System.Open == 1 ? string.Empty : "all ";
+        var current = FormattableString.Invariant($"{those}{CurrentWords}{(VersionSince is { } since ? " since " + Day(since) : string.Empty)}");
         var before = $"bought {(Unregistered == 1 ? "before its rule's" : "before their rules'")} first registration";
         var said = Unregistered == 0 ? current
             : Registered == 0 ? FormattableString.Invariant($"{Unregistered} of them {before}")
@@ -133,10 +135,15 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
 
     static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 
+    // The first day any trade it counts could be bought: the earliest of the current rules' starts, and the day the rules first went
+    // live where it counts what an earlier version bought.
+    // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
+    DateOnly? CountedFrom => EarlierVersions.Bought + SameTrades.Bought > 0 ? FirstLive : VersionSince ?? FirstLive;
+
     // Paper trading's line above its fold of earlier versions, as the operator worded it, naming no account's start: each
     // account's day stands on its own tile.
     public string SystemLine =>
-        FormattableString.Invariant($"The system has bought {System.Bought} {(System.Bought == 1 ? "trade" : "trades")}{(FirstLive is { } first ? " since " + Day(first) : string.Empty)}: {System.Open} open, {(System.Selling > 0 ? Selling(System.Selling, Night) + ", " : string.Empty)}{System.AtTarget} reached their target, {System.AtStop} hit their stop, {(System.Closed - System.AtTarget - System.AtStop is > 0 and var other ? $"{other} sold by their rules' other exits, " : string.Empty)}{Overall} overall.");
+        FormattableString.Invariant($"The system has bought {System.Bought} {(System.Bought == 1 ? "trade" : "trades")}{(CountedFrom is { } first ? " since " + Day(first) : string.Empty)}: {System.Open} open, {(System.Selling > 0 ? Selling(System.Selling, Night) + ", " : string.Empty)}{System.AtTarget} reached their target, {System.AtStop} hit their stop, {(System.Closed - System.AtTarget - System.AtStop is > 0 and var other ? $"{other} sold by their rules' other exits, " : string.Empty)}{Overall} overall.");
 
     // Paper trading's words beneath that line naming the same trades before this version among the system's, none where the
     // group holds none.

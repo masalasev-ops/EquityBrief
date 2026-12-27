@@ -180,7 +180,7 @@ public sealed partial class MarkRenderer
 
         if (proposals.Count == 0)
         {
-            html.Append($"<p class=\"month-quiet\" data-untried>Nothing was tried for {Escaped(name)} this month.</p>");
+            html.Append($"<p class=\"month-quiet\" data-untried>{(OldResults.Old(run.RunId, run.Index, family) ? OldResults.OfNewSettings : $"Nothing was tried for {Escaped(name)} this month.")}</p>");
         }
 
         return html.Append("</section>").ToString();

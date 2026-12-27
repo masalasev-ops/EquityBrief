@@ -84,7 +84,7 @@ public sealed record TradesCaused(IReadOnlyList<CausedTrade> Trades, IReadOnlyLi
 
 // Every paper trade the settings running now bought, told the ways the report's first part draws them: under one cause each, by the size
 // of company, by strategy, and by the three checks put forward as ideas to test.
-// see: Only the settings running now are analysed and tested and reported, and a replaced setting's trades stand on the Older settings page alone
+// see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
 public static class WhyTradesLost
 {
     // The parts a reshuffle is worked at beside buying it whole, and the sessions between two of them.

@@ -17,7 +17,11 @@ public sealed record OnTestView(
     int Picked,
     int Closed,
     double? PerDollar,
-    double? EveryStock);
+    double? EveryStock)
+{
+    // The run whose test it passed.
+    public string? Ran { get; init; }
+}
 
 // The earnings premium on Plans: each idea of it that passed the tester, running on test by itself, drawn apart from the setups
 // and from every plan, saying nothing in it is a buy; its record is a count until 50 of its trades have closed.
@@ -27,7 +31,12 @@ public sealed partial class SinglePageApp
     // The closed trades its record is read at, as a variant's case needs.
     public const int OnTestClosed = PromotionRule.Trades;
 
-    public const string OnTestLede = "Each stock here stands a few days before the results it is expected to report next. The rule passed its test on past years and is followed on paper to see whether it holds up. Nothing here is a buy, and no count of ideas, orders or trades on any page holds these stocks.";
+    public const string OnTestLede = "Each stock here stands a few days before the results it is expected to report next. The rule passed its test on past years and is followed on paper to see whether it holds up. " + OnTestIsNoBuy;
+
+    // The same where the test a rule passed is left out as old.
+    public const string OnPaperLede = "Each stock here stands a few days before the results it is expected to report next. The rule is followed on paper to see whether it holds up. " + OnTestIsNoBuy;
+
+    const string OnTestIsNoBuy = "Nothing here is a buy, and no count of ideas, orders or trades on any page holds these stocks.";
 
     public static string OnTestRegion(UniverseChoice chosen, IReadOnlyList<OnTestView> tests)
     {
@@ -35,6 +44,8 @@ public sealed partial class SinglePageApp
         {
             return string.Empty;
         }
+
+        bool Counts(OnTestView test) => OldResults.Counts(test.Ran, chosen.Code, IdeaGrammar.Premium, OldResults.ReadByAnIdea(IdeaGrammar.Premium));
 
         var html = new StringBuilder();
 
@@ -44,10 +55,10 @@ public sealed partial class SinglePageApp
             html.Append(test.Picks.Count == 0
                 ? "<p class=\"empty\" data-on-test-picks=\"0\">It picked no stock tonight.</p>"
                 : $"<p class=\"lm-p\" data-on-test-picks=\"{Number(test.Picks.Count)}\">Tonight, on test: {string.Join(", ", test.Picks.Select(pick => $"<a href=\"#/chart/{Uri.EscapeDataString(pick.Ticker)}\">{Escaped(pick.Ticker)}</a>{Marks.CompanyName.After(pick.Company)}"))}.</p>");
-            html.Append($"<p class=\"lm-small\" data-on-test-record>{Escaped(OnTestRecord(test))}</p></div>");
+            html.Append($"<p class=\"lm-small\" data-on-test-record>{Escaped(OnTestRecord(test, Counts(test)))}</p></div>");
         }
 
-        return $"<section class=\"card tn-on-test\" id=\"on-test\" data-card=\"on-test\"><div class=\"card-h\"><h2>On test: stocks about to report</h2></div><div class=\"card-b\"><p class=\"lm-p\" data-summary>{Escaped(OnTestSummary(tests))}</p><p class=\"lm-small\">{Escaped(OnTestLede)}</p>{html}</div></section>";
+        return $"<section class=\"card tn-on-test\" id=\"on-test\" data-card=\"on-test\"><div class=\"card-h\"><h2>On test: stocks about to report</h2></div><div class=\"card-b\"><p class=\"lm-p\" data-summary>{Escaped(OnTestSummary(tests))}</p><p class=\"lm-small\">{Escaped(tests.All(Counts) ? OnTestLede : OnPaperLede)}</p>{html}</div></section>";
     }
 
     // The card's one sentence from its numbers: the rules on test and the different stocks they picked tonight.
@@ -59,10 +70,10 @@ public sealed partial class SinglePageApp
     }
 
     // Its record: how many of its picks have closed of those its record is read at, and from there what they made beside the
-    // same plan bought on every stock.
-    public static string OnTestRecord(OnTestView test)
+    // same plan bought on every stock; the day it passed its test standing as the day it went on paper where that test is old.
+    public static string OnTestRecord(OnTestView test, bool counts = true)
     {
-        var since = string.Create(CultureInfo.InvariantCulture, $"It passed its test on {test.Passed:d MMM yyyy} and has picked {test.Picked} {(test.Picked == 1 ? "stock" : "stocks")} over {test.Nights} {(test.Nights == 1 ? "night" : "nights")}.");
+        var since = string.Create(CultureInfo.InvariantCulture, $"It {(counts ? "passed its test on" : "went on paper on")} {test.Passed:d MMM yyyy} and has picked {test.Picked} {(test.Picked == 1 ? "stock" : "stocks")} over {test.Nights} {(test.Nights == 1 ? "night" : "nights")}.");
 
         return test.Closed < OnTestClosed || test.PerDollar is not { } made
             ? string.Create(CultureInfo.InvariantCulture, $"{since} {test.Closed} of the {OnTestClosed} closed trades its record is read at.")

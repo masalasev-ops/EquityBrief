@@ -41,6 +41,9 @@ public sealed partial class SinglePageApp
             $"<span class=\"asof-words\">{(pickers ? "The AI stock picker's accounts" : marks.Copying ? "The rules' accounts" : "The rules' accounts and your own trades")}</span>"
                 + (view is null ? string.Empty : Cards.NightPicker(view.Night, nights, ChangedNightRoute(pickers), ChangedRoute(pickers) + IndexPart(chosen, '?'), IndexPart(chosen, '&')))));
         html.Append(selector);
+
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        html.Append(pickers || view is null ? string.Empty : MarkRenderer.NewSettingsLine(chosen.Code, view.Night));
         html.Append(view is null ? Invariant($"<p class=\"nc-empty\" data-no-nights>{Escaped(NoNightsToCompare(chosen))}</p>") : marks.NightChangesCard(view));
 
         return html.Append("</section>").ToString();

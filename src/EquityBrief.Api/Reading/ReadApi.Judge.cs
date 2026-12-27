@@ -384,13 +384,15 @@ public sealed partial class ReadApi
 
         static double TakeMoves(EquityBrief.Core.Judge.JudgeHold held) => EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * held.StopMoves;
 
+        var alone = EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, TakeMoves(menu), menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
+
         return took is { } take && timed is { } time && stopped is { } stop && walkedUnder is { } plan && EquityBrief.Core.Loop.PickerCases.HoldNamed(plan) is { } walked
             ? new EquityBrief.Web.Marks.PlanOddsView(typical, walked.StopMoves, TakeMoves(walked), walked.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
             {
                 Ends = ends,
                 Under = string.Equals(plan, EquityBrief.Core.Loop.PickerCases.PlanWords(hold, shape), StringComparison.Ordinal) ? null : plan,
             }
-            : EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, TakeMoves(menu), menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
+            : EquityBrief.Core.Paper.OldResults.Now is null ? alone : alone.TakenOff(EquityBrief.Core.Loop.PlanOdds.NotWorked);
     }
 
     // A member's stored fields as the judge was shown them, each field's text by its key.

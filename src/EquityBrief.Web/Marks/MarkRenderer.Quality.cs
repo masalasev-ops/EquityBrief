@@ -68,7 +68,12 @@ public sealed record QualityCardView(
 // were fixed, the first year its test read, its holdings, its edge a holding after costs as a fraction of the buy, the
 // years it had holdings in and those it came out ahead in, and whether more settings met the floors than luck alone
 // passes and whether its year-by-year test passed, none where the answer states neither.
-public sealed record QualityFixedView(DateOnly FixedOn, int FromYear, int Holdings, double? Edge, int YearsWithHoldings, int YearsAhead, bool? BeatLuck, bool? TesterPassed);
+public sealed record QualityFixedView(DateOnly FixedOn, int FromYear, int Holdings, double? Edge, int YearsWithHoldings, int YearsAhead, bool? BeatLuck, bool? TesterPassed)
+{
+    // Whether that test is an old one, whose figures are drawn nowhere: the day alone stands.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public bool LeftOut { get; init; }
+}
 
 // see: Quality at a fair price holds the companies the scorecard rates strongest that are not dear against their own history, reshuffled on each month's first session
 // see: A redesigned page speaks in the reader's words: every card opens on a sentence from its numbers, and no internal term reaches the screen outside the glossary
@@ -116,7 +121,7 @@ public sealed partial class MarkRenderer
         // From 22.17 the read-only copy draws its holdings and what it bought and sold alone: no test, setting or name next
         // in line.
         // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
-        if (card.Fixed is { } fixedOn && !Copying)
+        if (card.Fixed is { LeftOut: false } fixedOn && !Copying)
         {
             body.Append(Invariant, $"<p class=\"family-frozen quality-fixed\" data-fixed=\"{DayOf(fixedOn.FixedOn)}\" data-holdings=\"{fixedOn.Holdings}\" data-edge=\"{(fixedOn.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\" ");
             body.Append(Invariant, $"data-years=\"{fixedOn.YearsWithHoldings}\" data-ahead=\"{fixedOn.YearsAhead}\" data-beat-luck=\"{(fixedOn.BeatLuck is { } beat ? Flag(beat) : "none")}\" data-tester-passed=\"{(fixedOn.TesterPassed is { } passed ? Flag(passed) : "none")}\">");

@@ -94,7 +94,7 @@ public sealed partial class SinglePageApp
         html.Append(CultureInfo.InvariantCulture, $"<section class=\"picker-learns\" data-index=\"{Escaped(view.Index)}\" data-part=\"{shown}\">");
         var heading = PickerMenu + " · " + PickerLearnsEntry + ": " + chosen.Titled;
 
-        html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", view.Fit is null ? "No 2-week fit yet" : "The newest 2-week fit"));
+        html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", view.Fit is null ? Core.Paper.OldResults.Now is null ? "No 2-week fit yet" : "No new 2-week fit yet" : "The newest 2-week fit"));
         html.Append(selector);
         html.Append(CultureInfo.InvariantCulture, $"<div class=\"ap-title\"><div><div class=\"lbl\">{PickerMenu}</div><h1>{PickerLearnsEntry}, {Escaped(chosen.Name)}</h1>");
         html.Append("<p class=\"lede\">How the picker gets better: what the statistics found in the history from 2005 to 2018, the rules the picker wrote from it, and the weekly review that grades its picks. Each index learns on its own.</p></div>");
@@ -163,7 +163,7 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">The {Escaped(chosen.Name)} has no fit of Statistics only, no AI over the 2 weeks after a pick yet.</p>");
+            body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">{Escaped(Core.Paper.OldResults.ByHandOr($"The {chosen.Name} has no fit of Statistics only, no AI over the 2 weeks after a pick yet."))}</p>");
         }
 
         // The two verdicts side by side: every reading, which the picker reads, and the stocks' own readings alone, the readings
@@ -225,7 +225,7 @@ public sealed partial class SinglePageApp
     {
         if (fit is null || fit.Shares.Count == 0)
         {
-            return Card("partner-shares", "Statistics only, no AI · what mattered", "The readings that mattered most", null, "<p class=\"empty\">No fit over the 2 weeks after holds its trees yet.</p>");
+            return Card("partner-shares", "Statistics only, no AI · what mattered", "The readings that mattered most", null, $"<p class=\"empty\">{Escaped(Core.Paper.OldResults.ByHandOr("No fit over the 2 weeks after holds its trees yet."))}</p>");
         }
 
         var most = fit.Shares.Max(one => one.Share);
@@ -261,7 +261,7 @@ public sealed partial class SinglePageApp
     {
         if (fit is null || fit.Grids.Count == 0)
         {
-            return Card("partner-grid", "Statistics only, no AI · the best combination", "The best combination", null, "<p class=\"empty\">No grid over the 2 weeks after is stored yet.</p>");
+            return Card("partner-grid", "Statistics only, no AI · the best combination", "The best combination", null, $"<p class=\"empty\">{Escaped(Core.Paper.OldResults.ByHandOr("No grid over the 2 weeks after is stored yet."))}</p>");
         }
 
         var at = Math.Clamp(pair, 1, fit.Grids.Count);
@@ -359,7 +359,12 @@ public sealed partial class SinglePageApp
     {
         if (view.Rules.Count == 0)
         {
-            return Card("picker-rules", "What the picker took from it", "Its own rules built on what the statistics found", "Filled once the picker writes its first rules. Each rule names the findings it used and how code's test on 2005 to 2018 went.", $"<p class=\"empty\" data-rules=\"none\">No rule of its own yet on the {Escaped(chosen.Name)}.</p>");
+            return Card(
+                "picker-rules",
+                "What the picker took from it",
+                "Its own rules built on what the statistics found",
+                (Core.Paper.OldResults.Now is null ? "Filled once the picker writes its first rules. " : string.Empty) + "Each rule names the findings it used and how code's test on 2005 to 2018 went.",
+                $"<p class=\"empty\" data-rules=\"none\">{Escaped(Core.Paper.OldResults.OnSundayOr($"No rule of its own yet on the {chosen.Name}."))}</p>");
         }
 
         var body = new StringBuilder(ReadingsOnce(view.Rules.Select(rule => rule.Findings)));

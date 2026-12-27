@@ -16,7 +16,7 @@ public sealed partial class PaperReads
         ORDER BY rowid DESC LIMIT 1";
 
     const string StopDays = @"
-        SELECT index_code, family, half, setting, trail, begins, sells, takes, counted, edge, in_the_day, held_both, read_as_calm, left_out, unread, calm_sessions, no_beta
+        SELECT index_code, family, half, setting, trail, begins, sells, takes, counted, edge, in_the_day, held_both, read_as_calm, left_out, unread, calm_sessions, no_beta, run_id
         FROM stop_day WHERE run_id = (" + NewestStopRun + @") ORDER BY index_code, family, half, setting;";
 
     const string StopVersions = "SELECT id, index_code, account, kind, trail, begins, sells, takes, starts FROM stop_variant ORDER BY id;";
@@ -28,6 +28,7 @@ public sealed partial class PaperReads
         var levels = new List<(string Index, string Account, string Half, StopLevel Level, int? LeftOut, int Unread, int CalmSessions, int NoBeta)>();
         var versions = new List<(long Id, string Index, string Account, string Kind, StopSetting Setting, DateOnly Starts)>();
         var sides = new List<(long Variant, string Side, PromotionTrade Trade)>();
+        string? ran = null;
 
         await using var connection = Open();
 
@@ -48,15 +49,19 @@ public sealed partial class PaperReads
         static StopSetting SettingAt(Microsoft.Data.Sqlite.SqliteDataReader reader, int at) =>
             StopSettings.Read(reader.GetString(at), reader.GetString(at + 1), reader.GetString(at + 2), reader.GetString(at + 3));
 
-        await EachAsync(StopDays, reader => levels.Add((
-            reader.GetString(0),
-            reader.GetString(1),
-            reader.GetString(2),
-            new StopLevel(reader.GetInt32(3), SettingAt(reader, 4), reader.GetInt32(8), reader.IsDBNull(9) ? null : reader.GetDouble(9), reader.GetInt32(10), reader.GetInt32(11), reader.GetInt32(12)),
-            reader.IsDBNull(13) ? null : reader.GetInt32(13),
-            reader.GetInt32(14),
-            reader.GetInt32(15),
-            reader.GetInt32(16))));
+        await EachAsync(StopDays, reader =>
+        {
+            ran = reader.GetString(17);
+            levels.Add((
+                reader.GetString(0),
+                reader.GetString(1),
+                reader.GetString(2),
+                new StopLevel(reader.GetInt32(3), SettingAt(reader, 4), reader.GetInt32(8), reader.IsDBNull(9) ? null : reader.GetDouble(9), reader.GetInt32(10), reader.GetInt32(11), reader.GetInt32(12)),
+                reader.IsDBNull(13) ? null : reader.GetInt32(13),
+                reader.GetInt32(14),
+                reader.GetInt32(15),
+                reader.GetInt32(16)));
+        });
         await EachAsync(StopVersions, reader => versions.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), SettingAt(reader, 4), Day(reader.GetString(8)))));
         await EachAsync(StopSides, reader => sides.Add((reader.GetInt64(0), reader.GetString(1), new PromotionTrade(Day(reader.GetString(2)), Day(reader.GetString(3)), reader.GetDouble(4)))));
 
@@ -76,7 +81,10 @@ public sealed partial class PaperReads
                     key.Account,
                     Half("long"),
                     Half("recent"),
-                    [.. versions.Where(one => (one.Index, one.Account) == key).Select(one => new StopPaperRecord(one.Kind, one.Setting, one.Starts, Side(one.Id, StopVariants.Own), Side(one.Id, StopVariants.AsItsAccount)))]);
+                    [.. versions.Where(one => (one.Index, one.Account) == key).Select(one => new StopPaperRecord(one.Kind, one.Setting, one.Starts, Side(one.Id, StopVariants.Own), Side(one.Id, StopVariants.AsItsAccount)))])
+                {
+                    Run = levels.Any(one => (one.Index, one.Account) == key) ? ran : null,
+                };
             }),
         ];
     }

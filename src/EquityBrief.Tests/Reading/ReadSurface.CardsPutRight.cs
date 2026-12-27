@@ -199,6 +199,27 @@ public partial class ReadSurface
         Assert.Equal((105.39m, 99m, 120m, false), (bought.Buys, bought.Stop, bought.Target, bought.Unplaced));
     }
 
+    // Worked by hand: strong earnings' order in UP of 27 Oct still waits at $90.00, its stop $3.00 under it, when the bounce's rules meet
+    // the stock again on 4 Nov. The card draws that order at the size strong earnings' own account of $50,000 buys, 55 shares, a tenth of
+    // it, and not at the 111 the bounce's $100,000 would.
+    // see: Every page gives an order the shares its strategy's own account buys
+    [Fact]
+    public void AnOrderOfAnotherStrategyThatWaitsBehindACardIsSizedOnThatStrategysOwnAccount()
+    {
+        var listed = new DateOnly(2026, 10, 27);
+        var row = new DecisionCardRow("GSPC", EntryNight, "pullback", "UP", 0, 104m, 100m, 112m, "the pullback rule", "{}", "[]", null, Cap: 20)
+        {
+            Plan = new PlanOrder("the next open, the rule's stop, the rule's sale", "the next open", null, 1, PlanPoints.RuleStop, 100, null, 2, 112, [], null, null, 20).Json(),
+            HeldAgain = "{\"family\":\"drift\",\"night\":\"2026-10-27\",\"index\":\"GSPC\"}",
+            Planned = [new PlannedTradeRow("the live drift", "GSPC", "drift", "UP", listed, 1, 94.44m, 87m, null, null, 63, BreakoutOrder(90, 20), null, null, false, null, null, null)],
+        };
+        var waiting = new OrderStatus("GSPC", SetupNames.WhoOf("drift", "S&P 500"), "UP", listed, OrderStatus.Waiting) { Family = "drift", Price = 90m, Stop = 87m };
+        var accounts = new RuleAccounts(AccountSettings.Example, new Dictionary<string, decimal>(StringComparer.Ordinal) { ["pullback"] = 100_000m, ["drift"] = 50_000m });
+        var view = CardScreen.View(row, CardContext.None with { Held = ("GSPC", new OrderStatusBook(EntryNight, true, [waiting])), Accounts = accounts });
+
+        Assert.Equal((waiting, 55L, 4_950m, 0.099m), (view.Waits, view.Money!.Shares, view.Money.Value, view.Money.ShareOfAccount));
+    }
+
     // Worked by hand: an account bought UP on 28 Oct at $105.39 on an order placed under no plan, with its stop at $99.00 and its
     // take-profit at $120.00: $14.61 up for $6.39 down, 2.29 times its risk and no multiple a plan placed. The plan of the night its
     // rules met it again takes profit at $116.00, three times the $4.00 from that night's close of $104.00 to its stop, on the whole or
@@ -339,12 +360,12 @@ public partial class ReadSurface
         // Its card on the night it was picked is sized on the example's $100,000 as one of 22 equal shares, 90 shares at $50.00.
         string Sized(decimal? stop, decimal? target) => PlainText(new MarkRenderer().DecisionCard(CardScreen.View(
             new DecisionCardRow("MID", new DateOnly(2026, 10, 2), EquityBrief.Core.Families.HeavyweightRule.Name, "M2", 1, 50m, stop, target, "the live rule", "{}", "[]", null, BookHoldings: 22),
-            CardContext.None with { Pressable = true })));
+            CardContext.None with { Pressable = true, Accounts = new RuleAccounts(AccountSettings.Example, new Dictionary<string, decimal>(StringComparer.Ordinal) { [EquityBrief.Core.Families.HeavyweightRule.Name] = 100_000m }) })));
 
         var sized = Sized(47m, 59m);
 
-        Assert.Contains("90 shares at 50.00", sized, StringComparison.Ordinal);
-        Assert.Contains("It buys a fixed share of the account in each stock, so the stop at 47.00 does not change how many shares it buys.", sized, StringComparison.Ordinal);
+        Assert.Contains("90 shares at $50.00", sized, StringComparison.Ordinal);
+        Assert.Contains("It buys a fixed share of the account in each stock, so the stop at $47.00 does not change how many shares it buys.", sized, StringComparison.Ordinal);
         Assert.DoesNotContain(Nothing, sized, StringComparison.Ordinal);
         Assert.Contains($"The whole position is at risk: {Nothing}.", Sized(null, null), StringComparison.Ordinal);
     }

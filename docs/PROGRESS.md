@@ -19530,3 +19530,76 @@ Carried:    - to the monthly run of 2 January, the first by this code: its rows,
               the accounts above, the S&P 600's among them.
             - to the list of what is not done: the four false steps.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3e - Every page says the same of each strategy: only the settings running now and no result of an old test on any of them, one set of figures for each of the 18, the free cash beside the orders, and a nightly check that reads the pages against each other   2026-12-27
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a and the study of the big winners; in
+            progress, this; next, Strong earnings on the S&P 400 and 600, then the list of what is not done and one page in
+            plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-26 and 2026-12-27, word for word in sections 32 and 38 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Every page gives the same trades, money, return
+            and fund comparison for each of the 18." and "don't mark the old results, take them off the pages."
+Built:      - a setting no longer run stands on no page, in no count and in no message. The pages read through views that leave
+              its rows out. A night from before a strategy's running settings says so in one sentence, and what the operator
+              marked "I bought this" stays.
+            - a result over past years stands on no page where its run came before 27 December, before the settings its strategy
+              runs now, or counts past rows worked before either. A page or card that empties says when new results come, or
+              that only a run by hand brings them.
+            - each strategy's trades, money, return, start day and two comparisons with its fund come from one reader, for
+              Accounts, Home, its own page, "Is each strategy worth running?" and Run. An account's return is its money over
+              what it started with, the rule's own result beside it. The total and its fund count from one day.
+            - every line of the AI stock picker's two charts starts on one day.
+            - waiting orders stand beside the free cash and what they would all cost, each with the shares its strategy's
+              account buys.
+            - each strategy says how it really sizes a trade. No size changes.
+            - each night the picks proof holds eight pages to each other and names a difference in plain words, and the sweep of
+              every page fails on an old result, on one naming no run, and on a comparison with a fund that does not say which
+              it is.
+Found:      - the Run page counted each strategy's trades under settings since replaced, 49 of Bounce's on the S&P 500 where its
+              account counts 17, and named Fundamentals' earlier rule and 24 conditions retired before any look read them. One
+              line of the case page counted four closed where Accounts closes five. Both read the accounts now.
+            - a stock an older setting still holds is not listed again by the running one. The page says so in one sentence, the
+              trade unnamed.
+            - a day past the last year of the calendar of closures would have answered every page with an error, so the day a
+              setting starts is read without that calendar there.
+            - Home's table on a phone was drawn over itself by a second line this branch put in it, seen in its pictures and
+              held now by the check in a browser.
+            - the sweep over the copy took the AI stock picker's own ended trades for a past test's. Its rule tells them apart
+              now.
+Settled:    - this checkpoint amends its own done condition, on the operator's word of 27 December and on what the pages showed:
+              old results leave the pages in place of being marked; an order a setting left waiting on the night it was replaced
+              is named once, to cancel; a stock an older setting still holds is said to have been passed over; and a plan card's
+              second line of shares, which would repeat its first, and the Run page's rows of rules that run no more are gone.
+            - the paper trades count no dividend and the funds count theirs: $309.11 over 11 dividends since the running
+              settings began. It is listed to the operator and nothing is changed.
+Measured:   - over the copy of the store, at the close of 24 December, by the branch's own pages: 253 figures of the 18
+              strategies stand 721 times on eight pages and agree, four of them apart in words alone; and 252 pages of the
+              nights from 1 October to 30 November draw 1,468 stocks, none an older setting's.
+            - 107 addresses opened twice, one at a time: the slowest 2.2 seconds, Run of 24 December on its first opening, every
+              other under 2. The pages photographed at 1440 and a true 390, in both palettes, are each as wide as their window.
+            - `site-sweep --main-pages` over the copy, below normal priority on half the machine's processors, in 50 seconds: 73
+              pages, 3,162 assertions, and the six findings the pages before this had, all one page's and on phase 28's list.
+Moved:      the sums' fingerprint, from 6b65370fcc2442c5 to deb6354c5d7bc998. The next sums work every line once, as they
+            already were to after 27.3a. No migration, no rule's pin, no pinned file, no order, no paper account and no stored
+            row.
+Guide:      `docs/HOW_IT_WORKS.html` says which settings and which past tests the pages count, that every page gives one answer
+            for a strategy, and how each strategy sizes a trade.
+Tests:      6,492, 83 more than 27.3a's.
+Mutated:    219, by the rule stated before the run: each rule the branch brings undone on its own at the one line that does its
+            work, alone in a copy of the tree. Of the first 219, 146 went red under the test named, 12 had the wrong test named,
+            57 had no case, which each has now, and 4 were conditions no input reaches, which left the source. Five were added
+            since: Home's table on a phone, the Run page's row of a night before a strategy's settings, and the sweep's rule. One
+            is out, since no page can tell it: the day a card's copy counts from, read in New York or in UTC. The first full run
+            found the test eleven of them name red with no break in, over a row its own later rule had put out of date. Put
+            right, it states by hand which past setups each table counts, and those breaks ran again. All 219 are red.
+Claims:     1,944, as 27.3a's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,492 of 6,492 tests ran with none failed, migrations 0 to
+            226 with none pending, schema version 226, against `data-ci` and never `data`; the phase report 73 tables, 1,944
+            claims, 1,944 passing, none out of scope and none unexamined, 1,962 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the monthly run of 2 January: each page and card left empty read again once its results are in.
+            - to the list of what is not done: what only a run by hand brings back, dividends in the paper trades, and the older
+              settings' open trades, which are hidden and not closed.
+            - to phase 28's list: the page wordings met on the way.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

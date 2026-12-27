@@ -52,7 +52,9 @@ public sealed partial class SinglePageApp
     {
         if (view.Rows.Count == 0)
         {
-            return Cards.Computed("Long ledger", "<p class=\"empty\">The long ledger has not been written. <code>ledger-build --long</code> writes it on each index.</p>", title: "Each family by year", lede: LongYearsLede, region: "long-years");
+            return OldResults.WaitsByHand()
+                ? NoneByHand("Long ledger", "Each family by year", "long-years")
+                : Cards.Computed("Long ledger", "<p class=\"empty\">The long ledger has not been written. <code>ledger-build --long</code> writes it on each index.</p>", title: "Each family by year", lede: LongYearsLede, region: "long-years");
         }
 
         var body = new StringBuilder();

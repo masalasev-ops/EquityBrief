@@ -16,6 +16,12 @@ public sealed record NotebookRow(string Day, string Source, string? Index, strin
     public double? Adjusted { get; init; }
 
     public double? Bar { get; init; }
+
+    // The run that tested it.
+    public string? Ran { get; init; }
+
+    // Its result by the strategy it is for and the run that tested it, none for one no test has read.
+    public EquityBrief.Web.Marks.PastResult? Past(string index) => Verdict == "waiting" ? null : EquityBrief.Web.Marks.PastResult.Of(Index ?? index, Family ?? "none named", Ran);
 }
 
 // What a reader asked the notebook for: words its ideas hold, one verdict, one strategy, one source and the order its rows
@@ -82,6 +88,9 @@ public sealed record NotebookView(IReadOnlyList<NotebookRow> Rows, IReadOnlyDict
     public int? Matched { get; init; }
 
     public IReadOnlyDictionary<string, int> PassedBySource { get; init; } = new Dictionary<string, int>();
+
+    // Whether no test has read any idea it holds, so it draws no verdict but a wait.
+    public bool Untested => Nothing == 0 && Counts.All(one => one.Key == "waiting" || one.Value == 0);
 }
 
 // The notebook's page of the Improvement loop: every idea ever tested on the index the page reads, and the operator's own that
@@ -131,7 +140,7 @@ public sealed partial class SinglePageApp
 
         if (view.Total == 0)
         {
-            return Cards.Computed("The notebook", $"<p class=\"empty\" data-notebook=\"empty\" data-summary>No idea on the {Escaped(chosen.Name)} is in the notebook yet.</p>", title: title, lede: Escaped(NotebookLede), region: "loop-notebook");
+            return Cards.Computed("The notebook", $"<p class=\"empty\" data-notebook=\"empty\" data-summary>{Escaped(OldResults.Or($"No idea on the {chosen.Name} is in the notebook yet."))}</p>", title: title, lede: Escaped(NotebookLede), region: "loop-notebook");
         }
 
         // The passes counted with how many of them are the kind that runs by itself, so the count agrees with the survivors' at
@@ -150,7 +159,10 @@ public sealed partial class SinglePageApp
         var to = from + view.Rows.Count - 1;
         var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-notebook=\"count\">{indexed:N0} idea{(indexed == 1 ? string.Empty : "s")} on the {Escaped(chosen.Name)}{own}{(counts.Length == 0 ? string.Empty : ": " + counts)}.{nothing}</p>"));
 
-        html.Append($"<p class=\"lm-small\" data-notebook=\"passes\">{Escaped(PassesWords(chosen, view.PassedBySource))}</p>");
+        // With no result to draw it says when new ones come, and nothing of what passed.
+        html.Append(view.Untested && OldResults.Waits()
+            ? $"<p class=\"lm-small\" data-none-yet>{Escaped(OldResults.Or(string.Empty))}</p>"
+            : $"<p class=\"lm-small\" data-notebook=\"passes\">{Escaped(PassesWords(chosen, view.PassedBySource))}</p>");
         html.Append(NotebookQuestions(chosen));
         html.Append(NotebookChoices(view.Ask));
         html.Append(string.Create(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><span data-count-of=\"notebook\" data-count=\"{matched}\" data-count-shown=\"{view.Rows.Count}\">Showing {(view.Rows.Count == 0 ? 0 : from):N0} to {Math.Max(to, 0):N0} of {matched:N0}</span>, {SortWords(view.Ask.Sort)}, {NotebookPage} a page.{(view.Ask.Narrowed ? $" <a href=\"{NotebookAddress(chosen, NotebookAsk.Everything)}\" data-notebook=\"every\">Show every idea</a>." : string.Empty)}</p>"));
@@ -174,7 +186,7 @@ public sealed partial class SinglePageApp
             var waiting = row.Verdict == "waiting";
 
             html = new StringBuilder();
-            html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"{EquityBrief.Web.Marks.StoredFigures.Mark(EquityBrief.Web.Marks.StoredFigures.Row(EquityBrief.Web.Marks.StoredFigures.Notebook, row.Id.ToString(CultureInfo.InvariantCulture)), ("early_edge", row.Early), ("late_edge", row.Late), ("adjusted", row.Adjusted))}><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
+            html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"{row.Past(chosen.Code)?.Attributes}{EquityBrief.Web.Marks.StoredFigures.Mark(EquityBrief.Web.Marks.StoredFigures.Row(EquityBrief.Web.Marks.StoredFigures.Notebook, row.Id.ToString(CultureInfo.InvariantCulture)), ("early_edge", row.Early), ("late_edge", row.Late), ("adjusted", row.Adjusted))}><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
             html.Append(CultureInfo.InvariantCulture, $"<td data-h=\"Strategy\">{StrategyCell(row)}</td>");
             var idea = Escaped(IdeaWords.Plain(IdeaWords.DipKeys(row.Words, row.Index ?? chosen.Code)));
 

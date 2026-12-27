@@ -77,18 +77,22 @@ public static class FillOdds
 
     public const string TooFew = "Too few past orders to say how often they filled.";
 
+    // Where the older figures were taken off and none has taken their place.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public const string NoneYet = $"How often such orders filled: {OldResults.NoneYet}.";
+
     public const string Caveat = "Its rule's past orders, not this stock's chance.";
 
     // A waiting card's line: how far the price must fall from the last close to its buy price and the trading days it has left,
-    // in one sentence, then how often past orders this far away with this long left filled, or that too few say.
+    // in one sentence, then how often past orders this far away with this long left filled, or why none says.
     // see: A waiting order's distance is said in one measure everywhere, the fall from its last close to its buy price
-    public static string Line(decimal close, decimal price, int daysLeft, FillOddsCell? cell)
+    public static string Line(decimal close, decimal price, int daysLeft, FillOddsCell? cell, string none = TooFew)
     {
         var head = FormattableString.Invariant($"{PlanOrderWords.ToFallClause(price, close)}, {daysLeft} trading day{(daysLeft == 1 ? string.Empty : "s")} left.");
 
         return cell is { Orders: >= FewestOrders } held
             ? FormattableString.Invariant($"{head} Past orders this far away with this long left were filled {held.Share * 100:0}% of the time ({held.Orders:#,##0} orders). {Caveat}")
-            : $"{head} {TooFew}";
+            : $"{head} {none}";
     }
 
     // The card of an order filled on the night, until it leaves the waiting list.

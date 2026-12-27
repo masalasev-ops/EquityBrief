@@ -13,6 +13,8 @@ public sealed record BuyRangeTableView(string Day, IReadOnlyList<RangeWidthRow> 
     // Whether the run walked the AI stock picker's menu over every member on every session, its width replacing the
     // provisional one.
     public bool EveryMember { get; init; }
+
+    public string? Run { get; init; }
 }
 
 // The buy range's widths on the Improvement loop page for the index it reads: when the test last ran and the width it chose,
@@ -43,9 +45,13 @@ public sealed partial class SinglePageApp
 
     public string BuyRangeRegion(UniverseChoice chosen, BuyRangeTableView? table)
     {
+        // With the test's old results left out the card keeps the width in use.
+        // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
         if (table is null || !table.Rows.Any(row => row.Index == chosen.Code))
         {
-            return Cards.Computed("Buy ranges", "<p class=\"empty\" data-ranges=\"none\" data-summary>The widths test has not run on this index yet. It runs by hand over the long ledger once the ledger has been rebuilt through the fixed reader.</p>", title: "How far from the last close a buy may open", lede: Escaped(BuyRangeLede), region: "loop-ranges");
+            var said = Core.Paper.OldResults.ByHandOr("The widths test has not run on this index yet. It runs by hand over the long ledger once the ledger has been rebuilt through the fixed reader.", chosen.Code);
+
+            return Cards.Computed("Buy ranges", $"<p class=\"empty\" data-ranges=\"none\" data-summary>{Escaped(said)}</p>{(Core.Paper.OldResults.WaitsByHand(chosen.Code) ? RangeTiles([], provisional: false) : string.Empty)}", title: "How far from the last close a buy may open", lede: Escaped(BuyRangeLede), region: "loop-ranges");
         }
 
         var rows = table.Rows.Where(row => row.Index == chosen.Code).ToArray();
@@ -91,7 +97,9 @@ public sealed partial class SinglePageApp
 
         html.Append($"<p class=\"card-note\" data-ranges=\"terms\">{Escaped(BuyRangeTerms)}</p>");
 
-        return Cards.Computed("Buy ranges", html.ToString(), title: "How far from the last close a buy may open", lede: Escaped(BuyRangeLede), region: "loop-ranges");
+        // The width it tests is the AI stock picker's and no strategy's, so its own day alone says whether it is old.
+        return Cards.Computed("Buy ranges", html.ToString(), title: "How far from the last close a buy may open", lede: Escaped(BuyRangeLede), region: "loop-ranges",
+            past: Marks.PastResult.Of(chosen.Code, Core.Paper.TakeProfitVariants.Picker, table.Run));
     }
 
     // Each plan's or strategy's own widths over the early years as one table with a choice of which it draws, the first one drawn

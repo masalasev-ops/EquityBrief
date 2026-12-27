@@ -19,6 +19,9 @@ public sealed record TakeProfitAccount(string Index, string Account, IReadOnlyLi
 {
     public bool IsPicker => Account == TakeProfitVariants.Picker;
 
+    // The run of the sums that worked its long test, none where none did.
+    public string? Run { get; init; }
+
     // The level that tests best selling during the day over a half, the rule's own where none beats it.
     public static TakeProfitLevel? Best(IReadOnlyList<TakeProfitLevel> half) =>
         half.Where(level => level.Day is not null).OrderByDescending(level => level.Day).ThenBy(level => level.Level).FirstOrDefault();

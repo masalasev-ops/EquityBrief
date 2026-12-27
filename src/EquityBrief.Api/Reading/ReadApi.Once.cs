@@ -36,7 +36,7 @@ public sealed partial class ReadApi
 
     static Task<T> OnceAsync<T>(string read, object?[] with, Func<Task<T>> ask) =>
         Drawing.Value is { } asked
-            ? (Task<T>)asked.GetOrAdd(read + "|" + string.Join("|", with.Select(Word)), _ => new Lazy<object>(() => ask())).Value
+            ? (Task<T>)asked.GetOrAdd(read + "|" + string.Join("|", with.Select(Word)) + "|" + EquityBrief.Data.PaperReads.LeftOutNow, _ => new Lazy<object>(() => ask())).Value
             : ask();
 
     static string Word(object? one) => one switch

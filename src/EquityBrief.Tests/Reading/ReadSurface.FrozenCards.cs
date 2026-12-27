@@ -139,7 +139,7 @@ public partial class ReadSurface
         RecordAnswer(store, "20261001T130000Z", "MID", "heavyweight", "b", "passed", "2026-10-01T13:00:00Z");
         FreezeTheHeavyweights(store, readByIt: true);
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         var card = HeavyweightCardOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")));
@@ -346,7 +346,8 @@ public partial class ReadSurface
 
             var live = FreezeTheBreakout(store, "2026-10-03T11:00:00Z");
 
-            FreezeTheHeavyweights(store, readByIt: false, at: "2026-10-03T11:00:00Z");
+            var heavyweights = FreezeTheHeavyweights(store, readByIt: false, at: "2026-10-03T11:00:00Z");
+
             store.Execute($"UPDATE index_family_night SET settings = json_set(settings, '$.live', json_array(json_object('family', 'breakout', 'candidate', '{Doubled(live)}'), json_object('family', 'heavyweight', 'candidate', 'the heavyweights'))) WHERE index_code = 'MID';");
 
             if (registerAt is not null)
@@ -354,10 +355,12 @@ public partial class ReadSurface
                 store.Execute($"UPDATE index_family_night SET settings = json_set(settings, '$.registerAt', '{registerAt}') WHERE index_code = 'MID';");
             }
 
-            // A retirement written after the night read the register, which its page reads none of.
+            // Each rule's retirement written after the night read the register, which its page reads none of: neither runs any longer,
+            // so nothing the night lists is of a setting replaced since.
             store.Execute(
                 "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) VALUES " +
-                $"(280, '{Doubled(live)}', 'rule', 'test', 'breakout-400', '{{}}', 'v', 'retired', '{Doubled(live)}', '2026-10-03T12:00:00Z', 'constructed');");
+                $"(280, '{Doubled(live)}', 'rule', 'test', 'breakout-400', '{{}}', 'v', 'retired', '{Doubled(live)}', '2026-10-03T12:00:00Z', 'constructed'), " +
+                $"(281, '{Doubled(heavyweights)}', 'rule', 'test', 'heavyweight-400', '{{}}', 'v', 'retired', '{Doubled(heavyweights)}', '2026-10-03T12:00:00Z', 'constructed');");
 
             using var host = new Host(store.Root);
             using var client = host.CreateClient();
@@ -381,8 +384,8 @@ public partial class ReadSurface
         }
 
         // The night run again at 11:05 read the register as it stood then: the breakout's card is the live rule's, live since
-        // the day of its freeze, the answer of 10:00 read and kept at the freeze made on it, and the retirement at 12:00 read
-        // on none of it; the heavyweights' card the live rule's own book, holding M1, live since that day.
+        // the day of its freeze, the answer of 10:00 read and kept at the freeze made on it, and neither retirement at 12:00
+        // read on it; the heavyweights' card the live rule's own book, holding M1, live since that day.
         var (frozen, frozenBook) = await CardsReadAt("2026-10-03T11:05:00Z");
 
         Assert.Matches(RowPill, frozen);

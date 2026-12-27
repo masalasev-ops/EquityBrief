@@ -16,11 +16,13 @@ namespace EquityBrief.Api.Reading;
 // see: The live alarm flags a rule whose edge stood under its reference's fifth percentile two periods running
 public sealed partial class ReadApi
 {
+    // Every decision with the change it was given on, whose test may stand on no page: the decision is the operator's and stays.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     const string LoopDecisionsOf = @"
         SELECT d.run_id, d.family, d.proposal, d.decision, d.reason, d.decided_at, a.outcome, a.words, a.applied_at, p.blocks, p.change
         FROM loop_decision d
         LEFT JOIN loop_applied a ON a.run_id = d.run_id AND a.index_code = d.index_code AND a.family = d.family AND a.proposal = d.proposal
-        LEFT JOIN loop_proposal p ON p.run_id = d.run_id AND p.index_code = d.index_code AND p.family = d.family AND p.proposal = d.proposal
+        LEFT JOIN main.loop_proposal p ON p.run_id = d.run_id AND p.index_code = d.index_code AND p.family = d.family AND p.proposal = d.proposal
         WHERE d.index_code = $index
         ORDER BY d.decided_at DESC, d.rowid DESC;";
 

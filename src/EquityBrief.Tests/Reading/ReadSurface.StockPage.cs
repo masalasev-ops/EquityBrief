@@ -234,7 +234,7 @@ public partial class ReadSurface
         Assert.Contains("2 checks short of", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);
         Assert.EndsWith("Its own reason.", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);
         Assert.Equal("No night of the last 60 stored how close it came to a setup.", StockPlans.Closest(null));
-        Assert.Contains("data-qualified=\"0\">No rule and no account has picked it since the accounts began.</p>", new MarkRenderer().EveryTimeItQualified(near), StringComparison.Ordinal);
+        Assert.Contains("data-qualified=\"0\">No rule at the settings running now, and no account, has picked it.</p>", new MarkRenderer().EveryTimeItQualified(near), StringComparison.Ordinal);
         Assert.Equal("If you want in: a plan of its own, not a rule's", MarkRenderer.OwnPlanHeading);
     }
 

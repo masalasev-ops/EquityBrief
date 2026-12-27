@@ -10,7 +10,7 @@ namespace EquityBrief.Tests.Reading;
 // read-surface: Home's past ideas, a row for each running rule's revision. Over the constructed S&P 400 store, on each of the three
 // indexes, every row of Home's table reads the figures Accounts draws for the same revision: its first day, its closed and open
 // trades, its result and the index's fund over its own days; a rule with nothing bought reads No trades yet; Home draws no average
-// while Accounts keeps its averaged tile; and the line on every revision counts what Closed trades adds up for the index. The
+// while Accounts keeps its averaged tile; and the line on every strategy counts what Closed trades adds up for the index. The
 // pullback's account bought two stocks again while it held them, as MO and MSCI on the S&P 500 were: C1 a second time, sold, and
 // O1 a second time, still held, so its statement counts C1 twice and C2 closed and O1 twice, S1 and O2 open: 3 closed and 4 open,
 // where the account's own count of what it holds leaves C1's second trade out of the closed and keeps O1's among the open.
@@ -82,13 +82,12 @@ public partial class ReadSurface
 
                 Assert.Contains($"<a href=\"#/paper/rule/{family}?universe={word}\">{MarkRenderer.FamilyName(family)}</a>", row, StringComparison.Ordinal);
 
-                foreach (var (held, drawn) in new[] { ("data-return", "data-return"), ("data-since", "data-running-since") })
-                {
-                    Assert.Equal(AttributeOf(tile, held), AttributeOf(row, drawn));
-                }
+                // An account that has walked no session stands at what it started with, so it has made nothing.
+                Assert.Equal(Regex.Replace(AttributeOf(tile, "data-return"), "^none$", "0"), AttributeOf(row, "data-return"));
+                Assert.Equal(AttributeOf(tile, "data-since"), AttributeOf(row, "data-running-since"));
 
-                // The revision's own open and closed trades as Accounts writes them on its row, the earlier revisions' holdings on
-                // a row of their own, a stock bought again while held among them; a count Accounts leaves out is none.
+                // The revision's own open and closed trades as Accounts writes them on its row, a stock bought again while held among
+                // them; a count Accounts leaves out is none.
                 twice |= Regex.IsMatch(accounts, $"data-held-twice[^>]*>[^<]*</span>") && family == "pullback" && word == "400";
                 foreach (var (count, held) in new[] { ("open", "data-open"), ("closed", "data-closed") })
                 {
@@ -99,7 +98,7 @@ public partial class ReadSurface
 
                 if (AttributeOf(row, "data-open") == "0" && AttributeOf(row, "data-closed") == "0")
                 {
-                    Assert.Contains("<td colspan=\"4\" data-no-trades>No trades yet</td>", row, StringComparison.Ordinal);
+                    Assert.Contains($"<td colspan=\"6\" data-no-trades data-same=\"{Universes.Of(word).Code} {family} trades\">No trades yet</td>", row, StringComparison.Ordinal);
                     continue;
                 }
 
@@ -111,14 +110,16 @@ public partial class ReadSurface
                 traded++;
                 Assert.NotEmpty(fundTile);
                 Assert.Equal(Regex.Replace(fundTile, "<[^>]+>", string.Empty), Regex.Replace(fundCell, "<[^>]+>", string.Empty));
-                Assert.Contains($">{AttributeOf(row, "data-closed")} / {AttributeOf(row, "data-open")}</td>", row, StringComparison.Ordinal);
+                Assert.Equal(
+                    $"{AttributeOf(row, "data-closed")} / {AttributeOf(row, "data-open")}",
+                    Regex.Replace(Regex.Match(row, "data-h=\"Trades closed / open\">(.*?)</td>").Groups[1].Value, "<[^>]+>", string.Empty));
                 Assert.DoesNotContain("No trades yet", row, StringComparison.Ordinal);
             }
 
             // Accounts keeps its averaged account.
             Assert.Contains("averaged", accounts, StringComparison.OrdinalIgnoreCase);
 
-            // The line on every revision counts the trades Closed trades adds up under every strategy.
+            // The line on every strategy counts the trades Closed trades adds up under every strategy.
             var line = Assert.Single(Regex.Matches(past, "<p class=\"home-system\".*?</p>", RegexOptions.Singleline).Select(match => match.Value));
             var every = Regex.Match(closed, "<p class=\"ct-sum\" data-ct-sum=\"\".*?</p>", RegexOptions.Singleline).Value;
             var sum = every.Length == 0 ? null : every;
@@ -132,7 +133,12 @@ public partial class ReadSurface
                 Assert.Equal(StatedFigure(sum, "together"), AttributeOf(line, "data-together"));
             }
 
-            Assert.Matches($"Every revision since \\d+ [A-Z][a-z]{{2}}, all rules: \\d+ closed, \\d+ made money, \\d+ lost, [^ ]+ together\\. <a href=\"#/paper/closed\\?universe={word}\">Closed trades</a> lists each\\.</p>$", line);
+            // It names the first day any of them began, and none where none has.
+            string[] began = [.. tiles.Select(tile => AttributeOf(tile, "data-since")).Where(day => day != "none").Order(StringComparer.Ordinal)];
+            var from = began.Length == 0 ? string.Empty : " since " + DateOnly.ParseExact(began[0], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.Matches($"^Every strategy{from}: \\d+ closed, \\d+ made money, \\d+ lost, [^ ]+ together\\. Closed trades lists each\\.$", Regex.Replace(line, "<[^>]+>", string.Empty));
+            Assert.EndsWith($" <a href=\"#/paper/closed?universe={word}\">Closed trades</a> lists each.</p>", line, StringComparison.Ordinal);
         }
 
         // At least one rule on the S&P 400 traded, so a row's figures were read and not only its absence, and its account holds a
@@ -146,22 +152,27 @@ public partial class ReadSurface
         Assert.Equal(("3", "4"), (AttributeOf(pullback, "data-closed"), AttributeOf(pullback, "data-open")));
     }
 
-    // The line beneath the table and the line on every revision, in the operator's words.
+    // The table's row, the line beneath it and the line on every strategy, in the operator's words. The account made $1,230 on $100,000,
+    // 1.23%, where its fund made 2.1%: its whole account is $1,230 less $2,100 behind, $870, and its stocks are $310 ahead.
     [Fact]
     public void HomesPastIdeasSayItIsStillEarlyAndCountEveryClosedTradeWithItsResult()
     {
         var past = new HomePast(new DateOnly(2025, 9, 25), 84, 20, 63, -1234.5m, true, "SPY",
         [
-            new HomeRuleRow("pullback", "Revision 7", new DateOnly(2026, 11, 16), 12, 3, 0.0123, 0.021),
-            new HomeRuleRow("breakout", "Revision 3", new DateOnly(2026, 12, 1), 0, 0, null, null),
+            new HomeRuleRow("pullback", "Revision 7", new DateOnly(2026, 11, 16), StoodAt(12, 3, 1_230m, 0.021, 310m)),
+            new HomeRuleRow("breakout", "Revision 3", new DateOnly(2026, 12, 1), StoodAt(0, 0, 0m)),
         ]);
         var home = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Past = past }, string.Empty));
         var card = PastCardOf(home);
+        var row = Regex.Match(card, "<tr data-family=\"pullback\".*?</tr>", RegexOptions.Singleline).Value;
 
-        Assert.Contains("Every revision since 25 Sep, all rules: 84 closed, 20 made money, 63 lost, -$1,235 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.", card, StringComparison.Ordinal);
+        Assert.Contains("Every strategy since 25 Sep: 84 closed, 20 made money, 63 lost, -$1,235 together. Closed trades lists each.", Regex.Replace(card, "<[^>]+>", string.Empty), StringComparison.Ordinal);
+        Assert.Contains(" <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", card, StringComparison.Ordinal);
         Assert.Contains("<p class=\"home-early\">Still early: each rule needs about 300 finished trades for a fair verdict. Each rule's page compares it with the same plan bought on every stock that night.</p>", card, StringComparison.Ordinal);
-        Assert.Contains(">16 Nov</td><td class=\"r num\" data-h=\"Trades closed / open\">12 / 3</td>", card, StringComparison.Ordinal);
-        Assert.Contains("<td colspan=\"4\" data-no-trades>No trades yet</td>", card, StringComparison.Ordinal);
+        Assert.Equal(
+            ["16 Nov", "12 / 3", "+1.2%+$1,230", "+2.1%", "+$310", "-$870"],
+            Regex.Matches(row, "<td[^>]*data-h=\"[^\"]*\">(.*?)</td>").Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]+>", string.Empty)));
+        Assert.Contains("<td colspan=\"6\" data-no-trades data-same=\"GSPC breakout trades\">No trades yet</td>", card, StringComparison.Ordinal);
         Assert.DoesNotContain("averaged", card, StringComparison.OrdinalIgnoreCase);
     }
 }

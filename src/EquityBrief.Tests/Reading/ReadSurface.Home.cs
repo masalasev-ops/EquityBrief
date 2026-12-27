@@ -114,7 +114,7 @@ public partial class ReadSurface
         {
             Ideas = ideas,
             IdeasCount = 7,
-            Past = new HomePast(new DateOnly(2026, 10, 2), 4, 3, 1, 12.5m, true, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), 4, 1, 0.031, 0.012)]),
+            Past = new HomePast(new DateOnly(2026, 10, 2), 4, 3, 1, 12.5m, true, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), StoodAt(4, 1, 3_100m, 0.012, 2_000m))]),
         };
         var page = new SinglePageApp().HomeRegion(new MarkRenderer(), view, string.Empty);
         var text = TextOf(page);
@@ -171,11 +171,23 @@ public partial class ReadSurface
         Assert.Contains("<a href=\"#/plans?universe=500\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.IdeasNote, text, StringComparison.Ordinal);
 
-        // The past: the pullback's revision on its own row at 3.1% beside SPY's 1.2% over its days, every closed trade counted
-        // with its result, and no average.
-        Assert.Contains("Every revision since 2 Oct, all rules: 4 closed, 3 made money, 1 lost, +$13 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        // The past: the pullback's revision on its own row at 3.1%, $3,100 on $100,000, beside SPY's 1.2% over its days, its two
+        // comparisons with the fund each under its name, the whole account's $3,100 less $1,200, every closed trade counted with its
+        // result, and no average.
+        Assert.Contains("Every strategy since 2 Oct: 4 closed, 3 made money, 1 lost, +$13 together. Closed trades lists each.", Regex.Replace(WebUtility.HtmlDecode(page), "<[^>]+>", string.Empty), StringComparison.Ordinal);
+        Assert.Contains(" <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.Contains("Still early: each rule needs about 300 finished trades for a fair verdict.", text, StringComparison.Ordinal);
-        Assert.Matches("<tr data-family=\"pullback\"[^>]*><td><a href=\"#/paper/rule/pullback\\?universe=500\">Bounce in an uptrend</a><span class=\"row-note\">Revision 3</span></td><td data-h=\"Running since\">2 Oct</td><td class=\"r num\" data-h=\"Trades closed / open\">4 / 1</td><td class=\"r num\" data-h=\"Result so far\"><span[^>]*>\\+3\\.1%</span></td><td class=\"r num\" data-h=\"SPY, the S&amp;P 500's fund, over the same days\"><span[^>]*>\\+1\\.2%</span></td></tr>", page);
+        Assert.Matches("<tr data-family=\"pullback\"[^>]*><td><a href=\"#/paper/rule/pullback\\?universe=500\">Bounce in an uptrend</a><span class=\"row-note\">Revision 3</span></td>", page);
+        Assert.Equal(
+            [
+                "Running since: 2 Oct",
+                "Trades closed / open: 4 / 1",
+                "Result so far: +3.1% +$3,100",
+                "SPY, the S&P 500's fund, over the same days: +1.2%",
+                "Its stocks against the fund: +$2,000",
+                "Its whole account, idle cash included, against the fund: +$1,900",
+            ],
+            HomeRowSaid(page, SetupFamilies.Pullback));
         Assert.DoesNotContain("averaged", page, StringComparison.Ordinal);
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.
@@ -217,19 +229,19 @@ public partial class ReadSurface
         Assert.Contains("href=\"#/plans?universe=400&amp;setup=drift\"", mid, StringComparison.Ordinal);
     }
 
-    // A rule's result rounding to nought draws no sign, either side of nought and at nought, and any other its own.
+    // A rule's result rounding to nought draws no sign, either side of nought and at nought, and any other its own: what an account
+    // of $100,000 made, and its return.
     [Theory]
-    [InlineData(0.05, "+5.0%")]
-    [InlineData(-0.05, "-5.0%")]
-    [InlineData(0.0004, "0.0%")]
-    [InlineData(-0.0004, "0.0%")]
-    [InlineData(0.0, "0.0%")]
-    public void AHomeRulesResultDrawsNoSignOnANought(double value, string shown)
+    [InlineData(5_000, "+5.0% +$5,000")]
+    [InlineData(-5_000, "-5.0% -$5,000")]
+    [InlineData(40, "0.0% +$40")]
+    [InlineData(-40, "0.0% -$40")]
+    [InlineData(0, "0.0% $0")]
+    public void AHomeRulesResultDrawsNoSignOnANought(int made, string shown)
     {
-        var table = SinglePageApp.RulesTable(new HomePast(new DateOnly(2026, 10, 2), 1, 0, 0, 0m, false, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), 1, 0, value, null)]), "500");
-        var cell = Regex.Match(table, "<td class=\"r num\" data-h=\"Result so far\">(.*?)</td>").Groups[1].Value;
+        var table = SinglePageApp.RulesTable(new HomePast(new DateOnly(2026, 10, 2), 1, 0, 0, 0m, false, "SPY", [new HomeRuleRow(SetupFamilies.Pullback, "Revision 3", new DateOnly(2026, 10, 2), StoodAt(1, 0, made))]), "500");
 
-        Assert.Equal(shown, Regex.Replace(cell, "<[^>]+>", string.Empty));
+        Assert.Contains("Result so far: " + shown, HomeRowSaid(table, SetupFamilies.Pullback));
     }
 
     [Fact]

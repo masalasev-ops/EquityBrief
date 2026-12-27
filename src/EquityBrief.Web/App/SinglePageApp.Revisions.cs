@@ -4,12 +4,13 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Web.App;
 
 // Paper trading by revisions: the account's card; every rule's running revision as a tile with every running revision
-// together against the index's fund and the chart beneath; the Rule and Show controls; the revision Show draws; how it has
-// done; its variants, each unfolding to its own trades; its earlier revisions, folded; and your own trades.
+// together against the index's fund and the chart beneath; the Rule and Show controls; the running revision, or the variant
+// Show draws; how it has done; its variants, each unfolding to its own trades; and your own trades.
 // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
 public sealed partial class SinglePageApp
 {
-    public const string RevisionsWhat = "A rule changes only through a new revision. Each revision keeps its own trades and its own record from the day it started running, so nothing an earlier revision did is mixed into a later one. A variant is a copy of the running revision with one thing changed, traded on paper beside it.";
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public const string RevisionsWhat = "A rule changes only through a new revision, and each revision's account starts again from the day it started running. Every trade, total and result on these pages is of the revisions running now: what an earlier one bought is kept, and stands on no page and in no total. A variant is a copy of the running revision with one thing changed, traded on paper beside it.";
 
     static string VariantsSaid(IReadOnlyList<PaperAccountView> accounts, PaperAccountView head, string name)
     {
@@ -66,7 +67,7 @@ public sealed partial class SinglePageApp
         // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
         var sized = Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary("The size of your account and how much of it one trade may risk. Every rule's account is worked on these, and your own plans are sized from them.") + AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap),
+            MarkRenderer.CardSummary(AccountUse) + AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap),
             title: PaperSizeEntry,
             region: PaperSizeAt);
 
@@ -75,7 +76,7 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary("The revision of each rule running now, whose picks you see on Home and Plans. Each card opens its rule.")
-                + MarkRenderer.RunningLine(page.Combined, page.Fund)
+                + MarkRenderer.RunningLine(page.Combined, page.Fund, link.Universe)
                 + (walked is null ? "<p class=\"degraded\" data-paper-chart=\"unset\">Set your account above to draw the accounts.</p>" : marks.PaperChart(accounts, link.Family, page.Combined, link, page.FundCloses, page.Fund?.Fund) + MarkRenderer.StrategiesOnTheChart(accounts, Universes.Of(link.Universe).Name))
                 + MarkRenderer.PickerCards(page.Pickers, link.Universe),
             title: "Every rule, the revision running now",
@@ -87,7 +88,7 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary(walked is { } size
-                    ? Invariant($"Each rule trades its own copy of a ${size.Size:#,0} account, risking {size.Risk:0.##}% a trade and at most a tenth of it in one stock. Each row is what it started with, plus its closed and open results.")
+                    ? Invariant($"Each rule trades its own copy of a ${size.Size:#,0} account. Each row is what it started with, plus its closed and open results.")
                     : "Each rule trades its own copy of your account. Each row is what it started with, plus its closed and open results.")
                 + MarkRenderer.StatementSummary(page, link)
                 + MarkRenderer.StatementOpen(page)
@@ -102,8 +103,9 @@ public sealed partial class SinglePageApp
         return region.ToString();
     }
 
-    // A rule's page: the rules as links; the revision running now, or the variant or the earlier revision the address names;
-    // and for the running revision how it has done, its variants and its earlier revisions, each opening a page of its own.
+    // A rule's page: the rules as links; how the rule reached the revision running now, that revision, how it has done and its
+    // variants; or the variant the address names. An address naming an earlier revision draws the rule's page as it stands.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     string RulePart(MarkRenderer marks, DateOnly? night, PaperPageView page, PaperLink link)
     {
         var region = new StringBuilder();
@@ -119,25 +121,16 @@ public sealed partial class SinglePageApp
 
         var variants = accounts.Where(account => account.Family == chosen.Family && account.Standing == PaperAccountView.Variant).ToArray();
         var pickedVariant = variants.FirstOrDefault(variant => variant.Key == link.Pick);
-        var pickedRevision = link.Pick is { } pick && pick.StartsWith(PaperLink.RevisionPrefix, StringComparison.Ordinal) && int.TryParse(pick[PaperLink.RevisionPrefix.Length..], System.Globalization.CultureInfo.InvariantCulture, out var number)
-            ? chosen.Revisions.FirstOrDefault(revision => revision.Number == number && !revision.Running)
-            : null;
-        var pickKept = pickedVariant is not null || pickedRevision is not null ? link.Pick : null;
-        var drawnLink = link with { Rule = chosen.Family, Pick = pickKept };
-        var revision = pickedRevision ?? chosen.Revision;
-        var name = revision?.Name ?? "its starting settings";
+        var drawnLink = link with { Rule = chosen.Family, Pick = pickedVariant?.Key };
+        var name = chosen.Revision?.Name ?? "its starting settings";
         var family = MarkRenderer.FamilyName(chosen.Family);
 
         region.Append(MarkRenderer.RuleLinks(accounts, chosen.Family, link));
 
-        // A variant's or an earlier revision's page names the rule it belongs to and links back to it.
-        if (pickKept is not null)
-        {
-            region.Append(Invariant($"<p class=\"rule-back\"><a href=\"{Escaped((drawnLink with { Pick = null, Tab = null, Page = 1 }).Href)}\">Back to {Escaped(family)}, {Escaped(chosen.Revision?.Tag is { } tag ? Uncapitalised(tag) : "its starting settings")}</a></p>"));
-        }
-
         if (pickedVariant is not null)
         {
+            // A variant's page names the rule it belongs to and links back to it.
+            region.Append(Invariant($"<p class=\"rule-back\"><a href=\"{Escaped((drawnLink with { Pick = null, Tab = null, Page = 1 }).Href)}\">Back to {Escaped(family)}, {Escaped(chosen.Revision?.Tag is { } tag ? Uncapitalised(tag) : "its starting settings")}</a></p>"));
             region.Append(Cards.Computed(
                 family,
                 MarkRenderer.CardSummary(Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with one thing changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
@@ -148,62 +141,51 @@ public sealed partial class SinglePageApp
             return region.ToString();
         }
 
+        // The run that worked it over past years, named on the cards that draw it, so the sweep can tell an old one.
+        // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+        var worked = page.Sums is { } run && run.Of(chosen.Family) is { HoldsPastYears: true } ? PastResult.Of(SameFigures.IndexOf(link.Universe), chosen.Family, run.RunId) : null;
+
         // The rule's history above its running revision, each revision drawn once.
         // see: A revision's reason is a committed line citing the decision, entry or approval it came from
-        if (pickedRevision is null)
-        {
-            region.Append(Cards.Computed(
-                MarkRenderer.FamilyName(chosen.Family),
-                MarkRenderer.HistoryCard(page, chosen, drawnLink),
-                title: MarkRenderer.HistoryTitle(chosen),
-                stamp: Cards.Night(night),
-                region: "paper-history"));
-        }
+        region.Append(Cards.Computed(
+            family,
+            MarkRenderer.HistoryCard(page, chosen),
+            title: MarkRenderer.HistoryTitle(chosen),
+            stamp: Cards.Night(night),
+            region: "paper-history"));
 
         region.Append(Cards.Computed(
-            MarkRenderer.FamilyName(chosen.Family),
-            Invariant($"<p class=\"card-summary\" data-summary>The plan {Escaped(name.ToLowerInvariant())} follows, its trades and how it has done. Every price on this card comes from the plan below.</p>") + marks.RevisionCard(page, chosen, revision, drawnLink),
-            title: MarkRenderer.FamilyName(chosen.Family) + ", " + name.ToLowerInvariant(),
+            family,
+            Invariant($"<p class=\"card-summary\" data-summary>The plan {Escaped(name.ToLowerInvariant())} follows, its trades and how it has done. Every price on this card comes from the plan below.</p>") + marks.RevisionCard(page, chosen, drawnLink),
+            title: family + ", " + name.ToLowerInvariant(),
             stamp: Cards.Night(night),
             region: "paper-revision"));
 
-        if (pickedRevision is null)
+        region.Append(Cards.Computed(
+            family,
+            MarkRenderer.CardSummary("Two records, never added together: its trades since it started running, and the monthly test that judges it over past years.") + marks.HowItHasDone(page, chosen, drawnLink),
+            title: "How " + name.ToLowerInvariant() + " has done",
+            stamp: Cards.Night(night),
+            region: "paper-scorecard"));
+
+        // see: Each strategy runs on paper without the news check beside its account
+        if (page.News is { } news && night is { } on)
         {
-            region.Append(Cards.Computed(
-                MarkRenderer.FamilyName(chosen.Family),
-                MarkRenderer.CardSummary("Two records, never added together: its trades since it started running, and the monthly test that judges it over past years.") + marks.HowItHasDone(page, chosen),
-                title: "How " + name.ToLowerInvariant() + " has done",
-                stamp: Cards.Night(night),
-                region: "paper-scorecard"));
-
-            // see: Each strategy runs on paper without the news check beside its account
-            if (page.News is { } news && night is { } on)
-            {
-                region.Append(Cards.Computed(family, MarkRenderer.NewsCheckCard(news, chosen, on), title: MarkRenderer.NewsCheckTitle, stamp: Cards.Night(night), region: "paper-news"));
-            }
-
-            // The sums' three cards beside the record, none of them a check it has to pass.
-            // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
-            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.AccountCard(page, chosen), title: MarkRenderer.AccountTitle, stamp: Cards.Night(night), region: "paper-sums-account"));
-            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.YearsCard(page, chosen), title: MarkRenderer.YearsTitle, stamp: Cards.Night(night), region: "paper-sums-years"));
-            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.SourcesCard(page, chosen), title: MarkRenderer.SourcesTitle, stamp: Cards.Night(night), region: "paper-sums-sources"));
-
-            region.Append(Cards.Computed(
-                MarkRenderer.FamilyName(chosen.Family),
-                MarkRenderer.CardSummary(VariantsSaid(accounts, chosen, name)) + marks.VariantsOf(page, chosen, drawnLink),
-                title: "Variants of " + name.ToLowerInvariant(),
-                stamp: Cards.Night(night),
-                region: "paper-variants"));
+            region.Append(Cards.Computed(family, MarkRenderer.NewsCheckCard(news, chosen, on), title: MarkRenderer.NewsCheckTitle, stamp: Cards.Night(night), region: "paper-news"));
         }
-        else
-        {
-            region.Append(Cards.Computed(
-                MarkRenderer.FamilyName(chosen.Family),
-                MarkRenderer.CardSummary(Invariant($"{MarkRenderer.FamilyName(chosen.Family)} ran {chosen.Revisions.Count(one => !one.Running)} earlier {(chosen.Revisions.Count(one => !one.Running) == 1 ? "revision" : "revisions")} before the one running now.")) + MarkRenderer.EarlierRevisionsOf(page, chosen, drawnLink),
-                title: "Earlier revisions of " + MarkRenderer.FamilyName(chosen.Family),
-                stamp: Cards.Night(night),
-                region: "paper-variants"));
-        }
+
+        // The sums' three cards beside the record, none of them a check it has to pass.
+        // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
+        region.Append(Cards.Computed(family, MarkRenderer.AccountCard(page, chosen), title: MarkRenderer.AccountTitle, stamp: Cards.Night(night), region: "paper-sums-account", past: worked));
+        region.Append(Cards.Computed(family, MarkRenderer.YearsCard(page, chosen), title: MarkRenderer.YearsTitle, stamp: Cards.Night(night), region: "paper-sums-years", past: worked));
+        region.Append(Cards.Computed(family, MarkRenderer.SourcesCard(page, chosen), title: MarkRenderer.SourcesTitle, stamp: Cards.Night(night), region: "paper-sums-sources", past: worked));
+
+        region.Append(Cards.Computed(
+            family,
+            MarkRenderer.CardSummary(VariantsSaid(accounts, chosen, name)) + marks.VariantsOf(page, chosen, drawnLink),
+            title: "Variants of " + name.ToLowerInvariant(),
+            stamp: Cards.Night(night),
+            region: "paper-variants"));
 
         return region.ToString();
     }

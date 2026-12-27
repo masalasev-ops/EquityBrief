@@ -109,7 +109,7 @@ public sealed partial class SinglePageApp
     {
         if (frame.Months.Count == 0)
         {
-            return "<span class=\"loop-monthly\" data-monthly=\"none\">No monthly run's tests are stored for this index</span>";
+            return $"<span class=\"loop-monthly\" data-monthly=\"none\">{OldResults.NoneYetSaid("No monthly run's tests are stored for this index")}</span>";
         }
 
         static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
@@ -199,54 +199,69 @@ public sealed partial class SinglePageApp
         + "</nav>";
 
     // What the rule a strategy runs today is, in settings, with its stored results on the long history, the trades the test read
-    // and how its trades typically went, and in red where the run measured another.
+    // and how its trades typically went, and in red where the run measured another. Its tiles hold the long history's test and the
+    // month's run's count, each by its run, and are left out where every one of those results is.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     string StrategyRule(string family, UniverseChoice index, IReadOnlyList<string> chips, LoopStanding? standing, PlanPointRow? plan, PromotionLong? later, IReadOnlyList<LoopProposalRow> own, string run, LoopFrame? frame = null)
     {
         var book = EquityBrief.Core.Ledger.BookSetups.IsBook(family);
         var html = new StringBuilder();
+        string?[] tested =
+        [
+            .. plan is not null ? [plan.Run] : later is not null ? [later.Run] : Array.Empty<string?>(),
+            .. own.Any(one => one.Words is null) ? [run] : Array.Empty<string?>(),
+        ];
+        var past = tested.Length > 0 ? PastResult.Of(index.Code, family, tested) : null;
+        var noRun = OldResults.Now is not null && run.Length == 0;
+        var untested = past is null && own.Count == 0 && (noRun || OldResults.Waits());
 
         html.Append(standing?.Trading is { } trading
-            ? $"<p class=\"card-summary\" data-summary data-revision=\"{trading.Number.ToString(CultureInfo.InvariantCulture)}\">{Escaped(MarkRenderer.FamilyName(family))} on the {Escaped(index.Name)} runs {Escaped(trading.Name.ToLowerInvariant())}, trading since {Escaped(EquityBrief.Core.Paper.RevisionView.Day(trading.From))}. Every change below alters one of these settings or adds one, and is scored on the same test years against this rule.</p>"
+            ? $"<p class=\"card-summary\" data-summary data-revision=\"{trading.Number.ToString(CultureInfo.InvariantCulture)}\">{Escaped(MarkRenderer.FamilyName(family))} on the {Escaped(index.Name)} runs {Escaped(trading.Name.ToLowerInvariant())}, trading since {Escaped(EquityBrief.Core.Paper.RevisionView.Day(trading.From))}.{(noRun || untested ? string.Empty : " Every change below alters one of these settings or adds one, and is scored on the same test years against this rule.")}</p>"
             : $"<p class=\"card-summary\" data-summary>No revision of {Escaped(MarkRenderer.FamilyName(family))} is registered on the {Escaped(index.Name)}, so its rule is read from the night's settings.</p>");
         html.Append(MarkRenderer.MeasuredNote(standing));
         html.Append($"<div class=\"cu-today\">{MarkRenderer.LoopChips(chips)}</div>");
-        html.Append($"<div class=\"cu-tiles\" data-rule-results{(plan is not null
-            ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.PlanPoint, index.Code, family), ("traded_edge_per_pick", plan.TradedEdgePerPick), ("traded_later_edge_per_pick", plan.TradedLaterEdgePerPick))
-            : StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, index.Code, family), ("running", later?.Figure)))}>");
-
-        // Every figure here is the test's lead, how much more or less than the stocks it compares the rule's with, and never what the
-        // rule's own trades made.
-        if (plan is not null)
-        {
-            html.Append(LeadTile("early", plan.TradedEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "2005 to 2018"));
-            html.Append(LeadTile("late", plan.TradedLaterEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "from 2019"));
-        }
-        else
-        {
-            html.Append(LeadTile("early", null, LeadWords.Points, string.Empty, "2005 to 2018"));
-            html.Append(LeadTile("late", later?.Figure, book ? LeadWords.Points : SignedFigure.Cents, book ? string.Empty : " per $1 risked", "over the long history from 2019"));
-        }
-
-        // The run's own count of the rule's units, read off a search that tested no change, whose two sides are the one rule.
-        if (own.FirstOrDefault(one => one.Words is null) is { } same)
-        {
-            html.Append(RuleTile("units", same.Units.ToString("N0", CultureInfo.InvariantCulture), book ? "months in the test years" : "trades in the test years"));
-        }
-
-        html.Append($"</div><p class=\"lm-small\">Today's rule was picked on these same test years, so a change reads lower against it than it would against a rule picked elsewhere.</p>");
+        html.Append(untested ? string.Empty : Tested());
 
         // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
         if (frame?.TakeProfit.FirstOrDefault(one => one.Account == family) is { } selling)
         {
-            html.Append($"<div class=\"cu-today\" data-take-profit=\"{Escaped(family)}\"><h4>{EquityBrief.Core.Paper.TakeProfitVariants.Label}</h4><p>{TakeProfitLong(selling)}</p><p>{Escaped(EquityBrief.Core.Paper.TakeProfitSaid.Paper(selling, frame.Night ?? DateOnly.MaxValue))} <a href=\"{CaseAtTakeProfit(index)}\">See the case.</a></p></div>");
+            html.Append($"<div class=\"cu-today\" data-take-profit=\"{Escaped(family)}\"><h4>{EquityBrief.Core.Paper.TakeProfitVariants.Label}</h4>{TakeProfitTestedOnce(selling)}<p>{Escaped(EquityBrief.Core.Paper.TakeProfitSaid.Paper(selling, frame.Night ?? DateOnly.MaxValue))} <a href=\"{CaseAtTakeProfit(index)}\">See the case.</a></p></div>");
         }
 
         return html.ToString();
 
-        string LeadTile(string key, double? lead, string places, string per, string years) =>
+        string Tested()
+        {
+            var tiles = new StringBuilder($"<div class=\"cu-tiles\" data-rule-results{(plan is not null
+                ? StoredFigures.Mark(StoredFigures.Row(StoredFigures.PlanPoint, index.Code, family), ("traded_edge_per_pick", plan.TradedEdgePerPick), ("traded_later_edge_per_pick", plan.TradedLaterEdgePerPick))
+                : StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, index.Code, family), ("running", later?.Figure)))}{past?.Attributes}>");
+
+            // Every figure here is the test's lead, how much more or less than the stocks it compares the rule's with, and never what
+            // the rule's own trades made.
+            if (plan is not null)
+            {
+                tiles.Append(LeadTile("early", plan.TradedEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "2005 to 2018", string.Empty));
+                tiles.Append(LeadTile("late", plan.TradedLaterEdgePerPick, LeadWords.TenthOfACent, " per $1 risked a pick", "from 2019", string.Empty));
+            }
+            else
+            {
+                tiles.Append(LeadTile("early", null, LeadWords.Points, string.Empty, "2005 to 2018", OldResults.NoneByHandOr(NotStored, index.Code)));
+                tiles.Append(LeadTile("late", later?.Figure, book ? LeadWords.Points : SignedFigure.Cents, book ? string.Empty : " per $1 risked", "over the long history from 2019", OldResults.NoneYetOr(NotStored)));
+            }
+
+            // The run's own count of the rule's units, read off a search that tested no change, whose two sides are the one rule.
+            if (own.FirstOrDefault(one => one.Words is null) is { } same)
+            {
+                tiles.Append(RuleTile("units", same.Units.ToString("N0", CultureInfo.InvariantCulture), book ? "months in the test years" : "trades in the test years"));
+            }
+
+            return tiles.Append("</div><p class=\"lm-small\">Today's rule was picked on these same test years, so a change reads lower against it than it would against a rule picked elsewhere.</p>").ToString();
+        }
+
+        string LeadTile(string key, double? lead, string places, string per, string years, string none) =>
             lead is { } held
                 ? RuleTile(key, LeadWords.Size(held, places) + (book ? " points a month" : string.Empty), $"{LeadWords.Way(held, places)}{per} than {LeadWords.Stocks(family)}, {years}")
-                : RuleTile(key, "not stored", $"how it did against {LeadWords.Stocks(family)}, {years}");
+                : RuleTile(key, none, $"how it did against {LeadWords.Stocks(family)}, {years}");
 
         static string RuleTile(string key, string figure, string words) =>
             $"<div class=\"cu-tile\" data-result=\"{key}\"><b class=\"cu-figure\">{Escaped(figure)}</b><span class=\"cu-label\">{Escaped(words)}</span></div>";

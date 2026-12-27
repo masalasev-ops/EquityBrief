@@ -17,7 +17,10 @@ public sealed partial class SinglePageApp
     {
         if (view is null || view.Index != chosen.Code)
         {
-            return Cards.Computed("The pullbacks' search", "<p class=\"empty\" data-search=\"none\" data-summary>The pullbacks' search has not run on this index yet. It runs by hand over the long ledger once the ledger has been rebuilt, its settings, their count and its time put to you first.</p>", title: "The pullback's settings, searched", lede: Escaped(PullbackSearchLede), region: "loop-pullbacks");
+            // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+            var said = EquityBrief.Core.Paper.OldResults.ByHandOr("The pullbacks' search has not run on this index yet. It runs by hand over the long ledger once the ledger has been rebuilt, its settings, their count and its time put to you first.", chosen.Code);
+
+            return Cards.Computed("The pullbacks' search", $"<p class=\"empty\" data-search=\"none\" data-summary>{Escaped(said)}</p>", title: "The pullback's settings, searched", lede: Escaped(PullbackSearchLede), region: "loop-pullbacks");
         }
 
         var html = new StringBuilder();
@@ -56,7 +59,8 @@ public sealed partial class SinglePageApp
 
         html.Append("</tbody></table></div>");
 
-        return Cards.Computed("The pullbacks' search", html.ToString(), title: "The pullback's settings, searched", lede: Escaped(PullbackSearchLede), region: "loop-pullbacks");
+        return Cards.Computed("The pullbacks' search", html.ToString(), title: "The pullback's settings, searched", lede: Escaped(PullbackSearchLede), region: "loop-pullbacks",
+            past: PastResult.Of(chosen.Code, EquityBrief.Core.Families.SetupFamilies.Pullback, view.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
     }
 
     // Settings as chips in the reader's words.

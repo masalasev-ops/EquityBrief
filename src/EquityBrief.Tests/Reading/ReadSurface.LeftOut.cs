@@ -8,9 +8,10 @@ using Xunit;
 namespace EquityBrief.Tests.Reading;
 
 // A rule's second trade of a stock its account held stays in the account, its cash spent and its sale paid in, and is left out of
-// the rule's results: its values, return and worst fall count without what it made or lost, and its statement adds up with the
-// line saying what that was.
+// the rule's results: walked for those, its values, return and worst fall count without what it made or lost. Its statement adds up
+// with the line saying what that was, its return is its money over what it started with, and the rule's own result is named beside it.
 // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+// see: An account's return is its money over what it started with, and its rule's own result is named beside it
 public partial class ReadSurface
 {
     static readonly DateOnly[] LeftOutDays = [.. Enumerable.Range(1, 8).Select(day => new DateOnly(2026, 10, day))];
@@ -60,14 +61,28 @@ public partial class ReadSurface
         Assert.Equal(onceKept.Values, onceLeftOut.Values);
         Assert.Equal((onceKept.Return, onceKept.WorstDrop, onceKept.Cash, 0m), (onceLeftOut.Return, onceLeftOut.WorstDrop, onceLeftOut.Cash, onceLeftOut.LeftOut));
 
+        // The account a page is handed holds every trade in its values and its return, and beside them the rule's own result where they
+        // are not the same.
+        static (double? Return, double? RuleReturn, decimal Now) Viewed(PaperTrade[] trades)
+        {
+            var source = new PaperAccountSource("variant-1", "pullback", PaperAccountView.Variant, "Variant", "words", null, false, [.. trades.Select(trade => (trade, (double?)null))], LeftOutDays[0]);
+            var view = Assert.Single(PaperBooks.Views([source], [], [], AccountSettings.Example, LeftOutDays, LeftOutDays[^1], LeftOutClose, _ => null));
+
+            return (view.Walk!.Return, view.RuleReturn, view.Walk.Values[^1].Value);
+        }
+
+        Assert.Equal((kept.Return, results.Return, 102_000m), Viewed(HeldTwice));
+        Assert.Equal((onceKept.Return, (double?)null, onceKept.Values[^1].Value), Viewed(once));
+
         // Every rule's and book's account leaves such a trade out, and the operator's own never does.
         Assert.Equal([true, true, true, false], new[] { PaperAccountView.Live, PaperAccountView.Provisional, PaperAccountView.Variant, PaperAccountView.You }.Select(PaperBooks.LeavesOutHeldTwice));
     }
 
     // The rule's statement: started with 100,000, its closed result none and its open result the first trade's 500, the 1,500
-    // left out of its results, its account 102,000, its cash and open trades the same, its return 0.5%. The row says what was left
-    // out and of which stock, each second trade's row says it was bought again and left out, and the check's own words name the
-    // line. Read as if nothing were left out, the same account returns 2%.
+    // left out of its results, its account 102,000, its cash and open trades the same. It made 2,000, a return of 2%, and the rule's own
+    // result, without the 1,500, is the walk's 0.5%, named beneath. The row says what was left out and of which stock, each second
+    // trade's row says it was bought again and left out, and the check's own words name the line. With nothing left out the two are
+    // one, and the row names no other result.
     [Fact]
     public void ARulesStatementAddsUpWithTheLineSayingWhatItsTradesLeftOutOfItsResultsMadeOrLost()
     {
@@ -77,8 +92,14 @@ public partial class ReadSurface
         Assert.Equal((100_000m, 102_000m, 81_000m, 21_000m), (statement.Started, statement.Now, statement.Cash, statement.InOpen));
         Assert.Equal((0m, 500m, 1_500m), (statement.Closed, statement.OpenResult, statement.LeftOut));
         Assert.True(statement.AddsUp);
-        Assert.Equal(walk.Return, statement.Return);
-        Assert.Equal(Statistic.FromRatio(0.02m), (statement with { Trades = [.. statement.Trades.Select(trade => trade with { LeftOut = false })] }).Return);
+        Assert.Equal((2_000m, Statistic.FromRatio(0.02m)), (statement.Made, statement.Return));
+        Assert.Equal((walk.Return, Statistic.FromRatio(0.005m)), (statement.RuleReturn, statement.RuleReturn));
+        Assert.Equal("The rule's own result, leaving out what it bought of a stock it already held: +0.5%", Words(SameFigures.RuleSaid("GSPC", "pullback", statement)!).Trim());
+
+        var whole = statement with { Trades = [.. statement.Trades.Select(trade => trade with { LeftOut = false })] };
+
+        Assert.Equal((statement.Return, statement.Return), (whole.Return, whole.RuleReturn));
+        Assert.Null(SameFigures.RuleSaid("GSPC", "pullback", whole));
 
         var head = new PaperAccountView("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 3, 1, null, LeftOutDays[0]);
         var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
@@ -93,6 +114,8 @@ public partial class ReadSurface
         Assert.Contains("plus what any trade left out of the rule's results made or lost, is its account now", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
         Assert.Contains("data-adds=\"yes\"", summary, StringComparison.Ordinal);
+        Assert.Matches("<span data-same=\"GSPC pullback made\"><span class=\"[^\"]+\">\\+\\$2,000</span></span>", summary);
+        Assert.Contains("leaving out what it bought of a stock it already held: <span data-same=\"GSPC pullback rule-return\">", summary, StringComparison.Ordinal);
         Assert.Contains(OrderStatuses.AgainLeftOut, Assert.Single(Blocks(closed, "<tr class=\"st-trade\".*?</tr>")), StringComparison.Ordinal);
         Assert.Contains("+$500 of it left out of the rule's results", open, StringComparison.Ordinal);
         Assert.Null(MarkRenderer.HeldTwiceLeftOut(PaperStatement.Of(LeftOutWalk(false), 100_000m, LeftOutClose)));

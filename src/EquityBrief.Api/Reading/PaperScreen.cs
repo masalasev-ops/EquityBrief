@@ -341,14 +341,6 @@ public static class PaperScreen
         return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
     }
 
-    // Each running revision's closed and open trades as its own row of the statement counts them on Accounts, by its account's key:
-    // a stock bought again while the account held it is one more trade, closed or open, as every row of the statement holds it.
-    // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
-    public static IReadOnlyDictionary<string, (int Closed, int Open)> RevisionCounts(PaperAccounts paper, AccountSettings settings) =>
-        Statement(paper.Views, new Dictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>>(StringComparer.Ordinal), settings, paper.Close)
-            .Where(row => !row.Earlier)
-            .ToDictionary(row => row.Key, row => (row.Statement.ClosedCount, row.Statement.OpenCount), StringComparer.Ordinal);
-
     // Each closed trade of the statement Closed trades lists, under the rule whose account holds it.
     public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night) =>
         StatementTrades(paper, settings, night, false);
@@ -455,12 +447,13 @@ public static class PaperScreen
         return all + (named.Length == 1 ? ", its own account" : ", each its own account");
     }
 
-    // The live setups' accounts, averaged, on an index: each family's live or provisional account walked, given an equal
-    // share of one account of the settings' size, over the sessions from the day every one of them counts, the latest of
-    // their starts; none before the settings are set or where no such account is walked. Each trade as its own setup's
-    // account bought it, with its return on its position, its sale over its buy, or tonight's close over its buy session's
-    // while it is open.
+    // The live setups' accounts, averaged, on an index: each family's live or provisional account given an equal share of one
+    // account of the settings' size, over the sessions from the first day any of them counts, one that began later or has not begun
+    // standing at its start, as the accounts' total counts it; none before the settings are set or where none has begun. Each
+    // trade as its own setup's account bought it, with its return on its position, its sale over its buy, or tonight's close over
+    // its buy session's while it is open.
     // see: The averaged account gives each live rule's own account an equal share, from the day every one of them counts
+    // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
     public static PaperCombinedView? Averaged(
         IReadOnlyList<PaperAccountView> views,
         AccountSettings? settings,
@@ -469,15 +462,15 @@ public static class PaperScreen
         Func<string, DateOnly, decimal?> close,
         Func<DateOnly, decimal?> fund)
     {
-        var heads = views.Where(view => view.Head && view.Since is not null && view.Walk is not null).OrderBy(view => SetupFamilies.OrderOf(view.Family)).ToArray();
+        var heads = views.Where(view => view.Head).OrderBy(view => SetupFamilies.OrderOf(view.Family)).ToArray();
 
-        if (settings is not { } held || heads.Length == 0)
+        if (settings is not { } held || heads.Select(view => view.Since).Min() is not { } since)
         {
             return null;
         }
 
-        var since = heads.Max(view => view.Since!.Value);
-        var walked = PaperAccount.Averaged(held.Size, [.. heads.Select(view => (view.Family, view.Walk!))], [.. sessions.Where(session => session >= since && session <= night)], fund);
+        DateOnly[] counted = [.. sessions.Where(session => session >= since && session <= night)];
+        var walked = PaperAccount.Averaged(held.Size, [.. heads.Select(view => (view.Family, view.Walk ?? PaperAccount.Walk(held, [], counted, close, fund)))], counted, fund);
         var (open, closed) = PaperAccount.Held(walked.Walk, night);
 
         double? ReturnOf(PaperTrade trade) =>

@@ -18,11 +18,12 @@ public sealed partial class MarkRenderer
 
     public const string LoopNotWalkedCell = "Not walked";
 
-    // The table for a change by its setup, the run that passed it and its proposal.
-    public static string LoopSumsTable(VerdictSumsView? sums, string family, string run, string proposal)
+    // The table for a change by its index, its setup, the run that passed it and its proposal.
+    public static string LoopSumsTable(VerdictSumsView? sums, string index, string family, string run, string proposal)
     {
         var key = VerdictChangeKeys.Of(family, run, proposal);
-        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"cu-sums\" data-loop-sums data-key=\"{Escaped(key)}\" data-sums-run=\"{Escaped(sums?.RunId ?? "none")}\"><h4>{Escaped(LoopSumsHeading)}</h4>"));
+        var past = sums?.Of(key)?.Half(VerdictHalves.Recent) is null ? null : PastResult.Of(index, family, sums.RunId);
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"cu-sums\" data-loop-sums data-key=\"{Escaped(key)}\" data-sums-run=\"{Escaped(sums?.RunId ?? "none")}\"{past?.Attributes}><h4>{Escaped(LoopSumsHeading)}</h4>"));
 
         if (sums is null)
         {
@@ -34,7 +35,7 @@ public sealed partial class MarkRenderer
 
         if (change is null)
         {
-            return html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"not-walked\">{Escaped(LoopNotWalked)}</p>")).Append("</div>").ToString();
+            return html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"not-walked\">{Escaped(OldResults.Or(LoopNotWalked))}</p>")).Append("</div>").ToString();
         }
 
         static bool Walked(VerdictAccountView? half) => half?.State == VerdictHalves.Walked;

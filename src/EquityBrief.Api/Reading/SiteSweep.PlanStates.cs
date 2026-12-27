@@ -66,7 +66,8 @@ public static partial class SiteSweep
             var placed = state.Listed.ToString("d MMM", CultureInfo.InvariantCulture);
             var card = CardOf(html, key);
 
-            if (card is null && !html.Contains("data-key=\"" + key + "\"", StringComparison.Ordinal))
+            // A line of the plan's shares names its order too, and draws nothing of the state it is in.
+            if (card is null && !Regex.IsMatch(html, "data-state=\"[^\"]*\" data-key=\"" + Regex.Escape(key) + "\"", RegexOptions.CultureInvariant))
             {
                 yield return $"{ticker}: {state.Who}'s plan placed {placed} is not drawn; the record says \"{state.Words}\"";
 

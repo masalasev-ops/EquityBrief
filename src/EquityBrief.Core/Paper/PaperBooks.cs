@@ -38,6 +38,9 @@ public sealed record PaperAccountSource(
     // registration starts.
     public DateOnly? VersionFrom { get; init; }
 
+    // The first session of the settings its strategy runs, where they began after the night the account is drawn on.
+    public DateOnly? NewFrom { get; init; }
+
     // The trades listed before its version's first session that a replay under its version reproduced, kept in its rule's
     // record and not in the account, and the session that replay counted from; none where no replay carried the record back.
     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
@@ -1078,15 +1081,37 @@ public static class PaperBooks
         ];
     }
 
+    // An index's accounts as a page of a night draws them: one of a strategy whose settings began after the night, its variants' among
+    // them, has not begun on it, and carries the day they run from. Where no running settings are held, as in the worker, each stands
+    // as it is.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public static IReadOnlyList<PaperAccountSource> BegunBy(IReadOnlyList<PaperAccountSource> accounts, string index, DateOnly night) =>
+    [
+        .. accounts.Select(account => RunningSettings.NewSince(index, account.Family, night) is { } from
+            ? account with { Since = null, NewFrom = from }
+            : account),
+    ];
+
     // An account walked from its start to a night, none before it starts and where no settings are set. A rule's account caps each
     // position at a tenth of its value whatever the settings state; the operator's own walks the settings their cards size by. A
     // trade listed from the night the rule binds, of a stock the account holds, is not bought.
     // see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at
     // see: No account holds one stock twice or places an order for a stock it holds or waits on
     public static PaperWalk? Walked(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close, Func<DateOnly, decimal?>? fund = null) =>
+        WalkedLeavingOut(account, settings, sessions, night, close, fund, LeavesOutHeldTwice(account.Standing));
+
+    static PaperWalk? WalkedLeavingOut(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close, Func<DateOnly, decimal?>? fund, bool heldTwice) =>
         settings is { } held && account.Since is { } from
-            ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: LeavesOutHeldTwice(account.Standing))
+            ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: heldTwice)
             : null;
+
+    // A walk that leaves trades out of its rule's results, its value at each close, its return and its worst fall read with every
+    // trade counted, so the account's return is its money over what it started with; any other walk as it stands.
+    // see: An account's return is its money over what it started with, and its rule's own result is named beside it
+    static PaperWalk? WithEveryTrade(PaperWalk? walked, Func<PaperWalk?> counting) =>
+        walked is { } rule && rule.Trades.Any(one => one.LeftOut) && counting() is { } all
+            ? rule with { Values = all.Values, Return = all.Return, WorstDrop = all.WorstDrop, Returns = all.Returns }
+            : walked;
 
     // Each account walked and drawn: its verdict off the newest per-rule test, its test years, its walk where the account
     // settings are set, and its record's label, in the one family order, each family's live or provisional rule first and
@@ -1130,6 +1155,7 @@ public static class PaperBooks
             IEnumerable<PaperTrade> Taken(PaperAccountSource other) =>
                 other.Trades.Select(one => one.Trade).Concat(account.Standing == PaperAccountView.Variant ? (other.Earlier ?? []).Select(one => one.Trade).Concat(other.Same.Select(one => one.Trade)) : []);
             var (open, closed) = walked is { } walk ? PaperAccount.Held(walk, night) : (0, 0);
+            var whole = WithEveryTrade(walked, () => WalkedLeavingOut(account, settings, sessions, night, close, fund, heldTwice: false));
 
             return new PaperAccountView(
                 account.Key,
@@ -1141,7 +1167,7 @@ public static class PaperBooks
                 test?.Against,
                 account.Book ? Points : "risks",
                 tested,
-                walked,
+                whole,
                 account.Trades.Count,
                 ended,
                 account.Standing == PaperAccountView.You ? null : RuleVerdict.TooFew(account.Book, ended, months),
@@ -1166,13 +1192,16 @@ public static class PaperBooks
             {
                 JudgedFrom = account.JudgedFrom,
                 VersionFrom = account.VersionFrom,
+                NewFrom = account.NewFrom,
                 Tested = test?.Rule,
+                TestRun = test?.RunId,
                 Winners = PaperAccount.Winners(results, night),
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,
                 Apart = account.Apart,
                 Passed = account.Passed,
+                RuleReturn = ReferenceEquals(whole, walked) ? null : walked?.Return,
             };
         });
 

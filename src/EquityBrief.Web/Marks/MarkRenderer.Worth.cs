@@ -6,14 +6,18 @@ using EquityBrief.Web.App;
 
 namespace EquityBrief.Web.Marks;
 
-// Every paper trade the settings running now bought as of a night, each under its one cause, with each stock's company.
-public sealed record WorthView(DateOnly Night, TradesCaused Caused, IReadOnlyDictionary<string, string> Companies);
+// Every paper trade the settings running now bought as of a night, each under its one cause, with each stock's company, and how each
+// strategy's account stands on each index as every page draws it.
+public sealed record WorthView(DateOnly Night, TradesCaused Caused, IReadOnlyDictionary<string, string> Companies)
+{
+    public IReadOnlyList<IndexStandings> Standings { get; init; } = [];
+}
 
 // The report's first part: what the paper trades made beside the same money in their index funds by the size of company, why each that
 // lost did, the three checks put forward as ideas to test, and every trade. Each count and each sum carries the words of the rows it is
 // taken from, so the sweep holds every figure of the page to those rows and the rows to the accounts.
 // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
-// see: Only the settings running now are analysed and tested and reported, and a replaced setting's trades stand on the Older settings page alone
+// see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
 public sealed partial class MarkRenderer
 {
     const string WorthLost = WorthWords.Sold + " " + WorthWords.Down;
@@ -75,10 +79,11 @@ public sealed partial class MarkRenderer
             + "<li>News that came out after a buy has not been read. No rule changes from this page.</li></ul>";
     }
 
-    // Each strategy's trades on each index beside the same money in the index's fund, large, mid and small caps apart.
-    public static string WorthSizes(TradesCaused caused)
+    // Each strategy's trades on each index beside the same money in the index's fund, large, mid and small caps apart, with its whole
+    // account beside the fund as every page draws it.
+    public static string WorthSizes(TradesCaused caused, IReadOnlyList<IndexStandings> standings)
     {
-        string Row(string name, string words, bool all = false)
+        string Row(string name, string words, decimal? whole, string? index = null, string? strategy = null)
         {
             var trades = caused.Tally(words);
 
@@ -87,12 +92,15 @@ public sealed partial class MarkRenderer
 
             string[] parts = [.. new[] { Part(WorthLost, "sold at a loss"), Part(WorthMade, "sold at a gain"), Part(WorthWords.Open, "open") }.Where(part => part.Length > 0)];
 
-            static string Fund(decimal? money) => money is { } read ? SignedMoney(read) : WorthNotRead;
+            string Same(string figure, string drawn) => index is null || strategy is null ? drawn : SameFigures.Of(index, strategy, figure, drawn);
 
-            return Formatted($"<tr{(all ? " class=\"worth-all\"" : string.Empty)}{WorthOf(words, trades)}><td>{Escaped(name)}")
+            string Money(decimal? money, string? figure = null) => money is not { } read ? WorthNotRead : figure is null ? SignedMoney(read) : Same(figure, SignedMoney(read));
+
+            return Formatted($"<tr{(strategy is null or SameFigures.Together ? " class=\"worth-all\"" : string.Empty)}{WorthOf(words, trades)}><td>{Escaped(name)}")
                 + (trades.Count == 0
-                    ? "<span class=\"row-note\">No trade yet</span></td><td class=\"r\">-</td><td class=\"r\">-</td><td class=\"r\">-</td></tr>"
-                    : Formatted($"<span class=\"row-note\">{Counted(trades.Count, "trade", "trades")}: {string.Join(", ", parts)}</span></td><td class=\"r num\">{SignedMoney(trades.Together)}</td><td class=\"r num\">{Fund(trades.InTheFund)}</td><td class=\"r num\">{Fund(trades.AgainstTheFund)}</td></tr>"));
+                    ? Formatted($"<span class=\"row-note\">{Same(SameFigures.Trades, "No trade yet")}</span></td><td class=\"r\">-</td><td class=\"r\">-</td><td class=\"r\">-</td>")
+                    : Formatted($"<span class=\"row-note\">{Same(SameFigures.Trades, Counted(trades.Count, "trade", "trades"))}: {string.Join(", ", parts)}</span></td><td class=\"r num\">{Money(trades.Together, SameFigures.Made)}</td><td class=\"r num\">{Money(trades.InTheFund)}</td><td class=\"r num\">{Money(trades.AgainstTheFund, SameFigures.StocksAgainst)}</td>"))
+                + Formatted($"<td class=\"r num\">{Money(whole, SameFigures.AccountAgainst)}</td></tr>");
         }
 
         string[] beside =
@@ -104,15 +112,21 @@ public sealed partial class MarkRenderer
         ];
         var html = new StringBuilder(CardSummary(beside.Length == 0 ? "No trade has a fund to stand beside yet." : "Beside the same money in their index funds, " + Joined(beside) + "."));
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl worth-tbl\"><thead><tr><th>Strategy</th><th class=\"r\">Together</th><th class=\"r\">The same money in its fund</th><th class=\"r\">Against its fund</th></tr></thead><tbody>");
+        html.Append(Formatted($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl worth-tbl\"><thead><tr><th>Strategy</th><th class=\"r\">Together</th><th class=\"r\">The same money in its fund</th>{SameFigures.Heads}</tr></thead><tbody>"));
 
         foreach (var size in Universes.Offered)
         {
-            html.Append(Row(Capitalised(size.Cap) + "s, " + size.Name, size.Code, all: true));
-            html.Append(string.Concat(LoopDecisions.LoopFamilies.Select(family => Row(FamilyName(family), size.Code + " " + family))));
+            var standing = standings.FirstOrDefault(one => one.Index == size.Code);
+
+            html.Append(Row(Capitalised(size.Cap) + "s, " + size.Name, size.Code, standing?.Together.AccountAgainst, size.Code, SameFigures.Together));
+            html.Append(string.Concat(LoopDecisions.LoopFamilies.Select(family => Row(FamilyName(family), size.Code + " " + family, standing?.Of(family)?.AccountAgainst, size.Code, family))));
         }
 
-        return html.Append(Row("All of them", string.Empty, all: true)).Append("</tbody></table></div>").ToString();
+        // Every index's accounts added, each index's counted from the day its first began, as its own row counts them.
+        decimal?[] each = [.. standings.Select(one => one.Together.AccountAgainst)];
+        var every = each.Length > 0 && each.All(one => one is not null) ? each.Sum() : null;
+
+        return html.Append(Row("All of them", string.Empty, every)).Append("</tbody></table></div>").Append(SameFigures.Apart).ToString();
     }
 
     static string CauseSaid(string cause) => cause switch

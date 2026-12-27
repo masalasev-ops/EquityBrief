@@ -260,11 +260,16 @@ public partial class ReadSurface
     {
         var night = new DateOnly(2026, 12, 3);
 
-        string Way(string family, string index, string? from = null) => string.Join("\n", BriefScreen.Of(
-            BriefOf(BriefMember(), standing: [new BriefStanding(family, BriefStates.Bought)], account: new AccountSettings(100_000m, 1m, 0.5m)) with
+        var account = new AccountSettings(100_000m, 1m, 0.5m);
+
+        DecisionCardRow Booked(string family, string index, string? from) => new(index, night, family, "XYZ", 1, 100m, 96m, 108m, "the live rule", "{}", "[]", null) { TakeProfitFrom = from };
+
+        string Way(string family, string index, string? from = null, EquityBrief.Web.Marks.CardMoneyView? money = null) => string.Join("\n", BriefScreen.Of(
+            BriefOf(BriefMember(), standing: [new BriefStanding(family, BriefStates.Bought)], account: account) with
             {
                 Night = night,
-                Booked = new DecisionCardRow(index, night, family, "XYZ", 1, 100m, 96m, 108m, "the live rule", "{}", "[]", null) { TakeProfitFrom = from },
+                Booked = Booked(family, index, from),
+                Money = money,
                 Fundamentals = ImprovingGrid.Starting with { HoldInNine = 6, Sessions = 63 },
             }).Panels.Single(panel => panel.Key == "way-in").Lines.Select(line => line.Words));
 
@@ -276,9 +281,16 @@ public partial class ReadSurface
             """.ReplaceLineEndings("\n"),
             string.Join("\n", Way(ImprovingRule.Name, "MID").Split('\n').Take(3)));
         // Its account buys an equal share of the most a book holds, whatever stop its exit places: $100,000 over the eleven
-        // sectors' two leaders, 22, is $4,545.45, 45 shares at $101.00.
+        // sectors' two leaders, 22, is $4,545.45, 45 shares at the $101.00 its order pays at most.
         // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
-        Assert.Contains("Your size: 45 shares, $4,545.00, 4.5% of the account, the whole position at risk.", Way(ImprovingRule.Name, "MID"), StringComparison.Ordinal);
+        var order = new EquityBrief.Core.Paper.OrderStatus("MID", EquityBrief.Core.Paper.SetupNames.WhoOf(ImprovingRule.Name, "S&P 400"), "XYZ", night, EquityBrief.Core.Paper.OrderStatus.Waiting) { Family = ImprovingRule.Name, Price = 101m, Ranged = true, Shares = 45 };
+        var ordered = CardScreen.View(Booked(ImprovingRule.Name, "MID", null), CardContext.None with
+        {
+            Accounts = new EquityBrief.Core.Paper.RuleAccounts(account, new Dictionary<string, decimal>(StringComparer.Ordinal) { [ImprovingRule.Name] = 100_000m }),
+            Held = ("MID", new EquityBrief.Core.Paper.OrderStatusBook(night, true, [order])),
+        }).Money;
+
+        Assert.Contains("On the rule's account: 45 shares, up to $4,545, 4.5% of the account, its fixed share of the account in each stock.", Way(ImprovingRule.Name, "MID", money: ordered), StringComparison.Ordinal);
         Assert.Contains("It also sells when a monthly reshuffle drops it, or on its last day in the index.", Way(QualityRule.Name, "MID"), StringComparison.Ordinal);
         Assert.Contains("Take profit on half at the close of a day that closes at or above 109.00.", Way(ImprovingRule.Name, "SML", "half 1.5"), StringComparison.Ordinal);
     }

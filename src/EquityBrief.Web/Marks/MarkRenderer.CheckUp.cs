@@ -23,8 +23,12 @@ public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopT
     // Each later run's test of it, the newest first, above the one that put it to the operator; none where that is the newest.
     public IReadOnlyList<ChangeTest> Later { get; init; } = [];
 
-    // The month of the run that put it, where its tests are drawn under their months.
+    // The month of the run that put it, where its tests are drawn under their months, with that run and its index.
     public string? Month { get; init; }
+
+    public string? Run { get; init; }
+
+    public string? Index { get; init; }
 
     // The account each year's difference is put into dollars on.
     public AccountSettings Account { get; init; } = AccountSettings.Example;
@@ -155,13 +159,17 @@ public sealed partial class MarkRenderer
         {
             var (later, before) = (change.Later[at], at + 1 < change.Later.Count ? (change.Later[at + 1].Run.Month, change.Later[at + 1].Proposal) : (change.Month ?? string.Empty, proposal));
 
-            html.Append(TestHeading(later.Run.Month, later.Proposal));
-            html.Append(TestParts(later.Proposal, later.Years, change.Account, change.Notes && at == 0, newest: at == 0));
-            html.Append($"<p class=\"cu-between\" data-between=\"{Escaped(before.Item1)}|{Escaped(later.Run.Month)}\"><b>What changed since the {Escaped(FittedMonth(before.Item1))} run.</b> {Between(before.Item1, before.Item2, later.Run.Month, later.Proposal)}</p>");
+            html.Append(OneTest(
+                PastResult.Of(later.Run.Index, proposal.Family, later.Run.RunId),
+                TestHeading(later.Run.Month, later.Proposal),
+                TestParts(later.Proposal, later.Years, change.Account, change.Notes && at == 0, newest: at == 0)
+                    + (before.Item2.TestLeftOut ? string.Empty : $"<p class=\"cu-between\" data-between=\"{Escaped(before.Item1)}|{Escaped(later.Run.Month)}\"><b>What changed since the {Escaped(FittedMonth(before.Item1))} run.</b> {Between(before.Item1, before.Item2, later.Run.Month, later.Proposal)}</p>")));
         }
 
-        html.Append(change.Month is { } putIn ? TestHeading(putIn, proposal) : string.Empty);
-        html.Append(TestParts(proposal, change.Years, change.Account, change.Notes && change.Later.Count == 0, newest: change.Later.Count == 0));
+        html.Append(proposal.TestLeftOut ? string.Empty : OneTest(
+            change.Month is not null && change.Index is { } index ? PastResult.Of(index, proposal.Family, change.Run) : null,
+            change.Month is { } putIn ? TestHeading(putIn, proposal) : string.Empty,
+            TestParts(proposal, change.Years, change.Account, change.Notes && change.Later.Count == 0, newest: change.Later.Count == 0)));
         html.Append(change.Sums);
         html.Append(change.Paper);
 
@@ -196,6 +204,11 @@ public sealed partial class MarkRenderer
             ChangeNeeds.Passed => ("Passed", "approved"),
             _ => ("On paper", "paper"),
         };
+
+    // A run's test of a change with its heading, under the run it names, which the sweep reads; none for the run the page draws,
+    // whose card names it.
+    static string OneTest(PastResult? past, string heading, string parts) =>
+        past is null ? heading + parts : $"<div class=\"cu-tested\"{past.Attributes}>{heading}{parts}</div>";
 
     // One run's test of a change under its own month: whether it passed, and for a run that counted them, that it counted trades
     // the paper accounts would refuse.
@@ -408,7 +421,7 @@ public sealed partial class MarkRenderer
     {
         if (row.Tries.Searches == 0)
         {
-            return ("Nothing tried", "none");
+            return (row.Before ? "Nothing yet" : "Nothing tried", "none");
         }
 
         if (row.Put is null)

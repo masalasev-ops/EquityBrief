@@ -21,7 +21,7 @@ namespace EquityBrief.Api.Reading;
 // the forward returns, and the base rate is read from the column the filler
 // already wrote beside every return.
 // see: A screen reads and renders, and each figure it works out at a price or from stored figures has one function in the core
-public static class RunScreen
+public static partial class RunScreen
 {
     // The swing filter's funnel for a night, counted off the flags each member's row stores: each gate
     // in section 11's order passing that gate and every gate before it, the setup's two families, what

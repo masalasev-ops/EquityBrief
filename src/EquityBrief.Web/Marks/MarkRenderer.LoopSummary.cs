@@ -16,7 +16,11 @@ public sealed record LoopSummaryRow(
     string Presses,
     string? Waiting,
     LoopPooledRow? Pooled = null,
-    LoopDecisionRow? Word = null);
+    LoopDecisionRow? Word = null)
+{
+    // Whether the run was worked before the settings the strategy runs today, so that its row draws nothing the run found of it.
+    public bool Before { get; init; }
+}
 
 // The Loop page's summary and its proposal rows from 19.7: a row a family in the one order, each strongest proposal's
 // chance of luck drawn beside the odds the tester reads it at, one line saying what a change must pass, each proposal a

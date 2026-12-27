@@ -317,6 +317,21 @@ public partial class ReadSurface
         Assert.Equal(2, unread.Trials);
         Assert.Equal(opened.Significance / 2, shared["b"].Level, 12);
         Assert.Equal(opened.Significance / 2, shared["c"].Level, 12);
+
+        // The page lists the one a look read and not the one nothing ever read, and counts all ever registered either way.
+        static (string[] Listed, bool SaysSo) Drawn(CandidateRegion region)
+        {
+            var page = new MarkRenderer().CandidateRecords(RunScreen.WithoutTheReplaced(region));
+
+            Assert.Contains("3 candidate condition(s) have ever been registered", page, StringComparison.Ordinal);
+
+            return ([.. Regex.Matches(page, "data-candidate=\"([^\"]+)\"").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal)], page.Contains("Those retired before any look read them are not listed.", StringComparison.Ordinal));
+        }
+
+        Assert.Equal(["a", "b", "c"], Drawn(region).Listed);
+        Assert.False(Drawn(region).SaysSo);
+        Assert.Equal(["b", "c"], Drawn(unread).Listed);
+        Assert.True(Drawn(unread).SaysSo);
     }
 
     // Two windows, as the register has held them since the swing family registered: three candidates

@@ -136,7 +136,8 @@ public partial class ReadSurface
     }
 
     // The night of 2026-10-02 run again at noon on 2026-10-04 with the register as it stood, after a freeze registered
-    // the half hour before: the freeze's instant, and the instant the night read the register at.
+    // the half hour before: the freeze's instant, and the instant the night read the register at. Its page is opened as of the night,
+    // since from the freeze on a pick belongs to the settings of its own night, which are the ones the freeze replaced.
     static readonly DateTimeOffset FrozenAfterTheNight = new(2026, 10, 4, 11, 30, 0, TimeSpan.Zero);
 
     static readonly DateTimeOffset RunAgainReadAt = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
@@ -159,7 +160,7 @@ public partial class ReadSurface
         {
             RunAgainAt(store, "MID", RunAgainReadAt);
 
-            using var host = new Host(store.Root);
+            using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
             using var client = host.CreateClient();
 
             var dip = FamilyCardOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400")), DipRule.Name);
@@ -203,7 +204,7 @@ public partial class ReadSurface
             "INSERT INTO index_family_night (index_code, session_date, members, breadth, market_open, settings, rebalanced) VALUES " +
             $"('GSPC', '{TheSwitch}', 9, 0.6, 1, '{IndexFamilies.Settings("GSPC", registerAt: RunAgainReadAt).Replace("'", "''", StringComparison.Ordinal)}', 0);");
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(TheSwitch));
         using var client = host.CreateClient();
 
         var dip = FamilyCardOf(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}")), DipRule.Name);
@@ -240,7 +241,7 @@ public partial class ReadSurface
             $"('GSPC', '{IndexNight}', 2, 0.6, 1, '{IndexFamilies.Settings("GSPC", registerAt: RunAgainReadAt).Replace("'", "''", StringComparison.Ordinal)}', 0);");
         RunAgainAt(store, "MID", RunAgainReadAt);
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         foreach (var (word, slug) in new[] { ("500", "s-p-500"), ("400", "s-p-400") })

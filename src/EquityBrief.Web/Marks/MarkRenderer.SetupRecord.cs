@@ -147,13 +147,19 @@ public sealed partial class MarkRenderer
     // A dollar figure of a record, its sign left to the words around it.
     static string RecordDollars(double edge) => "$" + Math.Abs(edge).ToString("0.00", CultureInfo.InvariantCulture);
 
+    // Whether a record holds nothing to draw: unread, or holding no figure where the older results were taken off, the page then
+    // saying once when new ones come and not why this setup's filings hold none.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    static bool Unread(SetupLongRecord? record) =>
+        record is null || record.State == "unread" || record.State == "none" && OldResults.WaitsByHand(record.Index);
+
     // The box beneath a pick's entry check line, headed with the setup and its index: what picks like it made or lost for each
     // dollar risked against the index's other stocks bought the same way, over how many, or that it has no long record yet;
     // and beneath it that this is the rule's record and not the stock's chance. None where the record is unread.
     // see: A book's record box reads its months at the exit it trades in points a month from the year after its exit was chosen
     public static string SetupRecordBox(SetupLongRecord? record)
     {
-        if (record is null || record.State == "unread")
+        if (record is null || Unread(record))
         {
             return string.Empty;
         }
@@ -203,7 +209,7 @@ public sealed partial class MarkRenderer
         var high = record is { Made: true } or { Lost: true } && ReadsHigh(record.Family)
             ? Formatted($"<span class=\"rec-sub\" data-reads-high>{Escaped(ReadsHighLine)}</span>")
             : string.Empty;
-        var longer = record.LongEdge is { } edge && record.LongPicks is { } picks ? PeriodWords(edge, picks) : Formatted($"<b class=\"none\">{BeingRebuilt}</b>");
+        var longer = record.LongEdge is { } edge && record.LongPicks is { } picks ? PeriodWords(edge, picks) : Formatted($"<b class=\"none\">{OldResults.NoneYetSaid(BeingRebuilt)}</b>");
 
         return Formatted($"<div class=\"setup-record\" data-record=\"{record.State}\" data-family=\"{Escaped(record.Family)}\" data-index=\"{Escaped(record.Index)}\" data-periods><span class=\"rec-h\">{Escaped(heading)}</span>")
             + Formatted($"<div class=\"rec-periods\"><div class=\"rec-period\" data-period=\"long\" data-long=\"{(record.LongEdge is null ? "rebuilt" : "read")}\"><span class=\"rec-ph\">{Escaped(LongTestYears)}</span><span>{longer}</span></div>")
@@ -221,7 +227,7 @@ public sealed partial class MarkRenderer
     // A card's one line under its setup's header on Home: the record from 2019 in short, and the way up to the header.
     public static string SetupRecordShort(SetupLongRecord? record, string header)
     {
-        if (record is null || record.State == "unread")
+        if (record is null || Unread(record))
         {
             return string.Empty;
         }
@@ -277,7 +283,7 @@ public sealed partial class MarkRenderer
     // see: Each setup's tile on Tonight ends on its record over the long history with its plan as it stands
     public static string TileRecordLine(SetupLongRecord? record)
     {
-        if (record is null || record.State == "unread")
+        if (record is null || Unread(record))
         {
             return string.Empty;
         }

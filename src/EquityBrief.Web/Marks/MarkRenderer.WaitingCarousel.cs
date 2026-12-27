@@ -103,15 +103,17 @@ public sealed partial class MarkRenderer
     // each setup's label where none is given.
     // Drawn plain for the read-only copy, a card's checks row stands empty, since the checks of the night that placed it are
     // the method.
+    // Each strategy's free cash beside what its orders would cost stands beneath the heading, and by itself where every order waiting was
+    // placed on the night and is drawn above among its ideas.
     // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
-    public static string WaitingCarousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<LeftOrderView>? left = null, IReadOnlyList<DecisionCardView>? again = null, bool plain = false)
+    public static string WaitingCarousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<LeftOrderView>? left = null, IReadOnlyList<DecisionCardView>? again = null, bool plain = false, string freeCash = "")
     {
         if (orders.Count == 0)
         {
-            return LeftNotes(left);
+            return freeCash + LeftNotes(left);
         }
 
-        return Carousel(orders, index, night, again ?? [], plain) + LeftNotes(left);
+        return Carousel(orders, index, night, again ?? [], plain, freeCash) + LeftNotes(left);
     }
 
     public static string BoughtHeading(DateOnly day, int bought) => FormattableString.Invariant($"Bought on {day:d MMM} ({bought})");
@@ -249,7 +251,7 @@ public sealed partial class MarkRenderer
         return html.Append("</ul></div>").ToString();
     }
 
-    static string Carousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<DecisionCardView> again, bool plain)
+    static string Carousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<DecisionCardView> again, bool plain, string freeCash)
     {
         var sorted = NearestFirst(orders);
         var rolling = sorted.Count > WaitingGridAtMost;
@@ -265,7 +267,7 @@ public sealed partial class MarkRenderer
             body.Append(Invariant, $"<div class=\"wo-nav\"><span class=\"wo-count\" aria-live=\"polite\" data-wo-count>1 to {Math.Min(WaitingInView, sorted.Count)} of {sorted.Count}</span><button type=\"button\" class=\"wo-arrow\" data-wo-step=\"-1\" aria-label=\"Show the orders before these\" disabled>&#8249;</button><button type=\"button\" class=\"wo-arrow\" data-wo-step=\"1\" aria-label=\"Show the orders after these\">&#8250;</button></div>");
         }
 
-        body.Append("</div>");
+        body.Append("</div>").Append(freeCash);
         body.Append(SetupRow(sorted, index));
         body.Append(Invariant, $"<p class=\"wo-said\">{Escaped(WaitingSaid(sorted, night))}</p>");
 

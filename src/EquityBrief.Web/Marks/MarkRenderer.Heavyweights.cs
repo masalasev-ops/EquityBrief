@@ -85,6 +85,9 @@ public sealed record HeavyweightCardView(
     IReadOnlyList<int>? SweepLost = null,
     FrozenSweepView? Frozen = null)
 {
+    // The day its settings were fixed, where the figures of the search that found them are left out; none beside Frozen.
+    public SettingsFixedView? SettingsFixed { get; init; }
+
     // On the operator's ruling of 2026-11-16 the book's own exit beside it, a record only; none without a live rule.
     public OwnExitView? OwnExit { get; init; }
 
@@ -307,7 +310,7 @@ public sealed partial class MarkRenderer
         }
 
         body.Append(SweepFoundNoneLine(card.SweepFoundNone, card.SweepLost));
-        body.Append(variant is null ? FrozenSweepLine(card.Frozen) : string.Empty);
+        body.Append(variant is null ? FrozenSweepLine(card.Frozen) + SettingsFixedLine(card.SettingsFixed) : string.Empty);
         body.Append(card.Frozen is { } frozen && variant is null ? Formatted($"<p class=\"record-said\">{Escaped(FrozenRecordSaid(frozen))}</p>") : string.Empty);
         body.Append(card.RuleChoice?.NoVariantLine is { } none ? Formatted($"<p class=\"no-variant\" data-no-variant=\"true\">{Escaped(ReaderWords.Plain(none))}</p>") : string.Empty);
         body.Append(Invariant, $"<p class=\"record-said\">{(card.LiveSince is { } live ? FormattableString.Invariant($"{Escaped(RevisionTags.StartedRunning(EquityBrief.Core.Families.HeavyweightRule.Name, live))}; its holdings since then are on <a href=\"#/paper\">Paper trading</a>.") :"It has not been tested yet, so its holdings count toward nothing; they are on <a href=\"#/paper\">Paper trading</a>.")}</p>");

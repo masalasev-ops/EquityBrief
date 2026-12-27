@@ -466,7 +466,7 @@ public sealed partial class SinglePageApp
         {
             var tonight = view.Own is { Started: false } waiting
                 ? $"<p class=\"empty\" data-started=\"no\" data-summary>{Escaped(NotStartedWords(waiting.StartsOn))}</p>"
-                : $"<p class=\"count-line\" data-summary>{TonightWords(view, chosen)}</p><p class=\"count-note\">{Escaped(TonightNote)}</p>"
+                : $"<p class=\"count-line\" data-summary>{TonightWords(view, chosen)}</p><p class=\"count-note\">{Escaped(TonightNote)}</p>{PastCasesLeftOut(view)}"
                     + (view.Past ? Carousel(view.Picks, view.PicksFrom?.Score ?? view.Score, chosen, version: view.PicksFrom, statedIn: view.PicksFrom ?? view.Record) : Carousel(view.Picks, view.Score, chosen));
 
             region.Append(Cards.Computed((view.Past ? "That night, " : "Tonight, ") + chosen.Name, tonight, title: $"The AI stock picker's {Escaped(CapWord(chosen))} picks {when} ({view.Picks.Count})", stamp: view.Shown is { } on ? "<span class=\"stamp computed\">" + (view.Past ? "Night of " : "Computed for ") + on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "</span>" : null, region: "judge-picks"));
@@ -477,7 +477,7 @@ public sealed partial class SinglePageApp
         // see: The picker's record stands beside how its picks compare with the rules'
         region.Append("<div class=\"judge-beside\">" + Cards.Computed("Scoreboard", ((view.RecordTile ?? view.Own) is { Started: false } ? EmptyRecord(view) : Scoreboard(view, tiles: EmptyRecord(view) is null)) + AcrossRecord(view), title: "How its live record stands", region: "judge-score")
             + Cards.Computed("Where the AI looked", LookedSummary(view) + Looked(view), title: "How its picks compare with the rules', since it started", region: "judge-looked") + "</div>");
-        region.Append(Cards.Computed("Four accounts", (EmptyRecord(view) ?? $"<p data-summary>The picker's account beside the rules', random picks' and the index's, each from {(view.RecordNumber is { } number ? $"version {number}'s" : "the picker's")} first night.</p>" + JudgeChart(view.Lines, view.Band, "The four accounts' returns since the picker started")) + ApartCharts(view), title: "Four accounts, same money, same sizing, same costs", lede: Escaped(JudgeReplayedLine), region: "judge-chart"));
+        region.Append(Cards.Computed("Four accounts", (EmptyRecord(view) ?? $"<p data-summary>The picker's account beside the rules', random picks' and the index's, each from {(view.RecordNumber is { } number ? $"version {number}'s" : "the picker's")} first night.</p>" + JudgeChart(view.Lines, view.Band, "The four accounts' returns since the picker started")) + ApartCharts(view), title: "Four accounts, same money, same costs", lede: Escaped(JudgeReplayedLine), region: "judge-chart"));
 
         if (view.FixedFive is { } five)
         {
@@ -501,6 +501,18 @@ public sealed partial class SinglePageApp
 
         return region.ToString();
     }
+
+    // The first night whose picks are weighed against past cases bought and sold as the live orders are.
+    static readonly DateOnly PastCasesFrom = Core.Candidates.FamilyRecords.FirstSession(Core.Paper.RunningSetting.StartOf(Core.Paper.OldResults.TestsCorrected));
+
+    public static readonly string PastCasesStart = string.Create(CultureInfo.InvariantCulture, $"Past cases like a pick come with the picks of {PastCasesFrom:d MMMM} and after. ") + Core.Paper.OldResults.Why;
+
+    // Over the picks of an earlier night, whose own past cases stand on no page.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    static string PastCasesLeftOut(JudgeView view) =>
+        Core.Paper.OldResults.Now is not null && view.Picks.Count > 0 && view.Shown is { } on && on < PastCasesFrom
+            ? $"<p class=\"count-note\" data-none-yet>{PastCasesStart}</p>"
+            : string.Empty;
 
     // What the page of an earlier night reads as of that night, and what it reads as it stands now.
     // see: The AI stock picker's page draws one night at a time, and its count line says what decided the number
@@ -1295,14 +1307,23 @@ public sealed partial class SinglePageApp
         return html.ToString();
     }
 
-    // The four accounts as their return from the first session drawn, each a line, the random accounts' band shaded behind; or
-    // from the 24.14 correction of 2026-11-21 an earlier version's own account alone.
-    // From the operator's correction of 2026-11-24, item 6, a chart none of whose accounts has yet moved from its first value, no
-    // buy read by a night, draws no frame and says so in the words given.
+    // The day every line of a chart starts on: the first by which all of its accounts had begun.
+    // see: Every line of the AI stock picker's charts starts on the first day all of its accounts were running
+    public static DateOnly ChartFrom(IReadOnlyList<JudgeLineView> lines) =>
+        lines.Where(line => line.Values.Count > 0).Select(line => line.Values[0].Session).DefaultIfEmpty().Max();
+
+    // The accounts as their return from the one day all of them start on, each a line, the random accounts' band shaded behind; or
+    // an earlier version's own account alone. A chart none of whose accounts has yet moved from its first value draws no frame and
+    // says so in the words given.
+    // see: Every line of the AI stock picker's charts starts on the first day all of its accounts were running
     public static string JudgeChart(IReadOnlyList<JudgeLineView> drawn, IReadOnlyList<JudgeBand> drawnBand, string label, string waiting = "No account has a session to draw yet.")
     {
+        var from = ChartFrom(drawn);
+
         // Each line keeps its place among the lines given, which its colour is read by, a line with no session left out.
-        var placed = drawn.Select((line, place) => (Line: line, Place: place)).Where(one => one.Line.Values.Count > 0).ToArray();
+        var placed = drawn.Select((line, place) => (Line: line with { Values = [.. line.Values.Where(point => point.Session >= from)] }, Place: place)).Where(one => one.Line.Values.Count > 0).ToArray();
+        drawnBand = [.. drawnBand.Where(row => row.Session >= from)];
+
         var lines = placed.Select(one => one.Line).ToArray();
 
         if (!lines.Any(line => line.Values.Any(value => value.Value != line.Values[0].Value)))

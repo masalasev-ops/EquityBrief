@@ -154,7 +154,7 @@ public sealed partial class SinglePageApp
     public const string NamesOnly = " data-names-only";
 
     // The night's order changes on the index the page reads, with what the next morning's news changes at a broker above them.
-    public static string OrderChangesCard(OrderSummary? written, DateOnly? night, string index, OrderStatusBook? book = null, MorningOrders? morning = null)
+    public static string OrderChangesCard(OrderSummary? written, DateOnly? night, string index, OrderStatusBook? book = null, MorningOrders? morning = null, IReadOnlyList<WaitingCash>? cash = null)
     {
         var summary = written is null ? null : written with { Changes = [.. written.Changes.Where(change => change.Index == index)] };
 
@@ -169,7 +169,7 @@ public sealed partial class SinglePageApp
         // The heading naming the night and the open is the card's sentence; each tab's counts stand beneath its name.
         // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
         body.Append(MarkRenderer.CardSummary(Invariant($"From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open.")));
-        body.Append("<p class=\"lede oc-lede\">Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>");
+        body.Append(Invariant($"<p class=\"lede oc-lede\">Every figure is read from the paper accounts. Each order has the shares its own account buys, at most {RuleLimit} of that account in one stock.</p>"));
         body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-copy-all>{Escaped(CopyAllLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
 
         (string Key, string Name, bool PaperOnly)[] tabs =
@@ -193,7 +193,10 @@ public sealed partial class SinglePageApp
 
         foreach (var (key, _, _) in tabs)
         {
-            body.Append(OrderPanel(key, index, Of(summary, key), summary, key != tabs[0].Key, AllIndicesLines(Of(written, key), morning, key), book, morning));
+            // The strategies' free cash beside what their waiting orders would cost stands on the rules' tab alone, whose accounts they are.
+            var beneath = key == OrderTabs[0].Key ? MarkRenderer.WaitingCashLines(cash ?? [], index) : string.Empty;
+
+            body.Append(OrderPanel(key, index, Of(summary, key), summary, key != tabs[0].Key, AllIndicesLines(Of(written, key), morning, key), book, morning, beneath));
         }
 
         return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"{summary.Changes.Count.ToString(CultureInfo.InvariantCulture)}\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{body}</div></section>");
@@ -252,7 +255,7 @@ public sealed partial class SinglePageApp
         (OrderChanges.CouldFill, "could fill at the next open"),
     ];
 
-    static string OrderPanel(string key, string index, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden, string allIndices, OrderStatusBook? book, MorningOrders? morning)
+    static string OrderPanel(string key, string index, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden, string allIndices, OrderStatusBook? book, MorningOrders? morning, string freeCash)
     {
         var html = new StringBuilder();
         var held = OfTab(morning?.Held, index, key);
@@ -286,7 +289,7 @@ public sealed partial class SinglePageApp
             html.Append(Invariant($"<div class=\"oc-n oc-n-{list}\" data-oc-count=\"{list}\"{Counting(list)}><b>{Count(list)}</b><span>{Escaped(words)}</span></div>"));
         }
 
-        html.Append("</div>");
+        html.Append("</div>").Append(freeCash);
 
         var nones = new List<(string List, string Heading)>();
 

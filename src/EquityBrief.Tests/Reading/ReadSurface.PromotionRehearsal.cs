@@ -96,11 +96,13 @@ public partial class ReadSurface
         Assert.True(Assert.Single((await new PromotionSwap(At(swapNight, 23), database).NightAsync($"rehearsal-swap-{rehearsalMinute}", swapNight)).Answers).Applied);
         await ShotsAsync(root, standing.Family, "after-promote", At(swapNight.AddDays(1), 1));
 
-        // Paper trading draws the promoted variant's trades under the revision it became, named as carried at its promotion.
+        // Paper trading draws none of what the promoted variant bought before the revision it became started running, which stays
+        // stored and is handed on whole to that revision's account.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
         using (var host = new Host(root, At(swapNight.AddDays(1), 2)))
         using (var client = host.CreateClient())
         {
-            Assert.Contains("The trades carried to this account at a promotion", WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?rule={standing.Family}")), StringComparison.Ordinal);
+            Assert.DoesNotContain("The trades carried to this account at a promotion", WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?rule={standing.Family}")), StringComparison.Ordinal);
         }
 
         var promoted = (await PaperWork.SourcesAsync(reads, "GSPC", "S&P 500", true, swapNight, yours: false)).Accounts;

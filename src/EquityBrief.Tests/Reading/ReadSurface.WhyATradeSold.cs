@@ -111,8 +111,8 @@ public partial class ReadSurface
         Assert.Equal((1, 1), (counted.System.Closed, counted.System.AtStop));
     }
 
-    // A closed list draws why each trade sold in the words that say when, with the stop it closed under: on the rule's own page, on
-    // an earlier revision's and among your own trades.
+    // A closed list draws why each trade sold in the words that say when, with the stop it closed under: on the rule's own page and
+    // among your own trades.
     [Fact]
     public void EveryClosedListSaysWhenASaleSoldAndTheStopItClosedUnder()
     {
@@ -130,13 +130,11 @@ public partial class ReadSurface
         var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
         {
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-breakout"] = [Trade("breakout", "NOW", trailed)] },
-            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-breakout"] = [Trade("breakout", "OLD", trailed, "Revision 1")] },
         };
         string Rule(PaperLink link) =>
             WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(new MarkRenderer(), Universes.Large, night, page, link, "breakout", "breakout", (100_000m, 1m, 10m), 10m, part: SinglePageApp.RulePartName));
 
         Assert.Contains(Sentence, Regex.Match(Rule(new PaperLink("500", Rule: "breakout") { Tab = MarkRenderer.ClosedTab }), "<tr data-ticker=\"NOW\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-        Assert.Contains(Sentence, Regex.Match(Rule(new PaperLink("500", Rule: "breakout") { Pick = "revision-1", Tab = MarkRenderer.ClosedTab }), "<tr data-ticker=\"OLD\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
         var yours = WebUtility.HtmlDecode(MarkRenderer.YourRows([Trade("breakout", "MIN", trailed), Trade("quality", "BKS", booked)]));
 

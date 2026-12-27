@@ -171,6 +171,40 @@ public sealed partial class ReadApi
         return runs;
     }
 
+    // The changes each month's newest run passed on an index where that run stands on no page, the newest month first: what each
+    // one changes, and no figure of its test.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    const string PutBefore = @"
+        SELECT r.month, r.run_id, p.family, p.proposal, p.words, p.current_words, p.unit, p.change
+        FROM main.loop_run r JOIN main.loop_proposal p ON p.run_id = r.run_id AND p.index_code = r.index_code
+        WHERE r.index_code = $index AND p.passed = 1 AND p.change IS NOT NULL
+            AND r.rowid = (SELECT MAX(n.rowid) FROM main.loop_run n WHERE n.index_code = r.index_code AND n.month = r.month)
+            AND NOT EXISTS (SELECT 1 FROM loop_run drawn WHERE drawn.run_id = r.run_id AND drawn.index_code = r.index_code)
+        ORDER BY r.month DESC, p.family, p.proposal;";
+
+    public async Task<IReadOnlyList<PutBeforeRow>> PutBeforeAsync(string index)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = PutBefore;
+        command.Parameters.AddWithValue("$index", index);
+
+        var rows = new List<PutBeforeRow>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            rows.Add(new PutBeforeRow(
+                reader.GetString(0),
+                reader.GetString(1),
+                LoopProposalRow.Unread(reader.GetString(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetString(7))));
+        }
+
+        return rows;
+    }
+
     // A month's runs with the rules each measured, read only where the month was tested more than once.
     // see: A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured
     public async Task<IReadOnlyList<MonthTest>> MonthTestsAsync(IReadOnlyList<LoopRunRow> runs)

@@ -212,10 +212,10 @@ public partial class ReadSurface
         var after = ((1.5 - 0.05 - 0.5) + (-1.0 - 0.03 + 0.2)) / 2;
 
         Assert.Contains(
-            string.Create(CultureInfo.InvariantCulture, $"<td class=\"family-record\">3 of 3 trades decided, an edge of {edge:0.000} and {after:0.000} after each trade's own round trip over the 2 priced; 1 whole blocks of the 8 its first look reads</td>"),
+            string.Create(CultureInfo.InvariantCulture, $"<td class=\"family-record\">3 of 3 picks decided, an edge of {edge:0.000} and {after:0.000} after each trade's own round trip over the 2 priced; 1 whole blocks of the 8 its first look reads</td>"),
             setups,
             StringComparison.Ordinal);
-        Assert.Contains("<td class=\"family-record\">1 of 1 trades decided, an edge of 0.750; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"family-record\">1 of 1 picks decided, an edge of 0.750; 1 whole blocks of the 8 its first look reads</td>", setups, StringComparison.Ordinal);
 
         // The record is the edge before costs: the records table's edge reads as before.
         var records = Assert.Single(Blocks(run, "<table class=\"list-table family-records\".*?</table>"));

@@ -8,7 +8,7 @@ namespace EquityBrief.Api.Reading;
 // The report's page held to its own rows and to the accounts: each count and each sum on it is of the trades whose words it names, each
 // trade stands on it once, and its sold trades are those the running settings have on Closed trades and its open ones those they have on
 // Accounts, on each index and both ways round.
-// see: Only the settings running now are analysed and tested and reported, and a replaced setting's trades stand on the Older settings page alone
+// see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
 public static partial class SiteSweep
 {
     const int WorthAssertions = 2;

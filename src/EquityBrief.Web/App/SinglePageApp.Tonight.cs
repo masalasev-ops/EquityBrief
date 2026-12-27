@@ -43,10 +43,23 @@ public sealed partial class SinglePageApp
         // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
         closeToBuy = marks.Copying ? null : closeToBuy;
 
+        // The strategies whose running settings began after the night. What their older ones read, picked and held is drawn by nothing
+        // here: the page says so once at its top, their rows and panels say from which day the new ones run, and where the setups that
+        // stop one step short are all among them no line counts those stocks. A family that has become a setting of one of them since has
+        // no row of its own.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var index = Universes.Of(universe).Code;
+        var newer = RunningSettings.NewSince(index, night).ToDictionary(one => one.Strategy, one => one.From, StringComparer.Ordinal);
+
+        families = [.. families.Where(card => newer.ContainsKey(card.Family) || RunningSettings.NewSince(index, card.Family, night) is null)];
+
+        var readsNoStep = families.Count > 0 && families.All(card => newer.ContainsKey(card.Family));
+
         // The page's links: what ran tonight, and on the S&P 500 the watch list with how many it holds.
         region.Append(Invariant($"<p class=\"tonight-links\"><a class=\"market-run\" href=\"{Escaped(runHref)}\">What ran tonight</a>"));
         region.Append(watching is { } held ? Invariant($" · <a class=\"market-watch\" data-watching=\"{held}\" href=\"{WatchRoute}\">Your watch list ({held})</a>") : string.Empty);
         region.Append("</p>");
+        region.Append(MarkRenderer.NewSettingsLine(index, night));
 
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
         IReadOnlyList<PlanlessBuyView> planless =
@@ -60,7 +73,15 @@ public sealed partial class SinglePageApp
         // in one list beside the plan chosen, the setups one table row each with one opened beneath its row, and the page's
         // words in a fold.
         // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
-        var view = new OneMinuteView(line, tiles, null, night, line.Groups, improving?.Bought) { HeldAgain = [.. families.SelectMany(family => family.HeldAgain.Select(card => (card.Ticker, card.Family)))], NotFilled = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal), OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) };
+        var metAgain = families.SelectMany(family => family.HeldAgain).ToLookup(card => card.HeldAgain is { Ordered: true });
+        var view = new OneMinuteView(line, tiles, null, night, line.Groups, improving?.Bought)
+        {
+            HeldAgain = [.. metAgain[false].Select(card => (card.Ticker, card.Family))],
+            NotFilled = metAgain[false].Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal),
+            AlsoOrdered = [.. metAgain[true].Select(card => card.Family)],
+            OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) + metAgain[true].Count(card => card.HeldAgain!.OrderedAt is not null),
+            Newer = newer.Keys,
+        };
         var entries = PlanEntries(families, points, planless, line.Groups, extras?.Placed);
         var newIdeas = entries.Count(entry => entry.Group == PlanEntryView.New);
 
@@ -95,7 +116,7 @@ public sealed partial class SinglePageApp
         region.Append(marks.Glance(view, newIdeas, entries, (new PaperLink(universe) { Tab = MarkRenderer.RecentTab }).Href));
         region.Append(MarkRenderer.OpenLine(view));
         region.Append(MarketsBox(extras?.Strip, marks.MarketCheckLine(line)));
-        region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Account, extras?.Asked));
+        region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Accounts, extras?.Asked, MarkRenderer.WaitingCashLines(extras?.WaitingCash ?? [], Universes.Of(universe).Code, past: extras?.Asked?.Past is not null)));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
         // stock closest to it; from 22.9 Quality at a fair price's tile after the sector heavyweights', the card's title
@@ -130,7 +151,15 @@ public sealed partial class SinglePageApp
         }
 
         // From the 22.6 correction of 2026-11-09 each tile ends on its setup's record over the long history on the index.
-        shown = [.. shown.Select(tile => tile with { LongRecord = longRecords?.Of(Universes.Of(universe).Code, tile.Family) })];
+        shown = [.. shown.Select(tile => tile with { LongRecord = longRecords?.Of(index, tile.Family) })];
+
+        // A setup whose running settings began later says from which day, in the place of its line and its quiet nights.
+        foreach (var (strategy, from) in newer)
+        {
+            tonight[strategy] = RunningSettings.NewWords(from);
+        }
+
+        shown = [.. shown.Select(tile => newer.TryGetValue(tile.Family, out var from) ? tile with { State = RunningSettings.NewWords(from), Quiet = null } : tile)];
 
         // From the operator's order of 2026-11-28 each setup's panel beneath its row of the setups' table, in place of its card:
         // the row names the setup, its revision and what it does, so the panel draws no heading of its own.
@@ -138,29 +167,32 @@ public sealed partial class SinglePageApp
         var panels = new Dictionary<string, string>(StringComparer.Ordinal);
         var word = Universes.Of(universe).Word;
 
+        void Panel(string family, string kind, Func<string> body) =>
+            panels[family] = BookPanel(family, kind, night, newer.TryGetValue(family, out var from) ? NewSettingsPanel(family, from) : body());
+
         foreach (var card in families)
         {
-            panels[card.Family] = BookPanel(card.Family, "family", night, marks.SetupPanel(card, word));
+            Panel(card.Family, "family", () => marks.SetupPanel(card, word));
         }
 
         if (improving is not null)
         {
-            panels[EquityBrief.Core.Families.ImprovingRule.Name] = BookPanel(EquityBrief.Core.Families.ImprovingRule.Name, EquityBrief.Core.Families.ImprovingRule.Name, night, marks.ImprovingCard(improving));
+            Panel(EquityBrief.Core.Families.ImprovingRule.Name, EquityBrief.Core.Families.ImprovingRule.Name, () => marks.ImprovingCard(improving));
         }
 
         if (heavyweights is not null)
         {
-            panels[EquityBrief.Core.Families.HeavyweightRule.Name] = BookPanel(EquityBrief.Core.Families.HeavyweightRule.Name, "heavyweights", night, (heavyweights.RuleChoice is { } rule && !marks.Copying ? MarkRenderer.ShowingOf(EquityBrief.Core.Families.HeavyweightRule.Name, rule) : string.Empty) + marks.HeavyweightCard(heavyweights));
+            Panel(EquityBrief.Core.Families.HeavyweightRule.Name, "heavyweights", () => (heavyweights.RuleChoice is { } rule && !marks.Copying ? MarkRenderer.ShowingOf(EquityBrief.Core.Families.HeavyweightRule.Name, rule) : string.Empty) + marks.HeavyweightCard(heavyweights));
         }
 
         if (quality is not null)
         {
-            panels[EquityBrief.Core.Families.QualityRule.Name] = BookPanel(EquityBrief.Core.Families.QualityRule.Name, "quality", night, marks.QualityCard(quality));
+            Panel(EquityBrief.Core.Families.QualityRule.Name, "quality", () => marks.QualityCard(quality));
         }
 
-        region.Append(SetupsTable(marks, shown, liveSince, tonight, line.FirstLive, panels, extras?.Setup, view, line));
+        region.Append(SetupsTable(marks, shown, liveSince, tonight, line.FirstLive, panels, extras?.Setup, view, readsNoStep ? null : line, index));
         region.Append(marks.Copying ? string.Empty : OnTestRegion(Universes.Of(universe), extras?.OnTest ?? []));
-        region.Append(marks.Copying ? string.Empty : marks.CloseToBuy(line.CloseRead ? closeToBuy ?? [] : null, closeOpen, newest, universe));
+        region.Append(marks.Copying || readsNoStep ? string.Empty : marks.CloseToBuy(line.CloseRead ? closeToBuy ?? [] : null, closeOpen, newest, universe));
         region.Append(Invariant($"<section class=\"card tn-words\" id=\"words\" data-card=\"words\"><details><summary><h2>Words used on this page ({marks.WordsCount(night, universe)})</h2></summary><div class=\"card-b\">{marks.WordsOnThisPage(night, universe)}</div></details></section>"));
         region.Append("</div>");
 
@@ -192,9 +224,10 @@ public sealed partial class SinglePageApp
         // A book's buy's odds, where its stop and a time limit set one; none handed to the read-only copy or an export.
         public Func<PlanlessBuyView, PlanOddsView?>? OddsOf { get; init; }
 
-        // The account each plan's shares and money are sized on: the operator's saved, the example on the read-only copy.
-        // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
-        public EquityBrief.Core.Cards.AccountSettings Account { get; init; } = EquityBrief.Core.Cards.AccountSettings.Example;
+        // What each rule's account was worth that night, which a plan its account placed no order on is sized on; none where a page hands
+        // none, whose plans state an order's own shares alone.
+        // see: Every page gives an order the shares its strategy's own account buys
+        public EquityBrief.Core.Paper.RuleAccounts? Accounts { get; init; }
 
         // Each stock's typical daily move on the night, which a live book's buy reads its range from.
         public Func<string, double?>? TypicalOf { get; init; }
@@ -212,6 +245,9 @@ public sealed partial class SinglePageApp
 
         // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
         public Func<EquityBrief.Core.Paper.OrderStatus, EquityBrief.Core.OrderNews.OrderNewsSaid?>? NewsOf { get; init; }
+
+        // Each strategy's free cash beside what every order it has waiting would cost.
+        public IReadOnlyList<EquityBrief.Core.Paper.WaitingCash> WaitingCash { get; init; } = [];
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -303,18 +339,26 @@ public sealed partial class SinglePageApp
     static string BookPanel(string family, string kind, DateOnly night, string body) =>
         FormattableString.Invariant($"<section class=\"card setup-card\" id=\"setup-{family}\" data-card=\"{kind}\" data-night=\"{night:yyyy-MM-dd}\"><div class=\"card-b\">{body}</div></section>");
 
+    // The panel of a setup whose running settings began after the night: which day they run from, and that nothing of the older ones is
+    // shown, the setup named in the sentence.
+    static string NewSettingsPanel(string family, DateOnly from) =>
+        FormattableString.Invariant($"<p class=\"card-summary\" data-summary data-new-from=\"{Cards.Day(from)}\">{Escaped(MarkRenderer.FamilyName(family))} runs new settings from {from:d MMM yyyy}, and what its older ones read, picked and held on this night is not shown.</p>");
+
     // The setups' table: a row a setup, its plain words and its rule's name, its revision, tonight's line, its quiet nights and
-    // its record from 2019, one row opened at a time with its card beneath it, the one the link names or the first.
-    static string SetupsTable(MarkRenderer marks, IReadOnlyList<SetupTileView> shown, IReadOnlyDictionary<string, DateOnly?> liveSince, IReadOnlyDictionary<string, string> tonight, IReadOnlyDictionary<string, DateOnly?>? firstLive, IReadOnlyDictionary<string, string> panels, string? named, OneMinuteView view, MarketLineView line)
+    // its record from 2019, or that it has no new one yet, one row opened at a time with its card beneath it, the one the link names
+    // or the first. The market line is handed where the page counts the stocks one step short.
+    static string SetupsTable(MarkRenderer marks, IReadOnlyList<SetupTileView> shown, IReadOnlyDictionary<string, DateOnly?> liveSince, IReadOnlyDictionary<string, string> tonight, IReadOnlyDictionary<string, DateOnly?>? firstLive, IReadOnlyDictionary<string, string> panels, string? named, OneMinuteView view, MarketLineView? line, string index)
     {
         var html = new StringBuilder();
-        var finding = shown.Count(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && tile.Count > 0);
+        var finding = shown.Count(tile => tile.Family != EquityBrief.Core.Families.HeavyweightRule.Name && tile.Family != EquityBrief.Core.Families.QualityRule.Name && view.Found(tile));
         // Every row starts closed; only a link naming a setup, which a click on a book's buy follows, opens its row.
         var opened = named is not null && panels.ContainsKey(named) ? named : null;
 
         html.Append(Invariant($"<section class=\"card tn-setups\" id=\"setups\" data-card=\"setups\"><div class=\"card-h\"><div><h2>{Escaped(SetupsTitle(shown.Count))} tonight</h2></div></div><div class=\"card-b\">"));
-        html.Append(Invariant($"<p class=\"tn-sub card-summary\" data-summary>{Escaped(MarkRenderer.FindingWords(finding, shown.Count))} {Escaped(MarkRenderer.QuietWords(view))} Open a setup for its rule, how the stocks it read were narrowed, its variants and its record.</p>"));
-        html.Append(marks.OneStepLine(line));
+        string[] said = [MarkRenderer.FindingWords(finding, shown.Count, shown.Count(tile => view.Newer.Contains(tile.Family))), MarkRenderer.QuietWords(view), "Open a setup for its rule, how the stocks it read were narrowed, its variants and its record."];
+
+        html.Append(Invariant($"<p class=\"tn-sub card-summary\" data-summary>{Escaped(string.Join(' ', said.Where(one => one.Length > 0)))}</p>"));
+        html.Append(line is null ? string.Empty : marks.OneStepLine(line, view.Newer.Count > 0));
         html.Append("<div class=\"tbl-wrap\"><table class=\"list-table st-tbl\"><thead><tr><th>Setup</th><th>Running</th><th>Tonight</th><th>Quiet nights</th>" + Meanings.Short("From 2019", "From 2019, against the index's stocks") + "<th></th></tr></thead><tbody>");
 
         foreach (var tile in shown)
@@ -329,7 +373,7 @@ public sealed partial class SinglePageApp
 
             html.Append(Invariant($"<tr class=\"st-row{(on ? " on" : string.Empty)}\" data-setup=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">"));
             html.Append(Invariant($"<td><i class=\"fam-swatch\" data-family=\"{Escaped(tile.Family)}\"></i> <b>{Escaped(MarkRenderer.FamilyName(tile.Family))}</b></td>"));
-            html.Append(Invariant($"<td>{running}</td><td>{Escaped(tonight.GetValueOrDefault(tile.Family) ?? tile.State)}</td><td>{Escaped(tile.Quiet ?? string.Empty)}</td><td>{MarkRenderer.TileRecordLine(tile.LongRecord)}</td>"));
+            html.Append(Invariant($"<td>{running}</td><td>{Escaped(tonight.GetValueOrDefault(tile.Family) ?? tile.State)}</td><td>{Escaped(tile.Quiet ?? string.Empty)}</td><td>{(MarkRenderer.TileRecordLine(tile.LongRecord) is { Length: > 0 } record ? record : OldResults.NoneByHandSaid(string.Empty, index))}</td>"));
             html.Append(Invariant($"<td>{(panels.ContainsKey(tile.Family) ? Invariant($"<button type=\"button\" class=\"btn-2\" data-setup-toggle=\"{Escaped(tile.Family)}\" aria-expanded=\"{(on ? "true" : "false")}\">{(on ? "Close" : "Open")}</button>") : string.Empty)}</td></tr>"));
 
             if (panels.GetValueOrDefault(tile.Family) is { } panel)

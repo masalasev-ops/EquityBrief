@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
@@ -25,6 +26,9 @@ public sealed record LongSearchRow(string Family, string Through, int FirstTestY
     public DateTimeOffset? StartedAt { get; init; }
 
     public Marks.LoopStanding? Standing { get; init; }
+
+    // The search that worked it.
+    public string? Run { get; init; }
 }
 
 // One price family's newest recommended buy and sell points on an index beside the traded plan's, over the years no setting
@@ -40,6 +44,9 @@ public sealed record PlanPointRow(string Family, string Through, int Setups, str
     public double? LaterFundEdgePerPick { get; init; }
 
     public double? TradedLaterFundEdgePerPick { get; init; }
+
+    // The test that worked it.
+    public string? Run { get; init; }
 }
 
 // From 23.8 the Loop page's row of the long history: each family's starting setting searched again over 2005 onward and each
@@ -56,14 +63,24 @@ public sealed partial class SinglePageApp
     static string Edge(double? figure) => figure is { } held ? Marks.Figures.PerRisked(held) : "none";
 
     // What the long history came to in a sentence, on its own card and in the opening page's link to it.
-    static string LongSearchSaid(IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points) =>
+    static string LongSearchSaid(UniverseChoice reading, IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points) =>
         searches.Count == 0 && points.Count == 0
-            ? "Nothing has been searched over the long history on this index yet."
+            ? OldResults.NoneByHandSaid("Nothing has been searched over the long history on this index yet.", reading.Code)
             : Invariant($"{searches.Count(row => row.Passed)} of {searches.Count} searches over the long history passed, and {points.Count(row => row.Combination is not null)} of {points.Count} strategies have a recommended way to buy and sell. None of it changes anything until you say so.");
+
+    // Every search and test of the buy and sell points a sentence counts, by the runs that worked them.
+    static PastResult? LongTested(UniverseChoice reading, IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points) =>
+        searches.Count + points.Count == 0
+            ? null
+            : PastResult.Of(
+                reading.Code,
+                [.. searches.Select(row => row.Family).Concat(points.Select(row => row.Family)).Distinct(StringComparer.Ordinal)],
+                [.. searches.Select(row => row.Run).Concat(points.Select(row => row.Run))]);
 
     // What the long history's page opens on: what it asks, a link to each of its cards and what its searches came to.
     static string LongOpening(UniverseChoice reading, IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points)
     {
+        var tested = LongTested(reading, searches, points);
         (string Card, string Name)[] cards =
         [
             ("loop-long", "Settings searched again"),
@@ -75,16 +92,21 @@ public sealed partial class SinglePageApp
 
         var links = string.Join(" · ", cards.Select(one => $"<a href=\"{LoopRoute}?universe={reading.Word}&amp;part={LoopLongPart}&amp;{OpensAtKey}={one.Card}\">{one.Name}</a>"));
 
-        return $"<div class=\"lp-opening\" data-loop-opening><p>The monthly run tests small changes on recent years. This page goes back to 2005 to ask bigger questions: would a fresh search choose different settings, how should each strategy buy and sell, how far from the close may a buy open, and are the new readings worth anything.</p><p data-contents>On this page: {links}</p><p><b data-long-said>{Escaped(LongSearchSaid(searches, points))}</b></p></div>";
+        return $"<div class=\"lp-opening\" data-loop-opening><p>The monthly run tests small changes on recent years. This page goes back to 2005 to ask bigger questions: would a fresh search choose different settings, how should each strategy buy and sell, how far from the close may a buy open, and are the new readings worth anything.</p><p data-contents>On this page: {links}</p><p{tested?.Attributes}><b data-long-said>{Escaped(LongSearchSaid(reading, searches, points))}</b></p></div>";
     }
+
+    // A card of tests a run by hand alone works, with the old ones left out and no new one stored.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    static string NoneByHand(string asks, string title, string region, string? lede = null) =>
+        Cards.Computed(asks, $"<p class=\"degraded\" data-summary data-none-yet>{Escaped(OldResults.ByHandAlone)}</p>", title: title, lede: lede, region: region);
 
     string LongSearchCard(UniverseChoice reading, IReadOnlyList<LongSearchRow> searches, IReadOnlyList<PlanPointRow> points)
     {
-        if (searches.Count == 0 && points.Count == 0)
+        if (searches.Count == 0 && points.Count == 0 && !OldResults.WaitsByHand(reading.Code))
         {
             return Cards.Computed(
                 "Would a fresh search choose differently?",
-                Marks.MarkRenderer.CardSummary(LongSearchSaid(searches, points)) + "<p class=\"degraded\" data-long-search=\"none\">No search over the long history and no test of the buy and sell points is stored for this index. Each runs by hand with 'loop-search --long' and 'plan-points'.</p>",
+                Marks.MarkRenderer.CardSummary(LongSearchSaid(reading, searches, points)) + "<p class=\"degraded\" data-long-search=\"none\">No search over the long history and no test of the buy and sell points is stored for this index. Each runs by hand with 'loop-search --long' and 'plan-points'.</p>",
                 title: "Settings searched again",
                 lede: LongSearchLede,
                 region: "loop-long");
@@ -97,7 +119,7 @@ public sealed partial class SinglePageApp
     {
         if (searches.Count == 0)
         {
-            return string.Empty;
+            return OldResults.WaitsByHand(reading.Code) ? NoneByHand("Would a fresh search choose differently?", "Settings searched again", "loop-long", LongSearchLede) : string.Empty;
         }
 
         var body = new StringBuilder(Marks.MarkRenderer.CardSummary(Invariant($"{searches.Count(row => row.Passed)} of {searches.Count} fresh searches beat the rule they were measured against on every check.")));
@@ -109,7 +131,7 @@ public sealed partial class SinglePageApp
         {
             var would = row.Words is null ? "no setting was good enough" : row.Words.Contains('=', StringComparison.Ordinal) ? "a different combination of this strategy's settings" : row.Words;
 
-            body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\" data-passed=\"{(row.Passed ? "yes" : "no")}\"{Marks.StoredFigures.Mark(Marks.StoredFigures.Row(Marks.StoredFigures.LongSearch, reading.Code, row.Family), ("adjusted", row.Adjusted), ("fund_edge", row.FundEdge), ("current_fund_edge", row.CurrentFundEdge), ("units", row.Units))}><td>{FamilyTag(row.Family)}</td><td class=\"n\">{row.FirstTestYear}</td><td>{Escaped(row.Current)}{Marks.MarkRenderer.MeasuredNote(row.Standing)}</td><td{(row.Words is { } stored && stored.Contains('=', StringComparison.Ordinal) ? $" title=\"{Escaped(stored)}\"" : string.Empty)}>{Escaped(would)}{(row.Words is null ? string.Empty : Marks.MarkRenderer.LeftOutLine(row.LeftOut))}</td><td class=\"n\">{row.Units:N0}</td><td>{Marks.ChanceMark.Draw(row.Adjusted, Core.Loop.LoopGate.Bar)}</td><td class=\"n\">{row.Better} of {row.Counted}</td><td class=\"n\">{Edge(row.FundEdge)}<br><span class=\"muted\">the rule {Edge(row.CurrentFundEdge)}</span></td><td>{(row.Passed ? "Passed" : "Did not pass")}</td></tr>"));
+            body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\" data-passed=\"{(row.Passed ? "yes" : "no")}\"{PastResult.Of(reading.Code, row.Family, row.Run).Attributes}{Marks.StoredFigures.Mark(Marks.StoredFigures.Row(Marks.StoredFigures.LongSearch, reading.Code, row.Family), ("adjusted", row.Adjusted), ("fund_edge", row.FundEdge), ("current_fund_edge", row.CurrentFundEdge), ("units", row.Units))}><td>{FamilyTag(row.Family)}</td><td class=\"n\">{row.FirstTestYear}</td><td>{Escaped(row.Current)}{Marks.MarkRenderer.MeasuredNote(row.Standing)}</td><td{(row.Words is { } stored && stored.Contains('=', StringComparison.Ordinal) ? $" title=\"{Escaped(stored)}\"" : string.Empty)}>{Escaped(would)}{(row.Words is null ? string.Empty : Marks.MarkRenderer.LeftOutLine(row.LeftOut))}</td><td class=\"n\">{row.Units:N0}</td><td>{Marks.ChanceMark.Draw(row.Adjusted, Core.Loop.LoopGate.Bar)}</td><td class=\"n\">{row.Better} of {row.Counted}</td><td class=\"n\">{Edge(row.FundEdge)}<br><span class=\"muted\">the rule {Edge(row.CurrentFundEdge)}</span></td><td>{(row.Passed ? "Passed" : "Did not pass")}</td></tr>"));
         }
 
         body.Append("</tbody></table></div>");
@@ -122,7 +144,7 @@ public sealed partial class SinglePageApp
     {
         if (points.Count == 0)
         {
-            return string.Empty;
+            return OldResults.WaitsByHand(reading.Code) ? NoneByHand("How each strategy buys and sells", "The recommended plan beside today's", "loop-plans") : string.Empty;
         }
 
         var body = new StringBuilder(Marks.MarkRenderer.CardSummary(Invariant($"{points.Count(row => row.Combination is not null)} of {points.Count} strategies have a recommended way to buy and sell, per $1 risked beside the plan traded today.")));
@@ -139,7 +161,7 @@ public sealed partial class SinglePageApp
         {
             var rate = row.FillRate is { } held ? held.ToString("0%", CultureInfo.InvariantCulture) : "none";
 
-            body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\"{Marks.StoredFigures.Mark(Marks.StoredFigures.Row(Marks.StoredFigures.PlanPoint, reading.Code, row.Family), ("edge_per_pick", row.EdgePerPick), ("traded_edge_per_pick", row.TradedEdgePerPick), ("later_edge_per_pick", row.LaterEdgePerPick), ("traded_later_edge_per_pick", row.TradedLaterEdgePerPick))}><td>{FamilyTag(row.Family)}</td><td>{Escaped(row.Combination ?? "none was bought often enough to judge")}</td><td class=\"n\">{(row.Fills is { } fills ? fills.ToString("N0", CultureInfo.InvariantCulture) : "none")}</td><td class=\"n\">{rate}</td><td data-span=\"early\">{Pair(row.EdgePerPick, row.TradedEdgePerPick)}</td><td data-span=\"late\">{Pair(row.LaterEdgePerPick, row.TradedLaterEdgePerPick)}</td><td class=\"n\">{Edge(row.FundEdgePerPick)}<br><span class=\"muted\">from 2019 {Edge(row.LaterFundEdgePerPick)}</span></td></tr>"));
+            body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\"{PastResult.Of(reading.Code, row.Family, row.Run).Attributes}{Marks.StoredFigures.Mark(Marks.StoredFigures.Row(Marks.StoredFigures.PlanPoint, reading.Code, row.Family), ("edge_per_pick", row.EdgePerPick), ("traded_edge_per_pick", row.TradedEdgePerPick), ("later_edge_per_pick", row.LaterEdgePerPick), ("traded_later_edge_per_pick", row.TradedLaterEdgePerPick))}><td>{FamilyTag(row.Family)}</td><td>{Escaped(row.Combination ?? "none was bought often enough to judge")}</td><td class=\"n\">{(row.Fills is { } fills ? fills.ToString("N0", CultureInfo.InvariantCulture) : "none")}</td><td class=\"n\">{rate}</td><td data-span=\"early\">{Pair(row.EdgePerPick, row.TradedEdgePerPick)}</td><td data-span=\"late\">{Pair(row.LaterEdgePerPick, row.TradedLaterEdgePerPick)}</td><td class=\"n\">{Edge(row.FundEdgePerPick)}<br><span class=\"muted\">from 2019 {Edge(row.LaterFundEdgePerPick)}</span></td></tr>"));
         }
 
         // The figures from 2019 were read in choosing the plans too: the stop's width and the entry's distance were chosen on them,

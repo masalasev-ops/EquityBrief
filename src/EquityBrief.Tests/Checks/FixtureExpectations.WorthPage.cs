@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
@@ -19,7 +20,7 @@ namespace EquityBrief.Tests.Checks;
 // The report's first part: what each trade's cause is told from as the store holds it, the page over 13 trades worked by hand, and the page
 // over a store's own accounts beside Closed trades and Accounts.
 // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page
-// see: Only the settings running now are analysed and tested and reported, and a replaced setting's trades stand on the Older settings page alone
+// see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
 public partial class FixtureExpectations
 {
     internal static readonly string[] WorthClaims =
@@ -158,21 +159,46 @@ public partial class FixtureExpectations
             _ => null,
         };
 
-        return new WorthView(Jan(15), TradesCaused.Of(trades ?? ThirteenTrades(), CauseSessions, Opens), new Dictionary<string, string>(StringComparer.Ordinal) { ["AAA"] = "Alpha Works, Inc." });
+        var caused = TradesCaused.Of(trades ?? ThirteenTrades(), CauseSessions, Opens);
+
+        return new WorthView(Jan(15), caused, new Dictionary<string, string>(StringComparer.Ordinal) { ["AAA"] = "Alpha Works, Inc." })
+        {
+            Standings = [.. Universes.Offered.Select(size => StoodOn(size.Code, caused))],
+        };
+    }
+
+    // Each strategy's account on an index, $100,000 from the 4th with what its trades made, beside the index's fund from then to the 15th:
+    // down 2% on the S&P 500, up 1% on the S&P 400 and 0.4% on the S&P 600.
+    static IndexStandings StoodOn(string index, TradesCaused caused)
+    {
+        var moved = index switch { "GSPC" => -0.02, "MID" => 0.01, _ => 0.004 };
+        var families = LoopDecisions.LoopFamilies.ToArray();
+
+        PaperStatement Stood(string words, decimal started) => new(started, started + caused.Tally(words).Together, started, [], moved);
+
+        return new IndexStandings(
+            index,
+            Jan(15),
+            Jan(4),
+            [.. families.Select(family => new StrategyStanding(family, Jan(4), Stood(index + " " + family, 100_000m)))],
+            Stood(index, 100_000m * families.Length));
     }
 
     static string CardOf(string page, string region) => Regex.Match(page, $"<section class=\"card\" data-card=\"{region}\">.*?</section>", RegexOptions.Singleline).Value;
 
+    // A card's lines as they stand on the page, what a heading says when it is pointed at left out.
     static string[] LinesOn(string page, string region)
     {
-        var card = CardOf(page, region);
+        var card = Regex.Replace(CardOf(page, region), "<span class=\"head-tip\" role=\"tooltip\">.*?</span>", string.Empty);
 
         return CardLinesOf(card[card.IndexOf("<p class=\"card-summary\"", StringComparison.Ordinal)..].Replace("</li>", "</p>", StringComparison.Ordinal));
     }
 
     // Every trade was bought for $10,000.00. The funds' $170.00 is the S&P 500's 150 + 150 - 200, the S&P 400's 3 at -50, one at -100 and
-    // two at +100, and the S&P 600's 2 at +20 and two at +40. A second half bought on the 12th sold there and then where its trade sold
-    // that day, so it loses nothing, and LLL's at $84.00 makes $416.67 where its first lost $450.00.
+    // two at +100, and the S&P 600's 2 at +20 and two at +40. A whole account of $100,000 would have lost $2,000 in the S&P 500's fund,
+    // and made $1,000 in the S&P 400's and $400 in the S&P 600's, so one that bought nothing stands that far ahead or behind. A second half
+    // bought on the 12th sold there and then where its trade sold that day, so it loses nothing, and LLL's at $84.00 makes $416.67 where
+    // its first lost $450.00.
     [Fact]
     public void ThePageDrawsEachTradeUnderItsCauseAndEveryFigureOfItByHand()
     {
@@ -193,32 +219,33 @@ public partial class FixtureExpectations
         Assert.Equal(
             [
                 "Beside the same money in their index funds, large caps stand $1,350 behind, mid caps $2,700 behind and small caps $465 behind.",
-                "Strategy | Together | The same money in its fund | Against its fund",
-                "Large caps, S&P 500 3 trades: 3 sold at a loss -$1,250 | -$1,250 | +$100 | -$1,350",
-                "Bounce in an uptrend 1 trade: 1 sold at a loss -$400 | -$400 | +$150 | -$550",
-                "Breakout 1 trade: 1 sold at a loss -$500 | -$500 | +$150 | -$650",
-                "Strong earnings No trade yet | - | - | -",
-                "Fundamentals No trade yet | - | - | -",
-                "Short-term dip No trade yet | - | - | -",
-                "Sector heavyweights No trade yet | - | - | -",
-                "Quality at a fair price 1 trade: 1 sold at a loss -$350 | -$350 | -$200 | -$150",
-                "Mid caps, S&P 400 6 trades: 4 sold at a loss -$2,100, 2 open -$650 | -$2,750 | -$50 | -$2,700",
-                "Bounce in an uptrend 1 trade: 1 sold at a loss -$300 | -$300 | -$50 | -$250",
-                "Breakout 1 trade: 1 sold at a loss -$800 | -$800 | -$50 | -$750",
-                "Strong earnings 1 trade: 1 sold at a loss -$550 | -$550 | -$50 | -$500",
-                "Fundamentals No trade yet | - | - | -",
-                "Short-term dip No trade yet | - | - | -",
-                "Sector heavyweights 1 trade: 1 sold at a loss -$450 | -$450 | -$100 | -$350",
-                "Quality at a fair price 2 trades: 2 open -$650 | -$650 | +$200 | -$850",
-                "Small caps, S&P 600 4 trades: 3 sold at a loss -$1,045, 1 sold at a gain +$700 | -$345 | +$120 | -$465",
-                "Bounce in an uptrend 1 trade: 1 sold at a loss -$655 | -$655 | +$20 | -$675",
-                "Breakout No trade yet | - | - | -",
-                "Strong earnings No trade yet | - | - | -",
-                "Fundamentals 1 trade: 1 sold at a gain +$700 | +$700 | +$40 | +$660",
-                "Short-term dip 1 trade: 1 sold at a loss -$140 | -$140 | +$20 | -$160",
-                "Sector heavyweights 1 trade: 1 sold at a loss -$250 | -$250 | +$40 | -$290",
-                "Quality at a fair price No trade yet | - | - | -",
-                "All of them 13 trades: 10 sold at a loss -$4,395, 1 sold at a gain +$700, 2 open -$650 | -$4,345 | +$170 | -$4,515",
+                "Strategy | Together | The same money in its fund | Its stocks against the fund | Whole account against the fund",
+                "Large caps, S&P 500 3 trades: 3 sold at a loss -$1,250 | -$1,250 | +$100 | -$1,350 | +$12,750",
+                "Bounce in an uptrend 1 trade: 1 sold at a loss -$400 | -$400 | +$150 | -$550 | +$1,600",
+                "Breakout 1 trade: 1 sold at a loss -$500 | -$500 | +$150 | -$650 | +$1,500",
+                "Strong earnings No trade yet | - | - | - | +$2,000",
+                "Fundamentals No trade yet | - | - | - | +$2,000",
+                "Short-term dip No trade yet | - | - | - | +$2,000",
+                "Sector heavyweights No trade yet | - | - | - | +$2,000",
+                "Quality at a fair price 1 trade: 1 sold at a loss -$350 | -$350 | -$200 | -$150 | +$1,650",
+                "Mid caps, S&P 400 6 trades: 4 sold at a loss -$2,100, 2 open -$650 | -$2,750 | -$50 | -$2,700 | -$9,750",
+                "Bounce in an uptrend 1 trade: 1 sold at a loss -$300 | -$300 | -$50 | -$250 | -$1,300",
+                "Breakout 1 trade: 1 sold at a loss -$800 | -$800 | -$50 | -$750 | -$1,800",
+                "Strong earnings 1 trade: 1 sold at a loss -$550 | -$550 | -$50 | -$500 | -$1,550",
+                "Fundamentals No trade yet | - | - | - | -$1,000",
+                "Short-term dip No trade yet | - | - | - | -$1,000",
+                "Sector heavyweights 1 trade: 1 sold at a loss -$450 | -$450 | -$100 | -$350 | -$1,450",
+                "Quality at a fair price 2 trades: 2 open -$650 | -$650 | +$200 | -$850 | -$1,650",
+                "Small caps, S&P 600 4 trades: 3 sold at a loss -$1,045, 1 sold at a gain +$700 | -$345 | +$120 | -$465 | -$3,145",
+                "Bounce in an uptrend 1 trade: 1 sold at a loss -$655 | -$655 | +$20 | -$675 | -$1,055",
+                "Breakout No trade yet | - | - | - | -$400",
+                "Strong earnings No trade yet | - | - | - | -$400",
+                "Fundamentals 1 trade: 1 sold at a gain +$700 | +$700 | +$40 | +$660 | +$300",
+                "Short-term dip 1 trade: 1 sold at a loss -$140 | -$140 | +$20 | -$160 | -$540",
+                "Sector heavyweights 1 trade: 1 sold at a loss -$250 | -$250 | +$40 | -$290 | -$650",
+                "Quality at a fair price No trade yet | - | - | - | -$400",
+                "All of them 13 trades: 10 sold at a loss -$4,395, 1 sold at a gain +$700, 2 open -$650 | -$4,345 | +$170 | -$4,515 | -$145",
+                "Its stocks against the fund: what its trades made beside the same money in the fund, over each trade's own days. Its whole account, idle cash included, against the fund: what the account made beside its full start put in the fund on its first day. Cash waiting for a trade earns nothing, so the two differ.",
             ],
             LinesOn(page, "worth-sizes"));
 
@@ -381,11 +408,10 @@ public partial class FixtureExpectations
         var sizes = LinesOn(page, "worth-sizes");
 
         Assert.Equal("The 14 trades the settings running now have bought stand $4,645 down together.", LinesOn(page, "worth-early")[0]);
-        Assert.Contains("Short-term dip 1 trade: 1 sold at a loss -$300 | -$300 | not read | not read", sizes);
-        Assert.Contains("Large caps, S&P 500 4 trades: 4 sold at a loss -$1,550 | -$1,550 | not read | not read", sizes);
+        Assert.Contains("Short-term dip 1 trade: 1 sold at a loss -$300 | -$300 | not read | not read | +$1,700", sizes);
+        Assert.Contains("Large caps, S&P 500 4 trades: 4 sold at a loss -$1,550 | -$1,550 | not read | not read | +$12,450", sizes);
         Assert.Equal("Beside the same money in their index funds, mid caps stand $2,700 behind and small caps $465 behind.", sizes[0]);
-        Assert.StartsWith("All of them 14 trades:", sizes[^1], StringComparison.Ordinal);
-        Assert.EndsWith("| -$4,645 | not read | not read", sizes[^1], StringComparison.Ordinal);
+        Assert.EndsWith("| -$4,645 | not read | not read | -$445", Assert.Single(sizes, line => line.StartsWith("All of them 14 trades:", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Empty(SiteSweep.WorthAdds(page));
 
         // A fund's money stated over a trade whose fund nobody read is named.
@@ -561,11 +587,8 @@ public partial class FixtureExpectations
             Assert.Empty(SiteSweep.WorthAdds(page.Html));
             Assert.Empty(SiteSweep.WorthAcross(page, sold));
 
-            // Closed trades still draws the replaced setting's trade, apart from the running ones.
-            var older = Regex.Match(sold["#/paper/closed?universe=400"].Html, "<tr class=\"st-trade\"[^<>]* data-ticker=\"QUAB\"[^<>]*>").Value;
-
-            Assert.NotEqual(string.Empty, older);
-            Assert.DoesNotContain("data-by-running", older, StringComparison.Ordinal);
+            // Closed trades and Accounts draw the replaced setting's trade no more than the page does.
+            Assert.All(sold.Values, drawn => Assert.DoesNotContain("QUAB", drawn.Html, StringComparison.Ordinal));
 
             // A running trade left out, and the replaced setting's put in.
             var pula = rows.Single(row => row.Groups["key"].Value.Contains("|PULA|", StringComparison.Ordinal));

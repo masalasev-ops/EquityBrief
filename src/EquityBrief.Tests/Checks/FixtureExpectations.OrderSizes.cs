@@ -17,12 +17,20 @@ public partial class FixtureExpectations
         // EBAY on the example $100,000 risking 1%: a buy at 111.33 over a stop at 96.24 risks 15.09 a share, so $1,000 buys 66
         // shares, under the cap's 89; 66 x 111.33 = $7,347.78, about $7,348, risking 66 x 15.09 = $995.94, about $996.
         Assert.Equal("66 shares at $111.33, about $7,348, risking $996 (1% of the account)", OrderChanges.SizeWords(AccountSettings.Example, 100_000m, 111.33m, 96.24m));
-        Assert.Equal("66 shares, about $7,348, risking $996", OrderChanges.OnYourAccount(AccountSettings.Example, 111.33m, 96.24m));
+
+        // A plan the account placed no order on is sized as that account would buy it, whatever limit the operator sets for their own
+        // trades.
+        // see: Every page gives an order the shares its strategy's own account buys
+        var accounts = new RuleAccounts(AccountSettings.Example, new Dictionary<string, decimal>(StringComparer.Ordinal) { ["pullback"] = 100_000m });
+
+        string? WouldBuy(decimal buy, decimal stop) => accounts.SizeOf("pullback", null, buy, stop, null) is { } plan ? OrderStatuses.MoneyOf(plan) : null;
+
+        Assert.Equal("66 shares, $7,348, risking $996", WouldBuy(111.33m, 96.24m));
 
         // AIZ at 328.18 over 316.58 risks 11.60 a share, so $1,000 would buy 86 shares; the tenth of the account, $10,000 /
         // 328.18, caps it at 30: about $9,845, risking 30 x 11.60 = $348.
         Assert.Equal("30 shares at $328.18, about $9,845, capped at 10% of the account; risking $348", OrderChanges.SizeWords(AccountSettings.Example, 100_000m, 328.18m, 316.58m));
-        Assert.Equal("30 shares, about $9,845, risking $348", OrderChanges.OnYourAccount(AccountSettings.Example, 328.18m, 316.58m));
+        Assert.Equal("30 shares, $9,845, risking $348", WouldBuy(328.18m, 316.58m));
 
         // The same on a constructed night: the order to place, its fill's line and what Reached today reads back from it. The
         // order is sized at the price it buys at with the stop its plan places from it, 2 typical days of 7.545 under 111.33,

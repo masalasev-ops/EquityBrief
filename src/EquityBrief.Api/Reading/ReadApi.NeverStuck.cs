@@ -11,9 +11,9 @@ public sealed partial class ReadApi
 {
     const string MonthlyRunRows = "SELECT run_id, MIN(started_at), MAX(stage = $report AND outcome = 'ok'), MAX(CASE WHEN stage = $report AND outcome = 'ok' THEN started_at END) FROM run_log WHERE stage LIKE 'loop-month-%' GROUP BY run_id;";
 
-    const string PassedSince = "SELECT COUNT(*) FROM survivor WHERE index_code = $index AND entered_at >= $since;";
+    const string Passes = "SELECT family, run_id, entered_at FROM survivor WHERE index_code = $index;";
 
-    const string NearMissesSince = $"SELECT n.id, n.index_code, n.family, n.words, n.line, n.adjusted, n.bar, n.entered_at FROM {OneCheckShort.Rows} WHERE ({OneCheckShort.Verdict}) = 'near miss' AND n.index_code = $index AND n.family IS NOT NULL AND n.entered_at >= $since;";
+    const string NearMissesSince = $"SELECT n.id, n.index_code, n.family, n.words, n.line, n.adjusted, n.bar, n.entered_at, n.run_id, n.source_key FROM {OneCheckShort.Rows} WHERE ({OneCheckShort.Verdict}) = 'near miss' AND n.index_code = $index AND n.family IS NOT NULL AND n.entered_at >= $since;";
 
     const string PlacedSince = "SELECT index_code, family, line, reason, written_at FROM research_idea WHERE index_code = $index AND written_at >= $since;";
 
@@ -22,8 +22,8 @@ public sealed partial class ReadApi
     // The bar the newest idea tested on the index had to clear, as the tester stored it on the notebook's row.
     const string NewestBar = "SELECT bar FROM notebook WHERE index_code = $index AND line IS NOT NULL AND bar IS NOT NULL ORDER BY id DESC LIMIT 1;";
 
-    // The researcher's weeks since the newest idea the one tester passed on the index, none where it has passed none.
-    const string WeeksSincePassed = $"SELECT CASE WHEN (SELECT MAX(entered_at) FROM survivor WHERE index_code = $index) IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM run_log WHERE {ResearcherWeeks} AND started_at > (SELECT MAX(entered_at) FROM survivor WHERE index_code = $index)) END;";
+    // The researcher's weeks since the newest idea the one tester passed on the index.
+    const string WeeksSincePassed = $"SELECT COUNT(*) FROM run_log WHERE {ResearcherWeeks} AND started_at > $passed;";
 
     static DateTimeOffset StampOf(string stamp) => DateTimeOffset.Parse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
@@ -76,19 +76,31 @@ public sealed partial class ReadApi
         var since = before.Started.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var misses = new List<NearMissRow>();
         var placed = new List<PlacedIdea>();
-        int passed;
+        var passes = new List<(string Family, string? Ran, string Entered)>();
         int weeks;
         int failed;
 
         await using var connection = Open();
 
+        // An idea keeps running on paper from the night it passed, and its pass counts only where the test it passed does.
+        // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
         await using (var command = connection.CreateCommand())
         {
-            command.CommandText = PassedSince;
+            command.CommandText = Passes;
             command.Parameters.AddWithValue("$index", index);
-            command.Parameters.AddWithValue("$since", since);
-            passed = Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                if (OldResults.Counts(reader.GetString(1), index, reader.GetString(0), OldResults.ReadByAnIdea(reader.GetString(0))))
+                {
+                    passes.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+                }
+            }
         }
+
+        (string Family, string? Ran)[] passed = [.. passes.Where(one => string.CompareOrdinal(one.Entered, since) >= 0).Select(one => (one.Family, one.Ran))];
 
         await using (var command = connection.CreateCommand())
         {
@@ -108,7 +120,10 @@ public sealed partial class ReadApi
                     reader.IsDBNull(4) ? null : reader.GetString(4),
                     reader.IsDBNull(5) ? null : reader.GetDouble(5),
                     reader.IsDBNull(6) ? 0 : reader.GetDouble(6),
-                    StampOf(reader.GetString(7))));
+                    StampOf(reader.GetString(7)))
+                {
+                    Ran = OldResults.RunOf(reader.GetString(8), reader.IsDBNull(9) ? null : reader.GetString(9)),
+                });
             }
         }
 
@@ -143,13 +158,17 @@ public sealed partial class ReadApi
 
             command.CommandText = sql;
             command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$passed", passes.Max(one => one.Entered) ?? string.Empty);
 
             return await command.ExecuteScalarAsync() is { } value and not DBNull ? value : null;
         }
 
         var bar = await One(NewestBar) as double?;
-        var sincePass = await One(WeeksSincePassed) is { } count ? Convert.ToInt32(count, CultureInfo.InvariantCulture) : (int?)null;
+        var sincePass = passes.Count > 0 && await One(WeeksSincePassed) is { } count ? Convert.ToInt32(count, CultureInfo.InvariantCulture) : (int?)null;
 
-        return NeverStuck.Of(before.Started, passed, misses, placed, failed, weeks, clock.UtcNow, bar, sincePass);
+        return NeverStuck.Of(before.Started, passed.Length, misses, placed, failed, weeks, clock.UtcNow, bar, sincePass) with
+        {
+            Counted = [.. passed.Concat(misses.Select(miss => (miss.Family, miss.Ran))).Distinct()],
+        };
     }
 }

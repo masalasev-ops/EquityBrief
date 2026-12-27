@@ -6,8 +6,14 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Web.App;
 
 // One press of the idea box as the page draws it: its words and day, the newest answer's outcome with its cause, line and
-// sentence, the day it was confirmed, and once tested the notebook's verdict and why.
-public sealed record IdeaBoxView(long Id, string Words, string Day, string? Outcome, string? Cause, string? Line, string? Reason, string? Confirmed, string? Verdict, string? Why);
+// sentence, the day it was confirmed, and once tested the notebook's verdict and why, with the test they rest on.
+public sealed record IdeaBoxView(long Id, string Words, string Day, string? Outcome, string? Cause, string? Line, string? Reason, string? Confirmed, string? Verdict, string? Why)
+{
+    public PastResult? Test { get; init; }
+
+    // Whether it was tested and its result is left out as old.
+    public bool TestLeftOut { get; init; }
+}
 
 // The idea box on the Improvement loop page: a box for an idea in plain words and its press, which writes the words and starts
 // the local model reading them; then each idea typed, newest first, with what the model understood above the line it was read
@@ -61,9 +67,13 @@ public sealed partial class SinglePageApp
             {
                 html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\">Confirmed {Escaped(DayOf(idea.Confirmed!))}: tested first in the next Sunday run.</p>");
             }
+            else if (StateOf(idea) == "left-out")
+            {
+                html.Append($"<p class=\"lm-small\" data-none-yet>{Escaped(OldResults.ByHandAlone)}</p>");
+            }
             else if (StateOf(idea) == "tested")
             {
-                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))} <a href=\"{here}{LoopNotebookPart}\">Its row in Every idea tested</a></p>");
+                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"{idea.Test?.Attributes}><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))} <a href=\"{here}{LoopNotebookPart}\">Its row in Every idea tested</a></p>");
             }
 
             html.Append("<p class=\"loop-said\" aria-live=\"polite\"></p></li>");
@@ -75,9 +85,10 @@ public sealed partial class SinglePageApp
     }
 
     // Where an idea stands: waiting for the model, read into nothing, refused, understood and waiting for the confirm,
-    // confirmed, or tested.
+    // confirmed, tested, or tested with its result left out as old.
     public static string StateOf(IdeaBoxView idea) =>
         idea.Verdict is not null ? "tested"
+        : idea.TestLeftOut ? "left-out"
         : idea.Confirmed is not null ? "confirmed"
         : idea.Outcome switch
         {

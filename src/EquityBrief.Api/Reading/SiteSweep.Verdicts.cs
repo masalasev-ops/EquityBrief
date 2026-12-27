@@ -30,7 +30,7 @@ public static partial class SiteSweep
 
     static string Whole(int count) => count.ToString(CultureInfo.InvariantCulture);
 
-    // A rule's own page: its running revision drawn, and no variant's or earlier revision's page, which links back to it.
+    // A rule's own page: its running revision drawn, and no variant's page, which links back to it.
     public static bool IsRulePage(string html) =>
         html.Contains("data-card=\"paper-revision\"", StringComparison.Ordinal) && !html.Contains("class=\"rule-back\"", StringComparison.Ordinal);
 
@@ -107,15 +107,23 @@ public static partial class SiteSweep
             {
                 yield return (SiteSweepResult.States, string.Create(CultureInfo.InvariantCulture, $"revision {number} reads \"{RevisionReasons.NoReason}\""));
             }
+        }
 
-            if (EdgeMark().Match(revision.Groups["cells"].Value) is { Success: true } edge
+        // The running revision's result and its trades compared stand in a row of their own beneath the revisions.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        if (RunningRevisionMark().Match(html) is { Success: true } running)
+        {
+            var number = int.Parse(running.Groups["number"].Value, CultureInfo.InvariantCulture);
+            var cells = running.Groups["cells"].Value;
+
+            if (EdgeMark().Match(cells) is { Success: true } edge
                 && sums?.Revisions.FirstOrDefault(one => one.Number == number) is { } row
                 && edge.Groups["edge"].Value != (row.Edge is { } figure ? figure.ToString("R", CultureInfo.InvariantCulture) : "none"))
             {
                 yield return (SiteSweepResult.Money, string.Create(CultureInfo.InvariantCulture, $"revision {number} draws its result against the other stocks as {edge.Groups["edge"].Value} where its stored row holds {(row.Edge is { } held ? held.ToString("R", CultureInfo.InvariantCulture) : "none")}"));
             }
 
-            if (ComparedMark().Match(revision.Groups["cells"].Value) is { Success: true } count
+            if (ComparedMark().Match(cells) is { Success: true } count
                 && sums?.Revisions.FirstOrDefault(one => one.Number == number)?.Compared is { } counted
                 && (count.Groups["closed"].Value, count.Groups["compared"].Value, count.Groups["waiting"].Value) is var drawnCount
                 && drawnCount != (Whole(counted.Closed), Whole(counted.Compared), Whole(counted.Waiting)))
@@ -265,6 +273,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<tr data-revision=\"(?<number>\\d+)\" data-running=\"[a-z]+\" data-why=\"(?<why>[^\"]*)\">(?<cells>.*?)</tr>", RegexOptions.Singleline)]
     private static partial Regex RevisionRowMark();
+
+    [GeneratedRegex("data-running-revision=\"(?<number>\\d+)\">.*?<tbody><tr>(?<cells>.*?)</tr>", RegexOptions.Singleline)]
+    private static partial Regex RunningRevisionMark();
 
     [GeneratedRegex("data-edge=\"(?<edge>[^\"]*)\"")]
     private static partial Regex EdgeMark();

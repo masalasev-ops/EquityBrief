@@ -16,7 +16,13 @@ public sealed record PromotionRecord(DateOnly From, DateOnly Through, int Listed
 
 // A rule's test over the long history as the case reads it: its figure from the years it was not chosen on, per unit, and the
 // units it counts; none where the test holds no unit from those years.
-public sealed record PromotionLong(double? Figure, int Units);
+public sealed record PromotionLong(double? Figure, int Units)
+{
+    // The run that worked it, where its reader names one; left out of a case's stored figures, which name their long test's run
+    // apart, so a stored case reads the same figures as before.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Run { get; init; }
+}
 
 // The rule's three conditions for one variant against its running revision, each met or not.
 public sealed record PromotionConditions(bool SameNights, bool LongHistory, bool Enough)
@@ -103,6 +109,7 @@ public static class PromotionRule
     public static IReadOnlyDictionary<string, PromotionLong> RunningLong(IReadOnlyList<RuleTestRow> rules, IReadOnlyList<RuleTestYearRow> years)
     {
         var standing = rules.ToDictionary(rule => (rule.Family, rule.Rule), rule => rule.Standing);
+        var ran = rules.ToDictionary(rule => (rule.Family, rule.Rule), rule => rule.RunId);
 
         return years
             .Where(year => standing.ContainsKey((year.Family, year.Rule)))
@@ -112,7 +119,7 @@ public static class PromotionRule
                 var variant = standing[rule.Key] == PaperAccountView.Variant;
                 var read = Long(BookSetups.IsBook(rule.Key.Family), [.. rule.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))]);
 
-                return (rule.Key.Family, Variant: variant, Read: variant ? read.Running : read.Variant);
+                return (rule.Key.Family, Variant: variant, Read: (variant ? read.Running : read.Variant) with { Run = ran[rule.Key] });
             })
             .Where(rule => rule.Read.Figure is not null)
             .GroupBy(rule => rule.Family, StringComparer.Ordinal)

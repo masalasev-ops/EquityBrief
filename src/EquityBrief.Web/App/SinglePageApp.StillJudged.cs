@@ -23,6 +23,7 @@ public sealed record StillJudged(LoopProposalRow Proposal, IReadOnlyList<LoopTes
 
     public LoopProposalRow Newest => Later.Count > 0 ? Later[0].Proposal : Proposal;
 
+    // A change whose test stands on no page waits for the next run, as one its newest run did not pass does.
     public ChangeNeed Need => ChangeNeeds.Of(Newest.Passed, NextRun ?? SinglePageApp.NextMonthlyRun(Later.Count > 0 ? Later[0].Run.Month : Month), Refused);
 
     // Where its word is given: on the case for a promotion once a case stands for it, and otherwise at the top of the month's page.
@@ -43,14 +44,17 @@ public sealed partial class SinglePageApp
     {
         var html = new StringBuilder();
         var sizedOn = account ?? EquityBrief.Core.Cards.AccountSettings.Example;
+        EquityBrief.Core.Loop.LoopProposalRow[] tested = [.. still.Where(one => !one.Newest.TestLeftOut).Select(one => one.Proposal)];
+        var from = still.Any(one => one.Proposal.TestLeftOut) ? "from" : "that passed";
 
         html.Append(MarkRenderer.CardSummary(still.Count == 0
             ? $"No change that passed an earlier month is still running on paper on the {reading.Name}."
-            : Invariant($"{(still.Count == 1 ? "One change" : $"{still.Count} changes")} that passed an earlier month still {(still.Count == 1 ? "runs" : "run")} on paper beside today's rule on the {reading.Name}.")));
+            : Invariant($"{(still.Count == 1 ? "One change" : $"{still.Count} changes")} {from} an earlier month still {(still.Count == 1 ? "runs" : "run")} on paper beside today's rule on the {reading.Name}.")));
 
         // What the years' figures are is said once a page, above this month's changes where one stands there.
         // see: A repeated explanation is said once and a grouped row opens to every row it holds
-        html.Append(still.Count == 0 ? string.Empty : (noted ? string.Empty : MarkRenderer.YearsNotes([.. still.Select(one => one.Proposal)], sizedOn)) + "<ul class=\"cu-stills\">");
+        html.Append(noted || tested.Length == 0 ? string.Empty : MarkRenderer.YearsNotes(tested, sizedOn));
+        html.Append(still.Count == 0 ? string.Empty : "<ul class=\"cu-stills\">");
 
         foreach (var one in still)
         {
@@ -61,11 +65,13 @@ public sealed partial class SinglePageApp
                 NeedHref = Escaped(one.NeedHref(reading)),
                 Later = one.Later,
                 Month = one.Month,
+                Run = one.Run,
+                Index = reading.Code,
                 Trading = one.Trading,
                 Account = sizedOn,
                 Notes = false,
                 Paper = SinceOnPaper(marks, reading, one.Since),
-                Sums = sumsRead && one.Run is { } run ? MarkRenderer.LoopSumsTable(sums, one.Proposal.Family, run, one.Proposal.Proposal) : string.Empty,
+                Sums = sumsRead && !one.Proposal.TestLeftOut && one.Run is { } run ? MarkRenderer.LoopSumsTable(sums, reading.Code, one.Proposal.Family, run, one.Proposal.Proposal) : string.Empty,
             }));
             html.Append("</li>");
         }

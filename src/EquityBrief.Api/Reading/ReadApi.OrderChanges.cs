@@ -7,11 +7,15 @@ namespace EquityBrief.Api.Reading;
 // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
 public sealed partial class ReadApi
 {
+    // The night's newest run as the store holds it, and of its lines those a page reads: a night whose every line is a replaced
+    // setting's was written and names none.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     const string OrderChangeRows = @"
-        SELECT list, index_code, who, ticker, words, checked, place, row,
-               (SELECT l.name FROM listed_name l WHERE l.ticker = order_change.ticker) FROM order_change
-        WHERE run_id = (SELECT run_id FROM order_change WHERE session_date = $night ORDER BY written_at DESC, run_id DESC LIMIT 1)
-        ORDER BY list, place;";
+        SELECT told.list, told.index_code, told.who, told.ticker, told.words, wrote.checked, told.place, told.row,
+               (SELECT l.name FROM listed_name l WHERE l.ticker = told.ticker)
+        FROM (SELECT run_id, checked FROM main.order_change WHERE session_date = $night ORDER BY written_at DESC, run_id DESC LIMIT 1) wrote
+        LEFT JOIN order_change told ON told.run_id = wrote.run_id
+        ORDER BY told.list, told.place;";
 
     const string FillOddsRows = @"
         SELECT family, band, days_left, orders, filled FROM fill_odds
@@ -100,7 +104,7 @@ public sealed partial class ReadApi
             written = true;
             checkedOn = reader.GetInt32(5) == 1;
 
-            if (reader.GetInt32(6) >= 0)
+            if (!reader.IsDBNull(6) && reader.GetInt32(6) >= 0)
             {
                 changes.Add(new OrderChange(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4))
                 {

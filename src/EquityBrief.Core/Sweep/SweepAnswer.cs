@@ -35,7 +35,15 @@ public sealed record SweepAnswer(
 
 // One answer as the store holds it once recorded: the run it came from and the instant it was recorded, and from 20.11
 // the figures its run stated where it stated them.
-public sealed record RecordedAnswer(string Run, string Index, string Family, string? Design, string Answer, DateTimeOffset RecordedAt, AnswerFigures? Figures = null);
+public sealed record RecordedAnswer(string Run, string Index, string Family, string? Design, string Answer, DateTimeOffset RecordedAt, AnswerFigures? Figures = null)
+{
+    // Whether what the run found is left out as an old result, which leaves the setting frozen on it and who chose it.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public bool LeftOut { get; init; }
+
+    // The day the operator chose another setting the run read, none where they did not.
+    public DateOnly? RuledOn { get; init; }
+}
 
 // The figures a run states for the setting its family would run, as the sweep-answer command records them from the run's
 // own figures file: the setting's key, its trades or holdings, its edge after costs, in risks or for the sector

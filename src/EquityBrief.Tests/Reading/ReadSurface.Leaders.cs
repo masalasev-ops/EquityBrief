@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Filter;
+using EquityBrief.Core.Time;
 
 namespace EquityBrief.Tests.Reading;
 
@@ -52,5 +53,38 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-family=\"leader\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("also a sector leader", PickRowOf(page, "F2"), StringComparison.Ordinal);
         Assert.Equal(["0"], Strings(store, $"SELECT COUNT(*) FROM family_pick WHERE session_date = '{TheSwitch}' AND family = 'leader';"));
+    }
+
+    // The one night that named the sector leaders as a family of their own drew them a card. They have been a setting of Bounce in an
+    // uptrend since, so once its settings are replaced that night's page draws nothing of theirs either.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    [Fact]
+    public async Task ANightThatNamedTheLeadersAsAFamilyDrawsNothingOfThemOnceTheSettingsTheyJoinedAreReplaced()
+    {
+        using var store = await FamilyNightStore();
+
+        LeaderAnswer(store, "F2", 1, "Technology", 1, 0.55, 1, 68);
+        await RedrawTheFamilies(store);
+        store.Execute($"UPDATE family_night SET families = '[\"pullback\",\"breakout\",\"drift\",\"leader\"]' WHERE session_date = '{TheSwitch}';");
+        store.Execute(
+            "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) VALUES " +
+            "(6, 'the live swing filter, version 1', 'rule', 'test', 'swing-filter', '{}', 'v', 'retired', 'the live swing filter, version 1', '2026-11-15T20:00:00Z', 'constructed'), " +
+            "(7, 'the live swing filter, version 1', 'rule', 'test', 'swing-filter', '{\"strengthFloor\": 0.6}', 'v', 'registered', NULL, '2026-11-15T20:00:00Z', NULL);");
+
+        async Task<string> PlansAt(IClock clock)
+        {
+            using var host = new Host(store.Root, clock);
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
+        }
+
+        Assert.Contains("data-family=\"leader\"", await PlansAt(OnTheEveningOf(TheSwitch)), StringComparison.Ordinal);
+
+        var since = await PlansAt(OnTheEveningOf("2026-11-20"));
+
+        Assert.DoesNotContain("data-family=\"leader\"", since, StringComparison.Ordinal);
+        Assert.Contains($"data-new-settings=\"{TheSwitch}\">New settings run from 16 Nov for Bounce in an uptrend. What its older settings picked and bought is not shown.</p>", since, StringComparison.Ordinal);
+        Assert.Equal(["1"], Strings(store, $"SELECT COUNT(*) FROM family_result WHERE session_date = '{TheSwitch}' AND family = 'leader';"));
     }
 }

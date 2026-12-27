@@ -84,17 +84,18 @@ public sealed record VerdictFamilyView(
     IReadOnlyList<VerdictRevisionView> Revisions)
 {
     public VerdictAccountView? Half(string half) => Accounts.FirstOrDefault(account => account.Half == half);
+
+    // Whether any line of it is of past years, and not of the paper account since it started running alone.
+    public bool HoldsPastYears => Accounts.Any(account => account.Half != VerdictHalves.Live);
 }
 
 // The newest finished sums run's rows on an index, by family, and the day it was worked; none where no run has finished.
 public sealed record VerdictSumsView(string RunId, DateOnly WorkedOn, IReadOnlyDictionary<string, VerdictFamilyView> Families)
 {
-    // The day from which a run counts a price rule's years from 2019 in its long test's own trades. A run before it counted
-    // every pick there, one that came to no trade as nothing made.
+    // Whether the run counted a price rule's years from 2019 in its long test's own trades. A run before the tests were corrected
+    // counted every pick there, one that came to no trade as nothing made.
     // see: A long test and its account from 2019 trade as the live orders do
-    public static readonly DateOnly TradesFrom = new(2026, 12, 27);
-
-    public bool CountsTrades => WorkedOn >= TradesFrom;
+    public bool CountsTrades => WorkedOn >= EquityBrief.Core.Paper.OldResults.TestsCorrected;
 
     public VerdictFamilyView? Of(string family) => Families.GetValueOrDefault(family);
 }

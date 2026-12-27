@@ -2,7 +2,11 @@ namespace EquityBrief.Core.Loop;
 
 // An idea the one tester read as a near miss: its notebook row, its setup and index, its words and line, its adjusted p-value
 // in its run and the bar it was held to, and when it was written.
-public sealed record NearMissRow(long Id, string Index, string Family, string Words, string? Line, double? Adjusted, double Bar, DateTimeOffset Entered);
+public sealed record NearMissRow(long Id, string Index, string Family, string Words, string? Line, double? Adjusted, double Bar, DateTimeOffset Entered)
+{
+    // The run that tested it.
+    public string? Ran { get; init; }
+}
 
 // An idea the researcher placed: its setup and index, its line and sentence, and when it was written.
 public sealed record PlacedIdea(string Index, string Family, string Line, string Reason, DateTimeOffset Written);
@@ -13,7 +17,11 @@ public sealed record PlacedIdea(string Index, string Family, string Line, string
 //
 // Beside them what its tiles count: every near miss since, the bar the newest idea tested on the index had to clear, and the
 // researcher's weeks since the newest idea passed on it, none where none ever has.
-public sealed record StuckView(DateOnly? Since, int Passed, IReadOnlyList<(NearMissRow Miss, PlacedIdea? Next)> Nearest, int FailedWeeks, int Weeks, DateOnly NextWeek, int Misses = 0, double? Bar = null, int? WeeksSincePass = null);
+public sealed record StuckView(DateOnly? Since, int Passed, IReadOnlyList<(NearMissRow Miss, PlacedIdea? Next)> Nearest, int FailedWeeks, int Weeks, DateOnly NextWeek, int Misses = 0, double? Bar = null, int? WeeksSincePass = null)
+{
+    // Every test its counts of ideas passed and one check short are of, each by its setup and its run.
+    public IReadOnlyList<(string Family, string? Ran)> Counted { get; init; } = [];
+}
 
 // Never stuck: where no idea has passed since the monthly run before the newest, the page says so and names the nearest misses,
 // those closest to the bar, each with the first idea the researcher placed on its setup and index after it was tested; and it

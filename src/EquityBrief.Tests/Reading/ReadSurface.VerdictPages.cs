@@ -142,11 +142,13 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
     }
 
-    // A rule of two revisions, its first closed one trade at two risks: the history card draws each row the earlier revisions
-    // table drew, its five cells and its link the same, the running revision's row above it, and the four cells the stored
-    // row gives beside them; the variants' card no longer holds the table.
+    // A rule of two revisions, its first closed one trade at two risks: the history card says of each revision when it ran, what
+    // changed going into it and why, and what the next one changed, and of the first nothing it bought or made and no link to a page
+    // of it. Beneath, the running one's own trades, result and comparison, and whether its change altered a trade. An address naming
+    // the first draws the rule's page as it stands.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
-    public void TheHistoryCardDrawsEveryRowAndLinkTheEarlierRevisionsTableDrew()
+    public void TheHistoryCardKeepsWhatEachRevisionChangedAndWhenAndNothingAnEarlierOneBought()
     {
         var night = new DateOnly(2026, 12, 2);
         var improving = new PaperAccountView("list-improving", "improving", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16))
@@ -167,23 +169,36 @@ public partial class ReadSurface
             EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [closed] },
             Sums = stored,
         };
-        var link = new PaperLink("500", Rule: "improving");
-        var old = MarkRenderer.EarlierRevisionsOf(page, improving, link);
-        var history = MarkRenderer.HistoryCard(page, improving, link);
-        var oldRow = Regex.Match(old, "<tr data-revision=\"1\"><td>(?<name>[^<]*)</td><td>(?<ran>[^<]*)</td><td>(?<next>[^<]*)</td><td class=\"r num\">(?<trades>[^<]*)</td><td class=\"r num\">(?<result>[^<]*)</td><td><a href=\"(?<href>[^\"]*)\">Open its trades</a></td></tr>");
-        var newRow = Regex.Match(history, "<tr data-revision=\"1\" data-running=\"no\" data-why=\"[^\"]*\"><td>(?<name>[^<]*)</td><td>(?<ran>[^<]*)</td><td>[^<]*</td><td>.*?</td><td>(?<next>[^<]*)</td><td class=\"r num\">(?<trades>[^<]*)</td><td class=\"r num\">(?<result>[^<]*)</td><td data-edge=\"0.5\">.*?</td><td data-altered=\"first\">.*?</td><td><a href=\"(?<href>[^\"]*)\">Open its trades</a></td></tr>");
+        var history = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, improving));
+        string[] Cells(int revision) => [.. Regex.Matches(Regex.Match(history, $"<tr data-revision=\"{revision}\".*?</tr>", RegexOptions.Singleline).Value, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim())];
 
-        Assert.True(oldRow.Success && newRow.Success);
-        Assert.All(new[] { "name", "ran", "next", "trades", "result", "href" }, cell => Assert.Equal(oldRow.Groups[cell].Value, newRow.Groups[cell].Value));
-        Assert.Equal("1", newRow.Groups["trades"].Value);
+        Assert.Equal(["Revision 1", "1 Oct to 13 Nov 2026", "Its first settings", FirstWhy + " From: the entry \"21.5 - improving businesses\"", "Its stop sits two typical moves under."], Cells(1));
+        Assert.Equal(["Revision 2", "Since 16 Nov 2026", "A change in how it trades: its stop sits two typical moves under", SecondWhy, "-"], Cells(2));
         Assert.StartsWith("<tr data-revision=\"2\" data-running=\"yes\"", Regex.Match(history, "<tr data-revision=.*?</tr>").Value, StringComparison.Ordinal);
-        Assert.Contains("No: revision 1 would have bought the same 0 trades on the same days", history, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Matches(history, ">Open its trades</a>").Count);
+        static string RunningRow(string card) => Words(Regex.Match(card, "data-running-revision=\"2\">.*?<tbody>(?<row>.*?)</tbody>", RegexOptions.Singleline).Groups["row"].Value).Trim();
 
-        var drawn = WebUtility.HtmlDecode(new EquityBrief.Web.App.SinglePageApp().PaperRegion(new MarkRenderer(), EquityBrief.Web.App.Universes.Large, night, page, link, "improving", "improving", (100_000m, 1m, 10m), 10m, part: EquityBrief.Web.App.SinglePageApp.RulePartName));
+        Assert.Equal("0 none closed None closed yet No: revision 1 would have bought the same 0 trades on the same days", RunningRow(history));
 
-        Assert.DoesNotContain("class=\"earlier-revisions\"", drawn, StringComparison.Ordinal);
+        // Its trades count without one it bought of a stock it held, which is counted beside them and is in no result.
+        var bought = closed with { Listed = new DateOnly(2026, 11, 16), Bought = new DateOnly(2026, 11, 17), Ended = new DateOnly(2026, 11, 24), Past = null };
+        var again = bought with { Closed = new PaperEnded(9m, -1, -0.1, "stopped", 5, null), LeftOut = true };
+
+        Assert.StartsWith(
+            "1 and 1 more of a stock it held +$2.00 per $1 risked None closed yet",
+            RunningRow(WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page with { Closed = [bought, again] }, improving))),
+            StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(history, "data-running-revision="));
+        Assert.DoesNotContain("Its first revision", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("<a ", history, StringComparison.Ordinal);
+
+        string Drawn(PaperLink link) => WebUtility.HtmlDecode(new EquityBrief.Web.App.SinglePageApp().PaperRegion(new MarkRenderer(), EquityBrief.Web.App.Universes.Large, night, page, link, "improving", "improving", (100_000m, 1m, 10m), 10m, part: EquityBrief.Web.App.SinglePageApp.RulePartName));
+
+        var link = new PaperLink("500", Rule: "improving");
+        var drawn = Drawn(link);
+
         Assert.True(drawn.IndexOf("data-card=\"paper-history\"", StringComparison.Ordinal) < drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("C01", drawn, StringComparison.Ordinal);
+        Assert.Equal(drawn, Drawn(link with { Pick = "revision-1" }));
     }
 
     // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, one whose
@@ -201,16 +216,16 @@ public partial class ReadSurface
             {
                 ["improving"] = new([], [], [],
                 [
-                    new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, null, "Its stop sits two typical moves under", closed, closed, closed > 0 ? -1.5 : null, null, "first", "Its first revision", compared),
-                    new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, 0, 0, null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days"),
+                    new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, null, "Its stop sits two typical moves under", 0, 0, null, null, "first", "Its first revision"),
+                    new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, closed, closed, closed > 0 ? -1.5 : null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days", compared),
                 ]),
             });
             var page = new PaperPageView([improving], [], [], [], new PaperNotBought([]), [], null) { Sums = stored };
-            var history = MarkRenderer.HistoryCard(page, improving, new PaperLink("500", Rule: "improving"));
+            var history = MarkRenderer.HistoryCard(page, improving);
 
             Assert.DoesNotContain(SiteSweep.Counted(history, SinglePageApp.PaperRuleRoute + "improving", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
 
-            return Regex.Match(history, "<tr data-revision=\"1\".*?<td data-edge=\"none\">(?<cell>.*?)</td>", RegexOptions.Singleline).Groups["cell"].Value;
+            return Regex.Match(history, "data-running-revision=\"2\".*?<td data-edge=\"none\">(?<cell>.*?)</td>", RegexOptions.Singleline).Groups["cell"].Value;
         }
 
         var none = new Dictionary<string, int>();
@@ -250,7 +265,7 @@ public partial class ReadSurface
         });
         var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null) { Sums = sums };
 
-        Assert.Contains($"5.63 percentage points a holding less than {stocks} over the same days, over 3 of 3 closed trades", Words(MarkRenderer.HistoryCard(page, head, new PaperLink("500", Rule: family))), StringComparison.Ordinal);
+        Assert.Contains($"5.63 percentage points a holding less than {stocks} over the same days, over 3 of 3 closed trades", Words(MarkRenderer.HistoryCard(page, head)), StringComparison.Ordinal);
 
         var sources = Words(MarkRenderer.SourcesCard(page, head));
 
@@ -268,10 +283,10 @@ public partial class ReadSurface
 
         var account = Words(MarkRenderer.AccountCard(page, head));
 
-        Assert.Contains("an equal share of the account in each stock", account, StringComparison.Ordinal);
+        Assert.Contains("an equal amount in each stock, whatever its stop, and no buy without the cash for it.", account, StringComparison.Ordinal);
         Assert.DoesNotContain("1% of the account risked", account, StringComparison.Ordinal);
         Assert.Contains("1 week after the low (SPY: 20 weeks)", account, StringComparison.Ordinal);
-        Assert.Contains("-1.51 points a holding more than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head)), StringComparison.Ordinal);
+        Assert.Contains("-1.51 points a holding more than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head, new PaperLink("500"))), StringComparison.Ordinal);
     }
 
     // A book's closed trade draws its comparison in points though its own exit placed it a stop, and a swing rule's in risks.

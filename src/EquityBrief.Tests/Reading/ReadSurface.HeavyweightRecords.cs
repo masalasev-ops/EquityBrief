@@ -66,7 +66,7 @@ public partial class ReadSurface
         HeldByRule(store, bothExits, "H1", "2026-01-02", "2026-02-02", 0.05, 0.02);
         HeldByRule(store, bothExits, "H5", "2026-03-02", "2026-05-01", 0.02, 0.01);
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(TheSwitch));
         using var client = host.CreateClient();
 
         var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{TheSwitch}"));

@@ -152,6 +152,11 @@ public sealed record ReachedRow(string Index, string Kind, string Who, string Ti
 public sealed record OrderSummary(DateOnly Night, IReadOnlyList<OrderChange> Changes, bool Checked)
 {
     public IReadOnlyList<OrderChange> Of(string list) => [.. Changes.Where(change => change.List == list)];
+
+    // The night as its message tells it: without what an earlier revision's trades did, but for one the operator marked as bought.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public OrderSummary Told(IReadOnlyList<TakenTradeRow> taken) =>
+        this with { Changes = [.. Changes.Where(change => !OrderChanges.OfAnEarlierRevision(change.Words) || taken.Any(own => own.Is(change.Index, change.Who, change.Ticker)))] };
 }
 
 // From the operator's order of 2026-11-28 each night ends with the order changes on the three indices for every live rule,
@@ -743,23 +748,6 @@ public static class OrderChanges
                 : $"{shares} shares at {at}, about {cost}, risking {risk} ({settings.RiskPercent.ToString("0.##", CultureInfo.InvariantCulture)}% of the account){again}";
     }
 
-    // A plan card's line on the account the operator saved on Paper trading, or the example account: its shares at the price
-    // the plan buys at, what they cost and the money at risk at its stop, the account's cap of a tenth in one stock holding;
-    // none where the plan sizes no shares.
-    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
-    public static string? OnYourAccount(AccountSettings settings, decimal? buy, decimal? stop, int? bookHoldings = null)
-    {
-        if (buy is not { } price || PositionSize.AsItsAccountBuys(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
-        {
-            return null;
-        }
-
-        return $"{plan.Shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, about {Dollars(plan.Value)}"
-            + (plan.WholeAtRisk ? (plan.Capped ? ", a tenth of the account" : ", its share of the account") : $", risking {Dollars(plan.AtRisk)}");
-    }
-
-    public const string OnYourAccountLabel = "On your account";
-
     // A whole-dollar figure with its thousands comma.
     public static string Dollars(decimal amount) => "$" + Math.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
 
@@ -983,7 +971,10 @@ public static class OrderChanges
                 continue;
             }
 
-            var rose = $"{row.Ticker}, {row.Who}: rose past its take-profit of ${Price(row.Price)} during the day, the {Quotes.ReachChecks.Words(row.Slot)} check reading its high at ${Price(row.Seen)}";
+            var under = on.SelectMany(index => index.Accounts.Where(account => account.Who == row.Who).SelectMany(account => account.Earlier()))
+                .FirstOrDefault(one => one.Taken.Trade.Ticker == row.Ticker && one.Taken.Trade.ListedOn == row.Listed).Revision;
+            var bought = under is null ? string.Empty : $"bought {Under(under)}, ";
+            var rose = $"{row.Ticker}, {row.Who}: {bought}rose past its take-profit of ${Price(row.Price)} during the day, the {Quotes.ReachChecks.Words(row.Slot)} check reading its high at ${Price(row.Seen)}";
 
             if (on.FirstOrDefault(index => index.Closes.ContainsKey(row.Ticker)) is not { } closedOn)
             {
@@ -1077,9 +1068,17 @@ public static class OrderChanges
         return $"{trade.Ticker}, {who}: {sold}{Price(trade.Sale!.Value)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book)}";
     }
 
-    // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2".
+    // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2". No line
+    // of the running revision's says it, which is how the pages and the night's message tell the two apart.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public const string UnderRevision = "under revision ";
+
     public static string Under(string revision) =>
-        revision.StartsWith("Revision ", StringComparison.Ordinal) ? "under " + revision.ToLowerInvariant() : revision;
+        revision.StartsWith("Revision ", StringComparison.Ordinal) ? UnderRevision + revision["Revision ".Length..] : revision;
+
+    // Whether a line's words are of a trade an earlier revision bought or ordered.
+    public static bool OfAnEarlierRevision(string words) =>
+        words.Contains(UnderRevision, StringComparison.Ordinal) || words.Contains(PaperBooks.BeforeRegistration, StringComparison.Ordinal);
 
     // What a sold trade sold on, as its sale's line and its state name it: what its walk or the close that fired it says it
     // sold on where that is known, since a stop or a take-profit sells at the next open, which can open past it; and read off

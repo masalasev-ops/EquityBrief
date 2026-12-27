@@ -24,11 +24,17 @@ public sealed record PlanOddsView(double TypicalMove, double StopMoves, double? 
     // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
     public string? Under { get; init; }
 
-    // What the past bar says while the past setups are not worked.
+    // What the past bar says while the past setups are not worked, and the probable price while too few or none of them say one.
     public string WaitingWords { get; init; } = PlanOdds.Waiting;
+
+    public string NoPriceWords { get; init; } = PlanOdds.ProbableTooFew;
 
     public static PlanOddsView Unworked(double typicalMove, double stopMoves, double? takeMoves, int sessions, string waiting = PlanOdds.Waiting) =>
         new(typicalMove, stopMoves, takeMoves, sessions, 0, 0, 0, 0, null, Worked: false) { WaitingWords = waiting };
+
+    // The same where the older past cases were taken off, which both places then say.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public PlanOddsView TakenOff(string words) => this with { WaitingWords = words, NoPriceWords = words };
 }
 
 // The probable price row as a card draws it: its label, its value, the class its value is drawn in, the stop's red under the
@@ -138,7 +144,7 @@ public static class PlanOddsMark
         return PlanOdds.ProbableRow(odds.Sessions, buy, odds.TypicalMove, past) is { } row
             ? new ProbableRowView(
                 row.Label,
-                row.Price is { } price ? "$" + price.ToString("N2", CultureInfo.InvariantCulture) : PlanOdds.ProbableTooFew,
+                row.Price is { } price ? "$" + price.ToString("N2", CultureInfo.InvariantCulture) : odds.NoPriceWords,
                 row.Price is null ? "probable-none" : row.Under ? "stop" : "aim",
                 row.Line,
                 row.Price is not null)

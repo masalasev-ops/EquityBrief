@@ -51,12 +51,20 @@ public sealed partial class MarkRenderer
 
         var months = Math.Max(FewestMonths, sessions / SessionsAMonth);
 
+        if (BoughtNothing(view))
+        {
+            return FormattableString.Invariant($"Sold the old way, with no stop and no take-profit, how these holdings would have done cannot be said yet: it has bought nothing since {view.Since:d MMM yyyy}.");
+        }
+
         // The operator's "this book" in the reader's words a card speaks, which say holdings for a book.
         // see: A redesigned page speaks in the reader's words: every card opens on a sentence from its numbers, and no internal term reaches the screen outside the glossary
         return view.OwnMean is { } own && view.LiveMean is { } live
             ? FormattableString.Invariant($"Sold the old way, with no stop and no take-profit, these holdings would have made {own * 100 / months:0.00} points a month against {live * 100 / months:0.00} as they trade now, since {view.Since:d MMM yyyy}.")
             : FormattableString.Invariant($"Sold the old way, with no stop and no take-profit, these holdings' points a month against how they trade now are not yet measured, since {view.Since:d MMM yyyy}.");
     }
+
+    // Neither the running book nor its record has held a stock since the record began, so there is nothing to set side by side.
+    static bool BoughtNothing(OwnExitView view) => view is { OwnCounted: 0, LiveCounted: 0, Held.Count: 0, Sold.Count: 0 };
 
     public static string OwnExitFold(OwnExitView? view)
     {
@@ -72,7 +80,12 @@ public sealed partial class MarkRenderer
 
         body.Append(Invariant, $"<details class=\"fold own-exit\" data-own-held=\"{view.Held.Count}\" data-own-sold=\"{view.Sold.Count}\" data-own-mean=\"{Figure(view.OwnMean)}\" data-live-mean=\"{Figure(view.LiveMean)}\"><summary>{OwnExitHeading}</summary><div class=\"fold-b\">");
         body.Append(Invariant, $"<p class=\"record-said\">The rule as it sold before the rules restart: it sells only {Escaped(view.Turn)}, with no stop and no take-profit. It is walked each night from what the rule stored, draws no pick and cannot become a revision as it stands; if it leads after its first 12 months, it is brought to you.</p>");
-        body.Append(Invariant, $"<p class=\"record-said own-exit-since\">Since {view.Since:d MMM yyyy} its {view.OwnCounted} position(s) moved {Moved(view.OwnMean)} on average, the open ones at tonight's close, against {Moved(view.LiveMean)} over the running revision's {view.LiveCounted}.</p>");
+
+        if (!BoughtNothing(view))
+        {
+            body.Append(Invariant, $"<p class=\"record-said own-exit-since\">Since {view.Since:d MMM yyyy} its {view.OwnCounted} position(s) moved {Moved(view.OwnMean)} on average, the open ones at tonight's close, against {Moved(view.LiveMean)} over the running revision's {view.LiveCounted}.</p>");
+        }
+
         body.Append(view.Held.Count == 0
             ? "<p class=\"record-said own-exit-held\">It holds nothing tonight.</p>"
             : FormattableString.Invariant($"<p class=\"record-said own-exit-held\">It holds {view.Held.Count} tonight: {Escaped(string.Join(", ", view.Held))}.</p>"));

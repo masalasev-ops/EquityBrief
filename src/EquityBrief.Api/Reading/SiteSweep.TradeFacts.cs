@@ -52,11 +52,7 @@ public static partial class SiteSweep
 
             if (fact is SinglePageApp.SharesFact or SinglePageApp.MoneyFact)
             {
-                var drawn = fact == SinglePageApp.SharesFact
-                    ? Counted(CountIn().Match(words))
-                    : Counted(CountOfShares().Match(words));
-
-                if (Differs("shares", drawn, own.Shares?.ToString("#,0", CultureInfo.InvariantCulture)) is { } shares)
+                if (Differs("shares", SharesIn(new DrawnFact(key, fact, words)), own.Shares?.ToString("#,0", CultureInfo.InvariantCulture)) is { } shares)
                 {
                     yield return shares;
                 }
@@ -78,6 +74,15 @@ public static partial class SiteSweep
         own.Kind == OrderStatus.Waiting
             ? own.Money is { } money && DollarFigure().Match(money) is { Success: true } sized ? decimal.Parse(sized.Groups["at"].Value, NumberStyles.Number, CultureInfo.InvariantCulture) : null
             : own is { Shares: { } shares, Paid: { } paid } ? shares * paid : null;
+
+    // The shares a drawn figure states: the count itself where it is the shares, and the one before the word where it is a line of money;
+    // none for any other figure.
+    public static string? SharesIn(DrawnFact drawn) => drawn.Fact switch
+    {
+        SinglePageApp.SharesFact => Counted(CountIn().Match(drawn.Words)),
+        SinglePageApp.MoneyFact => Counted(CountOfShares().Match(drawn.Words)),
+        _ => null,
+    };
 
     static string? Counted(Match match) => match.Success ? match.Groups["count"].Value : null;
 

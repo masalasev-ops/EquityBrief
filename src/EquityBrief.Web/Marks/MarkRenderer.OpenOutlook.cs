@@ -54,10 +54,13 @@ public sealed partial class MarkRenderer
 
         var html = new StringBuilder(CardSummary("Every open trade in the rules' accounts, drawn between its stop, where it sells for a loss, and its take-profit, where it sells for a gain. The three figures are what the open trades would come to in each case. None is a forecast for any one stock."));
         var atStops = trades.Sum(one => one.Ends.AtStop);
+        var waiting = OddsLeftOut(page);
 
         html.Append(FormattableString.Invariant($"<div data-choices data-outlook=\"{trades.Length}\"{Sums(trades)}><div class=\"ot-three\">"));
         html.Append(Tile(AtStopsHeading, atStops, (atStops <= 0m ? "the most the open trades can lose under their plans" : "the least the open trades come to under their plans") + ", before any gap past a stop" + Priceless(trades, one => one.Ends.HoldsStop, "stop price")));
-        html.Append(Tile(LikelyHeading, trades.Sum(one => one.Ends.Likely), Covered(trades)));
+        html.Append(waiting
+            ? $"<div data-none-yet><span>{Escaped(LikelyHeading)}</span><b>{OldResults.NoneYet}</b><small>{Escaped(OldResults.ByHandAlone)}</small></div>"
+            : Tile(LikelyHeading, trades.Sum(one => one.Ends.Likely), Covered(trades)));
         html.Append(Tile(AtTakeProfitsHeading, trades.Sum(one => one.Ends.AtTakeProfit), "the most they can make under their plans" + Priceless(trades, one => one.Ends.HoldsTakeProfit, "take-profit price")));
         html.Append("</div>");
 
@@ -105,8 +108,12 @@ public sealed partial class MarkRenderer
         html.Append("</div>" + StrategyListEnd + "</div><p class=\"ot-legend\"><span><i class=\"ot-buy\"></i>where it was bought</span> <span><i class=\"ot-now\"></i>its price now</span>");
         html.Append(trades.Any(one => one.Drawn is { Trails: true }) ? " <span>A rising stop is named \"give-up price\" and moves only up.</span>" : string.Empty);
 
-        return html.Append("</p><p class=\"card-note\">" + Escaped(OutlookFoot) + "</p>").ToString();
+        return html.Append(waiting ? "</p>" : "</p><p class=\"card-note\">" + Escaped(OutlookFoot) + "</p>").ToString();
     }
+
+    // Whether the page holds no trade's odds because every one stored counts past trades worked the older way.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    static bool OddsLeftOut(PaperPageView page) => page.Odds.Count == 0 && OldResults.WaitsByHand(page.Standings?.Index);
 
     static string Sums(IReadOnlyList<Standing> trades) =>
         FormattableString.Invariant($" data-at-stop=\"{trades.Sum(one => one.Ends.AtStop):0.00}\" data-likely=\"{trades.Sum(one => one.Ends.Likely):0.00}\" data-at-take-profit=\"{trades.Sum(one => one.Ends.AtTakeProfit):0.00}\"");
@@ -145,7 +152,9 @@ public sealed partial class MarkRenderer
 
         if (stored.Length == 0)
         {
-            return opens + (page.Reshuffles.ContainsKey(family) ? "the strategy sells at its reshuffle, and no odds are worked for that." : "no odds are stored for the strategy yet.");
+            return page.Reshuffles.ContainsKey(family) ? opens + "the strategy sells at its reshuffle, and no odds are worked for that."
+                : OddsLeftOut(page) ? null
+                : opens + "no odds are stored for the strategy yet.";
         }
 
         var first = stored.Min();
@@ -168,6 +177,11 @@ public sealed partial class MarkRenderer
         if (head is null)
         {
             return "It trades no account on this index.";
+        }
+
+        if (head.NewFrom is { } newer)
+        {
+            return $"{FamilyName(family)} runs new settings from {ShortDay(newer)}, and what its older ones hold is not shown.";
         }
 
         var closed = page.Statement.Where(row => row.Family == family).Sum(row => row.Statement.ClosedCount);

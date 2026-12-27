@@ -13,7 +13,7 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string PremiumsOn = @"
-        SELECT s.id, s.line, s.passed_on FROM survivor s
+        SELECT s.id, s.line, s.passed_on, s.run_id FROM survivor s
         WHERE s.index_code = $index AND s.family = $family AND s.passed_on <= $night
           AND (SELECT t.state FROM survivor_state t WHERE t.survivor_id = s.id ORDER BY t.at DESC, t.rowid DESC LIMIT 1) = 'queued'
         ORDER BY s.passed_on, s.id;";
@@ -37,7 +37,7 @@ public sealed partial class ReadApi
 
         await using var connection = Open();
 
-        var standing = new List<(long Id, IdeaLine Line, DateOnly Passed)>();
+        var standing = new List<(long Id, IdeaLine Line, DateOnly Passed, string Ran)>();
 
         await using (var command = connection.CreateCommand())
         {
@@ -52,12 +52,12 @@ public sealed partial class ReadApi
             {
                 if (IdeaGrammar.Parse(reader.GetString(1)).Line is { } line)
                 {
-                    standing.Add((reader.GetInt64(0), line, Day(reader.GetString(2))));
+                    standing.Add((reader.GetInt64(0), line, Day(reader.GetString(2)), reader.GetString(3)));
                 }
             }
         }
 
-        foreach (var (id, line, passed) in standing)
+        foreach (var (id, line, passed, ran) in standing)
         {
             var picks = new List<(DateOnly Session, string Ticker, double Typical, string? Company)>();
 
@@ -123,7 +123,7 @@ public sealed partial class ReadApi
                 picks.Count,
                 closed.Count,
                 closed.Count == 0 ? null : closed.Average(one => one.Result),
-                every.Count == 0 ? null : every.Average()));
+                every.Count == 0 ? null : every.Average()) { Ran = ran });
         }
 
         return tests;

@@ -11,6 +11,8 @@ public sealed partial class MarkRenderer
 {
     public const string MetAgainHeading = "Met the rules again";
 
+    public const string OrderedHeading = "Also ordered";
+
     // How the note on a stock qualifying again while its trade is open ends, as the screen writes it.
     public static readonly string OpenTradeNoteEnd = "its card is under " + HeldAgainView.NoteGroup + ".";
 
@@ -23,6 +25,7 @@ public sealed partial class MarkRenderer
         var pointer = "; " + OpenTradeNoteEnd;
 
         return card.Notes
+            .Where(note => !card.HeldByOlder.Any(held => held.Note == note && drawn.Contains(held.Ticker)))
             .Select(note => card.HeldBackBy.FirstOrDefault(held => held.Open == note) is { } held ? card.NoteOf(held) : note)
             .Select(note => note.EndsWith(pointer, StringComparison.Ordinal) && !drawn.Contains(note.Split(' ')[0]) ? note[..^pointer.Length] + "." : note);
     }
@@ -112,17 +115,32 @@ public sealed partial class MarkRenderer
     }
 
     // The stocks its rules met again tonight, a line each: the stock, whether it is held and since when or its order still
-    // waits, and its move since it was bought where held, the line opening its plan.
+    // waits, and its move since it was bought where held, the line opening its plan. A stock its own rule ordered while a trade of
+    // older settings kept it off the list stands above them under a heading of its own, with the price its order buys at.
     string PanelAgain(IReadOnlyList<DecisionCardView> cards, string universeWord)
     {
-        var again = cards.Where(card => card.HeldAgain is not null).ToArray();
+        var again = cards.Where(card => card.HeldAgain is { Alone: false }).ToArray();
+        var alone = cards.Where(card => card.HeldAgain is { Alone: true }).ToArray();
+        var body = new StringBuilder();
+
+        if (alone.Length > 0)
+        {
+            body.Append(Invariant, $"<div class=\"sp-again\" data-ordered-alone=\"{alone.Length}\"><p class=\"sp-h\">{OrderedHeading} ({alone.Length})</p><ul class=\"sp-rows\" data-rows=\"ordered\">");
+
+            foreach (var card in alone)
+            {
+                var buys = card.HeldAgain!.OrderedAt is { } price ? "buys if it falls to " + Dollars(price) : "buys at the next open";
+
+                body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(PlanHref(card.Ticker, universeWord))}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(buys)}</span></a></li>");
+            }
+
+            body.Append("</ul></div>");
+        }
 
         if (again.Length == 0)
         {
-            return string.Empty;
+            return body.ToString();
         }
-
-        var body = new StringBuilder();
 
         body.Append(Invariant, $"<div class=\"sp-again\" data-held-again=\"{again.Length}\"><p class=\"sp-h\">{MetAgainHeading} ({again.Length})</p><ul class=\"sp-rows\" data-rows=\"again\">");
 

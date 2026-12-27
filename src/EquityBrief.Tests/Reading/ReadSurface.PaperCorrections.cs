@@ -137,13 +137,13 @@ public partial class ReadSurface
         Assert.All(view.Walk.Trades.Where(one => one.Skipped is null), one => Assert.Equal(100, one.Shares));
         Assert.Equal(PaperAccount.UnderTheCash, view.Walk.Trades[^1].Skipped);
 
-        // The account's card says so, and its line draws a tenth beside the cap a pick's card reads.
+        // The account's card says so, and its line a tenth of its account beside the operator's own limit.
         var page = PaperPageOf(new PaperPageView([view], [], [], [], new PaperNotBought([]), [], null));
 
         Assert.Contains("<p class=\"card-summary\" data-summary>Each rule buys its picks on paper in its own copy of an account of your size", page, StringComparison.Ordinal);
-        Assert.Contains("<span>Account <b>$100,000</b></span><span>Risk a trade <b>1%</b></span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Account <b>$100,000</b></span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span data-sizes>Strong earnings puts up to 1% of its account at risk on a trade. No strategy puts more than 10% of its account in one stock.</span>", page, StringComparison.Ordinal);
         Assert.Empty(PlainWords.Faults(page, "account", ["risks"]));
-        Assert.Contains("<span>Most in one stock <b>10%</b></span>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("with at most 20% in one stock", page, StringComparison.Ordinal);
     }
 
@@ -191,8 +191,8 @@ public partial class ReadSurface
 
     // On 2026-11-06 the combined account's words said "each set of holdings a fifth of the account" while FTNT held $897, LYB
     // $863 and the heavyweights about $800 each: a fifth of the account shared across the 22 a book can hold, and no dollars
-    // drawn. Each holding is now sized in its own setup's account across the most holdings that setup can hold, the words say
-    // so, and each position's dollars stand beside it.
+    // drawn. Each holding is now sized in its own setup's account, split into the equal parts the words state, and each position's
+    // dollars stand beside it.
     // see: A holding with no stop is sized at an equal share of the account across the most holdings its book can hold
     [Fact]
     public void TheMonthlySetupsSizingIsStatedAsTheCodeWorksItAndEachPositionsDollarsAreDrawn()
@@ -209,7 +209,7 @@ public partial class ReadSurface
 
         // $100,000 over 22 is $4,545 a holding, under the tenth; ABNB's 26 shares at 170.94 are $4,444 and FTNT's 35 at 128.20
         // $4,487.
-        Assert.Contains("Each holding of a monthly setup is sized in its own setup's account at an equal share of that account across the most holdings the setup can hold, never more than a tenth of it: Fundamentals across 22, about $4,545 a holding on $100,000; Sector heavyweights across 22, about $4,545 a holding on $100,000.", card, StringComparison.Ordinal);
+        Assert.Contains("Some setups put an equal amount in each stock, whatever its stop, and never more than a tenth of their own account: Fundamentals splits its account into 22 parts, about $4,545 a holding on $100,000; Sector heavyweights splits its account into 22 parts, about $4,545 a holding on $100,000.", card, StringComparison.Ordinal);
         Assert.Contains("<th class=\"r\">Dollars</th>", card, StringComparison.Ordinal);
         Assert.Contains("data-dollars=\"4444.44\">$4,444</td>", card, StringComparison.Ordinal);
         Assert.Contains("data-dollars=\"4487.00\">$4,487</td>", card, StringComparison.Ordinal);
@@ -226,22 +226,23 @@ public partial class ReadSurface
     [Fact]
     public void HomesAccountCountsSinceTodaysRulesAllTookEffectAndTheSystemStandsApart()
     {
-        var past = new HomePast(new DateOnly(2025, 9, 25), 51, 21, 30, -812m, true, "SPY", [new HomeRuleRow("breakout", "Revision 2", new DateOnly(2026, 11, 3), 0, 0, null, null)]);
+        var past = new HomePast(new DateOnly(2025, 9, 25), 51, 21, 30, -812m, true, "SPY", [new HomeRuleRow("breakout", "Revision 2", new DateOnly(2026, 11, 3), StoodAt(0, 0, 0m))]);
         var home = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Past = past }, string.Empty));
 
-        Assert.Contains("<p class=\"home-system\" data-system-closed=\"51\" data-made-money=\"21\" data-lost=\"30\" data-together=\"-812.00\">Every revision since 25 Sep, all rules: 51 closed, 21 made money, 30 lost, -$812 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", home, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"home-system\" data-system-closed=\"51\" data-made-money=\"21\" data-lost=\"30\" data-together=\"-812.00\">Every strategy since <span data-same=\"GSPC together since\">25 Sep</span>: <span data-same=\"GSPC together closed\">51 closed</span>, 21 made money, 30 lost, -$812 together. <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>", home, StringComparison.Ordinal);
         Assert.DoesNotContain("2 Oct", home, StringComparison.Ordinal);
         Assert.DoesNotContain("replay the same", home, StringComparison.Ordinal);
         Assert.DoesNotContain("averaged", home, StringComparison.Ordinal);
 
-        // Paper trading's Accounts keeps the averaged account, whose day is the latest of the live accounts' starts.
+        // Paper trading's Accounts keeps the averaged account, whose day is the earliest of the live accounts' starts.
+        // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
         var settings = new AccountSettings(100_000m, 1m, 0.2m);
         PaperAccountView View(string family, DateOnly since) =>
             new(family, family, PaperAccountView.Live, "Live", family, "within luck", null, "risks", [], PaperAccount.Walk(settings, [], [since], (_, _) => null), 0, 0, null, since);
 
         var averaged = EquityBrief.Api.Reading.PaperScreen.Averaged([View("quality", new DateOnly(2026, 11, 2)), View("breakout", new DateOnly(2026, 11, 3)), View("heavyweight", new DateOnly(2026, 10, 21))], settings, [new DateOnly(2026, 10, 21), new DateOnly(2026, 11, 2), new DateOnly(2026, 11, 3)], new DateOnly(2026, 11, 3), (_, _) => null, _ => null);
 
-        Assert.Equal(new DateOnly(2026, 11, 3), averaged!.Since);
+        Assert.Equal(new DateOnly(2026, 10, 21), averaged!.Since);
     }
 
     // On 2026-11-06 the S&P 500's tiles drew one fund tile, "The index's fund, SPY -4.5% holding it over the same days, since

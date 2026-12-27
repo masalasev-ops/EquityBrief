@@ -169,37 +169,42 @@ public partial class ReadSurface
         Assert.True(missed.Count == 0, string.Join("\n", missed));
     }
 
-    // M1's plan on the night of 2 Oct: what the rule's account would buy under the rule's name, and the size worked for the reader
-    // under theirs, said to be the example account's while none is saved and not said once one is. Home sizes an idea bought at the
-    // next open alone, so its card is drawn from one.
+    // M1's plan on the night of 2 Oct, on the example and on a saved half of it: one size, the rule's own account's, and none worked
+    // beside it for the reader. Home sizes an idea its order placed or one bought at the next open, so its card is drawn from one: an
+    // order's size is marked as that order's, and one with no order says it is what the account would buy.
+    // see: Every page gives an order the shares its strategy's own account buys
     [Fact]
-    public async Task APlanSizedOnTheExampleAccountSaysSoBesideTheRulesOwn()
+    public async Task APlanStatesOneSizeAndItIsItsRulesOwnAccounts()
     {
         using var store = PlanTradesStore();
 
-        async Task<string> PlanAsync() => Stripped((await DrawnOnAsync(store, MarkRenderer.PlanHref("M1", Universes.Mid.Word), Universes.Mid)).Html);
+        async Task<string> PlanAsync() => Blocks((await DrawnOnAsync(store, MarkRenderer.PlanHref("M1", Universes.Mid.Word), Universes.Mid)).Html, "<article class=\"pl-plan[^>]*data-plan=\"M1\".*?</article>").Single();
 
-        static string HomeOn(AccountSettings account) => Stripped(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with
+        static string HomeOn(string? order) => new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with
         {
-            Ideas = [new HomeIdea(EquityBrief.Core.Families.SetupFamilies.Pullback, "HAND", null, "A dip.", 100m, 90m, 125m, false, null) { OnYourAccount = "250 shares, $12,500", SizedOn = SinglePageApp.SizedNote(account) }],
-        }, string.Empty));
+            Ideas = [new HomeIdea(EquityBrief.Core.Families.SetupFamilies.Pullback, "HAND", null, "A dip.", 100m, 90m, 125m, false, null) { OnItsAccount = "250 shares, $12,500", OrderKey = order }],
+        }, string.Empty);
 
         var plan = await PlanAsync();
 
-        Assert.Matches(@"On the rule's account [\d,]+ shares, \$[\d,]+, risking \$[\d,]+, before trading costs", plan);
-        Assert.Matches(@"On your account [^.]*? on the example account", plan);
-        Assert.Contains("On your account 250 shares, $12,500 on the example account", HomeOn(AccountSettings.Example), StringComparison.Ordinal);
-
-        var saved = new AccountSettings(50_000m, 1m, AccountSettings.ProposedCap);
-
-        AccountFile.Write(store.Root, saved);
+        AccountFile.Write(store.Root, new AccountSettings(50_000m, 1m, AccountSettings.ProposedCap));
 
         var own = await PlanAsync();
+        var sized = new[] { plan, own }.Select(drawn => Regex.Match(Stripped(drawn), @"On the rule's account (?<shares>[\d,]+) shares, \$[\d,]+, risking \$[\d,]+, before trading costs")).ToArray();
 
-        Assert.Contains("On your account", own, StringComparison.Ordinal);
-        Assert.DoesNotContain("on the example account", own, StringComparison.Ordinal);
-        Assert.Contains("On your account 250 shares, $12,500", HomeOn(saved), StringComparison.Ordinal);
-        Assert.DoesNotContain("on the example account", HomeOn(saved), StringComparison.Ordinal);
+        Assert.All(sized, one => Assert.True(one.Success, Stripped(plan)));
+        Assert.All([plan, own], drawn => Assert.Single(Regex.Matches(drawn, "data-figure=\"[a-z-]*account\"")));
+        Assert.All([plan, own], drawn => Assert.DoesNotContain("your account", Stripped(drawn).Replace("set your account's size and risk", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
+
+        // Its order waits at $48.00 with its stop near it, so a tenth of each account sizes it: $10,000 and $5,000 over $48.00.
+        Assert.Equal(["208", "104"], sized.Select(one => one.Groups["shares"].Value).ToArray());
+
+        var key = OrderStatuses.Key(SetupNames.WhoOf("pullback", Universes.Mid.Name), "HAND", DateOnly.Parse(IndexNight, CultureInfo.InvariantCulture));
+
+        Assert.Contains("On the rule's account 250 shares, $12,500, before trading costs if it is bought", Stripped(HomeOn(null)), StringComparison.Ordinal);
+        Assert.DoesNotContain(SiteSweep.FactsDrawn(HomeOn(null)), one => one.Fact == SinglePageApp.MoneyFact);
+        Assert.DoesNotContain("if it is bought", Stripped(HomeOn(key)), StringComparison.Ordinal);
+        Assert.Contains(new SiteSweep.DrawnFact(key, SinglePageApp.MoneyFact, "250 shares, $12,500, before trading costs"), SiteSweep.FactsDrawn(HomeOn(key)));
     }
 
     // M2 on the S&P 400, held by the sector heavyweights' book with a stop of 41.25 and a take-profit of 67.50 and waiting under the

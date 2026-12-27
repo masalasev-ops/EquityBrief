@@ -287,7 +287,7 @@ public partial class ReadSurface
             },
         };
         var accounts = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")) + MarkRenderer.StatementOpen(page));
-        var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, null, new PaperLink("500")));
+        var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, new PaperLink("500")));
 
         Assert.Contains("<span class=\"row-note\" data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
         Assert.Contains("data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);

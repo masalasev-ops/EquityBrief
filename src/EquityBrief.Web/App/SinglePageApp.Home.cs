@@ -14,16 +14,14 @@ namespace EquityBrief.Web.App;
 // correction of 2026-11-09 its setup's record over the long history.
 public sealed record HomeIdea(string Family, string Ticker, string? Company, string Why, decimal? Buy, decimal? Stop, decimal? Target, bool Rises, decimal? RewardPerRisk, decimal? Trail = null, EquityBrief.Core.Cards.PaperWinners? Record = null, EquityBrief.Core.EntryCheck.EntryReading? EntryCheck = null, bool StopMoves = false, ImprovingSweepSetting? Setting = null, SetupLongRecord? LongRecord = null, ZoneBuy? Zone = null, AlternativePlan? Alternative = null, PlanOddsView? Odds = null)
 {
-    // Its shares and money on the operator's account, or the example account, as its price list draws them.
-    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
-    public string? OnYourAccount { get; init; }
+    // Its shares and money on its rule's own account, as its price list draws them: those of the order that account placed, and where it
+    // placed none those it would buy.
+    // see: Every page gives an order the shares its strategy's own account buys
+    public string? OnItsAccount { get; init; }
 
     // The key of the order its rule's account placed for it that night, none where the account placed none.
     // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
     public string? OrderKey { get; init; }
-
-    // That it is sized on the example account, none where the operator saved their own.
-    public string? SizedOn { get; init; }
 
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
@@ -39,15 +37,19 @@ public sealed record HomeIdea(string Family, string Ticker, string? Company, str
     public decimal? Floor { get; init; }
 }
 
-// How past ideas have done on Home: the day the rules first went live and the closed trades Closed trades lists since, how
-// many made money and how many lost and their result together; whether a live rule still holds fewer finished trades than
-// a verdict needs; the index's fund; and each running rule's revision as its own account stands.
+// How past ideas have done on Home: the day the first of the running rules' accounts began, none before one has, and the closed
+// trades Closed trades lists since, how many made money and how many lost and their result together; whether a live rule still
+// holds fewer finished trades than a verdict needs; the index's fund; and each running rule's revision as its own account stands.
 // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
-public sealed record HomePast(DateOnly Since, int Closed, int Won, int Lost, decimal Together, bool Early, string Fund, IReadOnlyList<HomeRuleRow> Rules);
+public sealed record HomePast(DateOnly? Since, int Closed, int Won, int Lost, decimal Together, bool Early, string Fund, IReadOnlyList<HomeRuleRow> Rules);
 
-// One running rule's revision as Accounts draws its account: the day it began, its closed and open trades, its result since
-// then, and the index's fund over the same days, none where the fund holds no close on its first day.
-public sealed record HomeRuleRow(string Family, string Revision, DateOnly? Since, int Closed, int Open, double? Result, double? Fund);
+// One running rule's revision and the day it began, with the one set of figures every page draws of its account.
+// see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+public sealed record HomeRuleRow(string Family, string Revision, DateOnly? Since, EquityBrief.Core.Paper.PaperStatement Account)
+{
+    // The first session of the settings the rule runs, where they began after the night drawn.
+    public DateOnly? NewFrom { get; init; }
+}
 
 // Home as code draws it from the newest night: the index, the night drawn and whether a later night is still running; the
 // share of the index's stocks above their 200-day average with the floor the rules buy at and whether the market check
@@ -86,6 +88,10 @@ public sealed record HomeView(
     // The monthly books' orders placed at tonight's reshuffle, each a card among the waiting orders; the line on the reshuffle names
     // their stocks beneath.
     public IReadOnlyList<WaitingOrderView> MonthlyOrders { get; init; } = [];
+
+    // Each strategy's free cash beside what every order it has waiting would cost, those placed on the night among them; none on the
+    // read-only copy.
+    public IReadOnlyList<WaitingCash> WaitingCash { get; init; } = [];
 
     // What was read of the news of the order a family's account placed in a stock on the night drawn, for the next morning it could
     // buy on; none where it placed none or no morning has read it.
@@ -287,10 +293,22 @@ public sealed partial class SinglePageApp
     public static (HomeIdea[] Buy, HomeIdea[] Watch) Split(IReadOnlyList<HomeIdea> picks) =>
         ([.. picks.Where(pick => pick.LongRecord is not { Lost: true })], [.. picks.Where(pick => pick.LongRecord is { Lost: true })]);
 
-    // The line above every card: how each kind of pick is tested, and which kinds are ideas to buy and which are watched.
+    // The line above every card: how each kind of pick is tested, and which kinds are ideas to buy and which are watched; where the
+    // older results were taken off, that every pick is an idea to buy until new ones come.
     // see: Home says in plain words why a pick is an idea to buy or watched and how it was tested, too few past picks said in the operator's words
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     public static string SplitLine(UniverseChoice reading, bool watching) =>
-        Invariant($"We test every kind of pick against simply buying other {reading.Name} stocks on the same days. Kinds that beat it, or are too new to test, are ideas to buy. Kinds that lost to it are {(watching ? "shown below as watched, followed" : "watched and followed")} on paper only.");
+        Invariant($"We test every kind of pick against simply buying other {reading.Name} stocks on the same days. ")
+        + (!watching && OldResults.WaitsByHand(reading.Code)
+            ? OldResults.ByHandAlone + " Until then every pick is an idea to buy."
+            : Invariant($"Kinds that beat it, or are too new to test, are ideas to buy. Kinds that lost to it are {(watching ? "shown below as watched, followed" : "watched and followed")} on paper only."));
+
+    // The same over the cards of the orders waiting on a night that lists no new pick, whose past cases were taken off; nothing where
+    // they were not.
+    static string PastCasesLine(HomeView view) =>
+        view.IdeasCount + view.Watching.Count == 0 && view.StillWaiting.Count + view.BoughtToday.Count > 0 && OldResults.WaitsByHand(view.Reading.Code)
+            ? Invariant($"<p class=\"home-split\" data-none-yet>{Escaped(OldResults.ByHandOfPastCases)}</p>")
+            : string.Empty;
 
     // The heading of the picks watched, above their cards: how many, and that the rules picked them but their kind of pick
     // lost the test; none on a night no pick is watched.
@@ -332,6 +350,9 @@ public sealed partial class SinglePageApp
     // From the operator's order of 2026-11-14, item 5, in their words, for a kind of pick whose record cannot be measured yet.
     public const string TooFewToMeasure = "Too few past picks of this kind to measure yet.";
 
+    // And for one whose older result was taken off.
+    public const string NoResultYet = "This kind of pick has no test result to go by yet.";
+
     public static string VerdictLine(HomeIdea idea, UniverseChoice reading)
     {
         var record = idea.LongRecord;
@@ -340,8 +361,7 @@ public sealed partial class SinglePageApp
             { Lost: true } => ("watch", "Watching, not buying.", (string?)null),
             { Made: true } => ("buy", "An idea to buy.", Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}, and it did better than buying other {reading.Name} stocks on the same days with the same sell rules.")),
             { Short: true } => ("buy", "An idea to buy.", TooFewToMeasure),
-            { ReachesBack: not null } => ("buy", "An idea to buy.", TooFewToMeasure),
-            _ => ("buy", "An idea to buy.", TooFewToMeasure),
+            _ => ("buy", "An idea to buy.", OldResults.WaitsByHand(reading.Code) ? NoResultYet : TooFewToMeasure),
         };
 
         return Invariant($"<p class=\"home-verdict\" data-verdict=\"{verdict}\"><b>{Escaped(head)}</b>{(why is null ? string.Empty : " " + Escaped(why))}</p>");
@@ -549,12 +569,18 @@ public sealed partial class SinglePageApp
             region.Append(Invariant($"<p class=\"home-past-night\" data-past-night=\"{Cards.Day(view.Night)}\">{Escaped(PastNightWords(view.Night))} <a href=\"{HomeRoute}\">Back to tonight</a></p>"));
         }
 
+        // On a night some strategies ran older settings, which ones and from when they run today's, in the place of why it holds no idea.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var changed = MarkRenderer.NewSettingsLine(view.Reading.Code, view.Night);
+
+        region.Append(changed);
+
         // Every pick is a card, the ideas to buy first and the picks watched after them, each in Tonight's order; the heading
         // counts the ideas to buy, and the line above the cards says what splits them.
         // see: Home draws every pick as a card in Tonight's order, the ideas to buy first and the watched after them with each card saying why
         if (view.IdeasCount == 0)
         {
-            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">{Escaped(NoIdeasWords(view))}</p>"));
+            region.Append(changed.Length > 0 && view.Watching.Count == 0 ? string.Empty : Invariant($"<p class=\"card-summary\" data-ideas=\"none\">{Escaped(NoIdeasWords(view))}</p>"));
         }
         else
         {
@@ -590,8 +616,9 @@ public sealed partial class SinglePageApp
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
         var (waitingAgain, heldAgain) = MetAgainOf(view);
 
+        region.Append(PastCasesLine(view));
         region.Append(MarkRenderer.BoughtGroup(view.BoughtToday, view.Reading.Name, view.Night, plain: marks.Copying));
-        region.Append(MarkRenderer.WaitingCarousel([.. view.StillWaiting, .. view.MonthlyOrders], view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, plain: marks.Copying));
+        region.Append(MarkRenderer.WaitingCarousel([.. view.StillWaiting, .. view.MonthlyOrders], view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, plain: marks.Copying, freeCash: MarkRenderer.WaitingCashLines(view.WaitingCash, view.Reading.Code, past: view.Newest is not null)));
 
         // From the operator's correction of 2026-11-25 the last five trading days' moves in one line, their list on Paper trading.
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
@@ -628,8 +655,12 @@ public sealed partial class SinglePageApp
             // Each running rule's revision on a row of its own and no average, as the operator ordered.
             // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
             region.Append(RulesTable(past, view.Reading.Word));
+            region.Append(SameFigures.Apart);
             region.Append(past.Early ? Invariant($"<p class=\"home-early\">{Escaped(EarlyLine)}</p>") : string.Empty);
-            region.Append(Invariant($"<p class=\"home-system\" data-system-closed=\"{past.Closed}\" data-made-money=\"{past.Won}\" data-lost=\"{past.Lost}\" data-together=\"{past.Together.ToString("0.00", CultureInfo.InvariantCulture)}\">{Escaped(SystemLine(past))} <a href=\"{PaperClosedRoute}?{Universes.Query}={view.Reading.Word}\">{PaperClosedEntry}</a> lists each.</p>"));
+            // Nothing to count on a night before any strategy ran the settings it runs now.
+            region.Append(past.Rules.Count > 0 && past.Rules.All(rule => rule.NewFrom is not null)
+                ? string.Empty
+                : Invariant($"<p class=\"home-system\" data-system-closed=\"{past.Closed}\" data-made-money=\"{past.Won}\" data-lost=\"{past.Lost}\" data-together=\"{past.Together.ToString("0.00", CultureInfo.InvariantCulture)}\">{SystemLine(past, view.Reading.Code)} <a href=\"{PaperClosedRoute}?{Universes.Query}={view.Reading.Word}\">{PaperClosedEntry}</a> lists each.</p>"));
         }
         else
         {
@@ -676,6 +707,13 @@ public sealed partial class SinglePageApp
     {
         var onDip = OnDipOf(view);
         var whose = view.Newest is null ? "Latest ideas" : "Ideas of the night of " + view.Night.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+        // A night some strategies ran older settings counts none of theirs, so it says whose ideas it holds none of.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        if (view.IdeasCount == 0 && RunningSettings.NewSince(view.Reading.Code, view.Night).Count > 0)
+        {
+            return whose + ": none from the settings running now";
+        }
 
         // Those the next morning's news holds back are counted among them and said apart, since that morning buys none of them.
         // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
@@ -1103,7 +1141,12 @@ public sealed partial class SinglePageApp
 
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
         card.Append(idea.Buy is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, idea.Odds) : string.Empty);
-        card.Append(idea.OnYourAccount is { } sized ? Invariant($"<div data-on-your-account><span>{EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel}</span><b>{Escaped(sized)}</b>{(idea.SizedOn is { } example ? Invariant($"<span class=\"aim-from\" data-example>{Escaped(example)}</span>") : string.Empty)}</div>") : string.Empty);
+
+        // Its order's own shares and money, marked as that order's, or what its rule's account would buy where it placed none.
+        // see: Every page gives an order the shares its strategy's own account buys
+        card.Append(idea.OnItsAccount is { } sized
+            ? Invariant($"<div data-rule-account><span>{RuleAccountLabel}</span><b{(idea.OrderKey is null ? string.Empty : FactMark(MoneyFact))}>{Escaped(MoneySaid(sized, null))}</b>{(idea.OrderKey is null ? Invariant($"<span class=\"aim-from\">{IfBought}</span>") : string.Empty)}</div>")
+            : string.Empty);
         card.Append("</div>");
 
         return card.ToString();
@@ -1150,37 +1193,47 @@ public sealed partial class SinglePageApp
     // The line beneath the rules' table while a rule holds fewer finished trades than a verdict needs.
     public static readonly string EarlyLine = Invariant($"Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict. Each rule's page compares it with the same plan bought on every stock that night.");
 
-    // The closed trades Closed trades lists for the index, in the operator's words; the link to the page follows.
-    public static string SystemLine(HomePast past) =>
-        Invariant($"Every revision since {past.Since.ToString("d MMM", CultureInfo.InvariantCulture)}, all rules: {past.Closed:#,0} closed, {past.Won:#,0} made money, {past.Lost:#,0} lost, {EquityBrief.Core.SignedFigure.Of(Math.Round(past.Together, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)} together.");
+    // The closed trades Closed trades lists for the index and the day they count from, in the operator's words; the link to the page
+    // follows.
+    // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
+    public static string SystemLine(HomePast past, string index) =>
+        Invariant($"Every strategy{(past.Since is { } since ? " since " + SameFigures.SinceDay(index, SameFigures.Together, since) : string.Empty)}: {SameFigures.Of(index, SameFigures.Together, SameFigures.Closed, Invariant($"{past.Closed:#,0} closed"))}, {past.Won:#,0} made money, {past.Lost:#,0} lost, {EquityBrief.Core.SignedFigure.Of(Math.Round(past.Together, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole)} together.");
 
     // Each running rule's revision a row, as Accounts draws its account; the fund's column names the index's own fund and the
     // index it is the fund of, SPY on the S&P 500, IJH on the 400 and IJR on the 600, as the operator answered, its
-    // heading drawn to the column's limit with its whole wording on its meaning.
+    // heading drawn to the column's limit with its whole wording on its meaning; and its two comparisons with that fund.
     // see: Home's fund column names the fund and the index it is the fund of
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
     public static string RulesTable(HomePast past, string universeWord)
     {
         var html = new StringBuilder();
+        var index = SameFigures.IndexOf(universeWord);
         var named = Invariant($"{past.Fund}, the S&P {universeWord}'s fund");
         var fund = named + ", over the same days";
 
-        html.Append(Invariant($"<div class=\"home-rules-wrap\"><table class=\"list-table home-rules\" data-rules=\"{past.Rules.Count}\"><thead><tr><th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th>{Meanings.Short(named, fund, "r")}</tr></thead><tbody>"));
+        html.Append(Invariant($"<div class=\"home-rules-wrap\"><table class=\"list-table home-rules\" data-rules=\"{past.Rules.Count}\"><thead><tr><th>Rule and revision</th><th>Running since</th><th class=\"r\">Trades closed / open</th><th class=\"r\">Result so far</th>{Meanings.Short(named, fund, "r")}{SameFigures.Heads}</tr></thead><tbody>"));
 
         foreach (var rule in past.Rules)
         {
-            html.Append(Invariant($"<tr data-family=\"{Escaped(rule.Family)}\" data-running-since=\"{(rule.Since is { } began ? Cards.Day(began) : "none")}\" data-closed=\"{rule.Closed}\" data-open=\"{rule.Open}\" data-return=\"{(rule.Result is { } made ? made.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-fund-return=\"{(rule.Fund is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
-            html.Append(Invariant($"<td><a href=\"{Escaped(new PaperLink(universeWord, Rule: rule.Family).Href)}\">{Escaped(MarkRenderer.FamilyName(rule.Family))}</a><span class=\"row-note\">{Escaped(rule.Revision)}</span></td>"));
+            var (family, account) = (rule.Family, rule.Account);
 
-            if (rule.Closed + rule.Open == 0)
+            html.Append(Invariant($"<tr data-family=\"{Escaped(family)}\" data-running-since=\"{(rule.Since is { } began ? Cards.Day(began) : "none")}\" data-closed=\"{account.ClosedCount}\" data-open=\"{account.OpenCount}\" data-return=\"{(account.Return is { } made ? made.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-fund-return=\"{(account.Fund is { } moved ? moved.ToString("R", CultureInfo.InvariantCulture) : "none")}\">"));
+            html.Append(Invariant($"<td><a href=\"{Escaped(new PaperLink(universeWord, Rule: family).Href)}\">{Escaped(MarkRenderer.FamilyName(family))}</a><span class=\"row-note\">{Escaped(rule.Revision)}</span></td>"));
+
+            if (account.Trades.Count == 0)
             {
-                html.Append("<td colspan=\"4\" data-no-trades>No trades yet</td></tr>");
+                html.Append(rule.NewFrom is { } from
+                    ? Invariant($"<td colspan=\"6\" data-no-trades data-new-from=\"{Cards.Day(from)}\">{SameFigures.Of(index, family, SameFigures.Trades, "No trades yet")}. {Escaped(RunningSettings.NewWords(from))}</td></tr>")
+                    : Invariant($"<td colspan=\"6\" data-no-trades{SameFigures.Marked(index, family, SameFigures.Trades)}>No trades yet</td></tr>"));
                 continue;
             }
 
-            html.Append(Invariant($"<td data-h=\"Running since\">{(rule.Since is { } since ? since.ToString("d MMM", CultureInfo.InvariantCulture) : "-")}</td>"));
-            html.Append(Invariant($"<td class=\"r num\" data-h=\"Trades closed / open\">{rule.Closed:#,0} / {rule.Open:#,0}</td>"));
-            html.Append(Invariant($"<td class=\"r num\" data-h=\"Result so far\">{(rule.Result is { } result ? MarkRenderer.PaperPercent(result) : "none yet")}</td>"));
-            html.Append(Invariant($"<td class=\"r num\" data-h=\"{Escaped(fund)}\">{(rule.Fund is { } held ? MarkRenderer.PaperPercent(held) : "not read")}</td></tr>"));
+            html.Append(Invariant($"<td data-h=\"Running since\">{(rule.Since is { } since ? SameFigures.SinceDay(index, family, since) : "-")}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"Trades closed / open\">{SameFigures.Of(index, family, SameFigures.Closed, Invariant($"{account.ClosedCount:#,0}"))} / {SameFigures.Of(index, family, SameFigures.Open, Invariant($"{account.OpenCount:#,0}"))}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"Result so far\">{SameFigures.ReturnOf(index, family, account)}<span class=\"row-note\">{SameFigures.MadeOf(index, family, account)}</span></td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"{Escaped(fund)}\">{SameFigures.FundOf(index, family, account)}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"{PaperStatement.StocksAgainstWords}\">{SameFigures.Stocks(index, family, account)}</td>"));
+            html.Append(Invariant($"<td class=\"r num\" data-h=\"{PaperStatement.AccountAgainstWords}\">{SameFigures.Account(index, family, account)}</td></tr>"));
         }
 
         html.Append("</tbody></table></div>");

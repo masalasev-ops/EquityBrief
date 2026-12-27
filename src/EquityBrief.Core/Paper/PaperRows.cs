@@ -240,6 +240,12 @@ public sealed record TakenTradeRow(
 {
     // Open while neither the operator's exit nor the night's follower has ended it.
     public bool IsOpen => ExitDate is null && EndedOn is null;
+
+    // Whether it is of the stock an account placed on an index, who placed it named as the order changes name it.
+    public bool Is(string index, string who, string ticker) =>
+        string.Equals(Index, index, StringComparison.Ordinal)
+        && string.Equals(Ticker, ticker, StringComparison.Ordinal)
+        && string.Equals(SetupNames.WhoOf(Family, Candidates.OwnStepCandidate.NameOf(index)), who, StringComparison.Ordinal);
 }
 
 // One S&P 400 or 600 night as the index families stored it: the members read, the index's own breadth, whether its

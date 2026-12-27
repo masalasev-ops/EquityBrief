@@ -182,6 +182,36 @@ public partial class NightlyRun
         Assert.Equal(standing, ComparedRows(store));
     }
 
+    // Whether an index's past setups were worked again since the tests were corrected is read by the pages off the line each build
+    // writes: a build by hand of 2 January that finds none standing is, one of the next day that finds every session standing writes no line,
+    // and the monthly run's own is.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    [Fact]
+    public async Task ABuildOfTheHistoryIsReadAsWorkedWholeOnlyWhereItWroteEverySession()
+    {
+        using var store = ComparisonStore();
+
+        async Task<string> Built(int day, Func<SetupLedger, Task> build)
+        {
+            var at = new DateTimeOffset(2027, 1, day, 12, 0, 0, TimeSpan.Zero);
+
+            await build(new SetupLedger(FixedClock.At(at, SessionZones.UnitedStates), store.DatabaseFile));
+
+            var worked = FixtureExpectations.WorkedWhole(store, "SML", at.AddHours(1));
+
+            Assert.Empty(worked.To2018);
+
+            return string.Join(' ', worked.Since2019.Select(one => one.Day));
+        }
+
+        Task ByHand(SetupLedger ledger) => ledger.BuildAsync(store.Root, "SML", LedgerSession(ComparisonFrom), LedgerSession(ComparisonThrough), new StringWriter());
+
+        Assert.Equal("2", await Built(2, ByHand));
+        Assert.Equal("2", await Built(3, ByHand));
+        Assert.Equal("2 4", await Built(4, async ledger => Assert.True((await ledger.RebuildAsync(store.Root, ["SML"], new StringWriter())).Held)));
+        Assert.Equal(2, Texts(store, "SELECT run_id FROM run_log WHERE stage = 'ledger-build';").Count);
+    }
+
     // The constructed S&P 600: the pull holds every member to the 100th session and the bar store from the 50th to the
     // newest, DDD's to the 128th, its last close before it was taken over; membership as it stood from the fund's three
     // quarter-end holdings, DDD held to the newest quarter and gone from today's members, so it stands to the day after

@@ -21,12 +21,11 @@ using Microsoft.Extensions.Logging;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 16.2: a pick's plan in the operator's money, worked by hand from an account and read back off the card
-// on Tonight; each family's management in its rule's own terms on every index; the concentration line on both sides of
-// its value with an open trade on another index; the card's presses, each refused without the page's own header and
-// each refusal writing nothing; and the account's settings found in no byte of the store, the run log, the captured log
-// lines or an exported report.
-// see: A pick's card sizes its plan from the operator's own settings, and the report's plan still sizes none
+// read-surface: a pick's plan in money on its strategy's own account, worked by hand and read back off the card on Tonight;
+// each family's management in its rule's own terms on every index; the concentration line on both sides of its value with an
+// open trade on another index; the card's presses, each refused without the page's own header and each refusal writing
+// nothing; and the account's settings found in no byte of the store, the run log, the captured log lines or an exported report.
+// see: Every page gives an order the shares its strategy's own account buys
 // see: A taken trade's fill is the next session's open once its bar is stored, and the plan's buy marked provisional until then
 // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
 public partial class ReadSurface
@@ -93,70 +92,99 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // On the example, the 370 shares a 2.70 stop buys make 5.00 each to a target at 55.00, 1,850.00.
+        // On the example, the 200 shares a tenth of the account buys at 50.00 make 5.00 each to a target at 55.00, 1,000.
         var example = await CardRowOf(client, "MID", "breakout", "M1");
 
-        Assert.Contains("data-to-target=\"1850.00\"", example, StringComparison.Ordinal);
-        Assert.Contains("the 1% a trade the example gives, and $1,850.00 to the target at 55.00.", example, StringComparison.Ordinal);
+        Assert.Contains("data-to-target=\"1000.00\"", example, StringComparison.Ordinal);
+        Assert.Contains("at risk to the stop at $47.30, and $1,000 to the target at $55.00.", example, StringComparison.Ordinal);
 
-        // On a saved account of 10,000, the 37 shares it buys make 185.00.
+        // On a saved account of 10,000, the 20 shares it buys make 100.
         AccountFile.Write(store.Root, new AccountSettings(10_000m, 1m, AccountSettings.ProposedCap));
 
         var saved = await CardRowOf(client, "MID", "breakout", "M1");
 
-        Assert.Contains("your settings give, and $185.00 to the target at 55.00.", saved, StringComparison.Ordinal);
+        Assert.Contains("at risk to the stop at $47.30, and $100 to the target at $55.00.", saved, StringComparison.Ordinal);
         Assert.DoesNotContain("data-account=\"example\"", saved, StringComparison.Ordinal);
     }
 
+    // see: Every page gives an order the shares its strategy's own account buys
     [Fact]
-    public async Task APicksCardDrawsItsPlanInTheOperatorsMoneyOnTonightAndOnTheExampleWhereNoAccountIsKept()
+    public async Task APicksCardDrawsItsPlanAsItsRulesOwnAccountBuysItOnASavedAccountAndOnTheExampleWhereNoneIsKept()
     {
         using var store = TakenStore();
 
         await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), store.DatabaseFile).RunAsync("cards");
 
+        // The card of a surface opened on the store as it stands, and what its size line says with its figures marked as its order's own.
+        async Task<string> Drawn(string family, string ticker)
+        {
+            using var opened = new Host(store.Root);
+            using var reader = opened.CreateClient();
+
+            return await CardRowOf(reader, "MID", family, ticker);
+        }
+
+        static string SizeOf(string card) => Read(Assert.Single(Blocks(card, "<p class=\"card-money\".*?</p>")));
+
+        // The card and the order its rule's account placed, each with its stop at one price.
+        void StopAt(string stop)
+        {
+            store.Execute($"UPDATE decision_card SET stop = '{stop}' WHERE ticker = 'M1'; UPDATE index_family_trade SET stop = '{stop}' WHERE ticker = 'M1';");
+            WrittenSince(store, "the stop of M1 at " + stop);
+        }
+
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // No account kept: sized on the example, 100,000 at a risk of 1%, 370 shares at a stop 2.70 under a buy of 50.00, saying
-        // so and linking the account page.
-        var unset = await CardRowOf(client, "MID", "breakout", "M1");
+        StopAt("47.30");
 
-        Assert.Contains("data-shares=\"370\" data-at-risk=\"999.00\"", unset, StringComparison.Ordinal);
-        Assert.Contains("On the example account: 370 shares at 50.00, a position of $18,500.00, 18.5% of the account, with $999.00 at risk to the stop at 47.30, the 1% a trade the example gives", unset, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"card-note\" data-account=\"example\">Sized on the example account of $100,000 risking 1% a trade, as Paper trading uses, until you save your own: <a href=\"{EquityBrief.Web.Marks.MarkRenderer.AccountRoute}\">set your account's size and risk</a>.</p>", unset, StringComparison.Ordinal);
-        Assert.DoesNotContain("In your money", unset, StringComparison.Ordinal);
+        // No account kept: the shares its rule's own account ordered, which starts with the example's 100,000. A stop 2.70 under a buy
+        // of 50.00 risks 1% of it at 370 shares, and no more than a tenth of it goes into one stock, 200. Buying and selling at 50.00
+        // with no share count on file costs the published 0.129% of it, 0.0645 a share. It says where that account's money comes from
+        // and links the account page.
+        var unset = await Drawn("breakout", "M1");
 
-        // 10,000 at a risk of 1% under the cap the page proposes: 37 shares at a stop 2.70 under a buy of 50.00.
+        Assert.Contains("data-shares=\"200\" data-at-risk=\"540.00\"", unset, StringComparison.Ordinal);
+        Assert.Equal(
+            "On the rule's account: 200 shares at $50.00, a position of $10,000, 10.0% of the account, with $540 at risk to the stop at $47.30. Fewer shares than its risk a trade allows, because the account holds at most 10% in one stock. Buying and selling costs about $12.90 at the published rates. The 200 shares are the whole position, bought at once.",
+            SizeOf(unset));
+        Assert.Contains($"<p class=\"card-note\" data-account=\"example\">Each strategy's account starts with the example's $100,000, as Paper trading uses, until you save your own: <a href=\"{EquityBrief.Web.Marks.MarkRenderer.AccountRoute}\">set your account's size and risk</a>.</p>", unset, StringComparison.Ordinal);
+
+        // A saved 10,000 at a risk of 1%, with a fifth of it for the operator's own limit on one stock: 20 shares, a tenth of the
+        // account that size, whatever they set for their own trades.
         AccountFile.Write(store.Root, new AccountSettings(10_000m, 1m, AccountSettings.ProposedCap));
 
-        var sized = await CardRowOf(client, "MID", "breakout", "M1");
+        var sized = await Drawn("breakout", "M1");
 
-        Assert.Contains("<p class=\"card-money\" data-shares=\"37\" data-at-risk=\"99.90\">In your money: 37 shares at 50.00, a position of $1,850.00, 18.5% of your account, with $99.90 at risk to the stop at 47.30, the 1% a trade your settings give.", sized, StringComparison.Ordinal);
-        Assert.DoesNotContain("your limit on one stock holds it down", sized, StringComparison.Ordinal);
+        Assert.StartsWith("On the rule's account: 20 shares at $50.00, a position of $1,000, 10.0% of the account, with $54 at risk to the stop at $47.30. Fewer shares than", SizeOf(sized), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-account=\"example\"", sized, StringComparison.Ordinal);
 
-        // More than a tenth of the account, so the card says which limit sized it and what a rule's account keeps to.
-        // see: The two limits on one stock are explained wherever both are drawn, and neither is changed
-        Assert.Contains("This is more than a rule's own account buys: it is sized for you, by your own limit on one stock, and a rule's account keeps to 10%.", sized, StringComparison.Ordinal);
+        // A stop 6.00 under the buy: the risk buys 16, under the 20 a tenth buys, so the card names the share it risks and no limit.
+        StopAt("44");
+
+        Assert.Equal(
+            "On the rule's account: 16 shares at $50.00, a position of $800, 8.0% of the account, with $96 at risk to the stop at $44.00, its 1% a trade. Buying and selling costs about $1.03 at the published rates. The 16 shares are the whole position, bought at once.",
+            SizeOf(await Drawn("breakout", "M1")));
 
         // The sector heavyweights' pick, which sets no stop: an equal share across the 22 holdings its book can hold, 9. Once its
         // book holds it the card draws what the rule's own account, worked at the size they saved, paid for it, and sizes no buy.
         // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
-        var picked = new EquityBrief.Web.Marks.MarkRenderer().DecisionCard(CardScreen.View(HeavyweightsPick("MID"), CardContext.None with { Account = new AccountSettings(10_000m, 1m, AccountSettings.ProposedCap) }));
+        var small = new EquityBrief.Core.Paper.RuleAccounts(new AccountSettings(10_000m, 1m, AccountSettings.ProposedCap), new Dictionary<string, decimal>(StringComparer.Ordinal) { [HeavyweightRule.Name] = 10_000m });
+        var picked = new EquityBrief.Web.Marks.MarkRenderer().DecisionCard(CardScreen.View(HeavyweightsPick("MID"), CardContext.None with { Accounts = small }));
         var bought = await CardRowOf(client, "MID", HeavyweightRule.Name, "M2");
 
         Assert.Equal(22, GicsSectors.Eleven.Count * IndexHeavyweights.Provisional.Leaders);
-        Assert.Contains("<p class=\"card-money\" data-shares=\"9\" data-at-risk=\"450.00\">In your money: 9 shares at 50.00, a position of $450.00, 4.5% of your account. The whole position is at risk", picked, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-money\" data-shares=\"9\" data-at-risk=\"450.00\">On the rule's account it would be 9 shares at $50.00, a position of $450, 4.5% of the account. The whole position is at risk", picked, StringComparison.Ordinal);
         Assert.Equal("On the rule's account: 9 shares, $450, before trading costs.", Read(Assert.Single(Blocks(bought, "<p class=\"card-money\" data-rule-account>.*?</p>"))));
-        Assert.DoesNotContain("In your money", bought, StringComparison.Ordinal);
+        Assert.DoesNotContain("it would be", Assert.Single(Blocks(bought, "<p class=\"card-money\".*?</p>")), StringComparison.Ordinal);
 
-        // A stop 0.50 under the buy: the risk buys 200 and the cap 40, and the card says the cap cut it.
-        store.Execute("UPDATE decision_card SET stop = '49.50' WHERE ticker = 'M1';");
+        // A stop 0.50 under the buy: the risk buys 200 and the tenth 20, and the card says the account's limit cut it.
+        StopAt("49.50");
 
-        var cut = await CardRowOf(client, "MID", "breakout", "M1");
-
-        Assert.Contains("<p class=\"card-money\" data-shares=\"40\" data-at-risk=\"20.00\">", cut, StringComparison.Ordinal);
-        Assert.Contains("Fewer shares than the risk allows: your limit on one stock holds it down.", cut, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "On the rule's account: 20 shares at $50.00, a position of $1,000, 10.0% of the account, with $10 at risk to the stop at $49.50. Fewer shares than its risk a trade allows, because the account holds at most 10% in one stock.",
+            SizeOf(await Drawn("breakout", "M1")),
+            StringComparison.Ordinal);
 
         // A file that cannot be read is read as none kept, and the account page draws it empty with the cap it proposes.
         File.WriteAllText(AccountFile.PathIn(store.Root), "{\"size\": \"ten thousand\"");
@@ -179,7 +207,7 @@ public partial class ReadSurface
 
         await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), store.DatabaseFile).RunAsync("cards");
 
-        using var host = new Host(store.Root);
+        using var host = new Host(store.Root, OnTheEveningOf(IndexNight));
         using var client = host.CreateClient();
 
         Assert.Equal(

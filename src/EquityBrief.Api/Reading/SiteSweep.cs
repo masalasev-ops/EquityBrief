@@ -800,6 +800,13 @@ public static partial class SiteSweep
             made += StoredFigureAssertions;
         }
 
+        foreach (var words in OldResultFaults(page.Address, page.Html).Concat(FundNameFaults(page.Html)))
+        {
+            Say(SiteSweepResult.States, words);
+        }
+
+        made += OldResultAssertions + FundNameAssertions;
+
         // A stock's chart page held to the record of every plan's state on all three indices: each plan inside its window drawn
         // with the record's state and words, and no line saying it has none where the record holds one.
         // see: Every plan's state is stored by the night, and every page reads it from that record alone
@@ -1271,7 +1278,8 @@ public static partial class SiteSweep
     public static string Visible(string html) =>
         WebUtility.HtmlDecode(Spaces().Replace(Tags().Replace(Hidden().Replace(html, " "), " "), " "));
 
-    static string Plain(string fragment) => WebUtility.HtmlDecode(Spaces().Replace(Tags().Replace(fragment, " "), " ")).Trim();
+    // A fragment's words alone: no tag, entities read, every run of spaces one.
+    internal static string Plain(string fragment) => WebUtility.HtmlDecode(Spaces().Replace(Tags().Replace(fragment, " "), " ")).Trim();
 
     static string Around(string text, Match match)
     {

@@ -26,11 +26,18 @@ public partial class ReadSurface
         Assert.Equal(49L, book.Shares);
         Assert.Equal(4_507.02m, book.Value);
         Assert.True(book.WholeAtRisk);
-        Assert.Equal("49 shares, about $4,507, its share of the account", OrderChanges.OnYourAccount(example, 91.98m, 81.99m, PaperBooks.HoldingsOf(QualityRule.Name, 22)));
+
+        // The same as a plan of each strategy states on that strategy's own account.
+        // see: Every page gives an order the shares its strategy's own account buys
+        var accounts = new RuleAccounts(example, new Dictionary<string, decimal>(StringComparer.Ordinal) { [QualityRule.Name] = 100_000m, ["drift"] = 100_000m });
+
+        string? WouldBuy(string family, int? stored) => accounts.SizeOf(family, null, 91.98m, 81.99m, PaperBooks.HoldingsOf(family, stored)) is { } plan ? OrderStatuses.MoneyOf(plan) : null;
+
+        Assert.Equal("49 shares, $4,507", WouldBuy(QualityRule.Name, 22));
 
         // A rule's pick with no book still sizes by its risk at its stop: $1,000 over $9.99 is 100 shares.
         Assert.Equal(100L, PositionSize.AsItsAccountBuys(example, 91.98m, 81.99m, null, null)!.Shares);
-        Assert.Equal("100 shares, about $9,198, risking $999", OrderChanges.OnYourAccount(example, 91.98m, 81.99m, PaperBooks.HoldingsOf("drift", null)));
+        Assert.Equal("100 shares, $9,198, risking $999", WouldBuy("drift", null));
     }
 
     [Fact]

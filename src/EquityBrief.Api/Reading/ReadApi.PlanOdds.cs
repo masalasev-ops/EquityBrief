@@ -43,9 +43,12 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
         return Works && close is { } tonight
             && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, ruleHolds) is { Typical: { } typical } placed
             && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
-                ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
+                ? Unworked(PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap), index)
                 : null;
     }
+
+    static PlanOddsView Unworked(PlanOddsView plan, string index) =>
+        OldResults.WaitsByHand(index) ? plan.TakenOff(OldResults.NoneYet) : plan;
 
     // A book's buy on its night, by the stop and take-profit its card placed from the close it was chosen at; none where its
     // family sets no time limit, as a book selling at its reshuffle.

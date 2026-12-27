@@ -229,7 +229,7 @@ public partial class ReadSurface
         // The list is closed on a rule's page until a click, and open where Home's line links it.
         Assert.Contains($"<details class=\"rule-list\" data-list=\"{MarkRenderer.RecentTab}\" open>", paper, StringComparison.Ordinal);
         Assert.Contains($"<details class=\"rule-list\" data-list=\"{MarkRenderer.RecentTab}\">", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/pullback")), StringComparison.Ordinal);
-        Assert.Contains("across every rule and every revision on the S&P 500", paper, StringComparison.Ordinal);
+        Assert.Contains("across every rule on the S&P 500", paper, StringComparison.Ordinal);
         Assert.Contains("data-bought=\"9\" data-sold=\"1\" data-cancelled=\"0\" data-not-placed=\"0\">In the last 5 trading days: 9 bought, 1 sold. <a", line.Value, StringComparison.Ordinal);
         Assert.Equal(10, rows.Length);
         Assert.Matches("<tr data-ticker=\"B0\" data-kind=\"sold\" data-family=\"breakout\" data-on=\"2026-09-30\"[^>]*>.*?>53\\.00<.*?\\+6\\.0.*?on its buy of \\$50\\.00\\.", tab.ToString());

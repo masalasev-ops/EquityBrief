@@ -151,7 +151,7 @@ public sealed partial class SinglePageApp
 
             foreach (var rule in figures.Rules)
             {
-                html.Append($"<tr data-made=\"{rule.Made.ToString(CultureInfo.InvariantCulture)}\"><td data-h=\"Its rule\">Version {rule.Made.ToString(CultureInfo.InvariantCulture)}: {Escaped(rule.Words)}</td><td data-h=\"2005 to 2018\" class=\"r\">{(rule.Promised is { } promised ? SignedDollars(promised) + " per $1 risked over " + rule.PromisedTrades.ToString("N0", CultureInfo.InvariantCulture) + " trades" : "not tested")}</td><td data-h=\"Live so far\" class=\"r\">{(rule.Live is { } live ? SignedDollars(live) + " per $1 risked" : "none closed")}</td><td data-h=\"Closed\" class=\"r\">{rule.Closed.ToString("N0", CultureInfo.InvariantCulture)}</td></tr>");
+                html.Append($"<tr data-made=\"{rule.Made.ToString(CultureInfo.InvariantCulture)}\"><td data-h=\"Its rule\">Version {rule.Made.ToString(CultureInfo.InvariantCulture)}: {Escaped(rule.Words)}</td><td data-h=\"2005 to 2018\" class=\"r\">{(rule.Promised is { } promised ? SignedDollars(promised) + " per $1 risked over " + rule.PromisedTrades.ToString("N0", CultureInfo.InvariantCulture) + " trades" : OldResults.Now is null ? "not tested" : OldResults.NoneYet)}</td><td data-h=\"Live so far\" class=\"r\">{(rule.Live is { } live ? SignedDollars(live) + " per $1 risked" : "none closed")}</td><td data-h=\"Closed\" class=\"r\">{rule.Closed.ToString("N0", CultureInfo.InvariantCulture)}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");

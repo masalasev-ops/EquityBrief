@@ -62,6 +62,20 @@ public sealed record LoopProposalRow(
     // stored before the tester read the accounts' gates.
     // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
     public LeftOutCounts? LeftOut { get; init; }
+
+    // Whether its test stands on no page: the change is drawn, and nothing of how it did.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public bool TestLeftOut { get; private init; }
+
+    public static LoopProposalRow Unread(string family, string proposal, string? words, string current, string unit, string change) =>
+        new(family, proposal, words, current, unit, 0, 0, null, false, false, 0, 0, null, false, null, 0, false, null, change) { TestLeftOut = true };
+}
+
+// A change an earlier month's run passed whose test stands on no page: the month, the run and the change.
+public sealed record PutBeforeRow(string Month, string Run, LoopProposalRow Change)
+{
+    // The change as a variant's registered parameters are matched to it, with no figure of its test.
+    public LoopPass Pass(string index) => new(index, Change.Family, Run, Change.Proposal, Change.Words, 0, 0, null, LoopPass.HooksOf(Change.Change));
 }
 
 // The operator's word on a proposal or on a restore as the read surface stored it, with what the apply step did with it

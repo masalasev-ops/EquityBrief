@@ -96,6 +96,6 @@ public sealed partial class MarkRenderer
 
         html.Append("</div>");
 
-        return testYears.Count > 0 ? html.ToString() : html.Append("<p class=\"sh-line\" data-not-judged>No monthly test has judged it yet.</p>").ToString();
+        return testYears.Count > 0 || OldResults.Waits() ? html.ToString() : html.Append("<p class=\"sh-line\" data-not-judged>No monthly test has judged it yet.</p>").ToString();
     }
 }

@@ -71,12 +71,16 @@ public partial class FixtureExpectations
     {
         var price = NewsOrders.Where(order => !order.Monthly).Select(order => order.Ticker).ToHashSet(StringComparer.Ordinal);
 
+        TradedEach(store, on, ticker => price.Contains(ticker) ? waited : other);
+    }
+
+    // A later session, each stock at its own price all day, the funds where they stood.
+    static void TradedEach(TemporaryStore store, DateOnly on, Func<string, decimal> priceOf) =>
         store.Execute(string.Join("\n",
         [
-            .. EveryNewsOrder.SelectMany(order => new[] { BarOf(order.Ticker, on, price.Contains(order.Ticker) ? waited : other), MoveOf(order.Ticker, on) }),
+            .. EveryNewsOrder.SelectMany(order => new[] { BarOf(order.Ticker, on, priceOf(order.Ticker)), MoveOf(order.Ticker, on) }),
             .. new[] { ("SPY", 100m), ("IJH", 100m), ("IJR", 95m), ("XLE", 94m), ("XLU", 100m), ("XLF", 100m) }.Select(fund => FundBarOf(fund.Item1, on, fund.Item2)),
         ]));
-    }
 
     static FixedClock EveningOf(DateOnly day) => FixedClock.At(InNewYork(day, 20, 0), SessionZones.UnitedStates);
 

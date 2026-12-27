@@ -6,15 +6,14 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 21.11 and its correction of 2026-11-07: the live setups' accounts, averaged, each live rule's own account
-// given an equal share of one account of the settings' size from the day every one of them counts, worked by hand; a stock
-// two families pick held in each family's own account and skipped by neither; and paper trading's tile, line and card for
-// it.
+// read-surface: the live setups' accounts, averaged, each live rule's own account given an equal share of one account of the settings'
+// size, worked by hand, and drawn from the day the first of them began; a stock two families pick held in each family's own account and
+// skipped by neither; and paper trading's tile, line and card for it.
 // see: The averaged account gives each live rule's own account an equal share, from the day every one of them counts
+// see: The accounts together count from the first day any of them began, for the strategies and the fund alike
 public partial class ReadSurface
 {
-    // The rows this check reaches from 21.11: paper trading's, section 17's settings and section 18's trade two families
-    // took.
+    // The rows this check reaches: paper trading's, the account settings' and the trade two families took.
     internal static readonly string[] CombinedPageClaims =
     [
         CheckReach.Key("15.21 Paper trading", Scope.PaperCombined),
@@ -34,13 +33,16 @@ public partial class ReadSurface
 
     static double GrowthOnTenThousand(decimal value) => EquityBrief.Core.Prices.Statistic.FromRatio((value / 10_000m) - 1m);
 
-    // The pullback's account counts from 2 Nov and the drift's from 3 Nov, each of $10,000: the averaged account counts from
-    // 3 Nov, the later. The pullback stood at $10,200 at the close of 2 Nov, $10,404 on 3 Nov and $10,710 on 4 Nov; the
-    // drift at $10,000 on 3 Nov and $9,800 on 4 Nov. The pullback grew by 1.02 and then 1.05 from its close before 3 Nov, not
-    // from its size, the drift by 1 and 0.98 from its size: the averaged $10,000 stands at 10,000 times 1.01, $10,100, and
-    // then 1.015, $10,150, a return of 1.5%. It holds the pullback's A bought on 2 Nov and open, the drift's B and its A, the stock both families
-    // picked, each in its own account and skipped by neither, and the drift's skip of C on 4 Nov; not the pullback's Z,
-    // bought and sold on 2 Nov, nor its skip of Y that day.
+    // The pullback's account counts from 2 Nov and the drift's from 3 Nov, each of $10,000. The pullback stood at $10,200 at the close of
+    // 2 Nov, $10,404 on 3 Nov and $10,710 on 4 Nov; the drift at $10,000 on 3 Nov and $9,800 on 4 Nov. Read from 3 Nov alone, the pullback
+    // grew by 1.02 and then 1.05 from its close before that day, not from its size, the drift by 1 and 0.98 from its size: the averaged
+    // $10,000 stands at 10,000 times 1.01, $10,100, and then 1.015, $10,150, a return of 1.5%. It holds the pullback's A bought on 2 Nov and
+    // open, the drift's B and its A, the stock both families picked, each in its own account and skipped by neither, and the drift's skip
+    // of C on 4 Nov; not the pullback's Z, bought and sold on 2 Nov, nor its skip of Y that day.
+    //
+    // Read from 2 Nov, the day the first of them began, as the pages draw it, the drift stands at its start until its own first day: the
+    // pullback at 1.02, 1.0404 and 1.071 of its size and the drift at 1, 1 and 0.98, so $10,100, $10,202 and $10,255. That is 2.55%, what
+    // the two accounts' $20,510 comes to over the $20,000 they started with, which the row of the accounts together states.
     [Fact]
     public void TheAveragedAccountIsWorkedByHandOverTwoAccountsThatStartOnDifferentDays()
     {
@@ -58,6 +60,11 @@ public partial class ReadSurface
         Assert.Equal(2, walked.Accounts);
         Assert.Equal(["pullback A", "drift B", "drift A", "drift C"], walked.Trades.Select(one => one.Family + " " + one.Taken.Trade.Ticker));
         Assert.Equal((3, 1), (walked.Walk.Taken, walked.Walk.Skipped));
+
+        var whole = PaperAccount.Averaged(10_000m, [("pullback", pullback), ("drift", drift)], [CombinedDay1, CombinedDay2, CombinedDay3]);
+
+        Assert.Equal([10_100m, 10_202m, 10_255m], whole.Walk.Values.Select(one => one.Value));
+        Assert.Equal(EquityBrief.Core.Prices.Statistic.FromRatio((20_510m / 20_000m) - 1m), whole.Walk.Return!.Value, 12);
     }
 
     // Section 18's row: two families pick one stock, and each family's own account holds it; the averaged account holds an
@@ -77,9 +84,9 @@ public partial class ReadSurface
 
     // On 2026-11-06 the page drew "All setups together", every live rule's trades in one pot skipping 26 picks on the S&P 500,
     // 24 of them for the cash a rule's own account still had. The page draws the live setups' accounts averaged from the day
-    // every one counts, under its own name, from the views the rules' own accounts are walked into.
+    // the first of them began, under its own name, from the views the rules' own accounts are walked into.
     [Fact]
-    public void PaperTradingDrawsTheAveragedAccountsTileLineAndCardFromTheDayEveryLiveAccountCounts()
+    public void PaperTradingDrawsTheAveragedAccountsTileLineAndCardFromTheDayTheFirstLiveAccountBegan()
     {
         var settings = new AccountSettings(10_000m, 1m, 0.2m);
         PaperAccountView View(string family, DateOnly since, PaperWalk walk) =>
@@ -93,13 +100,13 @@ public partial class ReadSurface
         var chart = WebUtility.HtmlDecode(marks.PaperChart([], null, combined));
         var card = WebUtility.HtmlDecode(marks.PaperCombined(new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, combined), new PaperLink("500")));
 
-        // It counts from 3 Nov, the drift's start; the pullback's A, 10 shares at 100, stood at $10,000 at the close of 2 Nov
+        // It counts from 2 Nov, the pullback's start; the pullback's A, 10 shares at 100, stood at $10,000 at the close of 2 Nov
         // and at $10,040 on 3 Nov at a close of 104, so the averaged account is up the mean of 0.4% and 0, 0.2%.
-        Assert.Equal(CombinedDay2, combined.Since);
+        Assert.Equal(CombinedDay1, combined.Since);
         Assert.Equal(0.002, combined.Walk.Return!.Value, 12);
         Assert.Contains("<div class=\"paper-tile combined\" data-standing=\"combined\"", tiles, StringComparison.Ordinal);
         Assert.Contains(">The live setups' accounts, averaged<", tiles, StringComparison.Ordinal);
-        Assert.Contains("Up 0.2% since 3 Nov, with 1 trade open. 0 closed, 0 skipped.", tiles, StringComparison.Ordinal);
+        Assert.Contains("Up 0.2% since 2 Nov, with 1 trade open. 0 closed, 0 skipped.", tiles, StringComparison.Ordinal);
         Assert.DoesNotContain("All setups together", tiles + chart + card, StringComparison.Ordinal);
 
         // Its line in the chart, keyed by its own name.
@@ -107,12 +114,12 @@ public partial class ReadSurface
         Assert.Contains("</span>The live setups' accounts, averaged</button>", chart, StringComparison.Ordinal);
 
         // The card: the line saying what it is, and the pullback's A as its own account bought it.
-        Assert.Contains("Each of the 2 live setups' own accounts holds an equal share of this one from 2026-11-03, the day every one of them counts", card, StringComparison.Ordinal);
+        Assert.Contains("Each of the 2 live setups' own accounts holds an equal share of this one from 2026-11-02, the day the first of them began", card, StringComparison.Ordinal);
         Assert.Contains("data-family=\"pullback\" data-ticker=\"A\" data-bought=\"2026-11-02\" data-open=\"true\"", card, StringComparison.Ordinal);
         Assert.Contains(">10</td>", card, StringComparison.Ordinal);
         Assert.Contains("+4.0%", card, StringComparison.Ordinal);
         Assert.Equal(
-            "The live setups' accounts, averaged: up 0.2% since 3 Nov, the day every one of the 2 counts, with 1 position open across them.",
+            "The live setups' accounts, averaged: up 0.2% since 2 Nov, the day the first of the 2 began, with 1 position open across them.",
             MarkRenderer.PaperCombinedSaid(combined, walked: true));
 
         // The card's words carry no term of 15.23's word list.

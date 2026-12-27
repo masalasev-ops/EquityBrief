@@ -151,11 +151,41 @@ public partial class ReadSurface
         // On the rule's page its list draws all three, the tile says one is left out, and what a closed trade made is the mean of
         // the first's loss of 100 risks and the third's gain of 100, where the second's gain would draw +$33.33.
         var drawn = PaperScreen.Page([source], [view], night, LeftOutDays, LeftOutClose, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, SetupFamilies.Pullback, "SPY", _ => null, null);
-        var page = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(drawn, view, null, new PaperLink("500")));
+        var page = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(drawn, view, new PaperLink("500")));
 
         Assert.Equal(3, drawn.Traded[view.Key].Count(trade => trade.Closed is not null));
         Assert.Contains(", 1 " + OrderStatuses.LeftOutWords, page, StringComparison.Ordinal);
         Assert.Contains("<div data-tile=\"made\"><b>$0.00</b>", page, StringComparison.Ordinal);
+    }
+
+    // The case for promotion reads its running revision's two results and says its account closed one more or two, so that its count and
+    // the one Accounts gives add up. A trade of the same stock bought again and still open is closed in neither. An account skips a stock
+    // it holds from 1 December, so each is bought before it.
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    [Fact]
+    public void TheCasePageSaysHowManyOfItsRunningRevisionsClosedTradesItsResultLeavesOut()
+    {
+        DateOnly[] days = [new(2026, 11, 16), new(2026, 11, 17), new(2026, 11, 18), new(2026, 11, 19), new(2026, 11, 20), new(2026, 11, 23), new(2026, 11, 24)];
+        var night = days[^1];
+
+        PaperTrade Bought(string ticker, int on, int? sold = null) =>
+            new(ticker, days[on], 100m, 99.9m, sold is { } at ? days[at] : null, sold is null ? null : 110m, null, 1, Listed: days[on - 1]);
+
+        string Running(params (PaperTrade Trade, double? Result)[] trades)
+        {
+            var source = new PaperAccountSource("list-pullback", SetupFamilies.Pullback, PaperAccountView.Live, "Live", "the live rule", null, false, trades, days[0]);
+            var view = Assert.Single(PaperBooks.Views([source], [], [], AccountSettings.Example, days, night, (_, _) => 100m, _ => null)) with { Revisions = [new RevisionView(7, new DateOnly(2026, 11, 16), null, null)] };
+            var page = new SinglePageApp().CaseRegion(new PromotionPageView(night, false, PromotionCases.Rows("GSPC", "S&P 500", [source], [view], days, [], night), 0, 0));
+
+            return WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(page, "<table class=\"lm-table\" data-index=.*?<td data-h=\"Running revision\">(.*?)</td>").Groups[1].Value);
+        }
+
+        var (mo, again, stillHeld) = ((Bought("MO", 1, 5), (double?)-1.0), (Bought("MO", 2, 4), (double?)8.0), (Bought("MO", 3), (double?)null));
+        var (msci, msciAgain) = ((Bought("MSCI", 2, 5), (double?)4.0), (Bought("MSCI", 3, 4), (double?)8.0));
+
+        Assert.Equal("Revision 7, running since 16 Nov 2026: +$1.50 over 2 closed", Running(mo, msci, stillHeld));
+        Assert.Equal("Revision 7, running since 16 Nov 2026: +$1.50 over 2 closed, leaving out 1 more it bought of a stock it already held", Running(mo, again, msci, stillHeld));
+        Assert.Equal("Revision 7, running since 16 Nov 2026: +$1.50 over 2 closed, leaving out 2 more it bought of stocks it already held", Running(mo, again, msci, msciAgain));
     }
 
     // A check that asked about 250 of the 300 stocks it watches says so in its own words, on the Run page with the stocks' count

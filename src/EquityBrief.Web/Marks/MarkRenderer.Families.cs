@@ -50,12 +50,23 @@ public sealed record FamilyCardView(
     bool NotComputed = false,
     EquityBrief.Core.Cards.PaperProgress? Progress = null)
 {
+    // The index whose stocks it lists, by its code.
+    public string? Index { get; init; }
+
+    // The day its settings were fixed, where the figures of the search that found them are left out; none beside Frozen.
+    public SettingsFixedView? SettingsFixed { get; init; }
+
     // From the operator's order of 2026-11-14 the cards of the stocks its rules met again tonight while a trade holds them.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
     public IReadOnlyList<DecisionCardView> HeldAgain { get; init; } = [];
 
     // The stocks that qualified and an earlier night's pick holds back, as many as HeldBack counts.
     public IReadOnlyList<HeldBackView> HeldBackBy { get; init; } = [];
+
+    // The stocks that qualified and a trade of settings replaced since held back, each with its note. They stand in no count, and a
+    // stock whose own card is drawn needs no note.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public IReadOnlyList<(string Ticker, string Note)> HeldByOlder { get; init; } = [];
 
     // Of those, how many were bought, how many wait for their price and how many have an order that ended with nothing bought: a
     // night that stored no card of a stock is read off the page's own list of the orders still waiting.
@@ -102,6 +113,11 @@ public sealed record HeldBackView(string Ticker, string Family, string Open, str
 // heavyweights' fraction of the buy against their size cut, or in risks.
 // see: A frozen card on the S&P 400 or 600 states its sweep's figures and that no setting beat luck or the tester's bar
 public sealed record FrozenSweepView(DateOnly FrozenOn, string Run, string Answer, EquityBrief.Core.Sweep.AnswerFigures Figures, bool Points);
+
+// The day a strategy's settings were fixed, and the day the operator chose them where they did, drawn where the figures of
+// the search that found them are left out as an old test's.
+// see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+public sealed record SettingsFixedView(DateOnly On, DateOnly? RuledOn);
 
 // One choice on a card's tabs: the rule's name as the register holds it, the slug the link keeps it under, its variant
 // number by its first registration or none for the live rule, and the words its tab is drawn with, the settings it
@@ -212,7 +228,19 @@ public sealed record ListedUnderView(DateOnly Night, string? Family, string? Hea
 // One setup family on the run page: the day its rule went live or none while it is provisional, the variants
 // scored beside it, what it lists on the night, the trades the page has listed under it with how many are
 // open and finished, and its record in words.
-public sealed record FamilyRunRow(string Family, string Heading, DateOnly? LiveSince, int Variants, int ListedTonight, int Trades, int Open, int Finished, string Record);
+public sealed record FamilyRunRow(string Family, string Heading, DateOnly? LiveSince, int Variants, int ListedTonight, int Trades, int Open, int Finished, string Record)
+{
+    // A running strategy's account as Accounts counts it, and the first session of the settings it runs: its trades and its day are
+    // these wherever they stand, and the list's own count only where no account of a running rule does.
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+    public EquityBrief.Core.Paper.PaperStatement? Account { get; init; }
+
+    public DateOnly? Since { get; init; }
+
+    // The first session of the settings it runs now, where that is after the night drawn, so nothing of the night is theirs.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public DateOnly? NewFrom { get; init; }
+}
 
 // One registered rule of a new setup family on the run page, read over its own trades: the family's heading,
 // the rule's name and whether it is the live one, the trades it kept, those decided and their edge, the whole
@@ -263,14 +291,26 @@ public sealed record IndexTradeCell(
 }
 
 // How an S&P 400's or 600's night went, as its Run page states it: the members read, the index's own breadth against
-// the floor and whether its swing lists were open, the members a setup passed, those listed and held back, the trades
-// kept and ended, and its sector heavyweights' rebalance and holdings.
-public sealed record IndexRunView(int Members, double? Breadth, double Floor, bool MarketOpen, int Passed, int Listed, int HeldBack, int Kept, int Ended, bool Rebalanced, int Holdings, string? Fault = null, IReadOnlyList<MarketCheckView>? Checks = null);
+// the floor and whether its swing lists were open, the members a setup passed, those listed and held back, the orders
+// its strategies placed and the trades they sold, and its sector heavyweights' rebalance and holdings.
+public sealed record IndexRunView(int Members, double? Breadth, double Floor, bool MarketOpen, int Passed, int Listed, int HeldBack, int Kept, int Ended, bool Rebalanced, int Holdings, string? Fault = null, IReadOnlyList<MarketCheckView>? Checks = null)
+{
+    // Whether any setup that lists on the index ran on the night what it runs now, whether any strategy of it did, and whether its sector
+    // heavyweights did: a line only older settings filled is left out, the page's own sentence naming them.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public bool ListedByRunning { get; init; } = true;
+
+    public bool AnyRunning { get; init; } = true;
+
+    public bool HeavyweightsRunning { get; init; } = true;
+}
 
 public sealed partial class MarkRenderer
 {
-    // The run page's setups, one row a family in the page's order.
-    public string FamilyRun(IReadOnlyList<FamilyRunRow> rows)
+    // The run page's setups, one row a family in the page's order. A running setup's day and trades are its account's, marked as every
+    // page marks them for the night's check to hold to each other.
+    // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+    public string FamilyRun(IReadOnlyList<FamilyRunRow> rows, string index)
     {
         var body = new StringBuilder();
 
@@ -279,10 +319,10 @@ public sealed partial class MarkRenderer
         foreach (var (heading, says) in new[]
         {
             ("Setup", "The setup family, in the page's order."),
-            ("Rule", "Live since the day its rule was registered, or provisional while no freeze has registered it."),
+            ("Rule", "Running since the first day of the settings it runs now, or provisional while no freeze has registered it."),
             ("Variants", "The variants of its rule scored in the background beside it."),
             ("Listed tonight", "The stocks the page lists under it on this night."),
-            ("Trades so far", "Every trade the page has listed under it, with how many are still open and how many finished."),
+            ("Trades so far", "The trades its account has bought since the settings it runs now began, as Accounts counts them. A provisional setup's are the trades the page has listed under it."),
             ("Record", "Where its record stands against what it waits for. A provisional setup's record starts at its freeze."),
         })
         {
@@ -293,19 +333,39 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            body.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-state=\"{(row.LiveSince is null ? "provisional" : "live")}\" data-live-since=\"{(row.LiveSince is { } since ? DayOf(since) : "none")}\" data-variants=\"{row.Variants}\" data-listed=\"{row.ListedTonight}\" data-trades=\"{row.Trades}\" data-open=\"{row.Open}\" data-finished=\"{row.Finished}\">");
+            body.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-state=\"{(row.NewFrom is not null ? "new" : row.LiveSince is null && row.Since is null ? "provisional" : "live")}\" data-live-since=\"{((row.NewFrom ?? row.Since ?? row.LiveSince) is { } since ? DayOf(since) : "none")}\" data-variants=\"{row.Variants}\" data-listed=\"{row.ListedTonight}\" data-trades=\"{row.Trades}\" data-open=\"{row.Open}\" data-finished=\"{row.Finished}\">");
             body.Append(Invariant, $"<td class=\"setup\">{Escaped(FamilyName(row.Family))}</td>");
-            body.Append(row.LiveSince is { } live
-                ? Formatted($"<td>live since {DayOf(live)}</td>")
-                : "<td><span class=\"provisional\">provisional</span></td>");
-            body.Append(Invariant, $"<td class=\"r num\">{row.Variants}</td><td class=\"r num\">{row.ListedTonight}</td>");
-            body.Append(Invariant, $"<td>{Count(row.Trades, "trade")}, {row.Open} open and {row.Finished} finished</td>");
+            body.Append(row.NewFrom is { } from
+                ? Formatted($"<td data-new-from=\"{DayOf(from)}\">{Escaped(EquityBrief.Core.Paper.RunningSettings.NewWords(from))}</td>")
+                : row.Since is { } running
+                    ? $"<td>running since {SameFigures.SinceDay(index, row.Family, running)}</td>"
+                    : row.LiveSince is { } live
+                        ? Formatted($"<td>live since {DayOf(live)}</td>")
+                        : "<td><span class=\"provisional\">provisional</span></td>");
+            body.Append(Invariant, $"<td class=\"r num\">{row.Variants}</td><td class=\"r num\">{(row.NewFrom is null ? row.ListedTonight.ToString(Invariant) : "<span class=\"degraded\">not shown</span>")}</td>");
+            body.Append(Invariant, $"<td>{TradesSoFar(row, index)}</td>");
             body.Append(Invariant, $"<td class=\"family-record\">{Escaped(row.Record)}</td></tr>");
         }
 
         body.Append("</tbody></table></div>");
 
         return body.ToString();
+    }
+
+    // "17 trades, 12 open and 5 closed" off the account, each count marked as Accounts marks it, "no trades yet" where it bought none,
+    // and the list's own count where no account of a running rule stands.
+    static string TradesSoFar(FamilyRunRow row, string index)
+    {
+        if (row.NewFrom is not null || row.Account is { Trades.Count: 0 })
+        {
+            return SameFigures.Of(index, row.Family, SameFigures.Trades, "no trades yet");
+        }
+
+        return row.Account is { } account
+            ? SameFigures.Of(index, row.Family, SameFigures.Trades, Count(account.Trades.Count, "trade")) + ", "
+                + SameFigures.Of(index, row.Family, SameFigures.Open, Formatted($"{account.OpenCount} open")) + " and "
+                + SameFigures.Of(index, row.Family, SameFigures.Closed, Formatted($"{account.ClosedCount} closed"))
+            : Formatted($"{Count(row.Trades, "trade")}, {row.Open} open and {row.Finished} finished");
     }
 
     // The registered rules of the new setups, one row a rule, each read over its own trades. From 19.7 the rules are
@@ -322,14 +382,14 @@ public sealed partial class MarkRenderer
         foreach (var (heading, says) in new[]
         {
             ("Rule", "The registered rule by its short words, its live one first, each a variant otherwise; its full name, where its record counts from and why it restarted under the pointer."),
-            ("Trades", "The trades its own list kept, five a night at most with one open a stock; a sector heavyweights rule's, the holdings its own book kept."),
-            ("Decided", "Its trades ended with a result and the benchmark of the same plan on every member that night; a heavyweights rule's, its holdings sold, with its size cut's return over the same sessions."),
-            ("Edge", "The average of each decided trade's result less its benchmark, in multiples of its risk; a heavyweights rule's in percentage points of the buy, its result less its size cut's return."),
-            ("Whole blocks", "Blocks of 63 sessions whose trades have all had their cap, against the look they wait for; a heavyweights rule's holding counted in the block of the session it ended on."),
+            ("Picks", "The picks its own list kept, whether or not an account bought them, five a night at most with one open a stock; a sector heavyweights rule's, the holdings its own book kept."),
+            ("Decided", "Its picks ended with a result and the benchmark of the same plan on every member that night; a heavyweights rule's, its holdings sold, with its size cut's return over the same sessions."),
+            ("Edge", "The average of each decided pick's result less its benchmark, in multiples of its risk; a heavyweights rule's in percentage points of the buy, its result less its size cut's return."),
+            ("Whole blocks", "Blocks of 63 sessions whose picks have all had their cap, against the look they wait for; a heavyweights rule's holding counted in the block of the session it ended on."),
             ("Verdict", "The rule's verdict in the newest monthly per-rule test over the ledger's test years."),
         })
         {
-            body.Append(TippedHeading(heading, says, heading is "Trades" or "Decided" or "Edge" or "Whole blocks" ? "r" : null));
+            body.Append(TippedHeading(heading, says, heading is "Picks" or "Decided" or "Edge" or "Whole blocks" ? "r" : null));
         }
 
         body.Append("</tr></thead><tbody>");
@@ -354,7 +414,7 @@ public sealed partial class MarkRenderer
                 body.Append(Invariant, $"<td class=\"r num\">{row.Trades}</td><td class=\"r num\">{row.Decided}</td>");
                 body.Append(Invariant, $"<td class=\"r num\">{(row.Edge is not { } shown ? "none yet" : row.Family == EquityBrief.Core.Families.HeavyweightRule.Name ? SignedTenth(shown * 100) + " points" : SignedFigure(shown, 3, Unsigned(shown, 3).ToString("+0.000;-0.000;0.000", Invariant)))}</td>");
                 body.Append(Invariant, $"<td class=\"r num\">{row.Blocks} of {row.NextLook}{(shared is null ? $", level {EquityBrief.Core.Cards.ChanceWords.Odds(row.Level)}" : string.Empty)}</td>");
-                body.Append(row.Verdict is { } verdict ? $"<td class=\"verdict-word\" data-rank=\"{EquityBrief.Core.Loop.RuleVerdict.Rank(verdict)}\">{Escaped(verdict)}</td></tr>" : "<td class=\"degraded\">not read</td></tr>");
+                body.Append(row.Verdict is { } verdict ? $"<td class=\"verdict-word\" data-rank=\"{EquityBrief.Core.Loop.RuleVerdict.Rank(verdict)}\">{Escaped(VerdictWord(verdict))}</td></tr>" : "<td class=\"degraded\">not read</td></tr>");
             }
         }
 
@@ -577,6 +637,23 @@ public sealed partial class MarkRenderer
         return body.ToString();
     }
 
+    // The day a strategy's settings were fixed and who chose them, with no figure of the search that found them.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    internal static string SettingsFixedLine(SettingsFixedView? held)
+    {
+        if (held is null)
+        {
+            return string.Empty;
+        }
+
+        var chosen = held.RuledOn is { } ruled
+            ? FormattableString.Invariant($"the setting the operator chose on {ruled:d MMM yyyy} from among those its search read")
+            : "the setting its search over settings chose";
+        var day = held.RuledOn is { } on ? DayOf(on) : "none";
+
+        return FormattableString.Invariant($"<p class=\"family-frozen\" data-frozen=\"{DayOf(held.On)}\" data-ruled=\"{day}\">Its settings were fixed on {held.On:d MMM yyyy} at {chosen}.</p>");
+    }
+
     // A setup card's header, from 22.6: the setup's word in its tint beside its swatch, whether it is live and since when,
     // not yet tested, or a version chosen, tonight's count, the two sentences describing what it buys and why, and the
     // Showing list choosing the version the card is drawn by, the live setup first; the page's words at its foot read in
@@ -778,7 +855,7 @@ public sealed partial class MarkRenderer
         body.Append(SweepFoundNoneLine(card.SweepFoundNone, card.SweepLost));
 
         // A fixed card's figures are its live setup's, drawn while the live setup is the one chosen.
-        body.Append(variant is null ? FrozenSweepLine(card.Frozen) : string.Empty);
+        body.Append(variant is null ? FrozenSweepLine(card.Frozen) + SettingsFixedLine(card.SettingsFixed) : string.Empty);
         body.Append(card.RuleChoice?.NoVariantLine is { } none ? Formatted($"<p class=\"no-variant\" data-no-variant=\"true\">{Escaped(ReaderWords.Plain(none))}</p>") : string.Empty);
         body.Append(card.RuleChoice?.Untested is { } untested ? Formatted($"<p class=\"untested-line\">{Escaped(ReaderWords.Plain(untested.Line))}</p>") : string.Empty);
         body.Append("</div></details>");
@@ -902,6 +979,10 @@ public sealed partial class MarkRenderer
         return body.ToString();
     }
 
+    // What a setup's part says of its record where the older results were taken off, and where its paper record stands.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    public const string NoPastRecordYet = "Its record over past years has no new results yet. The running revision's record and its variants' are on Paper trading.";
+
     // How the setup has done, as the pick cards it draws state the record of its rule over every stock it bought, or
     // where it holds none, where its record stands.
     // see: A rule's record is drawn under the rule's own heading, beside its reason or on a pick's card and never as the stock's own
@@ -925,9 +1006,13 @@ public sealed partial class MarkRenderer
         {
             body.Append(Invariant, $"<p class=\"record-said\">{Escaped(FrozenRecordSaid(frozen))}</p>");
         }
+        else if (OldResults.WaitsByHand(card.Index))
+        {
+            body.Append(Invariant, $"<p class=\"record-said\" data-none-yet>{NoPastRecordYet}</p>");
+        }
         else
         {
-            body.Append("<p class=\"record-said\">No record is drawn here tonight: a pick's card states the setup's record, and every revision's and variant's is on Paper trading.</p>");
+            body.Append("<p class=\"record-said\">No record is drawn here tonight: a pick's card states the setup's record, and the running revision's and its variants' are on Paper trading.</p>");
         }
 
         var progress = card.Progress is { } held
@@ -1027,9 +1112,13 @@ public sealed partial class MarkRenderer
     {
         // Where the market check closed the list the line says so, its figures standing in tonight in one minute above.
         var closed = card.Empty is { } closing && closing.StartsWith("The market check closed", StringComparison.Ordinal);
+
+        // What its rule ordered that the night's list left out is named beneath and is no night without a pick.
+        var ordered = card.HeldAgain.Count(one => one.HeldAgain is { Alone: true });
         var said = card.NotComputed
             ? card.Empty is { Length: > 0 } failed ? "No picks tonight. " + Capital(ReaderWords.Plain(failed)) : "No picks tonight: its part of the night was not computed."
-            : closed ? "No picks tonight: the market check closed its list." : "No picks tonight.";
+            : closed ? "No picks tonight: the market check closed its list."
+            : ordered > 0 ? Counted(ordered, "stock", "stocks") + " ordered tonight, named beneath." : "No picks tonight.";
 
         if (card.NotComputed)
         {

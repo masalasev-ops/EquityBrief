@@ -65,6 +65,6 @@ public sealed partial class ReadApi
             }
         }
 
-        return new BuyRangeTableView(day, rows) { Provisional = provisional, EveryMember = everyMember };
+        return new BuyRangeTableView(day, rows) { Provisional = provisional, EveryMember = everyMember, Run = runId };
     }
 }

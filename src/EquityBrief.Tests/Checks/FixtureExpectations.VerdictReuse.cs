@@ -81,7 +81,7 @@ public partial class FixtureExpectations
                 var head = new PaperAccountView("live-" + family, family, PaperAccountView.Live, family, "the live rule", Core.Loop.RuleVerdict.NotTested, null, "risks", [], null, 0, 0, null, null);
                 var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null) { Sums = sums };
 
-                return new[] { MarkRenderer.HistoryCard(page, head, new PaperLink("500", Rule: family)), MarkRenderer.AccountCard(page, head), MarkRenderer.YearsCard(page, head), MarkRenderer.SourcesCard(page, head) };
+                return new[] { MarkRenderer.HistoryCard(page, head), MarkRenderer.AccountCard(page, head), MarkRenderer.YearsCard(page, head), MarkRenderer.SourcesCard(page, head) };
             }),
         ];
     }

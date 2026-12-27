@@ -261,10 +261,11 @@ public partial class ReadSurface
         Assert.Equal(differs, summary!.Of(OrderChanges.Differs).Count(change => change.Ticker == "M1"));
     }
 
-    // A revision that sold three trades, the second bought while its account held the stock: the revisions' table, the earlier
-    // revisions' and the verdict sums each count two, at the mean of the two, +$1.00 per $1 risked, where the third's -$8.80 would
-    // pull it to -$2.27.
+    // A revision that sold three trades, the second bought while its account held the stock: what the running revision has done and
+    // the verdict sums each count two, at the mean of the two, +$1.00 per $1 risked, where the second's -$8.80 would pull it to
+    // -$2.27. The three an earlier revision sold are counted nowhere on the rule's history.
     // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     [Fact]
     public void ATradeBoughtWhileItsStockWasHeldIsInNoRevisionsCountAndNoRevisionsAverage()
     {
@@ -279,13 +280,14 @@ public partial class ReadSurface
         {
             EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = Three("Revision 1") },
         };
-        var link = new PaperLink("500", Rule: "improving");
-        var history = MarkRenderer.HistoryCard(page, head, link);
-        string[] Cells(string html, int revision) => [.. Regex.Matches(Regex.Match(html, $"<tr data-revision=\"{revision}\".*?</tr>").Value, "<td class=\"r num\">([^<]*)</td>").Select(cell => WebUtility.HtmlDecode(cell.Groups[1].Value))];
+        var history = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(page, head));
 
-        Assert.Equal(["2", "+$1.00 per $1 risked"], Cells(history, 1));
-        Assert.Equal(["2", "+$1.00 per $1 risked"], Cells(history, 2));
-        Assert.Equal(["2", "+$1.00 per $1 risked"], Cells(MarkRenderer.EarlierRevisionsOf(page, head, link), 1));
+        Assert.StartsWith(
+            "<tr><td class=\"r num\">2<span class=\"row-note\">and 1 more of a stock it held</span></td><td class=\"r num\">+$1.00 per $1 risked</td>",
+            Regex.Match(history, "data-running-revision=\"2\">.*?<tbody>(?<row>.*?)</tbody>", RegexOptions.Singleline).Groups["row"].Value,
+            StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(history, "\\$1\\.00 per \\$1 risked"));
+        Assert.DoesNotContain("class=\"r num\"", Regex.Match(history, "<tr data-revision=\"1\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
         // The verdict sums over the same rule's register: its first revision bought MO, then MO again while it held it.
         const string Rule = "the live breakout rule";

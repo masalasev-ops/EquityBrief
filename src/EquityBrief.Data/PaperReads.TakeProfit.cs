@@ -18,7 +18,7 @@ public sealed partial class PaperReads
         ORDER BY rowid DESC LIMIT 1";
 
     const string LongDays = @"
-        SELECT index_code, family, half, level, multiple, counted, close_edge, day_edge, in_the_day, held_both, left_out, unread
+        SELECT index_code, family, half, level, multiple, counted, close_edge, day_edge, in_the_day, held_both, left_out, unread, run_id
         FROM take_profit_day WHERE run_id = (" + NewestTakeProfitRun + @") ORDER BY index_code, family, half, level;";
 
     const string PaperVariants = "SELECT id, index_code, account, starts FROM take_profit_variant ORDER BY id;";
@@ -32,6 +32,7 @@ public sealed partial class PaperReads
         var levels = new List<(string Index, string Account, string Half, TakeProfitLevel Level)>();
         var variants = new Dictionary<(string Index, string Account), (long Id, DateOnly Starts)>();
         var sides = new List<(long Variant, string Side, PromotionTrade Trade, bool InTheDay, bool HeldBoth)>();
+        string? ran = null;
 
         await using var connection = Open();
 
@@ -49,16 +50,20 @@ public sealed partial class PaperReads
             }
         }
 
-        await EachAsync(LongDays, reader => levels.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), new TakeProfitLevel(
-            reader.GetInt32(3),
-            reader.IsDBNull(4) ? null : reader.GetDouble(4),
-            reader.GetInt32(5),
-            reader.IsDBNull(6) ? null : reader.GetDouble(6),
-            reader.IsDBNull(7) ? null : reader.GetDouble(7),
-            reader.GetInt32(8),
-            reader.GetInt32(9),
-            reader.IsDBNull(10) ? null : reader.GetInt32(10),
-            reader.GetInt32(11)))));
+        await EachAsync(LongDays, reader =>
+        {
+            ran = reader.GetString(12);
+            levels.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), new TakeProfitLevel(
+                reader.GetInt32(3),
+                reader.IsDBNull(4) ? null : reader.GetDouble(4),
+                reader.GetInt32(5),
+                reader.IsDBNull(6) ? null : reader.GetDouble(6),
+                reader.IsDBNull(7) ? null : reader.GetDouble(7),
+                reader.GetInt32(8),
+                reader.GetInt32(9),
+                reader.IsDBNull(10) ? null : reader.GetInt32(10),
+                reader.GetInt32(11))));
+        });
         await EachAsync(PaperVariants, reader => variants[(reader.GetString(1), reader.GetString(2))] = (reader.GetInt64(0), Day(reader.GetString(3))));
         await EachAsync(PaperSides, reader => sides.Add((
             reader.GetInt64(0),
@@ -87,7 +92,7 @@ public sealed partial class PaperReads
                         during.Count(one => one.HeldBoth));
                 }
 
-                return new TakeProfitAccount(key.Index, key.Account, [.. own.Where(one => one.Half == "long").Select(one => one.Level)], [.. own.Where(one => one.Half == "recent").Select(one => one.Level)], paper);
+                return new TakeProfitAccount(key.Index, key.Account, [.. own.Where(one => one.Half == "long").Select(one => one.Level)], [.. own.Where(one => one.Half == "recent").Select(one => one.Level)], paper) { Run = own.Length > 0 ? ran : null };
             }),
         ];
     }

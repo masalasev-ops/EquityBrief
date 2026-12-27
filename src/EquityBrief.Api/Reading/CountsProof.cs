@@ -30,7 +30,7 @@ public static partial class CountsProof
     const string TonightOpen = @"(\d+) trades? (?:is|are) open on the";
     const string NextOpen = @"(?:tomorrow's|the next trading day's|[A-Z][a-z]+day's)";
 
-    // Home's two rows read its line on every revision of every running rule, held to the
+    // Home's two rows read its line on every strategy, held to the
     // closed trades of the accounts' statements Closed trades lists, as Home works them; a caller working no statement holds them
     // to the system's closed trades, which a constructed group sets alike.
     public static IReadOnlyList<ProofVerdict> Check(TradeGroupsView groups, string home, string tonight, string paper, (int Closed, int MadeMoney)? statement = null)
@@ -41,10 +41,10 @@ public static partial class CountsProof
         return
         [
             Same("Home's closed trades are those Closed trades lists", Read(onHome, HomeClosed), closed),
-            Same("Home's closed trades that made money are those Closed trades lists", Read(onHome, @"Every revision since [^:]+, all rules: \d+ closed, (\d+) made money"), madeMoney),
+            Same("Home's closed trades that made money are those Closed trades lists", Read(onHome, @"Every strategy since [^:]+: \d+ closed ?, (\d+) made money"), madeMoney),
             Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Latest ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
             Same("Tonight's open trades are the system's", Read(onTonight, TonightOpen), groups.System.Open),
-            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords) ?? (groups.Unregistered > 0 ? 0 : null), groups.Registered),
+            Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords) ?? Read(onTonight, TonightOpen + "[^.]*?, (?:all )?" + TradeGroupsView.CurrentWords) ?? (groups.Unregistered > 0 ? 0 : null), groups.Registered),
             Same("Tonight's open trades selling at the next open are the system's", Sum(onTonight, @"(\d+) (?:reached|hit|ran|ended|sells?)[^.:]*? at " + NextOpen + " open", TonightOpen), groups.System.Selling),
             Same("Paper trading's open trades selling at the next open are the system's", Read(onPaper, @"The system has bought [^:]*: \d+ open, (\d+) of them sells? at " + NextOpen + " open", "The system has bought"), groups.System.Selling),
             Same("Tonight's new picks are those to buy less the reshuffle", Split(onTonight, @"(\d+) new picks?(?: to buy|, each bought only if)" + MoreOnADip, "No new picks to buy"), groups.NewPicks),
@@ -55,7 +55,9 @@ public static partial class CountsProof
             Same("Paper trading's reached target are the system's", Read(onPaper, @"(\d+) reached their target"), groups.System.AtTarget),
             Same("Paper trading's hit their stop are the system's", Read(onPaper, @"(\d+) hit their stop"), groups.System.AtStop),
             Same("Paper trading's open of this version are this version's", Read(onPaper, @"This version's trades: (\d+) open", "No live setup has bought a trade under its current version"), groups.ThisVersion.Open),
-            Same("Paper trading's fold counts the earlier versions'", Read(onPaper, @"Earlier versions: (\d+) trades?"), groups.EarlierVersions.Bought),
+            // A page drawing no fold of them draws none.
+            // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+            Same("Paper trading's fold counts the earlier versions'", Read(onPaper, @"Earlier versions: (\d+) trades?", "The system has bought"), groups.EarlierVersions.Bought),
             Same("Paper trading's same trades before this version are that group's", Read(onPaper, @"(\d+) of them (?:is|are) the same trades? before this version", "The system has bought"), groups.SameTrades.Bought),
             new("The system's trades are this version's, the same before it and the earlier versions'", groups.System.Bought == groups.ThisVersion.Bought + groups.SameTrades.Bought + groups.EarlierVersions.Bought && groups.System.Open == groups.ThisVersion.Open + groups.SameTrades.Open + groups.EarlierVersions.Open ? Pass : Fail),
 
@@ -71,8 +73,8 @@ public static partial class CountsProof
         ];
     }
 
-    // Home's line on the closed trades of every revision of every running rule, its count of them.
-    const string HomeClosed = @"Every revision since [^:]+, all rules: (\d+)";
+    // Home's line on the closed trades of every strategy, its count of them.
+    const string HomeClosed = @"Every strategy since [^:]+: (\d+)";
 
     // What the list of every plan says where it holds none.
     const string NoPlans = "No stock holds a plan tonight";
@@ -83,7 +85,8 @@ public static partial class CountsProof
             ? int.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture) - (found.Groups[2].Success ? int.Parse(found.Groups[2].Value, CultureInfo.InvariantCulture) : 0)
             : Regex.IsMatch(text, NoPlans) ? 0 : null;
 
-    // The Run page's line on the pullback held to the system's trades of the pullback.
+    // The Run page's line on the pullback held to the system's trades of the pullback. Each count stands in an element of its own, so the
+    // words hold a space before its comma.
     public static IReadOnlyList<ProofVerdict> CheckRun(TradeGroupsView pullback, string run)
     {
         var text = Text(run);
@@ -91,7 +94,7 @@ public static partial class CountsProof
         return
         [
             Same("The Run page's pullback bought are the system's of the pullback", Read(text, @"part of the system's trades: (\d+) bought"), pullback.System.Bought),
-            Same("The Run page's pullback open are the system's of the pullback", Read(text, @"part of the system's trades: \d+ bought, (\d+) still open"), pullback.System.Open),
+            Same("The Run page's pullback open are the system's of the pullback", Read(text, @"part of the system's trades: \d+ bought ?, (\d+) still open"), pullback.System.Open),
         ];
     }
 

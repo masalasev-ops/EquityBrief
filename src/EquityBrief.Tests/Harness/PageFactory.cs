@@ -18,11 +18,21 @@ public abstract class PageFactory : WebApplicationFactory<ReadApi>
     // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
     protected virtual bool AsSent => false;
 
+    // Whether the pages draw the past tests a constructed store holds, whose runs are of days before the tests were corrected. A
+    // test of what the site itself leaves out reads by the site's own rule.
+    // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
+    protected virtual bool OldResults => true;
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         if (!AsSent)
         {
             builder.ConfigureServices(services => services.AddSingleton(new SentPage(composed => composed)));
+        }
+
+        if (OldResults)
+        {
+            builder.ConfigureServices(services => services.AddSingleton(new OldResultsDrawn(true)));
         }
 
         return base.CreateHost(builder);

@@ -37,9 +37,12 @@ public partial class FixtureExpectations
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{night}"));
 
-            Assert.Contains(
-                FormattableString.Invariant($"<p class=\"run-trades\" data-listed=\"{trades.GetProperty("listed").GetInt32()}\" data-open=\"{trades.GetProperty("open").GetInt32()}\" data-decided=\"{trades.GetProperty("decided").GetInt32()}\" data-needed=\"{trades.GetProperty("needed").GetInt32()}\" data-to-buy=\"0\">The pullback's trades under every version, part of the system's trades: {trades.GetProperty("listed").GetInt32()} bought, {trades.GetProperty("open").GetInt32()} still open, {trades.GetProperty("decided").GetInt32()} decided of the {trades.GetProperty("needed").GetInt32()} a share waits on."),
-                run,
+            var (listed, open, decided, needed) = (trades.GetProperty("listed").GetInt32(), trades.GetProperty("open").GetInt32(), trades.GetProperty("decided").GetInt32(), trades.GetProperty("needed").GetInt32());
+
+            Assert.Contains(FormattableString.Invariant($"<p class=\"run-trades\" data-listed=\"{listed}\" data-open=\"{open}\" data-decided=\"{decided}\" data-needed=\"{needed}\" data-to-buy=\"0\">"), run, StringComparison.Ordinal);
+            Assert.StartsWith(
+                FormattableString.Invariant($"The pullback's trades under the settings running now, part of the system's trades: {listed} bought, {open} still open, {listed - open} closed. {decided} of its picks, bought or not, have reached a take-profit or a stop, of the {needed} a share waits on."),
+                TradesLineOf(run),
                 StringComparison.Ordinal);
             Assert.Equal("none", expected.GetProperty("monthly").GetString());
             Assert.Contains("<div class=\"monthly-run\" data-state=\"not read\" data-month=\"none\" data-families=\"0\"><p class=\"mr-state degraded\" data-started=\"none\">No monthly run has started yet.", run, StringComparison.Ordinal);
