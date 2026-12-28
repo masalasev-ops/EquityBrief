@@ -37,6 +37,11 @@ public partial class ReadSurface
         // What Home opens each kind of pick on whose older test result was taken off.
         Assert.Contains(Explained.Explanations, one => one.Opens == SinglePageApp.NoResultYet);
 
+        // What each order a strategy's new settings ended says, however many of them one night removes.
+        var replaced = new DateOnly(2026, 12, 28);
+
+        Assert.Empty(RepeatedSentences.Past(Explained.Once(ListOf(4, RemoveReasons.Sentence(PlanOrderWords.Replaced(replaced), replaced)))));
+
         Assert.All(Explained.Explanations, one =>
         {
             var full = SaidInFull(one);

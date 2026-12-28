@@ -2711,3 +2711,6 @@ Decisions written here, each name with at most one comma:
 - The phone message of a stock that reached its price names the index twice, as "Strong earnings on the S&P 400, S&P 400, picked 9 Dec".
 - The reader's guide says beneath its figure of the earnings drift that the S&P 400's reads three sessions, one and a half typical moves, twice the volume, twice the risk and 50 in 100, the settings it ran for some hours of 20 Oct 2026 alone: it reads ten sessions, half a move, 1.25 times the volume, three times the risk and 45 in 100.
 
+**What building phase 27 found of a rerun of past nights on a copy of the store:**
+- It sees no report date of any night but the newest, because each night writes every company's dates again as read that night, so Strong earnings picks nothing in it, and the replay that carries a moved rule's record says nothing of that strategy.
+

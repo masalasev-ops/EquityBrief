@@ -265,6 +265,7 @@ public partial class FixtureExpectations
         Assert.Equal("1 background variant(s) waiting, 0 registered in a slot that freed, 2 order(s) ended under a waiting variant's floor written", await FollowedAt(store, wednesday));
         Assert.Equal(["ID|2026-10-02|99|0", "IE|2026-09-24|99.6|0"], Query(store, "SELECT ticker, session_date, fill, under_floor FROM waiting_variant_trade WHERE result = live_result ORDER BY ticker;"));
         Assert.Equal(registered, Scalar(store, "SELECT COUNT(*) FROM candidate_register;"));
+        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM run_log WHERE run_id LIKE '%-waiting-%';"));
 
         Assert.Equal("1 background variant(s) waiting, 1 registered in a slot that freed, 0 order(s) ended under a waiting variant's floor written", await FollowedAt(unchanged, wednesday));
 
