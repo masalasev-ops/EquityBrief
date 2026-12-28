@@ -78,17 +78,19 @@ public sealed partial class MarkRenderer
         return $"The run for {month} looked at {Counted(tries.Strategies, "strategy", "strategies")} and tested {(tries.Tested == 0 ? "no change" : Counted(tries.Tested, "change", "changes") + "; " + came)}." + tries.QuietSaid;
     }
 
-    // The words given on the index counted, an approval the operator did not give among none of them.
+    // The words given on the index counted, those on a change by itself among them, and an approval the operator did not give among none
+    // of them.
     // see: An approval the operator did not give is never counted as theirs and its entry says so
     public static string LoopDecisionsSaid(LoopDecided decided)
     {
         var theirs = decided.Decisions.Where(one => one.Withdrawal is null).ToArray();
-        var approved = theirs.Count(one => one.Decision != LoopDecisions.Declined);
-        var changes = theirs.Length == 1 ? "1 change" : Formatted($"{theirs.Length} changes");
+        var given = theirs.Length + decided.Own.Count;
+        var declined = theirs.Count(one => one.Decision == LoopDecisions.Declined);
+        var changes = given == 1 ? "1 change" : Formatted($"{given} changes");
 
-        return decided.Decisions.Count == 0 ? "You have not yet given your word on any change on this index."
-            : theirs.Length == 0 ? "No change approved by you on this index."
-            : Formatted($"You gave your word on {changes} on this index: {approved} approved and {theirs.Length - approved} declined.");
+        return given > 0 ? Formatted($"You gave your word on {changes} on this index: {given - declined} approved and {declined} declined.")
+            : decided.Decisions.Count == 0 ? "You have not yet given your word on any change on this index."
+            : "No change approved by you on this index.";
     }
 
     public static string LoopAlarmSaid(LoopDecided decided)

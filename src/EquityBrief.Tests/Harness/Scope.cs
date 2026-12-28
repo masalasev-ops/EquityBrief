@@ -4804,7 +4804,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, LoopDecided)] = new Scoped(
             Verdict.Pass,
-            "every word given on the index with what the apply step did with it and every setting an approval stored, read back off the rendered page against the stored rows",
+            "every word given on the index with what the apply step did with it, every setting an approval stored, and each change the operator gave their word on by itself with the revision it started, read back off the rendered page against the stored rows",
             ByReadSurface),
         [CheckReach.Key(LoopPage, LoopAlarm)] = new Scoped(
             Verdict.Pass,
