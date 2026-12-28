@@ -123,7 +123,12 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     public static string Filled(string source, string alias, string index, string owner, string session) =>
         $"LEFT JOIN trade_fill f ON f.source = '{source}' AND f.index_code = {index} AND f.owner = {owner} AND f.ticker = {alias}.ticker AND f.session_date = {alias}.{session}";
 
-    public const string FillColumns = "f.fill, f.filled_on, NULL, f.reason, f.past, f.edge";
+    public const string FillColumns = "f.fill, f.filled_on, NULL, CASE WHEN f.filled_on IS NULL THEN f.reason END, f.past, f.edge";
+
+    // Why a trade that was bought ended, where its fill's row says so and its own table says nothing: one closed because its version
+    // was replaced, and none for any other.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    const string ClosedAs = "CASE WHEN f.filled_on IS NOT NULL THEN f.reason END";
 
     // The fill's columns and the last one, why its comparison never comes.
     public const int FillWidth = 7;
@@ -132,7 +137,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // the trade's own table says so.
     // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
     static string Never(string own) =>
-        $"CASE WHEN f.edge IS NOT NULL THEN NULL WHEN f.members = 0 THEN '{Uncompared.NoStock}'{own} END";
+        $"CASE WHEN f.edge IS NOT NULL THEN NULL WHEN f.filled_on IS NOT NULL AND f.reason = '{ReplacedTrades.Closed}' THEN '{Uncompared.Replaced}' WHEN f.members = 0 THEN '{Uncompared.NoStock}'{own} END";
 
     static readonly string NoneRead = Never($" WHEN t.members IS NOT NULL AND t.benchmark IS NULL THEN '{Uncompared.NoStock}'");
 
@@ -148,48 +153,51 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // at its fill, target, the distance it trails, cap, round trip, the exit of the menu it is walked under and its stop's
     // distance in typical moves, the close its exit fired on, the reason its table stored for its end and whether a stored plan
     // is what sells it, a column a table keeps none of read as none.
-    static readonly string FamilyTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM family_trade t {Filled("family_trade", "t", "'GSPC'", "t.candidate", "session_date")} ORDER BY t.session_date, t.place;";
+    static readonly string FamilyTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {ClosedAs}, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM family_trade t {Filled("family_trade", "t", "'GSPC'", "t.candidate", "session_date")} ORDER BY t.session_date, t.place;";
 
-    static readonly string RulePicksKept = $"SELECT t.rule, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, NULL, NULL, NULL, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {Never($" WHEN t.plan IS NULL THEN '{Uncompared.NoPlan}' WHEN t.members IS NOT NULL AND t.benchmark IS NULL THEN '{Uncompared.NoStock}'")} FROM rule_pick t {Filled("rule_pick", "t", "t.index_code", "t.rule", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string RulePicksKept = $"SELECT t.rule, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, NULL, t.cap, NULL, NULL, NULL, t.ended_on, {ClosedAs}, t.plan IS NOT NULL, {FillColumns}, {Never($" WHEN t.plan IS NULL THEN '{Uncompared.NoPlan}' WHEN t.members IS NOT NULL AND t.benchmark IS NULL THEN '{Uncompared.NoStock}'")} FROM rule_pick t {Filled("rule_pick", "t", "t.index_code", "t.rule", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
-    static readonly string IndexFamilyTradesOn = $"SELECT t.family, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, 0, {FillColumns}, {NoneRead} FROM index_family_trade t {Filled("index_family_trade", "t", "t.index_code", "t.family", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string IndexFamilyTradesOn = $"SELECT t.family, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {ClosedAs}, 0, {FillColumns}, {NoneRead} FROM index_family_trade t {Filled("index_family_trade", "t", "t.index_code", "t.family", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
-    static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, NULL, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
+    static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {ClosedAs}, t.plan IS NOT NULL, {FillColumns}, {NoneRead} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
     // Each holding in one column order after its account: its stock, rebalance, close, end, result at its fill, round
     // trip, sector, the reason its book sold it, the stop and take-profit its book's exit placed, the close its first half
     // sold at, the night the rules restart gave it the two where it did and where the take-profit came from, a book keeping no
-    // round trip or selling no half read as none and a holding bought before its book placed them reading none of either.
+    // round trip or selling no half read as none and a holding bought before its book placed them reading none of either. One closed
+    // because its version was replaced ended the session its fill's row was sold on.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
-    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, COALESCE(f.sold_on, h.ended_on), f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, NULL, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, COALESCE(f.sold_on, h.ended_on), f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, h.half_sold_on, NULL, h.take_profit_from, {FillColumns}, {NoCut} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, COALESCE(f.sold_on, h.ended_on), f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, COALESCE(f.sold_on, h.ended_on), f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, NULL, h.exit_added_on, h.take_profit_from, {FillColumns}, {NoCut} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
     // From 22.11 every holding of the quality family on an index, under its rule's name and the provisional rule's under
     // the page's list, in the holdings' column order with the book its rule keeps and the fill its own step stored at the
-    // next open in the fills' place, its round trip read as a fraction of its buy and its edge in percentage points as one.
+    // next open in the fills' place, its round trip read as a fraction of its buy and its edge in percentage points as one. One
+    // closed because its version was replaced ended the session it was sold on, and an order of one that never bought says so.
     // see: A quality rule is registered as the family on its index and kept by the family's own step alone
     static readonly string QualityBooksOn =
-        $"SELECT CASE WHEN h.rule = '{PaperBooks.Provisional}' THEN '{PageList} {QualityRule.Name}' ELSE h.rule END, h.ticker, h.chosen_on, h.buy_close, h.ended_on, h.result, h.cost / 100.0, NULL, " +
+        $"SELECT CASE WHEN h.rule = '{PaperBooks.Provisional}' THEN '{PageList} {QualityRule.Name}' ELSE h.rule END, h.ticker, h.chosen_on, h.buy_close, COALESCE(h.sold_on, h.ended_on), h.result, h.cost / 100.0, NULL, " +
         "CASE WHEN h.end_reason = 'open' THEN NULL ELSE h.end_reason END, " +
         "(SELECT json_extract(n.settings, '$.holdings') FROM quality_night n WHERE n.rule = h.rule AND n.index_code = h.index_code AND n.session_date = h.chosen_on), h.stop, h.take_profit, h.half_sold_on, h.exit_added_on, h.take_profit_from, " +
-        "h.fill, h.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = h.ticker AND b.session_date = h.bought_on), NULL, NULL, h.edge / 100.0, " +
-        $"CASE WHEN h.ended_on IS NOT NULL AND h.edge IS NULL THEN '{Uncompared.NoStock}' END " +
+        $"h.fill, h.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = h.ticker AND b.session_date = h.bought_on), CASE WHEN h.bought_on IS NULL AND h.end_reason = '{ReplacedTrades.Closed}' THEN h.end_reason END, NULL, h.edge / 100.0, " +
+        $"CASE WHEN h.end_reason = '{ReplacedTrades.Closed}' THEN '{Uncompared.Replaced}' WHEN h.ended_on IS NOT NULL AND h.edge IS NULL THEN '{Uncompared.NoStock}' END " +
         "FROM quality_holding h WHERE h.index_code = $index ORDER BY h.chosen_on, h.ticker;";
 
     // From 22.15 every trade of the Fundamentals family on an index, under its rule's name and the provisional rule's under
     // the page's list, in the holdings' column order with no book size, the fill its own step stored at the next open in
-    // the fills' place, its round trip read as a fraction of its buy and its edge in percentage points as one.
+    // the fills' place, its round trip read as a fraction of its buy and its edge in percentage points as one, and one closed because
+    // its version was replaced read as Quality's is.
     // see: A Fundamentals rule is registered as the family on its index and kept by the family's own step alone
     static readonly string ImprovingBooksOn =
-        $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {ImprovingRule.Name}' ELSE t.rule END, t.ticker, t.chosen_on, t.buy_close, t.ended_on, t.result, t.cost / 100.0, NULL, " +
+        $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {ImprovingRule.Name}' ELSE t.rule END, t.ticker, t.chosen_on, t.buy_close, COALESCE(t.sold_on, t.ended_on), t.result, t.cost / 100.0, NULL, " +
         "CASE WHEN t.end_reason = 'open' THEN NULL ELSE t.end_reason END, NULL, t.stop, t.take_profit, t.half_sold_on, t.exit_added_on, t.take_profit_from, " +
-        "t.fill, t.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.bought_on), NULL, NULL, t.edge / 100.0, " +
-        $"CASE WHEN t.ended_on IS NOT NULL AND t.edge IS NULL THEN '{Uncompared.NoStock}' END " +
+        $"t.fill, t.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.bought_on), CASE WHEN t.bought_on IS NULL AND t.end_reason = '{ReplacedTrades.Closed}' THEN t.end_reason END, NULL, t.edge / 100.0, " +
+        $"CASE WHEN t.end_reason = '{ReplacedTrades.Closed}' THEN '{Uncompared.Replaced}' WHEN t.ended_on IS NOT NULL AND t.edge IS NULL THEN '{Uncompared.NoStock}' END " +
         "FROM improving_trade t WHERE t.index_code = $index ORDER BY t.chosen_on, t.ticker;";
 
     // From 22.3 every trade of the short-term dip on an index, under its rule's name and the provisional rule's under the
@@ -303,7 +311,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
                 Exit = reader.IsDBNull(13) ? null : reader.GetInt32(13),
                 RiskMoves = Optional(reader, 14),
                 FiredOn = DayAt(reader, 15),
-                Ending = PaperRow.DipEnding(reader.IsDBNull(16) ? null : reader.GetString(16)),
+                Ending = PaperRow.EndingOf(reader.IsDBNull(16) ? null : reader.GetString(16)),
                 UnderPlan = reader.GetInt32(17) == 1,
             });
 

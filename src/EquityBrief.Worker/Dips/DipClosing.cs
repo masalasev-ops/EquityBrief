@@ -221,7 +221,7 @@ public sealed class DipClosing : IComponent
 
     // The one price a trade came to whole: each part its plan sold before the last open by its share at its own price, and the
     // rest at that open.
-    static decimal Whole(PlanOrder? order, DateOnly bought, decimal paid, DateOnly on, PlanBars traded, decimal open)
+    internal static decimal Whole(PlanOrder? order, DateOnly bought, decimal paid, DateOnly on, PlanBars traded, decimal open)
     {
         var parts = order is null
             ? []

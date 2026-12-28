@@ -982,7 +982,7 @@ public static class PaperBooks
                 cell.Cap,
                 cell.Past,
                 own.FirstOrDefault(row => row.Ticker == cell.Ticker && row.Bought == cell.Night)?.Edge,
-                cell.Status switch
+                cell.ClosedAs ?? cell.Status switch
                 {
                     PickStates.Target => PaperAccount.ReachedTarget,
                     PickStates.Stopped => cell.Trailing ? PaperAccount.UnderTrail : PaperAccount.UnderStop,

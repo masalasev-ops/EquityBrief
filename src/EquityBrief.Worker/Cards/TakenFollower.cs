@@ -68,18 +68,23 @@ public sealed class TakenFollower : IComponent
         ORDER BY session_date;
     ";
 
-    const string LargeSale = @"
-        SELECT ended_on FROM heavyweight_holding WHERE ticker = $ticker AND entered_on = $night AND ended_on IS NOT NULL;
+    // A book's sale of the holding, and none where the holding was closed because its version was replaced, which is no sale of the
+    // book's: the trade the operator took goes on under its own stop and take-profit.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    const string SoldByItsBook = $"ended_on IS NOT NULL AND COALESCE(reason, '') <> '{Core.Paper.ReplacedTrades.Closed}'";
+
+    const string LargeSale = $@"
+        SELECT ended_on FROM heavyweight_holding WHERE ticker = $ticker AND entered_on = $night AND {SoldByItsBook};
     ";
 
-    const string IndexSale = @"
+    const string IndexSale = $@"
         SELECT ended_on FROM index_heavyweight_holding
-        WHERE index_code = $index AND ticker = $ticker AND entered_on = $night AND ended_on IS NOT NULL;
+        WHERE index_code = $index AND ticker = $ticker AND entered_on = $night AND {SoldByItsBook};
     ";
 
-    const string LiveSale = @"
+    const string LiveSale = $@"
         SELECT ended_on FROM index_heavyweight_rule_holding
-        WHERE index_code = $index AND candidate = $candidate AND ticker = $ticker AND entered_on = $night AND ended_on IS NOT NULL;
+        WHERE index_code = $index AND candidate = $candidate AND ticker = $ticker AND entered_on = $night AND {SoldByItsBook};
     ";
 
     // The sale of the trade the dip's own list kept on a pick, at the scale its night stored the trade at.

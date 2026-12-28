@@ -2015,7 +2015,7 @@ public static partial class NameScreen
             gates is not null && missed is not null ? (gates.SessionDate, missed) : null,
             says,
             news,
-            TonightScreen.ListedUnder(indexCode ?? Universes.Large.Code, ticker, familyPicks ?? [], (decisionCards ?? []).Select(card => card.Family)),
+            TonightScreen.ListedUnder(indexCode ?? Universes.Large.Code, ticker, familyPicks ?? [], [.. (decisionCards ?? []).Select(card => (card.Family, HeldAgainView.Of(card.HeldAgain) is { Ordered: true }))]),
             heavyweight,
             memberReading is null ? null : Member(memberReading, ratings) with { SharesFiledOn = sharesFiledOn },
             cards,

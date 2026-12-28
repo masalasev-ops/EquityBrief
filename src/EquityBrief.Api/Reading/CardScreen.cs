@@ -529,8 +529,24 @@ public static class CardScreen
                         .Select(pick => byPick.TryGetValue((card.Family, pick.Row.Ticker), out var view) ? pick with { Card = view } : pick),
                 ],
                 HeldAgain = [.. stored.Where(row => row.HeldAgain is not null && row.Family == card.Family).OrderBy(row => row.Ticker, StringComparer.Ordinal).Select(row => View(row, context))],
-            }),
+            }).Select(NotHeldBack),
         ];
+    }
+
+    // A strategy's panel with each stock its own rule ordered on the night left out of those an earlier pick held back, their count and
+    // their notes.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    static FamilyCardView NotHeldBack(FamilyCardView card)
+    {
+        var ordered = card.HeldAgain.Where(again => again.HeldAgain is { Ordered: true }).Select(again => again.Ticker).ToHashSet(StringComparer.Ordinal);
+        HeldBackView[] freed = [.. card.HeldBackBy.Where(held => ordered.Contains(held.Ticker))];
+
+        return freed.Length == 0 ? card : card with
+        {
+            HeldBack = card.HeldBack - freed.Length,
+            HeldBackBy = [.. card.HeldBackBy.Except(freed)],
+            Notes = [.. card.Notes.Where(note => !freed.Any(held => held.Open == note))],
+        };
     }
 
     // On the operator's ruling of 2026-11-15 on the review of PR 699 each stock the Fundamentals family or Quality at a fair

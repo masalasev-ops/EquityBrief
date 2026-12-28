@@ -2704,6 +2704,7 @@ Decisions written here, each name with at most one comma:
 - Plans says the AI stock picker's run did not finish, beside its picks, on a night picked the morning before whose next scheduled run found it picked, as after the holiday of 25 Dec 2026.
 - The page of each strategy on the S&P 500 draws five of Bounce in an uptrend's orders cancelled at their last day as five like rows, where from five a group with its count holds them once.
 - "Is each strategy worth running?" says each strategy against its fund over the past years, which of them pass and what to change are still to come on it, a report that is not being built.
+- A stock's own page says "On the list on 21 Dec 2026" of a stock the S&P 500's list left out that night, UPS, where Bounce in an uptrend's rule passed it and an older setting's listing kept it off.
 - Home of the five nights of the one list, 24 to 30 September 2026, says no share of stocks in long-term uptrends is stored, where Plans of the same night draws it: 47.8% on 28 September.
 - The code that drew an older setting's rows on Accounts, on Closed trades and in the counts is left in place, where it draws nothing now.
 - A stock's chart page says of the AI stock picker's trade beside the one drawn "bought 20 Nov 2026 at 618.47", MSCI's, with no dollar sign.

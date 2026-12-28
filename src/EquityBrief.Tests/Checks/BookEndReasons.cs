@@ -18,6 +18,7 @@ public sealed class BookEndReasons
         EquityBrief.Worker.Quality.QualityFamily.UnderItsAverage,
         EquityBrief.Core.Loop.TakeProfit.UnderItsStop,
         EquityBrief.Core.Loop.TakeProfit.TookProfit,
+        EquityBrief.Core.Paper.ReplacedTrades.Closed,
     ];
 
     static readonly string[] ImprovingReasons =
@@ -29,6 +30,7 @@ public sealed class BookEndReasons
         EquityBrief.Core.Families.ImprovingRule.UnderItsAverage,
         EquityBrief.Core.Loop.TakeProfit.UnderItsStop,
         EquityBrief.Core.Loop.TakeProfit.TookProfit,
+        EquityBrief.Core.Paper.ReplacedTrades.Closed,
     ];
 
     const string QualityRow = @"
@@ -111,7 +113,8 @@ public sealed class BookEndReasons
 
         MigrationRunner.Standard().Apply(store.DatabaseFile);
 
-        Assert.Equal(quality, Rows("quality_holding"));
-        Assert.Equal(improving, Rows("improving_trade"));
+        // The day a holding was sold where it was closed because its version was replaced stands last, none on a row kept before.
+        Assert.Equal(quality + "|sold_on=null", Rows("quality_holding"));
+        Assert.Equal(improving + "|sold_on=null", Rows("improving_trade"));
     }
 }

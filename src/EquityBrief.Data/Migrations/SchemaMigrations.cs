@@ -847,7 +847,94 @@ public static class SchemaMigrations
         new Migration(224, "add to account_fill where a holding's take-profit came from, and for a pick a stopped buy locked out the night that buy was listed and what its plan sold of it in parts; no row moves and each kept before says none of them", AddAccountFillSources),
         new Migration(225, "create range_fill: what an account of Quality or Fundamentals did with each order its rule's own record bought at an open outside the range the order states", CreateRangeFill),
         new Migration(226, "create order_agreement: each report of a stock's company read before a buy for whether it has agreed to be bought out", CreateOrderAgreement),
+        new Migration(227, "rebuild quality_holding and improving_trade so a holding closed because its version was replaced is admitted, with the session it was sold on; every row copied across and each kept before says none", BooksTakeReplaced),
     ];
+
+    // A holding or an order of a book of Quality or Fundamentals whose settings were replaced, closed at the next open on the
+    // operator's order: the two tables' end reasons admit it only once rebuilt, since SQLite cannot change a check in place, every row
+    // and every column copied across before the old table goes. The session it was sold on stands apart from the session it ended on,
+    // which every other end sells on, and is null for each of those.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    const string BooksTakeReplaced = @"
+        CREATE TABLE quality_holding_rebuilt (
+            rule              TEXT NOT NULL,
+            index_code        TEXT NOT NULL,
+            ticker            TEXT NOT NULL,
+            chosen_on         TEXT NOT NULL,
+            buy_close         TEXT NOT NULL,
+            bought_on         TEXT,
+            fill              TEXT,
+            gap               REAL,
+            bench_gap         REAL,
+            members           INTEGER,
+            growth            REAL NOT NULL,
+            through           TEXT NOT NULL,
+            ended_on          TEXT,
+            sale              TEXT,
+            end_reason        TEXT NOT NULL CHECK (end_reason IN ('open', 'no longer qualifies', 'left the index', 'under its 200-day average', 'a close under its stop', 'took profit', 'closed because its version was replaced')),
+            result            REAL,
+            benchmark         REAL,
+            cost              REAL,
+            edge              REAL,
+            stop              TEXT,
+            take_profit       TEXT,
+            take_profit_from  TEXT,
+            half_sold_on      TEXT,
+            exit_added_on     TEXT,
+            sold_on           TEXT,
+            PRIMARY KEY (rule, index_code, ticker, chosen_on)
+        ) STRICT;
+
+        INSERT INTO quality_holding_rebuilt (rule, index_code, ticker, chosen_on, buy_close, bought_on, fill, gap, bench_gap, members, growth, through, ended_on, sale, end_reason, result, benchmark, cost, edge, stop, take_profit, take_profit_from, half_sold_on, exit_added_on)
+        SELECT rule, index_code, ticker, chosen_on, buy_close, bought_on, fill, gap, bench_gap, members, growth, through, ended_on, sale, end_reason, result, benchmark, cost, edge, stop, take_profit, take_profit_from, half_sold_on, exit_added_on FROM quality_holding ORDER BY rowid;
+
+        DROP TABLE quality_holding;
+
+        ALTER TABLE quality_holding_rebuilt RENAME TO quality_holding;
+
+        CREATE TABLE improving_trade_rebuilt (
+            rule              TEXT NOT NULL,
+            index_code        TEXT NOT NULL,
+            ticker            TEXT NOT NULL,
+            chosen_on         TEXT NOT NULL,
+            filed             TEXT NOT NULL,
+            released          TEXT,
+            passed_checks     INTEGER NOT NULL,
+            applied           INTEGER NOT NULL,
+            before_passed     INTEGER NOT NULL,
+            before_applied    INTEGER NOT NULL,
+            buy_close         TEXT NOT NULL,
+            bought_on         TEXT,
+            fill              TEXT,
+            gap               REAL,
+            bench_gap         REAL,
+            members           INTEGER,
+            growth            REAL NOT NULL,
+            through           TEXT NOT NULL,
+            sessions          INTEGER NOT NULL,
+            ended_on          TEXT,
+            sale              TEXT,
+            end_reason        TEXT NOT NULL CHECK (end_reason IN ('open', 'score fell', 'time limit', 'left the index', 'under its 200-day average', 'a close under its stop', 'took profit', 'closed because its version was replaced')),
+            result            REAL,
+            benchmark         REAL,
+            cost              REAL,
+            edge              REAL,
+            stop              TEXT,
+            take_profit       TEXT,
+            take_profit_from  TEXT,
+            half_sold_on      TEXT,
+            exit_added_on     TEXT,
+            sold_on           TEXT,
+            PRIMARY KEY (rule, index_code, ticker, chosen_on)
+        ) STRICT;
+
+        INSERT INTO improving_trade_rebuilt (rule, index_code, ticker, chosen_on, filed, released, passed_checks, applied, before_passed, before_applied, buy_close, bought_on, fill, gap, bench_gap, members, growth, through, sessions, ended_on, sale, end_reason, result, benchmark, cost, edge, stop, take_profit, take_profit_from, half_sold_on, exit_added_on)
+        SELECT rule, index_code, ticker, chosen_on, filed, released, passed_checks, applied, before_passed, before_applied, buy_close, bought_on, fill, gap, bench_gap, members, growth, through, sessions, ended_on, sale, end_reason, result, benchmark, cost, edge, stop, take_profit, take_profit_from, half_sold_on, exit_added_on FROM improving_trade ORDER BY rowid;
+
+        DROP TABLE improving_trade;
+
+        ALTER TABLE improving_trade_rebuilt RENAME TO improving_trade;
+    ";
 
     // Each 8-K of a stock's company read before a buy for whether it has agreed to be bought out: of the last three years where it
     // reports an agreement, one ended or a change of control, and of the days its news is read whatever it reports. It stands apart

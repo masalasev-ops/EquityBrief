@@ -87,4 +87,35 @@ public partial class NightlyRun
         Assert.StartsWith("0 card(s) on the S&P 500; the S&P 400's cards not computed tonight: FormatException: ", detail, StringComparison.Ordinal);
         Assert.EndsWith("; 1 card(s) on the S&P 600", detail, StringComparison.Ordinal);
     }
+
+    // MP, which the S&P 400 lists under the pullback the night the breakout met it too: the breakout's card of it stands in no place and
+    // names the pullback, that night and that index, and neither the listing of the night before nor the S&P 600's of the same symbol.
+    // MQ, listed under one setup alone, has the one card.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    [Fact]
+    public async Task AStockListedUnderAnEarlierSetupTheSameNightHasACardOfItsOwnUnderTheLaterOneNamingTheListing()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute(
+            "INSERT INTO membership (index_code, ticker, joined, \"left\", observed_at) VALUES " +
+            "('MID', 'MP', '2025-01-02', NULL, '2026-10-06T21:00:00Z'), ('MID', 'MQ', '2025-01-02', NULL, '2026-10-06T21:00:00Z');");
+        store.Execute(
+            "INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) " +
+            "SELECT ticker, '2026-10-06', '20', '20', '20', '20', 1000000, 'constructed', '2026-10-06T21:00:00Z', '20' FROM membership;");
+        store.Execute(
+            "INSERT INTO index_family_night (index_code, session_date, members, breadth, market_open, settings, rebalanced) VALUES " +
+            $"('MID', '2026-10-06', 2, 0.6, 1, '{IndexFamilies.Settings("MID")}', 0);");
+        store.Execute(
+            "INSERT INTO index_family_pick (index_code, session_date, ticker, family, state, place, also, held_index, held_family, held_night) VALUES " +
+            "('MID', '2026-10-06', 'MP', 'pullback', 'listed', 1, '[\"breakout\"]', NULL, NULL, NULL), ('MID', '2026-10-06', 'MQ', 'breakout', 'listed', 2, '[]', NULL, NULL, NULL), " +
+            "('MID', '2026-10-06', 'MP', 'breakout', 'under another', NULL, '[]', NULL, NULL, NULL), " +
+            "('MID', '2026-10-05', 'MP', 'drift', 'listed', 1, '[]', NULL, NULL, NULL), ('SML', '2026-10-06', 'MP', 'drift', 'listed', 1, '[]', NULL, NULL, NULL);");
+
+        await new DecisionCards(FixedClock.At(new DateTimeOffset(2026, 10, 6, 23, 50, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).RunAsync("night-cards");
+
+        Assert.Equal(
+            ["breakout|MP|0|{\"family\":\"pullback\",\"night\":\"2026-10-06\",\"index\":\"MID\"}", "breakout|MQ|2|none", "pullback|MP|1|none"],
+            Texts(store, "SELECT family || '|' || ticker || '|' || place || '|' || COALESCE(held_again, 'none') FROM decision_card WHERE index_code = 'MID' ORDER BY family, ticker;"));
+    }
 }

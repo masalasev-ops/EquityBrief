@@ -348,7 +348,8 @@ public static partial class PaperAccount
         trade.Trail is not null && trade.Stop is { } first && trade.Sale is { } sale && (sale > first || raised > first);
 
     static string Ending(PaperTrade trade, int? held, string? replayed, decimal? raised) =>
-        IsABooks(trade) ? trade.Outcome is { } reason ? TradeEndings.BookOpening + reason : "sold"
+        Paper.ReplacedTrades.Is(trade.Outcome) ? trade.Outcome!
+            : IsABooks(trade) ? trade.Outcome is { } reason ? TradeEndings.BookOpening + reason : "sold"
             : trade.Outcome is { } said ? said
             : trade.Sale is not { } sale ? NoResult
             : SoldOnItsTrail(trade, raised) && replayed is null or TimeLimit ? UnderTrail

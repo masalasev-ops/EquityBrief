@@ -602,6 +602,12 @@ public static class Nightly
                 // see: A night run again for the newest session reads the register as it stands when it runs where the operator says so, and its page reads the rules that run read
                 var register = await new CandidateRegistrar(clock, store.DatabaseFile).RowsAsync(night.Token);
                 var standingAt = EquityBrief.Worker.Loop.LoopApply.ReadFrom(register, registerAt ?? nightStartedAt, wroteFrom);
+
+                // Every trade and order the settings since replaced still hold, closed before any list, trade or book of the night is
+                // worked, so none of theirs keeps a stock or a place from the settings running now. A failure is named on a row of its
+                // own and in the step's words, and the next night closes what it left.
+                // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+                var replaced = EquityBrief.Worker.Fills.ReplacedClosing.Said(await new EquityBrief.Worker.Fills.ReplacedClosing(clock, store.DatabaseFile).RunAsync(runId, night.Token));
                 var family = FamilyShadow.For(register, standingAt);
                 var rules = FamilyRuleShadow.For(register, standingAt);
                 var estimates = new EstimatesFetcher(askForTheFirstName ? companies : null, () => feeds.WeightedCalls, clock, store.DatabaseFile);
@@ -777,6 +783,7 @@ public static class Nightly
                     $"; {(held.Rules ?? []).Count(rule => rule.Fault is null)} heavyweights rule(s) kept in books of their own" +
                     $"; quarters: {quartered}" +
                     $"; {applied}" +
+                    replaced +
                     $"; {string.Join(", ", indices.Nights.Select(one => one.Fault is null ? $"{one.Listed} on the {one.Index} list" : $"the {one.Index} list not computed tonight"))}" +
                     dips +
                     $"; {decisionCards.Cards} decision card(s)" +

@@ -306,13 +306,19 @@ public partial class FixtureExpectations
         return store;
     }
 
-    static async Task ReplacedAndWorked(TemporaryStore store)
+    static async Task ReplacedAndWorked(TemporaryStore store, bool closing = false)
     {
         var orders = NewsOrders.ToDictionary(order => order.Ticker, StringComparer.Ordinal);
         var plan = CandidateEvaluator.Write(PlanHook.ParametersOf(AtTheRulesOwn));
 
         store.Execute(string.Join("\n", ReplacedAt(orders["PULB"], 960, "2027-01-07T02:00:00Z", plan), ReplacedAt(orders["DRIB"], 962, "2027-01-07T02:00:00Z", plan), ReplacedAt(orders["QUAB"], 964, "2027-01-07T02:00:00Z", """{"floor": 6}""")));
         TradedAt(store, OrderThirdDay, 55m, 100m);
+
+        if (closing)
+        {
+            await ClosedOn(store, OrderThirdDay);
+        }
+
         await NightWorked(store, OrderThirdDay);
     }
 

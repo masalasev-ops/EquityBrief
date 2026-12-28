@@ -63,10 +63,10 @@ public sealed record FamilyCardView(
     // The stocks that qualified and an earlier night's pick holds back, as many as HeldBack counts.
     public IReadOnlyList<HeldBackView> HeldBackBy { get; init; } = [];
 
-    // The stocks that qualified and a trade of settings replaced since held back, each with its note. They stand in no count, and a
-    // stock whose own card is drawn needs no note.
+    // The stocks that qualified and the night's list left out for a pick of settings replaced since, or drew under another setup, each
+    // with its note. They stand in no count, and a stock whose own card is drawn needs no note.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
-    public IReadOnlyList<(string Ticker, string Note)> HeldByOlder { get; init; } = [];
+    public IReadOnlyList<(string Ticker, string Note)> LeftOut { get; init; } = [];
 
     // Of those, how many were bought, how many wait for their price and how many have an order that ended with nothing bought: a
     // night that stored no card of a stock is read off the page's own list of the orders still waiting.
@@ -1114,7 +1114,7 @@ public sealed partial class MarkRenderer
         var closed = card.Empty is { } closing && closing.StartsWith("The market check closed", StringComparison.Ordinal);
 
         // What its rule ordered that the night's list left out is named beneath and is no night without a pick.
-        var ordered = card.HeldAgain.Count(one => one.HeldAgain is { Alone: true });
+        var ordered = card.HeldAgain.Count(one => one.HeldAgain is { Ordered: true });
         var said = card.NotComputed
             ? card.Empty is { Length: > 0 } failed ? "No picks tonight. " + Capital(ReaderWords.Plain(failed)) : "No picks tonight: its part of the night was not computed."
             : closed ? "No picks tonight: the market check closed its list."
@@ -1170,15 +1170,15 @@ public sealed partial class MarkRenderer
                 said += FormattableString.Invariant($" The furthest any got: {StepPassed(card.Family, funnel[lastAt].Gate)}, {funnel[lastAt].Passed} of them.");
             }
         }
-        else if (!closed && card.HeldBack == 0 && card.Empty is { Length: > 0 } why)
+        else if (!closed && ordered == 0 && card.HeldBack == 0 && card.Empty is { Length: > 0 } why)
         {
-            // Where no rule's counts were stored for the setup, why it lists none as the night's answers say it.
+            // Where no rule's counts were stored for the setup and it ordered nothing, why it lists none as the night's answers say it.
             const string NonePassed = "No stock passed this setup tonight: ";
             var plain = ReaderWords.Plain(why.StartsWith(NonePassed, StringComparison.Ordinal) ? why[NonePassed.Length..] : why);
 
             said += " " + Capital(plain);
         }
-        else if (card.RuleChoice is { Evaluated: false } && card.HeldBack == 0 && !closed)
+        else if (card.RuleChoice is { Evaluated: false } && ordered == 0 && card.HeldBack == 0 && !closed)
         {
             said += " The night did not read this setup.";
         }

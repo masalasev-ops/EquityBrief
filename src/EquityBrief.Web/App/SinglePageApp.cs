@@ -381,7 +381,7 @@ public sealed partial class SinglePageApp : IComponent
                 ? card.HeldBack > 0 ? HeldBack(card) : "listing tonight"
                 : card.NotComputed ? "not computed tonight"
                 : !open ? "the market check closed"
-                : card.HeldAgain.Any(one => one.HeldAgain is { Alone: true }) ? "ordered tonight"
+                : card.HeldAgain.Any(one => one.HeldAgain is { Ordered: true }) ? "ordered tonight"
                 : card.HeldBack > 0 ? HeldBack(card)
                 : forming > 0 ? Invariant($"{forming} forming")
                 : "nothing tonight";

@@ -220,7 +220,10 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         var told = summary.Told(await new PaperReads(databaseFile).TakenTradesAsync());
         var sent = quiet ? "written again" : await PhoneMessages.SendAsync(phone, FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(told), cancellation);
-        var detail = FormattableString.Invariant($"{summary.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{summary.Of(list.List).Count} {list.List}"))}{PhoneMessages.After(sent)}");
+
+        // Run draws these words, so they count what the message tells; every change stored is in the rows written.
+        // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        var detail = FormattableString.Invariant($"{told.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{told.Of(list.List).Count} {list.List}"))}{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, summary.Changes.Count, detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");

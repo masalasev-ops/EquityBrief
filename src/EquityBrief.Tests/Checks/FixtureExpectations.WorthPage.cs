@@ -168,20 +168,17 @@ public partial class FixtureExpectations
     }
 
     // Each strategy's account on an index, $100,000 from the 4th with what its trades made, beside the index's fund from then to the 15th:
-    // down 2% on the S&P 500, up 1% on the S&P 400 and 0.4% on the S&P 600.
+    // down 2% on the S&P 500, up 1% on the S&P 400 and 0.4% on the S&P 600. The fund made 50% over the days the accounts together count
+    // from, which no total on the page is worked from.
     static IndexStandings StoodOn(string index, TradesCaused caused)
     {
         var moved = index switch { "GSPC" => -0.02, "MID" => 0.01, _ => 0.004 };
-        var families = LoopDecisions.LoopFamilies.ToArray();
+        StrategyStanding[] strategies =
+        [
+            .. LoopDecisions.LoopFamilies.Select(family => new StrategyStanding(family, Jan(4), new PaperStatement(100_000m, 100_000m + caused.Tally(index + " " + family).Together, 100_000m, [], moved))),
+        ];
 
-        PaperStatement Stood(string words, decimal started) => new(started, started + caused.Tally(words).Together, started, [], moved);
-
-        return new IndexStandings(
-            index,
-            Jan(15),
-            Jan(4),
-            [.. families.Select(family => new StrategyStanding(family, Jan(4), Stood(index + " " + family, 100_000m)))],
-            Stood(index, 100_000m * families.Length));
+        return new IndexStandings(index, Jan(15), Jan(1), strategies, PaperStatement.Together(strategies.Select(one => one.Account)) with { Fund = 0.5 });
     }
 
     static string CardOf(string page, string region) => Regex.Match(page, $"<section class=\"card\" data-card=\"{region}\">.*?</section>", RegexOptions.Singleline).Value;
@@ -192,6 +189,33 @@ public partial class FixtureExpectations
         var card = Regex.Replace(CardOf(page, region), "<span class=\"head-tip\" role=\"tooltip\">.*?</span>", string.Empty);
 
         return CardLinesOf(card[card.IndexOf("<p class=\"card-summary\"", StringComparison.Ordinal)..].Replace("</li>", "</p>", StringComparison.Ordinal));
+    }
+
+    // Every total on the page is what its rows come to: an index's of its strategies' and the last row's of the three indexes'. The S&P 500's
+    // 3 trades drawn as 4 break both sums it stands in. What the three whole accounts made is $12,750, -$9,750 and -$3,145. The last row is
+    // told once, with the first index the night's check reads.
+    // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
+    [Fact]
+    public void ATotalOfTheWorthPageThatItsRowsDoNotComeToIsNamedTheLastRowsWithTheFirstIndex()
+    {
+        var page = SinglePageApp.WorthRegion(ThirteenOnThePage());
+
+        static string[] Named(string html, string index) => [.. FiguresProof.Totals(index, LoopDecisions.LoopFamilies.ToArray(), [FiguresProof.Read(FiguresProof.Worth, html)]).Select(line => line.Words)];
+
+        Assert.All(Universes.Offered, size => Assert.Empty(Named(page, size.Code)));
+
+        const string OnThePage = "the total on \"Is each strategy worth running?\" says ";
+        var last = Reading.ReadSurface.Redrawn(page, $"{SameFigures.EveryIndex} {SameFigures.Together} {SameFigures.AccountAgainst}", "+$1");
+        var first = Reading.ReadSurface.Redrawn(page, $"GSPC {SameFigures.Together} {SameFigures.Trades}", "4 trades");
+
+        Assert.Equal(["The strategies together on all three indexes, its whole account against the fund: " + OnThePage + "+$1, and its rows come to -$145."], Named(last, "GSPC"));
+        Assert.Equal(
+            [
+                "The strategies together on the S&P 500, trades in all: " + OnThePage + "4, and its rows come to 3.",
+                "The strategies together on all three indexes, trades in all: " + OnThePage + "13, and its rows come to 14.",
+            ],
+            Named(first, "GSPC"));
+        Assert.All(new[] { last, first }, html => Assert.All(new[] { "MID", "SML" }, index => Assert.Empty(Named(html, index))));
     }
 
     // Every trade was bought for $10,000.00. The funds' $170.00 is the S&P 500's 150 + 150 - 200, the S&P 400's 3 at -50, one at -100 and

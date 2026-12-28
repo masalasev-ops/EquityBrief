@@ -153,10 +153,18 @@ public sealed record OrderSummary(DateOnly Night, IReadOnlyList<OrderChange> Cha
 {
     public IReadOnlyList<OrderChange> Of(string list) => [.. Changes.Where(change => change.List == list)];
 
-    // The night as its message tells it: without what an earlier revision's trades did, but for one the operator marked as bought.
+    // The night as its message tells it: without what an earlier revision's trades did, but for one the operator marked as bought, and
+    // of that one nothing where it was closed with the settings that bought it, since the operator's own trade goes on.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public OrderSummary Told(IReadOnlyList<TakenTradeRow> taken) =>
-        this with { Changes = [.. Changes.Where(change => !OrderChanges.OfAnEarlierRevision(change.Words) || taken.Any(own => own.Is(change.Index, change.Who, change.Ticker)))] };
+        this with
+        {
+            Changes =
+            [
+                .. Changes.Where(change => !OrderChanges.OfAnEarlierRevision(change.Words)
+                    || (taken.Any(own => own.Is(change.Index, change.Who, change.Ticker)) && !change.Words.Contains(ReplacedTrades.Why, StringComparison.Ordinal))),
+            ],
+        };
 }
 
 // From the operator's order of 2026-11-28 each night ends with the order changes on the three indices for every live rule,
@@ -1122,6 +1130,7 @@ public static class OrderChanges
         var trailing = raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop";
         var known = book ? null : (trade.EndedBy, trade.Outcome) switch
         {
+            (_, ReplacedTrades.Closed) => ReplacedTrades.Closed,
             (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
             (PlanPoints.Stopped, _) when trade.GaveUpAt is not null => trailing,
             (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
@@ -1197,6 +1206,7 @@ public static class OrderChanges
         (ImprovingRule.ScoreFell, "as its score fell"),
         (ImprovingRule.TimeLimit, "on its time limit"),
         (RuleWording.TakeProfit.TookProfit, "on its take-profit"),
+        (ReplacedTrades.Closed, ReplacedTrades.Why),
     ];
 
     // Whether a book sold a stock, or the rest of one, because its rule dropped it, the stock leaving the index or the list among

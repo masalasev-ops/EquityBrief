@@ -130,7 +130,7 @@ public static partial class TonightScreen
             {
                 Index = Universes.Large.Code,
                 HeldBackBy = HeldBackBy(Universes.Large.Code, family.Name, own),
-                HeldByOlder = HeldByOlder(Universes.Large.Code, own),
+                LeftOut = LeftOut(Universes.Large.Code, own, listedUnder),
             });
         }
 
@@ -509,9 +509,14 @@ public static partial class TonightScreen
         EquityBrief.Core.Paper.RunningSettings.Older(pick.HeldIndex ?? index, pick.HeldFamily ?? pick.Family, pick.HeldNight);
 
     // The stocks a family passed that such a pick held back, each with the one sentence saying why the night's list leaves it out: the
-    // strategy whose older settings had it, and nothing of their trade.
-    static IReadOnlyList<(string Ticker, string Note)> HeldByOlder(string index, IEnumerable<FamilyPickRow> own) =>
-        [.. own.Where(pick => pick.State == FamilyList.OpenTrade && ByOlder(index, pick)).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => (pick.Ticker, $"{pick.Ticker} also qualified here tonight and is not listed, because {OlderOf(pick)} still had it."))];
+    // strategy whose older settings listed it, and nothing of their trade; and each stock the page lists under an earlier family.
+    static IReadOnlyList<(string Ticker, string Note)> LeftOut(string index, IReadOnlyList<FamilyPickRow> own, IReadOnlyDictionary<string, string> listedUnder) =>
+    [
+        .. own.Where(pick => pick.State == FamilyList.OpenTrade && ByOlder(index, pick)).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(pick => (pick.Ticker, $"{pick.Ticker} also qualified here tonight and is not listed, because {OlderOf(pick)} had listed it before.")),
+        .. own.Where(pick => pick.State == FamilyList.UnderAnother).OrderBy(pick => pick.Ticker, StringComparer.Ordinal).Select(shared => (shared.Ticker, listedUnder.TryGetValue(shared.Ticker, out var first) && OutOfSight(first)
+            ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first."
+            : $"{shared.Ticker} also qualified here tonight and is shown once, under {(first is null ? "another setup" : SetupFamilies.Named(first)?.Heading ?? first)}, with both labels.")),
+    ];
 
     static string OlderOf(FamilyPickRow pick) =>
         pick.HeldFamily is { } holder && holder != pick.Family ? "the older settings of " + EquityBrief.Core.Paper.StrategyNames.Of(holder) : "this strategy's older settings";
@@ -546,14 +551,7 @@ public static partial class TonightScreen
         var notes = new List<string>();
 
         notes.AddRange(HeldBackBy(index, family.Name, own).Select(held => held.Open));
-        notes.AddRange(HeldByOlder(index, own).Select(held => held.Note));
-
-        foreach (var shared in own.Where(pick => pick.State == FamilyList.UnderAnother).OrderBy(pick => pick.Ticker, StringComparer.Ordinal))
-        {
-            notes.Add(listedUnder.TryGetValue(shared.Ticker, out var first) && OutOfSight(first)
-                ? $"{shared.Ticker} also qualified here tonight and is not listed: another setup's rule took it first."
-                : $"{shared.Ticker} also qualified here tonight and is shown once, under {(first is null ? "another setup" : SetupFamilies.Named(first)?.Heading ?? first)}, with both labels.");
-        }
+        notes.AddRange(LeftOut(index, own, listedUnder).Select(left => left.Note));
 
         var past = own.Where(pick => pick.State == FamilyList.PastFive).Select(pick => pick.Ticker).Order(StringComparer.Ordinal).ToArray();
 
@@ -806,13 +804,12 @@ public static partial class TonightScreen
     // What a name's page says of the page's list on its night, from the name's own rows on it: the setup that
     // lists it, its place and the labels of the other setups it qualified under, and a sentence for a setup
     // that passed it while a trade for it is still open or past that setup's five. Nothing where the
-    // families drew no row for the name. One a trade of older settings kept off a list says so, but where the page draws that
-    // setup's own card of it, which says what its rule did.
+    // families drew no row for the name. One a pick of older settings kept off a list says so, but where the page draws that
+    // setup's own card of it, which says what its rule did; and one its rule ordered all the same is said by its card.
     // see: A stock holds one trade across every swing family, and one qualifying under two is listed once under the first in the page's order
-    public static ListedUnderView? ListedUnder(string index, string ticker, IReadOnlyList<FamilyPickRow> picks, IEnumerable<string> carded)
+    public static ListedUnderView? ListedUnder(string index, string ticker, IReadOnlyList<FamilyPickRow> picks, IReadOnlyList<(string Family, bool Ordered)> carded)
     {
-        var drawn = carded.ToHashSet(StringComparer.Ordinal);
-        var own = picks.Where(pick => pick.Ticker == ticker && !(pick.State == FamilyList.OpenTrade && drawn.Contains(pick.Family) && ByOlder(index, pick))).ToArray();
+        var own = picks.Where(pick => pick.Ticker == ticker && !(pick.State == FamilyList.OpenTrade && carded.Any(card => card.Family == pick.Family && (card.Ordered || ByOlder(index, pick))))).ToArray();
 
         if (own.Length == 0)
         {
@@ -827,7 +824,7 @@ public static partial class TonightScreen
             var heading = SetupFamilies.Named(pick.Family)?.Heading ?? pick.Family;
 
             held.Add(pick.State == FamilyList.OpenTrade && ByOlder(index, pick)
-                ? $"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: {OlderOf(pick)} still had it."
+                ? $"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: {OlderOf(pick)} had listed it before."
                 : pick.State == FamilyList.OpenTrade
                 ? $"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: its trade from {(pick.HeldNight is { } from ? from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "an earlier night")} is still open."
                 : FormattableString.Invariant($"{heading} passed it on {pick.SessionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} and does not list it: it is past that setup's {SetupFamilies.ListedANight} for the night."));

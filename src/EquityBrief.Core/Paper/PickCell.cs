@@ -70,6 +70,10 @@ public sealed record PickCell(
 
     public decimal? StandsAt { get; init; }
 
+    // Once sold because its version was replaced, those words, which say how it ended in place of its status; none for every other.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    public string? ClosedAs { get; init; }
+
     // Why its account bought none of it, with the status its plan gave it, which its rule's own record reads; none where it did.
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public string? NotTaken { get; init; }

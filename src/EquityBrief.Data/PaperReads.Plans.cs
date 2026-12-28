@@ -17,7 +17,7 @@ public sealed partial class PaperReads
                CASE WHEN f.filled_on <= $on THEN f.filled_on END, CASE WHEN f.filled_on <= $on THEN f.fill END,
                CASE WHEN f.reason IS NOT NULL AND f.filled_on IS NULL THEN 1 ELSE 0 END,
                CASE WHEN f.sold_on <= $on THEN f.sold_on END, CASE WHEN f.sold_on <= $on THEN f.result END, CASE WHEN f.sold_on <= $on THEN f.sale END,
-               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END
+               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END, CASE WHEN f.filled_on IS NOT NULL AND f.sold_on <= $on THEN f.reason END
         FROM family_trade t
         LEFT JOIN trade_fill f ON f.source = 'family_trade' AND f.index_code = 'GSPC' AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE $index = 'GSPC' AND t.plan IS NOT NULL AND t.session_date <= $on
@@ -26,7 +26,7 @@ public sealed partial class PaperReads
                CASE WHEN f.filled_on <= $on THEN f.filled_on END, CASE WHEN f.filled_on <= $on THEN f.fill END,
                CASE WHEN f.reason IS NOT NULL AND f.filled_on IS NULL THEN 1 ELSE 0 END,
                CASE WHEN f.sold_on <= $on THEN f.sold_on END, CASE WHEN f.sold_on <= $on THEN f.result END, CASE WHEN f.sold_on <= $on THEN f.sale END,
-               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END
+               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END, CASE WHEN f.filled_on IS NOT NULL AND f.sold_on <= $on THEN f.reason END
         FROM rule_pick t
         LEFT JOIN trade_fill f ON f.source = 'rule_pick' AND f.index_code = t.index_code AND f.owner = t.rule AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.plan IS NOT NULL AND t.session_date <= $on
@@ -35,7 +35,7 @@ public sealed partial class PaperReads
                CASE WHEN f.filled_on <= $on THEN f.filled_on END, CASE WHEN f.filled_on <= $on THEN f.fill END,
                CASE WHEN f.reason IS NOT NULL AND f.filled_on IS NULL THEN 1 ELSE 0 END,
                CASE WHEN f.sold_on <= $on THEN f.sold_on END, CASE WHEN f.sold_on <= $on THEN f.result END, CASE WHEN f.sold_on <= $on THEN f.sale END,
-               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END
+               CASE WHEN f.filled_on IS NULL THEN f.reason END, CASE WHEN f.filled_on IS NULL THEN f.filled_at END, CASE WHEN f.filled_on IS NOT NULL AND f.sold_on <= $on THEN f.reason END
         FROM index_rule_trade t
         LEFT JOIN trade_fill f ON f.source = 'index_rule_trade' AND f.index_code = t.index_code AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.plan IS NOT NULL AND t.session_date <= $on
@@ -44,7 +44,7 @@ public sealed partial class PaperReads
                CASE WHEN t.bought_on <= $on THEN t.bought_on END, CASE WHEN t.bought_on <= $on THEN t.fill END,
                CASE WHEN t.ended_on <= $on AND t.fill IS NULL THEN 1 ELSE 0 END,
                CASE WHEN t.ended_on <= $on AND t.fill IS NOT NULL THEN t.ended_on END, CASE WHEN t.ended_on <= $on THEN t.result END, CASE WHEN t.ended_on <= $on THEN t.sale END,
-               CASE WHEN t.ended_on <= $on AND t.fill IS NULL THEN t.end_reason END, CASE WHEN t.ended_on <= $on AND t.fill IS NULL THEN t.ended_on END
+               CASE WHEN t.ended_on <= $on AND t.fill IS NULL THEN t.end_reason END, CASE WHEN t.ended_on <= $on AND t.fill IS NULL THEN t.ended_on END, NULL
         FROM dip_trade t
         WHERE t.index_code = $index AND t.plan IS NOT NULL AND t.session_date <= $on
         ORDER BY 5, 3, 6, 4;
@@ -114,6 +114,7 @@ public sealed partial class PaperReads
                 // From the operator's correction of 2026-11-24 why an order holds no fill, and the day that was written.
                 Why = reader.IsDBNull(18) ? null : reader.GetString(18),
                 WhyOn = reader.IsDBNull(19) ? null : WrittenFor(reader.GetString(19)),
+                ClosedAs = reader.IsDBNull(20) ? null : reader.GetString(20),
             }, on));
         }
 
@@ -133,7 +134,7 @@ public sealed partial class PaperReads
     const string FiredCloses = "SELECT ticker, session_date, open, close, raw_close FROM bar WHERE session_date >= $from AND session_date <= $on AND ticker IN (SELECT value FROM json_each($tickers)) ORDER BY ticker, session_date;";
 
     // Each filled trade with the parts it has sold of itself, the session whose close fired its exit and what fired, read off
-    // its stock's sessions as they traded on its night's shares.
+    // its stock's sessions as they traded on its night's shares. No close fired one closed because its version was replaced.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     static async Task<IReadOnlyList<PlannedTradeRow>> FiredAsync(Microsoft.Data.Sqlite.SqliteConnection connection, List<PlannedTradeRow> rows, DateOnly on)
@@ -157,7 +158,7 @@ public sealed partial class PaperReads
             var traded = OnNightShares(list, row.Listed);
             var parted = row with { Parts = PlanParts.Of(row, traded, on) };
 
-            return PlannedTrades.Fired(parted, [.. traded.Select(one => (one.Session, Core.Prices.Statistic.ToPrice(one.Close)))], on) is { } fired
+            return row.ClosedAs is null && PlannedTrades.Fired(parted, [.. traded.Select(one => (one.Session, Core.Prices.Statistic.ToPrice(one.Close)))], on) is { } fired
                 ? parted with { FiredOn = fired.On, FiredAs = fired.As }
                 : parted;
         }

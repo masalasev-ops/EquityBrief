@@ -7,10 +7,12 @@ namespace EquityBrief.Core.Paper;
 // its statement with its two comparisons with the index's fund.
 public sealed record StrategyStanding(string Family, DateOnly? Since, PaperStatement Account);
 
-// The strategies running on an index, each with the one set of figures every page draws, and their accounts together, counted from the
-// first day any of them began for the accounts and the fund alike: one that began later held what it started with in cash until then.
+// The strategies running on an index, each with the one set of figures every page draws, and their accounts together, whose two returns
+// count from the first day any of them began for the accounts and the fund alike: one that began later held what it started with in cash
+// until then. What the whole accounts made over the fund is the sum of theirs, each from its own first day.
 // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
 // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
+// see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
 public sealed record IndexStandings(string Index, DateOnly Night, DateOnly? From, IReadOnlyList<StrategyStanding> Strategies, PaperStatement Together)
 {
     public PaperStatement? Of(string family) => Strategies.FirstOrDefault(one => one.Family == family)?.Account;

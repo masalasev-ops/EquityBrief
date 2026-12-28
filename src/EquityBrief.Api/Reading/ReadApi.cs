@@ -4060,8 +4060,11 @@ public sealed partial class ReadApi : IComponent
         // A card the night stored as held by another setup's trade, whose own setup's live rule ordered the stock that night all
         // the same, its own account holding none, says so and the price its order buys at.
         // A card held by a trade of settings replaced since names nothing of that trade: it is met again where its own rule's
-        // account holds the stock, an idea of its own where its rule ordered it, and no card otherwise.
+        // account holds the stock, an idea of its own where its rule ordered it, and no card otherwise. So does the card of a stock
+        // another setup listed on the same night. One its own setup's list alone still holds, that order of the rule's over and a
+        // new one placed, is such an idea too.
         // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+        // see: The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places
         var unheld = new HashSet<int>();
 
         foreach (var group in rows.Select((row, at) => (Row: row, At: at)).GroupBy(one => (one.Row.Index, one.Row.Night)).ToArray())
@@ -4072,28 +4075,27 @@ public sealed partial class ReadApi : IComponent
 
             foreach (var (stands, at) in group)
             {
-                var older = HeldAgainView.Of(stands.HeldAgain) is { } holder
-                    && EquityBrief.Core.Paper.RunningSettings.Older(holder.Index.Length > 0 ? holder.Index : stands.Index, holder.Family, holder.Night);
-                var row = older ? stands with { HeldAgain = null } : stands;
+                var holder = HeldAgainView.Of(stands.HeldAgain);
+                var unnamed = holder is not null
+                    && (holder.Night == stands.Night || EquityBrief.Core.Paper.RunningSettings.Older(holder.Index.Length > 0 ? holder.Index : stands.Index, holder.Family, holder.Night));
+                var row = unnamed ? stands with { HeldAgain = null } : stands;
 
-                if (older && !holds.ContainsKey((row.Family, row.Ticker)))
+                if ((unnamed || holder?.Family == row.Family) && !holds.ContainsKey((row.Family, row.Ticker))
+                    && planned.FirstOrDefault(one => one.Live && one.Family == row.Family && one.Ticker == row.Ticker && one.Listed == row.Night) is { } own)
                 {
-                    if (planned.FirstOrDefault(one => one.Live && one.Family == row.Family && one.Ticker == row.Ticker && one.Listed == row.Night) is { } own)
+                    rows[at] = row with
                     {
-                        rows[at] = row with
+                        HeldAgain = System.Text.Json.JsonSerializer.Serialize(Ordering(own, new Dictionary<string, string>
                         {
-                            HeldAgain = System.Text.Json.JsonSerializer.Serialize(Ordering(own, new Dictionary<string, string>
-                            {
-                                ["family"] = row.Family,
-                                ["index"] = row.Index,
-                                [HeldAgainView.AloneKey] = "true",
-                            })),
-                        };
-                    }
-                    else
-                    {
-                        unheld.Add(at);
-                    }
+                            ["family"] = row.Family,
+                            ["index"] = row.Index,
+                            [HeldAgainView.AloneKey] = "true",
+                        })),
+                    };
+                }
+                else if (unnamed && !holds.ContainsKey((row.Family, row.Ticker)))
+                {
+                    unheld.Add(at);
                 }
                 else if (row.HeldAgain is null && holds.TryGetValue((row.Family, row.Ticker), out var holding))
                 {

@@ -45,7 +45,7 @@ public partial class FixtureExpectations
 
     // The trade as the follower left it: its fill, whether still provisional, where it ended, at what price, why and its
     // result.
-    static async Task<string> Followed(TakenCase trade, IReadOnlyList<(string Session, string Open, string Close, string Raw)> bars, string? left = null, string? sold = null, (string On, string Sale, string Reason)? dipSold = null)
+    static async Task<string> Followed(TakenCase trade, IReadOnlyList<(string Session, string Open, string Close, string Raw)> bars, string? left = null, string? sold = null, (string On, string Sale, string Reason)? dipSold = null, string soldFor = "no longer the leader")
     {
         using var store = new TemporaryStore().Migrated();
 
@@ -72,7 +72,7 @@ public partial class FixtureExpectations
         {
             store.Execute(
                 "INSERT INTO heavyweight_holding (ticker, entered_on, sector, company, entry_close, growth, cut, through, ended_on, exit_close, reason, result, cut_return) VALUES " +
-                $"('T', '{TakenNight}', 'Energy', 'T Co', '60', 1.0, '[]', '{sold}', '{sold}', '63', 'no longer the leader', 0.05, 0.01);");
+                $"('T', '{TakenNight}', 'Energy', 'T Co', '60', 1.0, '[]', '{sold}', '{sold}', '63', '{soldFor}', 0.05, 0.01);");
         }
 
         // The dip's own trade on the pick, bought at the open after the card's night and sold where the case says.
@@ -219,6 +219,14 @@ public partial class FixtureExpectations
         Assert.Equal(
             "60.00 0 2026-10-06 63.00 sold 5.0000 2026-10-07",
             await Followed(new TakenCase(Family: HeavyweightRule.Name, Fill: "60.00", Stop: null, Target: null, Cap: null), Sessions("60.40", "61.00", "62.00", "63.00", "64.00"), sold: "2026-10-06"));
+
+        // The same holding closed that day because its version was replaced is no sale of its book's, so the operator's own goes on.
+        // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+        Assert.Equal(
+            "60.00 0 - - - - 2026-10-07",
+            await Followed(
+                new TakenCase(Family: HeavyweightRule.Name, Fill: "60.00", Stop: null, Target: null, Cap: null), Sessions("60.40", "61.00", "62.00", "63.00", "64.00"), sold: "2026-10-06",
+                soldFor: Core.Paper.ReplacedTrades.Closed));
 
         // With no bar for the fill's session, the provisional fill stands as the plan's buy and nothing ends, though the
         // close after it is under the stop; with no bar for the card's night, the fill is replaced by its session's open

@@ -81,19 +81,19 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `family_result` | FamilyEvaluator | none | FamilyEvaluator |
 | `family_night` | FamilyLister | none | FamilyLister |
 | `family_pick` | FamilyLister | none | FamilyLister |
-| `family_trade` | FamilyRecorder | FamilyRecorder | FamilyRecorder |
+| `family_trade` | FamilyRecorder | FamilyRecorder, ReplacedClosing | FamilyRecorder |
 | `heavyweight_night` | HeavyweightBook | none | HeavyweightBook |
-| `heavyweight_holding` | HeavyweightBook | HeavyweightBook | HeavyweightBook |
+| `heavyweight_holding` | HeavyweightBook | HeavyweightBook, ReplacedClosing | HeavyweightBook |
 | `heavyweight_rule_night` | HeavyweightBook | none | HeavyweightBook |
-| `heavyweight_rule_holding` | HeavyweightBook | HeavyweightBook | HeavyweightBook |
+| `heavyweight_rule_holding` | HeavyweightBook | HeavyweightBook, ReplacedClosing | HeavyweightBook |
 | `index_family_night` | IndexFamilies | none | IndexFamilies |
 | `index_family_result` | IndexFamilies | none | IndexFamilies |
 | `index_family_pick` | IndexFamilies | none | IndexFamilies |
-| `index_family_trade` | IndexFamilies | IndexFamilies | IndexFamilies |
-| `index_heavyweight_holding` | IndexFamilies | IndexFamilies | IndexFamilies |
-| `index_rule_trade` | IndexFamilies, CandidateRegistrar | IndexFamilies | IndexFamilies |
+| `index_family_trade` | IndexFamilies | IndexFamilies, ReplacedClosing | IndexFamilies |
+| `index_heavyweight_holding` | IndexFamilies | IndexFamilies, ReplacedClosing | IndexFamilies |
+| `index_rule_trade` | IndexFamilies, CandidateRegistrar | IndexFamilies, ReplacedClosing | IndexFamilies |
 | `index_heavyweight_rule_night` | IndexFamilies | none | IndexFamilies |
-| `index_heavyweight_rule_holding` | IndexFamilies | IndexFamilies | IndexFamilies |
+| `index_heavyweight_rule_holding` | IndexFamilies | IndexFamilies, ReplacedClosing | IndexFamilies |
 | `dip_night` | DipFamily | none | DipFamily |
 | `dip_result` | DipFamily | none | DipFamily |
 | `dip_pick` | DipFamily | none | DipFamily |
@@ -101,8 +101,8 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `decision_card` | DecisionCards | DecisionCards | DecisionCards |
 | `rule_record` | RuleRecorder | RuleRecorder | none |
 | `rule_night` | RuleCards, CandidateRegistrar | none | RuleCards |
-| `rule_pick` | RuleCards | RuleCards | RuleCards |
-| `trade_fill` | TradeFiller, CandidateRegistrar | TradeFiller | none |
+| `rule_pick` | RuleCards | RuleCards, ReplacedClosing | RuleCards |
+| `trade_fill` | TradeFiller, CandidateRegistrar, ReplacedClosing | TradeFiller, ReplacedClosing | none |
 | `account_fill` | AccountFiller | none | none |
 | `range_fill` | AccountFiller | none | none |
 | `forming_row` | RuleCards | none | RuleCards |
@@ -208,10 +208,10 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `fundamental_score` | FundamentalScorer | none | FundamentalScorer |
 | `quality_night` | QualityFamily | none | QualityFamily |
 | `quality_result` | QualityFamily | none | QualityFamily |
-| `quality_holding` | QualityFamily | QualityFamily | QualityFamily |
+| `quality_holding` | QualityFamily | QualityFamily, ReplacedClosing | QualityFamily |
 | `improving_night` | ImprovingFamily | none | ImprovingFamily |
 | `improving_result` | ImprovingFamily | none | ImprovingFamily |
-| `improving_trade` | ImprovingFamily | ImprovingFamily | ImprovingFamily |
+| `improving_trade` | ImprovingFamily | ImprovingFamily, ReplacedClosing | ImprovingFamily |
 | `switch_reading` | MemberReader | none | MemberReader |
 | `estimate_reading` | EstimatesFetcher | none | none |
 | `news_pulse` | NewsPulseCounter | none | NewsPulseCounter |
@@ -2638,8 +2638,8 @@ Grain: one row per registered family rule, stock and session the rule's own list
 | `risk_moves` | REAL | the stop's distance below the buy in the night's typical moves, which the benchmark's plan is placed by; null where the night stored no typical move |
 | `reward_to_risk` | REAL | the target's distance above the buy over the stop's below it, null for a trailing plan |
 | `cap` | INTEGER | the sessions the trade is given, its family's |
-| `ended_on` | TEXT | the session the trade ended on, a close through its stop, at its target or at its cap, or its cap's session where the stock's closes ran out before; null while it is open |
-| `result` | REAL | what the trade came to in multiples of its risk; null while it is open and where the stock's closes ran out before it ended |
+| `ended_on` | TEXT | the session the trade ended on, a close through its stop, at its target or at its cap, or its cap's session where the stock's closes ran out before; from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day; null while it is open |
+| `result` | REAL | what the trade came to in multiples of its risk; null while it is open, where the stock's closes ran out before it ended, and for one closed because its version was replaced, whose sale and result stand in its row of `trade_fill` |
 | `benchmark` | REAL | the average result of the same plan entered at the close on every member the index held that night with a bar and a typical move, the stop the trade's distance in each member's own typical moves and the target its reward to risk above, or the stop trailing at that distance; null until every such trade has had its cap, and where none could be entered |
 | `members` | INTEGER | how many members the benchmark averaged, null until it is written |
 | `cost` | REAL | from 15.2, the round trip the trade paid in multiples of its risk at the published table, its company valued as the night's member readings read it on the listing session and read in the $1 to 2 billion band where they hold none, the sale where its result puts it; null while the trade is open or ended with no result. The result is the one the record stored and is never read after it |
@@ -2685,9 +2685,9 @@ Grain: one row per stock and the session the sector heavyweights bought it on.
 | `growth` | REAL | its close carried over its buy's, the product of each night's close over the close of the session it was last carried to |
 | `cut` | TEXT | JSON: each of the size cut it was chosen from, its ticker, its growth carried the same way and the session it was carried to |
 | `through` | TEXT | the session the holding's own growth was last carried to |
-| `ended_on` | TEXT | the session it was sold on, null while it is held |
-| `exit_close` | TEXT | decimal in code, the close it was sold at, null while held |
-| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, and from 23.10's second part `a close under its stop` and `took profit`, null while held |
+| `ended_on` | TEXT | the session it was sold on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while it is held |
+| `exit_close` | TEXT | decimal in code, the close it was sold at, null while held and for one closed because its version was replaced |
+| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, and from 23.10's second part `a close under its stop` and `took profit`, and from 27.3h `closed because its version was replaced`, whose sale and result stand in its row of `trade_fill`, null while held |
 | `result` | REAL | its growth less one at the sale, its return in percent of the buy as a fraction, null while held |
 | `cut_return` | REAL | the mean of the size cut's growths less one at the sale, null while held |
 | `stop` | TEXT | decimal in code, from 23.10's second part the stop under the close it was bought at, the typical daily moves its book's exit states that night; null for a holding bought before |
@@ -2737,9 +2737,9 @@ Grain: one row per registered heavyweights rule, stock and the session the rule 
 | `growth` | REAL | its close carried over its buy's, the product of each night's close over the close of the session it was last carried to |
 | `cut` | TEXT | JSON: each of the size cut it was chosen from, its ticker, its growth carried the same way and the session it was carried to |
 | `through` | TEXT | the session the holding's own growth was last carried to |
-| `ended_on` | TEXT | the session it was sold on, null while it is held |
-| `exit_close` | TEXT | decimal in code, the close it was sold at, null while held |
-| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, and from the 20.11 correction of 2026-10-20 `its rule retired`, and from 23.10's second part `a close under its stop` and `took profit`, null while held |
+| `ended_on` | TEXT | the session it was sold on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while it is held |
+| `exit_close` | TEXT | decimal in code, the close it was sold at, null while held and for one closed because its version was replaced |
+| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, and from the 20.11 correction of 2026-10-20 `its rule retired`, and from 23.10's second part `a close under its stop` and `took profit`, and from 27.3h `closed because its version was replaced`, whose sale and result stand in its row of `trade_fill`, null while held |
 | `result` | REAL | its growth less one at the sale, its return in percent of the buy as a fraction, null while held |
 | `cut_return` | REAL | the mean of the size cut's growths less one at the sale, null while held |
 | `stop` | TEXT | decimal in code, from 23.10's second part the stop under the close it was bought at, the typical daily moves its book's exit states that night; null for a holding bought before |
@@ -2828,8 +2828,8 @@ Grain: one row per index, family, stock and session the index's list kept a trad
 | `target` | TEXT | its target, null for a trade whose stop trails |
 | `trail` | TEXT | the distance its stop trails under the highest close since the buy, null for a trade with a target |
 | `cap` | INTEGER | the sessions it is given |
-| `ended_on` | TEXT | the session it ended on, null while it is open |
-| `result` | REAL | what it came to in multiples of its risk before its cost, null while open |
+| `ended_on` | TEXT | the session it ended on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while it is open |
+| `result` | REAL | what it came to in multiples of its risk before its cost, null while open and for one closed because its version was replaced, whose sale and result stand in its row of `trade_fill` |
 | `cost` | REAL | its round trip in multiples of its risk at the published table, its company valued as the member readings read it under its index on its night and one they read none for in the $1 to 2 billion band, which the result after costs subtracts, null while open |
 | `benchmark` | REAL | the average result of the same plan entered at the close on every member of the index that night, null until every such trade has had its cap |
 | `members` | INTEGER | how many members the benchmark averaged, null until it is written |
@@ -2853,9 +2853,9 @@ Grain: one row per index, stock and the session the index's sector heavyweights 
 | `growth` | REAL | its close carried over its buy's, the product of each night's close over the close of the session it was last carried to |
 | `cut` | TEXT | JSON: each of the size cut it was chosen from, its ticker, its growth carried the same way and the session it was carried to |
 | `through` | TEXT | the session its growth was last carried to |
-| `ended_on` | TEXT | the session it was sold on, null while held |
-| `exit_close` | TEXT | the close it was sold at, for a holding whose stock left the index its stock's close on the session it was last carried to as the bar table holds it, null while held |
-| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, null while held |
+| `ended_on` | TEXT | the session it was sold on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while held |
+| `exit_close` | TEXT | the close it was sold at, for a holding whose stock left the index its stock's close on the session it was last carried to as the bar table holds it, null while held and for one closed because its version was replaced |
+| `reason` | TEXT | `no longer the leader`, `a close under its 200-day average` or `left the index`, and from 27.3h `closed because its version was replaced`, whose sale and result stand in its row of `trade_fill`, null while held |
 | `result` | REAL | its growth less one at the sale, null while held |
 | `cut_return` | REAL | the mean of the size cut's growths less one at the sale, null while held |
 | `cost` | REAL | its round trip as a fraction of the buy at the published table, its company valued as the member readings read it under its index on its buy and one they read none for in the $1 to 2 billion band, null while held |
@@ -2887,8 +2887,8 @@ Grain: one row per registered rule of an S&P 400's or 600's swing family, stock 
 | `cap` | INTEGER | the sessions it is given, the rule's hold where it states one and its family's own cap otherwise |
 | `risk_moves` | REAL | the stop's distance under the buy in the night's typical moves, which its benchmark's plan is placed at |
 | `reward_to_risk` | REAL | its target's distance over its stop's, null for a trade whose stop trails |
-| `ended_on` | TEXT | the session it ended on, null while it is open |
-| `result` | REAL | what it came to in multiples of its risk before its cost, null while open |
+| `ended_on` | TEXT | the session it ended on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while it is open |
+| `result` | REAL | what it came to in multiples of its risk before its cost, null while open and for one closed because its version was replaced, whose sale and result stand in its row of `trade_fill` |
 | `cost` | REAL | its round trip in multiples of its risk at the published table, its company valued as the member readings read it on its night, which the result after costs subtracts, null while open |
 | `benchmark` | REAL | the average result of the same plan entered at the close on every member of the index that night, null until the trade's cap has passed |
 | `members` | INTEGER | how many members the benchmark averaged, null until it is written |
@@ -2928,9 +2928,9 @@ Grain: one row per registered sector heavyweights rule of the S&P 400 or 600, st
 | `growth` | REAL | its close carried over its buy's, the product of each night's close over the close of the session it was last carried to |
 | `cut` | TEXT | JSON: each of the size cut it was chosen from, design (a)'s sector's largest companies and design (b)'s sector's members in the index, its ticker, its growth carried the same way and the session it was carried to |
 | `through` | TEXT | the session its growth was last carried to |
-| `ended_on` | TEXT | the session it was sold on, null while held |
-| `exit_close` | TEXT | the close it was sold at, for a holding whose stock left the index its stock's close on the session it was last carried to as the bar table holds it, null while held |
-| `reason` | TEXT | `no longer the leader`, `no longer among those it buys`, `a close under its 200-day average` or `left the index`, null while held |
+| `ended_on` | TEXT | the session it was sold on, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while held |
+| `exit_close` | TEXT | the close it was sold at, for a holding whose stock left the index its stock's close on the session it was last carried to as the bar table holds it, null while held and for one closed because its version was replaced |
+| `reason` | TEXT | `no longer the leader`, `no longer among those it buys`, `a close under its 200-day average` or `left the index`, and from 27.3h `closed because its version was replaced`, whose sale and result stand in its row of `trade_fill`, null while held |
 | `result` | REAL | its growth less one at the sale, null while held |
 | `cut_return` | REAL | the mean of the size cut's growths less one at the sale, null while held |
 | `cost` | REAL | its round trip as a fraction of the buy at the published table, its company valued as the member readings read it on its buy, null while held |
@@ -3065,7 +3065,7 @@ Grain: one row per index, night, family and stock the family listed or the index
 | `alternative` | TEXT | from migration 141, JSON: a price family's pick priced at the plan its index's newest test of the buy and sell points recommends for the family, on the stock's own levels on the night: the combination in words, the close, the price it waits to dip to and the trading days it waits, its stop, its target, staged sales or trail where it sets one, whether it sells on the dip's bounce, its cap, prices as text, and the run's years, fills and mean edge from 2019 beside the traded plan's; where the levels place none of it, the combination, why and the same figures; null for a card of no price family, where no recommendation stands or it is the traded plan, and on a card written before migration 141 the command has not priced |
 | `plan` | TEXT | from 23.10, JSON: the order the plan its family's live rule states placed on the pick's trade that night, as `family_trade` stores it, which the card draws as the zone it buys at, how long it waits, its stop and its target, or as no buy where the stock's levels set no price that night; null where the live rule states no plan or kept no trade on the stock, and from the 23.10 correction of 2026-11-10 set on a price card holding none by the cards' pricing, the order its family's live rule's plan places on the card's night from the stock's own bars; from 23.10's second part an order taking profit carries its multiple of the risk and the prices the stock turned down at before the night above the lowest its stop could stand, the take-profit read from them at the buy |
 | `take_profit_from` | TEXT | from 23.10's second part, for a sector heavyweights' card, and from the review of PR 699 Quality at a fair price's and the Fundamentals family's, where the price it takes profit at, its `target`, came from: `turned down` and the session of the swing high, `risk` and the multiple, `half` and the multiple for a take-profit on half, or `own`, its `stop` the one the book adds under its buy; null for a card of any other setup, whose `plan` carries its take-profit, and on a card written before |
-| `held_again` | TEXT | from 23.10's second part, JSON: on the card of a stock a setup's rules met again tonight while a trade an earlier night's list made still holds it, written at place nought, the setup holding it, the night its list made the trade and that list's index; null on every other card |
+| `held_again` | TEXT | from 23.10's second part, JSON: on the card of a stock a setup's rules met again tonight while a trade an earlier night's list made still holds it, written at place nought, the setup holding it, the night its list made the trade and that list's index; from 27.3h the same on the card of a stock the night's own list draws under an earlier setup, naming that setup and the card's own night; null on every other card |
 
 Primary key: `index_code`, `session_date`, `family`, `ticker`.
 
@@ -3120,7 +3120,7 @@ Primary key: `index_code`, `session_date`, `family`, `rule`.
 **The rule cards stage writes the night's rows in the swing filter's step after the decision cards, and the record command's `--nights` form writes the history's through the same component, which is its own deleter: a night run again replaces its own rows, and a replay writes over the rule's history** (see: A card's stretch line counts its mark over past empty nights and draws none under thirty completed stretches). From the 17.2 correction of 2026-10-20 a night's own row stands in place of a replay's on its session, the night deleting the replay's row of the rule on it, and a replay leaves standing every row a night wrote the rule on, writing its history around them. From 27.3f the candidate registrar writes every night of a live rule once more under the name its next version takes, where the operator's word puts another plan on it, since the change is to how its picks are bought and none to what it picks, so a card goes on counting how long the rule has picked nothing (see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use).
 
 ### rule_pick
-Grain: one row per index, rule, stock and night a rule whose list no other table keeps kept a pick on, the swing filter's variants and from 23.10's second part its live rule stating a plan, which keeps the page list's pullbacks of the night at their places as its own trades under it.
+Grain: one row per index, rule, stock and night a rule whose list no other table keeps kept a pick on, the swing filter's variants and from 23.10's second part its live rule stating a plan, which keeps the page list's pullbacks of the night at their places as its own trades under it, and from 27.3h, after them and within the five a night, each pullback that list held back for a trade that is none of this rule's own (see: The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -3136,8 +3136,8 @@ Grain: one row per index, rule, stock and night a rule whose list no other table
 | `reward_to_risk` | REAL | that plan's, null where it has no target |
 | `cap` | INTEGER | the sessions the pick is given, the pullback family's |
 | `why` | TEXT | JSON: the figures the swing filter stored for the member on the night, each gate's values by name |
-| `ended_on` | TEXT | the session the walk ended it on, at a close through its stop, at its target or at its cap; null while it is open |
-| `result` | REAL | what it came to in multiples of its risk; null while open and where the closes ran out before its cap |
+| `ended_on` | TEXT | the session the walk ended it on, at a close through its stop, at its target or at its cap; from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day; null while it is open |
+| `result` | REAL | what it came to in multiples of its risk; null while open, where the closes ran out before its cap, and for one closed because its version was replaced, whose sale and result stand in its row of `trade_fill` |
 | `plan` | TEXT | from 23.10, JSON: the order the plan its rule's registration states placed at the night's close, as `family_trade` stores it, the pick walked under it from 23.10's second part; null for a rule stating no plan |
 | `benchmark` | REAL | from 23.10's second part, for a pick kept under a plan: the same plan on every member the index held that night, each bought at its own next open at the pick's distance in its own typical moves, the mean of their results in the risk the plan sets on each, written once the pick's window and its cap have passed; null for a pick stating no plan, before then, and where no member's result was read |
 | `members` | INTEGER | how many members that benchmark is the mean of, nought where none was read; null until it is written |
@@ -3163,14 +3163,16 @@ Grain: one row per stored trade the fill step has priced at the next session's o
 | `benchmark` | REAL | the same plan bought at each member's own next open on the night, its stored benchmark less the members' mean gap over their own risk, a holding's size cut's the same over each member's close; null while its trade's benchmark is not written and for a table that keeps none |
 | `members` | INTEGER | how many members that move was averaged over; 0 where the trade's comparison was worked and no member could be bought and sold the same way, so it never holds one; null where none was worked |
 | `edge` | REAL | the result less the benchmark, null until both are read |
-| `reason` | TEXT | why the trade holds no fill: its stock holds no bar on its listing night or the session after, no open on that session, or its plan put up no risk at its close; from 23.10 its plan's price was not reached within its window; from the operator's correction of 2026-11-24 `cancelled: its revision was replaced on <d Mon>` for a live rule's plan order still unfilled when the revision that placed it was replaced, which no later night fills; from the operator's ruling of 2026-11-30 `not bought: opened above its range` or `not bought: opened below its range` for a live book's buy from its first ranged night that its range did not fill, and from 27.3f for a price strategy's order at the next open in a range, written on the evening it opened below that range or once its second session has passed above it; null where it holds one |
+| `reason` | TEXT | why the trade holds no fill: its stock holds no bar on its listing night or the session after, no open on that session, or its plan put up no risk at its close; from 23.10 its plan's price was not reached within its window; from the operator's correction of 2026-11-24 `cancelled: its revision was replaced on <d Mon>` for a live rule's plan order still unfilled when the revision that placed it was replaced, which no later night fills; from the operator's ruling of 2026-11-30 `not bought: opened above its range` or `not bought: opened below its range` for a live book's buy from its first ranged night that its range did not fill, and from 27.3f for a price strategy's order at the next open in a range, written on the evening it opened below that range or once its second session has passed above it; and from 27.3h, beside its fill, `closed because its version was replaced` for a replaced setting's trade sold at that closing, and the words of an order whose revision was replaced for every order of one still waiting on that day, its ideas' and the page's own among them; null where it holds a fill for any other trade |
 | `filled_at` | TEXT | UTC instant the row was written |
-| `sold_on` | TEXT | from 21.14, a swing trade's sale: the session after the close that signalled its stop, its target or its trail, whose open it is sold at, or its own last session for the cap's close or a time exit's; null while it is open or its sale waits on that open, for a book's holding, and on a row not priced again since |
+| `sold_on` | TEXT | from 21.14, a swing trade's sale: the session after the close that signalled its stop, its target or its trail, whose open it is sold at, or its own last session for the cap's close or a time exit's; from 27.3h, for a trade closed because its version was replaced, a sector heavyweights holding's among them, the session it was closed at the open of; null while it is open or its sale waits on that open, for any other holding of a book, and on a row not priced again since |
 | `sale` | TEXT | from 21.14, decimal in code, the price it was sold at on that session at the trade's own scale, that open or that close; null where `sold_on` is |
 
 Primary key: `source`, `index_code`, `owner`, `ticker`, `session_date`.
 
 **The fill step writes it and is its own updater, and nothing deletes from it** (see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it). Each night, after the forward returns, and by hand with `fill`, it reads each stored trade whose next session's bar is stored and writes its row, and writes a row again only while the trade's own figures it was priced from are still arriving, its result or its benchmark, so a scored plan bought at its open while it is still open is priced again with where its open sat and its result once its risk is written; `fill --again` writes every row again. A trade waiting on its next session has no row. The writers of the nine tables keep their trades' close-priced figures as they wrote them, and every page and figure that reports a trade's result reads this table's in their place. From 21.14 a swing trade that ended on a close's signal, its stop, its target or its trail, is sold at the open of the session after that close, its result and edge moved by that gap over the same risk and the session and price it was sold at written beside them; a trade whose sale's open is not stored yet holds no result until it is, and is priced again once it is (see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it). From 21.17 a swing trade's benchmark has each member sold as the trade is, at its own open after the close that ended it or its close for the cap or a time exit, and holds none while any member's sale's open is not stored yet, so the row is priced again once it is (see: Every swing trade is judged against a benchmark whose members are sold as the trade is, and no rule's version moves because of it). A short-term dip's trade is bought, sold and priced by the dip's own step, so its row here holds the fill, the sale and the result that step stored and the comparison this step works for it, written once its trade has ended and the sessions every member's trade of the same plan can take have passed, and nothing of `dip_trade` is written (see: A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it). A book's size cut is read as its own index stores it, its stocks named `ticker` on the S&P 500 and `Ticker` on the S&P 400 and 600 (see: Every book's size cut is read in the spelling its own index stores it in). The fill and the sale are the money columns, TEXT as every price is; the figures beside them are statistics. From 27.3f the candidate registrar writes the replaced version's fills once more under its paper name with the trades they are of, changing none it read (see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use).
+
+**From 27.3h the closing of what replaced settings still held writes it too** (see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced). On the first night holding the session of 28 December 2026 it reads every row with no end in the tables of the strategies still running, `quality_holding` and `improving_trade` among them, and ends each one a setting had listed that the register held replaced as that day's night began, the version of Strong earnings that runs on beside its successor on the S&P 400 and 600 apart. A trade is sold at its stock's first open from that day: its row here keeps its buy and gains the session, the price as it traded, the part its plan had sold before counted at its own, its result at that price, no comparison and the reason. An order still waiting is cancelled with nothing bought, and one that already says why it bought nothing keeps its words and only lets its stock go. A trade whose own plan sells it at that same open is left to that plan, and one whose stock has no open stored since to a later night. The ends and these rows are written in one transaction or not at all, no row is removed, and a later night finds none left. The fill step prices none of these rows again.
 
 ### account_fill
 Grain: one row per order a morning's news held on the day its strategy's own record bought it, and per pick such an order cost its account, a row each time it moved on, from 27.2.
@@ -5540,10 +5542,10 @@ Grain: one row per rule, index, stock and night it was chosen, from 22.9.
 | `members` | INTEGER | the members that mean read |
 | `growth` | REAL | its close over its choice's close, carried night by night |
 | `through` | TEXT | the session its growth was carried to |
-| `ended_on` | TEXT | the session it was sold at, null while held |
-| `sale` | TEXT | decimal in code, its close on that session |
-| `end_reason` | TEXT | `open`, `no longer qualifies` or `left the index`, and from 21.16 `under its 200-day average` for a rule selling a holding bought before the night at a close under it, and from 23.10's second part `a close under its stop` and `took profit` |
-| `result` | REAL | its growth less one less its gap, null while held or where it was sold before its buy |
+| `ended_on` | TEXT | the session it was sold at, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while held |
+| `sale` | TEXT | decimal in code, its close on that session, or the open of `sold_on` where that holds one |
+| `end_reason` | TEXT | `open`, `no longer qualifies` or `left the index`, and from 21.16 `under its 200-day average` for a rule selling a holding bought before the night at a close under it, and from 23.10's second part `a close under its stop` and `took profit`, and from migration 227 `closed because its version was replaced`, which an order of a replaced setting never bought says too |
+| `result` | REAL | its growth less one less its gap, that growth carried on to the open of `sold_on` where that holds one, null while held or where it was sold before its buy |
 | `benchmark` | REAL | the members' mean carried growth from its choice to its sale less one less `bench_gap` |
 | `cost` | REAL | its round trip in per cent of its buy at the published table, its company valued as the member readings read it on the night it was chosen |
 | `edge` | REAL | its result less its benchmark in percentage points, less its round trip |
@@ -5552,6 +5554,7 @@ Grain: one row per rule, index, stock and night it was chosen, from 22.9.
 | `take_profit_from` | TEXT | where that price came from: `turned down` and the session of the swing high, `risk` and the multiple, `half` and the multiple for a take-profit on half, or `own`; null as `stop` is |
 | `half_sold_on` | TEXT | from migration 148, the night its first half sold at its take-profit, its stop then standing at its fill and its result the mean of the two halves; null for a holding selling no half or none yet |
 | `exit_added_on` | TEXT | from migration 148, the night a live holding bought before the rules restart was given its stop and take-profit from its own fill, its card saying so; null for one bought with them |
+| `sold_on` | TEXT | from migration 227, the session a holding closed because its version was replaced was sold at the open of; null for every other and for an order never bought |
 
 Primary key: `rule`, `index_code`, `ticker`, `chosen_on`.
 
@@ -5628,10 +5631,10 @@ Grain: one row per rule, index, stock and night it was chosen, from 22.13.
 | `growth` | REAL | its close over its choice's close, carried night by night |
 | `through` | TEXT | the session its growth was carried to |
 | `sessions` | INTEGER | the sessions it was held to that session, its buy's counted first, each a session the store holds a bar of the stock for |
-| `ended_on` | TEXT | the session it was sold at, null while held |
-| `sale` | TEXT | decimal in code, its close on that session |
-| `end_reason` | TEXT | `open`, `score fell`, `time limit` or `left the index`, and from 21.16 `under its 200-day average` for a rule selling a trade bought before the night at a close under it, and from 23.10's second part `a close under its stop` and `took profit` |
-| `result` | REAL | its growth less one less its gap, null while held or where it was sold before its buy |
+| `ended_on` | TEXT | the session it was sold at, from 27.3h, for one closed because its version was replaced, its stock's last session before that closing's day, null while held |
+| `sale` | TEXT | decimal in code, its close on that session, or the open of `sold_on` where that holds one |
+| `end_reason` | TEXT | `open`, `score fell`, `time limit` or `left the index`, and from 21.16 `under its 200-day average` for a rule selling a trade bought before the night at a close under it, and from 23.10's second part `a close under its stop` and `took profit`, and from migration 227 `closed because its version was replaced`, which an order of a replaced setting never bought says too |
+| `result` | REAL | its growth less one less its gap, that growth carried on to the open of `sold_on` where that holds one, null while held or where it was sold before its buy |
 | `benchmark` | REAL | the members' mean carried growth from its choice to its sale less one less `bench_gap` |
 | `cost` | REAL | its round trip in per cent of its buy at the published table, its company valued as the member readings read it on the night it was chosen |
 | `edge` | REAL | its result less its benchmark in percentage points, less its round trip |
@@ -5640,6 +5643,7 @@ Grain: one row per rule, index, stock and night it was chosen, from 22.13.
 | `take_profit_from` | TEXT | where that price came from: `turned down` and the session of the swing high, `risk` and the multiple, `half` and the multiple for a take-profit on half, or `own`; null as `stop` is |
 | `half_sold_on` | TEXT | from migration 148, the night its first half sold at its take-profit, its stop then standing at its fill and its result the mean of the two halves; null for a trade selling no half or none yet |
 | `exit_added_on` | TEXT | from migration 148, the night a live trade bought before the rules restart was given its stop and take-profit from its own fill, its card saying so; null for one bought with them |
+| `sold_on` | TEXT | from migration 227, the session a trade closed because its version was replaced was sold at the open of; null for every other and for an order never bought |
 
 Primary key: `rule`, `index_code`, `ticker`, `chosen_on`.
 

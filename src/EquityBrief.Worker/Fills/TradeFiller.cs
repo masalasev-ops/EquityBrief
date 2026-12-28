@@ -215,7 +215,14 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
         var trades = await TradesAsync(connection, cancellation);
         var standing = await StandingAsync(connection, cancellation);
-        var due = trades.Where(trade => only is not null ? only.Contains(Key(trade)) : again || Due(trade, standing.TryGetValue(Key(trade), out var held) ? held : null)).ToArray();
+
+        // A trade closed because its version was replaced keeps the sale its closing wrote, and an order cancelled with one its words, however
+        // often the rest are priced again.
+        // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+        bool Shut(StoredTrade trade) =>
+            standing.TryGetValue(Key(trade), out var row) && (Core.Paper.ReplacedTrades.Is(row.Reason) || Core.Paper.PlanOrderWords.IsReplaced(row.Reason));
+
+        var due = trades.Where(trade => !Shut(trade) && (only is not null ? only.Contains(Key(trade)) : again || Due(trade, standing.TryGetValue(Key(trade), out var held) ? held : null))).ToArray();
         var dueKeys = due.Select(Key).ToHashSet();
         var next = due
             .Select(trade => trade.Session)
