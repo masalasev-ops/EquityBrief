@@ -19906,3 +19906,38 @@ Carried:    - to the merge: Carnival's order held on the live store before the n
             - to each trading day until 27.3j is used by the read before the open: the same hold given again after that read.
             - to 27.3j: the question on industry news, and the opening prices beside a story.
             - what 27.3h and 27.3f's correction carry, unchanged.
+
+### 27.3i - correction: an order's news line says the same words on every page that draws it   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e, 27.3f, 27.3h but for the closing
+            itself, which the night of 28 December makes, 27.3i with Carnival's order held on the live store, and the study of
+            the big winners; in progress, this; next, the check's question on industry news at 27.3j, then the list of what is
+            not done and one page in plain words, where the phase stops.
+Ordered:    by the phase's own rule that what its changes make false on a page is put right in it, and by the operator's order
+            of the morning, which gives the words the held order is to show.
+Built:      - the line of an order's news is marked as it is worded, so a page that puts its words into the reader's leaves it
+              as Home and Reached today draw it. A story's title in it stands as its writer wrote it, as before.
+Found:      - with Carnival's order held on the live store, Orders read "Set aside today on your word" where Home and Reached
+              today read "Held back today on your word". Orders puts its words into the reader's, and the list of phrases it
+              reads spared the words "held back by the news" alone.
+Settled:    - the line is marked where it is drawn and no phrase is added to the list. The line's words are written in one
+              place, and a list that names each of them would have to follow every change of theirs.
+Measured:   the hold given on the live store at 11:13 am, printed first: one row added to `order_news` and one to `run_log`, and
+            of the 425 rows and 61,951 rows that stood in them none changed, nor any in the register, the orders, the fills or
+            the plan states.
+Moved:      nothing. No rule's pin, no pinned file, no stored row, no migration and no account.
+Guide:      nothing it says changes.
+Tests:      6,542, one more than 27.3i's: every phrase an order's line can say, and a reason of the operator's that holds words
+            of the list, read the same on a page of either kind.
+Mutated:    1, by the rule stated before the run: the one line that brings the correction undone, in a copy of the tree. It
+            turned the new test red, and the two that hold the line's markup.
+Claims:     1,946, the same as 27.3i's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,542 of 6,542 tests ran with none failed, migrations 0 to
+            227 with none pending, schema version 227, against `data-ci` and never `data`; the phase report 73 tables, 1,946
+            claims, 1,946 passing, none out of scope and none unexamined, 1,964 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the merge: the line read on Orders on the live pages.
+            - to each trading day until 27.3j is used by the read before the open: the same hold given again after that read.
+            - to 27.3j: the question on industry news, and the opening prices beside a story.
+            - what 27.3h and 27.3f's correction carry, unchanged.
