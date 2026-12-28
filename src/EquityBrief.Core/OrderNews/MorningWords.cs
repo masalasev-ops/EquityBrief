@@ -31,7 +31,7 @@ public static class MorningWords
         }
 
         text.Append("Clear again").Append(orders.ClearAgain.Count == 0 ? ": none\n" : Counted(orders.ClearAgain) + ", so place these again:\n");
-        Each(text, orders.ClearAgain, Named);
+        Each(text, orders.ClearAgain, one => Named(one) + (OrderNewsWords.Restarted(one.News.Morning!) is { } again ? ": " + again : string.Empty));
 
         return text.Append(Read(orders)).Append('\n').ToString();
     }

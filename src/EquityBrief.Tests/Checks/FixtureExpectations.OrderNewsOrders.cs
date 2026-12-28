@@ -148,7 +148,7 @@ public partial class FixtureExpectations
         Assert.Contains(" data-state=\"waiting\"", pula, StringComparison.Ordinal);
         Assert.Contains(
             "<span class=\"oc-tag oc-tag-back\">Cancel</span><h3>Held back by the news</h3><span class=\"oc-count\" data-oc-tally data-count-of=\"oc-rules-held-back\" data-count=\"3\">3</span></div>" +
-            "<p class=\"oc-glede\">Each was stopped on the morning of Tue 5 Jan by the read of its news, filings and results date, so it buys nothing that day. Cancel it at your broker before the open if you have placed it. It is read again every trading morning until its last day.</p>",
+            "<p class=\"oc-glede\">Each was stopped on the morning of Tue 5 Jan by the read of its news, its industry's, its filings and its results date, so it buys nothing that day. Cancel it at your broker before the open if you have placed it. It is read again every trading morning until its last day.</p>",
             WebUtility.HtmlDecode(pages[500]), StringComparison.Ordinal);
         Assert.Contains("<small>3 to cancel · 1 to place</small>", pages[500], StringComparison.Ordinal);
 

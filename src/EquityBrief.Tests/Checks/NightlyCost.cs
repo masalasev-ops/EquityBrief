@@ -119,6 +119,7 @@ public partial class NightlyCost
         "src/EquityBrief.Core/Providers/BlackRockFundHoldingsFeed.cs",
         "src/EquityBrief.Core/Providers/CloudflarePagesFeed.cs",
         "src/EquityBrief.Core/Providers/DeepSeekSearchFeed.cs",
+        "src/EquityBrief.Core/Providers/EodhdBeforeOpenFeed.cs",
         "src/EquityBrief.Core/Providers/EodhdBulkPriceFeed.cs",
         "src/EquityBrief.Core/Providers/EodhdCorporateActionFeed.cs",
         "src/EquityBrief.Core/Providers/EodhdDayLowFeed.cs",
@@ -362,11 +363,12 @@ public partial class NightlyCost
         // Tiingo's prices, which the second sources' fill asks by hand and no night does, and thirty-nine from 24.47, the
         // provider's live quote of many listings, which the 4:30 pm check asks on its own run, and ntfy, which the order
         // changes and that check send to, neither on the night's path, and forty from 24.38, a filer's report at the archive,
-        // which the filing text pull's capture asks by hand and no night does.
+        // which the filing text pull's capture asks by hand and no night does, and forty-one with the provider's quote of a
+        // stock before the open, which the read before a buy asks of the few its industry's news holds and no night does.
         Assert.True(
-            MayHoldAClient.Length <= 40,
-            $"{MayHoldAClient.Length} shipped files may hold a client, and there are forty feed " +
-            "implementations. A forty-first is a file that is not one, or a feed nobody declared.");
+            MayHoldAClient.Length <= 41,
+            $"{MayHoldAClient.Length} shipped files may hold a client, and there are forty-one feed " +
+            "implementations. A forty-second is a file that is not one, or a feed nobody declared.");
 
         // The model list, stated the same way: four files, the local lane's client, the local
         // run's reading feed and the paid model's live feed in each of its two formats.

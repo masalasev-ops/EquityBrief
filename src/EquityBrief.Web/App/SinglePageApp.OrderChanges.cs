@@ -101,7 +101,7 @@ public sealed partial class SinglePageApp
     public const string AgainHeading = "Clear again";
 
     public static string HeldLede(DateOnly morning) =>
-        $"Each was stopped on the morning of {OrderChanges.Day(morning)} by the read of its news, filings and results date, so it buys nothing that day. Cancel it at your broker before the open if you have placed it. It is read again every trading morning until its last day.";
+        $"Each was stopped on the morning of {OrderChanges.Day(morning)} by the read of its news, its industry's, its filings and its results date, so it buys nothing that day. Cancel it at your broker before the open if you have placed it. It is read again every trading morning until its last day.";
 
     public static string AgainLede(DateOnly morning) =>
         $"Each was {ByTheNews} the trading day before, and nothing stops it on {OrderChanges.Day(morning)}. Place it again before the open.";

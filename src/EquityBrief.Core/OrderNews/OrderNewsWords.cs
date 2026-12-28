@@ -35,6 +35,16 @@ public static class OrderNewsWords
     // What an order the operator held for the day opens their reason on.
     public const string OnYourWordWords = "Held back today on your word: ";
 
+    // What news that hurts a stock's whole industry opens on, what an order says once it may buy again, and what one says whose
+    // industry's news could not be read, by whether that news holds it already.
+    public const string BadIndustryWords = "Bad industry news: ";
+
+    public const string SettledWords = "The news has not got worse and the stock has settled";
+
+    public const string IndustryNotReadWords = "Its industry's news could not be read, so its company's news alone decides";
+
+    public const string StillHeldUnread = "Its industry's news could not be read today, so it stays held";
+
     // What the line's last sentence opens on, which tells of the index's fund and stops nothing.
     public const string MarketWords = "Market, for information only: ";
 
@@ -104,12 +114,32 @@ public static class OrderNewsWords
             }
         }
 
+        if (morning.Industry is { Holds: true, Event: { } hurts } industry)
+        {
+            said.Add([new(BadIndustryWords), .. Named(hurts), .. Added(since(hurts))]);
+            said.Add(Say("It stops buys today" + ReadAgain(morning.Day, industry.ReadAgainOn)));
+
+            if (industry.NotRead is not null)
+            {
+                said.Add(Say(StillHeldUnread));
+            }
+        }
+
         if (morning.ResultsStop)
         {
             said.Add(Say(Results(morning.Results!, morning.ResultsIn!.Value)));
         }
 
-        if (morning.Reasons.Count == 0 && morning.Past.Count == 0)
+        if (morning.Industry is { BeforeOpen: { } moved })
+        {
+            said.Add(Say("Its shares were " + Stood(moved.Move) + " their last close at " + Time(moved.At) + ", before the open, which decides nothing"));
+        }
+
+        if (Restarted(morning) is { } again)
+        {
+            said.Add(Say(again));
+        }
+        else if (morning.Reasons.Count == 0 && morning.Past.Count == 0)
         {
             said.Add(Say("Nothing bad found, read at " + Time(morning.At)));
 
@@ -133,6 +163,11 @@ public static class OrderNewsWords
         if (!morning.Filer)
         {
             said.Add(Say(NoFilerWords));
+        }
+
+        if (morning.Industry is { Holds: false, NotRead: not null })
+        {
+            said.Add(Say(IndustryNotReadWords));
         }
 
         if (morning.Results is null && morning.NotRead.Count == 0)
@@ -173,6 +208,19 @@ public static class OrderNewsWords
             + " " + last;
     }
 
+    // When an order its industry's news holds is read again: the next morning, or the day of it where that is not tomorrow, and never
+    // on the last day it could buy.
+    static string ReadAgain(DateOnly day, DateOnly? next) =>
+        next is not { } on ? ", the last day of this order" : " and is read again " + (on == day.AddDays(1) ? "tomorrow" : "on " + Day(on));
+
+    // How far a stock stood from its last close, to a tenth of a per cent.
+    static string Stood(double move) =>
+        Math.Round(move * 100, 1, MidpointRounding.AwayFromZero) switch
+        {
+            0 => "level with",
+            var tenths => Math.Abs(tenths).ToString("0.0", CultureInfo.InvariantCulture) + (tenths > 0 ? "% over" : "% under"),
+        };
+
     // Which way a fund went and by how much, none where that is under half a tenth of a per cent either way.
     static (string Did, string Much) Went(double move) =>
         Math.Round(move * 100, 1, MidpointRounding.AwayFromZero) switch
@@ -194,7 +242,20 @@ public static class OrderNewsWords
     public static string ToBeRead(DateOnly day) => "News to be read at " + ReachChecks.Words(OrderNewsDays.ReadsFrom) + " on " + Day(day);
 
     // Why an order does not buy that day in a few words, for a list that names many: each reason that holds, in the line's order.
-    public static string Briefly(OrderMorning morning) => string.Join(" and ", morning.Reasons.Select(reason => reason switch
+    // Bad industry news is said after the others and whole, since its story is why.
+    public static string Briefly(OrderMorning morning) => string.Join(". ", new[]
+    {
+        string.Join(" and ", morning.Reasons.Where(reason => reason != OrderMorning.BadIndustryReason).Select(reason => Shortly(morning, reason))),
+        morning.Industry is { Holds: true, Event: { } hurts } industry
+            ? Text([new(BadIndustryWords), .. Named(hurts), new(". It stops buys today" + ReadAgain(morning.Day, industry.ReadAgainOn))])
+            : string.Empty,
+    }.Where(words => words.Length > 0));
+
+    // What an order says once it may buy again after its industry's news held it, none for any other.
+    public static string? Restarted(OrderMorning morning) =>
+        morning.Reasons.Count == 0 && morning.Industry?.AgainFor(morning.Listed) is { } again ? "Can buy again from " + Day(again) + ". " + SettledWords : null;
+
+    static string Shortly(OrderMorning morning, string reason) => reason switch
     {
         OrderMorning.YourWordReason => "held on your word: " + morning.OnYourWord,
         OrderMorning.NotReadReason => "news not read",
@@ -205,7 +266,7 @@ public static class OrderNewsWords
             : morning.ResultsIn == 0 ? "results due today"
             : "results due on " + Day(morning.Results.On),
         _ => throw new ArgumentException($"A morning holds no order for '{reason}'.", nameof(morning)),
-    }));
+    };
 
     static string Results(NextResults next, int days) =>
         (next.Estimated ? "Results expected about " + Day(next.On) : days == 0 ? "Results due today, " + Day(next.On) : "Results due on " + Day(next.On))

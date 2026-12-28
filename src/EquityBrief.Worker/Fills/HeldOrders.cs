@@ -94,18 +94,20 @@ public static class HeldOrders
                 return Ended(at, replaced, PlanOrderWords.Replaced(replaced));
             }
 
-            if (own.End is { SoldOn: { } sold } && day >= sold)
+            var broke = broken is { } under ? held.Ended(day, under, traded.Lows[at], traded.Closes[at]) : null;
+
+            if (own.End is { SoldOn: { } sold } && day >= sold && broke != HeldWords.ClosedUnderItsStop)
             {
                 return Ended(at, sold, HeldWords.SoldWithoutIt(sold));
             }
 
+            if (broke is { } why)
+            {
+                return Ended(at, day, why);
+            }
+
             if (held.Holds(day))
             {
-                if (broken is { } under && traded.Lows[at] <= under)
-                {
-                    return Ended(at, day, HeldWords.FellToItsStop(day));
-                }
-
                 continue;
             }
 
@@ -272,9 +274,9 @@ public static class HeldOrders
                 {
                     mornings.Add(day);
 
-                    if (broken is { } under && traded.Lows[at] <= under)
+                    if (broken is { } under && held.Ended(day, under, traded.Lows[at], traded.Closes[at]) is { } why)
                     {
-                        return Ended(day, HeldWords.FellToItsStop(day));
+                        return Ended(day, why);
                     }
 
                     continue;

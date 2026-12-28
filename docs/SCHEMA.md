@@ -121,6 +121,8 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `order_story_answer` | OrderNewsReader | none | none |
 | `order_news` | OrderNewsReader | none | none |
 | `order_agreement` | OrderNewsReader | none | none |
+| `industry_story` | OrderNewsReader | none | none |
+| `industry_story_answer` | OrderNewsReader | none | none |
 | `promotion_press` | ReadApi | none | none |
 | `promotion_swap` | PromotionSwap | none | none |
 | `notebook` | IdeaTestRun, NotebookFill, BookTestRun | none | none |
@@ -3697,14 +3699,14 @@ Grain: one row per day, time of the read, index, account, stock, night it was pi
 | `stops` | INTEGER | 1 where a reason found keeps the order from buying, 0 for the picker's and its partner's |
 | `binds` | INTEGER | 1 for the read before the open, whose answer the account follows on each order it stops; 0 for a check's, one by hand and one of the trial |
 | `state` | TEXT | `clear`, `held` where a reason stops it, or `shown` where one was found on an order it does not stop |
-| `reasons` | TEXT | every reason that applies, `your-word` from 27.3i where the operator held it that day, `not-read`, `bought-out` from 27.2d where its company has agreed to be bought out and the deal stands, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, and `results`, joined by commas, empty where none does |
-| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, one that stops a buy by its shares' fall with how far they fell, each that waits and for what, each both looks held and code let go with why, the analysts' cuts, how many stories were unclear and the fund it fell with; from 27.2d the filing its company agreed to be bought out in with the sentence that says so, and how its index's fund moved over the last trading day and the last 5, null where its closes are not stored; from 27.3i the operator's reason where they held it that day |
+| `reasons` | TEXT | every reason that applies, `your-word` from 27.3i where the operator held it that day, `not-read`, `bought-out` from 27.2d where its company has agreed to be bought out and the deal stands, `bad-news`, `not-settled` where a story waits for its shares' next whole session or its filing, `bad-industry-news` from 27.3j where news of its industry holds it, and `results`, joined by commas, empty where none does |
+| `detail` | TEXT | JSON: the days read, what could not be read and why, the results date, each bad story within its 10 trading days and past them, one that stops a buy by its shares' fall with how far they fell, each that waits and for what, each both looks held and code let go with why, the analysts' cuts, how many stories were unclear and the fund it fell with; from 27.2d the filing its company agreed to be bought out in with the sentence that says so, and how its index's fund moved over the last trading day and the last 5, null where its closes are not stored; from 27.3i the operator's reason where they held it that day; from 27.3j its industry's news where an event holds it or held it, the story and its sentence, whether it stops the day, the day it may buy again from, why the industry's news could not be read where it could not, and how far the stock stood from its last close before the open |
 | `pin` | INTEGER | the version of the question, null where none was written |
 | `read_at` | TEXT | UTC instant it was answered |
 
 Primary key: `session_date`, `slot`, `index_code`, `who`, `ticker`, `listed`, `run_id`.
 
-**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, from 27.2d where its company has agreed to be bought out and the deal stands (see: A company that has agreed to be bought out is bought by no order while the deal stands), where a bad story or filing, by its words or by a fall of three typical days on it, is within 10 trading days of its own date, where a story would stop it by what is still to come, or where its results are due within 5 trading days, and every reason that applies is kept. How its index's fund moved is told beside them and is a reason for nothing (see: Each order's check before the open tells how its index's fund moved, and holds no order for it). An order the morning's read never reached is written as not read. From 27.3i an order the operator holds for the day gets one more row beside the morning's, that answer with their reason added and a run of its own, and the newest row that binds is the one read (see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it). From 27.2 the read before the open binds: the first trading day holding a row that binds is the first the check stops a buy on, and from it a morning with no clear answer keeps the account from buying that day, whether its answer was held or none stands. A check reads again the news of each stock an order reached its price in, and its answer binds nothing: it adds to the order's line what came out since. From 27.2a the trial's newest answers on the paper trades, read over a copy of the store, are added here by the same writer under slot `trade`, each with the run that gave it and this store's own version in `pin`, which asked the same question of the same model; their stories and the model's answers stay in the copy (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page). Read by Paper reads, which gives the accounts' step the mornings each order was clear, the pages each order's line and the report what was known of each trade before its buy, and by the order news reader; no rule reads it (see: Each strategy runs on paper without the news check beside its account).
+**Each order's answer each time its stock's news was read, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: An order buys only on a morning its news and filings and next results were read and nothing stops it). Code writes it from the stored stories and answers: an order is held where its news, its filings or its results date could not be read, from 27.2d where its company has agreed to be bought out and the deal stands (see: A company that has agreed to be bought out is bought by no order while the deal stands), where a bad story or filing, by its words or by a fall of three typical days on it, is within 10 trading days of its own date, where a story would stop it by what is still to come, from 27.3j where news of its industry holds it (see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled), or where its results are due within 5 trading days, and every reason that applies is kept. An industry's event is taken up each day from the newest earlier day's answers for the stock, whichever read of that day gave them. How its index's fund moved is told beside them and is a reason for nothing (see: Each order's check before the open tells how its index's fund moved, and holds no order for it). An order the morning's read never reached is written as not read. From 27.3i an order the operator holds for the day gets one more row beside the morning's, that answer with their reason added and a run of its own, and the newest row that binds is the one read (see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it). From 27.2 the read before the open binds: the first trading day holding a row that binds is the first the check stops a buy on, and from it a morning with no clear answer keeps the account from buying that day, whether its answer was held or none stands. A check reads again the news of each stock an order reached its price in, and its answer binds nothing: it adds to the order's line what came out since. From 27.2a the trial's newest answers on the paper trades, read over a copy of the store, are added here by the same writer under slot `trade`, each with the run that gave it and this store's own version in `pin`, which asked the same question of the same model; their stories and the model's answers stay in the copy (see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page). Read by Paper reads, which gives the accounts' step the mornings each order was clear, the pages each order's line and the report what was known of each trade before its buy, and by the order news reader; no rule reads it (see: Each strategy runs on paper without the news check beside its account).
 
 ### order_agreement
 Grain: one row per stock and 8-K read for whether its company has agreed to be bought out, from 27.2d.
@@ -3727,6 +3729,54 @@ Grain: one row per stock and 8-K read for whether its company has agreed to be b
 Primary key: `ticker`, `accession`.
 
 **Each report a company's own sale can be told from, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: A company that has agreed to be bought out is bought by no order while the deal stands). It holds every 8-K of the three years before the day that reports an agreement, one ended or a change of control, by its items 1.01, 1.02 and 5.01, and every 8-K of the days the stock's news is read whatever it reports. A report is fetched once and kept, and each morning code reads the kept words again by the rule as it stands, so no verdict is stored here. It stands apart from `order_story`, which holds what the model is asked about, since no model reads a report for this. Read by the order news reader alone.
+
+### industry_story
+Grain: one row per story of the market's since the last close that is tagged with a stock an order could buy or with one of the four largest companies of its industry, from 27.3j.
+
+| Column | Type | Notes |
+|---|---|---|
+| `story_id` | TEXT | the story, by a hash of its link, its instant and its title, as `order_story` numbers one |
+| `published_at` | TEXT | UTC instant it came out |
+| `title` | TEXT | its title |
+| `link` | TEXT | its address, null where the provider gave none |
+| `site` | TEXT | the site that published it |
+| `tickers` | TEXT | JSON: the American listings the provider tagged it with |
+| `state` | TEXT | `asked` where it is put to the model, `dropped` where the test of a source refuses it, `copy` where another story of the same words is asked in its place |
+| `why` | TEXT | why it was dropped, null otherwise |
+| `copy_of` | TEXT | the story asked in its place, null unless it is a copy |
+| `text_gzip` | BLOB | its text, compressed |
+| `text_sha256` | TEXT | the text's SHA-256 |
+| `characters` | INTEGER | the text's length |
+| `fetched_at` | TEXT | UTC instant it was fetched |
+| `run_id` | TEXT | the run that fetched it |
+
+Primary key: `story_id`.
+
+**Each story an industry is read by before a buy, inserted by the order news reader alone and never updated or deleted, the table's triggers refusing both** (see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled). It stands apart from `order_story`, which holds a stock's own stories a row a stock: a story here belongs to no one stock and stands once whichever orders it reached. Read by the order news reader alone.
+
+### industry_story_answer
+Grain: one row per story, look, what the look was about, wording, version of the question and run that asked, from 27.3j.
+
+| Column | Type | Notes |
+|---|---|---|
+| `story_id` | TEXT | the story, as `industry_story` numbers it |
+| `look` | TEXT | `event`, whether it tells of something that has just happened and harms an industry, a place or a supply; `states`, what the sentence a yes rests on states read by itself; `company`, whether that harms one company; or `since`, what it tells beside an event that holds the stock already |
+| `about` | TEXT | the stock for `company`, the story of the event that holds it for `since`, and empty for `event` and `states` |
+| `question_sha256` | TEXT | the hash of the look's words, its shape and how the story is cut |
+| `pin` | INTEGER | the version of the question of a company's own news whose model and settings answered, as `order_news_pin` numbers it |
+| `run_id` | TEXT | the run that asked |
+| `answer` | TEXT | `yes`, `no` or `cannot tell`; for `states` `an event`, `a plan, a threat or a proposal`, `a trend or a lasting state`, `a move in shares or prices alone` or `an opinion, a forecast or a count`; for `since` `same`, `worse` or `another`; null where code could not read one |
+| `detail` | TEXT | for `event` its kind and whom it harms, for `company` what of the company it harms, null otherwise |
+| `sentence` | INTEGER | for `event` the number of the sentence that states it, 0 the title, null otherwise |
+| `words` | TEXT | that sentence as it was written, null otherwise |
+| `cause` | TEXT | why no answer was read, null where one was |
+| `prompt_tokens` | INTEGER | the prompt in tokens, null where the runtime gave none |
+| `seconds` | REAL | the seconds its asks took together, a statistic |
+| `asked_at` | TEXT | UTC instant it was asked |
+
+Primary key: `story_id`, `look`, `about`, `question_sha256`, `pin`, `run_id`.
+
+**The model's answers of an industry's news, inserted by the order news reader alone as each arrives and never updated or deleted, the table's triggers refusing both** (see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled). An answer stands for every later read that would put the same words to the same model at the same settings, so a check of the day asks only what is new. What an order's day comes to is no answer of the model's and stands in `order_news`: the event that holds the stock, the day it may buy again from, why its industry's news could not be read and how far the stock stood from its last close before the open. Read by the order news reader alone, and by no rule, account or page.
 
 ### promotion_press
 Grain: one row per press on the case for promotion, from 24.23.

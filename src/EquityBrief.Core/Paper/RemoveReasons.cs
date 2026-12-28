@@ -23,6 +23,7 @@ public static class RemoveReasons
         (PlanOrderWords.NoPrice, false),
         (PlanOrderWords.ReplacedOpening, true),
         (HeldWords.Opening, true),
+        (HeldWords.ClosedUnderItsStop, false),
         (RuleWording.BuyRanges.NotBoughtAbove, false),
         (RuleWording.BuyRanges.NotBoughtBelow, false),
         (RuleWording.BuyRanges.NotBoughtLetGo, false),

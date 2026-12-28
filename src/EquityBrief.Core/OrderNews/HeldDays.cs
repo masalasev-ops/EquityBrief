@@ -7,7 +7,19 @@ namespace EquityBrief.Core.OrderNews;
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 public sealed record HeldDays(DateOnly From, IReadOnlySet<DateOnly> Clear)
 {
+    // The days its industry's news alone held it.
+    public IReadOnlySet<DateOnly> ByItsIndustry { get; init; } = new HashSet<DateOnly>();
+
     public bool Holds(DateOnly day) => day >= From && !Clear.Contains(day);
+
+    // Why a held day ends an order, none where it leaves it waiting: a close under its stop on a day its industry's news alone held
+    // it, and any trade at or under that stop on every other.
+    // see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled
+    public string? Ended(DateOnly day, double stop, double low, double close) =>
+        !Holds(day) ? null
+        : ByItsIndustry.Contains(day) ? close < stop ? HeldWords.ClosedUnderItsStop : null
+        : low <= stop ? HeldWords.FellToItsStop(day)
+        : null;
 
     // The days held among those given, the first and the last of them, none where none is held.
     public (DateOnly First, DateOnly Last)? Among(IEnumerable<DateOnly> days)
@@ -22,9 +34,13 @@ public sealed record HeldDays(DateOnly From, IReadOnlySet<DateOnly> Clear)
 // a stock was clear to buy.
 public sealed record HeldMornings(DateOnly From, IReadOnlyDictionary<(string Index, string Family, string Ticker), IReadOnlySet<DateOnly>> Clear)
 {
-    static readonly IReadOnlySet<DateOnly> NoneClear = new HashSet<DateOnly>();
+    static readonly IReadOnlySet<DateOnly> NoDay = new HashSet<DateOnly>();
 
-    public HeldDays Of(string index, string family, string ticker) => new(From, Clear.GetValueOrDefault((index, family, ticker), NoneClear));
+    // The mornings its industry's news alone held each.
+    public IReadOnlyDictionary<(string Index, string Family, string Ticker), IReadOnlySet<DateOnly>> ByItsIndustry { get; init; } = new Dictionary<(string, string, string), IReadOnlySet<DateOnly>>();
+
+    public HeldDays Of(string index, string family, string ticker) =>
+        new(From, Clear.GetValueOrDefault((index, family, ticker), NoDay)) { ByItsIndustry = ByItsIndustry.GetValueOrDefault((index, family, ticker), NoDay) };
 }
 
 // Why an order the read kept from buying bought nothing in the end, in the words every page and list gives it.
@@ -55,7 +71,12 @@ public static class HeldWords
     // The strategy without the check had bought and sold the stock before the first day the account could have bought it.
     public static string SoldWithoutIt(DateOnly on) => Sold + Day(on);
 
-    public static bool Is(string? why) => why is not null && why.StartsWith(Opening, StringComparison.OrdinalIgnoreCase);
+    // It closed under its stop on a day its industry's news held it, so its plan is broken.
+    public const string ClosedUnderItsStop = "closed below its stop while " + Opening;
+
+    public static bool Is(string? why) => why is not null && (why.StartsWith(Opening, StringComparison.OrdinalIgnoreCase) || ClosedUnder(why));
+
+    static bool ClosedUnder(string why) => string.Equals(why, ClosedUnderItsStop, StringComparison.OrdinalIgnoreCase);
 
     // What an order still waiting says on the last day it could buy, where that morning's news holds it back.
     public static string OnItsLastDay(DateOnly day) => "Nothing is bought: the news holds it back on " + Day(day) + ", its last day.";
@@ -120,6 +141,7 @@ public static class HeldWords
     // The same as a sentence of its own, for the list that says what to do about the order at the broker and for a sector left empty.
     public static string Sentence(string why) =>
         !Is(why) ? "It " + Because(why) + ", so nothing was bought."
+        : ClosedUnder(why) ? "Closed below its stop while " + Opening + "."
         : why.StartsWith(Fell, StringComparison.OrdinalIgnoreCase) ? "It fell to its stop on " + why[Fell.Length..] + " while the news kept it from buying, so nothing was bought."
         : why.StartsWith(Sold, StringComparison.OrdinalIgnoreCase) ? "The news kept it from buying, and its strategy had sold the stock by " + why[Sold.Length..] + ", so nothing was bought."
         : "The news kept it from buying" + why[Opening.Length..] + ", so nothing was bought.";

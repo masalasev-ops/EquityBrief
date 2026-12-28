@@ -34,6 +34,9 @@ public partial class ArchitectureConformance
 
         // The store of the filings a company's own sale is told from.
         .. SchemaColumns.OrderAgreementStoreRows,
+
+        // The stores of the market's stories an industry is read by and of the model's answers about them.
+        .. SchemaColumns.IndustryNewsStoreRows,
     ];
 
     [Fact]

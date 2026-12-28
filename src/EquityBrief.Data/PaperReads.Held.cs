@@ -99,7 +99,7 @@ public sealed partial class PaperReads
     // Each morning's answer that stops a buy where it is not clear, for a strategy's order on a stock, a morning read twice at its
     // newest answer last. The picker's orders, which it stops never, name no family.
     const string BindingAnswers = @"
-        SELECT session_date, index_code, family, ticker, state FROM order_news
+        SELECT session_date, index_code, family, ticker, state, reasons FROM order_news
         WHERE slot = $slot AND binds = 1 AND family IS NOT NULL ORDER BY rowid;";
 
     const string FirstBinding = "SELECT MIN(session_date) FROM order_news WHERE slot = $slot AND binds = 1;";
@@ -125,7 +125,7 @@ public sealed partial class PaperReads
         command.CommandText = BindingAnswers;
         command.Parameters.AddWithValue("$slot", OrderNewsDays.MorningSlot);
 
-        var answers = new Dictionary<(string Index, string Family, string Ticker), Dictionary<DateOnly, bool>>();
+        var answers = new Dictionary<(string Index, string Family, string Ticker), Dictionary<DateOnly, (bool Clear, bool ByItsIndustry)>>();
 
         await using var reader = await command.ExecuteReaderAsync();
 
@@ -138,9 +138,12 @@ public sealed partial class PaperReads
                 answers[key] = mornings = [];
             }
 
-            mornings[Day(reader.GetString(0))] = reader.GetString(4) == OrderMorning.ClearState;
+            mornings[Day(reader.GetString(0))] = (reader.GetString(4) == OrderMorning.ClearState, reader.GetString(5) == OrderMorning.BadIndustryReason);
         }
 
-        return new HeldMornings(Day(from), answers.ToDictionary(pair => pair.Key, pair => (IReadOnlySet<DateOnly>)pair.Value.Where(morning => morning.Value).Select(morning => morning.Key).ToHashSet()));
+        return new HeldMornings(Day(from), Days(morning => morning.Clear)) { ByItsIndustry = Days(morning => morning.ByItsIndustry) };
+
+        IReadOnlyDictionary<(string Index, string Family, string Ticker), IReadOnlySet<DateOnly>> Days(Func<(bool Clear, bool ByItsIndustry), bool> which) =>
+            answers.ToDictionary(pair => pair.Key, pair => (IReadOnlySet<DateOnly>)pair.Value.Where(morning => which(morning.Value)).Select(morning => morning.Key).ToHashSet());
     }
 }

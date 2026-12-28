@@ -43,6 +43,9 @@ public partial class FixtureExpectations
 
     static HeldDays HeldBut(params DateOnly[] clear) => new(Jan(5), clear.ToHashSet());
 
+    // The same days with those its industry's news alone held it.
+    static HeldDays ByItsIndustry(HeldDays held, params DateOnly[] days) => held with { ByItsIndustry = days.ToHashSet() };
+
     static (double Open, double Low, double Close)[] With((double Open, double Low, double Close)[] bars, int at, double open, double low, double close) =>
         [.. bars.Select((bar, on) => on == at ? (open, low, close) : bar)];
 
@@ -103,6 +106,23 @@ public partial class FixtureExpectations
         ];
 
         Assert.Equal(cases.Select(one => (one.Case, one.Said)), cases.Select(one => (one.Case, SaidOf(one.Stand))));
+
+        // Held by its industry's news alone it ends on a close under its stop and on nothing less, and on a day its own company's news
+        // holds it too, on any trade at that stop.
+        const string Closed = "ended, held 01-05 to 01-07; ended 01-07; closed below its stop while held back by the news";
+
+        (string Case, string? Said, HeldStand? Stand)[] industrys =
+        [
+            ("under its stop and back over it by the close", Sold, OfThePlan(With(WaitingWeek, 3, 97, 95, 96.5), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6), Jan(7)))),
+            ("a close at its stop", Sold, OfThePlan(With(WaitingWeek, 3, 97, 95, 96), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6), Jan(7)))),
+            ("a close a cent under it", Closed, OfThePlan(With(WaitingWeek, 3, 97, 95, 95.99), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6), Jan(7)))),
+            ("a close under it on the day its strategy had sold at the open", Closed, OfThePlan(With(With(WaitingWeek, 2, 98.5, 97.5, 103.5), 3, 97, 95, 95.99), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6), Jan(7)))),
+            ("its strategy had sold at the open and it closed over it", "ended, held 01-05 to 01-07; ended 01-07; held back by the news, and the strategy had sold it by 7 Jan", OfThePlan(With(With(WaitingWeek, 2, 98.5, 97.5, 103.5), 3, 97, 95, 96), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6), Jan(7)))),
+            ("its company's news too that day", "ended, held 01-05 to 01-07; ended 01-07; held back by the news when it fell to its stop on 7 Jan", OfThePlan(With(WaitingWeek, 3, 97, 95, 96.5), ByItsIndustry(HeldBut(Jan(8)), Jan(5), Jan(6)))),
+            ("clear by then", null, OfThePlan(With(WaitingWeek, 3, 97, 95, 95.99), ByItsIndustry(HeldBut(Jan(5), Jan(6))))),
+        ];
+
+        Assert.Equal(industrys.Select(one => (one.Case, one.Said)), industrys.Select(one => (one.Case, SaidOf(one.Stand))));
 
         // A split since the night moves no price of the order's.
         foreach (var (bars, said) in new[] { (WaitingWeek, Sold), (With(WaitingWeek, 3, 97, 96, 96.5), "ended, held 01-05 to 01-07; ended 01-07; held back by the news when it fell to its stop on 7 Jan") })
@@ -203,6 +223,8 @@ public partial class FixtureExpectations
             ("read on its first night", "waiting, held 01-05 to 01-05", OfTheBook(BookWeek.Take(2), HeldBut(Jan(6)))),
             ("at its stop while held", "ended, held 01-05 to 01-05; ended 01-05; held back by the news when it fell to its stop on 5 Jan", OfTheBook(With(BookWeek, 1, 100.4, 95, 100.8), HeldBut(Jan(6)))),
             ("a cent over its stop", Bought, OfTheBook(With(BookWeek, 1, 100.4, 95.01, 100.8).Take(5), HeldBut(Jan(6)))),
+            ("at its stop and back over it, held by its industry", Bought, OfTheBook(With(BookWeek, 1, 100.4, 95, 100.8).Take(5), ByItsIndustry(HeldBut(Jan(6)), Jan(5)))),
+            ("a close under its stop, held by its industry", "ended, held 01-05 to 01-05; ended 01-05; closed below its stop while held back by the news", OfTheBook(With(BookWeek, 1, 100.4, 94, 94.99), ByItsIndustry(HeldBut(Jan(6)), Jan(5)))),
             ("sold by its strategy that night", "ended, held 01-05 to 01-05; ended 01-05; held back by the news, and the strategy had sold it by 5 Jan", OfTheBook(BookWeek, HeldBut(Jan(6)), sold: Jan(5))),
             ("split since", Bought, OfTheBook(BookWeek.Take(5), HeldBut(Jan(6)), split: Jan(7))),
         ];
@@ -269,6 +291,7 @@ public partial class FixtureExpectations
     [InlineData("held back by the news on both its mornings", "The news kept it from buying on both its mornings, so nothing was bought.")]
     [InlineData("held back by the news to 7 Jan, and its price did not come again", "The news kept it from buying to 7 Jan, and its price did not come again, so nothing was bought.")]
     [InlineData("held back by the news when it fell to its stop on 7 Jan", "It fell to its stop on 7 Jan while the news kept it from buying, so nothing was bought.")]
+    [InlineData("closed below its stop while held back by the news", "Closed below its stop while held back by the news.")]
     [InlineData("held back by the news, and the strategy had sold it by 8 Jan", "The news kept it from buying, and its strategy had sold the stock by 8 Jan, so nothing was bought.")]
     public void AHeldOrdersWordsAreSaidAsASentenceInTheListOfOrdersToRemove(string why, string sentence)
     {

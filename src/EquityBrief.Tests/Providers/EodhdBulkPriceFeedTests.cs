@@ -354,8 +354,9 @@ public class EodhdBulkPriceFeedTests
         // thirty-six until the 24.19 closing plan added Yahoo's chart, Stooq's daily file and Tiingo's prices, which the second
         // sources' fill asks by hand, and thirty-seven until 24.47 added the provider's live quote of many listings and ntfy,
         // which the 4:30 pm check and the order changes reach on their own runs, and thirty-nine until 24.38 added a filer's
-        // report at the archive, which the filing text pull's capture asks by hand.
-        Assert.Equal(40, Checks.NightlyCost.MayHoldAClient.Length);
+        // report at the archive, which the filing text pull's capture asks by hand. The provider's delayed quote of one listing
+        // before the open is asked by the read before a buy alone, and no night does.
+        Assert.Equal(41, Checks.NightlyCost.MayHoldAClient.Length);
         Assert.All(
             Checks.NightlyCost.MayHoldAClient,
             file => Assert.EndsWith("Feed.cs", file, StringComparison.Ordinal));

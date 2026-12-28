@@ -19941,3 +19941,82 @@ Carried:    - to the merge: the line read on Orders on the live pages.
             - to each trading day until 27.3j is used by the read before the open: the same hold given again after that read.
             - to 27.3j: the question on industry news, and the opening prices beside a story.
             - what 27.3h and 27.3f's correction carry, unchanged.
+
+### 27.3j - The check before a buy also reads the news of a stock's whole industry   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e, 27.3f, 27.3i with its correction,
+            27.3h but for the closing itself, which the night of 28 December makes, and the study of the big winners; in
+            progress, this; next, the list of what is not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on the morning of 28 December, after the check cleared Carnival's order on the day of the strikes on
+            Cuba: a second question for each order, on its whole industry or a place or supply it depends on, held a day at a
+            time. The words stand in section 57 of the order file under `prompts/`.
+Built:      - each run asks the provider once for the market's stories since the last close, a day a request, and keeps those
+              tagged with an order's stock or with one of the four largest companies of its industry, copies as one, in
+              `industry_story`. The question of a company's own news is word for word as it was.
+            - the local model is asked of each story once whether it states something that has happened since that close and
+              harms an industry, a place or a supply, by the sentence that states it; of a yes once more, by the title and that
+              sentence alone, what the sentence itself states, an event alone going on; then, of one that does, once a company,
+              whether it harms that company; and of a later story beside an event that holds the stock already, whether it is
+              the same, worse or another. Each answer stands in `industry_story_answer`.
+            - code holds the order that day on such a story, and lets it buy again on the first morning when no story since is
+              worse or another and its shares have traded a whole session since, their latest close no more than a typical day's
+              move under the one before. Its last day does not move, and a close under its stop on a day this alone held it ends
+              it.
+            - the line, the phone message and Reached today say the story with its site and day, that it is read again tomorrow
+              or on the day that is, that it may buy again, or that it closed below its stop while held back by the news. The
+              day's three checks read it as they read a company's news, and the AI stock picker's orders show it and are not
+              stopped.
+            - where the industry's news could not be read the line says so and the company's own answer decides, but an order
+              held already stays held. It takes no more than three quarters of the read's time, and a fault of its own leaves
+              the companies' read whole.
+            - at 8:30 the provider's delayed quote of each stock so held is asked for once, and how far it stood from its last
+              close is said beside the story. It decides nothing.
+Found:      - the first look by itself held Elevance, Texas Instruments, eBay, Mastercard and Sezzle on the copy for nothing
+              that had happened, among it a shortage of months, how people shopped over a weekend and a week of falling shares.
+              The second look at the sentence alone let each go, and over the 113 stories the first look called events its
+              wording as it stands kept every one that told of the strikes on Cuba.
+            - with that look in place Commvault on 15 December and Oracle on 21 December were still held, for a hacking campaign
+              and for the Senate's bill on chips, each because its customers were harmed. The operator named an industry, a
+              place and a supply, so an event that harms the customers alone holds nothing. Code reads it so off the answer:
+              with the word taken out of the question the model held Commvault on 9 December for a study of cryptography.
+            - a morning whose read began past 9:25, or broke before its industries were ready, forgot what the morning before it
+              held, and the next could have bought. What the last read left is now looked up by itself and carried on.
+            - the whole suite run in parts found 45 red that no filtered run had, 39 of them from the scope table not naming the
+              two new stores.
+Settled:    - for the look at one company the model is told its name and its industry, where the question of its own news takes
+              the name out: what a company depends on stands in no story.
+            - a story it calls earlier than the last close, or something that may happen, is no yes, so a comment on last week's
+              law holds nothing.
+            - the industry is the one the provider names for a stock, 163 of them over the companies the store holds, and a
+              stock with none says its industry could not be read.
+Measured:   - the copy's 29 mornings from 16 November to 28 December, 1,575 orders, 1,054 of them the running strategies', over
+              the stories the store holds: the check held four orders of the strategies. Dollar Tree and Target on 27 November,
+              for a story of higher tariffs on goods from 14 countries, which could both buy again on 30 November and whose
+              price came on neither's held day; and on 28 December Carnival, with no word of the operator's, and Airbnb, each
+              for the strikes on Cuba. So up to 24 December it would have stopped no buy a strategy made. Eight mornings show it
+              beside orders of the AI stock picker and its partner, which it does not stop.
+            - the time it adds: the first look took 6 to 196 seconds of a morning's 7 to 273 stories, the second and the look at
+              a company at most 16 together. The read of 28 December over 58 orders took 29 minutes, to 8:59, with the company's
+              question alone.
+Moved:      the sums' own fingerprint, `0965675fca68dfb3` to `de99ecfbc8e51022`, since they read which days held an order, so
+            the next sums work every line once. Migration 228 adds the two stores. No rule's pin, no pinned file and no stored
+            row.
+Guide:      `docs/HOW_IT_WORKS.html`: the second question, what it reads, how long it holds and when the order buys again.
+Tests:      6,581, 39 more than the correction's: the four looks and what each is sent, an industry read once for all its
+            orders, the hold, the restart and its two conditions, a later story worse or another, each way the news cannot be
+            read, a late and a broken read, the price before the open, a check of the day, the close under the stop, and every
+            line's words.
+Mutated:    59, by the rule stated before the run: each line that brings a rule of the check undone alone at the one place that
+            does its work, in copies of the tree. The first run left 18 not red by every test named for them. Five of those had
+            been caught by another test, two were of a line that did nothing, now out, and of a figure the test's own data could
+            not tell apart, and the other eleven each had an assertion written or a test named for it. All 59 turn red.
+Claims:     1,948, two more than the correction's, the two new stores.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,581 of 6,581 tests ran with none failed, migrations 0 to
+            228 with none pending, schema version 228, against `data-ci` and never `data`; the phase report 73 tables, 1,948
+            claims, 1,948 passing, none out of scope and none unexamined, 1,966 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the first read before the open after the merge: its time by the clock, what it held and what its lines say,
+              read against the stocks' stories before the 10 am check.
+            - what 27.3i carries of Carnival's hold, until that read.
+            - what 27.3h and 27.3f's correction carry, unchanged.

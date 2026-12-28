@@ -372,9 +372,11 @@ public sealed partial class OrderNewsReader
     }
 
     // One text put to the model at the pin's settings: asked once more where code cannot read its answer, cut to the window on
-    // the runtime's own count where it is longer, and not asked again where no answer came in time.
+    // the runtime's own count where it is longer, and not asked again where no answer came in time, which counts against the
+    // companies' own news unless it is told to count elsewhere.
     // see: A release longer than the model's window is read from its opening that fits, with a marker where it was cut
-    async Task<Look<T>> LookAsync<T>(Working working, string instruction, string text, JsonObject schema, Func<ReadingReply, string, (T? Answer, string? Cause)> read, CancellationToken cancellation)
+    async Task<Look<T>> LookAsync<T>(
+        Working working, string instruction, string text, JsonObject schema, Func<ReadingReply, string, (T? Answer, string? Cause)> read, CancellationToken cancellation, Action? late = null)
         where T : class
     {
         var pin = working.Model.Pin!;
@@ -413,9 +415,16 @@ public sealed partial class OrderNewsReader
                     continue;
                 }
 
-                if (refused.Cause == ReleaseAnswers.NotAnsweredInTime && ++working.Model.TimedOut >= TimeoutsAllowed)
+                if (refused.Cause == ReleaseAnswers.NotAnsweredInTime)
                 {
-                    working.Model.Why = TimedOut;
+                    if (late is not null)
+                    {
+                        late();
+                    }
+                    else if (++working.Model.TimedOut >= TimeoutsAllowed)
+                    {
+                        working.Model.Why = TimedOut;
+                    }
                 }
 
                 return new Look<T>(null, refused.Cause, tokens, seconds, NumberedText.Held(text), cuts > 0);

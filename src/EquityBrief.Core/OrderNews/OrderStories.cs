@@ -101,8 +101,11 @@ public static class OrderStories
     // window, since the days read are the order's and no date refuses a story here.
     // see: A stored source is not automatically an admissible one
     public static string? Dropped(string title, string text, string? url, DateOnly on, string ticker, string? company, IReadOnlyList<string>? american = null) =>
-        Refused(title, text, ticker, company, american)
-        ?? (Admissibility.Judge(new FetchedDocument(DocumentChannel.NewsFeed, url ?? string.Empty, title, on, text), on, on) is var verdict && verdict == Admissibility.Accepted ? null : verdict);
+        Refused(title, text, ticker, company, american) ?? Inadmissible(title, text, url, on);
+
+    // What the tool's test of a source refuses a story for, or none where it stands.
+    public static string? Inadmissible(string title, string text, string? url, DateOnly on) =>
+        Admissibility.Judge(new FetchedDocument(DocumentChannel.NewsFeed, url ?? string.Empty, title, on, text), on, on) is var verdict && verdict == Admissibility.Accepted ? null : verdict;
 
     // ---- copies -----------------------------------------------------------------
 
