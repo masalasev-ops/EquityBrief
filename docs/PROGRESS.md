@@ -19880,6 +19880,8 @@ Built:      - `order-news --hold` names an order by its stock, index and strateg
 Found:      - that morning's check cleared the order with "Nothing bad found". It drops a story whose title and opening do not
               name the company, as none of those of the strikes on Cuba named Carnival, and its question answers no to news of
               an industry. 27.3j is the check's own answer to that.
+            - the first full run over the hold had one red test of 6,541: the list of the files that may name the read's tables
+              lacked the hold's own. The list names it now, and the shipped code is the same.
 Settled:    - a hold is an answer like any other and no table of its own, so every reader of the mornings follows it with no
               line changed in the accounts or the night.
             - it holds one day. A hold with no end would stand after the news it was given for.
