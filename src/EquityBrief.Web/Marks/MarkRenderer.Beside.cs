@@ -36,18 +36,24 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card beside-card\" data-as-worded data-beside=\"{Escaped(beside.Key)}\" data-replaced=\"{DayOf(day)}\">"));
 
         html.Append(PlansApart(page, head, beside, now, was));
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table\" data-beside-table><thead><tr><th>Since the close of {day:d MMM}</th><th class=\"r\">{Escaped(now)}</th><th class=\"r\"><a href=\"{Escaped(own)}\">{Escaped(was)}</a></th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table beside-table\" data-beside-table><thead><tr><th>Since the close of {day:d MMM}</th><th class=\"r\">{Escaped(now)}</th><th class=\"r\"><a href=\"{Escaped(own)}\">{Escaped(was)}</a></th></tr></thead><tbody>"));
 
         void Row(string key, string words, Func<PaperAccountView, string> cell) =>
             html.Append(FormattableString.Invariant($"<tr data-row=\"{key}\"><td>{Escaped(words)}</td>{cell(head)}{cell(beside)}</tr>"));
 
         IReadOnlyList<PaperBoughtView> Trades(PaperAccountView account) => page.Traded.GetValueOrDefault(account.Key) ?? [];
 
+        // What each holds and waits for now is held to the rows it counts: the running one's lists on this page, the replaced one's on its own.
+        string Listed(PaperAccountView account, string tab, int count) =>
+            "<td class=\"r num\">" + (ReferenceEquals(account, head)
+                ? App.SinglePageApp.CountSame(TabCount(tab), count, count.ToString(Invariant))
+                : App.SinglePageApp.CountAt(TabCount(tab), count, Escaped(own), count.ToString(Invariant))) + "</td>";
+
         Row("made", "Made or lost", account => MadeSince(account, day) is { } made ? ResultCell(made, "made") : "<td class=\"r num\" data-made=\"none\">-</td>");
         Row("bought", "Trades bought", account => CountCell(Trades(account).Count(trade => trade.Bought > day)));
         Row("sold", "Trades sold", account => CountCell(Trades(account).Count(trade => trade.Closed is not null && trade.Ended > day)));
-        Row("open", "Open now", account => CountCell(Trades(account).Count(trade => trade.Open is not null)));
-        Row("waiting", "Waiting to buy now", account => CountCell(page.Waiting.GetValueOrDefault(account.Key)?.Count ?? 0));
+        Row("open", "Open now", account => Listed(account, OpenTab, Trades(account).Count(trade => trade.Open is not null)));
+        Row("waiting", "Waiting to buy now", account => Listed(account, WaitingTab, page.Waiting.GetValueOrDefault(account.Key)?.Count ?? 0));
         Row("now", "The account now", account => account.Walk is { Values.Count: > 0 } walk ? MoneyCell(walk.Held ?? walk.Values[^1].Value, "now") : "<td class=\"r num\" data-now=\"none\">-</td>");
 
         html.Append("</tbody></table></div>");
@@ -76,7 +82,8 @@ public sealed partial class MarkRenderer
         : Math.Round(own - its, 0, MidpointRounding.AwayFromZero) is var apart && apart == 0m ? now + " has made as much as " + was.ToLowerInvariant() + " since then."
         : FormattableString.Invariant($"{now} is ${Math.Abs(apart):#,0} {(apart > 0m ? "ahead of" : "behind")} {was.ToLowerInvariant()} since then.");
 
-    static string CountCell(int count) => FormattableString.Invariant($"<td class=\"r num\">{count}</td>");
+    // A count since the change, which no list of either page holds.
+    static string CountCell(int count) => FormattableString.Invariant($"<td class=\"r num\" data-record-count>{count}</td>");
 
     // How each of the two buys and sells, the parts of their plans that differ alone.
     static string PlansApart(PaperPageView page, PaperAccountView head, PaperAccountView beside, string now, string was)

@@ -7,6 +7,7 @@ using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Candidates;
+using EquityBrief.Worker.Verdicts;
 using Xunit;
 
 namespace EquityBrief.Tests.Checks;
@@ -397,6 +398,13 @@ public partial class FixtureExpectations
             Assert.Equal([5, 6], revisions.TakeLast(2).Select(revision => revision.Number));
             Assert.Equal("It buys every pick at the next open, inside a price range, and no longer waits for a lower price, on the operator's word.", RevisionReasons.Of("drift-400", revisions[^2], revisions)!.Why);
             Assert.Equal("It went back to the settings of revision 4, on the operator's word.", RevisionReasons.Of("drift-400", revisions[^1], revisions)!.Why);
+
+            // So do the sums' own lines of the two.
+            var lines = VerdictRevisions.Lines(
+                "MID", DriftRule.Name, "drift-400", PaperBooks.RevisionViews([.. register.Where(row => row.Event == CandidateFamily.Registered && row.Evaluator == "drift-400" && FamilyRecords.IsLive(row.Candidate))]), revisions, RevisionReasons.All,
+                new Dictionary<string, (int, ComparedCount, double?, double?)>(), new Dictionary<int, VerdictRevisions.Alteration>());
+
+            Assert.Equal(revisions.TakeLast(2).Select(revision => (revision.Number, RevisionReasons.Of("drift-400", revision, revisions)!.Why)), lines.TakeLast(2).Select(line => (line.Number, line.Why)));
         }
     }
 

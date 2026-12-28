@@ -1809,6 +1809,9 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
 .verdicts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);margin:0}
 .verdicts div{padding:12px 16px 12px 0;border-bottom:1px solid var(--hair)}
 .verdicts dt{font:600 15px var(--serif)} .verdicts dd{margin:2px 0 0}
+/* a replaced revision beside the one that replaced it: two figures a row, so a phone shows both without scrolling sideways */
+.list-table.beside-table{min-width:0;max-width:640px}
+.list-table.beside-table th,.list-table.beside-table td{white-space:normal}
 /* the rule page's cards off the verdict sums: on a narrow screen each row stacks, each cell under its column's name */
 .list-table.sums-tbl{min-width:0}
 .list-table.sums-tbl td{height:auto;padding-block:8px}

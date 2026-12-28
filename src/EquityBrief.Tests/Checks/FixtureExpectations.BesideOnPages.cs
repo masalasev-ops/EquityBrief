@@ -9,6 +9,8 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Cloudflare;
 using EquityBrief.Worker.Candidates;
 using EquityBrief.Worker.Indices;
 using EquityBrief.Worker.Paper;
@@ -142,6 +144,19 @@ public partial class FixtureExpectations
                 Assert.True(page.Key.StartsWith("run", StringComparison.Ordinal) || !rest.Contains(ReplacedKey, StringComparison.Ordinal), page.Key + " links to the version replaced");
                 Assert.True(page.Key.StartsWith("run", StringComparison.Ordinal) || !rest.Contains("as revision 1 ran", StringComparison.Ordinal), page.Key + " names the version replaced");
             });
+
+        // Each count in the card is held to the rows it counts, as the sweep holds every count: the running version's to the lists its own
+        // page draws, and the replaced one's to those of the page the card links.
+        static void TheCardsCountsAreTheirRows(IReadOnlyDictionary<string, string> pages, string strategy, string replaced)
+        {
+            var own = new SiteSweep.Drawn(SiteCopy.Canonical("#/" + replaced), string.Empty, string.Empty, 200, pages[replaced], TimeSpan.Zero, true);
+            var drawn = new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal) { [own.Address] = own };
+
+            Assert.Empty(SiteSweep.Counted(pages[strategy], "#/" + strategy, drawn, away: false).Select(found => found.Words));
+            Assert.DoesNotContain(
+                SiteSweep.Counted(pages[strategy], "#/" + strategy, drawn),
+                found => found.Words.Contains(ReplacedKey, StringComparison.Ordinal) || found.Words.Contains("the page it opens", StringComparison.Ordinal));
+        }
 
         // Before each of the two mornings they may buy on, the new orders' news is read as any order's is, and nothing is read for the
         // version each replaced, which no broker holds: DRIB's clear, and DRIC's held, its one story read by no answer. What a broker is
@@ -288,6 +303,12 @@ public partial class FixtureExpectations
                 ["Made or lost | $0 | $0", "Trades bought | 0 | 0", "Trades sold | 0 | 0", "Open now | 0 | 1", "Waiting to buy now | 1 | 0", "The account now | $100,000 | $99,994"],
                 ComparedOn(first["paper/rule/drift?universe=600"]));
             Assert.EndsWith("Both are counted from that close, so there is nothing to compare yet. See revision 1's own trades.", BesideOn(first["paper/rule/drift?universe=400"]), StringComparison.Ordinal);
+
+            // A list's table is wider than a phone and scrolls sideways, which would leave every figure of one this small off the screen.
+            Assert.Contains("<table class=\"list-table beside-table\" data-beside-table>", first["paper/rule/drift?universe=400"], StringComparison.Ordinal);
+            Assert.Contains(".list-table.beside-table{min-width:0;", Stylesheet.Css, StringComparison.Ordinal);
+            TheCardsCountsAreTheirRows(first, "paper/rule/drift?universe=400", OldOnThe400);
+            TheCardsCountsAreTheirRows(first, "paper/rule/drift?universe=600", OldOnThe600);
             await TheProofsAgree(store, InNewYork(OrderReadDay, 21, 40));
 
             TradedEach(store, OrderSecondDay, ticker => ticker switch { "DRIB" => 55.5m, "DRIC" => 44m, _ => NewsOrders.FirstOrDefault(order => order.Ticker == ticker) is { Monthly: false } ? 55m : 100m });
@@ -316,6 +337,8 @@ public partial class FixtureExpectations
             Assert.Matches("0 open · <[^>]*>1</[^>]*> waiting|0 open · 1 waiting", TextOf(second[OldOnThe400]));
             Assert.Contains("DRIC", second[OldOnThe600], StringComparison.Ordinal);
             Assert.Contains("$98,974", second[OldOnThe600], StringComparison.Ordinal);
+            TheCardsCountsAreTheirRows(second, "paper/rule/drift?universe=400", OldOnThe400);
+            TheCardsCountsAreTheirRows(second, "paper/rule/drift?universe=600", OldOnThe600);
             await TheProofsAgree(store, InNewYork(OrderSecondDay, 21, 40));
         }
     }
