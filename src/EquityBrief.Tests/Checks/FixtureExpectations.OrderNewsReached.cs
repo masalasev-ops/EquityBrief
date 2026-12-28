@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 using EquityBrief.Api.Reading;
@@ -136,7 +137,7 @@ public partial class FixtureExpectations
 
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">Not bought today<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small>", held.Row, StringComparison.Ordinal);
         Assert.Equal(
-            "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\">News read from 7 Dec. Bad company news: " +
+            "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>News read from 7 Dec. Bad company news: " +
             "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. It stops buys to 7 Jan. " +
             WebUtility.HtmlEncode(MarketSaid("GSPC", OrderReadDay)) + "</p></td></tr>",
             held.News);
@@ -214,13 +215,34 @@ public partial class FixtureExpectations
         var linked = OrderNewsLine.Drawn(Said("https://example.invalid/a?b=1&amp;c=2"));
         var bare = OrderNewsLine.Drawn(Said(null), "span");
 
-        Assert.Equal("<p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\">A drift setup &lt;said&gt; <a class=\"news-title\" href=\"https://example.invalid/a?b=1&amp;c=2\" rel=\"noopener\" target=\"_blank\" data-as-filed>" + Kept + "</a>, example.invalid</p>", linked);
-        Assert.Equal("<span class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\">A drift setup &lt;said&gt; <span data-as-filed>" + Kept + "</span>, example.invalid</span>", bare);
+        Assert.Equal("<p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>A drift setup &lt;said&gt; <a class=\"news-title\" href=\"https://example.invalid/a?b=1&amp;c=2\" rel=\"noopener\" target=\"_blank\" data-as-filed>" + Kept + "</a>, example.invalid</p>", linked);
+        Assert.Equal("<span class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>A drift setup &lt;said&gt; <span data-as-filed>" + Kept + "</span>, example.invalid</span>", bare);
 
         foreach (var sent in new[] { PageWords.Sent(linked), PageWords.Sent(bare) })
         {
             Assert.Contains(Kept, sent, StringComparison.Ordinal);
             Assert.DoesNotContain("A drift setup", sent, StringComparison.Ordinal);
         }
+    }
+
+    // Every phrase an order's line can say, and a reason the operator gave, read the same on a page whose words are put into the
+    // reader's as on one whose words are not.
+    [Fact]
+    public void AnOrdersNewsLineSaysTheSameWordsOnEveryPageThatDrawsIt()
+    {
+        string[] phrases =
+        [
+            .. typeof(OrderNewsWords).GetFields(BindingFlags.Public | BindingFlags.Static).Where(field => field.IsLiteral && field.FieldType == typeof(string)).Select(field => (string)field.GetRawConstantValue()!),
+            OrderNewsWords.OnYourWordWords + "its book of orders held at the gate",
+        ];
+
+        Assert.InRange(phrases.Length, 11, int.MaxValue);
+        Assert.Contains(phrases, phrase => ReaderText.Words(phrase) != phrase);
+        Assert.All(phrases, phrase =>
+        {
+            var line = OrderNewsLine.Drawn(new OrderNewsSaid(OrderReadDay, OrderMorning.HeldState, [new LinePart(phrase)]));
+
+            Assert.Equal((line, line), (ReaderText.Page(line), ReaderText.Revisions(line)));
+        });
     }
 }

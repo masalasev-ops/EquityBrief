@@ -4,7 +4,8 @@ using EquityBrief.Core.OrderNews;
 namespace EquityBrief.Web.Marks;
 
 // The one drawing of an order's news line, wherever a page carries it: the page's own words, and each story's title in its writer's,
-// leading to the story where its address is on file.
+// leading to the story where its address is on file. The line stands as it is worded, so a page that puts its words into the
+// reader's says it as every other page does.
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: A company's name and a filer's words are drawn as filed, and never in the reader's words
 public static class OrderNewsLine
@@ -12,7 +13,7 @@ public static class OrderNewsLine
     public const string Class = "order-news";
 
     public static string Drawn(OrderNewsSaid said, string tag = "p") =>
-        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\">{Words(said.Line)}</{tag}>");
+        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\"{ReaderText.AsWordedMark}>{Words(said.Line)}</{tag}>");
 
     public static string Words(IEnumerable<LinePart> line) => string.Concat(line.Select(Part));
 
