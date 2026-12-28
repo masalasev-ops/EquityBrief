@@ -65,10 +65,15 @@ public sealed record TradeExit(double? Whole, double? Half, IReadOnlyList<double
         return new TradeExit(whole, half, staged, sale.Trail is not null, order.Cap);
     }
 
-    // The exit of an order still waiting, read from the price it waits for and the stop that price places; none where the order
-    // waits for the next open, whose price is not known until it fills, or its stop is not placed.
+    // The price an order waits at: its level, or for one buying at the next open in a range the most that range pays, which its
+    // order stands at where the stock opens above it. None for one buying at whatever price it opens.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public static double? WaitsAt(PlanOrder order) => order.Range is { } range ? range.Ceiling : order.Level;
+
+    // The exit of an order still waiting, read from the price it waits at and the stop that price places; none where the order
+    // buys at whatever price it opens, which is not known until it fills, or its stop is not placed.
     public static TradeExit? Waiting(PlanOrder order) =>
-        order.Level is { } level && PlanPoints.StopOf(order.Stop, level, order.RuleStop, order.ZoneStop, order.TypicalDay) is { } stop && level > stop
+        WaitsAt(order) is { } level && PlanPoints.StopOf(order.Stop, level, order.RuleStop, order.ZoneStop, order.TypicalDay) is { } stop && level > stop
             ? Of(order, level, stop)
             : null;
 

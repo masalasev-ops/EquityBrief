@@ -90,6 +90,7 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Masthead(CaseName, $"<span class=\"m-screen\">{CaseName}</span>", view.Night is { } night ? "Computed for " + Cards.Day(night) : "No night stored yet"));
         region.Append(selector);
         region.Append(LoopTop(reading ?? Universes.Large, LoopCaseTab, frame ?? new LoopFrame([], [])));
+        region.Append(reading is { } index && view.Night is { } on ? MarkRenderer.NewSettingsLine(index.Code, on) : string.Empty);
 
         // Said on the first card with buttons alone.
         var refused = view.Refused ? RefusedNote : string.Empty;

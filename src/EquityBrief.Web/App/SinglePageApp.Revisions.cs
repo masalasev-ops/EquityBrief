@@ -10,7 +10,7 @@ namespace EquityBrief.Web.App;
 public sealed partial class SinglePageApp
 {
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
-    public const string RevisionsWhat = "A rule changes only through a new revision, and each revision's account starts again from the day it started running. Every trade, total and result on these pages is of the revisions running now: what an earlier one bought is kept, and stands on no page and in no total. A variant is a copy of the running revision with one thing changed, traded on paper beside it.";
+    public const string RevisionsWhat = "A rule changes only through a new revision, and each revision's account starts again from the day it started running. Every trade, total and result on these pages is of the revisions running now. What an earlier one bought is kept and counts in none of them, and where a change is being compared, the rule's own page draws the revision it replaced beside it. A variant is a copy of the running revision with one thing changed, traded on paper beside it.";
 
     static string VariantsSaid(IReadOnlyList<PaperAccountView> accounts, PaperAccountView head, string name)
     {
@@ -103,8 +103,9 @@ public sealed partial class SinglePageApp
         return region.ToString();
     }
 
-    // A rule's page: the rules as links; how the rule reached the revision running now, that revision, how it has done and its
-    // variants; or the variant the address names. An address naming an earlier revision draws the rule's page as it stands.
+    // A rule's page: the rules as links; how the rule reached the revision running now, that revision, how it has done, the one a change
+    // replaced beside it, and its variants; or the variant or the replaced revision the address names. An address naming any other
+    // earlier revision draws the rule's page as it stands.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     string RulePart(MarkRenderer marks, DateOnly? night, PaperPageView page, PaperLink link)
     {
@@ -119,8 +120,7 @@ public sealed partial class SinglePageApp
             return region.ToString();
         }
 
-        var variants = accounts.Where(account => account.Family == chosen.Family && account.Standing == PaperAccountView.Variant).ToArray();
-        var pickedVariant = variants.FirstOrDefault(variant => variant.Key == link.Pick);
+        var pickedVariant = accounts.FirstOrDefault(account => account.Family == chosen.Family && account.Standing is PaperAccountView.Variant or PaperAccountView.Beside && account.Key == link.Pick);
         var drawnLink = link with { Rule = chosen.Family, Pick = pickedVariant?.Key };
         var name = chosen.Revision?.Name ?? "its starting settings";
         var family = MarkRenderer.FamilyName(chosen.Family);
@@ -133,8 +133,12 @@ public sealed partial class SinglePageApp
             region.Append(Invariant($"<p class=\"rule-back\"><a href=\"{Escaped((drawnLink with { Pick = null, Tab = null, Page = 1 }).Href)}\">Back to {Escaped(family)}, {Escaped(chosen.Revision?.Tag is { } tag ? Uncapitalised(tag) : "its starting settings")}</a></p>"));
             region.Append(Cards.Computed(
                 family,
-                MarkRenderer.CardSummary(Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with one thing changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
-                title: family + ", variant: " + Uncapitalised(MarkRenderer.VariantName(pickedVariant)),
+                MarkRenderer.CardSummary(pickedVariant.Replaced is { } was
+                    ? MarkRenderer.BesideSaid(was)
+                    : Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with one thing changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
+                title: pickedVariant.Replaced is { } ran
+                    ? family + ", " + Uncapitalised(ran.Name)
+                    : family + ", variant: " + Uncapitalised(MarkRenderer.VariantName(pickedVariant)),
                 stamp: Cards.Night(night),
                 region: "paper-revision"));
 
@@ -167,6 +171,17 @@ public sealed partial class SinglePageApp
             title: "How " + name.ToLowerInvariant() + " has done",
             stamp: Cards.Night(night),
             region: "paper-scorecard"));
+
+        // The revision a change replaced, beside the one running now; in the hours before that one's first night, that it goes on.
+        // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+        if (accounts.FirstOrDefault(account => account.Family == chosen.Family && account.Replaced is not null) is { Replaced: { } replaced } beside)
+        {
+            region.Append(Cards.Computed(family, MarkRenderer.CardSummary(MarkRenderer.BesideSaid(replaced)) + marks.BesideCard(page, chosen, beside, drawnLink), title: MarkRenderer.BesideTitle(replaced), stamp: Cards.Night(night), region: MarkRenderer.BesideRegion));
+        }
+        else if (chosen.NewFrom is not null && RunningSettings.BesideOf(SameFigures.IndexOf(link.Universe), chosen.Family) is { } coming)
+        {
+            region.Append(Cards.Computed(family, MarkRenderer.CardSummary(MarkRenderer.BesideFrom(coming)), title: MarkRenderer.BesideTitle(coming), stamp: Cards.Night(night), region: MarkRenderer.BesideRegion));
+        }
 
         // see: Each strategy runs on paper without the news check beside its account
         if (page.News is { } news && night is { } on)

@@ -155,7 +155,7 @@ public partial class ReadSurface
             {
                 foreach (var (press, said) in new[] { ("promote", "promoted"), ("undo", "undone") })
                 {
-                    Assert.Contains($"Nothing was {said}: a strategy changes only from the page", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", press), ("undoes", "1")])).Said, StringComparison.Ordinal);
+                    Assert.Contains($"Nothing was {said}: a strategy changes only on your own word", (await CardPress(client, SinglePageApp.CasePostRoute + "GSPC/breakout", [("variant", standing.Variant), ("press", press), ("undoes", "1")])).Said, StringComparison.Ordinal);
                 }
 
                 Assert.Equal(written, Presses());
@@ -166,7 +166,7 @@ public partial class ReadSurface
 
             var refused = await new PromotionSwap(FixedClock.At(new DateTimeOffset(day, new TimeOnly(23, 0), TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile).NightAsync(FormattableString.Invariant($"night-refused-{day:yyyyMMdd}"), day);
 
-            Assert.StartsWith("refused: a strategy changes only from the page", Assert.Single(refused.Answers).Words, StringComparison.Ordinal);
+            Assert.StartsWith("refused: a strategy changes only on your own word", Assert.Single(refused.Answers).Words, StringComparison.Ordinal);
             Assert.Null(refused.WroteFrom);
             Assert.Equal([(LiveBreakout, liveParameters), (ProvisionalBreakout, variantParameters)], StandingBreakouts(store, new DateTimeOffset(day.AddDays(1), TimeOnly.MinValue, TimeSpan.Zero)));
         }

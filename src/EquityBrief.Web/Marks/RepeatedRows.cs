@@ -83,6 +83,10 @@ public static partial class RepeatedRows
         DataFindings, MembersByYear,
     ];
 
+    // The mark of the line an order's news stands on beneath the order. It belongs to the order's own row, so five orders the morning
+    // found nothing bad for are no five rows alike.
+    public const string NewsOfMark = "data-news-of";
+
     // The mark a table of records opens with, a space before it; no name holds a quote, an ampersand or a bracket.
     public static string Records(string name) => $" {RecordsMark}=\"{name}\"";
 
@@ -97,6 +101,7 @@ public static partial class RepeatedRows
             }
 
             var said = Row().Matches(table)
+                .Where(row => !row.Value[..row.Value.IndexOf('>', StringComparison.Ordinal)].Contains(NewsOfMark, StringComparison.Ordinal))
                 .Select(row => Said(row.Value))
                 .Where(words => words.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= Words)
                 .GroupBy(words => words, StringComparer.Ordinal)

@@ -64,12 +64,12 @@ public static partial class RunScreen
     }
 
     // The registered rules' records of the strategies that ran on the night what they run now: an older setting's rules are named by none,
-    // and a record a replay carried over from before the running settings began counts their picks alone, so it says it counts from their
-    // first day.
+    // nor is the version a change replaced, and a record a replay carried over from before the running settings began counts their picks
+    // alone, so it says it counts from their first day.
     public static IReadOnlyList<FamilyRecordRow> OfTheRunningSettings(IReadOnlyList<FamilyRecordRow> records, string index, DateOnly night) =>
     [
         .. records
-            .Where(record => RunningSettings.NewSince(index, record.Family, night) is null)
+            .Where(record => RunningSettings.NewSince(index, record.Family, night) is null && !RunningSettings.IsBeside(record.Rule))
             .Select(record => RunningSettings.From(index, record.Family) is { } began && record.From < began ? record with { From = began } : record),
     ];
 

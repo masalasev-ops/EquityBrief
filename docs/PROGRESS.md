@@ -19603,3 +19603,36 @@ Carried:    - to the monthly run of 2 January: each page and card left empty rea
               settings' open trades, which are hidden and not closed.
             - to phase 28's list: the page wordings met on the way.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3f ruling - Nothing of the version of Strong earnings replaced holds back the new one, every other older setting's open trades are closed before the January reshuffle, each total of the accounts over their fund is the sum of its rows, and the two remedies of the change are the exception to the freeze   2026-12-27
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e and the study of the big winners; in
+            progress, 27.3f; next, the older settings' open trades closed and the totals that add up, then the list of what is
+            not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-27, about 4:40 pm Eastern, word for word in section 44 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Two things to add. The first is for Strong
+            earnings, which you are building now. The second comes after it is live."
+Ruled:      - what the version replaced holds and waits for stops the new version buying no stock and uses none of its money or
+              its places. It goes live on the evening every test on the copy is clean and the read before the open is not put at
+              risk, else after that read has finished and been looked over. (see: Strong earnings on the S&P 400 and 600 buys
+              every pick in full at the next open inside the range live orders use)
+            - after it is live and before the reshuffle of 4 January 2027, the open paper trades of every other older setting
+              are closed at the next open on the three indexes, each marked as closed because its version was replaced, and
+              their waiting orders cancelled. No record is deleted, and what the operator recorded with "I bought this" stays.
+              From then on only a running strategy's own trades count toward its places or stop it buying a stock. Where it
+              cannot be done safely by then the operator is told. (see: Every older setting's open trades are closed at the next
+              open and marked as closed because their version was replaced)
+            - in the column "Whole account against the fund" the total is the sum of the rows above it, and the nightly check
+              adds up every total this way. (see: The total of what the accounts made over their fund is the sum of the rows
+              above it, on every page)
+Exception:  `tools/remedies/2026-12-28-strong-earnings-buys-in-full.txt`, which puts the change live on the S&P 400 and 600, and
+            `tools/remedies/2026-12-28-strong-earnings-waits-for-a-dip-again.txt`, which goes back, are the exception to the
+            freeze of live rules, on the operator's words of 2026-12-26: "Strong earnings on the S&P 400 and S&P 600 buys in
+            full at the next open, inside the price range live orders use, as tested." and "I can go back."
+Changed:    `BUILD_PLAN.md`: a ruling after the twenty-eighth, the order, section 27.3f's builds and done condition, section
+            27.3h, and phase 28's list. Each prior text is in the changelog.
+Verified:   with 27.3f, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    to 27.3h: the closing and the totals.

@@ -48,6 +48,15 @@ public static class RuleRevisions
                 continue;
             }
 
+            // One that ran no session and is taken back to the settings before it never was: the revision before it runs on.
+            if (runs.Count > 1 && runs[^1].From >= from && runs[^1].Code is null && Same(runs[^2].Settings, settings))
+            {
+                runs.RemoveAt(runs.Count - 1);
+                runs[^1] = runs[^1] with { Newest = row.Id, Candidate = row.Candidate };
+
+                continue;
+            }
+
             // A revision registered again before its first session ran is replaced by the one after it, which runs from the
             // same session, keeping the change in code that started it.
             if (runs.Count > 0 && runs[^1].From >= from)

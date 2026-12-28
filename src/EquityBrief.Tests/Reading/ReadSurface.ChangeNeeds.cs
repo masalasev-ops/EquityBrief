@@ -85,7 +85,7 @@ public partial class ReadSurface
             "<p class=\"cu-need\" data-need=\"paper\">Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of 7 Nov 2026. If it passes, it comes to you on the case for a promotion.</p>",
             Opens(StillCard(page, FailedSince)));
         Assert.Equal(
-            $"<p class=\"cu-need\" data-need=\"passed\">{ReaderText.Words("Nothing for you to do yet. It has passed, but a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet.")}</p>",
+            $"<p class=\"cu-need\" data-need=\"passed\">{ReaderText.Words("Nothing for you to do yet. It has passed, but a strategy changes only on your own word for that one change, and the page to give it from is not built yet.")}</p>",
             Opens(StillCard(page, PassedAgain)));
         Assert.Matches(
             "^<p class=\"cu-need\" data-need=\"word\"><a href=\"#/loop[^\"]*universe=500\">Needs your word</a></p>$",
@@ -206,7 +206,7 @@ public partial class ReadSurface
         Assert.True(ChangeNeeds.Of(passed: true, run, refused: false).Asks);
         Assert.False(ChangeNeeds.Of(passed: true, run, refused: true).Asks);
         Assert.Equal(
-            "Nothing for you to do yet. It has passed, but a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet.",
+            "Nothing for you to do yet. It has passed, but a strategy changes only on your own word for that one change, and the page to give it from is not built yet.",
             ChangeNeeds.Of(passed: true, run, refused: true).Words);
 
         static LoopDecisionRow Given(string decision, string? outcome) => new("run", "drift", "the grid", decision, null, "2026-11-09T15:00:00Z", outcome, null, null, null);

@@ -185,7 +185,8 @@ public static class CardScreen
             NotPlaced = waits is null
                 && row.Night >= EquityBrief.Core.Paper.OrderGates.TooCloseFrom
                 && sizedEntry is { } buyAt
-                && ordered is { Level: not null } placing
+                && ordered is { } placing
+                && EquityBrief.Core.Loop.TradeExit.WaitsAt(placing) is not null
                 && EquityBrief.Core.Paper.OrderGates.StopTooClose(buyAt, stopDrawn, placing.TypicalDay)
                     ? EquityBrief.Core.Paper.OrderGates.TooClose
                     : null,
@@ -236,7 +237,7 @@ public static class CardScreen
     {
         var planned = PlannedOf(row, trade) is { } kept ? EquityBrief.Core.Paper.PlannedTrades.StandingOn(kept, card.Drawn) : null;
         var sale = planned is not null && trade.Paid is { } paid
-            ? PlanOf(planned.Order with { Level = EquityBrief.Core.Prices.Statistic.FromPrice(paid) }).Sale
+            ? PlanOf(planned.Order with { Level = EquityBrief.Core.Prices.Statistic.FromPrice(paid), Range = null }).Sale
             : null;
         var limit = HeldAgainView.Of(row.HeldAgain) is { } marked && marked.Night == trade.Listed && marked.Family == trade.Family ? row.HeldTrade?.Cap : null;
 
@@ -321,10 +322,12 @@ public static class CardScreen
                 : EquityBrief.Core.Cards.CardSettings.DefaultRoundTripRisks;
     }
 
-    // From 23.10 the zone a card's traded plan buys at: the price its level waits for, the trading days it waits, tonight's
-    // close and, where its sale names no target, the trading days after which it sells; with its stop placed from that price
-    // and its target. None where the card holds no plan, its plan buys at the next open or no close is stored.
+    // The zone a card's traded plan buys at: the price its level waits for, or the most a buy at the next open in a range pays with the
+    // range's floor, the trading days it waits, tonight's close and, where its sale names no target, the trading days after which it
+    // sells; with its stop placed from that price and its target. None where the card holds no plan, its plan buys at the next open at
+    // any price or no close is stored.
     // see: A plan that buys at a zone draws the price it waits for and how long it waits beside tonight's close on every card
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
     public static (ZoneBuy Zone, decimal? Stop, decimal? Target)? ZoneOf(string? plan, decimal? close)
     {
         if (EquityBrief.Core.Loop.PlanOrder.FromJson(plan) is not { } order || close is not { } tonight)
@@ -340,7 +343,7 @@ public static class CardScreen
     {
         // From the 23.10 correction of 2026-11-10 an order the stock's levels placed no price for, read by the typical move it holds
         // none of, places no buy, and its card draws none of the next open's prices in the plan's place.
-        if (order.Level is not { } level)
+        if (EquityBrief.Core.Loop.TradeExit.WaitsAt(order) is not { } level)
         {
             return order.TypicalDay > 0 ? null : (new ZoneBuy(0m, order.Window, tonight, null, NoBuy: true), null, null);
         }
@@ -348,7 +351,12 @@ public static class CardScreen
         var (stopAt, sale) = PlanOf(order);
 
         return (
-            new ZoneBuy(EquityBrief.Core.Prices.Statistic.ToPrice(level), order.Window, tonight, order.Target is null ? order.Cap : null) { Sale = sale },
+            new ZoneBuy(EquityBrief.Core.Prices.Statistic.ToPrice(level), order.Window, tonight, order.Target is null ? order.Cap : null)
+            {
+                Sale = sale,
+                Ranged = order.Range is not null,
+                Floor = order.Range?.Floor is { } under ? EquityBrief.Core.Prices.Statistic.ToPrice(under) : null,
+            },
             stopAt,
             order.Target is { } aimed ? EquityBrief.Core.Prices.Statistic.ToPrice(aimed) : null);
     }
@@ -358,7 +366,7 @@ public static class CardScreen
     // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
     public static (decimal? Stop, PlanSaleView? Sale) PlanOf(EquityBrief.Core.Loop.PlanOrder order)
     {
-        if (order.Level is not { } level)
+        if (EquityBrief.Core.Loop.TradeExit.WaitsAt(order) is not { } level)
         {
             return (null, null);
         }

@@ -1,0 +1,15 @@
+# The operator's order of 2026-12-26, item 5, word for word: "Strong earnings on the S&P 400 and S&P 600 buys in full at the next
+# open, inside the price range live orders use, as tested. Build only the smallest safe step needed to put this live, and try it on
+# the test copy first. Each starts a new version with its own $100,000. Today's version keeps running on paper beside it, shown only
+# as a comparison and in no total. I can go back."
+#
+# One line an index, each written at one instant or not at all. The live rule goes on under its own words with the day the new
+# version starts, its plan with the buy alone changed. The version it replaces runs on beside it on paper under a name of its own,
+# with a copy of the trades and orders it listed since 16 Nov 2026, so neither holds a stock back from the other. The strategy's
+# paper versions on that index take the new plan, but for those whose one change is the plan. No row the store holds is changed or
+# removed. The new version starts with the next night, so run it from main after the merge, on the day the reasons list names, after
+# the day's last fill check and the local run and before the night, while nothing is writing. No migration, no request and no model
+# call. The way back is 2026-12-28-strong-earnings-waits-for-a-dip-again.txt.
+# see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+register --replace-live "the live S&P 400 drift rule within 10 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 3 times the risk, the stop at least 1 typical move beneath, the profit gate, bought on its first close under the close before it within 10 sessions of the reaction, its stop where its listing set it" --combination "the next open, 2 typical days under the buy, the staged sales, taking profit on half at 3 times the risk, the stop on the other half then moved up to the buy; bought in its range: a ceiling 0.5 typical days above the last close and a floor 2 typical days under it" --evidence "The operator's word of 26 December 2026: every pick is bought in full at the next open inside the range live orders use, and none waits for a lower price."
+register --replace-live "the live S&P 600 drift rule within 3 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 2.5 times the risk, the stop at least 1 typical move beneath, the profit gate, held 63 sessions, the market check off, its print's quarter's revenue above the same quarter's a year before, both as first filed and stored before the night" --combination "the next open, 2 typical days under the buy, the rule's sale, taking profit on half at 2 times the risk, the stop on the other half then moved up to the buy; bought in its range: a ceiling 0.5 typical days above the last close and a floor 2 typical days under it" --evidence "The operator's word of 26 December 2026: every pick is bought in full at the next open inside the range live orders use, and none waits for a lower price."

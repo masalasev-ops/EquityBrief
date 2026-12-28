@@ -4082,13 +4082,12 @@ public sealed partial class ReadApi : IComponent
                     {
                         rows[at] = row with
                         {
-                            HeldAgain = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+                            HeldAgain = System.Text.Json.JsonSerializer.Serialize(Ordering(own, new Dictionary<string, string>
                             {
                                 ["family"] = row.Family,
                                 ["index"] = row.Index,
-                                [HeldAgainView.OrderedKey] = EquityBrief.Core.Paper.PlannedTrades.Price(own) is { } waitsAt ? waitsAt.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty,
                                 [HeldAgainView.AloneKey] = "true",
-                            }),
+                            })),
                         };
                     }
                     else
@@ -4103,10 +4102,7 @@ public sealed partial class ReadApi : IComponent
                 else if (row.HeldAgain is { } stored && HeldAgainView.Of(stored) is { } heldBy && heldBy.Family != row.Family
                     && planned.FirstOrDefault(one => one.Live && one.Family == row.Family && one.Ticker == row.Ticker && one.Listed == row.Night) is { } ordered)
                 {
-                    var trade = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stored) ?? [];
-
-                    trade[HeldAgainView.OrderedKey] = EquityBrief.Core.Paper.PlannedTrades.Price(ordered) is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
-                    rows[at] = row with { HeldAgain = System.Text.Json.JsonSerializer.Serialize(trade) };
+                    rows[at] = row with { HeldAgain = System.Text.Json.JsonSerializer.Serialize(Ordering(ordered, System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stored) ?? [])) };
                 }
 
                 rows[at] = rows[at] with { Planned = [.. planned.Where(one => one.Live && one.Ticker == row.Ticker)] };
@@ -4133,6 +4129,20 @@ public sealed partial class ReadApi : IComponent
         }
 
         return held;
+    }
+
+    // What a card stores of the trade it stands under, with the order its own rule placed that night: the price it waits for, and
+    // whether that is the top of a range it buys in.
+    static Dictionary<string, string> Ordering(EquityBrief.Core.Paper.PlannedTradeRow order, Dictionary<string, string> stored)
+    {
+        stored[HeldAgainView.OrderedKey] = EquityBrief.Core.Paper.PlannedTrades.Price(order) is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty;
+
+        if (order.Order.Range is not null)
+        {
+            stored[HeldAgainView.InRangeKey] = "true";
+        }
+
+        return stored;
     }
 
     // The open trade a held card's stock is held on, the family, the index and the night that placed it read off what the card stores.

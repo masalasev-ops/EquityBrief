@@ -48,7 +48,7 @@ public partial class ReadSurface
         }
 
         var before = Written();
-        const string Refused = "a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet";
+        const string Refused = "a strategy changes only on your own word for that one change, and the page to give it from is not built yet";
 
         // The hold's first day, the last before the run of 6 Feb 2027 it was first given to end at, that run's own day, and a day a
         // season on.
@@ -186,7 +186,7 @@ public partial class ReadSurface
         Assert.True(frozen.IndexOf("Counted by code:", StringComparison.Ordinal) < frozen.IndexOf(SinglePageApp.CodeAgainst, StringComparison.Ordinal));
 
         // Why no press here changes anything is said once, on the first case, and beside every press that it is refused.
-        const string Note = "<p class=\"lm-refused\" data-changes=\"refused\"><b>No press here changes a strategy.</b> A strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet. The buttons are drawn, and a press is refused.</p>";
+        const string Note = "<p class=\"lm-refused\" data-changes=\"refused\"><b>No press here changes a strategy.</b> A strategy changes only on your own word for that one change, and the page to give it from is not built yet. The buttons are drawn, and a press is refused.</p>";
         const string AsSaid = "Refused, as said above. This variant becomes revision 8; revision 7 runs on as a variant";
 
         Assert.Contains(Note, frozen, StringComparison.Ordinal);

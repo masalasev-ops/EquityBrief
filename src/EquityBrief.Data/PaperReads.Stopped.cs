@@ -107,7 +107,7 @@ public sealed partial class PaperReads
         }
 
         var without = LeftOutNow;
-        var says = $"CREATE VIEW {LeftOut} AS SELECT '{without}' AS held";
+        var says = $"CREATE VIEW {LeftOut} AS SELECT '{without.Replace("'", "''", StringComparison.Ordinal)}' AS held";
         var held = Held(connection);
 
         if (held.GetValueOrDefault(LeftOut) == says)

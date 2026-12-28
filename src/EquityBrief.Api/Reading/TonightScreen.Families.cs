@@ -464,7 +464,7 @@ public static partial class TonightScreen
         StandingRows(name, register, PastTheNight(night));
 
     // A family's live rule and the variants standing beside it as of an instant. The rule of the day before an S&P 400 or
-    // 600 freeze, kept in the background, is no variant a card or an account counts.
+    // 600 freeze, kept in the background, is no variant a card or an account counts, nor is the version a change replaced.
     // see: A freeze on the S&P 400 or 600 registers a market variant beside each swing rule and keeps the rule it replaces in the background for 63 sessions
     static (RegisterRow? Live, int Variants) StandingRows(string name, IReadOnlyList<CandidateRow> register, DateTimeOffset at)
     {
@@ -485,7 +485,7 @@ public static partial class TonightScreen
         // see: An approved change registers the family's live rule again at the change on every index, and the rule it replaces runs beside it for 63 sessions or in the background where the family holds nine
         var live = name == SetupFamilies.Pullback ? standing.LastOrDefault(row => SwingFamily.IsLive(row.Candidate)) : FamilyRecords.LiveOf(standing);
 
-        return (live, standing.Count(row => row != live && !FamilyRecords.IsBackground(row.Candidate)));
+        return (live, standing.Count(row => row != live && !FamilyRecords.IsBackground(row.Candidate) && !RunningSettings.IsBeside(row.Candidate)));
     }
 
     // Whether a family's list is kept out of the page's sight: from 22.13 the fundamentals-first family's, whose rule keeps

@@ -5,7 +5,8 @@ using EquityBrief.Core.Families;
 namespace EquityBrief.Core.Paper;
 
 // One paper trade a setting running now bought, as its account's statement holds it, with the price its order waited at, none for one
-// bought at the next open, and the price its plan first takes profit at, none where the trade's own is it.
+// bought at the next open whether in a range or at any price, and the price its plan first takes profit at, none where the trade's own
+// is it.
 public sealed record RunningTrade(string Index, string Family, StatementTrade Stated)
 {
     public decimal? OrderAt { get; init; }
@@ -110,7 +111,7 @@ public static class WhyTradesLost
 
                     return new RunningTrade(index, head.Family, stated)
                     {
-                        OrderAt = stated.Trade.OrderPrice ?? (order is null ? null : PlannedTrades.Price(order)),
+                        OrderAt = order is { Order.Range: not null } ? null : stated.Trade.OrderPrice ?? (order is null ? null : PlannedTrades.Price(order)),
                         FirstTarget = order is null ? null : PlannedTrades.TakeProfitOf(order),
                     };
                 })),

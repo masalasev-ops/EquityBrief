@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 using Xunit;
 
@@ -32,6 +33,9 @@ public partial class ReadSurface
     public void EachExplanationStandsWholeAtItsListsTopAndOnEachCardsHoverOneByOne()
     {
         Assert.True(Explained.Explanations.Count >= 60, $"{Explained.Explanations.Count} explanations");
+
+        // What Home opens each kind of pick on whose older test result was taken off.
+        Assert.Contains(Explained.Explanations, one => one.Opens == SinglePageApp.NoResultYet);
 
         Assert.All(Explained.Explanations, one =>
         {

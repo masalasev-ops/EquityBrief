@@ -11,6 +11,9 @@ namespace EquityBrief.Core.Paper;
 // registration began them; a change in the strategy's code began the others.
 public sealed record RunningSetting(string Index, string Strategy, DateOnly From, DateTimeOffset? Registered = null)
 {
+    // The version these settings replaced on the operator's yes, which runs on beside them on paper; none where none does.
+    public ReplacedRule? Beside { get; init; }
+
     // The instant these settings began, from which what is worked is worked under them.
     public DateTimeOffset Began => Registered ?? StartOf(From);
 
@@ -60,19 +63,25 @@ public static class RunningSettings
     {
         var (large, name) = (index == QualityRule.LargeIndex, OwnStepCandidate.NameOf(index));
 
-        if (RuleRegister.LiveAndVariants(RuleRegister.Standing(strategy, large, name, register, DateOnly.FromDateTime(at.UtcDateTime), at)).Live is not { } live)
+        var (standing, variants) = RuleRegister.LiveAndVariants(RuleRegister.Standing(strategy, large, name, register, DateOnly.FromDateTime(at.UtcDateTime), at));
+
+        if (standing is not { } live)
         {
             return null;
         }
 
         CandidateRow[] lineage = [.. RuleRegister.Registrations(strategy, large, name, register).Where(row => FamilyRecords.IsLive(row.Candidate))];
+        var revisions = PaperBooks.RevisionsOf([.. lineage.Where(row => row.RegisteredAt <= live.RegisteredAt)]);
 
         // A change in the strategy's code dated past the session the next night works has run on none, so the settings before it run.
-        var revision = RuleRevisions.At(PaperBooks.RevisionsOf([.. lineage.Where(row => row.RegisteredAt <= live.RegisteredAt)]), NextWorked(at));
+        var revision = RuleRevisions.At(revisions, NextWorked(at));
         var from = revision?.From ?? PaperBooks.StartOf(live);
         var began = lineage.FirstOrDefault(row => row.Id == revision?.FirstId) ?? live;
 
-        return new RunningSetting(index, strategy, from, PaperBooks.StartOf(began) == from ? began.RegisteredAt : null);
+        return new RunningSetting(index, strategy, from, PaperBooks.StartOf(began) == from ? began.RegisteredAt : null)
+        {
+            Beside = variants.Select(row => ReplacedRules.Of(row.Candidate, revisions)).OfType<ReplacedRule>().LastOrDefault(),
+        };
     }
 
     // The session the next night works. Outside the days the table of closures holds it is the day itself, since a page opened on such a
@@ -105,6 +114,20 @@ public static class RunningSettings
     // The first session of the settings a family's strategy runs on an index, none where nothing is held or no rule of it stands.
     public static DateOnly? From(string index, string family) =>
         Now.FirstOrDefault(one => string.Equals(one.Index, index, StringComparison.Ordinal) && FamiliesOf(one.Strategy).Contains(family, StringComparer.Ordinal))?.From;
+
+    // The version a strategy's running settings replaced on an index, which runs on beside them and which the strategy's own page alone
+    // draws, to compare the two; none where none does.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public static ReplacedRule? BesideOf(string index, string family) =>
+        Now.FirstOrDefault(one => string.Equals(one.Index, index, StringComparison.Ordinal) && string.Equals(one.Strategy, family, StringComparison.Ordinal))?.Beside;
+
+    // Whether a rule is such a version, which no list of a strategy's rules or variants names.
+    public static bool IsBeside(string candidate) =>
+        Now.Any(one => string.Equals(one.Beside?.Candidate, candidate, StringComparison.Ordinal));
+
+    // Such a version by the name its live rule went under before it was replaced, none while that rule runs still.
+    public static ReplacedRule? RunsOnFor(string live) =>
+        Now.Select(one => one.Beside).FirstOrDefault(beside => beside is not null && string.Equals(beside.Candidate, PromotionSwaps.ReplacedName(live, beside.Number), StringComparison.Ordinal));
 
     // The settings an index's strategies run that began after a night, in the pages' order. What those strategies listed on the
     // night is of older settings, which a page of it draws nothing of, so the page says that once and never that nothing was picked.
@@ -150,7 +173,9 @@ public static class RunningSettings
 
     // What is held, as the one text a kept answer and a pooled connection are told apart by.
     public static string Key =>
-        string.Join(',', Now.Select(one => one.Index + " " + one.Strategy + " " + one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + (one.Registered is { } at ? " " + at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : string.Empty)));
+        string.Join(',', Now.Select(one => one.Index + " " + one.Strategy + " " + one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            + (one.Registered is { } at ? " " + at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : string.Empty)
+            + (one.Beside is { } beside ? " beside " + beside.Candidate + " since " + beside.Since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty)));
 
     sealed class Scope(Action ended) : IDisposable
     {

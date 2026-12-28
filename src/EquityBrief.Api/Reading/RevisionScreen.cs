@@ -81,14 +81,14 @@ public static class RevisionScreen
                         PlannedTrades.Price(row) is null ? null : PlannedTrades.StopOf(row),
                         exit?.First is { } first ? Statistic.ToPrice(first) : null,
                         exit?.FirstIsPart ?? false,
-                        row.Order.Level is null ? null : last,
-                        row.Order.Level is null ? null : ExchangeClosures.SessionsUntil(night, last),
-                        row.Order.Level is null ? EquityBrief.Core.Cards.PaperAccount.Waiting : row.Order.PlacesNoPrice() ? PlanOrderWords.NotFilledOf(row.Order) : null,
-                        RevisionAt(row.Listed)) { TakeProfitFrom = PlannedTrades.TakeProfitFromWords(row), Status = status });
+                        PlannedTrades.Price(row) is null ? null : last,
+                        PlannedTrades.Price(row) is null ? null : ExchangeClosures.SessionsUntil(night, last),
+                        PlannedTrades.Price(row) is null ? EquityBrief.Core.Cards.PaperAccount.Waiting : row.Order.PlacesNoPrice() ? PlanOrderWords.NotFilledOf(row.Order) : null,
+                        RevisionAt(row.Listed)) { TakeProfitFrom = PlannedTrades.TakeProfitFromWords(row), Ranged = row.Order.Range is not null, Status = status });
                 }
                 else if (BoughtOf(row, status) is var (filled, fill) && filled >= since && filled <= night && PlannedTrades.BuysAtAPrice(row))
                 {
-                    Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, filled, true, LeftOrderView.BoughtWords(row.Ticker, filled, fill, PlannedTrades.Price(row)), RevisionAt(row.Listed)) { Status = status });
+                    Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, filled, true, BoughtWords(row, filled, fill, soldSince: false), RevisionAt(row.Listed)) { Status = status });
                 }
             }
 
@@ -153,12 +153,14 @@ public static class RevisionScreen
 
                 if (filled >= since && filled <= night)
                 {
-                    left.Add(new LeftOrderView(row.Ticker, filled, true, LeftOrderView.BoughtWords(row.Ticker, filled, fill, PlannedTrades.Price(row)), string.Empty)
+                    var soldSince = status is { Kind: OrderStatus.Sold } || (status is null && row.EndedOn is { } ended && ended <= night);
+
+                    left.Add(new LeftOrderView(row.Ticker, filled, true, BoughtWords(row, filled, fill, row.Order.Range is not null && soldSince), string.Empty)
                     {
                         Family = row.Family,
                         Listed = row.Listed,
                         Price = fill,
-                        Result = BoughtResult(fill, PlannedTrades.Price(row), status is { Kind: OrderStatus.Sold } || (status is null && row.EndedOn is { } ended && ended <= night)),
+                        Result = row.Order.Range is not null ? "Within its range. " + (soldSince ? "Sold since." : "Now under Open trades.") : BoughtResult(fill, PlannedTrades.Price(row), soldSince),
                         Status = status,
                     });
                 }
@@ -275,6 +277,13 @@ public static class RevisionScreen
         return [.. left.OrderByDescending(row => row.On).ThenBy(row => row.Ticker, StringComparer.Ordinal)];
     }
 
+    // A plan's buy in the words of its kind: a buy in a range as a book's is said, any other by the price it waited for.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    static string BoughtWords(PlannedTradeRow row, DateOnly on, decimal fill, bool soldSince) =>
+        row.Order.Range is not null
+            ? LeftOrderView.BoughtAtOpenWords(row.Ticker, on, fill, soldSince, ranged: true)
+            : LeftOrderView.BoughtWords(row.Ticker, on, fill, PlannedTrades.Price(row));
+
     // An order's buy in words: under its buy price at the open, at its buy price, or at the open with none; and whether it has
     // sold since.
     static string BoughtResult(decimal fill, decimal? price, bool soldSince) =>
@@ -347,6 +356,11 @@ public static class RevisionScreen
             return (PlannedTrades.EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn), row.Ticker + " not bought: " + row.Why + ".");
         }
 
+        if (row.NotFilled && PlanOrderWords.IsOutsideItsRange(row.Why))
+        {
+            return (PlannedTrades.EndedUnfilledOn(row.Listed, row.Order, row.Why, row.WhyOn), row.Ticker + " " + row.Why + ".");
+        }
+
         if (row.NotFilled)
         {
             var last = PlannedTrades.LastDay(row.Listed, row.Order.Window);
@@ -400,8 +414,8 @@ public static class RevisionScreen
 
     static string Capitalise(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
-    // Each running rule's plan rows by its account's key, with how its account sizes a trade at the risk the settings state, and
-    // every variant's by its own key.
+    // Each running rule's plan rows by its account's key, with how its account sizes a trade at the risk the settings state, a revision
+    // running on beside it read the same way, and every variant's by its own key.
     public static IReadOnlyDictionary<string, PlanRowsView> Plans(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<CandidateRow> register, string index, decimal risk)
     {
         var plans = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal);
@@ -417,7 +431,7 @@ public static class RevisionScreen
                 rows = rows with { Sizes = HowItSizes.Of(source.Family, risk, PartsOf(source.Family, standing)) };
             }
 
-            plans[source.Key] = source.Standing == PaperAccountView.Live && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
+            plans[source.Key] = source.Standing is PaperAccountView.Live or PaperAccountView.Beside && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
         }
 
         return plans;
@@ -526,7 +540,12 @@ public static class RevisionScreen
 
     // How a book's running revision buys: in the range its card and its order place, from the close it was chosen at.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
-    public static string RangedBuy { get; } = FormattableString.Invariant($"At the open the day after it is chosen, where it opens no more than {EquityBrief.Core.Loop.BookRanges.Widths.Ceiling:0.##} typical daily moves above that night's close. If it opens higher, an order waits at that price for {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days. If it opens more than {EquityBrief.Core.Loop.BookRanges.Widths.Floor:0.##} typical daily moves under the close, it buys nothing.");
+    public static string RangedBuy { get; } = BuysInRange("chosen", EquityBrief.Core.Loop.BookRanges.Widths);
+
+    // How a rule buys in a range, by the widths its orders place it at.
+    static string BuysInRange(string picked, EquityBrief.Core.Loop.RangeWidths widths) =>
+        FormattableString.Invariant($"At the open the day after it is {picked}, where it opens no more than {widths.Ceiling:0.##} typical daily moves above that night's close. If it opens higher, an order waits at that price for {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days.")
+        + (widths.Floor is { } floor ? FormattableString.Invariant($" If it opens more than {floor:0.##} typical daily moves under the close, it buys nothing.") : string.Empty);
 
     // What a family's rule looks for, in one plain sentence naming no setting and no sale: its plan's rows say how it buys and
     // sells, and a variant's sentence what it changes.
@@ -546,7 +565,8 @@ public static class RevisionScreen
     {
         var within = FormattableString.Invariant($"for up to {plan.Window} trading days. If it opens below that price, it buys at the open.");
 
-        return plan.Entry == EquityBrief.Core.Loop.PlanPoints.NextOpen ? "At the open the day after it is picked."
+        return plan.Range is { } widths ? BuysInRange("picked", widths)
+            : plan.Entry == EquityBrief.Core.Loop.PlanPoints.NextOpen ? "At the open the day after it is picked."
             : plan.Entry == EquityBrief.Core.Loop.PlanPoints.FirstPullback ? FormattableString.Invariant($"At the open after its first close under the close before, within {plan.Window} trading days.")
             : plan.Entry == EquityBrief.Core.Loop.PlanPoints.Average ? "Waits for the price to fall to its 20-day average, " + within
             : EquityBrief.Core.Loop.PlanPoints.DistanceOf(plan.Entry) is { } days ? FormattableString.Invariant($"Waits for the price to fall {days:0.##} typical daily moves under the close it was picked at, ") + within

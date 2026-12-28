@@ -26,16 +26,27 @@ public static class PlanOrderWords
             ? FormattableString.Invariant($"{WaitingOpening} ${at.ToString("#,##0.00", CultureInfo.InvariantCulture)}; cancelled if not filled by {Day(lastDay)}")
             : FormattableString.Invariant($"{WaitingOpening} a level its plan could not place tonight, so it will not fill; cancelled by {Day(lastDay)}");
 
-    public static bool IsWaiting(string? why) => why is not null && why.StartsWith(WaitingOpening, StringComparison.Ordinal);
+    // The same of an order buying at the next open in a range, by the most it pays, as the books' orders say it.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public const string RangedOpening = "buys at up to";
+
+    public static string WaitingInRange(decimal top, DateOnly lastDay) =>
+        FormattableString.Invariant($"{RangedOpening} ${top.ToString("#,##0.00", CultureInfo.InvariantCulture)}; cancelled if not filled by {Day(lastDay)}");
+
+    public static bool IsWaiting(string? why) => why is not null && (why.StartsWith(WaitingOpening, StringComparison.Ordinal) || why.StartsWith(RangedOpening, StringComparison.Ordinal));
 
     // An order its levels placed no price for is not placed, and says so in the operator's words.
     public const string NoPrice = "No price to buy at from its levels tonight, so no order was placed.";
 
     public static string NotFilledOf(PlanOrder order) => order.PlacesNoPrice() ? NoPrice : NotFilled;
 
-    // The same of an account's own order, which the news may have kept from its price to its end.
+    // The same of an account's own order, which the news may have kept from its price to its end, and which its stock may have
+    // opened outside the range of.
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
-    public static string NotFilledOf(PlannedTradeRow row) => HeldWords.Is(row.Why) ? row.Why! : NotFilledOf(row.Order);
+    public static string NotFilledOf(PlannedTradeRow row) => HeldWords.Is(row.Why) || IsOutsideItsRange(row.Why) ? row.Why! : NotFilledOf(row.Order);
+
+    // Whether an order bought nothing for the range it buys in: its stock opened under it, or over it and never came to it.
+    public static bool IsOutsideItsRange(string? why) => why is Families.RuleWording.BuyRanges.NotBoughtAbove or Families.RuleWording.BuyRanges.NotBoughtBelow;
 
     public static bool IsNotFilled(string? why) => string.Equals(why, NotFilled, StringComparison.Ordinal) || string.Equals(why, NoPrice, StringComparison.Ordinal);
 

@@ -52,6 +52,7 @@ public static partial class Explained
         // How a plan buys, is sized and sells.
         new("If it rises instead", "If it rises from here, there is no trade."),
         new("If it never gets there", "If it never gets there, nothing is bought."),
+        new("No test result yet", "This kind of pick has no test result to go by yet."),
         new("Sized on the example account", "Sized on the example account of"),
         new("Started with the example's money", "Each strategy's account starts with the example's"),
         new("Held to its limit on one stock", "Fewer shares than its risk a trade allows"),

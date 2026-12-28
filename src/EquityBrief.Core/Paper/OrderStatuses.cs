@@ -281,7 +281,7 @@ public static class OrderStatuses
                 var price = PlannedTrades.Price(row);
 
                 states.Add(Sized(
-                    state with { Price = price, LastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window), TakeProfit = PlannedTrades.TakeProfitOf(row) },
+                    state with { Price = price, Ranged = row.Order.Range is not null, LastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window), TakeProfit = PlannedTrades.TakeProfitOf(row) },
                     account?.Settings,
                     account?.Worth,
                     price,
@@ -387,7 +387,8 @@ public static class OrderStatuses
         }
 
         var accounts = index.Accounts.GroupBy(account => account.Who, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        OrderStatus[] marked = [.. states.Select(state => Revised(state with { BoughtAgain = IsBoughtAgain(state, states) }, accounts.GetValueOrDefault(state.Who)))];
+        OrderStatus[] revised = [.. states.Select(state => Revised(state, accounts.GetValueOrDefault(state.Who)))];
+        OrderStatus[] marked = [.. revised.Select(state => state with { BoughtAgain = IsBoughtAgain(state, revised) })];
 
         return recorded ? marked : [.. marked.Select(state => Unrecorded(state, day))];
     }
@@ -404,11 +405,13 @@ public static class OrderStatuses
             ? state with { Revision = listed.Name, Replaced = !listed.Running }
             : state;
 
-    // Whether a trade was bought while the same rule or account held the stock already, on a trade an earlier night listed.
+    // Whether a trade was bought while the same account held the stock already, on a trade an earlier night listed. Each revision of a
+    // rule has an account of its own, so what an earlier one still holds is not held by the one running now.
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     static bool IsBoughtAgain(OrderStatus state, IReadOnlyList<OrderStatus> states) =>
         state is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } bought }
         && states.Any(held => held.Who == state.Who
+            && held.Revision == state.Revision
             && held.Ticker == state.Ticker
             && held.Listed < state.Listed
             && held is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } first }

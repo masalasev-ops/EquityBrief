@@ -310,6 +310,16 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     continue;
                 }
 
+                // An order in a range says which side of it kept it from buying, and is over the evening that is known: one whose stock
+                // opened under its floor on its first session, though the rule's own list waits for its second.
+                // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+                var outside = placed?.FilledOn is null && order.Range is { } within ? SideOf(bars, trade.Session, within) : null;
+
+                if (placed is null && outside is not null)
+                {
+                    placed = new PlanWhere(null, null, null);
+                }
+
                 if (placed is not { } where)
                 {
                     counts[trade.Source][3]++;
@@ -332,7 +342,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     ("$benchmark", planResult is not null && trade.Benchmark is { } planBenchmark ? planBenchmark : DBNull.Value),
                     ("$members", DBNull.Value),
                     ("$edge", planEdge is { } planEdgeHeld ? planEdgeHeld : DBNull.Value),
-                    ("$reason", where.FilledOn is null ? NotFilled : DBNull.Value),
+                    ("$reason", where.FilledOn is not null ? DBNull.Value : outside is { } side ? BuyRanges.NotBoughtWords(side) : NotFilled),
                     ("$sold_on", where.End?.SoldOn is { } planSoldOn && planResult is not null ? Stamp(planSoldOn) : DBNull.Value),
                     ("$sale", where.End?.Sold is { } planSold && planResult is not null ? Money.ToStorage(Statistic.ToPrice(planSold)) : DBNull.Value),
                     ("$filled_at", filledAt),
@@ -475,6 +485,16 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
     static bool Due(StoredTrade trade, (double? Result, double? Benchmark, string? Reason)? held) =>
         held is not { } row
         || (row.Reason is null && ((trade.Result is not null && row.Result is null) || (trade.Benchmark is not null && row.Benchmark is null)));
+
+    // The side of its range that kept an order from buying, by its stock's sessions as they traded on its night's shares; none where
+    // it bought, still waits, or its stock holds no bar on its night.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public static string? SideOf(PlanBars bars, DateOnly night, BuyRange range)
+    {
+        var at = bars.IndexOf(night);
+
+        return at >= 0 && bars.AsTradedOn(at) is var traded ? BuyRanges.FillOf(traded.Opens, traded.Lows, at, range).NotBought : null;
+    }
 
     // The first stored session after a listing night, none where the store holds none yet.
     public static DateOnly? NextOf(IReadOnlyList<DateOnly> calendar, DateOnly session)

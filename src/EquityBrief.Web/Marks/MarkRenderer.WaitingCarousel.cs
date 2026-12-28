@@ -21,11 +21,11 @@ public sealed partial class MarkRenderer
 
     public const string WaitingLine = "Placed on earlier nights. Each buys only if its price falls to the buy price. If it does not get there by its last day, nothing is bought. Nearest to its buy price first.";
 
-    // The same line where a book's order is among them, which buys at an open in its range and may be of the night's own reshuffle.
+    // The same line where an order in a range is among them, which buys at an open in it; a book's may be of the night's own reshuffle.
     // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
     public static string WaitingSaid(IReadOnlyList<WaitingOrderView> orders, DateOnly? night)
     {
-        if (!orders.Any(order => order.IsBook))
+        if (!orders.Any(order => order.Ranged))
         {
             return WaitingLine;
         }
@@ -52,9 +52,9 @@ public sealed partial class MarkRenderer
     // open and so places no price.
     // see: A stock its setup's rules met again while its order waits stands among tonight's ideas, its waiting card keeping only its mark
     public static string AgainLine(WaitingOrderView order, DecisionCardView again) =>
-        FormattableString.Invariant($"Its order of {order.Listed:d MMM}") + (order.Price is { } price ? " at " + Dollars(price) : string.Empty)
+        FormattableString.Invariant($"Its order of {order.Listed:d MMM}") + (order.Price is { } price ? (order.Ranged ? " at up to " : " at ") + Dollars(price) : string.Empty)
         + " stands; no second order was placed."
-        + (TonightsPrice(again) is { } tonight ? " Tonight's rules would have placed it at " + Dollars(tonight) + "." : string.Empty);
+        + (TonightsPrice(again) is { } tonight ? " Tonight's rules would have placed it at " + (order.Ranged ? "up to " : string.Empty) + Dollars(tonight) + "." : string.Empty);
 
     // The price tonight's rules set for a stock met the rules again, whose card draws its waiting order's plan where one waits; none
     // where they buy at the next open.
@@ -360,7 +360,7 @@ public sealed partial class MarkRenderer
         {
             var filled = widest > 0m && gap is { } share ? Math.Clamp(share / widest, 0.02m, 1m) * 100m : 2m;
 
-            card.Append(Invariant, $"<div class=\"wo-bar\" data-row=\"bar\" role=\"img\" aria-label=\"{Escaped(FarFrom(gap))} of {Escaped(Dollars(buy))}\"><div class=\"wo-bar-track\"><div class=\"wo-fill\" style=\"width:{filled.ToString("0.#", CultureInfo.InvariantCulture)}%\"></div></div><p class=\"wo-bar-labels\"><span>{(order.IsBook ? "Up to" : "Buy price")} {Escaped(Dollars(buy))}</span><span>{Escaped(gap is <= 0m ? AtItNow : ToGo(gap))}</span></p></div>");
+            card.Append(Invariant, $"<div class=\"wo-bar\" data-row=\"bar\" role=\"img\" aria-label=\"{Escaped(FarFrom(gap))} of {Escaped(Dollars(buy))}\"><div class=\"wo-bar-track\"><div class=\"wo-fill\" style=\"width:{filled.ToString("0.#", CultureInfo.InvariantCulture)}%\"></div></div><p class=\"wo-bar-labels\"><span>{(order.Ranged ? "Up to" : "Buy price")} {Escaped(Dollars(buy))}</span><span>{Escaped(gap is <= 0m ? AtItNow : ToGo(gap))}</span></p></div>");
         }
         else
         {
@@ -447,8 +447,8 @@ public sealed partial class MarkRenderer
     // The highlighted line in the operator's words: "Buys only if it falls to $x." and, from their answers of 2026-11-28, item 5,
     // "Needs to fall x.x% from its last close of $x to reach its buy price of $x."
     // see: A waiting order's distance is said in one measure everywhere, the fall from its last close to its buy price
-    // A book's says the range it buys in or what is left of it on the night drawn, and one the news holds back on its last day that
-    // nothing is bought.
+    // One in a range says the range it buys in or what is left of it on the night drawn, and one the news holds back on its last day
+    // that nothing is bought.
     public static string WaitingCondition(WaitingOrderView order, DateOnly? night = null)
     {
         if (order.HeldAtTheEnd is { } nothing)
@@ -456,7 +456,7 @@ public sealed partial class MarkRenderer
             return nothing;
         }
 
-        if (order.IsBook)
+        if (order.Ranged)
         {
             return order.BookCondition(night ?? order.Listed);
         }
@@ -491,7 +491,7 @@ public sealed partial class MarkRenderer
 
         var rows = new List<(string Key, string Label, string Value, string? Note)>
         {
-            ("buy", "Buy if it dips to", order.Price is { } price ? Dollars(price) : "no price placed tonight", null),
+            ("buy", order.Ranged ? UpTo : "Buy if it dips to", order.Price is { } price ? Dollars(price) : "no price placed tonight", null),
             ("stop", "Sell if it closes below", order.Stop is { } stop ? Dollars(stop) : "placed from its buy price", null),
         };
         var sale = order.Sale is { } sold ? PlanSaleLines(sold) : [];
@@ -562,9 +562,15 @@ public sealed partial class MarkRenderer
     static string FarFrom(decimal? gap) => gap is <= 0m ? "at or below its buy price" : ToGo(gap) + " to its buy price";
 
     // From the operator's answers of 2026-11-16, item 1b: the box on a new pick that waits for a price, in their words, its
-    // distance from their answers of 2026-11-28, item 5.
-    public static string ZoneBox(ZoneBuy zone, DateOnly night)
+    // distance from their answers of 2026-11-28, item 5. One in a range says the range it buys in, or what is left of it, and where the
+    // news given holds it back when it may still buy.
+    public static string ZoneBox(ZoneBuy zone, DateOnly night, EquityBrief.Core.OrderNews.OrderNewsSaid? news = null)
     {
+        if (zone.Ranged)
+        {
+            return zone.RangeWords(night, news) + " " + PlanOrderWords.ToFall(zone.Price, zone.LastClose);
+        }
+
         var last = PlanOrderWords.LastDay(zone.PlacedOn ?? night, zone.Within);
 
         return FormattableString.Invariant($"Not bought unless the price falls to {Dollars(zone.Price)} by {last:d MMM yyyy}. {PlanOrderWords.ToFall(zone.Price, zone.LastClose)} If it rises from here, there is no trade.");

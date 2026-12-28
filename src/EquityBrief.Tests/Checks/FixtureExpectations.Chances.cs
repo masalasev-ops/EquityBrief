@@ -129,6 +129,7 @@ public partial class FixtureExpectations
             [
                 "Likely luck, 0.00 points in all. Failed: 1 of 4",
                 "a total of +3.06 points against 0.00 points",
+                "these holdings would have made 0.00 points a month against 0.00 as they trade now, since 1 Dec 2026",
                 "Judged on the three indexes together, luck alone would bring about 0.35 passes a year across the 7 strategies",
                 "P: 0.6 typical days to support",
                 "about 1 in 12, needs about 1 in 240",

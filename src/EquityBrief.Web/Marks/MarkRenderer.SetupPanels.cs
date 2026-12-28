@@ -129,7 +129,7 @@ public sealed partial class MarkRenderer
 
             foreach (var card in alone)
             {
-                var buys = card.HeldAgain!.OrderedAt is { } price ? "buys if it falls to " + Dollars(price) : "buys at the next open";
+                var buys = card.HeldAgain!.OrderedWords ?? "buys at the next open";
 
                 body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(PlanHref(card.Ticker, universeWord))}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(buys)}</span></a></li>");
             }

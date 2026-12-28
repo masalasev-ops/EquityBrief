@@ -49,9 +49,13 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     // Where the news holds it back on its last day nothing is left to buy it, and its card says so in place of its price.
     public string? HeldAtTheEnd => News is { Held: true, Day: var day } && day >= LastDay ? EquityBrief.Core.OrderNews.HeldWords.OnItsLastDay(day) : null;
 
-    // A book's order: the range it buys in, its price the most it pays, none before its book's first ranged night; its buy as the
-    // pages of the night that placed it draw it; and whether the news held it back on the first of its two mornings.
+    // An order in a range: a book's, its price the most it pays and its range none before its book's first ranged night, or a price
+    // strategy's whose plan buys in one; a book's buy as the pages of the night that placed it draw it; and whether the news held it
+    // back on the first of its two mornings.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
     public EquityBrief.Core.Loop.BuyRange? Range { get; init; }
+
+    public bool Ranged => IsBook || Range is not null;
 
     public PlanlessBuyView? Book { get; init; }
 
@@ -61,7 +65,7 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
 
     decimal? Floor => Range?.Floor is { } under ? EquityBrief.Core.Prices.Statistic.ToPrice(under) : null;
 
-    // A book's order in its plan's words with where its last close stands from the most it pays, and when it buys beside that price.
+    // Such an order in its plan's words with where its last close stands from the most it pays, and when it buys beside that price.
     public string BookCondition(DateOnly night) =>
         BookOrderWords.Buys(Price, Floor, LastDay, Listed >= night, HeldFirst, News) + (Price is { } top && LastClose is { } last ? " " + PlanOrderWords.ToFall(top, last) : string.Empty);
 
@@ -82,7 +86,9 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     // see: A company's name and a filer's words are drawn as filed, and never in the reader's words
     public string Row(string setup)
     {
-        var buys = Price is { } price
+        var buys = Ranged && BookOrderWords.Buys(Price, Floor, LastDay, onItsNight: false, HeldFirst, News) is { } ranged
+            ? char.ToLowerInvariant(ranged[0]) + ranged[1..]
+            : Price is { } price
             ? FormattableString.Invariant($"buys if it falls to ${price.ToString("#,##0.00", CultureInfo.InvariantCulture)}.")
             : "buys if it falls to a set level, which its plan could not place tonight.";
         var close = LastClose is { } last
@@ -95,8 +101,8 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     }
 }
 
-// What a book's order says of its buy on every page that draws it: the range it buys in on the night that placed it, what is left of
-// it on its last day, and on a morning the news holds it back when it may still buy.
+// What an order in a range, a book's or a price strategy's, says of its buy on every page that draws it: the range it buys in on the
+// night that placed it, what is left of it on its last day, and on a morning the news holds it back when it may still buy.
 // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 public static class BookOrderWords

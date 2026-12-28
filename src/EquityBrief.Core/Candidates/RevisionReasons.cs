@@ -59,6 +59,8 @@ public static class RevisionReasons
         "An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy";
     const string Ranged =
         "Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone";
+    const string BoughtInFull =
+        "Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use";
     const string PinsMove =
         "21.4 - the one move of the pins: the exit menu's two new exits, the hooks' three forms read by the swing families, the dip and the two book families, the catalogue's five readings, the two book families' setups in the ledger and business first out of the night, one remedy registering every moved rule again";
     const string SecondRestart =
@@ -77,6 +79,7 @@ public static class RevisionReasons
     const string OwnExit = "Each book trades its own exit, the stop and take-profit its long test chose, from the second restart.";
     const string BuysRanged = "Each live book buys in a range from its night's close, on the operator's ruling lifting the freeze for this change alone.";
     const string FlagOff = "Its live rule asks no flag, the flagged rule kept beside it as a version.";
+    const string InFull = "It buys every pick at the next open, inside a price range, and no longer waits for a lower price, on the operator's word.";
 
     static DateOnly On(int year, int month, int day) => new(year, month, day);
 
@@ -150,6 +153,7 @@ public static class RevisionReasons
             Decision(IndexFreezes)),
         new("drift-400", On(2026, 11, 10), Plan, Decision(PlanRestart)),
         new("drift-400", On(2026, 11, 16), ProfitAndPlan, Entry(SecondRestart)),
+        new("drift-400", On(2026, 12, 28), InFull, Decision(BoughtInFull)),
         new("dip-400", On(2026, 10, 26), FirstIndex, Decision(DipFrozen)),
         new("dip-400", On(2026, 10, 30), SellRenamed, Entry(PinsMove)),
         new("dip-400", On(2026, 11, 10), Plan, Decision(PlanRestart)),
@@ -177,6 +181,7 @@ public static class RevisionReasons
         new("breakout-600", On(2026, 11, 16), Profit, Decision(TakeProfit)),
         new("drift-600", On(2026, 10, 20), FirstIndex, Decision(IndexFreezes)),
         new("drift-600", On(2026, 11, 16), FirstPlan, Entry(SecondRestart)),
+        new("drift-600", On(2026, 12, 28), InFull, Decision(BoughtInFull)),
         new("dip-600", On(2026, 10, 26), FirstIndex, Decision(DipFrozen)),
         new("dip-600", On(2026, 10, 30), SellRenamed, Entry(PinsMove)),
         new("dip-600", On(2026, 11, 10), Plan, Decision(PlanRestart)),
@@ -200,4 +205,12 @@ public static class RevisionReasons
     // A revision's line, none where the list holds none for it.
     public static RevisionReason? Of(string evaluator, DateOnly from) =>
         All.FirstOrDefault(line => line.Evaluator == evaluator && line.From == from);
+
+    // Why a revision was made: its line, or for one stating the settings an earlier one ran, that it went back to them. A change is
+    // undone on the operator's word at any time, so no line can be committed ahead of it.
+    public static RevisionReason? Of(string evaluator, RuleRevision revision, IReadOnlyList<RuleRevision> revisions, IReadOnlyList<RevisionReason>? lines = null) =>
+        (lines ?? All).FirstOrDefault(line => line.Evaluator == evaluator && line.From == revision.From)
+        ?? (revision.Code is null && revisions.LastOrDefault(one => one.Number < revision.Number && RuleRevisions.Changed(one.Settings, revision.Settings).Count == 0) is { } earlier
+            ? new RevisionReason(evaluator, revision.From, FormattableString.Invariant($"It went back to the settings of revision {earlier.Number}, on the operator's word."), Decision(BoughtInFull))
+            : null);
 }

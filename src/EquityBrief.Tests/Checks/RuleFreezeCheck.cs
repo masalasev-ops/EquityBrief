@@ -33,6 +33,8 @@ public sealed class RuleFreezeCheck
         EquityBrief.Worker.Candidates.RegisterVerb.IndexFamily,
         EquityBrief.Worker.Candidates.RegisterVerb.WithoutFlag,
         EquityBrief.Worker.Candidates.RegisterVerb.Withdraw,
+        EquityBrief.Worker.Candidates.RegisterVerb.ReplaceLive,
+        EquityBrief.Worker.Candidates.RegisterVerb.GoBack,
     ];
 
     // A remedy line's arguments as the remedy runner splits them, a double-quoted argument kept whole.
@@ -159,6 +161,10 @@ public sealed class RuleFreezeCheck
             "register --the-family-again --evidence \"x\"",
             "register --without-flag MID --evidence \"x\"",
             "  register --the-three",
+            "register --replace-live \"the live S&P 400 drift rule within 10 sessions\" --combination \"the next open, 2 typical days under the buy, the rule's sale\" --evidence \"bought in full\"",
+            "register --go-back \"the live S&P 400 drift rule within 10 sessions, from 2026-12-28\" --evidence \"back to a lower price\"",
+            "register --replace-live \"a rule by another name\" --combination \"the next open\" --evidence \"x\"",
+            "register --go-back \"a rule by another name\" --evidence \"x\"",
         ];
 
         Assert.All(live, line => Assert.True(TouchesALiveRule(line), line));
