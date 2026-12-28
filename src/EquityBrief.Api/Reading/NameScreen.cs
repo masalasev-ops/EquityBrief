@@ -2338,7 +2338,7 @@ public static partial class NameScreen
             var setup = EquityBrief.Core.Paper.StrategyNames.Of(order.Family);
             var gap = order.LastClose is { } last ? " " + PlanOrderWords.ToFall(price, last) : string.Empty;
 
-            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false) { Company = named };
+            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it {(order.Ranged ? "at up to" : "if it falls to")} ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false) { Company = named };
         }
 
         if (held is { } trade)
@@ -2364,7 +2364,7 @@ public static partial class NameScreen
             var line = again.Trade is { BoughtOn: { } since, Paid: { } cost }
                 ? FormattableString.Invariant($"{named} is held: bought by {behind} on {since:d MMM} at ${cost:#,##0.00}. ")
                 : again is { Waits: { } standing, Zone: { NoBuy: false } zone }
-                ? FormattableString.Invariant($"{named} has an order waiting: {behind} buys it if it falls to ${zone.Price:#,##0.00}{(standing.LastDay is { } ends ? FormattableString.Invariant($" by {ends:d MMM}") : string.Empty)}. ")
+                ? FormattableString.Invariant($"{named} has an order waiting: {behind} buys it {(zone.Ranged ? "at up to" : "if it falls to")} ${zone.Price:#,##0.00}{(standing.LastDay is { } ends ? FormattableString.Invariant($" by {ends:d MMM}") : string.Empty)}. ")
                 : null;
 
             if (line is not null)

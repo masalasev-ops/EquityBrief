@@ -299,6 +299,11 @@ public sealed partial class MarkRenderer
 
     static string NewFigure(PlanEntryView entry)
     {
+        if (entry.Card?.Zone is { Ranged: true } range)
+        {
+            return Formatted($"{EquityBrief.Core.Loop.BookRanges.ListWords(range.Price)}<br><small>last close ${Price(range.Close)}</small>");
+        }
+
         if (entry.Card?.Zone is { NoBuy: false } zone)
         {
             var below = zone.Close > 0 ? (zone.Close - zone.Price) / zone.Close : 0m;
@@ -534,9 +539,9 @@ public sealed partial class MarkRenderer
             return nothing;
         }
 
-        // A book's order says what is left of the range it buys in.
+        // An order in a range says what is left of it.
         // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
-        if (entry.Order is { IsBook: true } booked)
+        if (entry.Order is { Ranged: true } booked)
         {
             return booked.BookCondition(night);
         }
@@ -552,7 +557,7 @@ public sealed partial class MarkRenderer
 
         if (entry.Card?.Zone is { NoBuy: false } zone)
         {
-            return ZoneBox(zone, entry.Card.Night) + " If it never gets there, nothing is bought.";
+            return ZoneBox(zone, entry.Card.Night, entry.News) + (zone.Ranged ? string.Empty : " If it never gets there, nothing is bought.");
         }
 
         if (entry.Card?.Zone is { NoBuy: true })
@@ -701,8 +706,8 @@ public sealed partial class MarkRenderer
         };
     }
 
-    // What a book's buy in its range is headed: the most it pays.
-    const string UpTo = "Buy at up to";
+    // What a buy in a range is headed: the most it pays.
+    public const string UpTo = "Buy at up to";
 
     // The four plan figures: what it buys at, the close that sells it at a loss, the price it takes profit at, and how long it
     // is held otherwise.
@@ -736,13 +741,21 @@ public sealed partial class MarkRenderer
         {
             Figure("buy", "Reached its buy at", buy is { } reachedAt ? "$" + Price(reachedAt) : "a set level", "on " + night.ToString("d MMM", Invariant) + ", not bought");
         }
-        else if (entry.Order is { IsBook: true, Price: { } top } booked)
+        else if (entry.Order is { Ranged: true, Price: { } top } booked)
         {
             Figure("buy", UpTo, "$" + Price(top), booked.BookWhen(night));
         }
         else if (entry.Order is { } order)
         {
             Figure("buy", "Buy if it dips to", buy is { } price ? "$" + Price(price) : "a set level", "by " + order.LastDay.ToString("d MMM", Invariant));
+        }
+        else if (card?.Zone is { Ranged: true, PlacedOn: null } within)
+        {
+            Figure("buy", UpTo, "$" + Price(within.Price), BookOrderWords.When(within.Floor, LastDayOf(entry, card.Night), onItsNight: true, heldFirst: false, entry.News));
+        }
+        else if (card?.Zone is { Ranged: true } stands)
+        {
+            Figure("buy", UpTo, "$" + Price(stands.Price), stands.WithinWords);
         }
         else if (card?.Zone is { NoBuy: false } zone)
         {
@@ -840,7 +853,7 @@ public sealed partial class MarkRenderer
     // see: Every plan's state is stored by the night, and every page reads it from that record alone
     static string SettledWhy(WaitingOrderView order)
     {
-        var looks = SetupWords.TryGetValue(order.Family, out var words) ? " " + words.Plain.Split(". ")[0].TrimEnd('.') + "." : string.Empty;
+        var looks = SetupWords.TryGetValue(order.Family, out var words) ? " " + words.Looks : string.Empty;
         var state = order.Bought ?? order.Status?.Words;
 
         return FormattableString.Invariant($"Picked by {FamilyName(order.Family)} on {order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");

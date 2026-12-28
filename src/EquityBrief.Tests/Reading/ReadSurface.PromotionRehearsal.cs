@@ -74,7 +74,7 @@ public partial class ReadSurface
             using var host = new Host(root, At(day, 22));
             using var client = host.CreateClient();
 
-            Assert.Contains("Nothing was promoted: a strategy changes only from the page", (await CardPress(client, route, [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
+            Assert.Contains("Nothing was promoted: a strategy changes only on your own word", (await CardPress(client, route, [("variant", standing.Variant), ("press", "promote")])).Said, StringComparison.Ordinal);
             Assert.Equal(pressed, Convert.ToInt64(Scalar(database, "SELECT COUNT(*) FROM promotion_press;"), CultureInfo.InvariantCulture));
         }
 

@@ -1,0 +1,9 @@
+# The way back from 2026-12-28-strong-earnings-buys-in-full.txt, run on the operator's word alone. Before the new version's first
+# night has run, each index's rule stands again under its own words as it stood, with everything it listed, and the version run
+# beside it is retired. After a night has run, the settings replaced run again from the next night as a new version with an account of
+# its own from $100,000, the version taken back runs on beside it on paper, and the one that ran on beside it until then is retired
+# with its account and its trades kept. No row the store holds is changed or removed. Run it from main while nothing is writing. No
+# migration, no request and no model call.
+# see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+register --go-back "the live S&P 400 drift rule within 10 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 3 times the risk, the stop at least 1 typical move beneath, the profit gate, bought on its first close under the close before it within 10 sessions of the reaction, its stop where its listing set it, from 2026-12-28" --evidence "The operator's word to go back to buying at a lower price."
+register --go-back "the live S&P 600 drift rule within 3 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 2.5 times the risk, the stop at least 1 typical move beneath, the profit gate, held 63 sessions, the market check off, its print's quarter's revenue above the same quarter's a year before, both as first filed and stored before the night, from 2026-12-28" --evidence "The operator's word to go back to buying at a lower price."

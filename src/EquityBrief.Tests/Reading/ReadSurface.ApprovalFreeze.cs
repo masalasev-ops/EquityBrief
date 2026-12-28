@@ -55,7 +55,7 @@ public partial class ReadSurface
     [Fact]
     public async Task FromTheHoldsFirstDayOnTheCheckUpOffersNoApprovalOrRestoreAndRefusesEitherPressWhateverTheDateAndTheDayBeforeBothAreOffered()
     {
-        const string Refused = "a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet";
+        const string Refused = "a strategy changes only on your own word for that one change, and the page to give it from is not built yet";
 
         using var store = PutToTheOperator();
 

@@ -189,7 +189,8 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
             return ("no background variant waiting for a slot", 0);
         }
 
-        var standing = CandidateFamily.Standing(await registrar.RowsAsync(cancellation), clock.UtcNow);
+        var register = await registrar.RowsAsync(cancellation);
+        var standing = CandidateFamily.Standing(register, clock.UtcNow);
         var (registered, walked, stood) = (0, 0, 0);
 
         foreach (var variant in waiting)
@@ -201,12 +202,12 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
                 continue;
             }
 
-            if (!standing.Any(row => row.Candidate == variant.Live) || CandidateEvaluators.Find(variant.Evaluator) is not { } evaluator)
+            if (WalkedBeside(register, standing, variant) is not { } beside || CandidateEvaluators.Find(variant.Evaluator) is not { } evaluator)
             {
                 continue;
             }
 
-            if (CandidateFamily.Maximum - CandidateFamily.In(standing, CandidateFamily.SetupFamilyOf(variant.Evaluator)).Count > 0)
+            if (beside == variant.Live && CandidateFamily.Maximum - CandidateFamily.In(standing, CandidateFamily.SetupFamilyOf(variant.Evaluator)).Count > 0)
             {
                 var outcome = await registrar.RegisterBackgroundAsync(
                     variant.Live,
@@ -225,15 +226,31 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
                 }
             }
 
-            walked += await WalkOneAsync(variant, evaluator, runId, cancellation);
+            walked += await WalkOneAsync(variant, beside, evaluator, runId, cancellation);
         }
 
         return (FormattableString.Invariant($"{waiting.Count - stood} background variant(s) waiting, {registered} registered in a slot that freed, {walked} order(s) ended under a waiting variant's floor written"), walked + registered);
     }
 
-    // The live rule's orders since the variant's session not yet written, each walked again under its floor and written once
-    // it has ended.
-    async Task<int> WalkOneAsync(WaitingVariant variant, CandidateEvaluator evaluator, string runId, CancellationToken cancellation)
+    // The rule whose orders a waiting variant is walked from: the live rule it was entered beside while that one stands, and
+    // once a change has put another name in its place the rule standing at its very settings, which is the version replaced
+    // running on beside the new one; none where neither stands. It registers in a slot beside its own live rule alone.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    static string? WalkedBeside(IReadOnlyList<RegisterRow> register, IReadOnlyList<RegisterRow> standing, WaitingVariant variant)
+    {
+        if (standing.Any(row => row.Candidate == variant.Live))
+        {
+            return variant.Live;
+        }
+
+        var settings = register.LastOrDefault(row => row.Candidate == variant.Live && row.Event == CandidateFamily.Registered)?.Parameters;
+
+        return standing.FirstOrDefault(row => row.Evaluator == variant.Evaluator && row.Parameters == settings && !FamilyRecords.IsBackground(row.Candidate))?.Candidate;
+    }
+
+    // The orders of the rule it is walked beside since the variant's session not yet written, each walked again under its
+    // floor and written once it has ended.
+    async Task<int> WalkOneAsync(WaitingVariant variant, string beside, CandidateEvaluator evaluator, string runId, CancellationToken cancellation)
     {
         var sized = Sized(variant.Moves);
         var floor = variant.Moves.GetValueOrDefault(PlanHook.RangeFloorParameter);
@@ -280,7 +297,7 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = query;
-            command.Parameters.AddWithValue("$live", variant.Live);
+            command.Parameters.AddWithValue("$live", beside);
             command.Parameters.AddWithValue("$from", Text(variant.WalkedFrom));
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);

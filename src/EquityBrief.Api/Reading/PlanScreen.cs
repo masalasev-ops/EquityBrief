@@ -71,7 +71,7 @@ public static class PlanScreen
     }
 
     // On the operator's answers of 2026-11-16 the live rules' orders placed on the night drawn that buy at a price, by family
-    // and stock, which the pages count among tonight's picks bought only on a dip.
+    // and stock, of which the pages count those waiting for a lower price among tonight's picks bought only on a dip.
     public static IReadOnlyDictionary<(string Family, string Ticker), PlannedTradeRow> PlacedTonight(IReadOnlyList<PlannedTradeRow> planned, DateOnly night) =>
         LiveBuying(planned).Where(row => row.Listed == night).GroupBy(row => (row.Family, row.Ticker)).ToDictionary(group => group.Key, group => group.First());
 
@@ -133,16 +133,17 @@ public static class PlanScreen
             Stop = status is { Kind: OrderStatus.Bought or OrderStatus.Sold, Stop: { } held } ? held : CardScreen.PlanOf(row.Order).Stop,
             Sale = CardScreen.PlanOf(row.Order).Sale,
             Typical = row.Order.TypicalDay,
+            Range = row.Order.Range,
             Status = status,
         };
 
     // A waiting card's fill odds as of a night: its distance above its buy price in the typical daily move its plan was placed
-    // with, the trading days it has left after the night, and the cell of its rule's past orders on the index matching both. A
-    // book's order, which buys at an open in its range, holds none. A rule holding no cell at all where the old results are taken
-    // off has none yet, and one whose cell is missing has too few.
+    // with, the trading days it has left after the night, and the cell of its rule's past orders on the index matching both. An
+    // order that buys at an open in its range, a book's or a price strategy's, holds none. A rule holding no cell at all where the
+    // old results are taken off has none yet, and one whose cell is missing has too few.
     public static WaitingOrderView WithOdds(WaitingOrderView order, DateOnly night, IReadOnlyDictionary<string, IReadOnlyList<FillOddsCell>> odds)
     {
-        if (order.Bought is not null || order.IsBook || order.Price is not { } price || order.LastClose is not { } close)
+        if (order.Bought is not null || order.Ranged || order.Price is not { } price || order.LastClose is not { } close)
         {
             return order;
         }

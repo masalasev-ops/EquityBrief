@@ -153,8 +153,8 @@ public sealed class MatchCheck : IComponent
             return $"{ticker} stored no order";
         }
 
-        var buy = stored.Level ?? Statistic.FromPrice(entry);
-        var againBuy = placed.Level ?? Statistic.FromPrice(entry);
+        var buy = TradeExit.WaitsAt(stored) ?? Statistic.FromPrice(entry);
+        var againBuy = TradeExit.WaitsAt(placed) ?? Statistic.FromPrice(entry);
 
         if (stored.Words != placed.Words)
         {

@@ -4790,7 +4790,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         Fund,
         standings,
         PaperScreen.Averaged(views, settings, sessions, night, Close, Fund),
-        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions, raised: raised) with { StillWaitingOrders = stillWaiting, ReshuffledOrders = reshuffled, BoughtTodayOrders = boughtToday, ReachedTodayOrders = reachedToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
+        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions, raised: raised) with { StillWaitingOrders = stillWaiting, ReshuffledOrders = reshuffled, BoughtTodayOrders = boughtToday, ReachedTodayOrders = reachedToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Where(placed => placed.Value.Order.Range is null).Select(placed => placed.Key).ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
     {
         Books = await BookLinesAsync(read, reading, night, sources, register, standings),
         Traded = worked.Traded,

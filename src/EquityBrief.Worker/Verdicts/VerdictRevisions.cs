@@ -61,7 +61,7 @@ public static class VerdictRevisions
     public const string Differs = "differs";
     public const string NotWalked = "not walked";
 
-    public const string FirstSettings = "Its first settings";
+    public const string FirstSettings = RevisionView.FirstSettings;
     public const string FirstWords = "Its first revision";
     public const string CodeWords = "A change in code, which by its own entry changes what the rule's trades do";
     public const string NotWalkedOnItsList = "Not walked: the change is in which stocks the rule lists, and the walk reads the stocks the rule lists at its settings today";
@@ -192,7 +192,8 @@ public static class VerdictRevisions
 
     // A rule's revision lines from the revisions its page draws, the revisions its registrations make, the reasons list, each
     // revision's trades by its name and, for each settings change, whether it altered a trade: the first reads as its first,
-    // a change in code as one, and a change with no line in the list as no reason recorded.
+    // a change in code as one, one going back to an earlier one's settings as that, and any other change with no line in the list as
+    // no reason recorded.
     public static IReadOnlyList<VerdictRevision> Lines(
         string index,
         string family,
@@ -209,7 +210,9 @@ public static class VerdictRevisions
         {
             var one = drawn[at];
             var revision = revisions.FirstOrDefault(each => each.Number == one.Number);
-            var reason = evaluator is null ? null : reasons.FirstOrDefault(line => line.Evaluator == evaluator && line.From == one.From);
+            var reason = evaluator is null ? null
+                : revision is not null ? RevisionReasons.Of(evaluator, revision, revisions, reasons)
+                : reasons.FirstOrDefault(line => line.Evaluator == evaluator && line.From == one.From);
             var (trades, closed, result, edge) = counted.TryGetValue(one.Name, out var held) ? held : (0, ComparedCount.Of([]), null, null);
             var changed = at == 0 ? FirstSettings : revision?.Code is { } code ? CodeChanged(code) : one.Changed ?? RevisionView.CodeOnly;
             var next = at + 1 < drawn.Count ? drawn[at + 1].Changed ?? revisions.FirstOrDefault(each => each.Number == drawn[at + 1].Number)?.Code : null;

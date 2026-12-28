@@ -26,6 +26,16 @@ public partial class ReadSurface
 
         // A row of figures alone, two words left once they are set aside, repeats nothing.
         Assert.Empty(RepeatedRows.Past("<table>" + RowsReading(9, "AAPL up 2%") + "</table>"));
+
+        // The line of news beneath each of five orders is its order's own: five orders reading apart are none whose news reads alike,
+        // and five reading alike are found with their news as without it.
+        static string WithNews(Func<int, string> words) =>
+            string.Concat(Enumerable.Range(1, 5).Select(at => RowsReading(1, words(at)).Replace("T1", "T" + at) + $"<tr class=\"oc-news\" data-news-of=\"T{at}\"><td colspan=\"4\">News read from 7 Dec. Nothing bad found, read at 8:30 am</td></tr>"));
+
+        string[] apart = ["waits at its own buy price", "waits for its gap to close", "waits until its volume falls", "waits near its old high", "waits to its last trading day"];
+
+        Assert.Empty(RepeatedRows.Past("<table>" + WithNews(at => apart[at - 1]) + "</table>"));
+        Assert.Equal([("not bought its account held no cash", 5)], RepeatedRows.Past("<table>" + WithNews(_ => Words) + "</table>"));
     }
 
     // Grouped, every row stands inside its group as it stood before, one by one, the groups in the order of their newest rows.

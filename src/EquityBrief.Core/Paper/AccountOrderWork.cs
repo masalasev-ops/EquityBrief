@@ -91,12 +91,35 @@ public static class AccountOrderWork
         }, raised);
     }
 
-    // The range each book's waiting order buys in on a night, by its stock and the night that placed it, its top the price its state
-    // names; none where that night stores no close or no typical move.
-    public static Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), BuyRange>> RangesAsync(IPaperReads reads, IEnumerable<OrderStatus> orders, DateOnly night) =>
-        RangesAsync(reads, orders.Where(order => order is { Kind: OrderStatus.Waiting, Ranged: true, Family: not null }).Select(order => (order.Ticker, order.Listed)), night);
+    // The range each waiting order buys in on a night, its top the price its state names: a price strategy's as its own plan states it,
+    // and a book's as the night that placed it gives it. None for an order at one price, or a book's where that night stores no close or
+    // no typical move.
+    public static async Task<Func<OrderStatus, BuyRange?>> RangesAsync(IPaperReads reads, IEnumerable<OrderStatus> orders, DateOnly night)
+    {
+        OrderStatus[] ranged = [.. orders.Where(order => order is { Kind: OrderStatus.Waiting, Ranged: true, Family: not null })];
+        var books = await RangesAsync(reads, ranged.Where(OfABook).Select(order => (order.Ticker, order.Listed)), night);
+        var plans = new Dictionary<(string Index, string Family, string Ticker, DateOnly Listed), BuyRange>();
 
-    // The same of the orders named, whatever state each stands in.
+        foreach (var index in ranged.Where(order => !OfABook(order)).Select(order => order.Index).Distinct(StringComparer.Ordinal))
+        {
+            foreach (var row in (await reads.PlannedTradesAsync(index, night)).Where(row => row.Live))
+            {
+                if (row.Order.Range is { } range)
+                {
+                    plans.TryAdd((index, row.Family, row.Ticker, row.Listed), range);
+                }
+            }
+        }
+
+        return order =>
+            order.Family is not { } family ? null
+            : OfABook(order) ? books.TryGetValue((order.Ticker, order.Listed), out var placed) ? placed : null
+            : plans.TryGetValue((order.Index, family, order.Ticker, order.Listed), out var planned) ? planned : null;
+
+        static bool OfABook(OrderStatus order) => BookRanges.RangedFamily(order.Family!, order.Listed);
+    }
+
+    // The range each book's order named buys in, whatever state it stands in, by its stock and the night that placed it.
     public static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), BuyRange>> RangesAsync(IPaperReads reads, IEnumerable<(string Ticker, DateOnly Listed)> orders, DateOnly night)
     {
         var placed = await PlacedOnAsync(reads, orders, night);

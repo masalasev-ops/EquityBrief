@@ -201,6 +201,38 @@ public partial class ReadSurface
         Assert.Equal(drawn, Drawn(link with { Pick = "revision-1" }));
     }
 
+    // A revision that began after the sums last ran says what changed off its settings and why off the committed list, one the sums hold
+    // reads as they stored it, and with no run of the sums at all none is worked out yet.
+    // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+    [Fact]
+    public void ARevisionThatBeganAfterTheSumsLastRanSaysWhatChangedAndWhyItBegan()
+    {
+        var (first, second) = (new DateOnly(2026, 11, 16), new DateOnly(2026, 12, 28));
+        var drift = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, first)
+        {
+            Revisions =
+            [
+                new RevisionView(1, first, new DateOnly(2026, 12, 24), null) { Reason = new("drift-400", first, "Off the list", "the entry \"first\"") },
+                new RevisionView(2, second, null, "it buys at the next open") { Reason = new("drift-400", second, SecondWhy, "the decision \"second\"") },
+            ],
+        };
+        var sums = new VerdictSumsView("verdict-sums-20261219T140000Z", new DateOnly(2026, 12, 19), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
+        {
+            ["drift"] = new([], [], [], [new VerdictRevisionView(1, first, null, "Its first settings", FirstWhy, null, null, 0, 0, null, null, "first", "Its first revision")]),
+        });
+
+        string[] Cells(VerdictSumsView? held, int revision)
+        {
+            var card = WebUtility.HtmlDecode(MarkRenderer.HistoryCard(new PaperPageView([drift], [], [], [], new PaperNotBought([]), [], null) { Sums = held }, drift));
+
+            return [.. Regex.Matches(Regex.Match(card, $"<tr data-revision=\"{revision}\".*?</tr>", RegexOptions.Singleline).Value, "<td>(.*?)</td>", RegexOptions.Singleline).Select(cell => Words(cell.Groups[1].Value).Trim())];
+        }
+
+        Assert.Equal(["it buys at the next open", SecondWhy + " From: the decision \"second\""], Cells(sums, 2)[2..4]);
+        Assert.Equal(["Its first settings", FirstWhy], Cells(sums, 1)[2..4]);
+        Assert.All([1, 2], revision => Assert.Equal(["Not worked out yet", "Not worked out yet"], Cells(null, revision)[2..4]));
+    }
+
     // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, one whose
     // trades never will be says why and never yet, and only a revision with no closed trade reads none closed.
     [Fact]
@@ -287,6 +319,11 @@ public partial class ReadSurface
         Assert.DoesNotContain("1% of the account risked", account, StringComparison.Ordinal);
         Assert.Contains("1 week after the low (SPY: 20 weeks)", account, StringComparison.Ordinal);
         Assert.Contains("-1.51 points a holding more than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head, new PaperLink("500"))), StringComparison.Ordinal);
+
+        // Settings no night has run yet hold no account in the sums, and their card names their own index's fund all the same.
+        var early = page with { Sums = sums with { Families = new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal) { [family] = new([], [], [], []) } }, Fund = new PaperFundView("IJR", null, null, null) };
+
+        Assert.Contains("Beside it, IJR, the S&P 600's fund, bought and kept over the same weeks.", Words(MarkRenderer.AccountCard(early, head)), StringComparison.Ordinal);
     }
 
     // A book's closed trade draws its comparison in points though its own exit placed it a stop, and a swing rule's in risks.

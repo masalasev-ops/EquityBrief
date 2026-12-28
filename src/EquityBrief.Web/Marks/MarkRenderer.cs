@@ -4720,7 +4720,8 @@ public sealed partial class MarkRenderer : IComponent
                                 ? FormattableString.Invariant($"Its order is the one {FamilyName(card.HeldAgain.Family)} placed on {placed:d MMM yyyy}, which has not been filled, as its card below says.")
                                 : "It has no trade and no order, and its card below says why."
                 : card is not null
-                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
+                    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Zone is { Ranged: true } inRange ? Formatted($", bought at up to {Figures.Dollars(inRange.Price)} at the next open or within {inRange.Within} days, its last close {Price(inRange.LastClose)}") : card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
                         ? FormattableString.Invariant($"Its trade is the one {FamilyName(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
                         : newer

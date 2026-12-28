@@ -128,6 +128,35 @@ public partial class FixtureExpectations
         Assert.Equal("ended, held 01-05 to 01-06; ended 01-06; held back by the news to its last day", Said(bars, HeldBut()));
     }
 
+    // The same order read elsewhere: a live rule's first nights place it again at its ceiling, the side of its range that kept it from
+    // buying is read on its night's shares over a split, no card gives it the odds of an order waiting for a price, and one whose first
+    // morning the news held says so on its second.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    [Fact]
+    public void AnOrderInARangeIsReadAtTheMostItPaysAndNeverAsOneWaitingForAPrice()
+    {
+        var range = new BuyRange(100.5, 98);
+        var order = OrderAt(null) with { Entry = PlanPoints.NextOpen, Window = 2, Range = range };
+
+        Assert.Null(MatchCheck.Differs("DRI", 100m, order, order));
+        Assert.Equal("DRI's buy stored 100.50 and placed again 101.00", MatchCheck.Differs("DRI", 100m, order, order with { Range = new BuyRange(101, 98) }));
+
+        Assert.Equal(
+            [null, BuyRanges.Below],
+            new[] { 100.2, 97.9 }.Select(open => TradeFiller.SideOf(SplitFrom(HeldBars([(100, 99.5, 100), (open, open - 0.5, open)]), Jan(5)), OrderReadNight, range)));
+
+        var waiting = new Web.Marks.WaitingOrderView(DriftRule.Name, "DRI", OrderReadNight, 100.5m, OrderSecondDay, LastClose: 100m) { Typical = 1, Range = range };
+        var none = new Dictionary<string, IReadOnlyList<FillOddsCell>>(StringComparer.Ordinal);
+
+        Assert.Equal([true, false], new[] { waiting, waiting with { Range = null } }.Select(one => Api.Reading.PlanScreen.WithOdds(one, OrderReadNight, none).Odds is null));
+
+        var unread = new OrderNewsBook(OrderReadDay, binds: true, toCome: false, new Dictionary<(string, string, string, DateOnly), OrderDayNews>());
+        var mornings = new Api.Reading.NightNews(OrderNewsBook.None(OrderSecondDay), unread);
+        var status = new OrderStatus("MID", StrategyNames.Of(DriftRule.Name), "DRI", OrderReadNight, OrderStatus.Waiting) { Family = DriftRule.Name, LastDay = OrderSecondDay };
+
+        Assert.Equal([true, false], new[] { waiting, waiting with { Range = null } }.Select(one => mornings.On(one with { Status = status }).HeldFirst));
+    }
+
     // A book's order at a close of $100.00: its range $1.00 over the close and $4.00 under it, its stop $6.00 under and its take-profit
     // $9.00 over what the book reads them from, the price paid or, for the sector heavyweights, the close it was placed at. Its strategy
     // buys it at the open of $100.40 on 5 January.

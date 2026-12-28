@@ -52,6 +52,7 @@ public static partial class Explained
         // How a plan buys, is sized and sells.
         new("If it rises instead", "If it rises from here, there is no trade."),
         new("If it never gets there", "If it never gets there, nothing is bought."),
+        new("No test result yet", "This kind of pick has no test result to go by yet."),
         new("Sized on the example account", "Sized on the example account of"),
         new("Started with the example's money", "Each strategy's account starts with the example's"),
         new("Held to its limit on one stock", "Fewer shares than its risk a trade allows"),
@@ -111,6 +112,7 @@ public static partial class Explained
         new("When it fills", "Each fills only if the price comes down to it, or for a ranged buy"),
         new("Cancel it at your broker", "Cancel the order at your broker.", 2),
         new("Cancel it at your broker", "Cancel the order at your broker."),
+        new("Its revision was replaced", "The rule's revision that placed it was replaced on "),
         new("When this account sells", "This account sells at the next open after a close past the stop", 2),
         new("When this account sells", "This account sells at the close of the day that closes past", 2),
         new("When the account sells", "The account sells only after a close below it, at the next open"),

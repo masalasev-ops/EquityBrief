@@ -125,6 +125,13 @@ public static class RegisterVerb
     // see: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
     public const string OnThePlan = "--on-the-plan";
 
+    // The flag that puts another plan live for a price strategy on the S&P 400 or 600 on the operator's yes, naming its live rule: a new
+    // version with an account of its own, the one it replaces running on beside it on paper; and the flag that takes it back.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public const string ReplaceLive = "--replace-live";
+
+    public const string GoBack = "--go-back";
+
     // The flag that stops a strategy on the operator's word, naming it: every rule of it on every index retired at one instant.
     // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
     public const string Stop = "--stop";
@@ -150,6 +157,8 @@ public static class RegisterVerb
         new(Withdraw, [Withdraw, "--evidence"], [], []),
         new(Background, [Background, "--moves", "--evidence"], [], []),
         new(OnThePlan, ["--evidence"], [], [OnThePlan]),
+        new(ReplaceLive, [ReplaceLive, "--combination", "--evidence"], [], []),
+        new(GoBack, [GoBack, "--evidence"], [], []),
         new(Stop, [Stop, "--evidence"], [], []),
     ];
 
@@ -231,6 +240,18 @@ public static class RegisterVerb
         if (form.Flag == OnThePlan)
         {
             return await Said(await registrar.RegisterOnThePlanAsync(Given("--evidence"), runId), output, error);
+        }
+
+        if (form.Flag == ReplaceLive)
+        {
+            return EquityBrief.Core.Loop.PlanPrices.Named(Given("--combination")) is { } combination
+                ? await Said(await registrar.ReplaceLiveAsync(Given(ReplaceLive), combination, Given("--evidence"), runId), output, error)
+                : await RefusedAsync(registrar, runId, $"'{Given("--combination")}' names no plan the test of the buy and sell points walks, so nothing was written.", error);
+        }
+
+        if (form.Flag == GoBack)
+        {
+            return await Said(await registrar.ReplaceLiveAsync(Given(GoBack), null, Given("--evidence"), runId), output, error);
         }
 
         if (form.Flag == Withdraw)

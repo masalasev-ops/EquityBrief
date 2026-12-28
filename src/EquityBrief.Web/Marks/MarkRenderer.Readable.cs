@@ -162,7 +162,7 @@ public sealed partial class MarkRenderer
                 // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
                 parts.Add(
                     card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
-                    : card.Zone is { } zone ? Formatted($"{(card.Waits is null ? "buy" : strategy + "'s order still waits to buy")} if the price dips to about {Figures.Dollars(zone.Price)} {zone.WithinWords}, its last close {Figures.Dollars(zone.LastClose)}")
+                    : card.Zone is { } zone ? Formatted($"{(card.Waits is null ? "buy" : strategy + "'s order still waits to buy")} {(zone.Ranged ? "at up to" : "if the price dips to about")} {Figures.Dollars(zone.Price)} {zone.WithinWords}, its last close {Figures.Dollars(zone.LastClose)}")
                     : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Figures.Dollars(entry)}") : "buy at the next open, at whatever price it opens");
             }
 

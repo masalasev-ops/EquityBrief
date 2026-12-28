@@ -38,7 +38,11 @@ public sealed record OneMinuteView(MarketLineView Line, IReadOnlyList<SetupTileV
 
 // One setup in the reader's words: the line its tile states what it looks for in, and the two sentences its card's header
 // describes it with.
-public sealed record SetupWordsView(string Plain, string About);
+public sealed record SetupWordsView(string Plain, string About)
+{
+    // The first sentence of its line: what it looks for, without how it buys.
+    public string Looks => Plain.Split(". ")[0].TrimEnd('.') + ".";
+}
 
 // Tonight, redesigned from 22.6: every card opens on one sentence built from tonight's numbers saying what it shows, every
 // count is a sentence, detail sits behind folds, and the words are the reader's, as section 15.23 lists them.
@@ -80,11 +84,12 @@ public sealed partial class MarkRenderer
             "Holds the companies whose filings score strongest on nine checks and whose price over earnings is no higher than its own usual. It is reshuffled on the first trading day of each month, and a stock is sold when it no longer qualifies. " + BookExitSaid),
     };
 
-    // Why a pick is here as a row draws it: the night's stored words in the reader's words, or from 22.17 on the read-only
-    // copy its setup's plain sentence, which carries no reading, window or threshold.
+    // Why a pick is here as a row draws it: the night's stored words in the reader's words, or on the read-only copy what its setup
+    // looks for, which carries no reading, window or threshold and nothing of how the setup buys, which one index's rule can do
+    // otherwise than another's.
     // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
     string WhyWords(string family, string why) =>
-        Copying ? WordsOf(family, family).Plain : ReaderWords.Plain(StoredWords(why));
+        Copying ? WordsOf(family, family).Looks : ReaderWords.Plain(StoredWords(why));
 
     // A setup's words, its own label's where the list holds none for it.
     public static SetupWordsView WordsOf(string family, string label) =>
@@ -145,9 +150,9 @@ public sealed partial class MarkRenderer
     }
 
     // Whether one of tonight's picks is bought only on a dip: its card's plan waits for a price, or its live rule's own order
-    // placed tonight does.
+    // placed tonight does. One bought in a range buys at the next open and waits for no dip.
     public static bool WaitsForAPrice(BuyPointView point, TradeGroupsView? groups) =>
-        point.Pick.Card?.Zone is not null || groups?.PlacedTonight.Contains((point.Family, point.Pick.Row.Ticker)) == true;
+        point.Pick.Card?.Zone is { } zone ? !zone.Ranged : groups?.PlacedTonight.Contains((point.Family, point.Pick.Row.Ticker)) == true;
 
     // On the operator's answers of 2026-11-16, item 1a: a count of tonight's new picks to buy, those bought at the next
     // session's open and those bought only if the price dips to the buy price counted apart, in their words; none where

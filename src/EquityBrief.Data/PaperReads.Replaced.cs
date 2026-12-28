@@ -56,6 +56,9 @@ public sealed partial class PaperReads
     // now are all an earlier setting's, and one of a night since says so in its own words.
     const string ToldChanges = "order_change";
 
+    // The one table each rule of the S&P 400 and 600 keeps its own list of trades in, by the rule's name.
+    const string RulesOwnTrades = "index_rule_trade";
+
     // The sums' own line on a strategy's paper account since it started running, stored beside its halves over past years: of the
     // settings running now where the sums that worked it started once those had begun.
     public static IReadOnlyList<string> OfItsAccount { get; } = ["verdict_account", "verdict_market", "verdict_trade", "verdict_week", "verdict_year"];
@@ -152,16 +155,25 @@ public sealed partial class PaperReads
 
         // The S&P 500's own tables name no index.
         var indexed = columns.Contains("index_code");
-        var starts = running
-            .Where(one => (indexed || one.Index == QualityRule.LargeIndex) && (listed.Strategy is null || listed.Strategy == one.Strategy))
-            .Select(one => $"WHEN {string.Join(" AND ", RowsOf(one, listed, indexed, columns))} THEN '{one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'")
-            .ToArray();
+        string[] starts =
+        [
+            .. table == RulesOwnTrades ? running.Select(one => one.Beside).OfType<ReplacedRule>().Select(Beside) : [],
+            .. running
+                .Where(one => (indexed || one.Index == QualityRule.LargeIndex) && (listed.Strategy is null || listed.Strategy == one.Strategy))
+                .Select(one => $"WHEN {string.Join(" AND ", RowsOf(one, listed, indexed, columns))} THEN '{one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'"),
+        ];
 
         if (starts.Length > 0)
         {
             yield return $"{listed.Listed} >= CASE {string.Join(' ', starts)} ELSE '' END";
         }
     }
+
+    // A version a change replaced runs on beside the new one under a name of its own, whose trades it is compared by: those stand from
+    // the first session it ran.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    static string Beside(ReplacedRule one) =>
+        $"WHEN candidate = '{one.Candidate.Replace("'", "''", StringComparison.Ordinal)}' THEN '{one.Since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'";
 
     static IEnumerable<string> RowsOf(RunningSetting one, ListedRows listed, bool indexed, IReadOnlySet<string> columns)
     {

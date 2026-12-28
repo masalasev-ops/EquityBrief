@@ -1044,12 +1044,12 @@ public sealed partial class MarkRenderer
         + string.Concat(options.Select((option, at) => Formatted($"<option value=\"{(at == 0 ? string.Empty : Escaped(option.Family))}\"{(option.Family == chosen ? " selected" : string.Empty)}>{Escaped(option.Words)}</option>")))
         + "</select></label>";
 
-    // An account's trades on the page that draws them, on the same index: a rule's on its rule's page, a variant's on
-    // its own page under its rule, and yours on Your trades.
+    // An account's trades on the page that draws them, on the same index: a rule's on its rule's page, a variant's or a replaced
+    // revision's on its own page under its rule, and yours on Your trades.
     public static string LogHref(string universe, PaperAccountView account) =>
         Escaped(account.Standing == PaperAccountView.You
             ? App.SinglePageApp.PaperMineRoute + "?universe=" + Uri.EscapeDataString(universe)
-            : (new PaperLink(universe, Rule: account.Family) { Pick = account.Standing == PaperAccountView.Variant ? account.Key : null }).Href);
+            : (new PaperLink(universe, Rule: account.Family) { Pick = account.Head ? null : account.Key }).Href);
 
     // What a family's variants did differently: the family chosen in the link, one at a time; a row its live or provisional
     // rule and a row a variant, each with what it changes in words, its trades, those shared and those its alone, and its

@@ -35,7 +35,7 @@ public sealed partial class MarkRenderer
             + $"<p>{Wording.Lead}</p><ol>"
             + string.Concat(rows.Select(row =>
                 $"<li data-candidate=\"{Escaped(row.Candidate)}\" data-registered=\"{(row.Registered ? "1" : "0")}\"><b>{Escaped(row.Candidate)}</b>"
-                + $"<br>{Escaped(Wording.WalkedFrom(row.WalkedFrom))}{(row.Registered ? "; " + Wording.Registered : string.Empty)}"
+                + $"<br>{Escaped(Wording.WalkedFrom(row.WalkedFrom))}{(row.Registered ? "; " + Wording.Registered : RunningSettings.RunsOnFor(row.Live) is { } beside ? "; " + Escaped(Wording.BesideTheReplaced(beside.Number, beside.Replaced)) : string.Empty)}"
                 + $"<br>{Escaped(Wording.Line(row.Ended, row.UnderFloor, row.Filled, row.Result, row.LiveFilled, row.LiveResult))}</li>"))
             + $"</ol><p class=\"note\">{Wording.Unlike}</p></section>";
     }

@@ -17,8 +17,8 @@ namespace EquityBrief.Tests.Checks;
 // see: An approval inside the rule freeze is refused and replaces no live rule
 public partial class FixtureExpectations
 {
-    // The words a refusal writes, as the operator's rulings of 2026-12-22 have a strategy changed.
-    const string ChangeRefusedWords = "a strategy changes only from the page that explains how its new revision beats the running one, and that page is not built yet";
+    // The words a refusal writes, as the operator's rulings of 2026-12-22 and 2026-12-26 have a strategy changed.
+    const string ChangeRefusedWords = "a strategy changes only on your own word for that one change, and the page to give it from is not built yet";
 
     [Fact]
     public async Task FromTheHoldsFirstDayOnTheApplyStepRefusesEveryApprovalWhateverTheDateAndRegistersNothingAndTheNightBeforeItApplies()

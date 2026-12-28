@@ -3,6 +3,7 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Filter;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Releases;
 using EquityBrief.Core.Returns;
 using EquityBrief.Core.Shortlist;
@@ -39,6 +40,9 @@ public sealed class CandidateRegistrar : IComponent
             new StoreTouch(Store.FilterVersion, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.WaitingVariant, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.IndexRuleTrade, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.TradeFill, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.RuleNight, Touch.Read | Touch.Insert),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
@@ -1016,57 +1020,17 @@ public sealed class CandidateRegistrar : IComponent
         var said = new List<string>();
         var left = 0;
 
-        static bool Trades(string key) => HowItTrades.Contains(key);
-
-        static bool Same(IReadOnlyDictionary<string, double> one, IReadOnlyDictionary<string, double> other, Func<string, bool> read) =>
-            one.Keys.Concat(other.Keys).Where(read).All(key => one.GetValueOrDefault(key) == other.GetValueOrDefault(key));
-
         foreach (var live in standing.Where(row => FamilyRecords.IsLive(row.Candidate)).OrderBy(row => row.Id))
         {
-            var running = CandidateEvaluator.Read(live.Parameters);
+            var (moved, stays, refusal) = OnThePlan(taken, live, standing, evidence, startedAt);
 
-            if (!running.Any(pair => PlanHook.Parameters.Contains(pair.Key) && pair.Value != 0) || CandidateEvaluators.Find(live.Evaluator) is not { } carried)
+            if (refusal is not null)
             {
-                continue;
+                return await RefuseAsync(refusal);
             }
 
-            foreach (var variant in standing.Where(row => row.Evaluator == live.Evaluator && !FamilyRecords.IsLive(row.Candidate) && !FamilyRecords.IsBackground(row.Candidate)).OrderBy(row => row.Id))
-            {
-                var own = CandidateEvaluator.Read(variant.Parameters);
-
-                if (Same(own, running, key => !Trades(key)) || Same(own, running, Trades))
-                {
-                    left++;
-
-                    continue;
-                }
-
-                var moved = own.Where(pair => !Trades(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-
-                foreach (var (name, value) in running.Where(pair => Trades(pair.Key)))
-                {
-                    moved[name] = value;
-                }
-
-                taken.Add(variant with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = variant.Candidate, RegisteredAt = startedAt, Evidence = evidence });
-
-                if (Refusal(taken, variant.Candidate, variant.Evaluator, moved, startedAt) is { } refusal)
-                {
-                    return await RefuseAsync($"'{variant.Candidate}' on its revision's plan was refused, so nothing was written: {refusal}");
-                }
-
-                taken.Add(variant with
-                {
-                    Id = taken.Max(one => one.Id) + 1,
-                    Parameters = CandidateEvaluator.Write(moved),
-                    EvaluatorVersion = carried.Version,
-                    Event = Registered,
-                    Retires = null,
-                    RegisteredAt = startedAt,
-                    Evidence = null,
-                });
-                said.Add($"'{variant.Candidate}'");
-            }
+            left += stays;
+            said.AddRange(moved.Select(candidate => $"'{candidate}'"));
         }
 
         if (said.Count == 0)
@@ -1088,6 +1052,265 @@ public sealed class CandidateRegistrar : IComponent
         var detail = FormattableString.Invariant($"{said.Count} variant(s) registered again on their running revision's plan, {left} left with the plan as their one change or on it already: {string.Join(", ", said)}, on the evidence: {evidence}");
 
         await RecordAsync(connection, runId, startedAt, Registered, taken.Count - rows.Count, detail, cancellation);
+        await transaction.CommitAsync(cancellation);
+
+        return new RegistrationOutcome(Registered, null, detail);
+    }
+
+    // The variants of one live rule put on its plan, each retirement and registration added to the rows taken; those moved by name, how
+    // many were left and why nothing may be written, none where it may. A live rule stating no plan moves none.
+    static (IReadOnlyList<string> Moved, int Left, string? Refusal) OnThePlan(List<RegisterRow> taken, RegisterRow live, IReadOnlyList<RegisterRow> standing, string evidence, DateTimeOffset at)
+    {
+        static bool Trades(string key) => HowItTrades.Contains(key);
+
+        static bool Same(IReadOnlyDictionary<string, double> one, IReadOnlyDictionary<string, double> other, Func<string, bool> read) =>
+            one.Keys.Concat(other.Keys).Where(read).All(key => one.GetValueOrDefault(key) == other.GetValueOrDefault(key));
+
+        var running = CandidateEvaluator.Read(live.Parameters);
+        var said = new List<string>();
+        var left = 0;
+
+        if (!running.Any(pair => PlanHook.Parameters.Contains(pair.Key) && pair.Value != 0) || CandidateEvaluators.Find(live.Evaluator) is not { } carried)
+        {
+            return (said, left, null);
+        }
+
+        foreach (var variant in standing.Where(row => row.Evaluator == live.Evaluator && !FamilyRecords.IsLive(row.Candidate) && !FamilyRecords.IsBackground(row.Candidate)).OrderBy(row => row.Id))
+        {
+            var own = CandidateEvaluator.Read(variant.Parameters);
+
+            if (Same(own, running, key => !Trades(key)) || Same(own, running, Trades))
+            {
+                left++;
+
+                continue;
+            }
+
+            var moved = own.Where(pair => !Trades(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+            foreach (var (name, value) in running.Where(pair => Trades(pair.Key)))
+            {
+                moved[name] = value;
+            }
+
+            taken.Add(variant with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = variant.Candidate, RegisteredAt = at, Evidence = evidence });
+
+            if (Refusal(taken, variant.Candidate, variant.Evaluator, moved, at) is { } refusal)
+            {
+                return (said, left, $"'{variant.Candidate}' on its revision's plan was refused, so nothing was written: {refusal}");
+            }
+
+            taken.Add(variant with
+            {
+                Id = taken.Max(one => one.Id) + 1,
+                Parameters = CandidateEvaluator.Write(moved),
+                EvaluatorVersion = carried.Version,
+                Event = Registered,
+                Retires = null,
+                RegisteredAt = at,
+                Evidence = null,
+            });
+            said.Add(variant.Candidate);
+        }
+
+        return (said, left, null);
+    }
+
+    // What a rule kept under its own name from a session on, given to another name as it stands: its list of trades and orders, what each
+    // was filled and sold at, and the nights it listed on, which a card counts how long it has picked nothing over.
+    const string CopyTrades = @"
+        INSERT OR IGNORE INTO index_rule_trade (
+            candidate, index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, risk_moves, reward_to_risk,
+            ended_on, result, cost, benchmark, members, exit, plan)
+        SELECT $to, index_code, family, ticker, session_date, place, entry, stop, target, trail, cap, risk_moves, reward_to_risk,
+            ended_on, result, cost, benchmark, members, exit, plan
+        FROM index_rule_trade
+        WHERE candidate = $from AND session_date >= $since;
+    ";
+
+    const string CopyFills = @"
+        INSERT OR IGNORE INTO trade_fill (
+            source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason,
+            filled_at, sold_on, sale)
+        SELECT source, index_code, $to, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason,
+            filled_at, sold_on, sale
+        FROM trade_fill
+        WHERE source = 'index_rule_trade' AND owner = $from AND session_date >= $since;
+    ";
+
+    const string CopyNights = @"
+        INSERT OR IGNORE INTO rule_night (
+            index_code, session_date, family, rule, evaluated, listed, gates, stretch, mark, flagged, completed, sessions, source)
+        SELECT index_code, session_date, family, $to, evaluated, listed, gates, stretch, mark, flagged, completed, sessions, source
+        FROM rule_night
+        WHERE rule = $from;
+    ";
+
+    // A price strategy's live rule on the S&P 400 or 600 given another plan on the operator's yes, at one instant or not at all. The new
+    // version takes the rule's words with the first session it runs from, holding nothing, so nothing the old one holds or waits on
+    // stands against its orders. The old one runs on beside it as a variant named by the revision it was, with a copy of every trade and
+    // order that revision listed, and the rule's own rows stay under the words that listed them. The rule's variants take the new plan,
+    // but for those whose one change is the plan.
+    //
+    // With no plan given the change is taken back. Where its first session has run on no night the rule stands again under its own
+    // words, as it stood; where nights have run, the settings it replaced run from the next session as any change does, and the version
+    // taken back runs on on paper in its turn. Either way the version an earlier change left on paper is retired, one alone being kept.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public async Task<RegistrationOutcome> ReplaceLiveAsync(string live, PlanCombination? combination, string evidence, string runId, CancellationToken cancellation = default)
+    {
+        var startedAt = clock.UtcNow;
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        async Task<RegistrationOutcome> RefuseAsync(string said)
+        {
+            await transaction.RollbackAsync(cancellation);
+            await RecordAsync(connection, runId, startedAt, Refused, 0, said, cancellation);
+
+            return new RegistrationOutcome(Refused, null, said);
+        }
+
+        var rows = await RowsAsync(connection, cancellation);
+        var standing = CandidateFamily.Standing(rows, startedAt);
+
+        if (!FamilyRecords.IsLive(live) || standing.LastOrDefault(one => one.Candidate == live) is not { } row)
+        {
+            return await RefuseAsync($"'{live}' is no live rule standing registered, so nothing was written.");
+        }
+
+        if (CandidateEvaluators.Find(row.Evaluator) is not IndexRuleCandidate carried || carried is IndexHeavyweightCandidate)
+        {
+            return await RefuseAsync($"'{live}' runs on '{row.Evaluator}', which is no price strategy's on the S&P 400 or 600, so nothing was written.");
+        }
+
+        var revisions = RuleRevisions.Of(
+            rows.Where(one => one.Event == Registered && one.Evaluator == row.Evaluator && FamilyRecords.IsLive(one.Candidate)).Select(one => (one.Id, one.Candidate, one.RegisteredAt, one.Parameters)),
+            CodeRevisions.Of(row.Evaluator));
+        var running = revisions[^1];
+        var first = FamilyRecords.FirstSession(startedAt);
+        RegisterRow[] beside = [.. standing.Where(one => ReplacedRules.Of(one.Candidate, revisions) is not null)];
+        var before = combination is null ? beside.LastOrDefault() : null;
+
+        if (combination is null && before is null)
+        {
+            return await RefuseAsync($"no version '{live}' replaced runs beside it, so there is nothing to go back to and nothing was written.");
+        }
+
+        if (combination is not null && PlanHook.Of(PlanHook.ParametersOf(combination)) is null)
+        {
+            return await RefuseAsync($"the plan '{combination.Words}' is the rule's own, bought at the next open at its own stop and sale, so nothing was written.");
+        }
+
+        var ran = running.From < first;
+
+        if (combination is not null && !ran)
+        {
+            return await RefuseAsync($"'{live}' has run no night yet, so it is taken back before it is changed again and nothing was written.");
+        }
+
+        var own = CandidateEvaluator.Read(row.Parameters);
+        var changed = before is not null
+            ? CandidateEvaluator.Read(before.Parameters)
+            : own.Where(pair => !PlanHook.Parameters.Contains(pair.Key)).Concat(PlanHook.ParametersOf(combination!)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        if (RuleRevisions.Changed(own, changed).Count == 0)
+        {
+            return await RefuseAsync($"'{live}' trades that plan already, so nothing was written.");
+        }
+
+        (string Candidate, IReadOnlyDictionary<string, double> Parameters)[] registering = before is not null && !ran
+            ? [(revisions.Single(one => one.Number == ReplacedRules.Of(before.Candidate, revisions)!.Number).Candidate, changed)]
+            : [(ReplacedRules.NameFrom(live, first), changed), (PromotionSwaps.ReplacedName(live, running.Number), own)];
+        var taken = rows.ToList();
+
+        foreach (var retiring in beside.Prepend(row))
+        {
+            if (RetirementRefusal(taken, retiring.Candidate, evidence, startedAt, ShortlistSeries.Reasons) is { } refusal)
+            {
+                return await RefuseAsync($"'{retiring.Candidate}' was refused, so nothing was written: {refusal}");
+            }
+
+            taken.Add(retiring with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = retiring.Candidate, RegisteredAt = startedAt, Evidence = evidence });
+        }
+
+        foreach (var (candidate, parameters) in registering)
+        {
+            if (Refusal(taken, candidate, row.Evaluator, parameters, startedAt) is { } refusal)
+            {
+                return await RefuseAsync($"'{candidate}' was refused, so nothing was written: {refusal}");
+            }
+
+            taken.Add(row with
+            {
+                Id = taken.Max(one => one.Id) + 1,
+                Candidate = candidate,
+                Parameters = CandidateEvaluator.Write(parameters),
+                EvaluatorVersion = carried.Version,
+                Event = Registered,
+                Retires = null,
+                RegisteredAt = startedAt,
+                Evidence = null,
+            });
+        }
+
+        var fresh = taken.Last(one => one.Candidate == registering[0].Candidate);
+        var (moved, _, unmoved) = OnThePlan(taken, fresh, [.. standing.Except(beside)], evidence, startedAt);
+
+        if (unmoved is not null)
+        {
+            return await RefuseAsync(unmoved);
+        }
+
+        var appended = rows;
+
+        foreach (var added in taken.Skip(rows.Count))
+        {
+            var id = await AppendAsync(
+                connection, appended, added.Candidate, added.Rule, added.Test, added.Evaluator, added.Parameters,
+                added.EvaluatorVersion, added.Event, added.Retires, startedAt, added.Evidence, cancellation);
+
+            appended = [.. appended, added with { Id = id }];
+        }
+
+        async Task<int> CopyAsync(string statement, string to)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = statement;
+            command.Parameters.AddWithValue("$from", live);
+            command.Parameters.AddWithValue("$to", to);
+
+            if (statement.Contains("$since", StringComparison.Ordinal))
+            {
+                command.Parameters.AddWithValue("$since", running.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            }
+
+            return await command.ExecuteNonQueryAsync(cancellation);
+        }
+
+        var said = $"'{live}' replaced by '{fresh.Candidate}' from {first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+        var copied = 0;
+
+        if (registering.Length > 1)
+        {
+            var (trades, fills, nights) = (await CopyAsync(CopyTrades, registering[1].Candidate), await CopyAsync(CopyFills, registering[1].Candidate), await CopyAsync(CopyNights, fresh.Candidate));
+
+            copied = trades + fills + nights;
+            said += FormattableString.Invariant($", running on beside it as '{registering[1].Candidate}' with a copy of its {trades} trade(s) and order(s) and {fills} fill(s) from {running.From:yyyy-MM-dd}, the new version reading its {nights} night(s)");
+        }
+        else
+        {
+            said = $"'{live}' taken back before it ran a night, '{fresh.Candidate}' standing again as it stood";
+        }
+
+        var detail = said + FormattableString.Invariant($"; {moved.Count} variant(s) put on its plan")
+            + (moved.Count == 0 ? string.Empty : ": " + string.Join(", ", moved.Select(candidate => $"'{candidate}'")))
+            + $", on the evidence: {evidence}";
+
+        await RecordAsync(connection, runId, startedAt, Registered, taken.Count - rows.Count + copied, detail, cancellation);
         await transaction.CommitAsync(cancellation);
 
         return new RegistrationOutcome(Registered, null, detail);

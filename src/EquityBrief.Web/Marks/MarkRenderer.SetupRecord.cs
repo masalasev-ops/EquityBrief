@@ -124,8 +124,26 @@ public sealed record ZoneBuy(decimal Price, int Within, decimal Close, int? Sess
 
     public decimal LastClose => Now ?? Close;
 
-    // How long it waits: "within 20 trading days", and for an order of an earlier night "within 20 trading days of 4 Dec".
-    public string WithinWords => FormattableString.Invariant($"within {Within} trading days") + (PlacedOn is { } on ? FormattableString.Invariant($" of {on:d MMM}") : string.Empty);
+    // An order in a range, which buys at the next open at its price or under, else waits at that price for its days, and buys nothing
+    // where the stock opens under its floor. Every page says it in the words of a book's order.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public bool Ranged { get; init; }
+
+    public decimal? Floor { get; init; }
+
+    public string BuyLabel => Ranged ? MarkRenderer.UpTo : "Buy if it dips to about";
+
+    // Its last day, counted from the night that placed it. The night that places one names no day but where the news holds it back.
+    DateOnly EndsOn(DateOnly? night) => (PlacedOn ?? night) is { } on ? PlanOrderWords.LastDay(on, Within) : DateOnly.MaxValue;
+
+    public string RangeWords(DateOnly? night = null, EquityBrief.Core.OrderNews.OrderNewsSaid? news = null) =>
+        BookOrderWords.Buys(Price, Floor, EndsOn(night), PlacedOn is null, heldFirst: false, news);
+
+    // How long it waits: "within 20 trading days", and for an order of an earlier night "within 20 trading days of 4 Dec"; for one in
+    // a range when it buys.
+    public string WithinWords => Ranged
+        ? BookOrderWords.When(Floor, EndsOn(null), PlacedOn is null, heldFirst: false, news: null)
+        : FormattableString.Invariant($"within {Within} trading days") + (PlacedOn is { } on ? FormattableString.Invariant($" of {on:d MMM}") : string.Empty);
 }
 
 public sealed partial class MarkRenderer
@@ -137,7 +155,13 @@ public sealed partial class MarkRenderer
     // trade.
     // see: A plan that buys at a zone draws the price it waits for and how long it waits beside tonight's close on every card
     public static string ZoneWaitLine(ZoneBuy zone) =>
-        Formatted($"Tonight's close was ${zone.LastClose:N2}. The buy waits for the price to dip to about ${zone.Price:N2} {zone.WithinWords}; if it never does, there is no trade.");
+        Formatted($"Tonight's close was ${zone.LastClose:N2}. ")
+        + (zone.Ranged ? zone.RangeWords() : Formatted($"The buy waits for the price to dip to about ${zone.Price:N2} {zone.WithinWords}; if it never does, there is no trade."));
+
+    // The line beneath the box of an order in a range, whose stop and take-profit a card draws at the most it pays.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public static string RangePaysLine(ZoneBuy zone) =>
+        Formatted($"The stop and take-profit here are for a buy at ${zone.Price:N2}; both are set again from the price it pays.");
 
     public const string RecordNote = "The rule's record over every stock it bought, not this stock's chance.";
 

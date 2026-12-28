@@ -52,13 +52,9 @@ public sealed record MorningOrders(OrderNewsBook News, IReadOnlyList<MorningOrde
         };
     }
 
-    // The same over the store's rows, each book's order in the range the night that placed it gave it.
-    public static async Task<MorningOrders> OfAsync(IPaperReads reads, IReadOnlyList<OrderStatus> states, OrderNewsBook morning, OrderNewsBook before, DateOnly night)
-    {
-        var ranges = await AccountOrderWork.RangesAsync(reads, states, night);
-
-        return Of(states, morning, before, order => ranges.TryGetValue((order.Ticker, order.Listed), out var range) ? range : null);
-    }
+    // The same over the store's rows, each order in the range it buys in.
+    public static async Task<MorningOrders> OfAsync(IPaperReads reads, IReadOnlyList<OrderStatus> states, OrderNewsBook morning, OrderNewsBook before, DateOnly night) =>
+        Of(states, morning, before, await AccountOrderWork.RangesAsync(reads, states, night));
 
     // The order the morning's news holds back for an account in a stock, none where it holds none.
     public MorningOrder? HeldFor(string index, string who, string ticker) =>

@@ -565,9 +565,14 @@ public static class BriefScreen
 
             var planSteps = plannedSale.Steps();
 
+            // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+            var waitsFor = zone.Ranged
+                ? Invariant($"Picked tonight by {Label(listedOnAPlan.Family)}. ") + zone.RangeWords() + Invariant($" Tonight's close was {Figures.Dollars(close)}.")
+                : Invariant($"Picked tonight by {Label(listedOnAPlan.Family)}: buy only if it dips to about {Price(zone.Price)} within {zone.Within} trading days; if it never does, there is no trade.");
+
             return
             [
-                new BriefLine("buy", Invariant($"Picked tonight by {Label(listedOnAPlan.Family)}: buy only if it dips to about {Price(zone.Price)} within {zone.Within} trading days; if it never does, there is no trade."), zone.Price.ToString(CultureInfo.InvariantCulture)),
+                new BriefLine("buy", waitsFor, zone.Price.ToString(CultureInfo.InvariantCulture)),
                 new BriefLine("stop", planSteps[0]),
                 new BriefLine("exit", string.Join(" ", planSteps.Skip(1))),
                 .. OnItsRulesAccount(inputs, planned.Stop),

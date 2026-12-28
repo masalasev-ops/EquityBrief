@@ -369,7 +369,7 @@ public partial class FixtureExpectations
 
     // The store's register as it stood on 2026-12-11, its live rules' registrations whose settings changed: every live rule's
     // revisions on the three indexes, read by the rule page's own reading, are the ones worked by hand, and the reasons list
-    // holds one line for each and none for any other.
+    // holds one line for each and for each change a remedy file has put live since, and none for any other.
     [Fact]
     public void TheReasonsListHoldsOneLineForEachRevisionOfEveryLiveRuleOnTheStoresRegister()
     {
@@ -415,7 +415,32 @@ public partial class FixtureExpectations
 
         Assert.Equal(RevisionsExpected.GetProperty("revisions").GetInt32(), read.Values.Sum(days => days.Length));
 
-        string[] listed = [.. read.SelectMany(rule => rule.Value.Select(day => rule.Key + " " + day)).Order(StringComparer.Ordinal)];
+        // The two rules put on another plan on the operator's word since, each registered as the file that makes the change states it.
+        foreach (var step in RemedySteps(PutLive).Select(Arguments))
+        {
+            var live = register.Last(row => row.Candidate == step[2]);
+            var changed = CandidateEvaluator.Read(live.Parameters)
+                .Where(pair => !PlanHook.Parameters.Contains(pair.Key))
+                .Concat(PlanHook.ParametersOf(PlanPrices.Named(step[4])!))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+            read[live.Evaluator] =
+            [
+                .. PaperBooks.RevisionsOf(
+                [
+                    .. register.Where(row => row.Evaluator == live.Evaluator),
+                    live with
+                    {
+                        Id = register.Max(row => row.Id) + 1,
+                        Candidate = ReplacedRules.NameFrom(live.Candidate, FamilyRecords.FirstSession(TheChange)),
+                        RegisteredAt = TheChange,
+                        Parameters = CandidateEvaluator.Write(changed),
+                    },
+                ]).Select(revision => revision.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ];
+        }
+
+        string[] listed =[.. read.SelectMany(rule => rule.Value.Select(day => rule.Key + " " + day)).Order(StringComparer.Ordinal)];
         string[] lines = [.. RevisionReasons.All.Select(line => line.Evaluator + " " + line.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Order(StringComparer.Ordinal)];
 
         Assert.Equal(lines.Length, lines.Distinct().Count());

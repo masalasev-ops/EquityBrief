@@ -44,6 +44,9 @@ public sealed record WaitingRowView(
     // Which part of its plan placed its take-profit, in words, none where it names no price.
     public string? TakeProfitFrom { get; init; }
 
+    // Whether it buys at the next open in a range, its price the most it pays, and not once the stock falls to that price.
+    public bool Ranged { get; init; }
+
     // The account's state of the order from the one read of each order's state, which its row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }

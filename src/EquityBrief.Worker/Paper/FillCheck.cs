@@ -60,8 +60,12 @@ public sealed class FillCheck(
         ],
         Feeds: [Feed.LiveQuotes, Feed.PhoneMessages]);
 
-    // One live rule's order the confirmation reads: its index, who placed it, the stock, its night and its buy price.
-    public sealed record Waiting(string Index, string Who, string Ticker, DateOnly Listed, decimal Price);
+    // One live rule's order the confirmation reads: its index, who placed it, the stock, its night and its buy price, and for one in
+    // a range the open under which it buys nothing that day.
+    public sealed record Waiting(string Index, string Who, string Ticker, DateOnly Listed, decimal Price)
+    {
+        public decimal? Floor { get; init; }
+    }
 
     // The instant the confirmation reads at on a day, in UTC.
     public static DateTimeOffset ReadingAt(DateOnly day, TimeZoneInfo zone)
@@ -80,17 +84,37 @@ public sealed class FillCheck(
         {
             var name = Core.Candidates.OwnStepCandidate.NameOf(index);
             var planned = await new PaperReads(databaseFile).PlannedTradesAsync(index, day);
+            PlannedTradeRow[] orders =
+            [
+                .. PlannedTrades.LiveBuying(planned)
+                    .Where(row => PlannedTrades.IsWaiting(row) && !row.Order.PlacesNoPrice() && row.Listed < day && PlannedTrades.LastDay(row.Listed, row.Order.Window) >= day && PlannedTrades.Price(row) is not null),
+            ];
+            var mornings = orders.Any(row => row.Order.Range is not null) ? await new PaperReads(databaseFile).HeldMorningsAsync() : null;
 
-            waiting.AddRange(PlannedTrades.LiveBuying(planned)
-                .Where(row => PlannedTrades.IsWaiting(row) && !row.Order.PlacesNoPrice() && row.Listed < day && PlannedTrades.LastDay(row.Listed, row.Order.Window) >= day && PlannedTrades.Price(row) is not null)
-                .Select(row => new Waiting(index, SetupNames.WhoOf(row.Family, name), row.Ticker, row.Listed, PlannedTrades.Price(row)!.Value)));
+            waiting.AddRange(orders.Select(row => new Waiting(index, SetupNames.WhoOf(row.Family, name), row.Ticker, row.Listed, PlannedTrades.Price(row)!.Value) { Floor = FloorOn(row, day, mornings) }));
         }
 
         return waiting;
     }
 
+    // The floor of an order in a range on a day: read on the first session its account can buy it on, its second where the news held it
+    // back on its first, and on no later one.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    static decimal? FloorOn(PlannedTradeRow row, DateOnly day, HeldMornings? mornings)
+    {
+        for (var session = row.Listed.AddDays(1); session < day; session = session.AddDays(1))
+        {
+            if (ExchangeClosures.IsSession(session) && mornings?.Of(row.Index, row.Family, row.Ticker).Holds(session) != true)
+            {
+                return null;
+            }
+        }
+
+        return PlannedTrades.FloorOf(row);
+    }
+
     public static IReadOnlyList<Watched> AsWatched(IReadOnlyList<Waiting> waiting) =>
-        [.. waiting.Select(order => new Watched(order.Index, ReachChecks.Buy, order.Who, order.Ticker, order.Listed, null, order.Price) { Planned = true })];
+        [.. waiting.Select(order => new Watched(order.Index, ReachChecks.Buy, order.Who, order.Ticker, order.Listed, null, order.Price, order.Floor) { Planned = true })];
 
     // Everything a check of the day watches: the live rules' orders at a price; and as the accounts stood at the newest night
     // before the day, each live account's open trades' take-profits and stops, a trailing trade's at the stop the nights raised

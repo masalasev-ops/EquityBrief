@@ -12,10 +12,17 @@ public sealed record RevisionView(int Number, DateOnly From, DateOnly? Until, st
     // What a revision changed where its settings read the same and a change in its code changed what its trades do.
     public const string CodeOnly = "The same settings, with a change in its code that changed what its trades do";
 
+    // What stands for the first, which changed nothing.
+    public const string FirstSettings = "Its first settings";
+
     public bool Running => Until is null;
 
     // The registration that started it, which its plan is read from.
     public long Registration { get; init; }
+
+    // Why it was made, by the committed list; none where the list holds no line for it.
+    // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+    public Candidates.RevisionReason? Reason { get; init; }
 
     public string Name => Named(Number);
 
@@ -88,6 +95,9 @@ public sealed record PaperAccountView(
 
     public const string Variant = "variant";
 
+    // The version a change replaced, running on beside the new one to be compared with it: no variant of it, and in no list or total.
+    public const string Beside = "beside";
+
     public const string You = "you";
 
     public bool Head => Standing is Live or Provisional;
@@ -125,11 +135,17 @@ public sealed record PaperAccountView(
     // The revision it stands in, none for an account no registration starts.
     public RevisionView? Revision => Revisions.Count > 0 ? Revisions[^1] : null;
 
-    // A variant's settings that differ from its running revision, each a plain sentence; none for any other account.
+    // The settings a variant, or a version running beside the one that replaced it, states otherwise than the running revision, each a
+    // plain sentence; none for any other account.
     public IReadOnlyList<ChangeLine> Differences { get; init; } = [];
 
     // What tells a variant from another of its family named by the same setting, none where no other is.
     public string? Apart { get; init; }
+
+    // The revision of its strategy's live rule it ran as until a change replaced it, which its account goes on with; none for any
+    // other account.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    public ReplacedRule? Replaced { get; init; }
 
     // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
     // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it

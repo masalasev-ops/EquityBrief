@@ -52,4 +52,34 @@ public partial class ReadSurface
         Assert.Contains("registered in a slot that freed", drawn, StringComparison.Ordinal);
         Assert.Contains("none it bought has ended, the live rule none ended of the same orders", drawn, StringComparison.Ordinal);
     }
+
+    // One whose live rule was replaced is followed beside the version that runs on and takes no slot, which the page says of it alone:
+    // not of one that registered, nor of another rule's.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    [Fact]
+    public void AVariantWaitingBesideAReplacedVersionSaysWhatItIsFollowedBesideAndThatItTakesNoSlot()
+    {
+        const string Said = "its rule was replaced on 28 Dec 2026, so it is followed beside revision 4, which goes on trading on paper, and it takes no slot";
+
+        static WaitingVariantRow Entered(string candidate, string live, bool registered) => new(candidate, live, new(2026, 11, 25), registered, 3, 1, 2, 0.5, 3, 0.67);
+
+        WaitingVariantRow[] rows =
+        [
+            Entered("the drift rule, one idea", "the live drift rule", registered: false),
+            Entered("the drift rule, another idea", "the live drift rule", registered: true),
+            Entered("the breakout rule, one idea", "the live breakout rule", registered: false),
+        ];
+
+        Assert.DoesNotContain("was replaced on", MarkRenderer.WaitingVariants(rows), StringComparison.Ordinal);
+
+        using var running = RunningSettings.Use(
+        [
+            new RunningSetting("MID", "drift", new(2026, 12, 28)) { Beside = new ReplacedRule(PromotionSwaps.ReplacedName("the live drift rule", 4), 4, new(2026, 11, 16), new(2026, 12, 28)) },
+        ]);
+
+        string[] drawn = [.. MarkRenderer.WaitingVariants(rows).Split("<li ").Skip(1)];
+
+        Assert.Equal([true, false, false], drawn.Select(row => row.Contains(Said, StringComparison.Ordinal)));
+        Assert.Contains("registered in a slot that freed", drawn[1], StringComparison.Ordinal);
+    }
 }

@@ -758,9 +758,9 @@ public sealed partial class SinglePageApp
         [.. view.HeldAgain.Where(card => card.HeldAgain is { Ordered: true })];
 
     // Tonight's ideas bought only on a dip: the new picks waiting for a price, and the stocks another setup holds whose own
-    // setup's rule ordered them at a price.
+    // setup's rule ordered them at a price. One bought at the next open inside a range waits for no dip.
     public static int OnDipOf(HomeView view) =>
-        view.Ideas.Count(idea => idea.Zone is not null) + AlsoHeldOf(view).Count(card => card.HeldAgain!.OrderedAt is not null);
+        view.Ideas.Count(idea => idea.Zone is { Ranged: false }) + AlsoHeldOf(view).Count(card => card.HeldAgain!.OrderedOnADip);
 
     // What was read of the news of each idea to buy the heading counts, tonight's own and those another setup holds too.
     public static IReadOnlyList<EquityBrief.Core.OrderNews.OrderNewsSaid?> IdeasNews(HomeView view) =>
@@ -1034,11 +1034,11 @@ public sealed partial class SinglePageApp
             // On the operator's answers of 2026-11-16, item 1b: a new pick that waits for a price says in a box that it is bought
             // only if the price falls to it by its last day.
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-            card.Append(!watched && night is { } placed ? Invariant($"<p class=\"wo-box\" data-zone-box>{Escaped(MarkRenderer.ZoneBox(zone, placed))}</p>") : string.Empty);
+            card.Append(!watched && night is { } placed ? Invariant($"<p class=\"wo-box\" data-zone-box>{Escaped(MarkRenderer.ZoneBox(zone, placed, news))}</p>") : string.Empty);
             card.Append(read);
             card.Append(zone.Sale is { } parted ? MarkRenderer.SalePartsMark(parted) : string.Empty);
             card.Append("<div class=\"home-prices\">");
-            card.Append(Invariant($"<div><span>{buying} if it dips to about</span><b>{Dollars(zone.Price)}</b></div>"));
+            card.Append(Invariant($"<div><span>{buying} {(zone.Ranged ? "at up to" : "if it dips to about")}</span><b>{Dollars(zone.Price)}</b></div>"));
             card.Append(Invariant($"<div><span>Sell if it closes below</span><b class=\"stop\"{FactMark(StopFact)}>{(idea.Stop is { } below ? Dollars(below) : NoFigure)}</b>{(idea.Stop is { } under ? PlanOddsMark.Distance(zone.Price, under, idea.Odds) : string.Empty)}</div>"));
 
             // From the 23.10 correction of 2026-11-13 the sale the plan was registered with, worked from the price it waits for.

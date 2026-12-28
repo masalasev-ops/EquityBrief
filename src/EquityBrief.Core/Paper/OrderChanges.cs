@@ -376,10 +376,33 @@ public static class OrderChanges
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
             var stop = StopFromTheBuy(row, price);
-            var sized = SizeWords(account?.Settings, account?.Worth, price, stop);
+            var sized = SizeWords(account?.Settings, account?.Worth, price, stop, ranged: row.Order.Range is not null);
             var lastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window);
             var last = Day(lastDay);
             var plan = PlanOf(account?.Settings, account?.Worth, price, stop);
+
+            // One buying at the next open in a range is said as the books' orders are, sized at the most it pays.
+            // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+            if (row.Order.Range is { } inRange)
+            {
+                var ranged = BookRanges.OrderWords(price, PlannedTrades.FloorOf(row));
+
+                yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: {ranged}")
+                {
+                    Sized = sized.Length > 0 ? $"{row.Ticker}, {WhoOf(row)}: {ranged}; {sized}" : null,
+                    Row = Sized(new OrderRow
+                    {
+                        Rule = RuleOf(WhoOf(row)),
+                        Order = OrderRow.BuyRanged,
+                        Price = price,
+                        OrderNote = RangeNote(inRange),
+                        AtTheTop = true,
+                        GoodUntil = lastDay,
+                    }, plan),
+                };
+
+                continue;
+            }
 
             yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: buy at ${Price(price)}, last day {last}")
             {
@@ -619,7 +642,7 @@ public static class OrderChanges
             // see: Each order to remove says in a plain sentence what happened and what to do at the broker
             yield return new OrderChange(Ended, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: {row.Why ?? PlanOrderWords.NotFilledOf(row.Order)}")
             {
-                Row = new OrderRow { Rule = RuleOf(WhoOf(row)), Note = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), Price = row.Order.Level is { } level ? Statistic.ToPrice(level) : null },
+                Row = new OrderRow { Rule = RuleOf(WhoOf(row)), Note = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), Price = PlannedTrades.Price(row) },
             };
         }
 
@@ -672,7 +695,9 @@ public static class OrderChanges
     }
 
     // Why a live rule's order at a price listed on its night was not placed, none where it was: from the first night the rule
-    // binds its account holds the stock or waits on an earlier order for it; or its stop sits too close under its buy price.
+    // binds its account holds the stock or waits on an earlier order for it; or its stop sits too close under its buy price. An
+    // order kept under other words is a version's a change replaced, with an account of its own, and stands against none of these.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
     // see: No account holds one stock twice or places an order for a stock it holds or waits on
     // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
     public static string? NotPlacedWhy(IndexOrders index, PlannedTradeRow row)
@@ -681,7 +706,7 @@ public static class OrderChanges
 
         if (night >= OneHoldingFrom
             && ((index.Accounts.FirstOrDefault(account => account.Family == row.Family) is { } account && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == row.Ticker && one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night)))
-                || PlannedTrades.LiveBuying(index.Planned).Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && DecidedOn(other) > night && !other.Order.PlacesNoPrice() && NotPlacedWhy(index, other) is null)))
+                || PlannedTrades.LiveBuying(index.Planned).Any(other => other.Owner == row.Owner && other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && DecidedOn(other) > night && !other.Order.PlacesNoPrice() && NotPlacedWhy(index, other) is null)))
         {
             return PaperAccount.HeldAlready;
         }

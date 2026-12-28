@@ -6,14 +6,17 @@ namespace EquityBrief.Core.Paper;
 
 // A live rule's trade under a plan that buys at a price as every page and the paper accounts read it: the plan's own trade,
 // filled only once its price traded, its stop placed from that fill, waiting with its price and its last session while it
-// waits, and "not filled, no trade" once its window passed unfilled, which no group, rate, account or record counts. Only
-// picks listed since the restart under such a rule; a trade an earlier version bought at the next open, and a plan buying
-// at the next open, are read as they are.
+// waits, and "not filled, no trade" once its window passed unfilled, which no group, rate, account or record counts. A buy at
+// the next open in a range waits at the most it pays for the sessions its order stands. Only picks listed since the restart
+// under such a rule; a trade an earlier version bought at the next open, and a plan buying at whatever price the next open is,
+// are read as they are.
 // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
+// see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
 public static class PlannedTrades
 {
-    // Whether a plan buys at a price: every entry but the next open, which fills as the list's own trade does.
-    public static bool BuysAtAPrice(PlannedTradeRow row) => !string.Equals(row.Order.Entry, PlanPoints.NextOpen, StringComparison.Ordinal);
+    // Whether a plan buys at a price: every entry but the next open, and that one where it buys in a range. At whatever price the
+    // next open is it fills as the list's own trade does.
+    public static bool BuysAtAPrice(PlannedTradeRow row) => row.Order.Range is not null || !string.Equals(row.Order.Entry, PlanPoints.NextOpen, StringComparison.Ordinal);
 
     // The live rules' trades under a plan buying at a price, a stock a family listed on a night once.
     public static IEnumerable<PlannedTradeRow> LiveBuying(IReadOnlyList<PlannedTradeRow> planned) =>
@@ -152,7 +155,7 @@ public static class PlannedTrades
     public static AddedExit? AddedSince(PlannedTradeRow row)
     {
         if (row.Since is not { TakeProfitAddedOn: { } added } since
-            || (row.Fill is { } fill ? Statistic.FromPrice(fill) : row.Order.Level) is not { } buy
+            || (row.Fill is { } fill ? Statistic.FromPrice(fill) : TradeExit.WaitsAt(row.Order)) is not { } buy
             || PlanPoints.StopOf(since.Stop, buy, since.RuleStop, since.ZoneStop, since.TypicalDay) is not { } stop
             || !(buy > stop))
         {
@@ -191,12 +194,19 @@ public static class PlannedTrades
             .GroupBy(row => (row.Family, row.Ticker))
             .ToDictionary(group => group.Key, group => group.OrderByDescending(row => row.Listed).First());
 
-    public static decimal? Price(PlannedTradeRow row) => row.Order.Level is { } level ? Statistic.ToPrice(level) : null;
+    // The price an order waits at, for one buying in a range the most it pays.
+    public static decimal? Price(PlannedTradeRow row) => TradeExit.WaitsAt(row.Order) is { } level ? Statistic.ToPrice(level) : null;
 
-    public static string WaitingWords(PlannedTradeRow row) => PlanOrderWords.Waiting(Price(row), LastDay(row.Listed, row.Order.Window));
+    // The open under which an order buying in a range buys nothing; none for any other, and for a range with no floor.
+    public static decimal? FloorOf(PlannedTradeRow row) => row.Order.Range?.Floor is { } floor ? Statistic.ToPrice(floor) : null;
+
+    public static string WaitingWords(PlannedTradeRow row) =>
+        row.Order.Range is not null && Price(row) is { } top
+            ? PlanOrderWords.WaitingInRange(top, LastDay(row.Listed, row.Order.Window))
+            : PlanOrderWords.Waiting(Price(row), LastDay(row.Listed, row.Order.Window));
 
     // The one exit the plan's walk sells the trade by, from its fill, or while it waits from the price it waits for; none for an
-    // order buying at the next open that has not filled, whose price is not known.
+    // order buying at whatever price the next open is that has not filled, whose price is not known.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
     public static TradeExit? ExitOf(PlannedTradeRow row) =>
         row.Fill is { } fill ? TradeExit.Filled(row.Order, Statistic.FromPrice(fill)) : TradeExit.Waiting(row.Order);
@@ -229,7 +239,7 @@ public static class PlannedTrades
             return SoldInParts(row.Parts.Sold);
         }
 
-        var from = row.Fill is { } fill ? Statistic.FromPrice(fill) : row.Order.Level;
+        var from = row.Fill is { } fill ? Statistic.FromPrice(fill) : TradeExit.WaitsAt(row.Order);
 
         if (from is not { } buy || PlanPoints.StopOf(row.Order.Stop, buy, row.Order.RuleStop, row.Order.ZoneStop, row.Order.TypicalDay) is not { } stop || !(buy > stop))
         {
@@ -280,7 +290,7 @@ public static class PlannedTrades
 
     // The plan's stop placed from its fill, or from its price while it waits, the rule's own where the plan places none.
     public static decimal? StopOf(PlannedTradeRow row) =>
-        (row.Fill is { } fill ? Statistic.FromPrice(fill) : row.Order.Level) is { } from
+        (row.Fill is { } fill ? Statistic.FromPrice(fill) : TradeExit.WaitsAt(row.Order)) is { } from
         && PlanPoints.StopOf(row.Order.Stop, from, row.Order.RuleStop, row.Order.ZoneStop, row.Order.TypicalDay) is { } placed
             ? Statistic.ToPrice(placed)
             : row.Stop;

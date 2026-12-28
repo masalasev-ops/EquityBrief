@@ -79,7 +79,7 @@ public sealed partial class SinglePageApp
             HeldAgain = [.. metAgain[false].Select(card => (card.Ticker, card.Family))],
             NotFilled = metAgain[false].Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal),
             AlsoOrdered = [.. metAgain[true].Select(card => card.Family)],
-            OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) + metAgain[true].Count(card => card.HeldAgain!.OrderedAt is not null),
+            OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) + metAgain[true].Count(card => card.HeldAgain!.OrderedOnADip),
             Newer = newer.Keys,
         };
         var entries = PlanEntries(families, points, planless, line.Groups, extras?.Placed);
@@ -292,7 +292,7 @@ public sealed partial class SinglePageApp
                 Card = card,
                 Listed = card.Night,
                 Close = card.HeldAgain!.LastClose ?? card.Zone?.Close ?? card.Entry,
-                OnDip = card.HeldAgain.OrderedAt is not null,
+                OnDip = card.HeldAgain.OrderedOnADip,
             }));
 
         // An order the account bought on the latest trading day stands under "Bought today" and never under the orders still

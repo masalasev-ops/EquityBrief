@@ -19603,3 +19603,130 @@ Carried:    - to the monthly run of 2 January: each page and card left empty rea
               settings' open trades, which are hidden and not closed.
             - to phase 28's list: the page wordings met on the way.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3f ruling - Nothing of the version of Strong earnings replaced holds back the new one, every other older setting's open trades are closed before the January reshuffle, each total of the accounts over their fund is the sum of its rows, and the two remedies of the change are the exception to the freeze   2026-12-27
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e and the study of the big winners; in
+            progress, 27.3f; next, the older settings' open trades closed and the totals that add up, then the list of what is
+            not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-27, about 4:40 pm Eastern, word for word in section 44 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Two things to add. The first is for Strong
+            earnings, which you are building now. The second comes after it is live."
+Ruled:      - what the version replaced holds and waits for stops the new version buying no stock and uses none of its money or
+              its places. It goes live on the evening every test on the copy is clean and the read before the open is not put at
+              risk, else after that read has finished and been looked over. (see: Strong earnings on the S&P 400 and 600 buys
+              every pick in full at the next open inside the range live orders use)
+            - after it is live and before the reshuffle of 4 January 2027, the open paper trades of every other older setting
+              are closed at the next open on the three indexes, each marked as closed because its version was replaced, and
+              their waiting orders cancelled. No record is deleted, and what the operator recorded with "I bought this" stays.
+              From then on only a running strategy's own trades count toward its places or stop it buying a stock. Where it
+              cannot be done safely by then the operator is told. (see: Every older setting's open trades are closed at the next
+              open and marked as closed because their version was replaced)
+            - in the column "Whole account against the fund" the total is the sum of the rows above it, and the nightly check
+              adds up every total this way. (see: The total of what the accounts made over their fund is the sum of the rows
+              above it, on every page)
+Exception:  `tools/remedies/2026-12-28-strong-earnings-buys-in-full.txt`, which puts the change live on the S&P 400 and 600, and
+            `tools/remedies/2026-12-28-strong-earnings-waits-for-a-dip-again.txt`, which goes back, are the exception to the
+            freeze of live rules, on the operator's words of 2026-12-26: "Strong earnings on the S&P 400 and S&P 600 buys in
+            full at the next open, inside the price range live orders use, as tested." and "I can go back."
+Changed:    `BUILD_PLAN.md`: a ruling after the twenty-eighth, the order, section 27.3f's builds and done condition, section
+            27.3h, and phase 28's list. Each prior text is in the changelog.
+Verified:   with 27.3f, whose entry follows and states the figures of the run: `tools/ci.ps1` green and `tools/verify-phase.ps1`
+            green over the tree carrying both.
+Carried:    to 27.3h: the closing and the totals.
+
+### 27.3f - Strong earnings on the S&P 400 and 600 can buy every pick in full at the next open: one command an index puts it live as a version with its own $100,000, the version it replaces runs on beside it on paper and holds nothing of it back, and one command goes back   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e and the study of the big winners; in
+            progress, this; next, the older settings' open trades closed and the totals that add up, then the list of what is
+            not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-26 and 2026-12-27, word for word in sections 24, 31, 32 and 44 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Strong earnings on the S&P 400 and S&P 600 buys in
+            full at the next open, inside the price range live orders use, as tested." and "Its open trades and waiting orders
+            must not stop the new version buying the same stock, and must not use its money or its places."
+Built:      - `register --replace-live "<rule>" --combination "<plan>" --evidence "<words>"`, for a price strategy on the S&P
+              400 or 600. At one instant the live rule is retired and registered again at the new plan under a name of its own,
+              which starts an account of $100,000; the settings replaced are registered on paper with a copy of every trade and
+              order they placed since their own first day; and the strategy's paper ideas that differ by another setting move to
+              the new plan.
+            - `register --go-back "<rule>" --evidence "<words>"`. Before the new version's first night the rule stands again
+              under its earlier words as it stood, and the new version never was. After it, the settings replaced start again
+              with the next night from $100,000, and the version taken back goes on trading on paper in its turn.
+            - a stock the replaced version holds or waits for is listed and ordered by the new one, since each reads its own
+              trades alone. An order of the live rule not yet bought is cancelled that evening, and Orders and the night's
+              message name each once, to cancel at the broker.
+            - the replaced version stands in one card of its strategy's page, beside the new one from the close of the new one's
+              first day, and on a page of its own. It is in no list of paper versions, count, chart, message or total, takes no
+              slot of the paper ideas and makes no room for one.
+            - an order at the next open inside its range reads the same on every page: what it pays at most, its last day, that
+              nothing is bought where the stock opens under the range, and what it risks. The read before the open and the three
+              checks of the day follow it as they follow a book's.
+            - the change's two lines stand in the list of reasons, and the two remedy files hold the four commands.
+Found:      - on the copy of the store every page answered with an error once the change was made: the S&P 600's rule holds two
+              apostrophes in its name, and one query wrote it as it stands. No constructed store's name held one. It is written
+              through one line now, and a test reads the pages over the two real names.
+            - a rerun of past nights sees no report date, because each night writes every company's dates again as read that
+              night, so the first trial picked nothing and proved nothing. The nights were worked again on fresh copies with the
+              dates in place. It stands on phase 28's list, since the replay that carries a moved rule's record reads the same
+              way.
+            - the S&P 600's page named the S&P 500's fund in the hours before a change's first night, a card's story of the case
+              said "none yet" of a change just made, and a trade counted as bought while the stock was held where an earlier
+              version held it. Each is put right.
+            - three kinds of what the Sunday sweep found over 27.3e's pages: the same line of news beneath each order of a list,
+              one sentence said four times on Home of 3 December, and "0.00 points a month" read as a chance.
+            - on the copies' pages, before this merged: a phone showed the comparison's row names and none of its figures, its
+              table being as wide as the site's lists; its counts said nowhere what they count; and Orders gave the reason four
+              orders ended once for each. Each is put right and held by a test.
+Settled:    - this checkpoint amends its own done condition twice. On the operator's word of 27 December nothing the replaced
+              version holds or waits for may hold back the new one. And the change stands on the live store by the remedy run on
+              the afternoon of 28 December, after this merges and before that evening's night, so the entry after this one says
+              how it read there.
+            - what going back restores is the settings, from the next night, with a new $100,000 where the new version has
+              worked a night. The account the old settings kept until the change stays stored and is not taken up again.
+            - the two strategies' paper ideas start their comparison again on that night, as at any new version.
+Measured:   - on two throwaway copies of the store worked again night by night from 17 November to 24 December by the tool's own
+              replay, one with the change made that first afternoon and one without it. Three orders of the old version were
+              laid into both by hand, so that the new one would meet a stock the old holds and two it waits for. It bought BURL
+              on 1 December at $239.67 while the old one held it, and GAP at $23.21 and LZB at $30.44 while the old one waited
+              for them at $17.82 and $27.00. Each of its ten orders is the one the test placed for the same pick, at its price
+              and on its day.
+            - the old version's 12 trades and orders and its 8 fills are the same in every column with the change and without
+              it, and its accounts end at $98,531.64 and $99,113.24 on both. Of the 303 parts the replay compares, 284 are the
+              same and the other 19 are Strong earnings' own on the two indexes. Of the 161 accounts both copies hold, 148 are
+              the same to the cent and the other 13 are its paper ideas, which start again that night. No other running
+              strategy's trades, account or revision number moved.
+            - the way back after 26 nights: the earlier settings list again from the next night at today's plan, and the version
+              taken back goes on with the trades it holds. Taken back before any night ran, no row that stood before the change
+              is gone or changed.
+            - each version reads from its first day on a night that begins before midnight UTC, 17 November's, and on ones that
+              begin after it, 24 December's on the copy taken back and on one where the change was made that afternoon.
+            - the pages of both copies, after the change's first evening and at 24 December: the strategy's page with its card,
+              the replaced version's own page and Orders, at 1440 and a true 390 in both palettes, none wider than its screen.
+              The last sweep of the main pages over the copy, 73 pages and 3,152 things checked, finds nothing of the change:
+              nine rows where the day's real price checks stand beside reworked trades, of strategies the change does not touch
+              and the same nine on both copies, and Bounce's repeated rows, which phase 28's list holds.
+Moved:      the sums' fingerprint, from deb6354c5d7bc998 to 39c0adbc97c910fb. No migration, no rule's pin and no pinned file. No
+            order, trade or account moves until the two commands are run on the live store, and then those of Strong earnings on
+            the S&P 400 and 600 alone.
+Guide:      `docs/HOW_IT_WORKS.html`: how Strong earnings buys on the two indexes, and what becomes of a version the reader's
+            word replaces.
+Tests:      6,517, 25 more than 27.3e's.
+Mutated:    165, by the rule stated before the run: each rule the branch brings undone on its own at the one line that does its
+            work, alone in a copy of the tree. In the first run 81 turned no test red or did not build; each has a case now that
+            reads what its line changes. In the last, 163 are red. Two cannot matter: a version kept beside differs from the new
+            one by its plan alone, which the step that moves the ideas leaves already; and a waiting row's words are drawn only
+            where the order has no price.
+Claims:     1,944, as 27.3e's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,517 of 6,517 tests ran with none failed, migrations 0 to
+            226 with none pending, schema version 226, against `data-ci` and never `data`; the phase report 73 tables, 1,944
+            claims, 1,944 passing, none out of scope and none unexamined, 1,962 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the afternoon of 28 December, after the read before the open has been looked over: the change written to the
+              live store by its remedy, the read surface started again, and the pages it moves opened.
+            - to the night of 28 December: each new version's first night read, with the orders of the old one that evening
+              cancels.
+            - to 27.3h: the older settings' open trades and the totals.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
