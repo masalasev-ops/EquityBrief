@@ -44,6 +44,7 @@ public static class StageWords
         ["family-records"] = "The S&P 500's trades",
         ["heavyweights"] = "The S&P 500's Sector heavyweights",
         ["loop-apply"] = "Changes you approved",
+        ["replaced-closing"] = "The closing of what replaced settings still held",
         ["index-families"] = "The S&P 400's and 600's strategies",
         ["dip-family"] = "Short-term dip on the three indexes",
         ["decision-cards"] = "The plans' cards",

@@ -1,4 +1,6 @@
+using EquityBrief.Core.Bars;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
 
@@ -303,9 +305,10 @@ public static class PlannedTrades
         : PickStates.Time;
 
     // How a plan trade that sold ended, in an ending's words, as the close its exit fired on said it; a sale at no take-profit of
-    // a plan that names none is the plan's own exit signal, and none where no close said why.
+    // a plan that names none is the plan's own exit signal, and none where no close said why. One closed because its version was
+    // replaced says that.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
-    static string? EndedAs(PlannedTradeRow row) => row.FiredAs switch
+    static string? EndedAs(PlannedTradeRow row) => row.ClosedAs ?? row.FiredAs switch
     {
         PickStates.Stopped => PaperAccount.UnderStop,
         PickStates.Time => PaperAccount.TimeLimit,
@@ -356,13 +359,54 @@ public static class PlannedTrades
             ? Statistic.ToPrice(target)
             : null;
 
-    // The S&P 500's page list's cells with each a planned live rule listed read as its plan's trade.
-    public static IReadOnlyList<PickCell> Cells(IReadOnlyList<PickCell> cells, IReadOnlyList<PlannedTradeRow> planned, DateOnly asOf)
+    // The S&P 500's page list's cells with each a planned live rule listed read as its plan's trade; and, from the first night its
+    // accounts buy what their rule ordered, each order a rule placed on a stock that list left out, after its night's own. A page of
+    // one stock hands that stock.
+    // see: The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places
+    public static IReadOnlyList<PickCell> Cells(IReadOnlyList<PickCell> cells, IReadOnlyList<PlannedTradeRow> planned, DateOnly asOf, string? ticker = null)
     {
         var byKey = LiveBuying(planned).ToDictionary(row => (row.Family, row.Ticker, row.Listed));
+        PickCell[] listed = [.. cells.Select(cell => cell.RepeatOf is null && byKey.TryGetValue((cell.Family, cell.Ticker, cell.Night), out var row) ? Cell(cell, row, asOf) : cell)];
+        var drawn = cells.Select(cell => (cell.Family, cell.Ticker, cell.Night)).ToHashSet();
+        PickCell[] leftOut =
+        [
+            .. byKey.Values
+                .Where(row => row.Listed >= PaperBooks.RuleOrdersFrom
+                    && (ticker is null || row.Ticker == ticker)
+                    && SetupFamilies.InPageOrder.Any(family => family.Name == row.Family)
+                    && !drawn.Contains((row.Family, row.Ticker, row.Listed)))
+                .OrderBy(row => SetupFamilies.OrderOf(row.Family))
+                .ThenBy(row => row.Place)
+                .ThenBy(row => row.Ticker, StringComparer.Ordinal)
+                .Select(row => Cell(LeftOut(row, asOf), row, asOf)),
+        ];
 
-        return [.. cells.Select(cell => cell.RepeatOf is null && byKey.TryGetValue((cell.Family, cell.Ticker, cell.Night), out var row) ? Cell(cell, row, asOf) : cell)];
+        return leftOut.Length == 0 ? listed : [.. listed.Concat(leftOut).OrderByDescending(cell => cell.Night)];
     }
+
+    // An order the list drew no pick for, off its rule's own row, which its plan's trade is laid over.
+    static PickCell LeftOut(PlannedTradeRow row, DateOnly asOf) =>
+        new(
+            row.Ticker,
+            null,
+            row.Listed,
+            row.Family,
+            row.Entry,
+            row.Stop,
+            row.Target,
+            PickStates.Waiting,
+            ExchangeClosures.SessionsUntil(row.Listed, row.EndedOn is { } ended && ended <= asOf ? ended : asOf),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Family: row.Family,
+            Setup: SetupFamilies.Named(row.Family)?.Label ?? row.Family,
+            Planned: row.Entry,
+            Cap: row.Cap);
 
     static PickCell Cell(PickCell cell, PlannedTradeRow row, DateOnly asOf)
     {
@@ -405,7 +449,8 @@ public static class PlannedTrades
             Trailing = TrailOf(row) is not null,
             Parts = row.Parts.Sold,
             StandsAt = ended ? null : row.Parts.Stands,
-            Status = ended ? row.FiredAs ?? Ending(row, stop) : PickStates.Open,
+            Status = !ended ? PickStates.Open : row.ClosedAs is null ? row.FiredAs ?? Ending(row, stop) : PickStates.Time,
+            ClosedAs = ended ? row.ClosedAs : null,
             Result = ended ? row.Result : null,
             EndedOn = ended ? row.EndedOn : null,
             ReturnPct = ended && row.Sale is { } sale && fill > 0 ? Statistic.FromRatio((sale / fill) - 1m) * 100 : null,

@@ -97,8 +97,16 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
     // The same without the trades left out of its rule's results.
     public double? RuleReturn => Started > 0m ? Statistic.FromRatio(((Now - LeftOut) / Started) - 1m) : null;
 
-    // The whole account beside the same start put in its index's fund on its first day, none where the fund's closes were not read.
-    public decimal? AccountAgainst => Fund is { } moved ? Made - Statistic.ToPrice(moved * Statistic.FromPrice(Started)) : null;
+    // The whole account beside the same start put in its index's fund on its first day, none where the fund's closes were not read; and
+    // of several accounts together, what their rows come to.
+    // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
+    public decimal? AccountAgainst
+    {
+        get => ofItsRows.Stated ? ofItsRows.Money : Fund is { } moved ? Made - Statistic.ToPrice(moved * Statistic.FromPrice(Started)) : null;
+        init => ofItsRows = (true, value);
+    }
+
+    readonly (bool Stated, decimal? Money) ofItsRows;
 
     // Its trades beside the same money in the fund over each trade's own days, none where they were not read.
     public decimal? StocksAgainst { get; init; }
@@ -147,6 +155,17 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
     {
         PaperStatement[] all = [.. statements];
 
-        return new PaperStatement(all.Sum(one => one.Started), all.Sum(one => one.Now), all.Sum(one => one.Cash), [.. all.SelectMany(one => one.Trades)]);
+        return new PaperStatement(all.Sum(one => one.Started), all.Sum(one => one.Now), all.Sum(one => one.Cash), [.. all.SelectMany(one => one.Trades)])
+        {
+            AccountAgainst = OverTheirFund(all),
+        };
     }
+
+    // What several accounts made over their fund: each one's own, counted from its own first day and in whole dollars as its row draws it,
+    // so the rows a reader adds up come to the total. None where no row states one, nor where one that has bought states none.
+    // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
+    static decimal? OverTheirFund(IReadOnlyList<PaperStatement> accounts) =>
+        accounts.Any(one => one.AccountAgainst is not null) && accounts.All(one => one.AccountAgainst is not null || one.Trades.Count == 0)
+            ? accounts.Sum(one => decimal.Round(one.AccountAgainst ?? 0m, 0, MidpointRounding.AwayFromZero))
+            : null;
 }

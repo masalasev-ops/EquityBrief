@@ -1097,15 +1097,18 @@ public static partial class RunScreen
         ("Prices and calendar", ["migrate", "membership", "backfill", "fetch", "late-bars", "market-series", "actions", "dividends", "calendar"]),
         ("Indicators and levels", ["indicators", "chart-averages", "page-history", "chart-check", "swings", "volume-profile", "levels"]),
         ("Plans and moves", ["ladders", "moves", "entry-readings", "split-names"]),
-        ("Readings and the list", ["swing-readings", "fundamental-readings", "member-readings", "fundamental-scores", "listings", "swing-filter", "estimates", "trends", "family-rules", "families", "family-records", "heavyweights", "loop-apply", "index-families", "dip-family", "decision-cards", "rule-cards", "match-check", "live-alarm", "taken-follower", "ledger", "shape-proposal"]),
+        ("Readings and the list", ["swing-readings", "fundamental-readings", "member-readings", "fundamental-scores", "listings", "swing-filter", "estimates", "trends", "family-rules", "families", "family-records", "heavyweights", "loop-apply", ReplacedTrades.Step, "index-families", "dip-family", "decision-cards", "rule-cards", "match-check", "live-alarm", "taken-follower", "ledger", "shape-proposal"]),
         ("Records", ["facts", "changes", "forward-returns", "fills", "news-pulse", "rule-versions", "close"]),
         ("After the close", ["quarters", "filings", "fundamental-scores-again", "quality", "improving", "book-cards", "account-fill", "treasury", QueueStage, "report", "label-news", "backup", "survivors", "waiting-variants", "after-night"]),
     ];
 
-    // The step of a strategy the operator has stopped, which no night's count of its steps holds from then on.
+    // Whether a night's count of its steps holds one: never the step of a strategy the operator has stopped, and the closing of what
+    // replaced settings still held only on a night whose row of it a page is handed, which is one it could not close them on.
     // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
-    static bool OfTheStopped(string stage) =>
-        EquityBrief.Core.Candidates.StoppedStrategies.Now.Any(stopped => stage == stopped.Name + "-family");
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    static bool OfTheNight(string stage, IReadOnlyList<RunStageRow> log) =>
+        !EquityBrief.Core.Candidates.StoppedStrategies.Now.Any(stopped => stage == stopped.Name + "-family")
+        && (stage != ReplacedTrades.Step || log.Any(row => row.Stage == stage));
 
     // A step a night wrote under a name it has since given up, read under its name now: the night's last step was written as
     // "judge" before it was "after-night", so an earlier night's row of it is after the close and never arithmetic.
@@ -1163,7 +1166,7 @@ public static partial class RunScreen
             .ToArray();
 
         var spend = log.Sum(row => decimal.TryParse(row.Spend, NumberStyles.Number, CultureInfo.InvariantCulture, out var paid) ? paid : 0m);
-        var groups = StepGroups.Select(group => (group.Name, Stages: (IReadOnlyList<string>)[.. group.Stages.Where(stage => !OfTheStopped(stage))])).ToArray();
+        var groups = StepGroups.Select(group => (group.Name, Stages: (IReadOnlyList<string>)[.. group.Stages.Where(stage => OfTheNight(stage, log))])).ToArray();
 
         if (runs.Length == 0)
         {

@@ -4,6 +4,7 @@ using EquityBrief.Core.Filter;
 using EquityBrief.Core.Returns;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Worker.Cards;
 using EquityBrief.Worker.Families;
 using EquityBrief.Worker.Returns;
 
@@ -372,6 +373,15 @@ public partial class FixtureExpectations
         Assert.StartsWith("2026-10-02|[\"pullback\",\"breakout\"", FamilyRows(store, "SELECT session_date, families FROM family_night;").Single(), StringComparison.Ordinal);
         Assert.Equal([("pullback", 2, 2), ("breakout", 3, 2)], listed.Families.Take(2));
         Assert.Equal((4, 0, 1, 0), (listed.Listed, listed.OpenTrade, listed.UnderAnother, listed.PastFive));
+
+        // The night's cards: BA's under the breakout, in no place, names the pullback that lists it the same night, and nothing of the
+        // earnings drift, which listed it the night before.
+        store.Execute("INSERT INTO family_pick (session_date, ticker, family, state, place, also) VALUES ('2026-10-01', 'BA', 'drift', 'listed', 1, '[]');");
+        await new DecisionCards(clock, store.DatabaseFile).RunAsync("cards");
+
+        Assert.Equal(
+            ["breakout|BA|0|pullback|2026-10-02|GSPC", "breakout|BB|4|null|null|null", "breakout|BC|3|null|null|null", "pullback|BA|1|null|null|null", "pullback|PB|2|null|null|null"],
+            FamilyRows(store, "SELECT family, ticker, place, json_extract(held_again, '$.family'), json_extract(held_again, '$.night'), json_extract(held_again, '$.index') FROM decision_card WHERE session_date = '" + BreakoutNight + "' ORDER BY family, ticker;"));
 
         // PB holds no bar on the night, so the breakout reads it as not available and stores its answer.
         Assert.Equal(["PB|0|not available: 0 sessions are stored, and a close is read against the 126 before it"], FamilyRows(store, "SELECT ticker, passed, json_extract(gates, '$.gates[1].reason') FROM family_result WHERE ticker = 'PB' AND family = 'breakout';"));

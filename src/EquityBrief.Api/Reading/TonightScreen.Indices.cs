@@ -125,7 +125,7 @@ public static partial class TonightScreen
             {
                 Index = universe.Code,
                 HeldBackBy = HeldBackBy(universe.Code, family.Name, own),
-                HeldByOlder = HeldByOlder(universe.Code, own),
+                LeftOut = LeftOut(universe.Code, own, listedUnder),
             });
         }
 

@@ -69,6 +69,7 @@ public sealed class RuleCards : IComponent
             new StoreTouch(Store.ReleaseReading, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.GateResult, Touch.Read),
+            new StoreTouch(Store.FundamentalReading, Touch.Read),
             new StoreTouch(Store.FamilyPick, Touch.Read),
             new StoreTouch(Store.FamilyTrade, Touch.Read),
             new StoreTouch(Store.HeavyweightRuleHolding, Touch.Read),
@@ -187,6 +188,15 @@ public sealed class RuleCards : IComponent
         SELECT ticker, place FROM family_pick
         WHERE session_date = $night AND family = '" + SetupFamilies.Pullback + "' AND state = '" + FamilyList.Listed + @"'
         ORDER BY place, ticker;
+    ";
+
+    // The pullbacks that list held back on the night for a trade it reads as open, whoever listed it, in the list's own order.
+    static readonly string HeldBackPullbacks = @"
+        SELECT p.ticker FROM family_pick p
+        JOIN gate_result g ON g.ticker = p.ticker AND g.session_date = p.session_date
+        LEFT JOIN fundamental_reading f ON f.ticker = p.ticker AND f.session_date = p.session_date
+        WHERE p.session_date = $night AND p.family = '" + SetupFamilies.Pullback + "' AND p.state = '" + FamilyList.OpenTrade + @"'
+        ORDER BY " + EquityBrief.Core.Quarters.FundamentalState.PlaceIn("f.state") + @", g.rank, p.ticker;
     ";
 
     const string InsertForming = @"
@@ -419,6 +429,15 @@ public sealed class RuleCards : IComponent
                 {
                     var rows = filter.ToDictionary(member => member.Ticker, member => (Member: member, Verdict: member.Shadow.FirstOrDefault(outcome => outcome.Candidate == row.Candidate)), StringComparer.Ordinal);
                     var kept = KeepPagePicks(await PagePullbacksAsync(connection, transaction, night, cancellation), rows, held, hooks);
+
+                    // see: The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places
+                    if (night >= EquityBrief.Core.Paper.PaperBooks.RuleOrdersFrom)
+                    {
+                        var freed = KeepHeldBack(await HeldBackPullbacksAsync(connection, transaction, night, cancellation), rows, held, count, hooks);
+
+                        kept = [.. kept, .. freed];
+                        count += freed.Count;
+                    }
 
                     foreach (var pick in kept)
                     {
@@ -1153,6 +1172,15 @@ public sealed class RuleCards : IComponent
         return kept;
     }
 
+    // The pullbacks the page's list held back for a trade that is none of the rule's own, kept after the night's listed ones in the
+    // list's own order while the two together are no more than a family lists.
+    public static IReadOnlyList<RulePick> KeepHeldBack(IEnumerable<string> heldBack, IReadOnlyDictionary<string, (FilterRow Member, ShadowOutcome? Verdict)> rows, IReadOnlySet<string> held, int listed, EquityBrief.Core.Loop.RuleHooks? hooks = null) =>
+    [
+        .. KeepPagePicks(heldBack.Select(ticker => (ticker, 0)), rows, held, hooks)
+            .Take(Math.Max(0, SetupFamilies.ListedANight - listed))
+            .Select((pick, at) => pick with { Place = listed + at + 1 }),
+    ];
+
     async Task<int> InsertFormingAsync(SqliteConnection connection, SqliteTransaction transaction, string index, DateOnly night, string rule, IReadOnlyList<FormingMember> members, IReadOnlyDictionary<string, DateOnly> earnings, CancellationToken cancellation)
     {
         var sessions = members.Count > 0 ? await SessionsAfterAsync(connection, transaction, night, cancellation) : [];
@@ -1233,6 +1261,20 @@ public sealed class RuleCards : IComponent
         }
 
         return page;
+    }
+
+    static async Task<IReadOnlyList<string>> HeldBackPullbacksAsync(SqliteConnection connection, SqliteTransaction transaction, DateOnly night, CancellationToken cancellation)
+    {
+        await using var command = Command(connection, transaction, HeldBackPullbacks, [("$night", Stamp(night))]);
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        var heldBack = new List<string>();
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            heldBack.Add(reader.GetString(0));
+        }
+
+        return heldBack;
     }
 
     async Task<IReadOnlyList<OpenPick>> OpenPicksAsync(SqliteConnection connection, SqliteTransaction transaction, string index, DateOnly night, CancellationToken cancellation)

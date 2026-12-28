@@ -25,7 +25,7 @@ public sealed partial class MarkRenderer
         var pointer = "; " + OpenTradeNoteEnd;
 
         return card.Notes
-            .Where(note => !card.HeldByOlder.Any(held => held.Note == note && drawn.Contains(held.Ticker)))
+            .Where(note => !card.LeftOut.Any(left => left.Note == note && drawn.Contains(left.Ticker)))
             .Select(note => card.HeldBackBy.FirstOrDefault(held => held.Open == note) is { } held ? card.NoteOf(held) : note)
             .Select(note => note.EndsWith(pointer, StringComparison.Ordinal) && !drawn.Contains(note.Split(' ')[0]) ? note[..^pointer.Length] + "." : note);
     }
@@ -115,19 +115,20 @@ public sealed partial class MarkRenderer
     }
 
     // The stocks its rules met again tonight, a line each: the stock, whether it is held and since when or its order still
-    // waits, and its move since it was bought where held, the line opening its plan. A stock its own rule ordered while a trade of
-    // older settings kept it off the list stands above them under a heading of its own, with the price its order buys at.
+    // waits, and its move since it was bought where held, the line opening its plan. A stock its own rule ordered while the night's
+    // list left it out stands above them under a heading of its own, with the price its order buys at.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
     string PanelAgain(IReadOnlyList<DecisionCardView> cards, string universeWord)
     {
-        var again = cards.Where(card => card.HeldAgain is { Alone: false }).ToArray();
-        var alone = cards.Where(card => card.HeldAgain is { Alone: true }).ToArray();
+        var again = cards.Where(card => card.HeldAgain is { Ordered: false }).ToArray();
+        var ordered = cards.Where(card => card.HeldAgain is { Ordered: true }).ToArray();
         var body = new StringBuilder();
 
-        if (alone.Length > 0)
+        if (ordered.Length > 0)
         {
-            body.Append(Invariant, $"<div class=\"sp-again\" data-ordered-alone=\"{alone.Length}\"><p class=\"sp-h\">{OrderedHeading} ({alone.Length})</p><ul class=\"sp-rows\" data-rows=\"ordered\">");
+            body.Append(Invariant, $"<div class=\"sp-again\" data-ordered-alone=\"{ordered.Length}\"><p class=\"sp-h\">{OrderedHeading} ({ordered.Length})</p><ul class=\"sp-rows\" data-rows=\"ordered\">");
 
-            foreach (var card in alone)
+            foreach (var card in ordered)
             {
                 var buys = card.HeldAgain!.OrderedWords ?? "buys at the next open";
 

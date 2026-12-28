@@ -141,6 +141,11 @@ public sealed partial class PaperReads
             yield return $"instr(words, '{PaperBooks.BeforeRegistration}') = 0";
         }
 
+        if (table == "run_log")
+        {
+            yield return $"(stage IS NOT '{ReplacedTrades.Step}' OR outcome IS NOT '{ReplacedTrades.StepDone}')";
+        }
+
         if (OfItsAccount.Contains(table))
         {
             var begun = running.Select(one => $"WHEN index_code = '{one.Index}' AND family = '{one.Strategy}' THEN '{Stated(one.Began, StatedBy.Run)}'");

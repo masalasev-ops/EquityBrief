@@ -42,6 +42,9 @@ public static class SameFigures
     // The strategies' accounts together on an index, named as a strategy is.
     public const string Together = "together";
 
+    // The three indexes' together, named as an index is.
+    public const string EveryIndex = "all";
+
     public static string Marked(string index, string strategy, string figure) =>
         FormattableString.Invariant($" {Mark}=\"{index} {strategy} {figure}\"");
 

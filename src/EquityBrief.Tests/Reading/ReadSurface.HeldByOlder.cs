@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
@@ -83,12 +84,12 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-plan=\"HELD\"", plans, StringComparison.Ordinal);
 
         // HELD, said once on Plans under the strategy that passed it and once on its own page.
-        const string Left = "HELD also qualified here tonight and is not listed, because the older settings of Strong earnings still had it.";
+        const string Left = "HELD also qualified here tonight and is not listed, because the older settings of Strong earnings had listed it before.";
         var panel = SetupCardOf(plans, SetupFamilies.Pullback);
 
         Assert.Single(Regex.Matches(plans, Regex.Escape(Left)));
         Assert.Contains(Left, panel, StringComparison.Ordinal);
-        Assert.Contains("passed it on 2026-10-02 and does not list it: the older settings of Strong earnings still had it.</p>", stocks["HELD"], StringComparison.Ordinal);
+        Assert.Contains("passed it on 2026-10-02 and does not list it: the older settings of Strong earnings had listed it before.</p>", stocks["HELD"], StringComparison.Ordinal);
 
         // F6, a new idea its own rule ordered, with no holder named, and F7, whose own order still waits: neither is said to be left out.
         const string Ordered = "F6 met the pullback rules tonight and its order was placed: it buys if it falls to $97.00.";
@@ -140,6 +141,28 @@ public partial class ReadSurface
 
         Assert.Contains("2 new picks to buy at Monday's open, 1 more bought only on a dip, from Bounce in an uptrend and Breakout.", plans, StringComparison.Ordinal);
         Assert.Contains("1 stock ordered tonight, named beneath.", SetupCardOf(plans, SetupFamilies.Pullback), StringComparison.Ordinal);
+    }
+
+    // Worked by hand: a trade of an earlier night holds back FREE and KEPT, and the strategy's own rule ordered FREE on the night. Its panel
+    // counts KEPT alone among those held back, and of the two notes the read-only copy draws whole, KEPT's alone stands.
+    [Fact]
+    public void AStockTheStrategysOwnRuleOrderedIsNotCountedAsHeldBackAndHasNoNoteSayingSo()
+    {
+        const string Pointer = "; its card is under Met the rules again.";
+        static HeldBackView Back(string ticker) => new(ticker, "drift", $"{ticker} is open{Pointer}", $"{ticker} waits{Pointer}", $"{ticker} bought nothing{Pointer}");
+
+        HeldBackView[] back = [Back("FREE"), Back("KEPT")];
+        var panel = new FamilyCardView("pullback", "Bounce", "h", "e", "r", 1, 1, null, 0, [], [.. back.Select(held => held.Open)], null, HeldBack: 2) { HeldBackBy = back };
+        var ordered = new DecisionCardRow("GSPC", HomeNight, "pullback", "FREE", 0, 104m, 100m, 112m, "the pullback rule", "{}", "[]", null, Cap: 20)
+        {
+            HeldAgain = $"{{\"family\":\"drift\",\"night\":\"2026-10-20\",\"index\":\"GSPC\",\"{HeldAgainView.OrderedKey}\":\"96.5\"}}",
+        };
+        var card = Assert.Single(CardScreen.WithCards([panel], [ordered]));
+
+        Assert.Equal((1, "KEPT"), (card.HeldBack, Assert.Single(card.HeldBackBy).Ticker));
+        Assert.Equal(
+            ["<p class=\"family-note\">KEPT is open.</p>"],
+            Blocks(WebUtility.HtmlDecode(new MarkRenderer { Copying = true }.FamilyCard(card)), "<p class=\"family-note\">.*?</p>"));
     }
 
     // What a night's page says of a strategy that found nothing, of a night nothing was picked on, and of the orders and trades there are

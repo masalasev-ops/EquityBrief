@@ -169,18 +169,28 @@ public sealed class DecisionCards : IComponent
     ";
 
     // From the operator's order of 2026-11-14 the stocks a setup's rules met again tonight while a trade an earlier night's
-    // list made still holds them, each with the setup, night and index holding it.
+    // list made still holds them, each with the setup, night and index holding it; and those the list draws tonight under an
+    // earlier setup, held by that setup and this night, whose own rule may order them all the same.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
     const string LargeHeldAgain = @"
         SELECT ticker, family, held_family, held_night, held_index FROM family_pick
         WHERE session_date = $night AND state = 'open trade' AND held_family IS NOT NULL
-        ORDER BY family, ticker;
+        UNION ALL
+        SELECT p.ticker, p.family, l.family, p.session_date, NULL FROM family_pick p
+        JOIN family_pick l ON l.session_date = p.session_date AND l.ticker = p.ticker AND l.state = 'listed'
+        WHERE p.session_date = $night AND p.state = 'under another'
+        ORDER BY 2, 1;
     ";
 
     const string IndexHeldAgain = @"
         SELECT ticker, family, held_family, held_night, held_index FROM index_family_pick
         WHERE index_code = $index AND session_date = $night AND state = 'open trade' AND held_family IS NOT NULL
-        ORDER BY family, ticker;
+        UNION ALL
+        SELECT p.ticker, p.family, l.family, p.session_date, NULL FROM index_family_pick p
+        JOIN index_family_pick l ON l.index_code = p.index_code AND l.session_date = p.session_date AND l.ticker = p.ticker AND l.state = 'listed'
+        WHERE p.index_code = $index AND p.session_date = $night AND p.state = 'under another'
+        ORDER BY 2, 1;
     ";
 
     const string DipPicks = @"

@@ -122,11 +122,12 @@ public sealed partial class MarkRenderer
             html.Append(string.Concat(LoopDecisions.LoopFamilies.Select(family => Row(FamilyName(family), size.Code + " " + family, standing?.Of(family)?.AccountAgainst, size.Code, family))));
         }
 
-        // Every index's accounts added, each index's counted from the day its first began, as its own row counts them.
+        // Every index's row added.
+        // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
         decimal?[] each = [.. standings.Select(one => one.Together.AccountAgainst)];
         var every = each.Length > 0 && each.All(one => one is not null) ? each.Sum() : null;
 
-        return html.Append(Row("All of them", string.Empty, every)).Append("</tbody></table></div>").Append(SameFigures.Apart).ToString();
+        return html.Append(Row("All of them", string.Empty, every, SameFigures.EveryIndex, SameFigures.Together)).Append("</tbody></table></div>").Append(SameFigures.Apart).ToString();
     }
 
     static string CauseSaid(string cause) => cause switch

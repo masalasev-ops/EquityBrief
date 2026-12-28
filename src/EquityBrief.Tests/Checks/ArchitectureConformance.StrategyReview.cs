@@ -26,6 +26,9 @@ public partial class ArchitectureConformance
         .. ComponentAccess.DipClosingRows,
         .. FixtureExpectations.StoppedDipClaims,
 
+        // The closing of what replaced settings still held.
+        .. ComponentAccess.ReplacedClosingRows,
+
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,
 

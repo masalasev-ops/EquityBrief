@@ -201,9 +201,10 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     // An order still waiting: not bought and not ended by its fill step.
     public bool Waiting => !Bought && Ended is null && !Alone;
 
-    // Ordered by its own rule on a night an older setting's trade kept it off that rule's list: one of the rule's ideas, no holder
-    // named, since no page draws that trade.
+    // Ordered by its own rule on a night the page's list left it out, for a trade of older settings, for an order of this rule's own
+    // since over, or because another setup listed it that night: one of the rule's ideas, no holder named.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // see: The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places
     public bool Alone { get; init; }
 
     // Whether Plans holds a plan for it: its setup's own order of tonight, the trade bought or the order still waiting. An order

@@ -209,7 +209,7 @@ public sealed partial class PaperReads
                CASE WHEN t.ended_on <= $on THEN t.ended_on END,
                CASE WHEN t.ended_on <= $on THEN f.result END,
                CASE WHEN t.ended_on <= $on THEN t.cost END,
-               f.fill, f.reason,
+               f.fill, CASE WHEN f.filled_on IS NULL THEN f.reason END,
                CASE WHEN t.ended_on <= $on THEN (SELECT b.close FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.ended_on) END,
                CASE WHEN f.sold_on <= $on THEN f.sale END
         FROM index_family_trade t

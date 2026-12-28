@@ -280,15 +280,16 @@ public sealed partial class MarkRenderer
     }
 
     // Which day the accounts together and the fund beside them count from, and what an account that began later held until its own
-    // first day; none before one began.
+    // first day, with what the one total that counts each from its own adds up; none before one began.
     // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
+    // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
     static string TogetherFrom(PaperPageView page, string fundName)
     {
         DateOnly[] starts = [.. page.Accounts.Where(account => account.Head).Select(account => account.Since).OfType<DateOnly>().Distinct()];
 
         return starts.Length == 0
             ? string.Empty
-            : FormattableString.Invariant($"<p class=\"sh-line\" data-together-from>The last row counts every account, and {Escaped(fundName)}, from {starts.Min():d MMM}{(starts.Length == 1 ? "." : ", the day the first of them began. An account that began later held its start in cash until its own first day.")}</p>");
+            : FormattableString.Invariant($"<p class=\"sh-line\" data-together-from>The last row counts every account, and {Escaped(fundName)}, from {starts.Min():d MMM}{(starts.Length == 1 ? "." : ", the day the first of them began. An account that began later held its start in cash until its own first day. Its whole account against the fund is the sum of the rows above, each from its own first day.")}</p>");
     }
 
     // A trade's page row, which its stop, take-profit, sessions and company are drawn from.

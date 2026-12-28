@@ -335,6 +335,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Dip closing"),
     ];
 
+    // The night's closing of what replaced settings still held.
+    internal static string[] ReplacedClosingRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Replaced closing"),
+        CheckReach.Key(Scope.MatrixTable, "Replaced closing"),
+    ];
+
     // The night's swap of a running revision and its variant on the operator's press.
     internal static string[] SwapRows =>
     [
@@ -622,6 +629,7 @@ public partial class ComponentAccess
             .. OrderNewsReaderRows,
             .. AccountFillerRows,
             .. DipClosingRows,
+            .. ReplacedClosingRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,

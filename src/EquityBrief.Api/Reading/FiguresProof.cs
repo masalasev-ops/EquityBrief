@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Core;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
@@ -9,8 +10,10 @@ namespace EquityBrief.Api.Reading;
 
 // The pages held to each other. Each figure a page draws of a strategy's account is read off the page as it is drawn, out of the element
 // marked as holding it, and set beside the same figure on every other page, and so are the shares each page draws of one order. A page
-// that owes a figure and draws none is a difference too, since a figure that left a page would otherwise agree with every other.
+// that owes a figure and draws none is a difference too, since a figure that left a page would otherwise agree with every other. And a
+// total whose own rows on the page do not come to it is one.
 // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
+// see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
 public static partial class FiguresProof
 {
     // The pages as a difference names them.
@@ -43,12 +46,19 @@ public static partial class FiguresProof
     // index.
     public sealed record DrawnPages(string Accounts, IReadOnlyList<string> Own, string Home, string Worth, string Orders, string Plans, string Closed, string Run);
 
-    // Every difference between an index's pages: each strategy's figures first, and after them each order's shares.
-    public static IReadOnlyList<PicksProofLine> Of(string index, IReadOnlyList<string> strategies, DrawnPages drawn) =>
-    [
-        .. Differences(index, strategies, [Read(Accounts, drawn.Accounts), Read(Own, string.Concat(drawn.Own)), Read(Home, drawn.Home), Read(Worth, drawn.Worth), Read(Orders, drawn.Orders), Read(Plans, drawn.Plans), Read(Run, drawn.Run)]),
-        .. Shares(index, [(Accounts, drawn.Accounts), (Own, string.Concat(drawn.Own)), (Home, drawn.Home), (Orders, drawn.Orders), (Plans, drawn.Plans), (Closed, drawn.Closed)]),
-    ];
+    // Every difference between an index's pages: each strategy's figures first, then each total its rows do not come to, and after them
+    // each order's shares.
+    public static IReadOnlyList<PicksProofLine> Of(string index, IReadOnlyList<string> strategies, DrawnPages drawn)
+    {
+        Page[] pages = [Read(Accounts, drawn.Accounts), Read(Own, string.Concat(drawn.Own)), Read(Home, drawn.Home), Read(Worth, drawn.Worth), Read(Orders, drawn.Orders), Read(Plans, drawn.Plans), Read(Run, drawn.Run)];
+
+        return
+        [
+            .. Differences(index, strategies, pages),
+            .. Totals(index, strategies, pages),
+            .. Shares(index, [(Accounts, drawn.Accounts), (Own, string.Concat(drawn.Own)), (Home, drawn.Home), (Orders, drawn.Orders), (Plans, drawn.Plans), (Closed, drawn.Closed)]),
+        ];
+    }
 
     // Orders draws no list until its night's order changes are written, and Plans none for a night that kept no strategy's card.
     static bool WithoutAList(string name, string html) => name switch
@@ -224,6 +234,60 @@ public static partial class FiguresProof
         (false, SameFigures.Since or SameFigures.Return or SameFigures.Fund or SameFigures.Open or SameFigures.Closed) => page is Accounts or Own || page == Home && traded,
         _ => false,
     };
+
+    // Every total a page draws that its rows do not come to: the strategies' on an index, and, on the page that draws all three, the
+    // indexes', told with the first of them. A count and what the whole accounts made over the fund are added to the unit; any other money
+    // is rounded once on each row and once more on its total, so the two may stand half a dollar apart for each.
+    // see: The total of what the accounts made over their fund is the sum of the rows above it, on every page
+    public static IReadOnlyList<PicksProofLine> Totals(string index, IReadOnlyList<string> strategies, IReadOnlyList<Page> pages)
+    {
+        var lines = new List<PicksProofLine>();
+
+        void Add(string whose, string over, IReadOnlyList<(string Index, string Strategy)> rows)
+        {
+            foreach (var (figure, words) in Compared.Where(one => one.Figure is not (SameFigures.Since or SameFigures.Return or SameFigures.RuleReturn or SameFigures.Fund)))
+            {
+                foreach (var page in pages)
+                {
+                    string[] each = [.. rows.Select(row => Drawn(page, row.Index, row.Strategy, figure)).OfType<string>()];
+
+                    if (each.Length == 0 || Drawn(page, over, SameFigures.Together, figure) is not { } total)
+                    {
+                        continue;
+                    }
+
+                    var sum = each.Sum(Amount);
+                    var apart = Math.Abs(sum - Amount(total));
+
+                    if (apart > (total.Contains('$', StringComparison.Ordinal) && figure != SameFigures.AccountAgainst ? (each.Length + 1) / 2m : 0m))
+                    {
+                        lines.Add(new PicksProofLine(index, string.Empty, $"{whose}, {words}: the total on {page.Name} says {total}, and its rows come to {Worded(sum, total)}."));
+                    }
+                }
+            }
+        }
+
+        Add($"The strategies together on the {Universes.ByCode(index)?.Name ?? index}", index, [.. strategies.Select(strategy => (index, strategy))]);
+
+        if (index == Universes.Offered[0].Code)
+        {
+            Add("The strategies together on all three indexes", SameFigures.EveryIndex, [.. Universes.Offered.Select(size => (size.Code, SameFigures.Together))]);
+        }
+
+        return lines;
+    }
+
+    static string? Drawn(Page page, string index, string strategy, string figure) =>
+        page.Figures.FirstOrDefault(one => one.Index == index && one.Strategy == strategy && one.Name == figure)?.Drawn;
+
+    static decimal Amount(string drawn) =>
+        decimal.Parse(drawn.Replace("$", string.Empty, StringComparison.Ordinal), NumberStyles.AllowLeadingSign | NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+
+    // A sum as its total is written: a count, an amount that says which way it went, or one that is held.
+    static string Worded(decimal sum, string total) =>
+        !total.Contains('$', StringComparison.Ordinal) ? sum.ToString("#,0", CultureInfo.InvariantCulture)
+        : total[0] is '+' or '-' ? SignedFigure.Of(sum, SignedFigure.Whole)
+        : sum.ToString(SignedFigure.Whole, CultureInfo.InvariantCulture);
 
     // The shares two pages draw of one order or trade where they are not the same, each named by the stock, who placed it and when.
     public static IReadOnlyList<PicksProofLine> Shares(string index, IReadOnlyList<(string Page, string Html)> pages)

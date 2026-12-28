@@ -113,14 +113,14 @@ public static class ReplayCopy
         "DELETE FROM quality_night WHERE session_date >= $first;",
         "DELETE FROM quality_result WHERE session_date >= $first;",
         "DELETE FROM quality_holding WHERE chosen_on >= $first;",
-        "UPDATE quality_holding SET ended_on = NULL, sale = NULL, end_reason = 'open', result = NULL, benchmark = NULL, cost = NULL, edge = NULL WHERE ended_on >= $first;",
+        "UPDATE quality_holding SET ended_on = NULL, sold_on = NULL, sale = NULL, end_reason = 'open', result = NULL, benchmark = NULL, cost = NULL, edge = NULL WHERE ended_on >= $first;",
         "UPDATE quality_holding SET half_sold_on = NULL WHERE half_sold_on >= $first;",
         "UPDATE quality_holding SET stop = NULL, take_profit = NULL, take_profit_from = NULL, exit_added_on = NULL WHERE exit_added_on >= $first;",
         "UPDATE quality_holding SET through = $before WHERE through >= $first;",
         "DELETE FROM improving_night WHERE session_date >= $first;",
         "DELETE FROM improving_result WHERE session_date >= $first;",
         "DELETE FROM improving_trade WHERE chosen_on >= $first;",
-        "UPDATE improving_trade SET ended_on = NULL, sale = NULL, end_reason = 'open', result = NULL, benchmark = NULL, cost = NULL, edge = NULL WHERE ended_on >= $first;",
+        "UPDATE improving_trade SET ended_on = NULL, sold_on = NULL, sale = NULL, end_reason = 'open', result = NULL, benchmark = NULL, cost = NULL, edge = NULL WHERE ended_on >= $first;",
         "UPDATE improving_trade SET half_sold_on = NULL WHERE half_sold_on >= $first;",
         "UPDATE improving_trade SET stop = NULL, take_profit = NULL, take_profit_from = NULL, exit_added_on = NULL WHERE exit_added_on >= $first;",
         "UPDATE improving_trade SET through = $before WHERE through >= $first;",
@@ -129,6 +129,10 @@ public static class ReplayCopy
         "DELETE FROM ledger_reading WHERE session_date >= $first;",
         "DELETE FROM forward_return WHERE session_date >= $first;",
         "DELETE FROM trade_fill WHERE session_date >= $first;",
+
+        // A trade closed because its version was replaced ended on the session before the open it was sold at, so it is open again with its
+        // table's row and its fill holds its buy alone.
+        $"UPDATE trade_fill SET result = NULL, reason = NULL, sold_on = NULL, sale = NULL WHERE filled_on IS NOT NULL AND reason = '{Core.Paper.ReplacedTrades.Closed}' AND sold_on > $first;",
         "DELETE FROM version_score WHERE session_date >= $first;",
     ];
 

@@ -1146,7 +1146,9 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         return book;
     }
 
-    var before = night is { } picked ? PlannedTrades.Cells(PicksScreen.Before(await read.PicksAsync(picked, ticker), picked), await read.PlannedTradesAsync(Universes.Large.Code, picked), picked) : null;
+    IReadOnlyList<PickCell>? before = night is { } picked
+        ? [.. PlannedTrades.Cells(PicksScreen.Before(await read.PicksAsync(picked, ticker), picked), await read.PlannedTradesAsync(Universes.Large.Code, picked), picked, ticker).Where(pick => pick.Night < picked)]
+        : null;
     before = before is { Count: > 0 } && night is { } stoodOn ? PickCells.AsTaken(before, await TakenOn(Universes.Large.Code, stoodOn)) : before;
     var nightCards = night is { } cardsOn ? await CardsOfTheName(read, ticker, cardsOn) : null;
 

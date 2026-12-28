@@ -219,9 +219,16 @@ public partial class FixtureExpectations
 
         Assert.All([after.Home, after.Plans, after.Orders, string.Concat(after.Own)], page => Assert.True(CashLines(page) == lines, CashLines(page)));
         Assert.Equal([], Apart(after));
-        Assert.Equal(
-            ["Breakout on the S&P 400, free cash: Accounts says $100,000; its own page, Home, Orders and Plans say $89,998."],
-            Apart(after with { Accounts = Reading.ReadSurface.Redrawn(after.Accounts, Breakout(SameFigures.Cash), "$100,000") }));
+
+        var apart = Apart(after with { Accounts = Reading.ReadSurface.Redrawn(after.Accounts, Breakout(SameFigures.Cash), "$100,000") });
+
+        Assert.True(
+            apart.SequenceEqual(
+            [
+                "Breakout on the S&P 400, free cash: Accounts says $100,000; its own page, Home, Orders and Plans say $89,998.",
+                "The strategies together on the S&P 400, free cash: the total on Accounts says $676,489, and its rows come to $686,491.",
+            ]),
+            string.Join("\n", apart));
     }
 
     // The AI stock picker's order and its trained partner's, each placed on the night: 99 shares at the $101.00 it pays at most.

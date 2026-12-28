@@ -46,6 +46,10 @@ public sealed record PlannedTradeRow(
 
     public string? FiredAs { get; init; }
 
+    // Once sold because its version was replaced, those words, so no close is said to have fired it; none for every other.
+    // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+    public string? ClosedAs { get; init; }
+
     // Once filled, what it has sold of itself while it holds the rest, read off its stock's sessions as its walk sells it.
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public PlanParts Parts { get; init; } = PlanParts.None;
@@ -143,9 +147,11 @@ public sealed record PaperRow(
     // Whether its exits are a stored plan's own, read off that plan rather than off the stop and the target its listing stored.
     public bool UnderPlan { get; init; }
 
-    // A dip's stored reason in an ending's words.
-    public static string? DipEnding(string? reason) => reason switch
+    // A trade's stored reason in an ending's words: a dip's own, and the one of a trade closed because its version was replaced, which
+    // stands in its own words since no exit of its rule's sold it.
+    public static string? EndingOf(string? reason) => reason switch
     {
+        ReplacedTrades.Closed => reason,
         DipEnd.Stop => PaperAccount.UnderStop,
         DipEnd.Limit => PaperAccount.TimeLimit,
         DipEnd.Exit => PaperAccount.OnItsSignal,
