@@ -32,6 +32,9 @@ public static class OrderNewsWords
 
     public const string WhileItStands = "It stops buys for as long as the deal stands";
 
+    // What an order the operator held for the day opens their reason on.
+    public const string OnYourWordWords = "Held back today on your word: ";
+
     // What the line's last sentence opens on, which tells of the index's fund and stops nothing.
     public const string MarketWords = "Market, for information only: ";
 
@@ -53,6 +56,11 @@ public static class OrderNewsWords
         var said = new List<IReadOnlyList<LinePart>>();
 
         said.Add(Say(morning.NotRead.Count == 0 ? "News read from " + Day(morning.From) : morning.Stops ? NotReadWords : "News not read"));
+
+        if (morning.OnYourWord is { } word)
+        {
+            said.Add(Say(OnYourWordWords + word));
+        }
 
         if (morning.BoughtOut is { } deal)
         {
@@ -188,6 +196,7 @@ public static class OrderNewsWords
     // Why an order does not buy that day in a few words, for a list that names many: each reason that holds, in the line's order.
     public static string Briefly(OrderMorning morning) => string.Join(" and ", morning.Reasons.Select(reason => reason switch
     {
+        OrderMorning.YourWordReason => "held on your word: " + morning.OnYourWord,
         OrderMorning.NotReadReason => "news not read",
         OrderMorning.BoughtOutReason => "its company is being bought out",
         OrderMorning.BadNewsReason => (morning.Bad[0].Fell is null ? "bad company news" : "a large fall on its own news") + ", which stops buys to " + Day(morning.BadThrough!.Value),

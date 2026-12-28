@@ -138,6 +138,9 @@ public sealed partial class OrderNewsReader(
         public IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning> Standing { get; set; } =
             new Dictionary<(string, string, string, DateOnly), OrderMorning>();
 
+        // The orders the operator held for the day by their word before this read, each with their reason, which it keeps.
+        public Dictionary<(string Index, string Who, string Ticker, DateOnly Listed), string> OnYourWord { get; } = [];
+
         // How each order's index's fund moved before the day, none for a read of no day's orders.
         public IReadOnlyDictionary<string, MarketMove> Markets { get; set; } = new Dictionary<string, MarketMove>();
 
@@ -181,7 +184,7 @@ public sealed partial class OrderNewsReader(
         var answered = new List<OrderRead>();
 
         working.Accounts = accounts;
-        working.Standing = await StandingAsync(day, slot, cancellation);
+        working.Standing = await StandingAsync(working, day, slot, cancellation);
         working.Markets = await MarketsAsync([.. orders.Select(order => order.Index).Distinct(StringComparer.Ordinal)], day, output);
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -388,14 +391,20 @@ public sealed partial class OrderNewsReader(
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
         VALUES ($session_date, $slot, $index_code, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $read_at);";
 
-    // Each answer written, all in one step, and said, with how its index's fund moved before the day. An order an earlier read of the
-    // slot read whole keeps that answer where this one could not read it whole and found nothing more against it, and no row of this
-    // read's stands over it.
+    // An order's answer that stands written once more with the operator's word added, every other column of it as it is.
+    const string InsertOnYourWord = @"
+        INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
+        SELECT session_date, slot, index_code, who, ticker, listed, $run_id, family, last_day, price, stops, binds, $state, $reasons, $detail, pin, $read_at
+        FROM order_news WHERE rowid = $row;";
+
+    // Each answer written, all in one step, and said, with how its index's fund moved before the day and the operator's word where one
+    // holds it that day. An order an earlier read of the slot read whole keeps that answer where this one could not read it whole and
+    // found nothing more against it, and no row of this read's stands over it.
     async Task AnswerAsync(Working working, string slot, IReadOnlyList<OrderRead> reads, List<OrderRead> answered, CancellationToken cancellation)
     {
         (OrderRead Read, bool Kept)[] stand =
         [
-            .. reads.Select(read => read with { Morning = read.Morning with { Market = working.Markets.GetValueOrDefault(read.Order.Index) } }).Select(read => read.Morning.NotRead.Count > 0
+            .. reads.Select(read => read with { Morning = read.Morning with { Market = working.Markets.GetValueOrDefault(read.Order.Index), OnYourWord = working.OnYourWord.GetValueOrDefault((read.Order.Index, read.Order.Who, read.Order.Ticker, read.Order.Listed)) } }).Select(read => read.Morning.NotRead.Count > 0
                 && working.Standing.TryGetValue((read.Order.Index, read.Order.Who, read.Order.Ticker, read.Order.Listed), out var before)
                 && read.Morning.Reasons.All(reason => reason == OrderMorning.NotReadReason || before.Reasons.Contains(reason, StringComparer.Ordinal))
                 ? (read with { Morning = before }, true)
@@ -443,8 +452,8 @@ public sealed partial class OrderNewsReader(
         WHERE session_date = $day AND slot = $slot
         ORDER BY read_at, run_id;";
 
-    // Each order's newest whole answer an earlier read of a day and a slot gave.
-    async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning>> StandingAsync(DateOnly day, string slot, CancellationToken cancellation)
+    // Each order's newest whole answer an earlier read of a day and a slot gave, and each word of the operator's that holds one.
+    async Task<IReadOnlyDictionary<(string Index, string Who, string Ticker, DateOnly Listed), OrderMorning>> StandingAsync(Working working, DateOnly day, string slot, CancellationToken cancellation)
     {
         await using var connection = await OpenAsync(cancellation);
         await using var command = connection.CreateCommand();
@@ -459,9 +468,16 @@ public sealed partial class OrderNewsReader(
 
         while (await rows.ReadAsync(cancellation))
         {
-            if (OrderMorning.FromJson(rows.GetString(4)) is { NotRead.Count: 0 } whole)
+            var (order, answer) = ((rows.GetString(0), rows.GetString(1), rows.GetString(2), Day(rows.GetString(3))), OrderMorning.FromJson(rows.GetString(4)));
+
+            if (answer.OnYourWord is { } word)
             {
-                standing[(rows.GetString(0), rows.GetString(1), rows.GetString(2), Day(rows.GetString(3)))] = whole;
+                working.OnYourWord[order] = word;
+            }
+
+            if (answer.NotRead.Count == 0)
+            {
+                standing[order] = answer;
             }
         }
 

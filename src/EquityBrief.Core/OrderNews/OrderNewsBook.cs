@@ -26,6 +26,7 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
             {
                 Stops = morning.Stops,
                 NotRead = morning.NotRead,
+                OnYourWord = morning.OnYourWord,
                 BoughtOut = morning.BoughtOut ?? later.BoughtOut,
                 Bad = bad,
                 Waiting = [.. With(later.Waiting, morning.Waiting).Where(story => bad.All(one => one.Id != story.Id)).OrderByDescending(story => story.Settled)],

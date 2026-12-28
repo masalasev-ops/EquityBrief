@@ -120,6 +120,12 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     public const string NotSettledReason = "not-settled";
 
+    public const string YourWordReason = "your-word";
+
+    // Why the operator held it from buying that day, in their own words, none where they did not.
+    // see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it
+    public string? OnYourWord { get; init; }
+
     // What of its stock could not be read, each part with why.
     public IReadOnlyList<string> NotRead { get; init; } = [];
 
@@ -169,6 +175,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     [JsonIgnore]
     public IReadOnlyList<string> Reasons =>
     [
+        .. OnYourWord is not null ? [YourWordReason] : Array.Empty<string>(),
         .. NotRead.Count > 0 ? [NotReadReason] : Array.Empty<string>(),
         .. BoughtOut is not null ? [BoughtOutReason] : Array.Empty<string>(),
         .. Bad.Count > 0 ? [BadNewsReason] : Array.Empty<string>(),

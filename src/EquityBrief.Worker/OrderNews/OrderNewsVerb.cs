@@ -11,8 +11,10 @@ namespace EquityBrief.Worker.OrderNews;
 
 // How the read before a buy is started: with no option the orders it would read, printed with nothing asked; '--word' the
 // morning's own read, from 8:30 am on a trading day to 9:25 am; '--now' a read by hand at any hour, of the day's orders until its
-// close and the next day's after it; '--pin' a version of the question; '--paper-trades' the steps of its trial; and
-// '--answers-from' what the newest reading of the paper trades over a copy of the store answered, brought into this one.
+// close and the next day's after it; '--pin' a version of the question; '--paper-trades' the steps of its trial;
+// '--answers-from' what the newest reading of the paper trades over a copy of the store answered, brought into this one; and
+// '--hold' a strategy's order kept from buying today on the operator's word.
+// see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
 // see: The news question is tried on every paper trade before it stops a buy
 public static class OrderNewsVerb
@@ -21,6 +23,8 @@ public static class OrderNewsVerb
 
     public const string AnswersFrom = "--answers-from";
 
+    public const string Hold = "--hold";
+
     const string Word = BroughtRows.Word;
 
     static readonly VerbForm[] Reads = [new(Word, [], [], [Word]), new("--now", [], [], ["--now"]), new("--pin", [], [], ["--pin"])];
@@ -28,6 +32,8 @@ public static class OrderNewsVerb
     static readonly VerbForm[] Trial = [new(PaperTrades, [], ["--text", "--ticker", "--marks", "--since", "--version"], [PaperTrades, Word, "--fetch", "--draw", "--tally"])];
 
     static readonly VerbForm[] Brings = [new(AnswersFrom, [AnswersFrom], [], [Word])];
+
+    static readonly VerbForm[] Holds = [new(Hold, [Hold, "--index", "--strategy", "--why"], [], [Word])];
 
     public static async Task<int> RunAsync(string[] args, OrderNewsReader reader, IClock clock, TextWriter output, TextWriter error, CancellationToken cancellation = default)
     {
@@ -41,7 +47,7 @@ public static class OrderNewsVerb
             return 0;
         }
 
-        var (form, refusal) = VerbArguments.FormOf(args, VerbArguments.Has(args, PaperTrades) ? Trial : VerbArguments.Has(args, AnswersFrom) ? Brings : Reads);
+        var (form, refusal) = VerbArguments.FormOf(args, VerbArguments.Has(args, PaperTrades) ? Trial : VerbArguments.Has(args, AnswersFrom) ? Brings : VerbArguments.Has(args, Hold) ? Holds : Reads);
 
         if (form is null)
         {
@@ -58,6 +64,13 @@ public static class OrderNewsVerb
         if (form.Flag == AnswersFrom)
         {
             return await reader.BringAsync(VerbArguments.Value(args, AnswersFrom)!, VerbArguments.Has(args, Word), output, error, cancellation) ? 0 : 1;
+        }
+
+        if (form.Flag == Hold)
+        {
+            var named = new NamedOrder(VerbArguments.Value(args, "--index")!, VerbArguments.Value(args, "--strategy")!, VerbArguments.Value(args, Hold)!);
+
+            return await reader.HoldAsync(named, VerbArguments.Value(args, "--why")!, VerbArguments.Has(args, Word), output, error, cancellation) ? 0 : 1;
         }
 
         if (form.Flag == "--pin")

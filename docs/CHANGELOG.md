@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-28 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/SCHEMA.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - the operator can hold one order from buying for a day by their word, and the phase takes in the check's question on industry news, at 27.3i
+Authorised by: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it
+Was, ARCHITECTURE's catalogue, the Order news reader's runs by hand: ending at "and <code>--answers-from</code> brings the trial's newest answers from the copy of the store it read over"; and beneath the read before a buy, nothing of an order the operator holds.
+Was, BUILD_PLAN: the operator's list ending at its item 29; the order of the checkpoints going from 27.3h to 27.14, "and each total the sum of its rows at 27.3h, and 27.14, where the phase ends."; and no 27.3i or 27.3j.
+Was, SCHEMA, `order_news`: `reasons` with no `your-word`, `detail` with nothing of the operator's reason, and one row a read for an order's answer that day, with none added beside it.
+Was, RUNBOOK, the news read before a buy: nothing of holding one order for the day.
+Was, the guide: nothing of an order the reader holds themselves.
+Now: `order-news --hold` writes one more answer beside the morning's for the order it names, held for that day with the operator's reason, and changes no row that stands.
+Why: on the morning of 28 December the check cleared Carnival's order, since the news that day was of every cruise line and no title or opening of it named Carnival, and the operator ordered that it not buy.
+
 ### 2026-12-28 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - a change made on the operator's word alone stands among their decisions, and a variant is adopted on their word, at 27.3f's correction
 Authorised by: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
 Was, ARCHITECTURE, Your decisions: the row ending at "it says too the day it was undone on their word and the revision trading since without it", with nothing of a change no monthly run put to the operator.

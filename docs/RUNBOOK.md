@@ -650,6 +650,15 @@ dotnet run --project src/EquityBrief.Worker -- order-news --word
 
 A read asks the provider 5 weighted calls for each month of news of a stock and one request for the calendar of results, and the SEC what it needs against no allowance. A later read asks only for what is new. A stock read for the first time has its company's 8-Ks of the last three years that report a deal fetched as well, each once and kept, so the first morning of it takes up to 4 minutes more. Started by hand it waits for the night and the runs that come first, and lets the model and its lock go while it stands aside.
 
+**Holding one order for the day,** on the operator's word, where the check cleared it and they would not buy (see: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it). `<stock>` is its ticker, `<index>` `GSPC`, `MID` or `SML`, and `<family>` the strategy as the store names it: `pullback`, `breakout`, `drift`, `improving`, `heavyweight` or `quality`:
+
+```
+dotnet run --project src/EquityBrief.Worker -- order-news --hold <stock> --index <index> --strategy <family> --why "<reason>"
+dotnet run --project src/EquityBrief.Worker -- order-news --hold <stock> --index <index> --strategy <family> --why "<reason>" --word
+```
+
+The first prints the order it found and what its line will say, and writes nothing. The second adds one row to `order_news` beside the morning's answer and one to the run log, changes none that stands and asks nothing of a model or a provider. It is given on a trading day once the read of 8:30 am has answered the order and before that day's night has stored its bars, and refuses otherwise, saying why. It holds that day alone: the next morning reads the order again, and an order still not wanted is held again after that read. On the day the pages that draw the order say "Held back today on your word: " and the reason; the read surface keeps an answer for up to ten minutes.
+
 **Trying the question,** on the operator's word, before it stops a buy (see: The news question is tried on every paper trade before it stops a buy). It is run over a copy of the store, so a trial writes nothing to the live one: `EquityBrief__DataRoot` names the copy's folder, `EquityBrief__BesideDataRoot` the live one, whose jobs it then waits for and whose lock on the model it shares, and the account's settings file is copied beside the store, since the accounts are worked at its sizes. Its steps, in order, each going on from what the ones before kept:
 
 ```
