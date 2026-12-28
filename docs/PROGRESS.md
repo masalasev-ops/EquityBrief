@@ -19858,3 +19858,49 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    - to the change on the live store: the card read there on both indexes.
             - what 27.3f and 27.3h carry, unchanged.
+
+### 27.3i - An order can be held from buying for one day on the operator's word, written beside the morning's answer   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e, 27.3f, 27.3h but for the closing
+            itself, which the night of 28 December makes, and the study of the big winners; in progress, this; next, the check's
+            question on industry news at 27.3j, then the list of what is not done and one page in plain words, where the phase
+            stops.
+Ordered:    by the operator on the morning of 28 December: hold Carnival's order for Strong earnings on the S&P 500 that day on
+            their word, before that day's night, as an addition that changes no stored price, order or trade. The words stand in
+            section 57 of the order file under `prompts/`.
+Built:      - `order-news --hold` names an order by its stock, index and strategy with the operator's reason. It prints the
+              order and what its line will say, and with `--word` adds one row to `order_news`, the morning's own answer for
+              that order with the reason in it, and one to the run log.
+            - an answer so held reads "Held back today on your word: " and the reason wherever the order's line is drawn, "held
+              on your word: " in a list that names many, and holds the account from buying that day as any other reason does.
+            - a read of the same day made again, and each of the day's three checks, keeps the word. The next morning's read
+              answers the order afresh.
+            - it is refused, with why and with nothing written, on a day the exchange is closed, once the day's bars are stored,
+              for an order no running strategy has, and before the morning's read has answered the order.
+Found:      - that morning's check cleared the order with "Nothing bad found". It drops a story whose title and opening do not
+              name the company, as none of those of the strikes on Cuba named Carnival, and its question answers no to news of
+              an industry. 27.3j is the check's own answer to that.
+Settled:    - a hold is an answer like any other and no table of its own, so every reader of the mornings follows it with no
+              line changed in the accounts or the night.
+            - it holds one day. A hold with no end would stand after the news it was given for.
+            - it says nothing of the morning's answers of other orders, and a stock at or under its stop on the day ends its
+              order as on any day the news held it.
+Measured:   nothing over the live store yet: the hold is given there after the merge, printed first, and read on the pages.
+Moved:      nothing. No rule's pin, no pinned file, no stored row, no migration and no account.
+Guide:      `docs/HOW_IT_WORKS.html`: a sentence on holding an order for one day.
+Tests:      6,541, three more than 27.3f's correction.
+Mutated:    25, by the rule stated before the run: each line that brings a rule of the hold undone on its own at the one place
+            that does its work, alone in a copy of the tree. In the first run 24 turned a test red. The other, a command that
+            names no strategy and no reason, was refused for another cause, and its test now reads which parts the refusal
+            names. All 25 are red.
+Claims:     1,946, the same as 27.3f's correction: the row changed stood already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,541 of 6,541 tests ran with none failed, migrations 0 to
+            227 with none pending, schema version 227, against `data-ci` and never `data`; the phase report 73 tables, 1,946
+            claims, 1,946 passing, none out of scope and none unexamined, 1,964 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the merge: Carnival's order held on the live store before the night of 28 December, and its line read on the
+              pages.
+            - to each trading day until 27.3j is used by the read before the open: the same hold given again after that read.
+            - to 27.3j: the question on industry news, and the opening prices beside a story.
+            - what 27.3h and 27.3f's correction carry, unchanged.
