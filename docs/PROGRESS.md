@@ -19730,3 +19730,94 @@ Carried:    - to the afternoon of 28 December, after the read before the open ha
               cancels.
             - to 27.3h: the older settings' open trades and the totals.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3h - The night of 28 December closes every open trade and order the settings since replaced still hold, a stock is held back by its strategy's own trades alone, and the total of what the accounts made over their fund is the sum of the rows above it   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e, 27.3f and the study of the big
+            winners; in progress, this; next, the list of what is not done and one page in plain words, where the phase stops.
+Ordered:    by the operator on 2026-12-27, word for word in section 44 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: "Close the open paper trades of all other older
+            settings at the next open, on all three indexes. Mark each as closed because its version was replaced. Cancel any
+            order they still have waiting." and "the total is the sum of the rows above it".
+Built:      - a step of the night, before anything reads a list or a trade. On the first night holding the session of 28
+              December it sells every trade of a setting since replaced at its stock's first open from that day, under the words
+              "closed because its version was replaced", and cancels every order one still waits with, all in one transaction
+              over the three indexes. It keeps what the version of Strong earnings beside its successor holds and waits for,
+              leaves a trade its own plan sells at that open to that plan, and leaves one whose stock has no open since to a
+              later night. It closes nothing of a setting replaced later. No row is removed.
+            - migration 227: the tables of Quality and Fundamentals take the closing's reason and the day of the sale, each
+              rebuilt with every row copied across.
+            - the S&P 500's Bounce orders a stock its list keeps off for another strategy's trade or an older setting's, after
+              the picks its list names and within five a night. The S&P 500's three price accounts buy every order their own
+              rule placed.
+            - a stock two strategies order on one night is an idea of each on Home and Plans, on every index.
+            - every reader says such a trade was closed because its version was replaced, and none counts it as a take-profit, a
+              stop or a time limit. No page draws the closing, and no message tells of it. Run draws the step only where it
+              failed.
+            - in "Whole account against the fund" each total is the sum of the rows above it, on Accounts and on "Is each
+              strategy worth running?", whose last row adds the three indexes'. The night's check of the pages adds up every
+              total of every page and names one that is not what its rows come to.
+Found:      - the S&P 500's Bounce takes its picks from the page's list, unlike every other rule, and that list keeps a stock
+              off while any strategy's trade in it is open. Older listings of Strong earnings had kept it from ordering ROP on
+              24 November, ERIE on 3 December and UPS on 21 and 22 December.
+            - on the S&P 400 and 600 a stock two strategies ordered on one night was drawn under the first alone, so the picks
+              proof would have named the other's order as one no page shows.
+            - a strategy's panel on Plans could say in one sentence that its list was empty because a stock was held and in the
+              next that it had ordered that stock.
+            - Run's line on the night's order changes counted the older settings' changes, 56 for 24 December, where Orders
+              counts the running settings' alone.
+Settled:    - this checkpoint amends its own done condition three times. The closing stands on the live store with the night of
+              28 December, after this merges; the operator is told its counts that evening, so the entry after this one says how
+              it read there; and a trade whose stock has had no open since stays held. That is one alone, the S&P 400's ROKU,
+              bought on 23 October by a replaced Breakout, whose last stored price is 6 November's.
+            - the closing is done once, by its date. The settings it closes are those the register holds replaced as that night
+              starts, so a trade open at a later approval finishes under the version that bought it, as the decision of 23
+              December has it.
+            - the trades of the two strategies' paper ideas listed before that day are closed with the rest, which frees each
+              idea to buy what the new version buys.
+            - an older setting's paper trade in a stock the operator recorded with "I bought this" is closed too. Their own
+              record keeps its stop, its take-profit and its messages. None is recorded today.
+            - in the other money columns a total may stand up to half a dollar a row from the sum of what is drawn, which is
+              rounding, and the check allows that and no more.
+Measured:   - the operator's word of 27 December asks for the trial on the copy. Each night was worked by the branch's own
+              worker, `replay-night --session`, on throwaway copies of the store, below normal priority on 8 of 16 processors, 1
+              to 3 minutes a night.
+            - the closing alone, over the store as it stands with 27.3f's change, read as of 24 December: 1,090 rows closed,
+              none left to its own plan, 3 held, all ROKU's. Under the strategies' own names 101 trades were sold and 6 orders
+              cancelled. S&P 500: Strong earnings 18, Fundamentals 3, Quality 7. S&P 400: Breakout 2, Strong earnings 13 and 2
+              orders, Fundamentals 28 and 4 orders, Quality 2, Sector heavyweights 1. S&P 600: Strong earnings 17, Fundamentals
+              6, Quality 4. The rest are their paper ideas' and the pages' lists', 969 sold and 14 cancelled.
+            - no row is gone from any table, only the closing's own columns changed, the register and the operator's own trades
+              are untouched, and each of 165 accounts reads the same to the cent before it and after. Run again the same evening
+              it closes nothing.
+            - inside a night: 24 December worked with the closing and without it differs in the rows it closed and in nothing
+              else.
+            - the reshuffle: 1 and 2 December worked with the closing dated 1 December and without it. Quality buys 10 stocks on
+              each index from its own $100,000, leaving $904, $257 and $215 in cash, where without it 2, 4 and 4. The S&P 400's
+              Sector heavyweights buys three more. Every other running strategy's account is the same on both.
+            - on the pages over that copy the column adds up to its total on both pages: +$959, +$2,238 and +$5,976 on the three
+              indexes, and +$9,173 for all of them. The night's check of the pages reads 59, 28 and 15 orders and trades with
+              none that differs, and no page names the closing. One sweep of the main pages, 73 pages and 3,135 things checked,
+              finds Bounce's repeated rows alone, which phase 28's list holds. Both pages were photographed at 1440 and a true
+              390 in both palettes, none wider than its screen.
+Moved:      the sums' fingerprint, from 39c0adbc97c910fb to 0965675fca68dfb3. Migration 227. No rule's pin and no pinned file.
+            No running strategy's trade, order or account moves with the merge.
+Guide:      `docs/HOW_IT_WORKS.html`: what becomes of an older setting's open trades, why a stock is held back, and the totals
+            the nightly check adds up.
+Tests:      6,537, 20 more than 27.3f's.
+Mutated:    141, by the rule stated before the run: each rule the branch brings undone on its own at the one line that does its
+            work, alone in a copy of the tree. In the first run 39 turned no test red. 37 of them have a case now that reads
+            what the line changes. Two cannot matter: a pick is left out as past the fifth only where its strategy has listed
+            five, so no room is left for it; and nothing reads the row of a stock freed from the held-back ones once its count
+            and its note are gone. The other 139 are red.
+Claims:     1,946, two more than 27.3f's: the closing's row in the catalogue and its row in the read and write matrix.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,537 of 6,537 tests ran with none failed, migrations 0 to
+            227 with none pending, schema version 227, against `data-ci` and never `data`; the phase report 73 tables, 1,946
+            claims, 1,946 passing, none out of scope and none unexamined, 1,964 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the night of 28 December: the trades closed for each strategy on each index and the places Quality has free,
+              read off the live store and told to the operator, and the totals of the two pages read again.
+            - to the reshuffle of 4 January: Quality's places filled from its own $100,000.
+            - to the list of what is not done: a way to bring an older version up, and the code that drew the older settings.
+            - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.

@@ -103,7 +103,8 @@ public partial class FixtureExpectations
 
         command.CommandText = $"SELECT group_concat(name, ' ') FROM (SELECT name FROM temp.sqlite_master WHERE type = 'view' AND name <> '{PaperReads.LeftOut}' ORDER BY name);";
 
-        Assert.Equal(hidden, Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture)!.Split(' '));
+        // The run log names no strategy and has a view for one row alone, the one saying older settings' trades were closed.
+        Assert.Equal(hidden.Append("run_log").Order(StringComparer.Ordinal), Convert.ToString(command.ExecuteScalar(), CultureInfo.InvariantCulture)!.Split(' '));
     }
 
     // Each table with a row of every strategy it can hold one of listed the day before its settings' first session and one on that day, and
