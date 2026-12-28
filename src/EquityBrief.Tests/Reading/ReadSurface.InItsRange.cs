@@ -196,11 +196,9 @@ public partial class ReadSurface
             },
             head, old, new PaperLink("400", Rule: DriftRule.Name)));
 
-        SaysAll(
-            Card(null),
-            "<tr data-row=\"bought\"><td>Trades bought</td><td class=\"r num\">0</td><td class=\"r num\">0</td></tr>",
-            "<tr data-row=\"sold\"><td>Trades sold</td><td class=\"r num\">0</td><td class=\"r num\">1</td></tr>",
-            "<tr data-row=\"open\"><td>Open now</td><td class=\"r num\">0</td><td class=\"r num\">1</td></tr>");
+        Assert.Equal(
+            ["Trades bought 0 0", "Trades sold 0 1", "Open now 0 1"],
+            Blocks(Card(null), "<tr data-row=\"(?:bought|sold|open)\">.*?</tr>").Select(row => Words(row).Trim()));
 
         const string Unread = "No news is read for revision 4's orders, so it buys what the morning check would stop.";
 
