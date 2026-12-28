@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
@@ -317,10 +319,17 @@ public partial class FixtureExpectations
 
             var copied = Scalar(store, "SELECT COUNT(*) FROM index_rule_trade;");
 
+            // The Improvement loop says at once that the operator gave their word on it, on the two indexes it was made on.
+            Assert.Contains($"{OneWordGiven} Nothing for you to do. It was applied on your word. {TheirWordOnIt(5)}.", await DecidedOn(store, TheChange.AddMinutes(1), "400"), StringComparison.Ordinal);
+            Assert.Contains($"{OneWordGiven} Nothing for you to do. It was applied on your word. {TheirWordOnIt(3)}.", await DecidedOn(store, TheChange.AddMinutes(2), "600"), StringComparison.Ordinal);
+            Assert.Contains(NoWordGiven, await DecidedOn(store, TheChange.AddMinutes(3), "500"), StringComparison.Ordinal);
+
             await RunSteps(store, TheChange.AddHours(1), TakenBack);
 
             var back = TheChange.AddHours(2);
             var register = await new PaperReads(store.DatabaseFile).RegisteredCandidatesAsync();
+
+            Assert.Contains(NoWordGiven, await DecidedOn(store, back, "400"), StringComparison.Ordinal);
 
             Assert.Equal(before, Written(await StrongEarningsStandingAt(store, back)));
             Assert.Equal(running, await RunningAt(store, back));
@@ -405,7 +414,33 @@ public partial class FixtureExpectations
                 new Dictionary<string, (int, ComparedCount, double?, double?)>(), new Dictionary<int, VerdictRevisions.Alteration>());
 
             Assert.Equal(revisions.TakeLast(2).Select(revision => (revision.Number, RevisionReasons.Of("drift-400", revision, revisions)!.Why)), lines.TakeLast(2).Select(line => (line.Number, line.Why)));
+
+            // And the Improvement loop counts both among the changes the operator gave their word on, the newer first.
+            var decided = await DecidedOn(store, at.AddMinutes(1), "400");
+
+            Assert.Contains("You gave your word on 2 changes on this index: 2 approved and 0 declined.", decided, StringComparison.Ordinal);
+            Assert.Matches(
+                "5 Jan 2027 Strong earnings Approved What it changed It went back to the settings of revision 4\\. What came of it Strong earnings runs it as revision 6 from the night of 5 Jan 2027\\..*"
+                + "28 Dec 2026 Strong earnings Approved What it changed It buys every pick .* Strong earnings ran it as revision 5 from 28 Dec 2026 to 4 Jan 2027\\.",
+                decided);
         }
+    }
+
+    const string OneWordGiven = "You gave your word on 1 change on this index: 1 approved and 0 declined.";
+
+    const string NoWordGiven = "You have not yet given your word on any change on this index.";
+
+    static string TheirWordOnIt(int number) => FormattableString.Invariant(
+        $"28 Dec 2026 Strong earnings Approved What it changed It buys every pick at the next open, inside a price range, and no longer waits for a lower price. What came of it Strong earnings runs it as revision {number} from the night of 28 Dec 2026");
+
+    // What the Improvement loop's page of an index says the operator decided, at an instant.
+    static async Task<string> DecidedOn(TemporaryStore store, DateTimeOffset at, string index)
+    {
+        using var host = new Reading.ReadSurface.Host(store.Root, FixedClock.At(at, SessionZones.UnitedStates), asSent: true);
+        using var client = host.CreateClient();
+        var card = Regex.Match(await client.GetStringAsync("/screens/loop?universe=" + index), "data-card=\"loop-decisions\".*?</section>", RegexOptions.Singleline).Value;
+
+        return Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(card, "^[^>]*>|<[^>]+>", " ")), "\\s+", " ");
     }
 
     // What the command refuses: each says why, leaves one row on the run log, and writes nothing else.

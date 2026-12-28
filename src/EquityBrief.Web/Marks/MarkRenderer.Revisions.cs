@@ -891,7 +891,7 @@ public sealed partial class MarkRenderer
             (ReadByTheMonthlyRun(variant) ? variant.Passed!.Run : variant.TestRun) is { } ran ? PastResult.Of(SameFigures.IndexOf(link.Universe), head.Family, ran) : null;
 
         html.Append(none);
-        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Each opens on a page of its own.{(checkedByNews ? " " + Escaped(VariantsUnread(name.ToLowerInvariant())) : string.Empty)}</p>"));
+        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision, but only on your word. Each opens on a page of its own.{(checkedByNews ? " " + Escaped(VariantsUnread(name.ToLowerInvariant())) : string.Empty)}</p>"));
 
         if (variants.Length > 0 && variants.All(variant => Past(variant) is null) && OldResults.Waits())
         {

@@ -26,7 +26,14 @@ public sealed record LoopDecided(
     DateOnly? Cutoff = null,
     IReadOnlyList<LoopTestRow>? Tests = null,
     IReadOnlySet<string>? Registered = null,
-    bool Refused = false);
+    bool Refused = false)
+{
+    // The changes the operator gave their word on by themselves.
+    public IReadOnlyList<LoopOwnWord> Own { get; init; } = [];
+}
+
+// A change the operator gave their word on by itself, where no monthly run put it to them: its strategy and the revision it started.
+public sealed record LoopOwnWord(string Family, Core.Paper.RevisionView Revision);
 
 // The Loop page's marks: a family's rule today in the words its run stored, and each proposal tested against it, its
 // change, its verdict part by part and its test years with the setting each fold's learning years chose. Every figure
@@ -392,11 +399,11 @@ public sealed partial class MarkRenderer
     static IEnumerable<(int Year, int Units, double Proposed, double Current)> YearsOf(LoopProposalRow proposal, IEnumerable<LoopTestRow> years) =>
         years.Where(year => year.Family == proposal.Family && year.Proposal == proposal.Proposal).Select(year => (year.Year, year.ProposedUnits, year.ProposedTotal, year.CurrentTotal));
 
-    // Every decision on the index, newest first, with what the apply step did, and every setting approvals stored, each
-    // family's newest first; none where neither holds a row.
+    // Every decision on the index and every change the operator gave their word on by itself, newest first, with what came of each, and
+    // every setting approvals stored, each family's newest first; none where none of them holds a row.
     public string LoopHistory(LoopDecided decided, IReadOnlyDictionary<string, LoopStanding>? standings = null, IReadOnlyDictionary<string, (ChangeNeed Need, string Href)>? needs = null)
     {
-        if (decided.Decisions.Count == 0 && decided.Settings.Count == 0)
+        if (decided.Decisions.Count == 0 && decided.Settings.Count == 0 && decided.Own.Count == 0)
         {
             return "<p class=\"degraded\" data-loop-history=\"none\">No proposal on this index holds your word yet, and no approval has changed a rule here.</p>";
         }
@@ -415,12 +422,15 @@ public sealed partial class MarkRenderer
             html.Append("</ul></div>");
         }
 
-        if (decided.Decisions.Count > 0)
+        if (decided.Decisions.Count > 0 || decided.Own.Count > 0)
         {
-            html.Append(Invariant, $"<ul class=\"loop-decisions\" data-decisions=\"{decided.Decisions.Count}\">");
+            var rows = decided.Own.Select(one => (Day: DayOf(one.Revision.From), Row: OwnWordRow(one))).ToList();
+
+            html.Append(Invariant, $"<ul class=\"loop-decisions\" data-decisions=\"{decided.Decisions.Count}\" data-own=\"{decided.Own.Count}\">");
 
             foreach (var one in decided.Decisions)
             {
+                var row = new StringBuilder();
                 var (word, kind) = one.Decision == LoopDecisions.Declined ? ("Declined", "declined")
                     : one.Withdrawal is not null ? (NotApproved, "withdrawn")
                     : ("Approved", "approved");
@@ -434,19 +444,41 @@ public sealed partial class MarkRenderer
                         _ => "Waiting for the next night",
                     };
 
-                html.Append($"<li data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
-                html.Append(NeedLine(need, href));
-                html.Append($"<p class=\"ld-head\"><span class=\"num\" data-part=\"decided\">{Escaped(DaySaid(one.DecidedAt))}</span>{FamilyMark(one.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\" data-part=\"word\">{word}</span></p><dl>");
-                html.Append($"<dt>Change tried</dt><dd data-part=\"change\">{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</dd>");
-                html.Append(one.Decision == LoopDecisions.Declined ? $"<dt>Why you declined it</dt><dd data-part=\"reason\">{Escaped(one.Reason ?? "no reason was recorded")}</dd>"
+                row.Append($"<li data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
+                row.Append(NeedLine(need, href));
+                row.Append($"<p class=\"ld-head\"><span class=\"num\" data-part=\"decided\">{Escaped(DaySaid(one.DecidedAt))}</span>{FamilyMark(one.Family)}<span class=\"pill cu-state\" data-state=\"{kind}\" data-part=\"word\">{word}</span></p><dl>");
+                row.Append($"<dt>Change tried</dt><dd data-part=\"change\">{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</dd>");
+                row.Append(one.Decision == LoopDecisions.Declined ? $"<dt>Why you declined it</dt><dd data-part=\"reason\">{Escaped(one.Reason ?? "no reason was recorded")}</dd>"
                     : string.Empty);
-                html.Append($"<dt>What came of it</dt><dd data-part=\"came\">{ListedReadings(came)}</dd></dl></li>");
+                row.Append($"<dt>What came of it</dt><dd data-part=\"came\">{ListedReadings(came)}</dd></dl></li>");
+                rows.Add((one.DecidedAt[..DayLength], row.ToString()));
             }
 
-            html.Append("</ul>");
+            html.AppendJoin(string.Empty, rows.OrderByDescending(one => one.Day, StringComparer.Ordinal).Select(one => one.Row)).Append("</ul>");
         }
 
         return html.ToString();
+    }
+
+    // The day at the head of a stored instant.
+    const int DayLength = 10;
+
+    // A change the operator gave their word on by itself: what it changed, off the committed reason of the revision it started, and the
+    // nights it runs or ran as that revision.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    static string OwnWordRow(LoopOwnWord one)
+    {
+        var revision = one.Revision;
+        var changed = (revision.Reason?.Why ?? string.Empty).Replace(", on the operator's word", string.Empty, StringComparison.Ordinal);
+        var came = $"{FamilyName(one.Family)} "
+            + (revision.Until is { } until
+                ? $"ran it as {revision.Name.ToLowerInvariant()} from {Core.Paper.RevisionView.Ran(revision.From, until)}."
+                : $"runs it as {revision.Name.ToLowerInvariant()} from the night of {Core.Paper.RevisionView.Day(revision.From)}.");
+
+        return $"<li data-own-word=\"{DayOf(revision.From)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{LoopDecisions.Approved}\" data-outcome=\"{LoopDecisions.Applied}\">"
+            + NeedLine(ChangeNeeds.OnTheirWord, string.Empty)
+            + $"<p class=\"ld-head\"><span class=\"num\" data-part=\"decided\">{Core.Paper.RevisionView.Day(revision.From)}</span>{FamilyMark(one.Family)}<span class=\"pill cu-state\" data-state=\"approved\" data-part=\"word\">Approved</span></p>"
+            + $"<dl><dt>What it changed</dt><dd data-part=\"change\">{Escaped(changed)}</dd><dt>What came of it</dt><dd data-part=\"came\">{Escaped(came)}</dd></dl></li>";
     }
 
     // The live alarm on the index: each family's periods against the low its reference gives at their own count, the

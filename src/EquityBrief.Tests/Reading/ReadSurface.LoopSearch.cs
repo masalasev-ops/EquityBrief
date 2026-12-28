@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 using EquityBrief.Api.Cloudflare;
@@ -271,6 +273,71 @@ public partial class ReadSurface
         Assert.Contains($"data-score-reads=\"{readings.Length}\"", reads, StringComparison.Ordinal);
         Assert.Equal(readings.Length, Regex.Count(reads, "<li>[^<]+</li>"));
         Assert.DoesNotContain("relative strength, ", reads, StringComparison.Ordinal);
+    }
+
+    // A change the operator gave their word on by itself stands among their decisions at the day it began, counted as approved: what it
+    // changed and the nights it runs, or ran where they took it back. An approval they never gave is still none of theirs beside it.
+    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    [Fact]
+    public void AChangeTheOperatorGaveTheirWordOnByItselfStandsAmongTheirDecisions()
+    {
+        const string Withdrawn = "loop-test-GSPC-20261107T192031Z";
+        const string Score = "the learned score, ordering the list";
+        const string Applied = "Nothing for you to do. It was applied on your word.";
+        const string Bought = "What it changed It buys every pick at the next open, inside a price range, and no longer waits for a lower price.";
+
+        static LoopOwnWord Own(int number, DateOnly from, DateOnly? until, string why) =>
+            new("drift", new RevisionView(number, from, until, "constructed") { Reason = new RevisionReason("drift-400", from, why + ", on the operator's word.", "the decision \"constructed\"") });
+
+        static LoopDecisionRow Declined(string day) =>
+            new("loop-test-MID-20261009T120000Z", "breakout", "the grid", LoopDecisions.Declined, "too young", day + "T12:00:00Z", null, null, null, 19);
+
+        static (string Said, string[] Rows) Drawn(LoopDecided decided) => (
+            MarkRenderer.LoopDecisionsSaid(decided),
+            [.. Regex.Matches(WebUtility.HtmlDecode(new MarkRenderer().LoopHistory(decided)), "<li data-[a-z-]+=\"[^\"]*\" data-family=.*?</li>", RegexOptions.Singleline).Select(row => SearchWords(row.Value).Trim())]);
+
+        var none = new LoopDecided([], [], [], null);
+        var began = Own(5, new(2026, 12, 28), null, "It buys every pick at the next open, inside a price range, and no longer waits for a lower price");
+        var ended = Own(5, new(2026, 12, 28), new DateOnly(2027, 1, 4), "It buys every pick at the next open, inside a price range, and no longer waits for a lower price");
+        var back = Own(6, new(2027, 1, 5), null, "It went back to the settings of revision 4");
+        var row = $"{Applied} 28 Dec 2026 Strong earnings Approved {Bought} What came of it Strong earnings runs it as revision 5 from the night of 28 Dec 2026.";
+
+        Assert.Equal(("You have not yet given your word on any change on this index.", 0), (Drawn(none).Said, Drawn(none).Rows.Length));
+        Assert.Contains("No proposal on this index holds your word yet", new MarkRenderer().LoopHistory(none), StringComparison.Ordinal);
+
+        var (said, rows) = Drawn(none with { Own = [began] });
+
+        Assert.Equal("You gave your word on 1 change on this index: 1 approved and 0 declined.", said);
+        Assert.Equal([row], rows);
+
+        // Taken back a week later, it is two words given, each with its own nights.
+        (said, rows) = Drawn(none with { Own = [back, ended] });
+
+        Assert.Equal("You gave your word on 2 changes on this index: 2 approved and 0 declined.", said);
+        Assert.Equal(
+            [
+                $"{Applied} 5 Jan 2027 Strong earnings Approved What it changed It went back to the settings of revision 4. What came of it Strong earnings runs it as revision 6 from the night of 5 Jan 2027.",
+                $"{Applied} 28 Dec 2026 Strong earnings Approved {Bought} What came of it Strong earnings ran it as revision 5 from 28 Dec 2026 to 4 Jan 2027.",
+            ],
+            rows);
+
+        // Between a change a monthly run put to them after it and one before it, in the order of their days.
+        (said, rows) = Drawn(new LoopDecided([Declined("2027-01-09"), Declined("2026-11-08")], [], [], null) { Own = [began] });
+
+        Assert.Equal("You gave your word on 3 changes on this index: 1 approved and 2 declined.", said);
+        Assert.Equal(3, rows.Length);
+        Assert.Contains("9 Jan 2027 Breakout Declined", rows[0], StringComparison.Ordinal);
+        Assert.Equal(row, rows[1]);
+        Assert.Contains("8 Nov 2026 Breakout Declined", rows[2], StringComparison.Ordinal);
+
+        // Beside an approval they did not give, which alone leaves no change approved.
+        var recorded = new LoopDecisionRow(Withdrawn, "quality", Score, LoopDecisions.Approved, null, "2026-11-09T19:46:39Z", LoopDecisions.Applied, "the running revision", "2026-11-10T21:43:50Z", 19)
+        {
+            Withdrawal = LoopDecisions.WithdrawalOf("GSPC", Withdrawn, "quality", Score),
+        };
+
+        Assert.Equal("No change approved by you on this index.", Drawn(new LoopDecided([recorded], [], [], null)).Said);
+        Assert.Equal("You gave your word on 1 change on this index: 1 approved and 0 declined.", Drawn(new LoopDecided([recorded], [], [], null) { Own = [began] }).Said);
     }
 
     // A search whose largest results left out come to nothing at all misses that check; two that found nothing say why once at the

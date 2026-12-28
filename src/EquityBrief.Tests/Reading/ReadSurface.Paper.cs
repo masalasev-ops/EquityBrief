@@ -207,7 +207,7 @@ public partial class ReadSurface
         Assert.Contains(".paper-key[data-line]", new SinglePageApp().Shell("EquityBrief"), StringComparison.Ordinal);
 
         // The lines beneath what the system bought and the variants' table.
-        Assert.Contains("A variant that does better can become the next revision only at a monthly run, on your word.", page, StringComparison.Ordinal);
+        Assert.Contains("A variant that does better can become the next revision, but only on your word.", page, StringComparison.Ordinal);
         Assert.Contains(ReaderText.Words(MarkRenderer.EntryPriceLine), page, StringComparison.Ordinal);
 
         // The settings are in no byte of the store, no run log row and no exported report.

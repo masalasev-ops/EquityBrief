@@ -43,14 +43,19 @@ public static class ChangeNeeds
         FormattableString.Invariant($"Nothing for you to do. It runs on paper beside today's rule and is tested again at the run of {nextRun.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}. If it passes, it comes to you on the case for a promotion");
 
     // A word already given on a change that runs on paper no longer, or never did: nothing waits, and why.
-    public static ChangeNeed Given(LoopDecisionRow word) => new(Settled, "Nothing for you to do. " + word switch
+    public static ChangeNeed Given(LoopDecisionRow word) => word switch
     {
-        { Decision: LoopDecisions.Declined } => "You declined it, and it changed nothing.",
-        { Withdrawal: not null } => "It was undone, and no run tests it again on paper.",
-        { Outcome: LoopDecisions.Applied } => "It was applied on your word.",
-        { Outcome: LoopDecisions.Refused } => "It could not be applied, and nothing changed.",
-        _ => "It is applied before the next night.",
-    });
+        { Decision: LoopDecisions.Declined } => Nothing("You declined it, and it changed nothing."),
+        { Withdrawal: not null } => Nothing("It was undone, and no run tests it again on paper."),
+        { Outcome: LoopDecisions.Applied } => OnTheirWord,
+        { Outcome: LoopDecisions.Refused } => Nothing("It could not be applied, and nothing changed."),
+        _ => Nothing("It is applied before the next night."),
+    };
+
+    // A change applied on the operator's word, put to them by a monthly run or given by itself.
+    public static ChangeNeed OnTheirWord => Nothing("It was applied on your word.");
+
+    static ChangeNeed Nothing(string why) => new(Settled, "Nothing for you to do. " + why);
 
     // The test of a change among a later run's proposals: the proposal holding the same change, and for a learned score, which each
     // run fits again, the one of the same name; none where the run did not test it.

@@ -19821,3 +19821,40 @@ Carried:    - to the night of 28 December: the trades closed for each strategy o
             - to the reshuffle of 4 January: Quality's places filled from its own $100,000.
             - to the list of what is not done: a way to bring an older version up, and the code that drew the older settings.
             - the four sign-offs 27.0's planning carries, phase 26's now after phase 28's three findings.
+
+### 27.3f - correction: a change the operator gave their word on by itself stands among their decisions on the Improvement loop, and a variant is adopted on their word alone   2026-12-28
+
+Queue:      done, 27.0, 27.0a, 27.1, 27.1a, 27.2, 27.2a, 27.2b, 27.2c, 27.2d, 27.3a, 27.3e, 27.3f, 27.3h and the study of the
+            big winners; in progress, this; next, the change to Strong earnings on the live store and the closing of the older
+            trades, then the list of what is not done and one page in plain words, where the phase stops.
+Ordered:    by the phase's own rule that what its changes make false on a page is put right in it. The pictures of every page
+            over the trial copy, taken for the phase's close, showed it.
+Built:      - "Your decisions" on the Improvement loop counts each change the operator gave their word on by itself, and each
+              time they took one back, among the changes they approved. Its row stands among the rest by its day, with what it
+              changed and the revision it runs or ran as, read off the register and the revision's committed reason, so a change
+              made in the afternoon stands there before its first night.
+            - each strategy's page and the table of variants say a variant is adopted only on the operator's word.
+Found:      - with the operator's change to Strong earnings in the store that card said "You have not yet given your word on any
+              change on this index.", since it counted only what a monthly run had put to them.
+            - the two lines on variants said one is adopted only at a monthly run, or through the monthly test and an approval
+              on the Improvement loop.
+Settled:    - an approval the operator did not give is still counted as none of theirs, beside a change they did.
+            - Run says in three places, and the architecture in three, that a rule changes only through the monthly test. That
+              wording is older than this change and is one line on phase 28's list.
+Measured:   over a copy of the store holding the change dated 28 December the card names it on the S&P 400 as revision 5 and on
+            the S&P 600 as revision 3, and on the S&P 500 draws the one approval that was not theirs as before. The changed
+            pages were photographed at 1440 and a true 390 in both palettes, none wider than its screen.
+Moved:      nothing. No rule's pin, no pinned file, no stored row, order, trade or account, no migration, and the sums'
+            fingerprint stands.
+Guide:      `docs/HOW_IT_WORKS.html`: how a variant is adopted, and what stands among the reader's decisions.
+Tests:      6,538, one more than 27.3h's.
+Mutated:    19, by the rule stated before the run: each line that brings the correction undone on its own, alone in a copy of
+            the tree. All 19 are red.
+Claims:     1,946, the same as 27.3h's: the rows changed stood already.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,538 of 6,538 tests ran with none failed, migrations 0 to
+            227 with none pending, schema version 227, against `data-ci` and never `data`; the phase report 73 tables, 1,946
+            claims, 1,946 passing, none out of scope and none unexamined, 1,964 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the change on the live store: the card read there on both indexes.
+            - what 27.3f and 27.3h carry, unchanged.

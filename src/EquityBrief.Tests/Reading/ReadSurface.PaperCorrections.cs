@@ -503,6 +503,9 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"pv-reach\" data-reach=\"narrows\">narrows the running revision</span>", AccountRowOf(traded, "V1"), StringComparison.Ordinal);
         Assert.Contains("<span class=\"pv-reach\" data-reach=\"widens\">can take trades the running revision cannot</span>", AccountRowOf(traded, "V8"), StringComparison.Ordinal);
 
+        // Beneath either, how a version is adopted.
+        Assert.All(new[] { narrowing, traded }, drawn => Assert.Contains(">A variant is adopted only on your word.</p>", drawn, StringComparison.Ordinal));
+
         // A version changing a setting whose direction is not read draws no words for it, its name saying what it changes;
         // a family with no trade counts it as one that could add trades or remove them.
         var unread = Part(Row("list-pullback", PaperAccountView.Live, null, 2), Row("V3", PaperAccountView.Variant, VersionReachKind.Unread, 1));

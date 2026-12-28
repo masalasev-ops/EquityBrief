@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-28 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - a change made on the operator's word alone stands among their decisions, and a variant is adopted on their word, at 27.3f's correction
+Authorised by: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+Was, ARCHITECTURE, Your decisions: the row ending at "it says too the day it was undone on their word and the revision trading since without it", with nothing of a change no monthly run put to the operator.
+Was, ARCHITECTURE, The lines beneath, on Paper trading: "beneath the variants' table that a variant is adopted only through the monthly test and the operator's approval on the Loop page".
+Was, phase 28's list: nothing of the places on Run and in the architecture that say a rule changes only through the monthly test.
+Was, the guide: "a variant is adopted only through the monthly test and your approval on the Loop page."; and of the decisions, "Beneath them stands every decision you have given on that index", with nothing of a change the reader gave their word on by itself.
+Now: each change the operator gave their word on by itself stands among their decisions at the day it began, counted as approved, with what it changed and the revision it runs or ran as; and a variant is adopted only on the operator's word.
+Why: the Improvement loop counted only the changes a monthly run had put to the operator, so over a copy of the store holding their own change to Strong earnings it said they had not yet given their word on any change on that index.
+
 ### 2026-12-28 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - What the settings since replaced still held is closed at the next open, only a strategy's own trades stop it buying a stock, and each total is the sum of its rows, at 27.3h
 Authorised by: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced; The S&P 500's Bounce orders a stock whatever another strategy's trade or an older setting's holds, and its three price accounts buy every order their rule places; The total of what the accounts made over their fund is the sum of the rows above it, on every page
 Was, ARCHITECTURE's catalogue: no Replaced closing; the Decision cards with nothing of the card a stock met again has beside those a family listed; and the Rule cards reading "release readings, reading pins, gate results" with no fundamental readings, the S&P 500's pullback rule keeping the picks of the page's list alone.
