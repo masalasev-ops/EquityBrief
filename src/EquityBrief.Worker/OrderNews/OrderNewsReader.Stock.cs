@@ -29,11 +29,12 @@ public sealed partial class OrderNewsReader
     // the version they are answered under puts a yes to a third look.
     sealed record StockStories(IReadOnlyList<OwnStory> Own, IReadOnlyList<(StoryRead Read, Stored Story)> Dropped, IReadOnlyList<Stored> Kept, bool ThirdLook);
 
-    // A stock's answer for a day: its stories, those the model has not answered asked now, whether its company is being bought out,
-    // its next results, and what of it could not be read.
-    async Task<StockRead> StockAsync(Working working, Known known, string ticker, DateOnly day, DateOnly need, Fetched fetched, CancellationToken cancellation)
+    // A stock's answer for a day: its stories, those the model has not answered asked now, its industry's news, whether its company
+    // is being bought out, its next results, and what of it could not be read.
+    async Task<StockRead> StockAsync(Working working, Known known, string ticker, DateOnly day, string slot, DateOnly need, Fetched fetched, CancellationToken cancellation)
     {
         var stories = await StoriesOfAsync(working, known, ticker, need, at => OrderNewsDays.DayOf(at) >= need, ask: true, cancellation);
+        var industry = await IndustryAsync(working, known, ticker, day, slot, cancellation);
 
         return new StockRead(ticker, fetched.At, [.. stories.Own.Select(one => ReadAt(known, ticker, stories, one, day, fetched.At))])
         {
@@ -42,6 +43,7 @@ public sealed partial class OrderNewsReader
             Filer = known.Ciks.ContainsKey(ticker),
             BoughtOut = await BoughtOutAsync(known, ticker, day, fetched, cancellation),
             Results = ResultsOf(known, stories.Kept, ticker, day, fetched.At, live: true),
+            Industry = industry,
         };
     }
 

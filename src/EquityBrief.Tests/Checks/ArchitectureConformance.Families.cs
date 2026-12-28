@@ -492,9 +492,9 @@ public partial class ArchitectureConformance
         // row and section 17's, and 1942 with a strategy the operator stops: its closing's catalogue and matrix rows and section 18's
         // row of it, and 1943 with the store of what an order opened outside its range did in it, and 1944 with the store of the
         // filings a company's own sale is told from, and 1946 with the catalogue and matrix rows of the closing of what replaced
-        // settings still held.
+        // settings still held, and 1948 with the two stores of an industry's news.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1946),
+            (789, 853, 6, 4, 855, 876, 1948),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

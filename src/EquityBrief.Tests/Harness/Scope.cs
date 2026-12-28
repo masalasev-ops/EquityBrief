@@ -5701,6 +5701,14 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Industry stories")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store the stories of the orders' industries stand once each with what code made of them, a copy naming the one it is of, one of no order's industry on no row",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Industry story answers")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each look at a story stands once with its answer and a check later that day asks none of them again",
+            ByMigration),
         // What each strategy's account did where the news held an order back: its component and its store.
         [CheckReach.Key(CatalogueTable, "Account filler")] = new Scoped(
             Verdict.Pass,

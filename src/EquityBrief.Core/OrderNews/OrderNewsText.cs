@@ -43,7 +43,10 @@ public static class OrderNewsText
     }
 
     // The sentences of it the model is sent, as they were written, the title first.
-    public static IReadOnlyList<string> Written(string title, string text, bool filing) => WrittenOf(title, text, MostOf(filing)).Written;
+    public static IReadOnlyList<string> Written(string title, string text, bool filing) => Written(title, text, MostOf(filing));
+
+    // The same to so many characters of its text.
+    public static IReadOnlyList<string> Written(string title, string text, int? most) => WrittenOf(title, text, most).Written;
 
     static int? MostOf(bool filing) => filing ? null : StoryCharacters;
 

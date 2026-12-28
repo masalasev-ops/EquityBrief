@@ -94,6 +94,8 @@ public sealed record StockRead(string Ticker, DateTimeOffset At, IReadOnlyList<S
     public NextResults? Results { get; init; }
 
     public string? FellWith { get; init; }
+
+    public IndustryNews? Industry { get; init; }
 }
 
 // The answer of one morning for one order: every reason it does not buy that day, each kept, and what else its line says. An
@@ -119,6 +121,8 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     public const string BadNewsReason = "bad-news";
 
     public const string NotSettledReason = "not-settled";
+
+    public const string BadIndustryReason = "bad-industry-news";
 
     public const string YourWordReason = "your-word";
 
@@ -164,6 +168,10 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     // see: Each order's check before the open tells how its index's fund moved, and holds no order for it
     public MarketMove? Market { get; init; }
 
+    // What the morning made of its industry's news, none where nothing bad was found and all of it was read.
+    // see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled
+    public IndustryNews? Industry { get; init; }
+
     [JsonIgnore]
     public bool ResultsStop => ResultsIn <= OrderNewsDays.ResultsWithin;
 
@@ -180,6 +188,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
         .. BoughtOut is not null ? [BoughtOutReason] : Array.Empty<string>(),
         .. Bad.Count > 0 ? [BadNewsReason] : Array.Empty<string>(),
         .. Waiting.Count > 0 ? [NotSettledReason] : Array.Empty<string>(),
+        .. Industry is { Holds: true } ? [BadIndustryReason] : Array.Empty<string>(),
         .. ResultsStop ? [ResultsReason] : Array.Empty<string>(),
     ];
 
@@ -216,6 +225,7 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
             Unclear = stories.Count(story => !StandsBad(story) && (story.State == StoryRead.Unclear || (story.State == StoryRead.Unread && !OrderNewsDays.StopsOn(story.On, order.Day)))),
             FellWith = stock.FellWith,
             Filer = stock.Filer,
+            Industry = stock.Industry?.For(order),
         };
     }
 
@@ -235,9 +245,9 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
             : [byFall with { State = StoryRead.Bad, Why = null, From = null, Settled = null }, .. byWords.Where(story => story.Id != byFall.Id)];
     }
 
-    // An order whose stock was never reached, with why.
-    public static OrderMorning Unreached(OrderToRead order, DateTimeOffset at, string why) =>
-        new(order.Day, order.Listed, OrderNewsDays.From(order.Listed), at, order.Stops) { NotRead = [why] };
+    // An order whose stock was never reached, with why, and what of its industry holds it already.
+    public static OrderMorning Unreached(OrderToRead order, DateTimeOffset at, string why, IndustryNews? industry = null) =>
+        new(order.Day, order.Listed, OrderNewsDays.From(order.Listed), at, order.Stops) { NotRead = [why], Industry = industry?.For(order) };
 
     // The answer as its row holds it, and read back from it.
     public string ToJson() => JsonSerializer.Serialize(this, Json);

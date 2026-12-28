@@ -191,6 +191,6 @@ public static class OrderNewsQuestion
     internal static string? Written(JsonObject read, string name) =>
         read[name] is JsonValue value && value.TryGetValue<string>(out var word) ? word.Trim() : null;
 
-    static int? Whole(JsonObject read, string name) =>
+    internal static int? Whole(JsonObject read, string name) =>
         read[name] is JsonValue value && value.TryGetValue<int>(out var number) ? number : null;
 }

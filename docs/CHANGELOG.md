@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-28 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - the check before a buy also reads the news of a stock's industry, at 27.3j
+Authorised by: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled
+Was, ARCHITECTURE's catalogue, the Order news reader: reading no member readings, no store of an industry's news and no live quotes feed, writing no store of an industry's news, and asking nothing of an industry between a company's sale and code's answer for each order.
+Was, on the read before a buy: "It is held on a day any of five things stands, each kept with its words", with nothing of its industry's; and nothing of the second question, what it reads, what it holds and when the order buys again.
+Was, on what the answers stop: an order ending "where the stock traded at or under its stop on a day it was held;" on every such day alike.
+Was, the page's row of the orders the news holds back: ending at "and beneath every order its news line", with nothing of its industry's words.
+Was, the stores: neither the Industry stories nor the Industry story answers.
+Was, section 17, the read before a buy: ending at how its index's fund moved, with no largest companies of an industry, no length of a story of one, no share of the read's time and no day a stock has settled by.
+Was, section 18, an order's news that cannot be read: nothing of its industry's.
+Was, phase 27's row: "and no buy that day where the news is bad, the company has agreed to be bought out,".
+Was, SCHEMA: neither `industry_story` nor `industry_story_answer`; `order_news`'s `reasons` with no `bad-industry-news`, its `detail` with nothing of an industry's news, and its paragraph holding no order for one.
+Was, RUNBOOK, the read before a buy: "Five kinds buy nothing that day"; the read's cost with no market's stories and no delayed quotes; and its row and its tables with nothing of an industry's news.
+Was, the guide, the news read before a buy: one question about each story, and nothing of the stock's industry.
+Now: the read asks of the market's stories since the last close whether something has just hurt a stock's whole industry, or a place or a supply its company depends on, and holds the stock's orders a day at a time until the news is no worse and the stock has settled.
+Why: on the morning of 28 December the check cleared Carnival's order on the day of the strikes on Cuba, since its question of a company answers no to news of an industry, and the operator ordered a second question beside it.
+
 ### 2026-12-28 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/SCHEMA.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - the operator can hold one order from buying for a day by their word, and the phase takes in the check's question on industry news, at 27.3i
 Authorised by: The operator's word holds a strategy's order from buying for one day, written beside the morning's answer and never over it
 Was, ARCHITECTURE's catalogue, the Order news reader's runs by hand: ending at "and <code>--answers-from</code> brings the trial's newest answers from the copy of the store it read over"; and beneath the read before a buy, nothing of an order the operator holds.

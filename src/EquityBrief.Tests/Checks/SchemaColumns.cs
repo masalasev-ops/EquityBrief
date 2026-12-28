@@ -197,6 +197,9 @@ public class SchemaColumns
     // The filings a company's own sale is told from, each with its words.
     internal static string[] OrderAgreementStoreRows => [CheckReach.Key(Scope.StoresTable, "Order agreements")];
 
+    // The market's stories an industry is read by, and the model's answers about them.
+    internal static string[] IndustryNewsStoreRows => [.. new[] { "Industry stories", "Industry story answers" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
+
     // What each strategy's account did with an order the news held back.
     internal static string[] AccountFillStoreRows => [CheckReach.Key(Scope.StoresTable, "Account fills")];
 
@@ -457,6 +460,7 @@ public class SchemaColumns
             .. AccountFillStoreRows,
             .. RangeFillStoreRows,
             .. OrderAgreementStoreRows,
+            .. IndustryNewsStoreRows,
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,

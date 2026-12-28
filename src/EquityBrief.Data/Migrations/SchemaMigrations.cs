@@ -848,6 +848,7 @@ public static class SchemaMigrations
         new Migration(225, "create range_fill: what an account of Quality or Fundamentals did with each order its rule's own record bought at an open outside the range the order states", CreateRangeFill),
         new Migration(226, "create order_agreement: each report of a stock's company read before a buy for whether it has agreed to be bought out", CreateOrderAgreement),
         new Migration(227, "rebuild quality_holding and improving_trade so a holding closed because its version was replaced is admitted, with the session it was sold on; every row copied across and each kept before says none", BooksTakeReplaced),
+        new Migration(228, "create industry_story and industry_story_answer: every story since the last close read for the industries of the stocks an order could buy, and what the model answered of each", CreateIndustryNews),
     ];
 
     // A holding or an order of a book of Quality or Fundamentals whose settings were replaced, closed at the next open on the
@@ -7342,6 +7343,63 @@ public static class SchemaMigrations
         BEGIN SELECT RAISE(ABORT, 'order_change takes inserts alone.'); END;
         CREATE TRIGGER order_change_takes_inserts_alone_on_removal BEFORE DELETE ON order_change
         BEGIN SELECT RAISE(ABORT, 'order_change takes inserts alone.'); END;
+    ";
+
+    // The stories since the last close that one of the orders' stocks or one of the largest companies of their industries is tagged
+    // with, each kept once whichever stocks it reached, and what the local model answered of each: whether it tells of an event that
+    // hurts an industry, what the sentence it rests on states by itself, whether that event hurts one company, and what it tells
+    // beside an event that holds a stock already.
+    // see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled
+    const string CreateIndustryNews = @"
+        CREATE TABLE industry_story (
+            story_id      TEXT    NOT NULL PRIMARY KEY,
+            published_at  TEXT    NOT NULL,
+            title         TEXT    NOT NULL,
+            link          TEXT,
+            site          TEXT    NOT NULL,
+            tickers       TEXT    NOT NULL,
+            state         TEXT    NOT NULL CHECK (state IN ('asked', 'dropped', 'copy')),
+            why           TEXT,
+            copy_of       TEXT,
+            text_gzip     BLOB    NOT NULL,
+            text_sha256   TEXT    NOT NULL,
+            characters    INTEGER NOT NULL,
+            fetched_at    TEXT    NOT NULL,
+            run_id        TEXT    NOT NULL,
+            CHECK ((state = 'dropped') = (why IS NOT NULL)),
+            CHECK ((state = 'copy') = (copy_of IS NOT NULL))
+        ) STRICT;
+
+        CREATE INDEX industry_story_by_instant ON industry_story (published_at);
+
+        CREATE TABLE industry_story_answer (
+            story_id         TEXT    NOT NULL,
+            look             TEXT    NOT NULL CHECK (look IN ('event', 'states', 'company', 'since')),
+            about            TEXT    NOT NULL,
+            question_sha256  TEXT    NOT NULL,
+            pin              INTEGER NOT NULL,
+            run_id           TEXT    NOT NULL,
+            answer           TEXT,
+            detail           TEXT,
+            sentence         INTEGER,
+            words            TEXT,
+            cause            TEXT,
+            prompt_tokens    INTEGER,
+            seconds          REAL    NOT NULL,
+            asked_at         TEXT    NOT NULL,
+            PRIMARY KEY (story_id, look, about, question_sha256, pin, run_id),
+            CHECK ((answer IS NULL) = (cause IS NOT NULL)),
+            CHECK ((look IN ('event', 'states')) = (about = ''))
+        ) STRICT;
+
+        CREATE TRIGGER industry_story_takes_inserts_alone_on_change BEFORE UPDATE ON industry_story
+        BEGIN SELECT RAISE(ABORT, 'industry_story takes inserts alone.'); END;
+        CREATE TRIGGER industry_story_takes_inserts_alone_on_removal BEFORE DELETE ON industry_story
+        BEGIN SELECT RAISE(ABORT, 'industry_story takes inserts alone.'); END;
+        CREATE TRIGGER industry_story_answer_takes_inserts_alone_on_change BEFORE UPDATE ON industry_story_answer
+        BEGIN SELECT RAISE(ABORT, 'industry_story_answer takes inserts alone.'); END;
+        CREATE TRIGGER industry_story_answer_takes_inserts_alone_on_removal BEFORE DELETE ON industry_story_answer
+        BEGIN SELECT RAISE(ABORT, 'industry_story_answer takes inserts alone.'); END;
     ";
 
     public static int LatestVersion => All.Max(migration => migration.Version);

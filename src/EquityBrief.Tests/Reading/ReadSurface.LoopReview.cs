@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
@@ -190,8 +191,15 @@ public partial class ReadSurface
             var sentence = RemoveReasons.Sentence(opening ? reason + "16 Nov" : reason, night);
 
             Assert.Contains("broker", sentence, StringComparison.Ordinal);
-            Assert.DoesNotContain(reason, sentence, StringComparison.OrdinalIgnoreCase);
+
+            // One reason is stored in the operator's own words for it, which are the sentence.
+            if (reason != HeldWords.ClosedUnderItsStop)
+            {
+                Assert.DoesNotContain(reason, sentence, StringComparison.OrdinalIgnoreCase);
+            }
         }
+
+        Assert.Equal("Closed below its stop while held back by the news. Cancel the order at your broker.", RemoveReasons.Sentence(HeldWords.ClosedUnderItsStop, night));
 
         Assert.Equal("Something new. Cancel the order at your broker.", RemoveReasons.Sentence("something new", night));
     }

@@ -5603,7 +5603,9 @@ static OrderNewsReader NewsReaderOf(Microsoft.Extensions.Configuration.IConfigur
         clock,
         store.DatabaseFile,
         store.DataRoot,
-        phone: phone);
+        phone: phone,
+        market: EodhdNewsFeed.Live(address, credentials),
+        beforeOpen: EodhdBeforeOpenFeed.Live(address, credentials));
 }
 
 // The read before a buy: the news, the filings and the next results of every stock an order could buy that day, each story put to

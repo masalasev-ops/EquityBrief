@@ -29,6 +29,12 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 
     public int ThirdLooks { get; init; }
 
+    // Its stocks' industries read, the market's stories kept for them and the looks the model took at those, none where no
+    // industry's news is read, and why not all of it was.
+    public (int Read, int Stories, int Asked)? Industries { get; init; }
+
+    public string? IndustriesCause { get; init; }
+
     // The accounts its orders were listed from, as the night left them.
     public IReadOnlyList<IndexOrders> Accounts { get; init; } = [];
 }
@@ -59,7 +65,9 @@ public sealed partial class OrderNewsReader(
     string databaseFile,
     string dataRoot,
     Func<TimeSpan, CancellationToken, Task>? wait = null,
-    IPhoneMessageFeed? phone = null) : IComponent
+    IPhoneMessageFeed? phone = null,
+    INewsFeed? market = null,
+    IBeforeOpenFeed? beforeOpen = null) : IComponent
 {
     public const string Stage = "order-news";
 
@@ -89,15 +97,18 @@ public sealed partial class OrderNewsReader(
             new StoreTouch(Store.InsiderTrade, Touch.Read),
             new StoreTouch(Store.ReportedQuarter, Touch.Read),
             new StoreTouch(Store.Calendar, Touch.Read),
+            new StoreTouch(Store.MemberReading, Touch.Read),
             new StoreTouch(Store.OrderNewsPin, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderNewsRead, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStory, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStoryAnswer, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderAgreement, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.IndustryStory, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.IndustryStoryAnswer, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderNews, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
-        Feeds: [Feed.News, Feed.FilingsArchive, Feed.EarningsCalendar, Feed.LocalModel, Feed.PhoneMessages]);
+        Feeds: [Feed.News, Feed.FilingsArchive, Feed.EarningsCalendar, Feed.LocalModel, Feed.LiveQuotes, Feed.PhoneMessages]);
 
     readonly Func<TimeSpan, CancellationToken, Task> wait = wait ?? Task.Delay;
 
@@ -123,6 +134,13 @@ public sealed partial class OrderNewsReader(
 
         // The reports kept for telling whether a company is being bought out.
         public int Reports { get; set; }
+
+        // The market's stories kept for the stocks' industries, and those industries, none where no industry's news is read.
+        public int IndustryStories { get; set; }
+
+        public Industries? Industries { get; set; }
+
+        public Known? Known { get; set; }
 
         public int Asked { get; set; }
 
@@ -231,7 +249,14 @@ public sealed partial class OrderNewsReader(
             {
                 var at = clock.UtcNow;
 
-                await AnswerAsync(working, slot, [.. left.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, late)))], answered, cancellation);
+                // A read that reached no order still carries what an earlier morning left of its industry's news, asking no one anything.
+                if (market is not null && working.Industries is null)
+                {
+                    working.Known ??= await KnownAsync(orders, null, night, cancellation);
+                    working.Industries = await LeftAloneAsync(orders, day, slot, late, cancellation);
+                }
+
+                await AnswerAsync(working, slot, [.. left.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, late, LeftUnread(working, order.Ticker, day, late))))], answered, cancellation);
             }
         }
 
@@ -259,7 +284,16 @@ public sealed partial class OrderNewsReader(
     }
 
     static OrderNewsRun RunOf(Working working, DateOnly day, string slot, DateOnly night, IReadOnlyList<OrderRead> answered) =>
-        new(working.RunId, day, slot, night, answered, working.Stop) { Stories = working.Stories, Asked = working.Asked, SecondLooks = working.SecondLooks, ThirdLooks = working.ThirdLooks, Accounts = working.Accounts };
+        new(working.RunId, day, slot, night, answered, working.Stop)
+        {
+            Stories = working.Stories,
+            Asked = working.Asked,
+            SecondLooks = working.SecondLooks,
+            ThirdLooks = working.ThirdLooks,
+            Industries = working.Industries is { } industries ? (industries.Read.Count, working.IndustryStories, industries.Asked) : null,
+            IndustriesCause = working.Industries?.Cause ?? working.Industries?.Why,
+            Accounts = working.Accounts,
+        };
 
     bool Over(Working working) => working.Until is { } end && clock.UtcNow >= end;
 
@@ -270,6 +304,9 @@ public sealed partial class OrderNewsReader(
     {
         var known = await KnownAsync(orders, (day, day.AddDays(ResultsAhead)), night, cancellation);
         var pending = new List<(OrderToRead[] Orders, Fetched Fetched)>();
+
+        working.Known = known;
+        working.Industries = await IndustriesOrNoneAsync(orders, day, slot, cancellation);
 
         foreach (var stock in orders.GroupBy(order => order.Ticker, StringComparer.Ordinal).Select(group => group.ToArray()))
         {
@@ -326,7 +363,7 @@ public sealed partial class OrderNewsReader(
         {
             foreach (var (stock, fetched) in stocks)
             {
-                if (await OfOneAsync(stock, () => StockAsync(working, known, stock[0].Ticker, day, NeededFrom(stock), fetched, cancellation)) is { } read)
+                if (await OfOneAsync(stock, () => StockAsync(working, known, stock[0].Ticker, day, slot, NeededFrom(stock), fetched, cancellation)) is { } read)
                 {
                     await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Of(order, read with { FellWith = known.FellWith(order) })))], answered, cancellation);
                 }
@@ -344,7 +381,7 @@ public sealed partial class OrderNewsReader(
             {
                 var at = clock.UtcNow;
 
-                await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, ReadBroke + broke.Message)))], answered, cancellation);
+                await AnswerAsync(working, slot, [.. stock.Select(order => new OrderRead(order, OrderMorning.Unreached(order, at, ReadBroke + broke.Message, LeftUnread(working, order.Ticker, day, broke.Message))))], answered, cancellation);
 
                 return null;
             }
@@ -386,6 +423,16 @@ public sealed partial class OrderNewsReader(
         INSERT INTO order_story_answer (ticker, story_id, pin, run_id, answer, kind, sentence, words, cause, second, second_cause, third, third_cause, sentences, whole, prompt_tokens, seconds, asked_at, carried_from)
         SELECT ticker, story_id, $pin, $run_id, answer, kind, sentence, words, cause, second, second_cause, $third, $third_cause, sentences, whole, prompt_tokens, $seconds, $at, COALESCE(carried_from, pin)
         FROM order_story_answer WHERE ticker = $ticker AND story_id = $story AND pin = $from_pin AND run_id = $from_run;";
+
+    // A story two reads bring in at once is kept once.
+    const string InsertIndustryStory = @"
+        INSERT INTO industry_story (story_id, published_at, title, link, site, tickers, state, why, copy_of, text_gzip, text_sha256, characters, fetched_at, run_id)
+        VALUES ($story, $published, $title, $link, $site, $tickers, $state, $why, $copy_of, $text, $sha256, $characters, $at, $run_id)
+        ON CONFLICT (story_id) DO NOTHING;";
+
+    const string InsertIndustryAnswer = @"
+        INSERT INTO industry_story_answer (story_id, look, about, question_sha256, pin, run_id, answer, detail, sentence, words, cause, prompt_tokens, seconds, asked_at)
+        VALUES ($story, $look, $about, $question, $pin, $run_id, $answer, $detail, $sentence, $words, $cause, $tokens, $seconds, $at);";
 
     const string InsertOrder = @"
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
@@ -532,8 +579,10 @@ public sealed partial class OrderNewsReader(
 
     static string Said(OrderNewsRun run) =>
         FormattableString.Invariant($"{run.Orders.Count(read => read.Morning.State == OrderMorning.ClearState)} could buy, {run.Orders.Count(read => read.Morning.State == OrderMorning.HeldState)} would be held and {run.Orders.Count(read => read.Morning.State == OrderMorning.ShownState)} of the AI stock picker's shown; ")
-        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {(With(run, OrderMorning.BoughtOutReason) is > 0 and var deals ? deals + " in a company being bought out, " : string.Empty)}{With(run, OrderMorning.BadNewsReason)} with bad company news, {(ByAFall(run) is > 0 and var fell ? fell + " of them a large fall on its own news, " : string.Empty)}{With(run, OrderMorning.NotSettledReason)} with news not settled yet, {With(run, OrderMorning.ResultsReason)} with results due; ")
+        + FormattableString.Invariant($"{With(run, OrderMorning.NotReadReason)} not read, {(With(run, OrderMorning.BoughtOutReason) is > 0 and var deals ? deals + " in a company being bought out, " : string.Empty)}{With(run, OrderMorning.BadNewsReason)} with bad company news, {(ByAFall(run) is > 0 and var fell ? fell + " of them a large fall on its own news, " : string.Empty)}{With(run, OrderMorning.NotSettledReason)} with news not settled yet, {(run.Industries is null ? string.Empty : With(run, OrderMorning.BadIndustryReason) + " with bad industry news, ")}{With(run, OrderMorning.ResultsReason)} with results due; ")
         + FormattableString.Invariant($"{run.Stories} new stories and filings, {run.Asked} put to the local model, {run.SecondLooks} looked at twice and {run.ThirdLooks} a third time")
+        + (run.Industries is var (read, stories, looks) ? FormattableString.Invariant($"; {stories} new stories for {read} industries, looked at {looks} times") : string.Empty)
+        + (run.IndustriesCause is { } cause ? "; not every industry was read: " + cause : string.Empty)
         + (run.Stop is { } stop ? "; stopped: " + stop : string.Empty);
 
     static int With(OrderNewsRun run, string reason) => run.Orders.Count(read => read.Morning.Reasons.Contains(reason, StringComparer.Ordinal));
@@ -563,7 +612,12 @@ public sealed partial class OrderNewsReader(
             badNews = With(run, OrderMorning.BadNewsReason),
             largeFalls = ByAFall(run),
             notSettled = With(run, OrderMorning.NotSettledReason),
+            badIndustryNews = run.Industries is null ? (int?)null : With(run, OrderMorning.BadIndustryReason),
             results = With(run, OrderMorning.ResultsReason),
+            industries = run.Industries?.Read,
+            industryStories = run.Industries?.Stories,
+            industryLooks = run.Industries?.Asked,
+            industriesNotRead = run.IndustriesCause,
             stories = run.Stories,
             reports = working.Reports,
             asked = run.Asked,
@@ -590,7 +644,7 @@ public sealed partial class OrderNewsReader(
         insert.Parameters.AddWithValue("$outcome", outcome);
         insert.Parameters.AddWithValue("$rows", working.Rows);
         insert.Parameters.AddWithValue("$calls", model.Requests);
-        insert.Parameters.AddWithValue("$requests", news.Requests + archive.Documents + calendar.Requests);
+        insert.Parameters.AddWithValue("$requests", news.Requests + archive.Documents + calendar.Requests + (market?.Requests ?? 0) + (beforeOpen?.Requests ?? 0));
         insert.Parameters.AddWithValue("$detail", JsonSerializer.Serialize(detail, Kept));
 
         await insert.ExecuteNonQueryAsync(cancellation);

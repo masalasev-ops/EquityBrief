@@ -191,7 +191,7 @@ public sealed partial class SinglePageApp
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
     public const string HeldBackTitle = "Reached its price, held back by the news";
 
-    public const string HeldBackMeaning = "The day's low came down to the buy price, and that morning's read of its news, filings and results date kept the account from buying. Each order is read again every trading morning until its last day.";
+    public const string HeldBackMeaning = "The day's low came down to the buy price, and that morning's read of its news, its industry's, its filings and its results date kept the account from buying. Each order is read again every trading morning until its last day.";
 
     public const string SoldOnStopTitle = "Sold on its stop";
 
