@@ -20116,3 +20116,97 @@ Carried:    - to the remedy, run from `main` straight after the merge, and the n
             - to the first read before the open after the merge: its time by the clock, what it held and let go and what its
               lines say, read against the stocks' stories before the 10 am check.
             - what 27.3f's correction carries, unchanged.
+
+### 27.14 - Phase 27 closes: its changes read on the live store, every item the operator asked for marked built, not built or answered, and what is not done in one list   2026-12-28
+
+Queue:      done, every checkpoint of phase 27; in progress, this; next, a fresh session's sign-off of phases 23 to 27 and phase
+            28's plan, each on the operator's word.
+Ordered:    by the operator on 2026-12-26 and 2026-12-27, word for word in sections 32 and 44 of
+            `prompts/2026-12-23-27.0-phase-27-the-strategy-review-order.md`: the counts of the closing, "List everything else as
+            not done, in one place, and start none of it.", "one page in plain words" and "After that, stop." And on 2026-12-28,
+            sections 52 and 54 of the same file: "If you  finish merge it right away", so the three pull requests went in before
+            the 8:30 am check, and "turn it on after the 8:30 check", so Strong earnings' change was put on the live store that
+            morning. And section 57 of it, the same morning: Carnival held on their word, and the check before a buy reading the
+            news of a stock's whole industry, "Then finish the phase as planned, with this added to my one page." And section
+            58, that evening: three additions, "No other tests. Then finish the phase: the list of what is not done, my one
+            page, and stop."
+Built:      - no code. The marking below, and two files the operator reads: `prompts/2026-12-28-27.14-what-is-not-done.md` and
+              `prompts/2026-12-28-27.14-one-page.md`.
+            - the six items of the order that ends the phase: 1 the two rule faults, built, 27.2c; 2 the buyout stop with the
+              market's line, built, 27.2d; 3 the corrected tests, built, 27.3a; 4 the pages, built, 27.3e, the old results taken
+              off on the word of 27 December; 5 Strong earnings on the S&P 400 and 600, built, 27.3f, and live, its older
+              version closed by 27.3k; 6 the study of the big winners, answered, no sign holds up. The two additions of 27
+              December, built, 27.3f and 27.3h.
+            - the order of 28 December, each of its ten points built: Carnival held for the day on the operator's word, 27.3i;
+              the news of a stock's whole industry, 27.3j, tried over 29 mornings before it stopped anything.
+            - the three additions of the evening of 28 December, built, 27.3k: industry news read from the morning before; an
+              order company news holds let go once its stock has held its price; the older Strong earnings version of the S&P
+              400 and 600 closed and off every page, and any version replaced on the operator's approval closed the same way.
+            - the first order's six stages. 1 the news check, built, 27.1 and 27.2. 2 the figures, built for every test and
+              account at 27.3a; the past rows built again and the page's own use of them, not built; the earlier versions'
+              trading costs, taken out by the operator. 3 each rule against its page, not built but for the two faults of 27.2c.
+              4 the report: its first part built, 27.2a; its second answered with the table of 18 results and a spreadsheet of
+              every trade for each; the page of verdicts, not built. 5 the judgements: the falling market, the orders that never
+              filled, letting winners run, the crash pause and buying sooner, answered; the others not built. 6 the revisions:
+              one built, Strong earnings on two indexes; a proposal's page and its button, not built, and going live and back
+              built as commands.
+            - the corrections of 22 and 23 December: every order read before its open, from ten trading days before its pick,
+              with both counts of the trial and the picks a stopped buy costs, built, 27.1 and 27.2; every run by hand on half
+              the cores and the hours of January's run, built, 27.0a. Those about the report, the warnings and the dip's few
+              trades fell with the page of verdicts and with the dip.
+            - phase 26's 27 findings: 22 built, 27.1a; 15 and 16 built, 27.0a; 10, 11 and 14 not built and on phase 28's list by
+              the word of 25 December. The ten answers: 2 and 8 built, 27.0a; 3, 4, 5, 6, 7 and 9 built, 27.1a; 10 followed; 1
+              not built, with the three findings it answers.
+            - the six additions of 23 December: 1 the finish line, answered, none of the 18 meets it; 2 the ten-line top, 3 the
+              brake, 4 waiting orders at a closed check, 5 look-alikes and 6 new ideas, not built.
+            - the words of 24 to 26 December: only the running settings worked, built; Short-term dip stopped and the S&P 500's
+              three accounts buying what they ordered, built, 27.2b; the older settings off every page and kept whole in the
+              store, built, 27.3e; a way to bring one up again from a page, a reshuffle in parts, a limit on one industry, the
+              picker's page of trades and a stock's tabs, not built; the fund as a check or as a place for idle cash, answered
+              no; the crash pause, answered no; no stage number in code, built as a check.
+Settled:    - the change to Strong earnings was put on the live store before the open, and not after the day's last check as its
+              remedy file says, on the operator's word. Before that the day's checks were listed over the live store without the
+              change and over the copy holding it: the 58 orders of the check before the open and the 451 orders and trades the
+              later checks watch are the same, line for line. The checks' own list of orders was the same before and after the
+              merges too.
+            - this checkpoint amends its own done condition three times. It names both gates, and it holds documents alone, so
+              `tools/ci.ps1` runs alone and the phase report stands as it was over 27.3k's tree the same evening. It names one
+              sweep of every page over the copy. The one started on 28 December was stopped after two hours before it gave a
+              result, and the operator ruled that evening that it is not run again. In its place stand Sunday's scheduled sweep
+              of every page over the live store, 5,181 pages in 1 h 08, and the scheduled sweep of the main pages after the
+              night of 28 December, 73 pages and 3,111 assertions, whose 6 findings are all on phase 28's list; and each page
+              27.3k changed was opened over a copy and read. And the worktrees and their branches go once this has merged, so
+              the reply that hands the phase over states their space.
+Measured:   - the night of 28 December, the first with everything before 27.3k in it: from 7:00 pm to 7:52, its proof to 8:03
+              with nothing that disagreed, the sweep of the main pages to 8:05. It closed the older settings' trades at that
+              day's open: 101 sold and 6 orders cancelled under the strategies' own names, and 969 sold and 14 cancelled of
+              their ideas' and the pages' lists. Three rows of one stock, Roku, stay open, since no price of it has come in
+              since 6 November. Each index's whole account against its fund is the sum of its rows: $2,488, $2,543 and $6,639
+              ahead on the S&P 500, 400 and 600, counted from the day each running setting began.
+            - the new versions of Strong earnings picked nothing on their first night, since no stock passed them. Quality has
+              8, 7 and 9 places free for the reshuffle of 4 January.
+            - 27.3k live at 11:29 pm that evening, and the remedy run from `main` straight after it: two rows added to the
+              register, one an index. All 88 pages were read over the live store after it, none naming the older version, and 11
+              of those it changed answered in under half a second each.
+            - each stage photographed the pages it changed at 1440 and a true 390 in both palettes, as its own entry says, and
+              27.3k's 13 were read the same way over a copy.
+Moved:      nothing in code. No migration, no pin, no fingerprint.
+Guide:      nothing: the guide says what 27.3f, 27.3h, 27.3j and 27.3k built.
+Tests:      6,657, as 27.3k's.
+Mutated:    none: no assertion is added.
+Claims:     1,948, as 27.3k's.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, which holds documents alone, so the phase report is not run
+            again (see: A pull request of documents alone runs the checkpoint script alone, and one changing code runs the phase
+            report as well): all seven steps, 0 warnings, 0 errors, 6,657 of 6,657 tests ran with none failed, migrations 0 to
+            228 with none pending, schema version 228, against `data-ci` and never `data`.
+Carried:    - to the read before the open of 29 December, the first under 27.3k's rules: its time by the clock, what it held and
+              let go and what its lines say, read against the stocks' stories before the 10 am check.
+            - to the night of 29 December: the older Strong earnings versions' 6 trades sold at that day's open and their 4
+              orders cancelled.
+            - to the monthly run of 2 January: the first by the corrected tests, whose rows, long tests and sums are read
+              against the 18 results.
+            - to the reshuffle of 4 January: Quality's places filled from its own $100,000, and the first monthly orders under
+              the range and the news check together.
+            - to phase 28's list: everything in `prompts/2026-12-28-27.14-what-is-not-done.md`, of which the plan holds each
+              line of its own.
+            - the sign-offs of phases 23, 24, 25, 26 and 27, each a fresh session's.
