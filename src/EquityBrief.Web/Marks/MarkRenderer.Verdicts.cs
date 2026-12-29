@@ -18,7 +18,7 @@ public sealed partial class MarkRenderer
 
     public const string HistorySummary = "One line for each revision, newest first: when it ran, what changed going into it and why, and what the next one changed. Beneath them, what the revision running now has bought and made.";
 
-    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. What an earlier revision bought and made is kept and counts in no total. It is drawn only where this page sets it beside the revision that replaced it.";
+    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. What an earlier revision bought and made is kept, counts in no total and is drawn on no page.";
 
     // A revision's closed trades against the index's other stocks: its mean over the trades compared, how many of those closed
     // they are and what the rest wait on or why they never will be; a row a run wrote before it counted them says the next run

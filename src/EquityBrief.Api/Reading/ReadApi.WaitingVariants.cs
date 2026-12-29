@@ -4,7 +4,8 @@ namespace EquityBrief.Api.Reading;
 
 // The background variants entered to wait for a slot as the Run page reads them: each with the live rule it moves from, the
 // session its live rule's orders are walked after, whether it has registered since, and its record over the orders that
-// ended, beside the live rule's over the same orders.
+// ended, beside the live rule's over the same orders. One whose live rule stands no more was measured on orders of a version
+// replaced since, so it is drawn no more either.
 // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
 public sealed partial class ReadApi
 {
@@ -19,6 +20,7 @@ public sealed partial class ReadApi
                AVG(t.live_result)
         FROM waiting_variant w
         LEFT JOIN waiting_variant_trade t ON t.waiting_id = w.id
+        WHERE (SELECT r.event FROM candidate_register r WHERE r.candidate = w.live ORDER BY r.id DESC LIMIT 1) = 'registered'
         GROUP BY w.id
         ORDER BY w.id;";
 

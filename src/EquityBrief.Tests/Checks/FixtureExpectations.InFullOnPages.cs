@@ -7,11 +7,11 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
-using EquityBrief.Web.App;
-using EquityBrief.Web.Cloudflare;
 using EquityBrief.Worker.Candidates;
+using EquityBrief.Worker.Fills;
 using EquityBrief.Worker.Indices;
 using EquityBrief.Worker.Paper;
 
@@ -20,8 +20,9 @@ using Xunit;
 namespace EquityBrief.Tests.Checks;
 
 // Strong earnings on the S&P 400 and 600 put on the next open by the register's own command, on every page: its orders in their range
-// beside the ones the version it replaced holds and waits on, and that version in the one card that sets the two side by side.
+// as if nothing held or waited on the two stocks, and the version it replaced, which waits on one and holds the other, on no page.
 // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+// see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
 public partial class FixtureExpectations
 {
     // How the two buy and sell until the evening of 5 January, as their orders of 21 December state, and from that evening on: the buy
@@ -39,8 +40,8 @@ public partial class FixtureExpectations
     static string InFullPlan(double close) =>
         new PlanOrder(InFullInItsRange.Words, PlanPoints.NextOpen, null, BuyRanges.OrderSessions, PlanPoints.TypicalStop(1.5), close - 3, null, 2, null, [], 3, null, 63) { Range = new BuyRange(close + 1, close - 4) }.Json();
 
-    // DRIB, which the S&P 400's waits to buy at $50.00 under a close of $55.00, and DRIC, which the S&P 600's bought at $49.00 on the 5th.
-    // That evening each index's rule is put on the next open, and the night that follows lists both stocks again under it: DRIB on the
+    // DRIB, which the S&P 400's waits to buy at $50.00 under a close of $55.00, and DRIC, which comes to the price the S&P 600's waits for
+    // on the 5th, the day its version is replaced, whose record that day is the new one's. That evening each index's rule is put on the next open, and the night that follows lists both stocks again under it: DRIB on the
     // page's own list, and DRIC kept from that list by its older listing, with the card a night writes of a stock met again while held.
     // The register's rows are given the settings the two run at.
     static async Task<TemporaryStore> InFullFromTheFifth()
@@ -100,14 +101,12 @@ public partial class FixtureExpectations
 
     public partial class OrderNewsPages
     {
-        // The card that sets the two versions side by side, which with the replaced one's own page is all that draws it.
-        const string BesideCard = "<section class=\"card\" data-card=\"paper-beside\">.*?</section>";
-
-        const string ReplacedKey = "as-revision-1-ran";
-
-        const string OldOnThe400 = "paper/rule/drift/the-mid-drift-rule-as-revision-1-ran?universe=400";
-
-        const string OldOnThe600 = "paper/rule/drift/the-sml-drift-rule-as-revision-1-ran?universe=600";
+        // Where a page of its own would stand for the version replaced, as a link kept from while it ran on beside the new one asks.
+        static readonly string[] AskedForTheReplacedOne =
+        [
+            "paper/rule/drift/the-mid-drift-rule-as-revision-1-ran?universe=400",
+            "paper/rule/drift/the-sml-drift-rule-as-revision-1-ran?universe=600",
+        ];
 
         static readonly string[] OfTheTwoIndexes =
         [
@@ -116,47 +115,20 @@ public partial class FixtureExpectations
                select $"{page}?universe={index}",
         ];
 
-        static string BesideOn(string page) => PartOf(page, BesideCard);
-
-        // The card's table as a reader reads a row: its words, the new version's figure and the old one's.
-        static string[] ComparedOn(string page) =>
-        [
-            .. Regex.Matches(Regex.Match(page, BesideCard, RegexOptions.Singleline).Value, "<tr data-row=\"[a-z]+\">(.*?)</tr>", RegexOptions.Singleline)
-                .Select(row => string.Join(" | ", row.Groups[1].Value.Split("</td>", StringSplitOptions.RemoveEmptyEntries).Select(TextOf))),
-        ];
-
-        // No other page draws the version replaced, by its key, its paper name or what its one holding lost, and none draws a price an
-        // order buys at up to without its dollar sign. Run alone gives the names the two versions were registered under, in its row of
-        // the command.
-        static void TheOldOneStandsInItsCardAlone(IReadOnlyDictionary<string, string> pages) =>
+        // No page draws the version replaced: not the card that would set the two side by side, a link or a name of it, the $1,020 its one
+        // holding lost or the account that would leave. Nor does one draw a price an order buys at up to without its dollar sign. Run
+        // alone may name it, in its row of the command that stops one left running.
+        static void NoPageDrawsTheVersionReplaced(IReadOnlyDictionary<string, string> pages) =>
             Assert.All(pages, page =>
             {
                 Assert.DoesNotMatch(@"\bup to \d[\d,]*\.\d\d", TextOf(page.Value));
-
-                if (page.Key.Contains(ReplacedKey, StringComparison.Ordinal))
-                {
-                    return;
-                }
-
-                var rest = Regex.Replace(page.Value, BesideCard, string.Empty, RegexOptions.Singleline);
-
-                Assert.DoesNotContain("1,020", rest, StringComparison.Ordinal);
-                Assert.True(page.Key.StartsWith("run", StringComparison.Ordinal) || !rest.Contains(ReplacedKey, StringComparison.Ordinal), page.Key + " links to the version replaced");
-                Assert.True(page.Key.StartsWith("run", StringComparison.Ordinal) || !rest.Contains("as revision 1 ran", StringComparison.Ordinal), page.Key + " names the version replaced");
+                Assert.All(
+                    new[] { "paper-beside", "sets it beside", "1,020", "98,974", "goes on trading" },
+                    words => Assert.False(page.Value.Contains(words, StringComparison.Ordinal), page.Key + " says " + words));
+                Assert.All(
+                    new[] { "as-revision-1-ran", "as revision 1 ran", "revision 1, replaced on" },
+                    words => Assert.True(page.Key.StartsWith("run", StringComparison.Ordinal) || !page.Value.Contains(words, StringComparison.OrdinalIgnoreCase), page.Key + " says " + words));
             });
-
-        // Each count in the card is held to the rows it counts, as the sweep holds every count: the running version's to the lists its own
-        // page draws, and the replaced one's to those of the page the card links.
-        static void TheCardsCountsAreTheirRows(IReadOnlyDictionary<string, string> pages, string strategy, string replaced)
-        {
-            var own = new SiteSweep.Drawn(SiteCopy.Canonical("#/" + replaced), string.Empty, string.Empty, 200, pages[replaced], TimeSpan.Zero, true);
-            var drawn = new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal) { [own.Address] = own };
-
-            Assert.Empty(SiteSweep.Counted(pages[strategy], "#/" + strategy, drawn, away: false).Select(found => found.Words));
-            Assert.DoesNotContain(
-                SiteSweep.Counted(pages[strategy], "#/" + strategy, drawn),
-                found => found.Words.Contains(ReplacedKey, StringComparison.Ordinal) || found.Words.Contains("the page it opens", StringComparison.Ordinal));
-        }
 
         // Before each of the two mornings they may buy on, the new orders' news is read as any order's is, and nothing is read for the
         // version each replaced, which no broker holds: DRIB's clear, and DRIC's held, its one story read by no answer. What a broker is
@@ -242,35 +214,28 @@ public partial class FixtureExpectations
         }
 
         // From the evening of the change to the second night of the new version, over every page of the two indexes: DRIB bought by it on
-        // the S&P 400, and on the S&P 600 DRIC, which the version replaced holds, ordered by it as if nothing held the stock.
+        // the S&P 400, and on the S&P 600 DRIC, which the version replaced waited for, ordered by it as if nothing had.
         [Fact]
-        public async Task ANewVersionsOrdersAreOnEveryPageAndTheVersionItReplacedStandsInOneCardBesideIt()
+        public async Task ANewVersionsOrdersAreOnEveryPageAndTheVersionItReplacedIsOnNone()
         {
             using var store = await InFullFromTheFifth();
             var before = await SentAt(
                 store, InNewYork(OrderReadDay, 17, 30),
                 [.. OfTheTwoIndexes.Where(page => new[] { "home", "paper/orders", "paper/rule/drift", "loop/case" }.Any(opening => page.StartsWith(opening, StringComparison.Ordinal))), "paper/rule/drift?universe=500"]);
 
-            // Before its first night the strategy's page says the two will stand side by side, no page names a stock the old one picked, and
-            // each page of the index says from which day the new settings run. The S&P 500's, which changed nothing, has no such card.
+            // Before its first night no page names a stock the old one picked, and each page of the index says from which day the new
+            // settings run.
+            NoPageDrawsTheVersionReplaced(before);
             Assert.All(before, page => Assert.DoesNotMatch("\\bDRI[BC]\\b", page.Value));
             Assert.All(
                 before.Where(page => !page.Key.EndsWith("universe=500", StringComparison.Ordinal)),
                 page => Assert.Contains("New settings run from 5 Jan for Strong earnings. What its older settings picked and bought is not shown.", TextOf(page.Value), StringComparison.Ordinal));
-            Assert.DoesNotContain("paper-beside", before["paper/rule/drift?universe=500"], StringComparison.Ordinal);
-            Assert.All(new[] { "400", "600" }, index =>
-            {
-                var card = BesideOn(before[$"paper/rule/drift?universe={index}"]);
-
-                Assert.Contains("Revision 1 beside revision 2", card, StringComparison.Ordinal);
-                Assert.EndsWith("Revision 1 was replaced on 5 Jan 2027. It goes on trading on paper with its own money, so the two can be compared, and it counts in no total. The two stand side by side here once the night of 5 Jan 2027 has run.", card, StringComparison.Ordinal);
-            });
 
             await InFullListed(store);
 
-            var first = await SentAt(store, InNewYork(OrderReadDay, 21, 30), [.. OfTheTwoIndexes, "name/DRIB?universe=400", "name/DRIC?universe=600", OldOnThe400, OldOnThe600]);
+            var first = await SentAt(store, InNewYork(OrderReadDay, 21, 30), [.. OfTheTwoIndexes, "name/DRIB?universe=400", "name/DRIC?universe=600", .. AskedForTheReplacedOne]);
 
-            TheOldOneStandsInItsCardAlone(first);
+            NoPageDrawsTheVersionReplaced(first);
 
             // DRIB closed at $55.00 and DRIC at $49.00. Each new order stands on Orders in a broker's words beside the one to cancel, which
             // the old version had placed under the rule's name, and on Home, Plans and the stock's own page as an idea bought in its range,
@@ -294,52 +259,82 @@ public partial class FixtureExpectations
                 Assert.Contains("has no variant of revision 2 trading on paper.", first[$"paper/rule/drift?universe={index}"], StringComparison.Ordinal);
             }
 
-            // The two accounts at that night's close. The old one waits for DRIB as the new one does, and holds the 204 shares of DRIC it
-            // bought that day, its costs of $6 counted.
-            Assert.Equal(
-                ["Made or lost | $0 | $0", "Trades bought | 0 | 0", "Trades sold | 0 | 0", "Open now | 0 | 0", "Waiting to buy now | 1 | 1", "The account now | $100,000 | $100,000"],
-                ComparedOn(first["paper/rule/drift?universe=400"]));
-            Assert.Equal(
-                ["Made or lost | $0 | $0", "Trades bought | 0 | 0", "Trades sold | 0 | 0", "Open now | 0 | 1", "Waiting to buy now | 1 | 0", "The account now | $100,000 | $99,994"],
-                ComparedOn(first["paper/rule/drift?universe=600"]));
-            Assert.EndsWith("Both are counted from that close, so there is nothing to compare yet. See revision 1's own trades.", BesideOn(first["paper/rule/drift?universe=400"]), StringComparison.Ordinal);
-
-            // A list's table is wider than a phone and scrolls sideways, which would leave every figure of one this small off the screen.
-            Assert.Contains("<table class=\"list-table beside-table\" data-beside-table>", first["paper/rule/drift?universe=400"], StringComparison.Ordinal);
-            Assert.Contains(".list-table.beside-table{min-width:0;", Stylesheet.Css, StringComparison.Ordinal);
-            TheCardsCountsAreTheirRows(first, "paper/rule/drift?universe=400", OldOnThe400);
-            TheCardsCountsAreTheirRows(first, "paper/rule/drift?universe=600", OldOnThe600);
             await TheProofsAgree(store, InNewYork(OrderReadDay, 21, 40));
-
             TradedEach(store, OrderSecondDay, ticker => ticker switch { "DRIB" => 55.5m, "DRIC" => 44m, _ => NewsOrders.FirstOrDefault(order => order.Ticker == ticker) is { Monthly: false } ? 55m : 100m });
-            await NightWorked(store, OrderSecondDay);
 
-            var second = await SentAt(store, InNewYork(OrderSecondDay, 21, 30), [.. OfTheTwoIndexes, OldOnThe400, OldOnThe600]);
+            // Neither of the old version's orders bought: both were let go on the night of the change.
+            await ClosedThenWorked(store, OrderSecondDay);
+            Assert.Equal(BoughtInFull.Select(order => $"{order.Ticker}|null|null|{PlanOrderWords.Replaced(OrderReadDay)}"), OldTradesOf(store, LiveRuleOf));
 
-            TheOldOneStandsInItsCardAlone(second);
+            var second = await SentAt(store, InNewYork(OrderSecondDay, 21, 30), [.. OfTheTwoIndexes, .. AskedForTheReplacedOne]);
 
-            // DRIB opens at $55.50, inside its range, and is bought. DRIC opens at $44.00, under the $45.00 its range ends at, and is not; the
-            // 204 shares the old version holds are $5.00 lower each.
-            Assert.Equal(
-                ["Made or lost | -$6 | $0", "Trades bought | 1 | 0", "Trades sold | 0 | 0", "Open now | 1 | 0", "Waiting to buy now | 0 | 1", "The account now | $99,994 | $100,000"],
-                ComparedOn(second["paper/rule/drift?universe=400"]));
-            Assert.Contains("Revision 2 is $6 behind revision 1 since then.", BesideOn(second["paper/rule/drift?universe=400"]), StringComparison.Ordinal);
-            Assert.Equal(
-                ["Made or lost | $0 | -$1,020", "Trades bought | 0 | 0", "Trades sold | 0 | 0", "Open now | 0 | 1", "Waiting to buy now | 0 | 0", "The account now | $100,000 | $98,974"],
-                ComparedOn(second["paper/rule/drift?universe=600"]));
-            Assert.Contains("Revision 2 is $1,020 ahead of revision 1 since then.", BesideOn(second["paper/rule/drift?universe=600"]), StringComparison.Ordinal);
+            NoPageDrawsTheVersionReplaced(second);
+
+            // DRIB opens at $55.50, inside its range, and is bought. DRIC opens at $44.00, under the $45.00 its range ends at, and is not.
             Assert.Contains("It opened below its buy range on 6 Jan, so the rule no longer wants it.", TextOf(Assert.Single(OrdersIn(TabOf(second["paper/orders?universe=600"], "rules"), "ended"), row => row.Ticker == "DRIC").Row), StringComparison.Ordinal);
             Assert.Contains("DRIB", second["paper/accounts?universe=400"], StringComparison.Ordinal);
-            Assert.DoesNotContain("DRIC", second["paper/accounts?universe=600"], StringComparison.Ordinal);
-
-            // The old version's own page: its account since its own first day, what it holds and what it waits for.
-            Assert.All(new[] { OldOnThe400, OldOnThe600 }, page => Assert.Contains("Strong earnings, revision 1, replaced on 5 Jan 2027", second[page], StringComparison.Ordinal));
-            Assert.Matches("0 open · <[^>]*>1</[^>]*> waiting|0 open · 1 waiting", TextOf(second[OldOnThe400]));
-            Assert.Contains("DRIC", second[OldOnThe600], StringComparison.Ordinal);
-            Assert.Contains("$98,974", second[OldOnThe600], StringComparison.Ordinal);
-            TheCardsCountsAreTheirRows(second, "paper/rule/drift?universe=400", OldOnThe400);
-            TheCardsCountsAreTheirRows(second, "paper/rule/drift?universe=600", OldOnThe600);
+            Assert.All(new[] { "paper/accounts?universe=600", "paper/closed?universe=400" }, page => Assert.DoesNotContain("DRIC", second[page], StringComparison.Ordinal));
             await TheProofsAgree(store, InNewYork(OrderSecondDay, 21, 40));
         }
+
+        // A night's own order: what replaced settings hold closed before anything else is worked.
+        static async Task ClosedThenWorked(TemporaryStore store, DateOnly night)
+        {
+            Assert.Null((await new ReplacedClosing(FixedClock.At(InNewYork(night, 19, 0), SessionZones.UnitedStates), store.DatabaseFile).RunAsync("closing")).Fault);
+            await NightWorked(store, night);
+        }
+
+        // How the two trades listed on 21 December under a name of each index's rule ended.
+        static IReadOnlyList<string> OldTradesOf(TemporaryStore store, Func<NewsOrder, string> named) =>
+            Query(store, $"SELECT ticker, sold_on, sale, reason FROM trade_fill WHERE owner IN ({string.Join(", ", BoughtInFull.Select(order => $"'{named(order)}'"))}) ORDER BY ticker;");
+
+        // The version replaced as one still ran on beside the new one: it bought DRIC at $49.00 on the 5th and waits for DRIB. Stopped the
+        // next morning before the open, it sells DRIC at that day's $44.00, $5.00 a share lower, and lets DRIB go; and on that morning and
+        // that night every page of the two indexes reads as it does where no version ran on.
+        [Fact]
+        public async Task AVersionStoppedAfterRunningOnBesideTheNewOneLeavesEveryPageAsIfItNeverHad()
+        {
+            using var store = await InFullFromTheFifth();
+            using var beside = store.Copy();
+            var stopped = InNewYork(OrderSecondDay, 8, 0);
+            string[] asked = [.. OfTheTwoIndexes.Where(page => !page.StartsWith("run", StringComparison.Ordinal)), .. AskedForTheReplacedOne];
+
+            foreach (var order in BoughtInFull)
+            {
+                LeftBeside(beside, LiveRuleOf(order), 1, Day(OrderPickNight), new DateTimeOffset(2027, 1, 5, 22, 0, 5, TimeSpan.Zero));
+            }
+
+            async Task ReadTheSameAt(DateTimeOffset at)
+            {
+                var (left, never) = (await SentAt(beside, at, asked), await SentAt(store, at, asked));
+
+                NoPageDrawsTheVersionReplaced(left);
+                Assert.All(asked, page => Assert.Equal(TextOf(never[page]), TextOf(left[page])));
+            }
+
+            await InFullListed(store);
+            await InFullListed(beside);
+            Assert.Equal(["DRIC|null|null|null"], OldTradesOf(beside, RanOnAs));
+
+            foreach (var (order, second) in BoughtInFull.Select((order, second) => (order, second)))
+            {
+                var (code, said) = await RegisterVerbAt(beside, stopped.AddSeconds(second), "--retire", RanOnAs(order), "--evidence", "the operator's word");
+
+                Assert.True(code == 0, said);
+            }
+
+            await ReadTheSameAt(stopped.AddMinutes(5));
+
+            foreach (var one in new[] { store, beside })
+            {
+                TradedEach(one, OrderSecondDay, ticker => ticker switch { "DRIB" => 55.5m, "DRIC" => 44m, _ => NewsOrders.FirstOrDefault(order => order.Ticker == ticker) is { Monthly: false } ? 55m : 100m });
+                await ClosedThenWorked(one, OrderSecondDay);
+            }
+
+            Assert.Equal([$"DRIB|null|null|{PlanOrderWords.Replaced(OrderReadDay)}", $"DRIC|2027-01-06|44|{ReplacedTrades.Closed}"], OldTradesOf(beside, RanOnAs));
+            await ReadTheSameAt(InNewYork(OrderSecondDay, 21, 30));
+        }
+
+        static string RanOnAs(NewsOrder order) => PromotionSwaps.ReplacedName(LiveRuleOf(order), 1);
     }
 }

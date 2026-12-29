@@ -126,8 +126,9 @@ public static class RegisterVerb
     public const string OnThePlan = "--on-the-plan";
 
     // The flag that puts another plan live for a price strategy on the S&P 400 or 600 on the operator's yes, naming its live rule: a new
-    // version with an account of its own, the one it replaces running on beside it on paper; and the flag that takes it back.
+    // version with an account of its own, the one it replaces running no more; and the flag that takes it back.
     // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+    // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
     public const string ReplaceLive = "--replace-live";
 
     public const string GoBack = "--go-back";

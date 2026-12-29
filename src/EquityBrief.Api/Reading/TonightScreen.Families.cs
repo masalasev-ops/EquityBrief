@@ -485,7 +485,7 @@ public static partial class TonightScreen
         // see: An approved change registers the family's live rule again at the change on every index, and the rule it replaces runs beside it for 63 sessions or in the background where the family holds nine
         var live = name == SetupFamilies.Pullback ? standing.LastOrDefault(row => SwingFamily.IsLive(row.Candidate)) : FamilyRecords.LiveOf(standing);
 
-        return (live, standing.Count(row => row != live && !FamilyRecords.IsBackground(row.Candidate) && !RunningSettings.IsBeside(row.Candidate)));
+        return (live, standing.Count(row => row != live && !FamilyRecords.IsBackground(row.Candidate)));
     }
 
     // Whether a family's list is kept out of the page's sight: from 22.13 the fundamentals-first family's, whose rule keeps

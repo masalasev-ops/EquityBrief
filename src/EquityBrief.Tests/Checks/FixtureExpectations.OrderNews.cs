@@ -460,6 +460,8 @@ public partial class FixtureExpectations
             ("could not be filed on time", "accounts", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","claim":"yes"}"""),
             ("ended its merger", "deal", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","claim":"yes"}"""),
             ("sells new shares", "shares", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","what":"cash"}"""),
+            ("lost its largest customer", "lost", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","claim":"yes"}"""),
+            ("a regulator is looking into it", "legal", OrderNewsQuestion.Yes, """{"whom":"[company]","when":"recent","what":"against"}"""),
             ("cut its rating", OrderNewsKinds.Analyst, OrderNewsQuestion.Yes, null),
             ("a columnist fears", OrderNewsKinds.Other, OrderNewsQuestion.Yes, null),
             ("may or may not", OrderNewsKinds.None, OrderNewsQuestion.CannotTell, null),
@@ -574,18 +576,26 @@ public partial class FixtureExpectations
     // Off the exchange's calendar, with New Year's Day a holiday and 18 January another: the tenth trading day before 21 December is
     // 7 December, and before 4 January 17 December. A story of 22 December stops buys to 7 January, one of 18 December to the 5th
     // itself, one of 17 December to the 4th and so not the 5th, one of 15 December to the 30th, one of 29 December to the 13th, one of
-    // the 5th before the read to the 20th, and filings of the 30th and 31st to the 14th and 15th.
+    // the 5th before the read to the 20th, and filings of the 30th and 31st to the 14th and 15th, whose next trading day is the 19th.
+    // The store holds one close of each stock, of the 4th, so none can be told to have held its price since its news.
+    const string NoCloseBefore = "How the stock has traded since is not on file";
+
+    // The same answers in the store whose price strategies' stocks traded at one close from 21 December on: the two orders of theirs
+    // held by a story from after that night have a close on each side of it, and how far each moves in a day is on file for neither.
+    static (string Ticker, string State, string Reasons, string Line)[] Traded((string Ticker, string State, string Reasons, string Line)[] answers) =>
+        [.. answers.Select(answer => answer.Ticker is "BROB" or "PULA" ? answer with { Line = answer.Line.Replace(NoCloseBefore, "The stock is level since", StringComparison.Ordinal) } : answer)];
+
     static readonly (string Ticker, string State, string Reasons, string Line)[] MorningAnswers =
     [
-        ("IMPA", "held", "bad-news", "News read from 17 Dec. Bad company news: \"Impworth cuts its forecast\", example.invalid, 18 Dec, before it was picked. It stops buys to 5 Jan"),
+        ("IMPA", "held", "bad-news", "News read from 17 Dec. Held back by the news until 6 Jan. \"Impworth cuts its forecast\", example.invalid, 18 Dec. " + NoCloseBefore),
         ("QUAA", "held", "results", "News read from 17 Dec. Results due today, 5 Jan"),
         ("HEVA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
         ("IMPB", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No results date on file"),
         ("QUAB", "held", "results", "News read from 17 Dec. Results expected about 8 Jan, in 3 trading days"),
         ("HEVB", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No SEC filings on file, so its news alone was read"),
-        ("IMPC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"Impfield cuts its forecast\", example.invalid, 5 Jan. It stops buys to 20 Jan"),
-        ("QUAC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"8-K: a public disclosure\", SEC filing, 30 Dec, before it was picked. It stops buys to 14 Jan"),
-        ("HEVC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"NT 10-K: notice that its 10-K will be filed late\", SEC filing, 31 Dec, before it was picked. It stops buys to 15 Jan"),
+        ("IMPC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 21 Jan. \"Impfield cuts its forecast\", example.invalid, 5 Jan. The stock has not traded since"),
+        ("QUAC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 15 Jan. It cut or withdrew its own forecast, 30 Dec. " + NoCloseBefore),
+        ("HEVC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 19 Jan. It is filing its accounts late, 31 Dec. " + NoCloseBefore),
         ("DIPC", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. Fell with its industry or the market, no news of its own"),
         ("DIPB", "held", "results", "News read from 7 Dec. Results due on 12 Jan, in 5 trading days"),
         ("DIPA", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
@@ -593,12 +603,12 @@ public partial class FixtureExpectations
         ("DRIB", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
         ("DRIA", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
         ("BROC", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. Fell with its industry or the market, no news of its own"),
-        ("BROB", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Broxton cuts it again\", example.invalid, 29 Dec. It stops buys to 13 Jan"),
+        ("BROB", "held", "bad-news", "News read from 7 Dec. Held back by the news until 14 Jan. \"Broxton cuts it again\", example.invalid, 29 Dec. " + NoCloseBefore),
         ("BROA", "clear", "", "News read from 7 Dec. Bad company news of 15 Dec, which stopped buys to 30 Dec: \"Brodale cuts its forecast\", example.invalid"),
         ("PULC", "clear", "", "News read from 7 Dec. Bad company news of 17 Dec, which stopped buys to 4 Jan: \"Pulcova cuts its forecast\", example.invalid"),
-        ("PULB", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Pulbrook cuts its forecast\", example.invalid, 18 Dec, before it was picked. It stops buys to 5 Jan"),
-        ("PULA", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Pulmont cuts its forecast\", example.invalid, 22 Dec. It stops buys to 7 Jan"),
-        ("PICA", "shown", "bad-news", "News read from 17 Dec. Bad company news: \"Picton cuts its forecast\", example.invalid, 22 Dec, before it was picked. It stops buys to 7 Jan. It does not stop the AI stock picker"),
+        ("PULB", "held", "bad-news", "News read from 7 Dec. Held back by the news until 6 Jan. \"Pulbrook cuts its forecast\", example.invalid, 18 Dec. " + NoCloseBefore),
+        ("PULA", "held", "bad-news", "News read from 7 Dec. Held back by the news until 8 Jan. \"Pulmont cuts its forecast\", example.invalid, 22 Dec. " + NoCloseBefore),
+        ("PICA", "shown", "bad-news", "News read from 17 Dec. Bad company news: \"Picton cuts its forecast\", example.invalid, 22 Dec, before it was picked. It stops buys to 7 Jan. " + NoCloseBefore + ". It does not stop the AI stock picker"),
         ("PARA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
     ];
 
@@ -801,7 +811,7 @@ public partial class FixtureExpectations
 
         Assert.True(sources.Length >= 100, $"Scanned {sources.Length} shipped source files, expected at least 100.");
         Assert.Equal(
-            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
+            ["src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Data/PaperReads.Causes.cs", "src/EquityBrief.Data/PaperReads.Held.cs", "src/EquityBrief.Data/PaperReads.OrderNews.cs", "src/EquityBrief.Data/PaperReads.Replaced.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Bring.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Deals.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Fetch.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Industry.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Model.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Stock.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Trial.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.Word.cs", "src/EquityBrief.Worker/OrderNews/OrderNewsReader.cs"],
             sources.Where(file => named.IsMatch(SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, file))))).Order(StringComparer.Ordinal));
     }
 }

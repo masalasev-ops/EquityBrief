@@ -331,8 +331,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
     // A setup's slots on an index as the case page reads them past a night: its running revision and each variant with its
     // nights and its result per $1 risked over the nights it shares with the running revision; none where it runs none. A
     // variant the register holds that the night's accounts do not yet draw, registered since, holds a slot too, having run no
-    // night, so the room is the register's and never more than the registrar allows. A replaced version running on beside the
-    // new one is drawn as no variant, so it holds a slot the same way and never makes room.
+    // night, so the room is the register's and never more than the registrar allows.
     async Task<IReadOnlyList<SurvivorSlot>?> SlotsAsync(string index, string family, DateOnly night)
     {
         // see: Each strategy runs on paper without the news check beside its account

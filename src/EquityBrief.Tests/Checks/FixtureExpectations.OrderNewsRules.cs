@@ -525,10 +525,10 @@ public partial class FixtureExpectations
 
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am", Said(clear));
         Assert.Equal(
-            "News read from 17 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan",
+            "News read from 17 Dec. Held back by the news until 8 Jan. \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec",
             Said(clear with { Bad = [bad] }));
         Assert.Equal(
-            "News read from 7 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec. It stops buys to 7 Jan. 1 more bad story",
+            "News read from 7 Dec. Held back by the news until 8 Jan. \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec. 1 more bad story",
             Said(clear with { Listed = OrderPickNight, From = OnDay("7 Dec 2026"), Bad = [bad, older] }));
         Assert.Equal(
             "News read from 7 Dec. Bad company news of 15 Dec, which stopped buys to 30 Dec: \"Company is sued\", finance.yahoo.com",
@@ -536,7 +536,7 @@ public partial class FixtureExpectations
 
         // One that tells of its company's results counts from their day and says so, while it stops a buy and after.
         Assert.Equal(
-            "News read from 17 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 5 Jan, counted from its results of 18 Dec",
+            "News read from 17 Dec. Held back by the news until 6 Jan, counted from its results of 18 Dec. \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec",
             Said(clear with { Bad = [bad with { From = OnDay("18 Dec 2026") }] }));
         Assert.Equal(
             "News read from 7 Dec. Bad company news of 22 Dec, which stopped buys to 30 Dec, counted from its results of 15 Dec: \"Company cuts its full-year forecast\", finance.yahoo.com",
@@ -572,12 +572,13 @@ public partial class FixtureExpectations
 
         // Every reason that holds is said, and on the picker's row that none of them stops it.
         var all = clear with { NotRead = ["the news gave no answer"], Bad = [bad], Waiting = [deal], Results = new NextResults(OnDay("7 Jan 2027")), ResultsIn = 2 };
-        const string Each = "Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan. "
-            + "News not settled yet: \"Company ends its merger\", finance.yahoo.com, 4 Jan, before it was picked. It stops buys until its shares have closed on 5 Jan. "
+        const string Others = ". News not settled yet: \"Company ends its merger\", finance.yahoo.com, 4 Jan, before it was picked. It stops buys until its shares have closed on 5 Jan. "
             + "Results due on 7 Jan, in 2 trading days";
 
-        Assert.Equal("News not read, so not bought. " + Each, Said(all));
-        Assert.Equal("News not read. " + Each + ". It does not stop the AI stock picker", Said(all with { Stops = false }));
+        Assert.Equal("News not read, so not bought. Held back by the news until 8 Jan. \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec" + Others, Said(all));
+        Assert.Equal(
+            "News not read. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 22 Dec, before it was picked. It stops buys to 7 Jan" + Others + ". It does not stop the AI stock picker",
+            Said(all with { Stops = false }));
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am", Said(clear with { Stops = false }));
 
         // The title alone leads to its story, and it is a title still where no address is on file.

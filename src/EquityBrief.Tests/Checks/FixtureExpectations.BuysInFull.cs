@@ -15,14 +15,18 @@ using Xunit;
 namespace EquityBrief.Tests.Checks;
 
 // fixture-expectations: another plan put live for a price strategy on the operator's yes, over the register Strong earnings' live rules
-// stood on. One command an index starts the new version under a name of its own and leaves the old one running beside it on paper with a
-// copy of all it listed; one command takes that back, before its first night or after; and each refusal writes nothing.
+// stood on. One command an index starts the new version under a name of its own and leaves none of the old one running; one command
+// takes that back, before its first night or after; one stops a version left running beside the new one; and each refusal writes
+// nothing.
 // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
+// see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
 public partial class FixtureExpectations
 {
     const string PutLive = "2026-12-28-strong-earnings-buys-in-full.txt";
 
     const string TakenBack = "2026-12-28-strong-earnings-waits-for-a-dip-again.txt";
+
+    const string OldVersionClosed = "2026-12-29-the-old-strong-earnings-version-closed.txt";
 
     // The evening the change is made on, two hours before the night that first runs it.
     static readonly DateTimeOffset TheChange = new(2026, 12, 28, 22, 0, 0, TimeSpan.Zero);
@@ -209,8 +213,32 @@ public partial class FixtureExpectations
         return (store, live);
     }
 
+    // A version replaced as the register and the store held it while such a one still ran on beside the new one: its settings registered at
+    // the change under the name of the revision it was, with a copy of all it had listed from its first session on.
+    static string LeftBeside(TemporaryStore store, string live, int number, string since, DateTimeOffset at)
+    {
+        static string Quoted(string words) => words.Replace("'", "''", StringComparison.Ordinal);
+
+        var name = PromotionSwaps.ReplacedName(live, number);
+
+        string Copied(string table, string owner) =>
+            string.Join(", ", Query(store, $"SELECT name FROM pragma_table_info('{table}');").Select(column => column == owner ? $"'{Quoted(name)}'" : column));
+
+        store.Execute(
+            "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, registered_at) "
+            + $"SELECT (SELECT MAX(id) + 1 FROM candidate_register), '{Quoted(name)}', rule, test, evaluator, parameters, evaluator_version, 'registered', '{at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)}' "
+            + $"FROM candidate_register WHERE candidate = '{Quoted(live)}' AND event = 'registered' ORDER BY id DESC LIMIT 1;");
+
+        foreach (var (table, owner) in new[] { ("index_rule_trade", "candidate"), ("trade_fill", "owner") })
+        {
+            store.Execute($"INSERT INTO {table} SELECT {Copied(table, owner)} FROM {table} WHERE {owner} = '{Quoted(live)}' AND session_date >= '{since}';");
+        }
+
+        return name;
+    }
+
     [Fact]
-    public async Task OneCommandAnIndexPutsAnotherPlanLiveAndTheOldVersionRunsOnBesideItWithAllItListed()
+    public async Task OneCommandAnIndexPutsAnotherPlanLiveAndNothingOfTheVersionItReplacesRunsOn()
     {
         var (store, live) = await StrongEarningsListed();
 
@@ -227,80 +255,118 @@ public partial class FixtureExpectations
 
             var later = TheChange.AddMinutes(10);
 
-            foreach (var (evaluator, index, number, changed, kept) in new (string, string, int, string[], (int Trades, int Fills))[]
+            foreach (var (evaluator, index, number, changed) in new (string, string, int, string[])[]
             {
-                ("drift-400", "S&P 400", 4, ["plan_distance 2.23 to none", "plan_entry 5 to 0", "plan_range_ceiling none to 0.5", "plan_range_floor none to 2", "plan_window 20 to 0"], (4, 3)),
-                ("drift-600", "S&P 600", 2, ["plan_entry 2 to 0", "plan_range_ceiling none to 0.5", "plan_range_floor none to 2", "plan_window 20 to 0"], (1, 1)),
+                ("drift-400", "S&P 400", 4, ["plan_distance 2.23 to none", "plan_entry 5 to 0", "plan_range_ceiling none to 0.5", "plan_range_floor none to 2", "plan_window 20 to 0"]),
+                ("drift-600", "S&P 600", 2, ["plan_entry 2 to 0", "plan_range_ceiling none to 0.5", "plan_range_floor none to 2", "plan_window 20 to 0"]),
             })
             {
                 var standing = await StandingAt(store, evaluator, later);
-                var words = live[evaluator]["the live ".Length..];
-                var (fresh, beside) = ($"the live {words}, from 2026-12-28", FormattableString.Invariant($"the {words}, as revision {number} ran"));
+                var fresh = live[evaluator] + ", from 2026-12-28";
                 var check = before[evaluator].Keys.Single(name => name.Contains("its market check on the", StringComparison.Ordinal) && !name.StartsWith("the live ", StringComparison.Ordinal) && name.StartsWith($"the {index} drift rule, ", StringComparison.Ordinal));
 
-                // One live rule stands, the buy alone changed, the version it replaced beside it at the settings it ran on; the variant
-                // with a market check of its own takes the same new plan, and the plan's own variant and the one in the background stand
-                // as they stood.
+                // One live rule stands, the buy alone changed, and none at the settings it replaced; the variant with a market check of its
+                // own takes the same new plan, and the plan's own variant and the one in the background stand as they stood.
                 Assert.Equal([fresh], standing.Keys.Where(FamilyRecords.IsLive));
                 Assert.Equal(changed, Otherwise(before[evaluator][live[evaluator]], standing[fresh]));
-                Assert.Empty(Otherwise(before[evaluator][live[evaluator]], standing[beside]));
                 Assert.Equal(changed, Otherwise(before[evaluator][check], standing[check]));
-                Assert.Equal(before[evaluator].Count + 1, standing.Count);
-                Assert.All(standing.Keys.Except([fresh, beside, check]), name => Assert.Empty(Otherwise(before[evaluator][name], standing[name])));
+                Assert.Equal(before[evaluator].Count, standing.Count);
+                Assert.All(standing.Keys.Except([fresh, check]), name => Assert.Empty(Otherwise(before[evaluator][name], standing[name])));
 
-                // The new version holds nothing and reads every night its rule listed on. The one beside it holds a copy, column for
-                // column, of all it listed since 16 November, and what the rule's own words hold stands as it stood.
+                // The new version holds nothing and reads every night its rule listed on, and what the rule's own words hold stands as it
+                // stood.
                 Assert.Empty(Under(store, "index_rule_trade", "candidate", fresh));
                 Assert.Empty(Under(store, "trade_fill", "owner", fresh));
                 Assert.Equal(stood[evaluator].Nights, Under(store, "rule_night", "rule", fresh));
-                Assert.Empty(Under(store, "rule_night", "rule", beside));
-                Assert.Equal(kept.Trades, Under(store, "index_rule_trade", "candidate", beside).Count);
-                Assert.Equal(kept.Fills, Under(store, "trade_fill", "owner", beside).Count);
-                Assert.Equal(Under(store, "index_rule_trade", "candidate", live[evaluator], "2026-11-16"), Under(store, "index_rule_trade", "candidate", beside));
-                Assert.Equal(Under(store, "trade_fill", "owner", live[evaluator], "2026-11-16"), Under(store, "trade_fill", "owner", beside));
                 Assert.Equal(stood[evaluator].Trades, Under(store, "index_rule_trade", "candidate", live[evaluator]));
                 Assert.Equal(stood[evaluator].Fills, Under(store, "trade_fill", "owner", live[evaluator]));
                 Assert.Equal(stood[evaluator].Nights, Under(store, "rule_night", "rule", live[evaluator]));
 
-                // The settings running are the new version's from its first session, the old one named beside them by the revision it was.
+                // The settings running are the new version's from its first session, and none ran on beside them.
                 var now = StrongEarningsOf(await RunningAt(store, later), IndexEvaluator(evaluator).Index);
 
-                Assert.Equal((new DateOnly(2026, 12, 28), new ReplacedRule(beside, number, new DateOnly(2026, 11, 16), new DateOnly(2026, 12, 28))), (now.From, now.Beside));
-                Assert.Equal(FormattableString.Invariant($"Revision {number}, replaced on 28 Dec 2026"), now.Beside!.Name);
+                Assert.Equal((new DateOnly(2026, 12, 28), (RanOnRule?)null), (now.From, now.RanOn));
                 Assert.Equal(number + 1, RevisionsAt(await new PaperReads(store.DatabaseFile).RegisteredCandidatesAsync(), evaluator)[^1].Number);
 
-                // What the command writes is said on its own row: five of the register, and each row copied.
+                // What the command writes is said on its own row: four of the register, and each night the new version reads.
                 var said = Assert.Single(Query(store, $"SELECT rows_written, detail FROM run_log WHERE detail LIKE '%{index} drift rule%' AND outcome = '{CandidateRegistrar.Registered}';"));
 
-                Assert.StartsWith(FormattableString.Invariant($"{5 + kept.Trades + kept.Fills + 3}|'{live[evaluator]}' replaced by '{fresh}' from 2026-12-28, running on beside it as '{beside}' with a copy of its {kept.Trades} trade(s) and order(s) and {kept.Fills} fill(s) from 2026-11-16, the new version reading its 3 night(s); 1 variant(s) put on its plan: '{check}', on the evidence: "), said, StringComparison.Ordinal);
+                Assert.StartsWith($"7|'{live[evaluator]}' replaced by '{fresh}' from 2026-12-28, which reads its 3 night(s); its trades are closed at the next open and its waiting orders cancelled; 1 variant(s) put on its plan: '{check}', on the evidence: ", said, StringComparison.Ordinal);
             }
 
-            // A page's own connection reads what the versions beside the new ones list under their whole names, the apostrophes of the
-            // S&P 600's "its print's quarter's revenue" among them, and nothing listed under the names the two rules ran by.
-            using (RunningSettings.Use(await RunningAt(store, later)))
-            using (var page = OpenedWithoutTheStopped(store))
-            using (var read = page.CreateCommand())
-            {
-                read.CommandText = "SELECT group_concat(ticker, ' ') FROM (SELECT ticker FROM index_rule_trade ORDER BY ticker);";
-                Assert.Equal("GONE HELD KEPT SOLD WAIT", read.ExecuteScalar());
-            }
+            // A page's own connection reads nothing the two rules listed under the names they ran by.
+            Assert.Null(await PageTickers(store, later));
 
-            // Every column the two tables hold came across with a figure in it, so none is left out of the copy.
-            foreach (var (table, name) in new[] { ("index_rule_trade", "candidate"), ("trade_fill", "owner"), ("rule_night", "rule") })
-            {
-                Assert.All(Query(store, $"SELECT name FROM pragma_table_info('{table}');"), column => Assert.NotEqual(0, Scalar(store, $"SELECT COUNT({column}) FROM {table} WHERE {name} LIKE '%{(table == "rule_night" ? "from 2026-12-28" : "as revision 4 ran")}';")));
-            }
+            // Every column of the nights came across with a figure in it, so none is left out of the copy.
+            Assert.All(Query(store, "SELECT name FROM pragma_table_info('rule_night');"), column => Assert.NotEqual(0, Scalar(store, $"SELECT COUNT({column}) FROM rule_night WHERE rule LIKE '%from 2026-12-28';")));
 
             // And no other strategy's rule moved.
-            Assert.Equal(rows + 10, Scalar(store, "SELECT COUNT(*) FROM candidate_register;"));
+            Assert.Equal(rows + 8, Scalar(store, "SELECT COUNT(*) FROM candidate_register;"));
             Assert.Equal(bounce.Select(rule => rule.Key + CandidateEvaluator.Write(rule.Value)), (await StandingAt(store, "pullback-400", later)).Select(rule => rule.Key + CandidateEvaluator.Write(rule.Value)));
             Assert.Equal(running.Where(one => one.Strategy != DriftRule.Name), (await RunningAt(store, later)).Where(one => one.Strategy != DriftRule.Name));
         }
     }
 
+    // The stocks of the S&P 400's and 600's own trades a page's connection reads at an instant, none where it reads none.
+    static async Task<string?> PageTickers(TemporaryStore store, DateTimeOffset at)
+    {
+        using (RunningSettings.Use(await RunningAt(store, at)))
+        using (var page = OpenedWithoutTheStopped(store))
+        using (var read = page.CreateCommand())
+        {
+            read.CommandText = "SELECT group_concat(ticker, ' ') FROM (SELECT ticker FROM index_rule_trade ORDER BY ticker);";
+
+            return read.ExecuteScalar() as string;
+        }
+    }
+
+    // A version left running beside the new one is stopped by the file's one line an index, which names it as the register does. Nothing
+    // it wrote moves, the new version stands as it stood, and no page reads a trade of it, one it listed since the change among them.
+    [Fact]
+    public async Task AVersionLeftRunningBesideTheNewOneIsStoppedWithEveryRowKeptAndNoPageReadsOneOfThem()
+    {
+        var (store, live) = await StrongEarningsListed();
+
+        using (store)
+        {
+            await RunSteps(store, TheChange, PutLive);
+
+            string[] left = [LeftBeside(store, live["drift-400"], 4, "2026-11-16", TheChange), LeftBeside(store, live["drift-600"], 2, "2026-11-16", TheChange)];
+
+            ListedBy(store, left[0], "MID", "LATE", "2026-12-28");
+            ListedBy(store, live["drift-600"] + ", from 2026-12-28", "SML", "NEWP", "2026-12-28", bought: "2026-12-29");
+
+            // The names the store gave them, apostrophes and all, are the ones the file stops.
+            Assert.Equal(left, RemedySteps(OldVersionClosed).Select(step => Arguments(step)[2]));
+            Assert.All(RemedySteps(OldVersionClosed), step => Assert.Equal(["register", "--retire", "--evidence"], [Arguments(step)[0], Arguments(step)[1], Arguments(step)[3]]));
+
+            var stopped = new DateTimeOffset(2026, 12, 29, 13, 0, 0, TimeSpan.Zero);
+            var before = await StrongEarningsStandingAt(store, stopped);
+            var rows = Under(store, "index_rule_trade", "candidate", left[0]).Concat(Under(store, "trade_fill", "owner", left[0])).Concat(Under(store, "index_rule_trade", "candidate", left[1])).ToArray();
+
+            Assert.Equal([5, 5], StrongEarnings.Select(evaluator => before[evaluator].Count));
+            Assert.Equal(new RanOnRule(left[0], live["drift-400"], new DateOnly(2026, 11, 16), null), StrongEarningsOf(await RunningAt(store, stopped), "MID").RanOn);
+
+            await RunSteps(store, stopped, OldVersionClosed);
+
+            var later = stopped.AddMinutes(1);
+            var after = await StrongEarningsStandingAt(store, later);
+
+            foreach (var (evaluator, name) in StrongEarnings.Zip(left))
+            {
+                Assert.Equal(before[evaluator].Keys.Except([name]).Order(StringComparer.Ordinal), after[evaluator].Keys.Order(StringComparer.Ordinal));
+                Assert.All(after[evaluator], rule => Assert.Empty(Otherwise(before[evaluator][rule.Key], rule.Value)));
+            }
+
+            Assert.Equal(new RanOnRule(left[0], live["drift-400"], new DateOnly(2026, 11, 16), stopped), StrongEarningsOf(await RunningAt(store, later), "MID").RanOn);
+            Assert.Equal(new RanOnRule(left[1], live["drift-600"], new DateOnly(2026, 11, 16), stopped.AddSeconds(1)), StrongEarningsOf(await RunningAt(store, later), "SML").RanOn);
+            Assert.Equal(rows, Under(store, "index_rule_trade", "candidate", left[0]).Concat(Under(store, "trade_fill", "owner", left[0])).Concat(Under(store, "index_rule_trade", "candidate", left[1])));
+            Assert.Equal("NEWP", await PageTickers(store, later));
+        }
+    }
+
     // Taken back on the evening it was made, before a night ran it, the change leaves the register's rules, the running settings and every
-    // row as they stood; and made again a week later it is the same change with a later first session, what the rule listed in between
-    // given to the version it replaces as well.
+    // row as they stood; and made again a week later it is the same change with a later first session.
     [Fact]
     public async Task ANewVersionTakenBackBeforeItsFirstNightNeverWasAndTheRuleStandsAgainAsItStood()
     {
@@ -316,8 +382,6 @@ public partial class FixtureExpectations
             var trades = StrongEarnings.SelectMany(evaluator => Under(store, "index_rule_trade", "candidate", live[evaluator]).Concat(Under(store, "trade_fill", "owner", live[evaluator]))).ToArray();
 
             await RunSteps(store, TheChange, PutLive);
-
-            var copied = Scalar(store, "SELECT COUNT(*) FROM index_rule_trade;");
 
             // The Improvement loop says at once that the operator gave their word on it, on the two indexes it was made on.
             Assert.Contains($"{OneWordGiven} Nothing for you to do. It was applied on your word. {TheirWordOnIt(5)}.", await DecidedOn(store, TheChange.AddMinutes(1), "400"), StringComparison.Ordinal);
@@ -335,7 +399,7 @@ public partial class FixtureExpectations
             Assert.Equal(running, await RunningAt(store, back));
             Assert.Equal([4, 2], StrongEarnings.Select(evaluator => RevisionsAt(register, evaluator)[^1].Number));
             Assert.Equal(trades, StrongEarnings.SelectMany(evaluator => Under(store, "index_rule_trade", "candidate", live[evaluator]).Concat(Under(store, "trade_fill", "owner", live[evaluator]))));
-            Assert.Equal(copied, Scalar(store, "SELECT COUNT(*) FROM index_rule_trade;"));
+            Assert.Equal(6, Scalar(store, "SELECT COUNT(*) FROM index_rule_trade;"));
             Assert.Equal(2, Scalar(store, "SELECT COUNT(*) FROM run_log WHERE detail LIKE '%taken back before it ran a night%' AND detail LIKE '%standing again as it stood; 1 variant(s) put on its plan: %';"));
 
             ListedBy(store, live["drift-400"], "MID", "NEXT", "2026-12-30", bought: "2027-01-04");
@@ -345,18 +409,19 @@ public partial class FixtureExpectations
 
             Assert.True(code == 0, said);
 
-            var beside = $"the {live["drift-400"]["the live ".Length..]}, as revision 4 ran";
-
             Assert.Equal([$"{live["drift-400"]}, from 2027-01-05"], (await StandingAt(store, "drift-400", again.AddMinutes(1))).Keys.Where(FamilyRecords.IsLive));
-            Assert.Equal(new ReplacedRule(beside, 4, new DateOnly(2026, 11, 16), new DateOnly(2027, 1, 5)), StrongEarningsOf(await RunningAt(store, again.AddMinutes(1)), "MID").Beside);
-            Assert.Equal(["SOLD", "HELD", "GONE", "WAIT", "NEXT"], TextRows(store, $"SELECT ticker FROM index_rule_trade WHERE candidate = '{beside}' ORDER BY session_date;"));
+            Assert.Equal((new DateOnly(2027, 1, 5), (RanOnRule?)null), StrongEarningsOf(await RunningAt(store, again.AddMinutes(1)), "MID") is { } anew ? (anew.From, anew.RanOn) : default);
+            Assert.Equal(["OLDR", "SOLD", "HELD", "GONE", "WAIT", "NEXT"], TextRows(store, $"SELECT ticker FROM index_rule_trade WHERE candidate = '{live["drift-400"]}' ORDER BY session_date;"));
+
+            // A page reads nothing the S&P 400's listed, and the S&P 600's own trade, whose rule stands as it stood.
+            Assert.Equal("KEPT", await PageTickers(store, again.AddMinutes(1)));
         }
     }
 
-    // Taken back once nights have run, the settings replaced start again as a new version from the next session, the version taken back
-    // runs on beside it in its turn with what it listed, and the one that ran beside it is retired with its rows kept.
+    // Taken back once nights have run, the settings replaced start again as a new version from the next session, and the version taken
+    // back runs no more, every row it wrote kept under its own name.
     [Fact]
-    public async Task ANewVersionTakenBackAfterItsNightsRunsOnBesideTheSettingsItReplacedWhichStartAgain()
+    public async Task ANewVersionTakenBackAfterItsNightsRunsNoMoreAndTheSettingsItReplacedStartAgain()
     {
         var (store, live) = await StrongEarningsListed();
 
@@ -367,40 +432,32 @@ public partial class FixtureExpectations
 
             await RunSteps(store, TheChange, PutLive);
 
-            var words = live["drift-400"]["the live ".Length..];
-            var (fresh, replaced) = ($"the live {words}, from 2026-12-28", $"the {words}, as revision 4 ran");
-            var bought = (await StandingAt(store, "drift-400", TheChange.AddMinutes(1)))[fresh];
+            var (fresh, again) = (live["drift-400"] + ", from 2026-12-28", live["drift-400"] + ", from 2027-01-05");
 
             ListedBy(store, fresh, "MID", "NEWP", "2026-12-29", bought: "2026-12-30");
             ListedNight(store, fresh, "MID", "2026-12-29", "night");
-            ListedBy(store, replaced, "MID", "DIPP", "2026-12-29");
 
-            var kept = Under(store, "index_rule_trade", "candidate", replaced);
+            string[] Listed() => [.. new[] { live["drift-400"], fresh }.SelectMany(rule => Under(store, "index_rule_trade", "candidate", rule).Concat(Under(store, "trade_fill", "owner", rule)))];
+
+            var listed = Listed();
             var at = new DateTimeOffset(2027, 1, 5, 22, 0, 0, TimeSpan.Zero);
 
             await RunSteps(store, at, TakenBack);
 
             var standing = await StandingAt(store, "drift-400", at.AddMinutes(1));
-            var (again, beside) = ($"the live {words}, from 2027-01-05", $"the {words}, from 2026-12-28, as revision 5 ran");
 
             Assert.Equal([again], standing.Keys.Where(FamilyRecords.IsLive));
             Assert.Empty(Otherwise(old, standing[again]));
-            Assert.Empty(Otherwise(bought, standing[beside]));
             Assert.Empty(Otherwise(check, standing["the S&P 400 drift rule, its market check on the S&P 500's breadth"]));
-            Assert.DoesNotContain(replaced, standing.Keys);
-            Assert.Equal(5, standing.Count);
+            Assert.Equal(4, standing.Count);
             Assert.Empty(Under(store, "index_rule_trade", "candidate", again));
-            Assert.Equal(Under(store, "index_rule_trade", "candidate", fresh), Under(store, "index_rule_trade", "candidate", beside));
-            Assert.Equal(["NEWP"], TextRows(store, $"SELECT ticker FROM index_rule_trade WHERE candidate = '{beside}';"));
-            Assert.Equal(kept, Under(store, "index_rule_trade", "candidate", replaced));
+            Assert.Equal(listed, Listed());
             Assert.Equal(4, Under(store, "rule_night", "rule", again).Count);
 
             var register = await new PaperReads(store.DatabaseFile).RegisteredCandidatesAsync();
             var revisions = RevisionsAt(register, "drift-400");
 
-            Assert.Equal(
-                (new DateOnly(2027, 1, 5), new ReplacedRule(beside, 5, new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 5))),
-                (StrongEarningsOf(await RunningAt(store, at.AddMinutes(1)), "MID").From, StrongEarningsOf(await RunningAt(store, at.AddMinutes(1)), "MID").Beside));
+            Assert.Equal((new DateOnly(2027, 1, 5), (RanOnRule?)null), StrongEarningsOf(await RunningAt(store, at.AddMinutes(1)), "MID") is { } now ? (now.From, now.RanOn) : default);
 
             // Each of the two says why it started: the one the operator approved off the reasons list, and the one gone back to by the
             // revision whose settings it states.
@@ -491,8 +548,7 @@ public partial class FixtureExpectations
             Assert.StartsWith($"'{live["drift-400"]}' was refused, so nothing was written: '{live["drift-400"]}' is not retired on no evidence", unsaid.Detail, StringComparison.Ordinal);
             Assert.Equal(stood, Held());
 
-            await Refused($"no version '{live["drift-400"]}' replaced runs beside it", RegisterVerb.GoBack, live["drift-400"], "--evidence", "the operator's word");
-            await Refused($"no version '{bounce}' replaced runs beside it", RegisterVerb.GoBack, bounce, "--evidence", "the operator's word");
+            await Refused($"'{bounce}' took the place of no other version, so there is nothing to go back to", RegisterVerb.GoBack, bounce, "--evidence", "the operator's word");
 
             // Made once, it is not made again on another plan before a night has run it.
             await RunSteps(store, TheChange.AddMinutes(1), PutLive);

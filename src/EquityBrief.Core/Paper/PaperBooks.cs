@@ -49,11 +49,6 @@ public sealed record PaperAccountSource(
     // The revisions of its rule up to the one it stands in, the last that one; none for an account no registration starts.
     public IReadOnlyList<RevisionView> Revisions { get; init; } = [];
 
-    // The revision of its strategy's live rule it ran as until a change replaced it, whose account it goes on with from that revision's
-    // first session; none for any other account.
-    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
-    public ReplacedRule? Replaced { get; init; }
-
     public DateOnly? SameSince { get; init; }
 
     // From the 19.4 correction of 2026-11-07 a version's reach against its live rule, setting by setting; none for a live
@@ -363,11 +358,11 @@ public static class PaperBooks
     public static PaperAccountSource Started(PaperAccountSource account, IReadOnlyList<(PaperTrade Trade, double? Result)> trades, CandidateRow standing, IReadOnlyList<FamilyReplayRow> replays, IReadOnlyList<CandidateRow> lineage)
     {
         var revision = RevisionOf(standing, lineage);
-        var start = account.Replaced?.Since ?? revision?.From ?? StartOf(standing);
+        var start = revision?.From ?? StartOf(standing);
         var record = RecordFrom(standing, replays);
         bool IsSame((PaperTrade Trade, double? Result) one) => one.Trade.ListedOn >= record && one.Trade.ListedOn < start;
 
-        return Split(account, [.. trades.Where(one => !IsSame(one))], start, account.Replaced?.Name ?? (revision is not null ? RevisionView.Named(revision.Number) : VersionWords(standing)), lineage) with
+        return Split(account, [.. trades.Where(one => !IsSame(one))], start, revision is not null ? RevisionView.Named(revision.Number) : VersionWords(standing), lineage) with
         {
             VersionFrom = start,
             Same = [.. trades.Where(IsSame)],
@@ -673,24 +668,21 @@ public static class PaperBooks
                     : WithEarlierWords(Started(head, trades, live, replayed, lineage), rows, live, lineage)
                 : head with { Trades = trades, Since = first, Version = ProvisionalVersion, Earlier = [] });
 
-            var ran = live is null ? [] : RevisionsOf([.. lineage.Where(row => row.RegisteredAt <= live.RegisteredAt)]);
-
             foreach (var (row, tab) in variants)
             {
-                var replaced = ReplacedRules.Of(row.Candidate, ran);
                 var variant = new PaperAccountSource(
                     RuleRegister.Slug(row.Candidate),
                     family,
-                    replaced is null ? PaperAccountView.Variant : PaperAccountView.Beside,
-                    replaced?.Name ?? tab,
+                    PaperAccountView.Variant,
+                    tab,
                     row.Candidate,
                     row.Candidate,
                     book,
                     [],
                     null,
                     row.Candidate,
-                    Short: replaced?.Name ?? TabShort(tab),
-                    Changes: TabChanges(tab)) { Replaced = replaced };
+                    Short: TabShort(tab),
+                    Changes: TabChanges(tab));
 
                 accounts.Add(Reached(Started(variant with { Unfilled = Unfilled(rows.Where(variant.Keeps)) }, Of(rows.Where(variant.Keeps)), row, replayed, [.. registrations.Where(one => one.Candidate == row.Candidate)]), family, live, row, registrations));
             }
@@ -1160,7 +1152,7 @@ public static class PaperBooks
                 ? []
                 : [.. years.Where(year => year.Family == test.Family && year.Rule == test.Rule).Select(year => new PaperYearView(year.Year, year.Complete, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))];
             var own = account.Trades.Select(one => one.Trade).ToArray();
-            var family = accounts.Where(other => other.Family == account.Family && other.Standing is not (PaperAccountView.You or PaperAccountView.Beside) && other.Key != account.Key);
+            var family = accounts.Where(other => other.Family == account.Family && other.Standing != PaperAccountView.You && other.Key != account.Key);
 
             // A variant's trades are read against every trade its live or provisional rule's list took, its earlier
             // versions' and the same trades before its version among them, and the rule's own against its variants' counted
@@ -1213,7 +1205,6 @@ public static class PaperBooks
                 Revisions = account.Revisions,
                 Differences = account.Differences,
                 Apart = account.Apart,
-                Replaced = account.Replaced,
                 Passed = account.Passed,
                 RuleReturn = ReferenceEquals(whole, walked) ? null : walked?.Return,
             };

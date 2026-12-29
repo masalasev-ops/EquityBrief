@@ -186,8 +186,9 @@ public static partial class Explained
         "Fell under its stop during the day", "and the night's run sold it", "Buy orders you may have placed earlier", "Cancel them at your broker", "its revision was replaced on ",
 
         // What was read of an order's news before it could buy.
-        "News read from ", "Nothing bad found, read at", "Its company has agreed to be bought out: ", "Bad company news", "typical days' moves on its own news", "It stops buys ", "News not settled yet: ", "Results due ", "Results expected about", "Fell with its industry or the market", "An analyst cut its rating: ", "It stops no buy",
+        "News read from ", "Nothing bad found, read at", "Its company has agreed to be bought out, ", "Bad company news", "typical days' moves on its own news", "It stops buys ", "News not settled yet: ", "Results due ", "Results expected about", "Fell with its industry or the market", "An analyst cut its rating: ", "It stops no buy",
         "No SEC filings on file", "No results date on file", "It does not stop the AI stock picker", "Market, for information only: ", "Market: the prices of ", "News to be read at", "News not read", "Nothing is bought: the news holds it back on", "eld back by the news",
+        "% up since", "% down since", "The stock is level since", "The stock has not traded since", "he stock has held its price since", "he stock had held its price by then", "How the stock has traded since", "stops buys for all of its ", "Can buy again from ", " has not got worse", "The stock has traded a full session since", "Bad industry news: ", "Industry news that stops no buy: ", "Nothing else bad found, read at", "Its industry's news could not be read",
 
         // What the AI stock picker's cards state of a stock.
         "Not bought in your account: ", "as your local model wrote it", "It saw: ", "No name, ticker or date", "Code worked it; no model was asked", "Statistics only, no AI scored it", "picks closed, each measured on its own", "In version 2's own account",

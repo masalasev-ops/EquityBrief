@@ -148,12 +148,6 @@ public sealed partial class MarkRenderer
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
-    // Whether an earlier revision of a strategy trades beside the one running now, as the one a change replaced does on paper.
-    static string OthersTrading(PaperPageView page, PaperAccountView head) =>
-        page.Accounts.FirstOrDefault(account => account.Family == head.Family && account.Replaced is not null)?.Replaced is { } replaced
-            ? RevisionView.Named(replaced.Number) + " goes on trading on paper beside it, and counts in no total."
-            : "No other revision of " + FamilyName(head.Family) + " is trading.";
-
     // The running revision's card: the running box, the plan, what changed from the one before, its tiles and its lists.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
@@ -170,7 +164,7 @@ public sealed partial class MarkRenderer
         var left = page.Left.GetValueOrDefault(key) ?? [];
 
         html.Append(FormattableString.Invariant($"<div class=\"running\" data-account=\"{Escaped(head.Key)}\" data-standing=\"{head.Standing}\" data-revision=\"{revision?.Number.ToString(Invariant) ?? "none"}\"><span class=\"vstate run\">{RunningWords}</span><span class=\"big\">{Escaped(revision is null ? "Its starting settings" : revision.Name + ", since " + RevisionView.Day(revision.From))}</span>"));
-        html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Plans.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} {Escaped(OthersTrading(page, head))}</span></div>"));
+        html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Plans.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} No other revision of {Escaped(FamilyName(head.Family))} is trading.</span></div>"));
 
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
@@ -931,7 +925,7 @@ public sealed partial class MarkRenderer
     }
 
     // A variant's own page: what it changes from the running revision, its tiles and its lists, every row saying what the running
-    // revision did with the same stock. A revision a change replaced has a page of the same parts, under the plan it goes on by.
+    // revision did with the same stock.
     // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
     public string VariantCard(PaperPageView page, PaperAccountView head, PaperAccountView variant, PaperLink link)
     {
@@ -949,17 +943,9 @@ public sealed partial class MarkRenderer
                 ? same.Open is not null ? "Holds it too" : FormattableString.Invariant($"Took it too, sold {same.Ended:d MMM}")
                 : headWaiting.FirstOrDefault(order => order.Ticker == ticker && order.Placed == listed) is { } order
                     ? order.BuyPrice is { } buy ? FormattableString.Invariant($"{(order.Ranged ? "Buys it at up to" : "Waits to buy it at")} ${Figures.Price(buy)}") : "Buys it at the next open"
-                    : stopped.Contains((ticker, listed)) ? "Picked it too, and the news stopped its buy"
-                    : variant.Replaced is { } ran && listed < ran.Replaced ? "Had not begun" : "Did not take it";
+                    : stopped.Contains((ticker, listed)) ? "Picked it too, and the news stopped its buy" : "Did not take it";
 
         var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-changes=\"{ChangesOf(variant)}\">"));
-
-        if (variant.Replaced is not null)
-        {
-            html.Append(page.Plans.GetValueOrDefault(variant.Key) is { } plan ? PlanBox(plan, null) : string.Empty);
-
-            return Traded();
-        }
 
         html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.{PassedNotes(variant)}{(variant.Passed is { } pass ? FormattableString.Invariant($"<span class=\"row-note\" data-passed-said>{Escaped(pass.Said())}</span>") : string.Empty)}</div>"));
 
@@ -970,16 +956,11 @@ public sealed partial class MarkRenderer
 
         html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {lower}{(also.Count > 0 ? "." : ": what it looks for, how it buys, when it sells at a loss, when it takes profit and its time limit.")}</div></div>"));
 
-        return Traded();
+        html.Append(RevisionTiles(variant, trades, waiting));
+        html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock.</p>"));
+        html.Append(Lists(trades, waiting, page.Left.GetValueOrDefault(variant.Key) ?? [], link, Against, name, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(variant.Key, ticker, listed))));
 
-        string Traded()
-        {
-            html.Append(RevisionTiles(variant, trades, waiting));
-            html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock.</p>"));
-            html.Append(Lists(trades, waiting, page.Left.GetValueOrDefault(variant.Key) ?? [], link, Against, name, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(variant.Key, ticker, listed))));
-
-            return html.Append("</div>").ToString();
-        }
+        return html.Append("</div>").ToString();
     }
 
     // The rules running on an index, live or provisional, in the order the pages name them: those a rule's page links, and those

@@ -113,7 +113,7 @@ public partial class FixtureExpectations
         }
 
         static string Told((string Words, string Kind, string Reach, string Told) known, int sentence) =>
-            FormattableString.Invariant($"{{\"sentence\":{sentence},\"when\":\"{IndustryQuestion.SinceTheClose}\",\"kind\":\"{known.Kind}\",\"reach\":\"{known.Reach}\",\"answer\":\"yes\"}}");
+            FormattableString.Invariant($"{{\"sentence\":{sentence},\"when\":\"{IndustryQuestion.SinceTheNewsWasRead}\",\"kind\":\"{known.Kind}\",\"reach\":\"{known.Reach}\",\"answer\":\"yes\"}}");
 
         static string States(string text) =>
             text.Contains("It may be that", StringComparison.Ordinal) ? "I would rather not say."
@@ -172,17 +172,19 @@ public partial class FixtureExpectations
 
     const string StrikeHolds = "Bad industry news: \"Missiles hit a Caribbean port\", example.invalid, 5 Jan. It stops buys today and is read again tomorrow";
 
+    const string BroxtonHeld = "News read from 7 Dec. Held back by the news until 14 Jan. \"Broxton cuts it again\", example.invalid, 29 Dec. " + NoCloseBefore;
+
     // The morning of the strike with the market's stories in every shape they come in: two of the strike, one of them told again
-    // under another title, an ordinary one at the close itself, one refused as a source, one before the close, one of a company
-    // outside the largest four, one tagged abroad alone and one that comes out after the read.
+    // under another title, an ordinary one at the instant the morning before was read, one refused as a source, one a minute before
+    // that instant, one of a company outside the largest four, one tagged abroad alone and one that comes out after the read.
     static NewsArticle[] StrikeStories()
     {
         const string Whole = PortStruck + " Ships due there were told to stay out at sea while the harbour was searched and its cranes were made safe. Port agents said no berth would open for some days and that crews had been taken off two of the quays that cruise ships use through the winter months.";
 
         return
         [
-            MarketStory(Utc(1, 4, 20, 59), "A port in the news before the close", PortStruck, "DRIA"),
-            MarketStory(Utc(1, 4, 21, 0), "Cruise lines add two ships", "They said trade was steady.", "DRIA"),
+            MarketStory(Utc(1, 4, 13, 29), "A port in the news the morning before", PortStruck, "DRIA"),
+            MarketStory(Utc(1, 4, 13, 30), "Cruise lines add two ships", "They said trade was steady.", "DRIA"),
             Strike with { Text = "It was reported on the day. " + Whole },
             MarketStory(Utc(1, 5, 7, 40), "What the missiles did", Whole, "BIGD"),
             MarketStory(Utc(1, 5, 8, 0), "Oceanic (OCN) price prediction 2027 to 2030", PortStruck, "BIGC"),
@@ -202,16 +204,16 @@ public partial class FixtureExpectations
         var run = await ReadTheMorning(IndustryReader(store, clock, market, model), OrderReadDay);
         var said = IndustryAnswers(run);
 
-        // The market is asked for the day of the last close and the day of the read, and for no stock by its name.
+        // The market is asked for the day of the morning before and the day of the read, and for no stock by its name.
         Assert.Equal([(OrderReadNight, OrderReadNight), (OrderReadDay, OrderReadDay)], market.Asked);
 
         // The two orders of the strategies that were clear are held for the strike, its first telling named; the one held for its own
         // company's news gives both reasons; the picker's is shown and not stopped; and the company it does not hurt is clear.
         Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIA"]);
         Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIB"]);
-        Assert.Equal(("held", "bad-news,bad-industry-news", "News read from 7 Dec. Bad company news: \"Broxton cuts it again\", example.invalid, 29 Dec. It stops buys to 13 Jan. " + StrikeHolds), said["BROB"]);
+        Assert.Equal(("held", "bad-news,bad-industry-news", BroxtonHeld + ". " + StrikeHolds), said["BROB"]);
         Assert.Equal("shown", said["PICA"].State);
-        Assert.Contains("It stops buys to 7 Jan. " + StrikeHolds, said["PICA"].Line, StringComparison.Ordinal);
+        Assert.Contains("It stops buys to 7 Jan. " + NoCloseBefore + ". " + StrikeHolds, said["PICA"].Line, StringComparison.Ordinal);
         Assert.EndsWith(". It does not stop the AI stock picker", said["PICA"].Line, StringComparison.Ordinal);
 
         // Every other order answers as it does with no industry read, one the store holds no industry for saying so.
@@ -226,7 +228,7 @@ public partial class FixtureExpectations
         // company and its industry beside them.
         Assert.Equal(["Cruise lines add two ships", "Missiles hit a Caribbean port", "Cruise shares slide on the strike"], model.Texts(IndustryQuestion.EventInstruction).Select(text => StoryOf(text)[0][4..]));
         Assert.StartsWith(
-            "The market last closed at 4:00 PM on Monday 4 January 2027.\nThis story came out at 2:26 AM on Tuesday 5 January 2027.\n\n[0] Missiles hit a Caribbean port\n[1] It was reported on the day.\n[2] " + PortStruck + "\n",
+            "The news was last read at 8:30 AM on Monday 4 January 2027.\nThis story came out at 2:26 AM on Tuesday 5 January 2027.\n\n[0] Missiles hit a Caribbean port\n[1] It was reported on the day.\n[2] " + PortStruck + "\n",
             model.Texts(IndustryQuestion.EventInstruction)[1], StringComparison.Ordinal);
         Assert.Equal(
             ["Title: Missiles hit a Caribbean port\nSentence: " + PortStruck, "Title: Cruise shares slide on the strike\nSentence: Shares fell after missiles struck the port of Havana."],
@@ -315,7 +317,7 @@ public partial class FixtureExpectations
 
             Assert.Equal(("clear", string.Empty, "News read from 7 Dec. " + AgainFromThe6th + ". 1 story unclear"), said["DRIA"]);
             Assert.Equal(("held", "bad-industry-news", "News read from 7 Dec. " + StrikeHolds + ". 1 story unclear"), said["DRIB"]);
-            Assert.Equal(("held", "bad-news", "News read from 7 Dec. Bad company news: \"Broxton cuts it again\", example.invalid, 29 Dec. It stops buys to 13 Jan"), said["BROB"]);
+            Assert.Equal(("held", "bad-news", BroxtonHeld), said["BROB"]);
 
             // The later story is put beside the strike once an order it hurts, by the title, the sentence and the time of each.
             Assert.Equal(
@@ -565,14 +567,16 @@ public partial class FixtureExpectations
         // A price before the open is asked for before the open alone.
         Assert.Empty(open.Asked);
 
-        // What a check found holds the order on the next morning, though no story since the close tells of it.
+        // What a check found at 9:40 am holds the order on the next morning, though no story that morning is given tells of it, and every
+        // other order of its industry that hurts, which no check of the day had read for.
         TheDayAfterTheStrike(store);
 
         var clock = ReadsAt(OrderSecondDay);
         var next = await ReadTheMorning(IndustryReader(store, clock, new MarketsNews(clock, QuietMorning), new IndustryModel(new RulingModel())), OrderSecondDay);
 
         Assert.Equal(("held", "bad-industry-news"), (Of(next, "DRIA").Morning.State, string.Join(',', Of(next, "DRIA").Morning.Reasons)));
-        Assert.Null(Of(next, "DRIB").Morning.Industry);
+        Assert.Equal((true, strike.Title), (Of(next, "DRIB").Morning.Industry!.Holds, Of(next, "DRIB").Morning.Industry!.Event!.Title));
+        Assert.Null(Of(next, "HEVA").Morning.Industry);
 
         // An event the morning held the order for already is no news of the day's at a check of it.
         var held = (await reads.OrderNewsOnAsync(OrderSecondDay, clock.UtcNow, startSet: true)).Of("GSPC", PlacedBy(NewsOrders.Single(order => order.Ticker == "DRIA")), "DRIA", OrderPickNight)!;
@@ -593,7 +597,9 @@ public partial class FixtureExpectations
         var held = new IndustryNews(true) { Event = first };
         var again = new IndustryNews(false) { Event = first, Again = day };
 
-        string Said(IndustryNews? news) => news is null ? "nothing" : string.Join(' ', new[] { news.Holds ? "held" : "free", news.Event?.Id, news.Again is { } on ? Day(on)[5..] : null, news.NotRead }.OfType<string>());
+        var passed = new IndustryNews(false) { Event = first, Passed = day };
+
+        string Said(IndustryNews? news) => news is null ? "nothing" : string.Join(' ', new[] { news.Holds ? "held" : "free", news.Event?.Id, news.Again is { } on ? Day(on)[5..] : null, news.Passed is { } by ? "passed " + Day(by)[5..] : null, news.NotRead }.OfType<string>());
 
         (string Case, string Said, IndustryNews? News)[] cases =
         [
@@ -612,6 +618,16 @@ public partial class FixtureExpectations
             ("free again and fell since", "free a 01-05", IndustryRule.Of(again, [], null, next, false)),
             ("free again and got worse", "held b", IndustryRule.Of(again, [new(second, IndustryRule.Worse)], null, next, true)),
             ("free again and not read", "free a 01-05 late", IndustryRule.Of(again, [], "late", next, true)),
+            ("a story settled from", "free a passed 01-05", IndustryRule.Of(null, [new(first, Settled: true)], null, day, false)),
+            ("a story settled from and not all read", "free a passed 01-05 late", IndustryRule.Of(null, [new(first, Settled: true)], "late", day, false)),
+            ("one settled from and one not", "held b", IndustryRule.Of(null, [new(first, Settled: true), new(second, IndustryRule.Another)], null, day, false)),
+            ("two settled from", "free b passed 01-05", IndustryRule.Of(null, [new(first, Settled: true), new(second, IndustryRule.Worse, Settled: true)], null, day, false)),
+            ("held, settled and got worse, which settled too", "free b 01-06 passed 01-06", IndustryRule.Of(held, [new(second, IndustryRule.Worse, Settled: true)], null, next, true)),
+            ("held, not settled and another that settled", "held a", IndustryRule.Of(held, [new(second, IndustryRule.Another, Settled: true)], null, next, false)),
+            ("passed and told again", "free a passed 01-05", IndustryRule.Of(passed, [new(second, IndustryRule.Same)], null, next, true)),
+            ("passed and got worse", "held b", IndustryRule.Of(passed, [new(second, IndustryRule.Worse)], null, next, true)),
+            ("passed and got worse, which settled too", "free b passed 01-06", IndustryRule.Of(passed, [new(second, IndustryRule.Worse, Settled: true)], null, next, true)),
+            ("free again and another that settled", "free b 01-05 passed 01-06", IndustryRule.Of(again, [new(second, IndustryRule.Another, Settled: true)], null, next, true)),
         ];
 
         Assert.Equal(cases.Select(one => (one.Case, one.Said)), cases.Select(one => (one.Case, Said(one.News))));
@@ -663,19 +679,19 @@ public partial class FixtureExpectations
     // ---- the four looks as they are read -----------------------------------------------
 
     [Theory]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"war or attack","reach":"an industry","answer":"yes"}""", "yes")]
-    [InlineData("""{"sentence":0,"when":"since the last close","kind":"law or rule","reach":"a place or a supply","answer":"yes"}""", "yes")]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"war or attack","reach":"an industry","answer":"yes"}""", "yes")]
+    [InlineData("""{"sentence":0,"when":"since the news was last read","kind":"law or rule","reach":"a place or a supply","answer":"yes"}""", "yes")]
     [InlineData("""{"sentence":1,"when":"earlier","kind":"war or attack","reach":"an industry","answer":"yes"}""", "cannot tell")]
     [InlineData("""{"sentence":1,"when":"it may happen","kind":"law or rule","reach":"an industry","answer":"yes"}""", "cannot tell")]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"war or attack","reach":"the whole market","answer":"yes"}""", "cannot tell")]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"war or attack","reach":"one company","answer":"yes"}""", "cannot tell")]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"none","reach":"an industry","answer":"yes"}""", "cannot tell")]
-    [InlineData("""{"sentence":2,"when":"since the last close","kind":"war or attack","reach":"an industry","answer":"yes"}""", "cannot tell")]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"war or attack","reach":"the whole market","answer":"yes"}""", "cannot tell")]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"war or attack","reach":"one company","answer":"yes"}""", "cannot tell")]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"none","reach":"an industry","answer":"yes"}""", "cannot tell")]
+    [InlineData("""{"sentence":2,"when":"since the news was last read","kind":"war or attack","reach":"an industry","answer":"yes"}""", "cannot tell")]
     [InlineData("""{"sentence":7,"when":"nothing happened","kind":"none","reach":"nobody","answer":"no"}""", "no")]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"a guess","reach":"an industry","answer":"yes"}""", null)]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"a guess","reach":"an industry","answer":"yes"}""", null)]
     [InlineData("""{"sentence":1,"when":"lately","kind":"war or attack","reach":"an industry","answer":"yes"}""", null)]
-    [InlineData("""{"sentence":1,"when":"since the last close","kind":"war or attack","reach":"an industry","answer":"maybe"}""", null)]
-    [InlineData("""{"when":"since the last close","kind":"war or attack","reach":"an industry","answer":"yes"}""", null)]
+    [InlineData("""{"sentence":1,"when":"since the news was last read","kind":"war or attack","reach":"an industry","answer":"maybe"}""", null)]
+    [InlineData("""{"when":"since the news was last read","kind":"war or attack","reach":"an industry","answer":"yes"}""", null)]
     [InlineData("I would rather not say.", null)]
     public void AYesOfAStoryCountsOnlyWhereItsEventHasJustHappenedToAnIndustryAndStandsInASentenceTheStoryHolds(string content, string? answer)
     {
@@ -694,11 +710,19 @@ public partial class FixtureExpectations
         Assert.NotNull(IndustryQuestion.ReadCompany("""{"how":"its shares","answer":"yes"}""", "stop").Cause);
         Assert.Equal(IndustryRule.Told, IndustryRule.Told.Select(told => IndustryQuestion.ReadSince("{\"answer\":\"" + told + "\"}", "stop").Answer));
         Assert.NotNull(IndustryQuestion.ReadSince("""{"answer":"better"}""", "stop").Cause);
-        Assert.Equal(4, new[] { IndustryQuestion.EventLook, IndustryQuestion.StatesLook, IndustryQuestion.CompanyLook, IndustryQuestion.SinceLook }.Select(IndustryQuestion.HashOf).Distinct().Count());
+
+        // The first look's answers are of one morning's news alone, and the others are the same whichever morning asked.
+        var (monday, tuesday) = (OrderNewsDays.ReadBefore(OrderReadDay), OrderNewsDays.ReadBefore(OrderSecondDay));
+
+        string[] HashesOf(DateTimeOffset read) =>
+            [.. new[] { IndustryQuestion.EventLook, IndustryQuestion.StatesLook, IndustryQuestion.CompanyLook, IndustryQuestion.SinceLook }.Select(look => IndustryQuestion.HashOf(look, read))];
+
+        Assert.Equal(4, HashesOf(monday).Distinct().Count());
+        Assert.Equal([false, true, true, true], HashesOf(monday).Zip(HashesOf(tuesday), (one, other) => one == other));
 
         // A long story is sent to its first 2,500 characters, on a whole sentence.
         var (written, text) = IndustryQuestion.EventText(
-            "A long story", string.Concat(Enumerable.Range(0, 100).Select(at => FormattableString.Invariant($"This is sentence number {at} of a long story about ships. "))), Utc(1, 4, 21, 0), Utc(1, 5, 7, 26));
+            "A long story", string.Concat(Enumerable.Range(0, 100).Select(at => FormattableString.Invariant($"This is sentence number {at} of a long story about ships. "))), monday, Utc(1, 5, 7, 26));
 
         Assert.Equal("[0] A long story", StoryOf(text)[0]);
         Assert.InRange(written.Skip(1).Sum(sentence => sentence.Length + 1), IndustryQuestion.StoryCharacters - 60, IndustryQuestion.StoryCharacters);

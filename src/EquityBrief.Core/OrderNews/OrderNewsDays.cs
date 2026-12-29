@@ -85,6 +85,18 @@ public static class OrderNewsDays
         return Hours(day).Open >= after ? day : Step(day, 1);
     }
 
+    // The first morning whose read finds what came out at an instant.
+    public static DateOnly FirstRead(DateTimeOffset at)
+    {
+        var day = OnOrAfter(DayOf(at));
+
+        return At(day, ReadsFrom, SessionZones.ResolveSessionZone(SessionZones.UnitedStates)) >= at ? day : Step(day, 1);
+    }
+
+    // When the morning before a day's was read, which every read of the day takes its industries' news from.
+    // see: The industry's news is read from the previous morning's check on, and an event the stock has settled from holds nothing
+    public static DateTimeOffset ReadBefore(DateOnly day) => At(Step(OnOrAfter(day), -1), ReadsFrom, SessionZones.ResolveSessionZone(SessionZones.UnitedStates));
+
     // The instant a session closes at.
     public static DateTimeOffset ClosesAt(DateOnly session) => Hours(session).Close;
 

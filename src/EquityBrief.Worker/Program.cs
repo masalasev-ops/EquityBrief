@@ -2513,7 +2513,7 @@ static int NoVerb()
         "registers a candidate condition before anything scores it, with '--retire <name> --evidence <figures>' " +
         "writing the new row that withdraws one and '--the-three' writing phase 10's three rows at one instant, and " +
         "'register --replace-live <live name> --combination <plan> --evidence <text>' puts another plan live for a price strategy on " +
-        "the S&P 400 or 600, the version it replaces running on beside it on paper, with '--go-back <live name> --evidence <text>' " +
+        "the S&P 400 or 600, the version it replaces run no more and its trades closed at the next open, with '--go-back <live name> --evidence <text>' " +
         "taking that back, and " +
         "'version --rule <rule> --live-window' opens a ladder rule's live window, '--version <name> --parameters <name=value,...>' " +
         "opens a version beside it, '--trend-version <name>' opens one of the trend rule's three versions at the numbers the code " +

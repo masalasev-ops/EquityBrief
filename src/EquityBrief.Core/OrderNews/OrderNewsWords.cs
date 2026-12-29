@@ -27,19 +27,36 @@ public static class OrderNewsWords
     // What a story opens on that would stop a buy by what is still to come.
     public const string NotSettledWords = "News not settled yet: ";
 
-    // What the filing of a deal opens on under which a stock's company is being bought out, and how long it stops a buy.
-    public const string BoughtOutWords = "Its company has agreed to be bought out: ";
+    // What the filing of a deal says under which a stock's company is being bought out, and how long it stops a buy.
+    public const string BoughtOutWords = "Its company has agreed to be bought out";
 
     public const string WhileItStands = "It stops buys for as long as the deal stands";
 
     // What an order the operator held for the day opens their reason on.
     public const string OnYourWordWords = "Held back today on your word: ";
 
+    // What bad news of a stock's company opens on: where it holds the order, with the first day it may buy again, and otherwise.
+    public const string HeldBackWords = "Held back by the news until ";
+
+    public const string BadCompanyWords = "Bad company news: ";
+
+    // What it opens on where the stock had held its price since it by the first morning of the order, so it never held that order.
+    public const string CompanyPassedWords = "Bad company news that stops no buy: ";
+
     // What news that hurts a stock's whole industry opens on, what an order says once it may buy again, and what one says whose
     // industry's news could not be read, by whether that news holds it already.
     public const string BadIndustryWords = "Bad industry news: ";
 
     public const string SettledWords = "The news has not got worse and the stock has settled";
+
+    // The same where newer bad news of its industry came out that the stock had settled from already, and what a story of such an
+    // event says on the morning it is found.
+    // see: The industry's news is read from the previous morning's check on, and an event the stock has settled from holds nothing
+    public const string SettledSinceWords = "The stock has traded a full session since the newest bad news and has settled";
+
+    public const string IndustryPassedWords = "Industry news that stops no buy: ";
+
+    public const string PassedWords = "The stock has traded a full session since and did not fall more than a typical day's move";
 
     public const string IndustryNotReadWords = "Its industry's news could not be read, so its company's news alone decides";
 
@@ -74,7 +91,7 @@ public static class OrderNewsWords
 
         if (morning.BoughtOut is { } deal)
         {
-            said.Add([new(BoughtOutWords), .. Named(deal, deal.On.Year == morning.Day.Year ? string.Empty : deal.On.ToString(" yyyy", CultureInfo.InvariantCulture)), .. Picked(morning, deal), .. Added(since(deal))]);
+            said.Add([new(BoughtOutWords, deal.Link), new(", " + Day(deal.On) + (deal.On.Year == morning.Day.Year ? string.Empty : deal.On.ToString(" yyyy", CultureInfo.InvariantCulture))), .. Picked(morning, deal), .. Added(since(deal))]);
             said.Add(Say(WhileItStands));
         }
 
@@ -82,21 +99,44 @@ public static class OrderNewsWords
         {
             var longest = morning.Bad[0];
             var more = morning.Bad.Skip(1).Count(story => story.Fell is null);
+            var added = since(longest);
 
-            said.Add([Opens(longest), .. Named(longest), .. Picked(morning, longest), .. Added(since(longest))]);
-            said.Add(Say("It stops buys to " + Day(morning.BadThrough!.Value) + Counted(longest)));
+            // What a check of the day finds after the open keeps no order of that day from buying, and nothing keeps the picker's.
+            if (morning.Stops && added.Length == 0)
+            {
+                said.Add(Say(HeldBackWords + Day(OrderNewsDays.Step(morning.BadThrough!.Value, 1)) + Counted(longest)));
+                said.Add(longest.Fell is null ? [.. Named(longest, opens: true)] : [Opens(longest), .. Named(longest)]);
+            }
+            else
+            {
+                said.Add([Opens(longest), .. Named(longest), .. Picked(morning, longest), .. Added(added)]);
+                said.Add(Say("It stops buys to " + Day(morning.BadThrough!.Value) + Counted(longest)));
+            }
+
+            if (longest.Since is { } traded)
+            {
+                said.Add(Say(HowItTraded(longest, traded)));
+
+                if (traded is { Held: true, Keeps: { } keeps })
+                {
+                    said.Add(Say(StopsForAll(keeps)));
+                }
+            }
 
             if (more > 0)
             {
                 said.Add(Say(Count(more, "more bad story", "more bad stories")));
             }
         }
-        else if (morning.Past.Count > 0)
+        else if (morning is { Freed.Count: 0, Past.Count: > 0 })
         {
             var newest = morning.Past[0];
             var what = newest.Fell is { } fell ? "Its shares' fall of " + Moves(fell) + " on its own news of " : "Bad company news of ";
 
-            said.Add([new(FormattableString.Invariant($"{what}{Day(newest.On)}, which stopped buys to {Day(OrderNewsDays.Through(newest.CountsFrom))}{Counted(newest)}: ")), Titled(newest), new(", " + newest.Source)]);
+            said.Add([
+                new(what + Day(newest.On) + ", which stopped buys to " + Day(newest.Freed is { } freed ? OrderNewsDays.Step(freed, -1) : OrderNewsDays.Through(newest.CountsFrom)) + Counted(newest) + ": "),
+                .. IsAFiling(newest) ? [Told(newest, opens: false)] : new LinePart[] { Titled(newest), new(", " + newest.Source) },
+            ]);
         }
 
         if (morning.Waiting.Count > 0)
@@ -135,13 +175,42 @@ public static class OrderNewsWords
             said.Add(Say("Its shares were " + Stood(moved.Move) + " their last close at " + Time(moved.At) + ", before the open, which decides nothing"));
         }
 
-        if (Restarted(morning) is { } again)
+        var again = Restarted(morning);
+
+        // The bad news of its company it could buy again after, told beside whatever else still holds it, and named where it never held
+        // the order, whose lines before have told of none.
+        if (ItsPriceHeld(morning) is { } price && !(morning.Stops && morning.AgainFrom is not null))
         {
-            said.Add(Say(again));
+            said.Add([new(CompanyPassedWords), .. Named(morning.Freed.MaxBy(story => story.At)!)]);
+
+            if (morning.Freed.Count > 1)
+            {
+                said.Add(Say(Count(morning.Freed.Count - 1, "more bad story", "more bad stories")));
+            }
+
+            said.Add(Say("The stock " + price));
+
+            if (again is not null)
+            {
+                said.Add(Say(again));
+            }
         }
-        else if (morning.Reasons.Count == 0 && morning.Past.Count == 0)
+        else if ((again ?? NoWorse(morning)) is { } restarts)
         {
-            said.Add(Say("Nothing bad found, read at " + Time(morning.At)));
+            said.Add(Say(restarts));
+        }
+
+        var passed = again is null && morning.Industry is { Holds: false, Event: not null, Passed: { } on } && on == morning.Day;
+
+        if (passed)
+        {
+            said.Add([new(IndustryPassedWords), .. Named(morning.Industry!.Event!)]);
+            said.Add(Say(PassedWords));
+        }
+
+        if (again is null && morning is { Reasons.Count: 0, Past.Count: 0, Freed.Count: 0 })
+        {
+            said.Add(Say((passed ? "Nothing else bad found, read at " : "Nothing bad found, read at ") + Time(morning.At)));
 
             if (morning.FellWith is not null)
             {
@@ -251,9 +320,69 @@ public static class OrderNewsWords
             : string.Empty,
     }.Where(words => words.Length > 0));
 
-    // What an order says once it may buy again after its industry's news held it, none for any other.
-    public static string? Restarted(OrderMorning morning) =>
-        morning.Reasons.Count == 0 && morning.Industry?.AgainFor(morning.Listed) is { } again ? "Can buy again from " + Day(again) + ". " + SettledWords : null;
+    // What an order says once it may buy again after its company's or its industry's news held it, none for any other: from which day,
+    // the later of the two where both held it, and why of each.
+    // see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own
+    public static string? Restarted(OrderMorning morning)
+    {
+        var (company, industry) = (morning.Stops ? morning.AgainFrom : null, morning.Industry?.AgainFor(morning.Listed));
+
+        return morning.Reasons.Count > 0 || new[] { company, industry }.Max() is not { } again
+            ? null
+            : string.Join(". ", new[]
+            {
+                "Can buy again from " + Day(again),
+                company is null ? null : NoWorse(morning),
+                industry is null ? null : morning.Industry!.Passed is null ? SettledWords : SettledSinceWords,
+            }.OfType<string>());
+    }
+
+    // The days of the bad news of its company that no longer holds it, and how its stock has done.
+    static string? NoWorse(OrderMorning morning)
+    {
+        if (ItsPriceHeld(morning) is not { } price)
+        {
+            return null;
+        }
+
+        string[] days = [.. morning.Freed.Select(story => story.On).Distinct().Order().Select(Day)];
+
+        return "The news of " + (days.Length == 1 ? days[0] : string.Join(", ", days[..^1]) + " and " + days[^1]) + " has not got worse, and the stock " + price;
+    }
+
+    // How a stock has done whose company's bad news no longer holds an order, none where some still does, some is still to settle or
+    // not all was read. A stock let go for having held its price stays so when it falls later with no worse news out, and is said to
+    // have held it by then.
+    static string? ItsPriceHeld(OrderMorning morning) =>
+        morning is not { Freed: { Count: > 0 } freed, Bad.Count: 0, Waiting.Count: 0, NotRead.Count: 0 } ? null
+        : freed.All(story => story.Freed == morning.Day || story.Since is { Held: true }) ? "has held its price since"
+        : "had held its price by then";
+
+    // How far a stock stands from its last close before the news a story tells of, to a tenth of a per cent.
+    static string HowItTraded(StoryRead story, PriceSince since)
+    {
+        var from = story.From is null ? " since" : " since its results";
+
+        if (since.Move is not { } move)
+        {
+            return since.Whole ? "How the stock has traded" + from + " is not on file" : "The stock has not traded" + from;
+        }
+
+        var tenths = Math.Round(move * 100, 1, MidpointRounding.AwayFromZero);
+
+        return "The stock is " + (tenths == 0 ? "level" : Math.Abs(tenths).ToString("0.0", CultureInfo.InvariantCulture) + (tenths > 0 ? "% up" : "% down")) + from
+            + (since.Whole ? string.Empty : ", with no full session traded yet");
+    }
+
+    // Why a story stops buys for all of its days though its stock has held its price.
+    static string StopsForAll(string keeps) => keeps switch
+    {
+        HeldPriceRule.Forecast => "A cut or withdrawn forecast",
+        HeldPriceRule.Accounts => "News of accounts filed late or to be corrected",
+        HeldPriceRule.Investigation => "News of an investigation",
+        HeldPriceRule.LargeFall => FormattableString.Invariant($"A fall of {FirstClose.Large:0} typical days' moves or more"),
+        _ => throw new ArgumentException($"No news stops buys for all of its days for '{keeps}'.", nameof(keeps)),
+    } + FormattableString.Invariant($" stops buys for all of its {OrderNewsDays.Stops} trading days, whatever the price does");
 
     static string Shortly(OrderMorning morning, string reason) => reason switch
     {
@@ -273,9 +402,23 @@ public static class OrderNewsWords
         + (days == 0 ? string.Empty : ", in " + Count(days, "trading day", "trading days"));
 
     // What a bad story opens on: how far its company's shares fell on it, or that it is bad news.
-    static LinePart Opens(StoryRead story) => new(story.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : "Bad company news: ");
+    static LinePart Opens(StoryRead story) => new(story.Fell is { } fell ? "Its shares fell " + Moves(fell) + " on its own news: " : BadCompanyWords);
 
-    static IEnumerable<LinePart> Named(StoryRead story, string year = "") => [Titled(story), new(", " + story.Source + ", " + Day(story.On) + year)];
+    // What happened and when: a news story by its own title with its source, and a filing in plain words, each leading to it.
+    // see: A filing's bad news is told in plain words on every page and a news story's by its own title
+    static IEnumerable<LinePart> Named(StoryRead story, bool opens = false) =>
+        IsAFiling(story) ? [Told(story, opens), new(", " + Day(story.On))] : [Titled(story), new(", " + story.Source + ", " + Day(story.On))];
+
+    static bool IsAFiling(StoryRead story) => story.Source == OrderFilings.Source;
+
+    // A filing's news in plain words, in small letters where they stand inside a sentence, and one held for its shares' fall alone by
+    // what it is about.
+    static LinePart Told(StoryRead filing, bool opens)
+    {
+        var words = WhatHappened.Of(filing) ?? "An SEC filing" + (filing.Title.IndexOf(": ", StringComparison.Ordinal) is > 0 and var at ? " about " + filing.Title[(at + 2)..] : string.Empty);
+
+        return new(opens ? words : char.ToLowerInvariant(words[0]) + words[1..], filing.Link);
+    }
 
     static IEnumerable<LinePart> Picked(OrderMorning morning, StoryRead story) => Added(story.On <= morning.Listed ? ", before it was picked" : string.Empty);
 

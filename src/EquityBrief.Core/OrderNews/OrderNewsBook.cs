@@ -20,7 +20,7 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
             }
 
             var read = later.NotRead.Count == 0 ? later : morning;
-            StoryRead[] bad = [.. With(later.Bad, morning.Bad).OrderByDescending(story => story.CountsFrom)];
+            StoryRead[] bad = [.. With(later.Bad, morning.Bad).Where(story => morning.Freed.All(one => one.Id != story.Id)).OrderBy(story => story.Passes).ThenByDescending(story => story.CountsFrom)];
 
             return read with
             {
@@ -29,6 +29,7 @@ public sealed record OrderDayNews(OrderMorning? Morning, OrderMorning? Later = n
                 OnYourWord = morning.OnYourWord,
                 BoughtOut = morning.BoughtOut ?? later.BoughtOut,
                 Bad = bad,
+                Freed = morning.Freed,
                 Waiting = [.. With(later.Waiting, morning.Waiting).Where(story => bad.All(one => one.Id != story.Id)).OrderByDescending(story => story.Settled)],
                 Results = morning.ResultsStop ? morning.Results : read.Results,
                 ResultsIn = morning.ResultsStop ? morning.ResultsIn : read.ResultsIn,

@@ -59,6 +59,9 @@ public sealed partial class PaperReads
     // The one table each rule of the S&P 400 and 600 keeps its own list of trades in, by the rule's name.
     const string RulesOwnTrades = "index_rule_trade";
 
+    // Every rule of every strategy by its name, with when it was registered and when it was stopped.
+    const string Register = "candidate_register";
+
     // The sums' own line on a strategy's paper account since it started running, stored beside its halves over past years: of the
     // settings running now where the sums that worked it started once those had begun.
     public static IReadOnlyList<string> OfItsAccount { get; } = ["verdict_account", "verdict_market", "verdict_trade", "verdict_week", "verdict_year"];
@@ -146,6 +149,14 @@ public sealed partial class PaperReads
             yield return $"(stage IS NOT '{ReplacedTrades.Step}' OR outcome IS NOT '{ReplacedTrades.StepDone}')";
         }
 
+        // A version that ran on beside the one in its place listed trades of its own after that one began, under a name of its own, and
+        // stood on the register as a variant does, which a page of a night before it was stopped would still draw it as.
+        // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
+        if (table is RulesOwnTrades or Register && running.Select(one => one.RanOn?.Candidate).OfType<string>().ToArray() is { Length: > 0 } ran)
+        {
+            yield return $"candidate NOT IN ({string.Join(", ", ran.Select(name => $"'{name.Replace("'", "''", StringComparison.Ordinal)}'"))})";
+        }
+
         if (OfItsAccount.Contains(table))
         {
             var begun = running.Select(one => $"WHEN index_code = '{one.Index}' AND family = '{one.Strategy}' THEN '{Stated(one.Began, StatedBy.Run)}'");
@@ -162,7 +173,6 @@ public sealed partial class PaperReads
         var indexed = columns.Contains("index_code");
         string[] starts =
         [
-            .. table == RulesOwnTrades ? running.Select(one => one.Beside).OfType<ReplacedRule>().Select(Beside) : [],
             .. running
                 .Where(one => (indexed || one.Index == QualityRule.LargeIndex) && (listed.Strategy is null || listed.Strategy == one.Strategy))
                 .Select(one => $"WHEN {string.Join(" AND ", RowsOf(one, listed, indexed, columns))} THEN '{one.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'"),
@@ -173,12 +183,6 @@ public sealed partial class PaperReads
             yield return $"{listed.Listed} >= CASE {string.Join(' ', starts)} ELSE '' END";
         }
     }
-
-    // A version a change replaced runs on beside the new one under a name of its own, whose trades it is compared by: those stand from
-    // the first session it ran.
-    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
-    static string Beside(ReplacedRule one) =>
-        $"WHEN candidate = '{one.Candidate.Replace("'", "''", StringComparison.Ordinal)}' THEN '{one.Since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}'";
 
     static IEnumerable<string> RowsOf(RunningSetting one, ListedRows listed, bool indexed, IReadOnlySet<string> columns)
     {

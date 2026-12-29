@@ -1390,10 +1390,6 @@ public static class RuleWording
             string.Create(CultureInfo.InvariantCulture, $"walked from the orders after {from:d MMM yyyy}");
 
         public const string Registered = "registered in a slot that freed, its record before then kept here";
-
-        // Of one whose live rule has been replaced since it was entered.
-        public static string BesideTheReplaced(int number, DateOnly replaced) =>
-            string.Create(CultureInfo.InvariantCulture, $"its rule was replaced on {replaced:d MMM yyyy}, so it is followed beside revision {number}, which goes on trading on paper, and it takes no slot");
     }
 
     // TreeScore.cs

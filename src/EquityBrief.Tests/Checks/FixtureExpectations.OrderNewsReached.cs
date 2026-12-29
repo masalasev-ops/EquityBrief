@@ -137,8 +137,8 @@ public partial class FixtureExpectations
 
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">Not bought today<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small>", held.Row, StringComparison.Ordinal);
         Assert.Equal(
-            "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>News read from 7 Dec. Bad company news: " +
-            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. It stops buys to 7 Jan. " +
+            "<tr class=\"rt-news\" data-news-of=\"PULA\"><td></td><td colspan=\"6\"><p class=\"order-news\" data-news=\"held\" data-news-day=\"2027-01-05\" data-as-worded>News read from 7 Dec. Held back by the news until 8 Jan. " +
+            "<a class=\"news-title\" href=\"https://example.invalid/PULA/2026-12-22-15\" rel=\"noopener\" target=\"_blank\" data-as-filed>&quot;Pulmont cuts its forecast&quot;</a>, example.invalid, 22 Dec. " + NoCloseBefore + ". " +
             WebUtility.HtmlEncode(MarketSaid("GSPC", OrderReadDay)) + "</p></td></tr>",
             held.News);
         Assert.Contains($"<section class=\"grp warnline\" data-group=\"held-back\"><div class=\"gh\"><i class=\"lamp amber\" style=\"--d:13px\" aria-hidden=\"true\"></i><div><b>{SinglePageApp.HeldBackTitle}</b><span>{SinglePageApp.HeldBackMeaning}</span></div><em>3 stocks</em></div>", WebUtility.HtmlDecode(pages[500]), StringComparison.Ordinal);
@@ -197,7 +197,7 @@ public partial class FixtureExpectations
 
         // Nothing the morning said of an order moves once the night is written.
         Assert.Equal(
-            MorningAnswers.Select(answer => answer.Ticker + ": " + WholeLine(answer.Ticker, answer.Line)).Order(StringComparer.Ordinal),
+            Traded(MorningAnswers).Select(answer => answer.Ticker + ": " + WholeLine(answer.Ticker, answer.Line)).Order(StringComparer.Ordinal),
             pages.Values.SelectMany(page => new[] { "buy", "held-back", "not-yet" }.SelectMany(group => LinesIn(page, group))).Order(StringComparer.Ordinal));
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 using EquityBrief.Core.Candidates;
@@ -16,12 +17,14 @@ using Xunit;
 
 namespace EquityBrief.Tests.Checks;
 
-// The trades and orders a strategy's replaced settings still hold, closed once at a session's open: each kind of row by hand, held, half
-// sold, waiting, never bought, ended by its own plan or of a stock that did not open; the version that runs on beside the one which took
-// its place, the rows of settings running still and those of a setting replaced a day later, left as they stood; no row gone and none
-// changed but in how it ended; the nights before and after it; a failure, named and made good; what the accounts say of each; and a
-// stock an older setting held, bought by the rule on the same night.
+// The trades and orders a strategy's replaced settings still hold, closed at the first open after they were replaced: each kind of row by
+// hand, held, half sold, waiting, never bought, ended by its own plan or of a stock that did not open; the rows of settings running
+// still, left as they stood; those of a setting replaced a day later, closed at the open after it; those of a version that ran on beside
+// the one in its place, closed at the open after it was stopped; no row gone and none changed but in how it ended; the nights before
+// and after it; a failure, named and made good; what the accounts say of each; and a stock an older setting held, bought by the rule on
+// the same night.
 // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+// see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
 public partial class FixtureExpectations
 {
     const string ClosedForIt = ReplacedTrades.Closed;
@@ -48,17 +51,27 @@ public partial class FixtureExpectations
             .Where(one => one.Price is not null)
             .Select(one => BarOf(one.Ticker, on, one.Price!.Value))));
 
+    // DRIC at $49.00 on the 4th, the day before the version that waited for it was replaced, and the buy its night wrote.
+    static string[] DricBoughtTheDayBefore =>
+    [
+        PricedAt("DRIC", OrderReadNight, 49m),
+        RowOf(
+            "trade_fill",
+            ("source", "index_rule_trade"), ("index_code", "SML"), ("owner", LiveRuleOf(BoughtInFull.Single(order => order.Ticker == "DRIC"))), ("ticker", "DRIC"), ("session_date", Day(OrderPickNight)),
+            ("filled_on", Day(OrderReadNight)), ("fill", "49"), ("filled_at", "2027-01-05T00:00:00Z")),
+    ];
+
     // Every strategy's settings replaced from 6 January but two: Strong earnings on the S&P 400 and 600, whose older version the register's
-    // own command keeps running beside the new one from the 5th, and Breakout on the S&P 600, whose settings run on. Every order was listed
-    // before the 6th but QUAC's, which the settings running now chose on it.
+    // own command replaced on the evening of the 5th, and Breakout on the S&P 600, whose settings run on. Every order was listed before
+    // the 6th but QUAC's, which the settings running now chose on it.
     //
     // The price strategies' orders wait at $50.00 with a risk of $3.00 a share. PULA, PULC, BROA, BROB and BROC opened at $49.00 on the
-    // 5th and were bought there; BROA closed that day at $52.50, over the $52.00 at which half of it is sold. PULB and DRIA never came
-    // down to $50.00. On the 6th PULC closes at $45.00, under its stop of $46.00. Beside them stand an idea's trade in DRIB, bought at
-    // $55.00 with $4.00 at risk; the page's own list's trade in PULB, bought at $61.00 with $4.00 at risk; and HEVB, which Strong earnings
-    // on the S&P 400 bought at $100.00 with $6.00 at risk before the version that runs on began, none of the three with a plan. The S&P
-    // 500's Quality still waits with an order for DRIA, and an idea on each of the two larger indices waits as the rules did, one for
-    // PULB and one for DRIA: no step has cancelled these two, as the fill step cancelled the rules' own on the 6th.
+    // 5th and were bought there, and DRIC on the 4th, the day before its version was replaced; BROA closed on the 5th at $52.50, over the
+    // $52.00 at which half of it is sold. PULB, DRIA and DRIB never came down to $50.00. On the 6th PULC closes at $45.00, under its stop
+    // of $46.00. Beside them stand an idea's trade in DRIB, bought at $55.00 with $4.00 at risk; the page's own list's trade in PULB,
+    // bought at $61.00 with $4.00 at risk; and HEVB, which Strong earnings on the S&P 400 bought at $100.00 with $6.00 at risk, none of
+    // the three with a plan. The S&P 500's Quality still waits with an order for DRIA, and an idea on each of the two larger indices
+    // waits as the rules did, one for PULB and one for DRIA: no step has cancelled these two, as the fill step cancelled the rules' own.
     static async Task<TemporaryStore> OlderTradesHeld()
     {
         var store = await InFullFromTheFifth();
@@ -89,6 +102,7 @@ public partial class FixtureExpectations
                 "trade_fill",
                 ("source", "index_rule_trade"), ("index_code", "MID"), ("owner", LiveRuleOf(orders["DRIB"])), ("ticker", "HEVB"), ("session_date", "2026-11-13"), ("filled_on", "2026-11-16"), ("fill", "100"),
                 ("filled_at", "2026-11-17T00:00:00Z")),
+            .. DricBoughtTheDayBefore,
             RowOf(
                 "quality_holding",
                 ("rule", LiveRuleOf(orders["QUAA"])), ("index_code", "GSPC"), ("ticker", "DRIA"), ("chosen_on", chosen), ("buy_close", "60.00"), ("growth", 1.0), ("through", before), ("end_reason", "open")),
@@ -198,17 +212,20 @@ public partial class FixtureExpectations
         var closed = await ClosedOn(store, OrderThirdDay);
 
         // Bought at $49.00 and sold at $53.50, $4.50 on $3.00; half of BROA at $52.80 on the 6th and the rest at $53.00; and in DRIB, which
-        // an idea bought at $55.00, $2.00 on its $4.00. The page's list lost $2.00 on $4.00 in PULB. HEVB, bought by Strong earnings before
-        // the version that runs on began, is none of that version's.
+        // an idea bought at $55.00, $2.00 on its $4.00. The page's list lost $2.00 on $4.00 in PULB. DRIC, which the version replaced by the
+        // register's own command bought at $49.00, is sold at $51.00, $2.00 on $3.00.
+        Assert.Equal($"2027-01-06|2027-01-04|49|2027-01-07|51|0.666666667|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "DRIC"));
         Assert.Equal($"2027-01-06|2026-11-16|100|2027-01-07|103|0.5|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "HEVB"));
         Assert.Equal($"2027-01-06|2027-01-05|49|2027-01-07|53.5|1.5|{ClosedForIt}|null", EndOf(store, "rule_pick", "PULA"));
         Assert.Equal($"2027-01-06|2027-01-05|49|2027-01-07|52.90|1.3|{ClosedForIt}|null", EndOf(store, "family_trade", "BROA"));
         Assert.Equal($"2027-01-06|2026-12-22|55|2027-01-07|57|0.5|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "DRIB", "t.candidate = 'an idea on the S&P 400'"));
         Assert.Equal($"2027-01-06|2027-01-05|61|2027-01-07|59|-0.5|{ClosedForIt}|null", EndOf(store, "index_family_trade", "PULB"));
 
-        // The four orders still waiting, cancelled in the words of any order whose version was replaced: the rules' own, which held those
+        // The five orders still waiting, cancelled in the words of any order whose version was replaced: the rules' own, which held those
         // words from the night before, and the two ideas', DRIA's though its price came that day.
         const string Cancelled = "2027-01-06|null|null|null|null|null|cancelled: its revision was replaced on 6 Jan|null";
+
+        Assert.Equal(Cancelled.Replace("on 6 Jan", "on 5 Jan", StringComparison.Ordinal), EndOf(store, "index_rule_trade", "DRIB", "t.candidate <> 'an idea on the S&P 400'"));
 
         Assert.All(new[] { "LIKE", "NOT LIKE" }, like => Assert.Equal(
             (Cancelled, Cancelled),
@@ -238,17 +255,15 @@ public partial class FixtureExpectations
             [
                 new("GSPC", BreakoutRule.Name, 1, 0, 0, 0), new("GSPC", DriftRule.Name, 0, 1, 0, 1), new("GSPC", HeavyweightRule.Name, 1, 0, 1, 0), new("GSPC", ImprovingRule.Name, 1, 0, 0, 0),
                 new("GSPC", SetupFamilies.Pullback, 1, 0, 0, 0), new("GSPC", QualityRule.Name, 1, 1, 0, 0),
-                new("MID", DriftRule.Name, 1, 0, 1, 0), new("MID", HeavyweightRule.Name, 1, 0, 1, 0), new("MID", ImprovingRule.Name, 1, 0, 0, 0), new("MID", SetupFamilies.Pullback, 0, 1, 1, 1),
+                new("MID", DriftRule.Name, 1, 1, 1, 0), new("MID", HeavyweightRule.Name, 1, 0, 1, 0), new("MID", ImprovingRule.Name, 1, 0, 0, 0), new("MID", SetupFamilies.Pullback, 0, 1, 1, 1),
                 new("MID", QualityRule.Name, 1, 0, 0, 0),
-                new("SML", HeavyweightRule.Name, 0, 1, 0, 0), new("SML", ImprovingRule.Name, 0, 1, 0, 0),
+                new("SML", DriftRule.Name, 1, 0, 0, 0), new("SML", HeavyweightRule.Name, 0, 1, 0, 0), new("SML", ImprovingRule.Name, 0, 1, 0, 0),
             ],
             closed.Counts.OrderBy(one => one.Index, StringComparer.Ordinal).ThenBy(one => one.Family, StringComparer.Ordinal));
 
-        // No row is gone and none changed but in how it ended. The versions of Strong earnings that run on, the rows they were copied from,
-        // the settings still running, the dips and what is left for its own plan or its next open are each as they stood.
-        string[] left = ["BROB", "BROC", "DIPA", "DIPB", "DIPC", "DRIC", "PULC", "QUAC"];
-
-        bool Stands(string key, string ticker) => left.Contains(ticker) || (ticker != "HEVB" && key.Contains("MID drift rule", StringComparison.Ordinal));
+        // No row is gone and none changed but in how it ended. The settings still running, the dips and what is left for its own plan or its
+        // next open are each as they stood.
+        string[] left = ["BROB", "BROC", "DIPA", "DIPB", "DIPC", "PULC", "QUAC"];
 
         foreach (var (table, before) in stood)
         {
@@ -256,26 +271,23 @@ public partial class FixtureExpectations
 
             Assert.True(before.Keys.Order(StringComparer.Ordinal).SequenceEqual(after.Keys.Where(key => table != "trade_fill" || before.ContainsKey(key)).Order(StringComparer.Ordinal)), table);
             Assert.All(before, row => Assert.All(row.Value, cell => Assert.True(
-                cell.Value == after[row.Key][cell.Key] || (EndColumns.Contains(cell.Key) && !Stands(row.Key, row.Value["ticker"])),
+                cell.Value == after[row.Key][cell.Key] || (EndColumns.Contains(cell.Key) && !left.Contains(row.Value["ticker"])),
                 $"{table} {row.Key}: {cell.Key} was {cell.Value} and is {after[row.Key][cell.Key]}")));
         }
-
-        Assert.Equal(4, stood["index_rule_trade"].Count(row => row.Value["ticker"] != "HEVB" && row.Key.Contains("drift rule", StringComparison.Ordinal)));
 
         // Its row on the run log says what was closed, by strategy and index, and the night's own step says the same.
         Assert.Equal(("; " + ReplacedClosing.Detail(closed), string.Empty), (ReplacedClosing.Said(closed), ReplacedClosing.Said(ReplacedClosed.Nothing)));
         Assert.Equal(
-            ["ok|20|of the settings since replaced, sold at the first open from 2027-01-07: "],
+            ["ok|22|of the settings since replaced, sold at the first open from 2027-01-07: "],
             FamilyRows(store, $"SELECT outcome, rows_written, substr(detail, 1, 72) FROM run_log WHERE stage = '{ReplacedClosing.Stage}';"));
         Assert.Equal(ReplacedClosing.Detail(closed), FamilyRows(store, $"SELECT detail FROM run_log WHERE stage = '{ReplacedClosing.Stage}';").Single());
         Assert.EndsWith("; of their ideas and of the pages' lists 4 sold and 2 cancelled; 1 left to their own plans, which sell them at that open; 1 still held with no open stored since", ReplacedClosing.Detail(closed), StringComparison.Ordinal);
     }
 
-    // The night after sells what had no open, closes nothing else and writes nothing the night after that; the fill step, on its own nights
-    // and run again over everything, moves no trade closed so; and settings replaced since are not of those it closes.
-    // see: Trades open at an approval finish under the revision that bought them
+    // The night after sells what had no open and what a setting replaced since the closing held, each at that day's open, and writes nothing
+    // the night after that; the fill step, on its own nights and run again over everything, moves no trade closed so.
     [Fact]
-    public async Task WhatTheClosingLeftIsClosedAtItsNextOpenAndNothingReplacedSinceIsEverClosed()
+    public async Task WhatTheClosingLeftAndWhatASettingReplacedSinceHoldsAreClosedAtTheNextOpen()
     {
         using var store = await OlderTradesHeld();
 
@@ -289,7 +301,7 @@ public partial class FixtureExpectations
 
         var written = Fills();
 
-        // Nine sold and four cancelled, and the two orders of Strong earnings its own change cancelled before.
+        // Ten sold and five cancelled.
         Assert.Equal(15, written.Length);
 
         await FillsOf(store, OrderThirdDay);
@@ -301,9 +313,10 @@ public partial class FixtureExpectations
 
         var closed = await ClosedOn(store, OrderFourthDay);
 
-        Assert.Equal((1, 1, 0), (closed.Closed, closed.Ending, closed.Held));
+        // BROC, held by the setting replaced on the evening before, is sold at $52.00, $3.00 on $3.00, though it opened on the 7th as well.
+        Assert.Equal((2, 1, 0), (closed.Closed, closed.Ending, closed.Held));
         Assert.Equal($"2027-01-06|2027-01-05|49|2027-01-08|47.5|-0.5|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "BROB"));
-        Assert.Equal("null|2027-01-05|49|null|null|null|null|null", EndOf(store, "index_rule_trade", "BROC"));
+        Assert.Equal($"2027-01-07|2027-01-05|49|2027-01-08|52|1|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "BROC"));
 
         var rows = Scalar(store, "SELECT COUNT(*) FROM run_log;");
 
@@ -313,6 +326,84 @@ public partial class FixtureExpectations
 
         Assert.Equal((0, 1, 0), (none.Closed, none.Ending, none.Held));
         Assert.Equal(rows, Scalar(store, "SELECT COUNT(*) FROM run_log;"));
+    }
+
+    // The session a version is closed at the open of is the first to open after the instant it stopped: the same day before half past nine
+    // in New York, the next one after it, and over a weekend and a holiday the first after them; and none before the day the closing began.
+    [Fact]
+    public void AVersionReplacedIsClosedAtTheFirstOpenAfterItStopped()
+    {
+        static DateTimeOffset There(int day, int hour, int minute) => InNewYork(new DateOnly(2026, 12, day), hour, minute);
+
+        Assert.Equal(
+            ["2026-12-29", "2026-12-29", "2026-12-30", "2026-12-30", "2026-12-28", "2026-12-28"],
+            new[] { There(28, 17, 0), There(29, 9, 29), There(29, 9, 30), There(29, 20, 30), There(24, 14, 0), There(26, 12, 0) }.Select(at => Day(ReplacedTrades.NextOpen(at))));
+
+        var running = new RunningSetting("MID", DriftRule.Name, new DateOnly(2026, 12, 28), There(28, 9, 3));
+        var beside = running with { RanOn = new RanOnRule("as revision 4 ran", "the rule", new DateOnly(2026, 11, 16), There(29, 8, 0)) };
+
+        DateOnly? Closes(RunningSetting now, string owner, int month, int day) => ReplacedTrades.ClosesOn(now, owner, new DateOnly(2026, month, day));
+
+        Assert.Equal(new DateOnly(2026, 12, 28), ReplacedTrades.ClosesFrom);
+        Assert.Equal(ReplacedTrades.ClosesFrom, Closes(running, "the rule", 12, 1));
+        Assert.Equal(ReplacedTrades.ClosesFrom, Closes(running with { Registered = There(1, 9, 3) }, "the rule", 11, 20));
+
+        // One that ran on beside it: its own rows, and those its live rule's name held from its first session, at the open after it was
+        // stopped; what that name held before it, at the open after it was replaced; and nothing of it while it runs.
+        Assert.Equal(
+            [new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 29), new DateOnly(2026, 12, 28)],
+            [Closes(beside, "as revision 4 ran", 12, 1), Closes(beside, "as revision 4 ran", 12, 28), Closes(beside, "the rule", 11, 16), Closes(beside, "the rule", 11, 13)]);
+        Assert.Null(Closes(beside with { RanOn = beside.RanOn! with { Stopped = null } }, "as revision 4 ran", 12, 1));
+        Assert.Null(Closes(beside with { RanOn = beside.RanOn! with { Stopped = null } }, "the rule", 12, 1));
+    }
+
+    // A version left running beside the new one, as the register held it before any was closed at its change: DRIC held and DRIB waited for,
+    // each under the rule's old name and its own. While it runs nothing of it is closed. Stopped before the open of the 7th, both its
+    // copies are closed at that open and counted once, under the strategy; stopped at half past nine or after, at the open of the 8th.
+    [Theory]
+    [InlineData(9, 29, "2027-01-06", "2027-01-07", "51", "0.666666667")]
+    [InlineData(9, 30, "2027-01-07", "2027-01-08", "52", "1")]
+    public async Task AVersionThatRanOnBesideTheNewOneIsClosedAtTheFirstOpenAfterItWasStopped(int hour, int minute, string ended, string sold, string sale, string result)
+    {
+        using var store = await InFullFromTheFifth();
+
+        store.Execute(string.Join("\n", DricBoughtTheDayBefore));
+
+        var left = BoughtInFull.ToDictionary(order => order.Ticker, order => LeftBeside(store, LiveRuleOf(order), 1, Day(OrderPickNight), new DateTimeOffset(2027, 1, 5, 22, 0, 5, TimeSpan.Zero)), StringComparer.Ordinal);
+
+        await FillsOf(store, OrderReadDay);
+        OpenedAt(store, OrderSecondDay, ("DRIC", 50m));
+        await FillsOf(store, OrderSecondDay);
+        OpenedAt(store, OrderThirdDay, ("DRIC", 51m));
+
+        string[] OfTheTwo() => [.. BoughtInFull.SelectMany(order => FamilyRows(store, $"SELECT * FROM index_rule_trade WHERE ticker = '{order.Ticker}' ORDER BY candidate;").Concat(FamilyRows(store, $"SELECT * FROM trade_fill WHERE ticker = '{order.Ticker}' ORDER BY owner;")))];
+
+        var stood = OfTheTwo();
+
+        Assert.Equal(0, (await ClosedOn(store, OrderThirdDay)).Closed);
+        Assert.Equal(stood, OfTheTwo());
+
+        foreach (var name in left.Values)
+        {
+            var (code, said) = await RegisterVerbAt(store, InNewYork(OrderThirdDay, hour, minute).AddSeconds(name == left["DRIC"] ? 1 : 0), "--retire", name, "--evidence", "the operator's word");
+
+            Assert.True(code == 0, said);
+        }
+
+        if (sold == Day(OrderFourthDay))
+        {
+            Assert.Equal(0, (await ClosedOn(store, OrderThirdDay)).Closed);
+            OpenedAt(store, OrderFourthDay, ("DRIC", 52m));
+        }
+
+        var closed = await ClosedOn(store, DateOnly.ParseExact(sold, "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        Assert.All(new[] { "=", "<>" }, like =>
+        {
+            Assert.Equal($"{ended}|2027-01-04|49|{sold}|{sale}|{result}|{ClosedForIt}|null", EndOf(store, "index_rule_trade", "DRIC", $"t.candidate {like} '{left["DRIC"]}'"));
+            Assert.Equal($"{ended}|null|null|null|null|null|cancelled: its revision was replaced on 5 Jan|null", EndOf(store, "index_rule_trade", "DRIB", $"t.candidate {like} '{left["DRIB"]}'"));
+        });
+        Assert.Equal([new("MID", DriftRule.Name, 0, 1, 0, 1), new("SML", DriftRule.Name, 1, 0, 1, 0)], closed.Counts.OrderBy(one => one.Index, StringComparer.Ordinal));
     }
 
     // PULA's stock splits two for one on the day it is closed, which stores every session before at half its price. Sold at $26.75 a share,
@@ -445,7 +536,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             [
-                "BROA 2027-01-07 52.9", "HEVA 2027-01-07 110", "HEVB 2027-01-07 103", "IMPA 2027-01-07 105", "IMPB 2027-01-07 108", "PULA 2027-01-07 53.5", "QUAA 2027-01-07 95", "QUAB 2027-01-07 104",
+                "BROA 2027-01-07 52.9", "DRIC 2027-01-07 51", "HEVA 2027-01-07 110", "HEVB 2027-01-07 103", "IMPA 2027-01-07 105", "IMPB 2027-01-07 108", "PULA 2027-01-07 53.5", "QUAA 2027-01-07 95", "QUAB 2027-01-07 104",
             ],
             said.Select(line => line[..line.IndexOf(" closed", StringComparison.Ordinal)]).Distinct().Order(StringComparer.Ordinal));
         Assert.All(said, line => Assert.EndsWith(ClosedForIt, line, StringComparison.Ordinal));
@@ -486,12 +577,12 @@ public partial class FixtureExpectations
             await Read("GSPC"));
         Assert.Equal(
             [
-                Sold("drift DRIB 2026-12-21"), Sold("drift HEVB 2026-11-13"), Sold("heavyweight HEVB 2027-01-04"), Sold("heavyweight HEVB 2027-01-04"), Sold("improving IMPB 2027-01-04"),
+                Cancelled("drift DRIB 2026-12-21").Replace("on 6 Jan", "on 5 Jan", StringComparison.Ordinal), Sold("drift DRIB 2026-12-21"), Sold("drift HEVB 2026-11-13"), Sold("heavyweight HEVB 2027-01-04"), Sold("heavyweight HEVB 2027-01-04"), Sold("improving IMPB 2027-01-04"),
                 Cancelled("pullback PULB 2026-12-21"), Cancelled("pullback PULB 2026-12-21"), Sold("pullback PULB 2027-01-04"), Sold("quality QUAB 2027-01-04"),
             ],
             await Read("MID"));
         Assert.Equal(
-            [$"heavyweight HEVC 2027-01-04 2027-01-06|{ClosedForIt}|{BuyRanges.NotBoughtWords(BuyRanges.Above)}|{Uncompared.NoStock}", NeverBought("improving IMPC 2027-01-04")],
+            [Sold("drift DRIC 2026-12-21"), $"heavyweight HEVC 2027-01-04 2027-01-06|{ClosedForIt}|{BuyRanges.NotBoughtWords(BuyRanges.Above)}|{Uncompared.NoStock}", NeverBought("improving IMPC 2027-01-04")],
             await Read("SML"));
     }
 
@@ -520,6 +611,7 @@ public partial class FixtureExpectations
 
         Assert.Equal([$"BROA 2027-01-07|{ClosedForIt}||", $"PULA 2027-01-07|{ClosedForIt}||"], Said(large));
         Assert.Equal([$"BROB 2027-01-08|{ClosedForIt}||"], Said(await Planned("MID")));
+        Assert.Equal([$"DRIC 2027-01-07|{ClosedForIt}||"], Said(await Planned("SML")));
 
         var broa = large.Single(row => row.Ticker == "BROA");
         PickCell picked = new("BROA", null, broa.Listed, string.Empty, broa.Entry, broa.Stop, null, PickStates.Open, 1, null, null, null, null, null, null, null, Family: broa.Family, Setup: "Breakout");
@@ -542,9 +634,9 @@ public partial class FixtureExpectations
         Assert.All(new[] { true, false }, book => Assert.Equal(ReplacedTrades.Why, OrderChanges.SoldOn(ClosedForIt, 47m, book)));
     }
 
-    // IE, which the S&P 400's Breakout bought on 25 September and holds, and MV, which it waits for, both under settings it has since
-    // replaced. With the two closed at Friday's open the rule lists both that same night as it would any stock; with them left open it
-    // passes over both.
+    // IE, which the S&P 400's Breakout bought on 25 September and holds, and MV, which it waits for, both under settings it replaced on
+    // Friday morning before the open. With the two closed at Friday's open the rule lists both that same night as it would any stock;
+    // with them left open it passes over both.
     [Fact]
     public async Task AStockAReplacedSettingHeldOrWaitedForIsListedByTheRuleOnTheNightItIsClosed()
     {
@@ -559,12 +651,12 @@ public partial class FixtureExpectations
                 Laid(
                     "candidate_register",
                     ("id", 2), ("candidate", OldBreakout), ("rule", "the breakout rule"), ("test", "its record"), ("evaluator", breakout.Name), ("parameters", "{}"), ("evaluator_version", breakout.Version),
-                    ("event", CandidateFamily.Retired), ("retires", OldBreakout), ("registered_at", "2026-10-02T20:00:00Z")),
+                    ("event", CandidateFamily.Retired), ("retires", OldBreakout), ("registered_at", "2026-10-02T12:00:00Z")),
                 Laid(
                     "candidate_register",
                     ("id", 3), ("candidate", OldBreakout), ("rule", "the breakout rule"), ("test", "its record"), ("evaluator", breakout.Name),
                     ("parameters", CandidateEvaluator.Write(Moved(IndexRules.Provisional(breakout), [.. PlanHook.ParametersOf(AtTheNextOpen).Select(pair => (pair.Key, pair.Value))]))),
-                    ("evaluator_version", breakout.Version), ("event", CandidateFamily.Registered), ("registered_at", "2026-10-02T20:00:00Z"))));
+                    ("evaluator_version", breakout.Version), ("event", CandidateFamily.Registered), ("registered_at", "2026-10-02T12:00:00Z"))));
 
             if (closing)
             {
@@ -573,7 +665,7 @@ public partial class FixtureExpectations
                 Assert.Equal([new ReplacedCount("MID", BreakoutRule.Name, 1, 1, 0, 0)], closed.Counts);
             }
 
-            await IndexNightWorked(store, friday);
+            await IndexNightWorked(store, friday, closing: false);
 
             return ListOn(store, OldBreakout, Day(friday));
         }
@@ -591,7 +683,7 @@ public partial class FixtureExpectations
     [Fact]
     public void TheNightClosesWhatReplacedSettingsHoldBeforeAnyStepThatReadsAListOrATrade()
     {
-        Assert.Equal((new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28)), (ReplacedTrades.ClosesOn, PaperBooks.RuleOrdersFrom));
+        Assert.Equal((new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28)), (ReplacedTrades.ClosesFrom, PaperBooks.RuleOrdersFrom));
 
         var night = SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Nightly.cs")));
         var closing = night.IndexOf(nameof(ReplacedClosing) + "(clock, store.DatabaseFile).RunAsync(runId", StringComparison.Ordinal);

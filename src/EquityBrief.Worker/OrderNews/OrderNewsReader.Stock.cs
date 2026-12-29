@@ -35,6 +35,7 @@ public sealed partial class OrderNewsReader
     {
         var stories = await StoriesOfAsync(working, known, ticker, need, at => OrderNewsDays.DayOf(at) >= need, ask: true, cancellation);
         var industry = await IndustryAsync(working, known, ticker, day, slot, cancellation);
+        var freed = await FreedAsync(ticker, day, atACheck: slot is not (Morning or Hand), cancellation);
 
         return new StockRead(ticker, fetched.At, [.. stories.Own.Select(one => ReadAt(known, ticker, stories, one, day, fetched.At))])
         {
@@ -44,25 +45,94 @@ public sealed partial class OrderNewsReader
             BoughtOut = await BoughtOutAsync(known, ticker, day, fetched, cancellation),
             Results = ResultsOf(known, stories.Kept, ticker, day, fetched.At, live: true),
             Industry = industry,
+            Freed = freed,
+            Frees = slot is Morning or Hand,
         };
+    }
+
+    const string FreedBefore = @"
+        SELECT detail FROM order_news
+        WHERE ticker = $ticker AND session_date >= $from AND (session_date < $day OR ($today AND session_date = $day))
+          AND slot NOT IN ('" + Trade + "', '" + Hand + @"') AND instr(detail, '""freed"":""') > 0;";
+
+    // The morning each of a stock's stories was let go on by the mornings before a day, over as many days as one can stop a buy for,
+    // and by the day's own morning for a check of it.
+    // see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own
+    async Task<IReadOnlyDictionary<string, DateOnly>> FreedAsync(string ticker, DateOnly day, bool atACheck, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = FreedBefore;
+        command.Parameters.AddWithValue("$ticker", ticker);
+        command.Parameters.AddWithValue("$from", Text(OrderNewsDays.Step(OrderNewsDays.OnOrAfter(day), -OrderNewsDays.Stops)));
+        command.Parameters.AddWithValue("$day", Text(day));
+        command.Parameters.AddWithValue("$today", atACheck ? 1 : 0);
+
+        var freed = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            var morning = OrderMorning.FromJson(reader.GetString(0));
+
+            foreach (var story in morning.Freed.Concat(morning.Past))
+            {
+                if (story.Freed is { } on && (!freed.TryGetValue(story.Id, out var before) || on < before))
+                {
+                    freed[story.Id] = on;
+                }
+            }
+        }
+
+        return freed;
     }
 
     static IReadOnlyList<string> NotRead(Known known, Fetched? fetched) =>
         [.. fetched?.NotRead ?? [], .. known.EventsCause is { } cause ? [cause] : Array.Empty<string>()];
 
-    // A story as a read at an instant takes it for a day: what its words come to, and how far its shares fell on it where that alone
-    // stops a buy.
+    // A story as a read at an instant takes it for a day: what its words come to, how far its shares fell on it where that alone
+    // stops a buy, and for one that stops one, how its stock has traded since the news it tells of.
     static StoryRead ReadAt(Known known, string ticker, StockStories stock, OwnStory own, DateOnly day, DateTimeOffset at)
     {
         var close = FirstClose.Of(known.Bars.GetValueOrDefault(ticker) ?? [], own.First.At, at);
-        var read = ByItsWords(known, ticker, stock, own, close, day, at);
+        var results = ResultsBefore(known, ticker, stock, own, at);
+        var words = ByItsWords(known, ticker, stock, own, close, results?.Last, day, at);
+        var read = words with { Fell = OrderStoryRule.FellOn(words, own.Asked.Filing, ticker, known.CompanyOf(ticker), close) };
 
-        return read with { Fell = OrderStoryRule.FellOn(read, own.Asked.Filing, ticker, known.CompanyOf(ticker), close) };
+        if (read.State != StoryRead.Bad && read.Fell is null)
+        {
+            return read;
+        }
+
+        var ofResults = read.From is null ? null : results;
+        var keeps = HeldPriceRule.KeepsBy(own.Answer.Kind, own.Answer.Third, own.Asked.Items, own.First.Title, own.Answer.Words, ofResults?.Last.Close.LargeFall ?? close.LargeFall);
+
+        return read with
+        {
+            Since = SinceOf(known, ticker, ofResults?.At ?? own.First.At, day, keeps),
+            SinceItself = read.Fell is not null && ofResults is not null ? SinceOf(known, ticker, own.First.At, day, keeps) : null,
+        };
     }
+
+    static PriceSince SinceOf(Known known, string ticker, DateTimeOffset news, DateOnly day, string? keeps) => HeldPriceRule.Since(
+        news,
+        day,
+        session => known.Closed(ticker, session),
+        session => known.Moves.TryGetValue((ticker, session), out var move) ? move : null,
+        (before, latest) => HeldPriceRule.Owed(known.Owed[ticker], before, latest),
+        keeps);
+
+    // The company's last results a story could tell of, with the instant they came out at, none where none is on file by it.
+    static (DateTimeOffset At, LastResults Last)? ResultsBefore(Known known, string ticker, StockStories stock, OwnStory own, DateTimeOffset at) =>
+        LastResults.OutAt(known.Reported[ticker].Concat(known.Events[ticker].Select(one => (one.On, one.Timing))), Announced(stock.Kept, at), own.First.At, at) is { } last
+            ? (last, new LastResults(OrderNewsDays.DayOf(last), FirstClose.Of(known.Bars.GetValueOrDefault(ticker) ?? [], last, at)))
+            : null;
 
     // What the looks at a story come to, and where a third was put to it, what code's rule makes of its facts with the closes, the
     // results and the filings that stood by then. One still owed its third is unread.
-    static StoryRead ByItsWords(Known known, string ticker, StockStories stock, OwnStory own, FirstClose close, DateOnly day, DateTimeOffset at)
+    static StoryRead ByItsWords(Known known, string ticker, StockStories stock, OwnStory own, FirstClose close, LastResults? results, DateOnly day, DateTimeOffset at)
     {
         var looked = own.Looked(secondLook: true);
 
@@ -77,12 +147,10 @@ public sealed partial class OrderNewsReader
         }
 
         var on = looked.On;
-        var bars = known.Bars.GetValueOrDefault(ticker) ?? [];
         var verdict = OrderStoryRule.Of(
             new HeldStory(ticker, known.CompanyOf(ticker), own.Answer.Kind!, own.Answer.Sentence!.Value, own.Answer.Words ?? string.Empty, own.Asked.Filing, on, third, close)
             {
-                Results = LastResults.OutAt(known.Reported[ticker].Concat(known.Events[ticker].Select(one => (one.On, one.Timing))), Announced(stock.Kept, at), own.First.At, at) is { } last
-                    ? new LastResults(OrderNewsDays.DayOf(last), FirstClose.Of(bars, last, at)) : null,
+                Results = results,
                 SaysLowered = third.Is(OrderNewsThird.Forecast, OrderNewsThird.Lowered) && LoweredForecast.SaidIn(OrderNewsText.Written(own.Asked.Title, own.Asked.Text, own.Asked.Filing)),
                 SaleFiled = OrderStoryRule.SaleDays(on) is var (from, through) && stock.Kept.Any(filing =>
                     filing.Filing && filing.At <= at && OrderFilings.SellsShares(filing.Form!, filing.Items) && OrderNewsDays.DayOf(filing.At) is var filed && filed >= from && filed <= through),

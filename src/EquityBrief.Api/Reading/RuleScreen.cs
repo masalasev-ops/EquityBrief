@@ -80,7 +80,7 @@ public static class RuleScreen
         IReadOnlyDictionary<string, IReadOnlyList<string>>? qualifiers)
     {
         var standing = Standing(card.Family, large, indexName, register, night, asOf);
-        var (live, variants) = Shown(standing);
+        var (live, variants) = LiveAndVariants(standing);
         var liveChips = live is not null ? ChipsOf(live) : !large && provisional is not null ? ProvisionalChips(card.Family, provisional) : [];
         var choices = new List<RuleChoiceView> { new(live?.Candidate ?? (large ? LiveChoice : ProvisionalChoice), RuleScreenWords.LiveSlug, null, true, LiveTab(live)) };
 
@@ -109,12 +109,6 @@ public static class RuleScreen
             Words: words,
             Reached: row?.Gates is { } stored ? RuleRows.ReachedOf(stored) : null);
     }
-
-    // The live rule and the variants a card offers. The version a change replaced stands on the register as a variant does and is none:
-    // its strategy's own page alone draws it, beside the one that took its place.
-    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
-    static (CandidateRow? Live, CandidateRow[] Variants) Shown(IReadOnlyList<CandidateRow> standing) =>
-        LiveAndVariants(standing) is var (live, variants) ? (live, [.. variants.Where(row => !RunningSettings.IsBeside(row.Candidate))]) : default;
 
     // The variants a card offers, each by its number and the name paper trading gives its account, off what the register
     // held at the instant the card reads it as of.
@@ -184,7 +178,7 @@ public static class RuleScreen
     public static (RuleView Rule, string? Variant) Heavyweights(string indexName, bool large, DateOnly night, IReadOnlyList<CandidateRow> register, string? asked, string liveWords, IReadOnlyList<SixSettingsVerdict>? sixSettings = null, IndexRuleSettings? provisional = null, DateTimeOffset? asOf = null)
     {
         var standing = Standing(HeavyweightRule.Name, large, indexName, register, night, asOf);
-        var (live, variants) = Shown(standing);
+        var (live, variants) = LiveAndVariants(standing);
         var liveChips = live is not null ? ChipsOf(live) : !large && provisional is not null ? ProvisionalChips(HeavyweightRule.Name, provisional) : [];
         var choices = new List<RuleChoiceView> { new(live?.Candidate ?? (large ? LiveChoice : ProvisionalChoice), RuleScreenWords.LiveSlug, null, true, LiveTab(live)) };
 

@@ -414,8 +414,8 @@ public static class RevisionScreen
 
     static string Capitalise(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
-    // Each running rule's plan rows by its account's key, with how its account sizes a trade at the risk the settings state, a revision
-    // running on beside it read the same way, and every variant's by its own key.
+    // Each running rule's plan rows by its account's key, with how its account sizes a trade at the risk the settings state, and every
+    // variant's by its own key.
     public static IReadOnlyDictionary<string, PlanRowsView> Plans(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<CandidateRow> register, string index, decimal risk)
     {
         var plans = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal);
@@ -431,7 +431,7 @@ public static class RevisionScreen
                 rows = rows with { Sizes = HowItSizes.Of(source.Family, risk, PartsOf(source.Family, standing)) };
             }
 
-            plans[source.Key] = source.Standing is PaperAccountView.Live or PaperAccountView.Beside && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
+            plans[source.Key] = source.Standing == PaperAccountView.Live && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
         }
 
         return plans;
