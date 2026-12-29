@@ -20210,3 +20210,32 @@ Carried:    - to the read before the open of 29 December, the first under 27.3k'
             - to phase 28's list: everything in `prompts/2026-12-28-27.14-what-is-not-done.md`, of which the plan holds each
               line of its own.
             - the sign-offs of phases 23, 24, 25, 26 and 27, each a fresh session's.
+
+### 28.0 planning - phase 28 planned: one shared account for each index, every strategy held to its page, four trade checks, the pages the operator drew, news lines on the right company and three studies   2026-12-29
+
+Not a checkpoint entry. It lands 28.0, the pass that plans phase 28, and builds none of it.
+Queue:      done, phase 27; in progress, this pass, in the worktree `EquityBrief-phase-28`; next, 28.1a, the test of the shared
+            accounts, begun on 30 December, its long run on the operator's word alone.
+Ordered:    by the operator on 2026-12-29, their order, answers and corrections word for word in
+            `prompts/2026-12-29-28.0-phase-28-plan-order.md`. They approved the plan the same day, and it stands beside the order
+            in `prompts/2026-12-29-28.0-phase-28-plan.md`.
+Ruled:      20 decisions, each with its reason in `DECISIONS.md` and named in the build plan's 28.0. Those that change the order
+            of work: the sign-offs of phases 23 to 27 stay owed and become one combined sign-off, after the monthly run of
+            2 January and the reshuffle of 4 January, which no stage waits for; and phase 26's findings 10 and 14 are fixed at
+            28.2b and 11 at 28.7b, which that sign-off does not wait for either.
+Answered:   the plan's five questions: a buyout stops the AI stock picker's buys and those of the accounts it is compared with; a
+            merger paid in shares counts as one; the shared account is also shown without Bounce, Breakout, Strong earnings and
+            Sector heavyweights; the short-term dip stands on the page of older versions alone; and gpt-oss-20b is downloaded
+            from its official source.
+Planned:    `BUILD_PLAN.md`'s phase 28 section, 28.0 to 28.10, in place of the list it held: the nine stages, 71 numbered lines
+            of faults and jobs with the stage that does each, the runs that wait for the operator's word, and the later list. And
+            `ARCHITECTURE.html` section 20's row for the phase. Each prior text is in the changelog.
+Corrected:  two passages of phase 27's section that said phase 26's sign-off waits for phase 28.
+Measured:   nothing run. The plan was written from the code, the documents and the operator's files. The store was not read, no
+            provider was called and no model was asked.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures stated before that run: all seven steps, 0
+            warnings, 0 errors, 6,657 of 6,657 tests ran with none failed, migrations 0 to 228 with none pending, schema version
+            228, against `data-ci` and never `data`. This pass is documents alone, so `tools/verify-phase.ps1` did not run (see: A
+            pull request of documents alone runs the checkpoint script alone, and one changing code runs the phase report as well).
+Carried:    - what 27.14 carries to the nights, the monthly run of 2 January and the reshuffle of 4 January, unchanged.
+            - the one combined sign-off of phases 23 to 27, a fresh session's.

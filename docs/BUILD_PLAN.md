@@ -2068,7 +2068,7 @@ Added on the operator's order of 2026-12-19, word for word in `prompts/2026-12-1
 22. The corrected accounts of the 18 are the one set of past results, given as tables with plain words in the reply and in `prompts/` and on no page of their own, old beside new, each with a spreadsheet file of every trade that adds up to it to the dollar (see: The corrected accounts of the 18 are the one set of past results, each with a file of every trade that adds up to it).
 23. Three tests follow them and no other: the orders that never reached their price, selling without a take-profit, and placing no new buy while the index's fund closes under its 200-day or its 50-day average. Every other planned test waits until the operator asks for it and none is taken out. The index's fund is the yardstick alone, and no test holds idle cash in it (see: Three tests follow the corrected accounts, and every other planned test waits until the operator asks for it).
 24. Then each past result of an older rule or a faulty test comes off every page and every count and stays stored, on the operator's word of 2026-12-27 in place of the mark they first ordered, and each comparison with a fund is named for what it compares; then the phase stops and waits (see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored) (see: Each comparison with a fund is named for what it compares).
-25. The past rows, each rule held to its page, the report page and the operator's three pages move to phase 28, and phase 26's last three findings with them, so phase 26's sign-off waits for phase 28. What serves them alone goes too: the sums' new figures, and the operator's runs by hand (see: The past rows and each rule held to its page and the report page and the three pages move to phase 28, with phase 26's last three findings). Each section below that moves says so in its first line, and is built there as it says.
+25. The past rows, each rule held to its page, the report page and the operator's three pages move to phase 28, and phase 26's last three findings with them, so phase 26's sign-off waits for phase 28. What serves them alone goes too: the sums' new figures, and the operator's runs by hand (see: The past rows and each rule held to its page and the report page and the three pages move to phase 28, with phase 26's last three findings). Each section below that moves says so in its first line. From 2026-12-29 that phase's own plan says which of them are its stages and which are on its later list, and phase 26's sign-off is part of one combined sign-off of phases 23 to 27, which waits for no finding (see: Phase 28 is the nine stages of the operator's order of 2026-12-29, in place of every earlier list for it) (see: Phase 28 is planned and built ahead of the sign-offs of phases 23 to 27, which become one combined sign-off).
 26. Quality and Fundamentals buy only in the range their orders state, and Fundamentals on the S&P 500 and 600 judges a filing by that filing's own sales growth, before the night of 28 December where both are safely ready and before the reshuffle of 4 January otherwise (see: The buy range of Quality and Fundamentals and the sales growth Fundamentals reads are corrected before the reshuffle of January 2027).
 27. The corrected test code is on `main` before the monthly run of 2 January 2027, or that run is skipped and the operator told.
 28. On 2026-12-26 the operator ended the phase with six items, in this order and with no other test run: the two rule faults, 27.2c; no buy of a company that has agreed to be bought out, with the market told beside each order, 27.2d; the corrected test code, 27.3a; the pages, 27.3e; Strong earnings on the S&P 400 and 600 bought in full at the next open, 27.3f, the one change to how a strategy trades; and the study of the stocks that rose most, 27.3g, which may run beside the rest. Then everything else is listed as not done in one place, one page in plain words follows, and the phase stops (see: Phase 27 ends with the six items of the operator's order of 2026-12-26, and everything else it planned is not done). No new buy is paused after a sharp fall of the market (see: No strategy pauses its new buys after a sharp fall of its index's fund).
@@ -2302,7 +2302,7 @@ These are narrowed and keep standing, each by what its row says, the seven strat
 | (see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look) | from 27.3e one retired before any look read it is listed nowhere and counted among those ever registered |
 | (see: Quality at a fair price and Fundamentals buy only in the range their pages state) | it is built at 27.2c in place of 27.6 |
 | (see: Phase 27 fixes the 27 findings of phase 26's fourth review, and that list is closed) | 24 of them are corrected here and findings 10, 11 and 14 in phase 28 |
-| (see: Phase 26's next review reads the 27 corrections and the ten answers alone) | it waits for phase 28's correction of the last three, and reads the commit that merges as |
+| (see: Phase 26's next review reads the 27 corrections and the ten answers alone) | from 2026-12-29 it is part of the combined sign-off of phases 23 to 27, which waits for none of the last three findings |
 | (see: The corrected rows and long tests and sums are worked by the operator's own runs, and January's monthly run keeps them) | the runs, and what keeps the rows they build, move to phase 28, and January's monthly run works its own as every month's does |
 
 ### 27.0 Planning
@@ -2661,94 +2661,332 @@ Decisions written here, each name with at most one comma:
 
 **Done when** both gates are green over the tree; one sweep of every page over the copy is clean but for its times; screenshots of every page the phase changed at 1440 and a true 390 in both palettes are taken; every item of the order, its corrections, its additions and the rulings that followed it is marked built, not built or answered, the 27 findings and the ten answers among them; and the worktree, its branches, the copy of the store and the session's temporary files are removed and the space freed is stated. The phase's sign-off is a fresh session's.
 
-## Phase 28: protection tested, and the operator's own record
+## Phase 28: one shared account for each index, and every strategy doing what its page says
 
-**Planned by a pass of its own, and nothing here is built before it.** What the plan held as phase 27 until 2026-12-23, less what the strategy review does (see: The strategy review is phase 27, and what the plan held as phase 27 becomes phase 28): crash protection, the trade journal, the evening digest, the broker import, the sums behind missed winners with their screen, choosing picks when cash runs out, trade memory on 26.20's table, and more ways of selling. A draft of its plan stands in `prompts/2026-12-23-28.0-phase-28-draft-plan.md`, renumbered at 27.0 with the stages phase 27 does taken out; a stage of it that rested on one of those reads phase 27's tables. Its crash protection keeps the hard turn of the whole market, with the orders and the open trades of that day, and holds no test of waiting orders when a strategy's own market check closes, which 27.11b does, and none of a limit on one industry, which 27.11c does. Where phase 27's report points to something here, the operator is asked whether to bring it forward.
+**Visible output at 28.1.** One table for each index, a file in `prompts/` with a spreadsheet of its trades, saying what $100,000 became in one account that takes the orders of all six strategies, beside the index's fund and each strategy alone.
 
-**Handed over by phase 27 on the operator's word of 2026-12-25,** each built here as its section above says it, under the number this phase's own plan gives it (see: The past rows and each rule held to its page and the report page and the three pages move to phase 28, with phase 26's last three findings):
-- the past rows built again and every gap to a long test explained, 27.3;
-- one record for a card and its rule's page, with findings 10, 11 and 14 of phase 26's fourth review and the rows built by hand kept, 27.3b, whose merge phase 26's sign-off waits for;
-- the operator's three pages, 27.3c;
-- the sums' new figures, which the report page draws, 27.4, and after the two of them the operator's runs by hand;
-- each rule held to its page and every paper trade followed, 27.6;
-- the report page, 27.7.
+**What this phase is for.** The operator wants good stocks to swing trade and more money than the index's fund, with large, mid and small caps kept apart and everything judged on total money. Phase 27 found that idle cash costs the strategies more than bad picks do, so this phase tests one shared account for each index first. Then it holds every strategy to what its page says, tests four trade checks, builds the AI stock picker's trades page and a stock's page as the operator drew them, shows an older version only when asked for, says why each big winner was missed, puts every news line on the right company, fixes the small page faults, compares three local models, and studies what news set off the big winners. The plan as the operator approved it is `prompts/2026-12-29-28.0-phase-28-plan.md`, and their messages that made it stand word for word in `prompts/2026-12-29-28.0-phase-28-plan-order.md`. Stage N of the plan is 28.N here, and its parts carry a letter: 1a and 1b, 2a and 2b, and 7A and 7B, which are 28.7a and 28.7b.
 
-**Ordered onto it by the operator from phase 26's sign-off reviews,** word for word in `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-22-26.21-third-review-answers-order.md`:
-- **Five wordings that are true and hard to read.** A running revision's card on a stock's page says a trade's money before trading costs two lines under a per cent of cost, which is worked on a different cost; that card's So far row ends its per cent in "so far" again; at 390 wide the Result column of Closed trades' table of trades together, and of the picker's trades table, sits behind a sideways scroll with a price cut at the edge; Your trades says twice that none is recorded; and a rule page's record says "made -9.63 points a holding more than the index's stocks" of a shortfall.
-- **The page times, measured again on a quiet machine.** Read on 2026-12-22 while another run was going, a first draw took 2.6 seconds on Accounts, 2.5 to 8.1 on the picker's trades, 4.2 to 9.8 on a stock's page and 2.5 on Run.
-- **A replay's address that would tell two revisions' trades of one listing apart.** It names the rule, the stock and the night; no two trades shared one when the store was read on 2026-12-21.
+**The operator's rulings, restated so the corpus holds them.**
+1. These nine stages replace every earlier list and draft of phase 28. What is on the later list below is started by none of them (see: Phase 28 is the nine stages of the operator's order of 2026-12-29, in place of every earlier list for it).
+2. The phase is planned and built ahead of the sign-offs of phases 23 to 27. They stay owed and become one combined sign-off of the system as it runs, in a session of its own, after the monthly run of 2 January and the reshuffle of 4 January 2027. No stage waits for it, and it waits for none of phase 26's findings 10, 11 and 14 (see: Phase 28 is planned and built ahead of the sign-offs of phases 23 to 27, which become one combined sign-off).
+3. Findings 10 and 14 are fixed at 28.2b and 11 at 28.7b (see: Phase 26's findings 10 and 14 are fixed where each rule is held to its page and finding 11 with the small page faults).
+4. Nothing that trades changes without the operator's yes, and no test result drops anything they asked for.
+5. No paid call and no new data without their yes to a named amount. Two are given: the free download of gpt-oss-20b, and at most 5,000 of the news provider's calls (see: Phase 28 makes no paid call and takes no new data but the two amounts the operator named).
+6. The store is never deleted, moved or replaced, and no broker data enters the system.
+7. A page they named a mockup for is built as drawn. Any other new page is a mockup first, in the site's theme with every sentence written out, and waits for their yes. Nothing a page shows today is lost unless they said so (see: A page the operator names no mockup for is drawn as one first and waits for their yes).
+8. A long run takes at most half the processors and starts on their word with its command and its hours given first. The night, the read before the open, the monthly run of 2 January and the reshuffle of 4 January come first.
+9. No stage or phase number stands in the code.
+10. Between a page and its rule, they choose line by line which of the two changes (see: The operator chooses line by line whether a page or its rule changes, from a list with the dollars).
+11. A buyout stops the buys of the AI stock picker and of the accounts it is compared with, and a merger paid in shares counts as one, as today (see: A buyout stops the buys of the AI stock picker and of the accounts it is compared with).
+12. The short-term dip stands on the page of older versions and on no other (see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total).
 
-**The fourth review's 20 items that are true and hard to read,** as its report lists them:
-- Decisions quoted by name after the word list has changed the name.
-- "made -$0.60 per $1 risked more than".
-- "10 sessions" left on the dip's and Quality's pages.
-- "This holdings stores no reading for a sector it bought nothing in".
-- The architecture's sentence on what $1 at risk came to, before and after trading costs.
-- Stray commas in MTD's account, and "it is a stock it buys" in TREX's.
-- "None of the 7 strategies" beside "any of the 5 strategies".
-- "on average $0.56 made or lost per $1 risked".
-- "Sales rose to 0.59 times its assets, up from 0.59", and "between $345.43 and $345.43" on COR.
-- "tonight's list" as why a report of 21 Dec was written.
-- Marking draws prices under a cent as $0.00.
-- Run's "uploaded.." and "no session the operator marked".
-- MSCI's mean target of 21 Oct beside that of 22 Dec.
-- History's results in a bare "R".
-- A stray " ·" in the case's long-test column, and "more than 33.3% of the time" with no full stop.
-- The picker page's title cut on a phone.
-- "a difference of about 0.00 points a month", and dollars a point explained by "the $1,000 one trade puts at risk".
-- Raw reading names opening the "Why." lines on By strategy.
-- Two lines on one card, each "Of the 250 past cases", with different counts.
-- Home of a night not opened lately takes 9 to 10 seconds to draw first, and under 3 after.
+**What was known before it began.**
+- The quick sum over trades already bought flatters the shared account: it used only trades that found cash, and on the S&P 400 and 600 it used Strong earnings' older way of buying. The proper test can come out lower.
+- Cash will be short most of the time. Quality at a fair price, Fundamentals and Sector heavyweights can each fill a whole account alone, so who gets the cash first matters a great deal.
+- The years to 2018 are thin. Until 2015 only Bounce in an uptrend and Breakout hold trades, and Sector heavyweights on the S&P 500 holds none before October 2018.
+- Past years hold no stored news, so every past result is without the read before the open.
+- The 18 paper accounts let a sale at the close pay for a buy earlier that day, which the shared account's test forbids. 28.2a counts it in dollars.
 
-**What planning phase 27 found of a page or its words alone:**
-- Breakout on the S&P 400 says its daily ranges narrowed, and its rule takes any range.
-- Strong earnings on the S&P 500 says it buys within a few trading days, and it waits up to 20 for a fall.
-- Fundamentals names results releases, which buy nothing.
-- Sector heavyweights says its stop is set from the price it paid, and the code sets it from the close it was chosen at.
-- Sector heavyweights on the S&P 400 and 600 says its stocks beat their sector's fund, and the code compares them with the sector's own stocks.
-- Home's full-rule text names a stop and a target the S&P 500's Bounce, Breakout and Strong earnings no longer trade.
-- "Both without dividends", under every strategy's account table, is not so: the stored prices of the stocks and of the funds both count every dividend (see: Stocks and funds are both counted with their dividends).
+**What this phase changes in decisions that stand.** Each moves to Previously decided, or is narrowed, in the stage that changes the code citing it:
 
-**What building phase 27 found of a page or its words alone:**
-- A night drawn by the swing filter calls the filter's dip check, and a price pattern, a strategy in its list's own words.
-- The AI stock picker's fixed-five card says "24 bought" beside "44 of its trades have closed", the second counting every pick measured on its own, bought or not.
-- The Improvement loop would also say "none beat luck" of a change that beat luck and failed another check.
-- Plans says "Its night stored no card for it" of an order bought or reached that day whose card is stored, because it looks up the waiting orders' cards alone.
-- The short version code writes for a new pick, on its page and in its plan, says it is bought at the next open at whatever price it opens where its plan waits for a price.
-- Home says the rules buy when at least 45% of an index's stocks are in long-term uptrends, and in the box beneath that they buy only above 45%.
-- A held trade's "Reward to risk planned at the close" is worked from its pick night's close, a price its plan never buys at: CHDN's reads 0.45 there and 1.50 at its fill.
-- The strategies' part of Plans counts a stock another strategy's order already waited for as met again, where the strategy placed an order of its own that night: DOCU on the S&P 400 on 10 Dec 2026.
-- The sweep of every page ends at 6,000 pages, and over the store of 23 Dec 2026 that left four addresses undrawn.
-- Run says how slow pages are timed once under each sweep it draws, so three sweeps with slow pages say it three times.
-- A narrow part of the odds bar on a plan cuts its own words short.
-- On Reached today the trained partner's rows link to a strategy's plan and to Paper trading, where the AI stock picker's link to its own page, because the partner's name is looked for with a capital letter its rows do not carry.
-- The phone messages of the price checks and of the night name Breakout and Fundamentals by their older names, New high and Getting stronger as a business, where the message on the morning's news and every page use today's.
-- A monthly or quarterly strategy's buy of the day stands in no "Bought today" group on Home or Plans.
-- An earlier night's card of a sector heavyweights stock reads a buy its account made after that night.
-- On a night before 11 Dec 2026 the "Bought today" group reads a trade sold since then as sold.
-- The counts proof read by hand looks for one of Paper trading's counts in words the page has stopped using, so it leaves it unexamined.
-- Home's Fundamentals card breaks its label "Buy at up to" over four short lines, because the note beside it is a whole sentence.
-- The page of a stock Quality at a fair price or Fundamentals picked that night says its trade sells at the next trading day's open after a close under its stop or at its take-profit, where the account sells at that close, as the same page's plan says.
-- Orders says a monthly or quarterly strategy's order "sells by its rule" under what is at risk at its stop, and a stock's page says such an order has no price stop, where each has a stop and a take-profit once it buys.
-- The cards and stock pages of the three monthly and quarterly strategies say an order "buys at the next open", where it buys only inside its price range on either of two mornings.
-- A strategy's own page draws a monthly or quarterly strategy's waiting order as waiting on the next open with a dash for its last day, where it may wait at a price and has a last day.
-- The read before a buy takes a story of a company whose name holds another's for that other's own: Owens Corning's of 24 Dec 2026 was read for Corning, where it stopped nothing.
-- Plans says the AI stock picker's run did not finish, beside its picks, on a night picked the morning before whose next scheduled run found it picked, as after the holiday of 25 Dec 2026.
-- The page of each strategy on the S&P 500 draws five of Bounce in an uptrend's orders cancelled at their last day as five like rows, where from five a group with its count holds them once.
-- "Is each strategy worth running?" says each strategy against its fund over the past years, which of them pass and what to change are still to come on it, a report that is not being built.
-- A stock's own page says "On the list on 21 Dec 2026" of a stock the S&P 500's list left out that night, UPS, where Bounce in an uptrend's rule passed it and an older setting's listing kept it off.
-- Home of the five nights of the one list, 24 to 30 September 2026, says no share of stocks in long-term uptrends is stored, where Plans of the same night draws it: 47.8% on 28 September.
-- The code that drew an older setting's rows on Accounts, on Closed trades and in the counts is left in place, where it draws nothing now.
-- A stock's chart page says of the AI stock picker's trade beside the one drawn "bought 20 Nov 2026 at 618.47", MSCI's, with no dollar sign.
-- The short version of a monthly or quarterly strategy's pick says "Tonight's close was 172.35." with no dollar sign.
-- The phone message of a stock that reached its price names the index twice, as "Strong earnings on the S&P 400, S&P 400, picked 9 Dec".
-- The reader's guide says beneath its figure of the earnings drift that the S&P 400's reads three sessions, one and a half typical moves, twice the volume, twice the risk and 50 in 100, the settings it ran for some hours of 20 Oct 2026 alone: it reads ten sessions, half a move, 1.25 times the volume, three times the risk and 45 in 100.
-- Run says in three places, and the architecture in three, that a rule changes only through the monthly test and an approval of a change that passed it, where a rule changes on the operator's word for that one change and no monthly run need have put it to them.
+| Decision | What happens to it | By | At |
+|---|---|---|---|
+| "A stock's page draws the rules' trades and the AI stock picker's running version alone" | replaced | The AI stock picker's trades page and a stock's tabs are built as a stage of their own, and the fixed-5 account stops | 28.4 |
+| "The picker's trades page and a stock's account tabs and the Older settings page are built from the operator's brief, in the waiting time of a long run alone" | replaced, its page of older settings being 28.5's | the same | 28.4 |
+| "A company that has agreed to be bought out is bought by no order while the deal stands" | it holds the AI stock picker's buys and those of the accounts it is compared with too | A buyout stops the buys of the AI stock picker and of the accounts it is compared with | 28.4 |
+| "A replaced setting's trades stand on no page and in no total, and every row of them stays stored" | one page draws them, when asked | An older version stands on one page of closed experiments that opens empty, and on no other page and in no total | 28.5 |
+| "A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored" | the same | the same | 28.5 |
 
-**What building phase 27 found of a rerun of past nights on a copy of the store:**
-- It sees no report date of any night but the newest, because each night writes every company's dates again as read that night, so Strong earnings picks nothing in it, and the replay that carries a moved rule's record says nothing of that strategy.
+**How it is built.** In the worktree `E:\Stock Analysis  Tool Ideas\EquityBrief-phase-28` beside the checkout, two spaces between "Analysis" and "Tool" as on disk (see: Each stage of phase 28 is built in a worktree of its own and merges as it is done). One pull request a stage, or one a part where a stage has parts.
+- **Side by side.** While 28.1a's long run works, 28.2a's list is made, 28.4 is built, and the mockups of 28.1b, 28.5 and 28.6 are drawn. 28.2b waits for the operator's choices. 28.3 waits for their answer to 28.1. 28.5 and the page of 28.6 go beside anything once their mockups are approved, and 28.6's bar waits for 28.4. 28.7a needs no other stage and its model runs wait until the graphics card is free. 28.7b comes after 28.7a, 28.2, 28.4 and 28.5, so no page is fixed twice. 28.8 fits any time the card is free, and not beside a long run. 28.9 is last.
+- **Merges** go one at a time, never while a scheduled job is writing.
+- **Pins.** Where an edit touches a file a live rule is tied to, past nights are replayed first and must come out the same (see: A pull request that moves a rule's pin is never merged before its replay passes).
+- **One copy of the store** on C: serves every long run, sweep and screenshot, about 10 minutes to make, and is deleted at 28.10.
 
-**What building phase 27 found of the other ways a rule could be replaced,** each closed today, for the stage that opens one again (see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled):
-- The monthly check-up's approval still swaps a rule with its variant and keeps the rule running, where a version replaced on the operator's approval runs no more. It has to close the one it replaces the same way before it answers an approval again.
-- A change to Quality at a fair price, Fundamentals or Sector heavyweights registered after the open would leave the older version's holdings in the count of places on the new one's first night, since they are sold only at the next open.
+**What every stage's "the phase's conditions" means,** beside CLAUDE.md's nine:
+1. `tools/ci.ps1` and `tools/verify-phase.ps1` are green over its exact tree.
+2. Each new check has a planted fault in the suite that turns it red.
+3. Where a page changed, one sweep of every page is clean of anything the change broke, and pictures at 1440 and a true 390 in both palettes are taken and looked at.
+4. No live order, trade or account moves but where the operator said yes to that change.
+5. Each run over the store, live or the copy, had the operator's word first, and the entry states its command, what it ran at and how long it took.
+
+**The runs that wait for the operator's word.** Each is given with its command and its hours again before it starts, below normal priority on half the processors, and no two run at once.
+
+| Run | At | Hours, before it is measured | Calls |
+|---|---|---|---|
+| The past picks of the 18 strategies on the copy, small caps first, and the shared accounts over them | 28.1a | about 5, the shared accounts on top, timed on small caps first | none |
+| Three of the four trade checks, over 28.1a's saved picks | 28.3 | short, timed first | none |
+| The reshuffle in parts, picked again on other days | 28.3 | timed on one index first | none |
+| The past months of the page of winners, once | 28.6 | timed on one index first | none |
+| The 200 marked stories, before and after | 28.7a | well under an hour of the local model, ten timed first | none |
+| The stories already stored that the words can't settle | 28.7a | counted first, of up to 50,000 | none |
+| The 100 reference releases by three local models | 28.8 | under 10 minutes for the one in use, the others timed on ten first | none |
+| The study's sample | 28.9 | about 1 of the local model | about 2,400 of at most 5,000 |
+
+**The faults, one numbered list.** The number is what an entry or the operator names one by. Each is fixed at 28.7b but where its line ends with another stage. 45 are 28.7b's, 22 go with 28.2, 28.4 and 28.5, and number 55 is 28.7a.
+
+*Ordered by the operator from phase 26's sign-off reviews,* word for word in `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-22-26.21-third-review-answers-order.md`:
+1. A running revision's card on a stock's page says a trade's money before trading costs two lines under a per cent of cost, which is worked on a different cost. **28.4**
+2. That card's So far row ends its per cent in "so far" again. **28.4**
+3. At 390 wide the Result column of Closed trades' table of trades together sits behind a sideways scroll with a price cut at the edge. The picker's trades table has the same fault, fixed at **28.4**.
+4. Your trades says twice that none is recorded.
+5. A rule page's record says "made -9.63 points a holding more than the index's stocks" of a shortfall.
+
+*The fourth review's 20 items that are true and hard to read,* as its report lists them:
+
+6. Decisions quoted by name after the word list has changed the name.
+7. "made -$0.60 per $1 risked more than".
+8. "10 sessions" left on Quality's page.
+9. "This holdings stores no reading for a sector it bought nothing in".
+10. The architecture's sentence on what $1 at risk came to, before and after trading costs.
+11. Stray commas in MTD's account, and "it is a stock it buys" in TREX's.
+12. "None of the 7 strategies" beside "any of the 5 strategies".
+13. "on average $0.56 made or lost per $1 risked".
+14. "Sales rose to 0.59 times its assets, up from 0.59", and "between $345.43 and $345.43" on COR.
+15. "tonight's list" as why a report of 21 Dec was written.
+16. Marking draws prices under a cent as $0.00.
+17. Run's "uploaded.." and "no session the operator marked".
+18. MSCI's mean target of 21 Oct beside that of 22 Dec.
+19. History's results in a bare "R".
+20. A stray " ·" in the case's long-test column, and "more than 33.3% of the time" with no full stop.
+21. The picker page's title cut on a phone. **28.4**
+22. "a difference of about 0.00 points a month", and dollars a point explained by "the $1,000 one trade puts at risk".
+23. Raw reading names opening the "Why." lines on By strategy.
+24. Two lines on one card, each "Of the 250 past cases", with different counts.
+25. Home of a night not opened lately takes 9 to 10 seconds to draw first, and under 3 after.
+
+*What planning phase 27 found of a page or its words alone:*
+
+26. Breakout on the S&P 400 says its daily ranges narrowed, and its rule takes any range. **28.2**
+27. Strong earnings on the S&P 500 says it buys within a few trading days, and it waits up to 20 for a fall. **28.2**
+28. Fundamentals names results releases, which buy nothing. **28.2**
+29. Sector heavyweights says its stop is set from the price it paid, and the code sets it from the close it was chosen at. **28.2**
+30. Sector heavyweights on the S&P 400 and 600 says its stocks beat their sector's fund, and the code compares them with the sector's own stocks. **28.2**
+31. Home's full-rule text names a stop and a target the S&P 500's Bounce, Breakout and Strong earnings no longer trade. **28.2**
+32. "Both without dividends", under every strategy's account table, is not so: the stored prices of the stocks and of the funds both count every dividend (see: Stocks and funds are both counted with their dividends). **28.2**
+
+*What building phase 27 found of a page or its words alone:*
+
+33. A night drawn by the swing filter calls the filter's dip check, and a price pattern, a strategy in its list's own words.
+34. The AI stock picker's fixed-five card says "24 bought" beside "44 of its trades have closed", the second counting every pick measured on its own, bought or not. **28.4,** gone with the account
+35. The Improvement loop would also say "none beat luck" of a change that beat luck and failed another check.
+36. Plans says "Its night stored no card for it" of an order bought or reached that day whose card is stored, because it looks up the waiting orders' cards alone.
+37. The short version code writes for a new pick, on its page and in its plan, says it is bought at the next open at whatever price it opens where its plan waits for a price. **28.2**
+38. Home says the rules buy when at least 45% of an index's stocks are in long-term uptrends, and in the box beneath that they buy only above 45%. **28.2**
+39. A held trade's "Reward to risk planned at the close" is worked from its pick night's close, a price its plan never buys at: CHDN's reads 0.45 there and 1.50 at its fill. **28.2**
+40. The strategies' part of Plans counts a stock another strategy's order already waited for as met again, where the strategy placed an order of its own that night: DOCU on the S&P 400 on 10 Dec 2026.
+41. The sweep of every page ends at 6,000 pages, and over the store of 23 Dec 2026 that left four addresses undrawn.
+42. Run says how slow pages are timed once under each sweep it draws, so three sweeps with slow pages say it three times.
+43. A narrow part of the odds bar on a plan cuts its own words short.
+44. On Reached today the trained partner's rows link to a strategy's plan and to Paper trading, where the AI stock picker's link to its own page, because the partner's name is looked for with a capital letter its rows do not carry. **28.4**
+45. The phone messages of the price checks and of the night name Breakout and Fundamentals by their older names, New high and Getting stronger as a business, where the message on the morning's news and every page use today's.
+46. A monthly or quarterly strategy's buy of the day stands in no "Bought today" group on Home or Plans.
+47. An earlier night's card of a sector heavyweights stock reads a buy its account made after that night.
+48. On a night before 11 Dec 2026 the "Bought today" group reads a trade sold since then as sold.
+49. The counts proof read by hand looks for one of Paper trading's counts in words the page has stopped using, so it leaves it unexamined.
+50. Home's Fundamentals card breaks its label "Buy at up to" over four short lines, because the note beside it is a whole sentence.
+51. The page of a stock Quality at a fair price or Fundamentals picked that night says its trade sells at the next trading day's open after a close under its stop or at its take-profit, where the account sells at that close, as the same page's plan says. **28.2**
+52. Orders says a monthly or quarterly strategy's order "sells by its rule" under what is at risk at its stop, and a stock's page says such an order has no price stop, where each has a stop and a take-profit once it buys. **28.2**
+53. The cards and stock pages of the three monthly and quarterly strategies say an order "buys at the next open", where it buys only inside its price range on either of two mornings. **28.2**
+54. A strategy's own page draws a monthly or quarterly strategy's waiting order as waiting on the next open with a dash for its last day, where it may wait at a price and has a last day. **28.2**
+55. The read before a buy takes a story of a company whose name holds another's for that other's own: Owens Corning's of 24 Dec 2026 was read for Corning, where it stopped nothing. **28.7a** takes its place, on the operator's word.
+56. Plans says the AI stock picker's run did not finish, beside its picks, on a night picked the morning before whose next scheduled run found it picked, as after the holiday of 25 Dec 2026.
+57. The page of each strategy on the S&P 500 draws five of Bounce in an uptrend's orders cancelled at their last day as five like rows, where from five a group with its count holds them once.
+58. "Is each strategy worth running?" says each strategy against its fund over the past years, which of them pass and what to change are still to come on it, a report that is not being built.
+59. A stock's own page says "On the list on 21 Dec 2026" of a stock the S&P 500's list left out that night, UPS, where Bounce in an uptrend's rule passed it and an older setting's listing kept it off.
+60. Home of the five nights of the one list, 24 to 30 September 2026, says no share of stocks in long-term uptrends is stored, where Plans of the same night draws it: 47.8% on 28 September.
+61. The code that drew an older setting's rows on Accounts, on Closed trades and in the counts is left in place, where it draws nothing now. **28.5**
+62. A stock's chart page says of the AI stock picker's trade beside the one drawn "bought 20 Nov 2026 at 618.47", MSCI's, with no dollar sign. **28.4**
+63. The short version of a monthly or quarterly strategy's pick says "Tonight's close was 172.35." with no dollar sign.
+64. The phone message of a stock that reached its price names the index twice, as "Strong earnings on the S&P 400, S&P 400, picked 9 Dec".
+65. The reader's guide says beneath its figure of the earnings drift that the S&P 400's reads three sessions, one and a half typical moves, twice the volume, twice the risk and 50 in 100, the settings it ran for some hours of 20 Oct 2026 alone: it reads ten sessions, half a move, 1.25 times the volume, three times the risk and 45 in 100.
+66. Run says in three places, and the architecture in three, that a rule changes only through the monthly test and an approval of a change that passed it, where a rule changes on the operator's word for that one change and no monthly run need have put it to them. **28.2**
+
+*Added by the operator on 2026-12-29:*
+
+67. On the AI stock picker's orders, industry news says "It stops buys today and is read again tomorrow" and then "It does not stop the AI stock picker", as on Texas Instruments and Lattice on Orders. On those orders the first sentence is left out, and the strategies' orders keep it.
+68. Run says the news read before the open "was running when read" long after it has ended, because the page keeps what the scheduler said as the job started. It says when the run ended and that it ended well, or the error where it did not.
+
+*Three jobs that go with them:*
+
+69. **The page times, measured again on a quiet machine.** Read on 2026-12-22 while another run was going, a first draw took 2.6 seconds on Accounts, 2.5 to 8.1 on the picker's trades, 4.2 to 9.8 on a stock's page and 2.5 on Run.
+70. **A replay's address that would tell two revisions' trades of one listing apart.** It names the rule, the stock and the night; no two trades shared one when the store was read on 2026-12-21.
+71. **Finding 11.** The short-term dip's card said "No record yet" beside its record. The card went when the strategy was stopped, and a check is added so that no card says it beside a record.
+
+**The later list, none of it started in this phase.** The numbers are the lines of `prompts/2026-12-28-27.14-what-is-not-done.md`, restated so the corpus holds them:
+- 1, the older past years built again, to 2018, 9 to 22 hours, which is what 27.3 planned.
+- 5, the crash pause, answered no.
+- 6, buying sooner for Bounce in an uptrend on the S&P 400 and Breakout on the S&P 600.
+- 7, letting winners run, or selling in halves, as live settings.
+- 9, how strict the news check should be, with news back to 2019.
+- 10's second half, no buy where a stock falls far more than its index.
+- 11's second half, where the stop sits.
+- 12, a brake that pauses a strategy losing more than its past says.
+- 13, what a waiting order does when its strategy's market check closes.
+- 15, what sizing at 1 per cent of the account would have done to Quality at a fair price.
+- 16, one tested proposal for each strategy, and new ideas.
+- 17, approving a change, or going back to an older version, with a button. Two gaps go with it (see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled). The monthly check-up's approval still swaps a rule with its variant and keeps the rule running, and has to close the one it replaces the same way before it answers an approval again. And a change to Quality at a fair price, Fundamentals or Sector heavyweights registered after the open would leave the older version's holdings in the count of places on the new one's first night, since they are sold only at the next open.
+- 18, the full report page of which strategies pass, 27.7, with the sums' new figures it draws, 27.4, and the operator's runs by hand after them.
+- 26, old prices known to be wrong stay as stored.
+- 28, a rerun of past nights on a copy of the store sees no report date of any night but the newest, because each night writes every company's dates again as read that night, so Strong earnings picks nothing in it, and the replay that carries a moved rule's record says nothing of that strategy.
+- 29, going back to a version starts a new $100,000.
+- 30, the older Roku trade that can't be closed.
+- 31, a monthly pick on a stock's last night in its index.
+- 33, stage numbers in about 6,440 older comments.
+- The operator's four of 2026-12-29: a paper account that trades the way the fund does; an AI stock picker that reads the news itself; company events before a buy; a better improvement loop.
+- From the old list: crash protection, the trade journal, the evening digest, more ways of selling, and trade memory on 26.20's table. The broker import is dropped, since no broker data enters the system.
+
+*In a stage, or answered:* 2 stays as built, on the operator's yes. 3, 4 and 19 are 28.4. 8 and 25 are 28.1. The first halves of 10 and 11, and 14, are 28.3. 20, 21 and 23 are 28.2. 22 and 27 are 28.7. 34 is 28.5. *Not this phase's to start:* 24 comes with the monthly run of 2 January, and 32 is the combined sign-off.
+
+**Taken as settled unless the operator corrects it:** a sale at the open can pay for a buy at that same open, as in today's accounts; an order that finds no cash on its day is not tried again, as today; and the fixed-5 account closes as a replaced version does.
+
+### 28.0 Planning
+Writes this section, section 20's row for the phase, the planning entry and the decisions the stages cite, and corrects the two passages of phase 27's section that said phase 26's sign-off waits for this phase. Builds nothing.
+
+Decisions written here, each name with at most one comma:
+- Phase 28 is the nine stages of the operator's order of 2026-12-29, in place of every earlier list for it
+- Phase 28 is planned and built ahead of the sign-offs of phases 23 to 27, which become one combined sign-off
+- Phase 26's findings 10 and 14 are fixed where each rule is held to its page and finding 11 with the small page faults
+- Each stage of phase 28 is built in a worktree of its own and merges as it is done
+- Phase 28 makes no paid call and takes no new data but the two amounts the operator named
+- A page the operator names no mockup for is drawn as one first and waits for their yes
+- An index's shared account is tested on every order its six strategies would have placed before one opens on paper
+- Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+- A shared account's past result says it is not proof and that its paper account is the real test
+- The operator chooses line by line whether a page or its rule changes, from a list with the dollars
+- Paper trades count their dividends as the funds do
+- Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+- The AI stock picker's trades page and a stock's tabs are built as a stage of their own, and the fixed-5 account stops
+- A buyout stops the buys of the AI stock picker and of the accounts it is compared with
+- An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+- Every news line is about the right company and says what its story says, whether or not it stops a buy
+- The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+- A change of the news question or its model goes live only after the marked stories are read again
+- The AI stock picker reads the corrected news counts with its account and record going on
+- The news study of the big winners takes at most 5,000 calls, a sample of winners and of other stocks first
+
+**Done when** each decision the stages cite resolves; the nine stages each say what the operator can open, the mockup they are built from or that one is owed, what changes, how it is checked, what it depends on, the hours of its long run and where it stops for their yes; every fault the plan carried stands under one number with the stage that fixes it; every line of the not-done list is in a stage, answered or on the later list; and every passage that said phase 26's sign-off waits for this phase says what the operator ruled.
+
+### 28.1 One shared account for each index
+**The operator can open** a results file in `prompts/` for each index with a spreadsheet of its trades, sent as soon as that index is done, and after their yes the "Shared account" section on Accounts and a page of its own. **Mockup:** owed, drawn while the long run works and shown only for an index they said yes to. **Depends on** nothing. **Stops** before the run, after each index's table, and after the mockup.
+
+### 28.1a The test
+**Builds.** A shared walk beside the one each paper account is worked by, which stays as it is and lends it its sizing, its limit of 10 per cent in one stock and its part sales (see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper). Small caps are worked first, then mid caps, then large caps.
+- *What goes in:* the six running strategies at today's settings, with every order they would have placed, also those that had no cash. Buys, stops, take-profits, time limits and costs stay as they are, and each strategy's own ranking is carried with its pick.
+- *Sizes:* each strategy keeps its own sizing rule, worked from the shared account's worth: up to 10 per cent a trade for Bounce in an uptrend, Breakout and Strong earnings, and an equal share of its places for the other three.
+- *Each day in order:* sales and buys at the open, then orders that reach their price, then sales at the close, which pay only from the next day.
+- *Same stock:* never held twice, a second strategy's order for it counted as already held and apart from no cash.
+- *Short cash:* taking turns with each strategy's best pick first, or the stock that rose most over 6 months first, both shown from 2019 with the one the years to 2018 chose marked, beside 200 random orders (see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns).
+- *Each index's table,* to 2018 and from 2019, with dividends on both sides: what $100,000 became, the fund, and each strategy alone under the same cash rule; the gain each year and the worst fall, each beside the fund's; the share in stocks; trades, the share won and the most in one industry; the result without its 5 and its 10 best trades and with 0.3% more cost a trade; the chance it is luck, worked as it is for each strategy today; which strategies' settings were chosen on the years from 2019, and the result without those four.
+- *At its top* the sentence that the result is not proof (see: A shared account's past result says it is not proof and that its paper account is the real test).
+- *With it* the two chances of luck still from an older working are worked again: Bounce in an uptrend on the S&P 500 and Quality at a fair price on the S&P 400.
+
+**Done when** with today's order of the day switched on each strategy walked alone equals its known past account to the dollar; a second program works one index again from the saved picks to the same dollar; over made-up days worked by hand a sale at the close pays for no buy of that day, two orders for one stock buy it once, and cash for one of two orders buys the one the stated order puts first; each index's table holds every line above, went to the operator as soon as it was done, and its trades add up to its result; the two chances of luck are told; and the phase's conditions hold.
+
+### 28.1b The paper account
+**Builds.** Only for an index the operator names: a paper account called "Shared account" with $100,000, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it. Its page says what it made in dollars, what the fund made, the cash left, which strategy each trade came from and what was passed over for lack of cash, under the sentence that its past result is not proof. It joins the night's checks of the accounts and of every page.
+
+**Done when** the account worked again from its stored trades equals its page to the cent; an order passed over for cash and one passed over as already held each stand on the page under their own words; no total of the 18 moves; an order the morning's news holds buys in neither account; the page is the approved mockup's; and the phase's conditions hold.
+
+### 28.2 Every strategy does what its page says
+**The operator can open** the list first, a file in `prompts/`, and then the corrected pages. **Mockup:** none owed, these being words and figures on pages that exist. **Depends on** nothing, and is in before 28.1b's account opens, so its dividends are right from the first day. **Long run:** none expected; the trades are followed on 28.1's copy. **Stops** at the list, before any page or rule is corrected.
+
+### 28.2a The list
+**Builds.** Every sentence of the 18 strategies' pages set beside the setting and the code, and every paper trade followed from its pick to its order, buy, stop, sale and cash. Each difference is a line: what the page says, what the rule does, and what it made or cost on the paper trades so far and, where 28.1a's saved picks can show it, on the past accounts. The 15 already known are on it, the faults above marked 28.2, and so is the sale at the close that pays for a buy earlier that day. A line of wording alone says $0. Each line where choosing the rule would start a new version, and close the older one's trades, says so (see: The operator chooses line by line whether a page or its rule changes, from a list with the dollars).
+
+**Done when** each of the 18 is read against its page whole and every paper trade of the running settings followed; each of the 15 known differences is on the list; a planted wrong price, day, share count and sentence is each found; the list is with the operator; and neither a page nor a rule has changed.
+
+### 28.2b What changes
+**Builds.** The operator's choices from the list, each as they made it. And three things they had already ordered, which wait for no choice: dividends counted in paper trades, already stored, past share counts staying as they were (see: Paper trades count their dividends as the funds do); finding 10, a card and its strategy's page reading one record through one piece of code (see: A card draws its rule's record through the one piece its rule's page reads); and finding 14, each lead of "Where its result came from" saying which picks it counts and each part its true first year.
+
+**Done when** each line of the list reads as the operator chose; a check fails where a page states a setting its running rule does not have, shown with a planted one; each account worked again from its trades and its dividends equals its page to the cent, a stock bought on its ex-dividend date being paid none; a card's count is its page's for every strategy on every index; each part's year is its first trade's; and the phase's conditions hold.
+
+### 28.3 Four trade checks
+**The operator can open** one table a check in `prompts/`, for each index. **Mockup:** none owed for the tables; words for a page come to them first where one goes live. **Depends on** their answer to 28.1, since it runs on the shared accounts, or on the strategies where they say no to those. **Stops** before the run, and before any of the four goes live.
+
+**Builds.** The test's code alone (see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes):
+
+| Check | Settings tried |
+|---|---|
+| Skip a trade with less to gain than to lose, at the price paid | a gain of at least 1, 1.5 or 2 times the loss |
+| Don't buy at a bad price at the open | an open more than 0.5, 1 or 2 typical daily moves under the order's price |
+| Limit how much goes into one industry | at most 10, 20 or 30 per cent of the account |
+| Buy the monthly reshuffle in parts, for Quality at a fair price and Sector heavyweights | in 2 or in 4 parts, a week apart |
+
+**Done when** today's rule comes out equal to 28.1a's result to the dollar in every table; each check is worked by hand at each of its edges on made-up trades; each table shows total money beside the fund, the losses avoided and the gains missed with a count and dollars for each, the worst fall, and the chance of luck with every setting counted; the split of the years is the one ruled; nothing live has changed; and the phase's conditions hold.
+
+### 28.4 The AI stock picker's trades page, and a stock's page
+**The operator can open** the picker's Its trades, and any stock's page, for example one from Reached today. **Mockup:** `prompts/2026-12-24-28.0-picker-trades-page-mockup.html` and its brief, "What to build" and "A stock's page" (see: The AI stock picker's trades page and a stock's tabs are built as a stage of their own, and the fixed-5 account stops). **Depends on** nothing. **Long run:** none. **Stops** at the pictures, before it goes live.
+
+**Builds.**
+- *The picker's page:* "Is it making money?" in dollars at the top, figures that add up, cash left over, the easy alternatives, open trades on the bar, finished trades with their results, and no account tabs at the top.
+- *The bar* Accounts draws for open trades, made one shared piece used here and at 28.6.
+- *A stock's page:* one tab for each account that holds, waits for or has sold it, the strategies first, then the picker, then the accounts kept to compare. Every "See the trade" opens the right tab.
+- *The fixed-5 account stops,* its orders cancelled and its trades sold at the next open, its rows staying stored.
+- *The two wrong sentences.* By the code the running picker reads neither when it picks, so its account and record go on and only its paper version that reads past cases starts again. The not-done list said the picker itself would. That is confirmed on the store before anything is built, and the operator told where the running one would restart.
+- *A buyout* stops the buys of the picker, of the trained partner, of its own paper versions and of the random picks, from the first read before the open after this is live, by the check the strategies already use (see: A buyout stops the buys of the AI stock picker and of the accounts it is compared with).
+- *Six of the numbered faults* and half of a seventh, marked 28.4 above.
+
+**Done when** the page adds up on each index and the sweep fails where a figure of it does not, or where a link opens a page without its trade, each shown with a planted fault; a made-up buyout stops the buy in each of those accounts and leaves an open trade alone; the running picker's version is the same before and after; nothing the two pages show today is lost but what the order takes out; pictures of three indexes and three accounts went to the operator before it went live; and the phase's conditions hold.
+
+### 28.5 Older versions, shown only when asked for
+**The operator can open** one page where they pick a strategy, an index and a version, which opens empty and draws nothing until they do. **Mockup:** owed. **Depends on** nothing. **Long run:** none. **Stops** at the mockup.
+
+**Builds.** Each version under "Closed experiment" with the dates it ran, what replaced it and why, its settings, its trades, and its result beside the fund over the same dates, all of it already stored (see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total). The versions of the dip stopped on 25 December 2026 stand here too. The older code that drew such rows on other pages and now draws nothing is taken out.
+
+**Done when** the sweep fails where an older version stands on any other page or in any count or total, shown with a planted one; each version's trades add up to its result and its fund is worked over the same dates; the page as it opens names no version; and the phase's conditions hold.
+
+### 28.6 Winners nothing picked, and the open-trades bar
+**The operator can open** a page for each index and month, and the bar on any stock held. **Mockup:** owed for the page of winners; the bar is built from `prompts/2026-12-15-26.18-open-trades-mockup.html`. **Depends on** 28.4 for the bar. **Stops** at the mockup, and before the run that fills the past months.
+
+**Builds.** The ten stocks that rose most in each month in each index, and one reason for each: never picked, never reached its price, no cash, or sold too early. Those that were caught are shown too, so the ten always add up. One new table, filled for the past months once and then each month after the monthly run, as a job of its own. The bar on a stock's page, from 28.4's shared piece.
+
+**Done when** the ten and their reasons are worked by hand for one of the past ones from its prices and orders; every winner has exactly one reason; the table is declared with its one writer; the bar's prices equal those on Accounts; and the phase's conditions hold.
+
+### 28.7 News lines first, then the small page faults
+28.7a is built first of the two, and 28.7b after 28.2, 28.4 and 28.5.
+
+### 28.7a Every news line is about the right company and says what happened
+**The operator can open** a file in `prompts/` with the 200 marked stories and the before and after, and once it is live the "Wrong story" button beside each news line and the newest test's result on Run. **Mockup:** owed, for the button and that result together. **Depends on** nothing. **Stops** at the mockup; at the hours, before the stored stories go to the local model; at the before and after, before it goes live; and at once where one day's new stories do not fit the off-peak time the labels use now.
+
+**Builds.**
+- *One check of whose news it is,* in place of the three the code holds, which every story on any page or message passes first, whether or not it stops a buy: the lines on Home, Plans, Orders and Reached today, a stock's own page, and the phone messages. One that fails is not shown on that stock and counts for nothing there, in the news counts and the labels too (see: Every news line is about the right company and says what its story says, whether or not it stops a buy).
+- *A story the check could not read still holds the buy,* as today, and the order's line still says its news could not be read. On a stock's page a story still waiting for the check says "not checked yet", with no label.
+- *Several companies:* the story counts for each one it says something happened to, and for no other it only names.
+- *Names* are matched against every company in the three indexes, the longest name winning, with the words before a name read as well as those after it. Where the words can't settle it the local model is asked.
+- *Industry news* names an industry and no company, so its check is that the story is about the stock's own industry. It gets the button too.
+- *The label says what the story says:* a rating that went down is "An analyst cut its rating"; a price target that went down is "An analyst cut its price target"; coverage started without a buy, an opinion or a fair value estimate gets no line; and a story that doesn't clearly say gets no line, today's "1 story unclear" going too. The same holds for every other label.
+- *The "Wrong story" button* (see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question).
+- *The AI stock picker's sheet* reads the corrected counts from the night this goes live, its fields and their words as they are, and its page says from which date (see: The AI stock picker reads the corrected news counts with its account and record going on). Two things that pick nothing are touched: the monthly review and the lessons read the picker's stored sheets, and a jump in a stock's news count can make its report due again.
+- *The stories already stored,* about 31 days of them, are checked before it goes live, the name and the words settling what they can and only the rest going to the local model. None is left unchecked.
+- *The test:* 200 stored stories drawn at random from the three indexes, analyst lines included, each marked by hand before any answer is seen for whose news it is, which label is right and whether it is real bad news. The operator sees every mark, and theirs counts where they read a story differently. Where analyst lines or real bad news come to under 30, more of that kind are drawn at random and counted apart. Every story that has held a buy so far is read again too. It is run again with each change of the question or the model (see: A change of the news question or its model goes live only after the marked stories are read again).
+
+**Done when** the wrong company, the wrong label and real bad news missed are each counted before and after over the marked stories, and beside them, for one night, how many stocks' counts on the picker's sheet change and by how much; the aim of at most 1 wrong in 20 of the lines shown with no real bad news missed that is caught today is met, or what still goes wrong is told; nothing was tuned on those stories; a check fails where a page or a message shows a story that was checked and failed; a planted unread story leaves the buy held with the line saying its news could not be read; a press on a copy lifts the hold resting on that story alone and leaves one with a second reason; the picker's version is the same before and after; one morning's read rehearsed on the copy at 250 W ends by 9:25 am Eastern; the operator has seen the before and after; and the phase's conditions hold.
+
+### 28.7b The small page faults
+**The operator can open** the pages the numbered list names, before and after. **Mockup:** none owed, these being corrections to pages that exist. **Depends on** 28.7a, 28.2, 28.4 and 28.5. **Long run:** none. **Stops** nowhere.
+
+**Builds.** The 45 numbered faults with no other stage beside them, fixed together, and the three jobs 69, 70 and 71.
+
+**Done when** each of the 67 faults, those of the other stages among them, has a before and after picture or line; a kind of fault that can come back, such as a price with no dollar sign, has a check over every page; each page's time is told from a quiet machine; two versions' trades of one listing open two replays; no card says "No record yet" beside a record, shown with a planted one; and the phase's conditions hold.
+
+### 28.8 The local model test
+**The operator can open** one table in `prompts/`, the three models side by side. **Mockup:** none owed. **Depends on** nothing. **Stops** before any switch.
+
+**Builds.** Nothing live. The 100 reference releases read by the Gemma model in use, by Qwen3.8 27B and by gpt-oss-20b, one model at a time and all on the same day: accuracy on results, outlook, tone and demand, seconds a release, and answers in the wrong format, before and after each model's training cutoff. Whether the text length in use still fits the card with Qwen is checked first, and where it does not all three get the same shorter one. gpt-oss-20b comes from OpenAI's own page, and where it does not open as it comes it is converted on this machine (see: Phase 28 makes no paid call and takes no new data but the two amounts the operator named).
+
+**Done when** each model is scored by the same commands against the same hand-made labels; the power limit reads 250 W before and after; no run went while a scheduled job needed the card; the model in use is unchanged; and the table is with the operator. A model they choose passes 28.7a's test of the news question before it is used.
+
+### 28.9 The news study of the big winners
+**The operator can open** one report in `prompts/`. **Mockup:** none owed. **Depends on** 28.6's list of winners and 28.8's answer on the model. **Stops** at 5,000 calls.
+
+**Builds.** Nothing live. For each big winner, what news came just before or during the rise, and whether buying at the next open after it still made money after costs, with the same news read on stocks that did not win. Stored news is used first and what is missing is told. The sample is 40 winners and 40 other stocks on each index, drawn at random from 2019 on, and the rest of the calls only make it bigger where the answer is unclear (see: The news study of the big winners takes at most 5,000 calls, a sample of winners and of other stocks first).
+
+**Done when** 30 of the sample's stocks are read by hand against their stories; every buy is after its story's own time; the calls are counted as they are spent and stop at the number the operator named; the report says what stored news held, what was missing and what is still unread; and nothing live has changed.
+
+### 28.10 Close
+**Builds.** The phase's closing entry, a check-off of every line of the approved plan, and the clean-up.
+
+**Done when** both gates are green over the last tree; one sweep of every page is clean; the shared accounts, the 18 and the picker are each worked again from their stored trades to the cent; every line of the plan is marked built, not built or answered; and the worktrees, their branches, the copy of the store and the session's temporary files are removed and the space freed is stated.
 
