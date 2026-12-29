@@ -105,7 +105,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             stops
-                ? ("held", "News read from 17 Dec. Bad company news: \"Impstead sells new shares\", example.invalid, 18 Dec, before it was picked. It stops buys to 5 Jan. No results date on file")
+                ? ("held", "News read from 17 Dec. Held back by the news until 6 Jan. \"Impstead sells new shares\", example.invalid, 18 Dec. " + NoCloseBefore + ". No results date on file")
                 : ("clear", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No results date on file"),
             (read.Morning.State, SaidOf(read)));
         Assert.Equal(stops ? [] : [OrderStoryRule.NoFiling], read.Morning.LetGo.Select(story => story.Why));
@@ -141,7 +141,7 @@ public partial class FixtureExpectations
         Assert.Equal(
             counted
                 ? ("clear", "News read from 7 Dec. Bad company news of 18 Dec, which stopped buys to 30 Dec, counted from its results of 15 Dec: \"Pulbrook cuts its forecast\", example.invalid")
-                : ("held", "News read from 7 Dec. Bad company news: \"Pulbrook cuts its forecast\", example.invalid, 18 Dec, before it was picked. It stops buys to 5 Jan"),
+                : ("held", "News read from 7 Dec. Held back by the news until 6 Jan. \"Pulbrook cuts its forecast\", example.invalid, 18 Dec. " + NoCloseBefore),
             (read.Morning.State, SaidOf(read)));
     }
 
@@ -161,7 +161,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             stops
-                ? ("held", "News read from 17 Dec. Bad company news: \"Impstead speaks of its year\", example.invalid, 18 Dec, before it was picked. It stops buys to 5 Jan. No results date on file")
+                ? ("held", "News read from 17 Dec. Held back by the news until 6 Jan. \"Impstead speaks of its year\", example.invalid, 18 Dec. " + NoCloseBefore + ". No results date on file")
                 : ("clear", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No results date on file"),
             (read.Morning.State, SaidOf(read)));
         Assert.Equal(stops ? [] : [OrderStoryRule.NotSaidLowered], read.Morning.LetGo.Select(story => story.Why));
@@ -171,7 +171,7 @@ public partial class FixtureExpectations
     // that day's close. It has closed at $100.00 since 1 December, trading $1.00 to each side until 4 January, whose bar holds one
     // price: a typical day is 26 dollars over 14 sessions, $1.86. Down $2.00 it is bad from the 5th, and down $1.00 it is let go.
     [Theory]
-    [InlineData(98, "held", "bad-news", "News read from 17 Dec. Bad company news: \"Hevland ends its merger\", example.invalid, 5 Jan. It stops buys to 20 Jan")]
+    [InlineData(98, "held", "bad-news", "News read from 17 Dec. Held back by the news until 21 Jan. \"Hevland ends its merger\", example.invalid, 5 Jan. The stock is 2.0% down since")]
     [InlineData(99, "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am")]
     public async Task ABuyWaitsForTheFirstCloseAfterItsNewsAndTheNextMorningReadsWhatItCameTo(double close, string state, string reasons, string line)
     {

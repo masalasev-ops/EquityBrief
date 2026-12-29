@@ -3,17 +3,19 @@ using EquityBrief.Core.Candidates;
 
 namespace EquityBrief.Core.Paper;
 
-// A version of a live rule that a change replaced and that runs on beside the new one on paper: the name it runs on under, the
-// number and first session of the revision it was, and the first session of the one that took its place.
-public sealed record ReplacedRule(string Candidate, int Number, DateOnly Since, DateOnly Replaced)
+// A version of a live rule that a change replaced and that ran on beside the new one on paper until it was stopped: the name it ran on
+// under, its live rule's name before the change and the first session of the revision it was, whose rows it was copied from, and the
+// instant it was stopped, none while it stands. No change leaves one running any more.
+// see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
+public sealed record RanOnRule(string Candidate, string Live, DateOnly Since, DateTimeOffset? Stopped)
 {
-    // "Revision 4, replaced on 28 Dec 2026".
-    public string Name => RevisionView.Named(Number) + ", replaced on " + RevisionView.Day(Replaced);
+    // Whether it is the version that listed a row: under the name it ran on by, or under its live rule's since its first session.
+    public bool Listed(string owner, DateOnly on) =>
+        string.Equals(owner, Candidate, StringComparison.Ordinal) || (on >= Since && string.Equals(owner, Live, StringComparison.Ordinal));
 }
 
-// How a change the operator approves names the two versions it leaves running. The new one takes the live rule's words with the first
-// session it runs from, so nothing the old one holds or waits on, kept under its own name, stands against it. The old one takes the
-// words of a revision that ran, with a copy of its own trades and orders, and is a variant to whatever reads the register.
+// How a change the operator approves names the version it puts in a live rule's place: the live rule's words with the first session it
+// runs from, so nothing the old one holds or waits on, kept under its own name, stands against it.
 // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
 public static class ReplacedRules
 {
@@ -32,21 +34,19 @@ public static class ReplacedRules
             ? live[..^(Dated.Length + Day.Length)]
             : live;
 
-    // The replaced version a name is, read off the revisions of its live rule: one of an earlier revision's words, as that revision ran,
-    // where the running one goes by other words. None for a variant, for a rule never replaced, and for one a swap replaced under the
-    // live rule's own words, whose record is carried by the swap.
-    public static ReplacedRule? Of(string candidate, IReadOnlyList<RuleRevision> revisions)
-    {
-        for (var at = 0; at < revisions.Count - 1; at++)
-        {
-            var one = revisions[at];
+    // The revision the running one took the place of under other words, which going back goes back to; none for a rule never replaced
+    // so, and for one a swap replaced under the live rule's own words, whose record is carried by the swap.
+    public static RuleRevision? Before(IReadOnlyList<RuleRevision> revisions) =>
+        revisions.LastOrDefault(one => one.Candidate != revisions[^1].Candidate);
 
-            if (one.Candidate != revisions[^1].Candidate && candidate == PromotionSwaps.ReplacedName(one.Candidate, one.Number))
-            {
-                return new ReplacedRule(candidate, one.Number, one.From, revisions[at + 1].From);
-            }
-        }
-
-        return null;
-    }
+    // The newest version of a live rule that ran on beside the one in its place, read off the register as it stood at an instant.
+    public static RanOnRule? RanOn(IReadOnlyList<CandidateRow> register, IReadOnlyList<RuleRevision> revisions, DateTimeOffset at) =>
+        revisions
+            .Where(one => one.Candidate != revisions[^1].Candidate)
+            .Select(one => (Revision: one, Name: PromotionSwaps.ReplacedName(one.Candidate, one.Number)))
+            .Select(one => register.LastOrDefault(row => row.RegisteredAt <= at && row.Candidate == one.Name) is { } last
+                ? new RanOnRule(one.Name, one.Revision.Candidate, one.Revision.From, last.Event == CandidateFamily.Retired ? last.RegisteredAt : null)
+                : null)
+            .OfType<RanOnRule>()
+            .LastOrDefault();
 }

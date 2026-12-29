@@ -19,9 +19,9 @@ namespace EquityBrief.Worker.Fills;
 // with, cancelled, and beside them those of its ideas and of the page's own list.
 public sealed record ReplacedCount(string Index, string Family, int Sold, int Cancelled, int OthersSold, int OthersCancelled);
 
-// What a night closed of every setting a strategy has replaced: the session it is closed at the open of, each strategy's count on each
-// index, the trades whose own plan sells them at that same open and which are left to it, and those of a stock no open of which is
-// stored since; or the failure that left them all as they stood; and nothing on a night with none left to close.
+// What a night closed of every setting a strategy has replaced: the first session any of it is closed at the open of, each strategy's
+// count on each index, the trades whose own plan sells them at that same open and which are left to it, and those of a stock no open of
+// which is stored since; or the failure that left them all as they stood; and nothing on a night with none left to close.
 public sealed record ReplacedClosed(DateOnly? At, IReadOnlyList<ReplacedCount> Counts, int Ending, int Held, string? Fault = null)
 {
     public static ReplacedClosed Nothing { get; } = new(null, [], 0, 0);
@@ -30,17 +30,18 @@ public sealed record ReplacedClosed(DateOnly? At, IReadOnlyList<ReplacedCount> C
 }
 
 // Every trade and order a strategy's replaced settings still hold, closed before the night works any list, trade or book, so from that
-// night on only the settings running now stop a stock being bought or take a place. A trade is sold at its stock's first open from the
-// day they are closed, which its row says in the words of ReplacedTrades and never as its rule's own sale; an order still waiting that
-// day is cancelled in the words of any order whose version was replaced. The settings are those the register holds replaced as that day's
-// night starts, so no trade of a version replaced later is ever closed by it, and a night after it closes only what an earlier one could
-// not. It is one transaction over the three indices, it moves no row but one of a replaced setting and removes none, a failure in it is
-// named and never stops the night, and the next night closes what a failure left.
+// night on only the settings running now stop a stock being bought or take a place. A trade is sold at its stock's first open after its
+// version was replaced, or was stopped where it ran on beside the one in its place, which its row says in the words of ReplacedTrades and
+// never as its rule's own sale; an order still waiting then is cancelled in the words of any order whose version was replaced. The
+// settings are those the register holds replaced as the night starts, and what an earlier night could not close is closed by the next.
+// It is one transaction over the three indices, it moves no row but one of a replaced setting and removes none, and a failure in it is
+// named and never stops the night.
 //
 // A trade leaves its table on the session before that open, so its stock and its place are free on the night the open is stored, and its
 // result is worked at that open alone: in its fill's row for a trade that has one, and in its own for a holding of Quality or
 // Fundamentals. Its own table's result stays empty, since the rule reached none.
 // see: Every older setting's open trades are closed at the next open and marked as closed because their version was replaced
+// see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
 public sealed class ReplacedClosing : IComponent
 {
     public static ComponentAccess Access => new(
@@ -196,13 +197,13 @@ public sealed class ReplacedClosing : IComponent
 
     readonly IClock clock;
     readonly string databaseFile;
-    readonly DateOnly closesOn;
+    readonly DateOnly closesFrom;
 
-    public ReplacedClosing(IClock clock, string databaseFile, DateOnly? closesOn = null)
+    public ReplacedClosing(IClock clock, string databaseFile, DateOnly? closesFrom = null)
     {
         this.clock = clock;
         this.databaseFile = databaseFile;
-        this.closesOn = closesOn ?? ReplacedTrades.ClosesOn;
+        this.closesFrom = closesFrom ?? ReplacedTrades.ClosesFrom;
     }
 
     public async Task<ReplacedClosed> RunAsync(string runId, CancellationToken cancellation = default)
@@ -226,7 +227,7 @@ public sealed class ReplacedClosing : IComponent
         }
     }
 
-    // The settings running as the day's night starts, which is never before the instant UTC turns to the day after it in winter, nor
+    // The settings running as a day's night starts, which is never before the instant UTC turns to the day after it in winter, nor
     // after a change registered during that evening in summer, when it starts an hour sooner.
     public static DateTimeOffset RunningAt(DateOnly day) =>
         new(day.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
@@ -253,31 +254,38 @@ public sealed class ReplacedClosing : IComponent
 
     async Task<ReplacedClosed> CloseAsync(SqliteConnection connection, string runId, DateTimeOffset startedAt, CancellationToken cancellation)
     {
-        if (await NewestAsync(connection, cancellation) is not { } night || night < closesOn)
+        if (await NewestAsync(connection, cancellation) is not { } night || night < closesFrom)
         {
             return ReplacedClosed.Nothing;
         }
 
-        var running = RunningSettings.Of(await new PaperReads(databaseFile).RegisteredCandidatesAsync(), RunningAt(closesOn));
+        var running = RunningSettings.Of(await new PaperReads(databaseFile).RegisteredCandidatesAsync(), RunningAt(night));
         var ends = new List<(Open Row, Ending End)>();
+        var days = new List<DateOnly>();
         var (ending, held) = (0, 0);
 
         var rows = (await OpenAsync(connection, cancellation))
             .Select(row => (Row: row, By: ReplacedTrades.ReplacedBy(running, row.Index, row.Family, row.Owner, row.Listed)))
-            .Where(one => one.By is not null);
+            .Where(one => one.By is not null)
+            .Select(one => (one.Row, By: one.By!, On: ReplacedTrades.ClosesOn(one.By!, one.Row.Owner, one.Row.Listed, closesFrom)))
+            .Where(one => one.On <= night)
+            .ToArray();
 
         foreach (var ofOne in rows.GroupBy(one => one.Row.Ticker, StringComparer.Ordinal))
         {
             var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, null, ofOne.Key, night, cancellation));
 
-            foreach (var (row, by) in ofOne)
+            foreach (var (row, by, on) in ofOne)
             {
-                switch (EndOf(row, by!.From, bars))
+                var closesOn = on!.Value;
+
+                switch (EndOf(row, by.From, closesOn, bars))
                 {
                     case { } end:
                         ends.Add((row, end));
+                        days.Add(closesOn);
                         break;
-                    case null when SoldByItsPlan(row, bars):
+                    case null when SoldByItsPlan(row, closesOn, bars):
                         ending++;
                         break;
                     default:
@@ -289,10 +297,10 @@ public sealed class ReplacedClosing : IComponent
 
         if (ends.Count == 0)
         {
-            return ReplacedClosed.Nothing with { At = closesOn, Ending = ending, Held = held };
+            return ReplacedClosed.Nothing with { At = rows.Min(one => one.On) ?? closesFrom, Ending = ending, Held = held };
         }
 
-        var closed = new ReplacedClosed(closesOn, CountsOf(ends), ending, held);
+        var closed = new ReplacedClosed(days.Min(), CountsOf(ends), ending, held);
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
@@ -309,12 +317,12 @@ public sealed class ReplacedClosing : IComponent
 
     // How a row ends, none where nothing here ends it: its own plan sells it at that open or before it, or its stock holds no open
     // from the day on.
-    Ending? EndOf(Open row, DateOnly replaced, PlanBars bars)
+    static Ending? EndOf(Open row, DateOnly replaced, DateOnly closesOn, PlanBars bars)
     {
         // An order that already says why it bought nothing keeps its words and lets its stock go.
         if (row.FilledOn is null && row.Why is not null)
         {
-            return new Ending(LastBefore(bars, row.Listed), null, null, null, null);
+            return new Ending(LastBefore(bars, row.Listed, closesOn), null, null, null, null);
         }
 
         var (on, paid) = (row.FilledOn, row.Fill);
@@ -331,7 +339,7 @@ public sealed class ReplacedClosing : IComponent
 
         if (on is not { } bought || bought >= closesOn || paid is not { } fill || fill <= 0m)
         {
-            return new Ending(LastBefore(bars, row.Listed), null, null, null, PlanOrderWords.Replaced(replaced));
+            return new Ending(LastBefore(bars, row.Listed, closesOn), null, null, null, PlanOrderWords.Replaced(replaced));
         }
 
         var leaves = Array.FindIndex(bars.Sessions, session => session >= closesOn) is var from && from >= 0
@@ -345,11 +353,11 @@ public sealed class ReplacedClosing : IComponent
 
         var (sold, sale, result) = SoldAt(row, bought, fill, bars, leaves);
 
-        return new Ending(LastBefore(bars, row.Listed), sold, sale, result, ReplacedTrades.Closed) { FilledOn = bought, Fill = fill };
+        return new Ending(LastBefore(bars, row.Listed, closesOn), sold, sale, result, ReplacedTrades.Closed) { FilledOn = bought, Fill = fill };
     }
 
     // Whether a row its closing left is one its own plan sells at that open or before it.
-    bool SoldByItsPlan(Open row, PlanBars bars) =>
+    static bool SoldByItsPlan(Open row, DateOnly closesOn, PlanBars bars) =>
         row.Plan is { } order && PlanTrades.Where(order, row.Entry, row.Stop, row.Listed, bars)?.End is { } over && over.On < closesOn;
 
     // The session a trade is sold at the open of, the price it came to and what it made: for a price strategy's in the risk its plan set
@@ -388,7 +396,7 @@ public sealed class ReplacedClosing : IComponent
     }
 
     // The last session a stock stored before the day the trades are closed, and the row's own night where it stored none since.
-    DateOnly LastBefore(PlanBars bars, DateOnly listed) =>
+    static DateOnly LastBefore(PlanBars bars, DateOnly listed, DateOnly closesOn) =>
         Array.FindLastIndex(bars.Sessions, session => session < closesOn) is var at && at >= 0 && bars.Sessions[at] > listed ? bars.Sessions[at] : listed;
 
     static IReadOnlyList<ReplacedCount> CountsOf(IReadOnlyList<(Open Row, Ending End)> ends) =>

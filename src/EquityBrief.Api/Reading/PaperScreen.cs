@@ -69,8 +69,7 @@ public static class PaperScreen
     // order: numbered and named by what it changes as its card will number it once the register is read past its
     // registration, with the day it was registered and its first night. A night reads the rows registered before it starts,
     // so a variant registered on a trading day before that day's night starts is first read that evening, and one registered
-    // later by the next trading day's night; with no usual start to read it is placed on the next trading day. The version a
-    // change replaced is no variant and is among none of them.
+    // later by the next trading day's night; with no usual start to read it is placed on the next trading day.
     // see: A variant registered after the newest night is shown on Paper trading at once with the night that first reads it
     public static IReadOnlyList<PaperComingView> Coming(
         bool large,
@@ -91,7 +90,7 @@ public static class PaperScreen
             var standing = RuleRegister.Accounts(family, large, indexName, register, night, settings, read).Variants.Select(one => one.Row.Candidate).ToHashSet(StringComparer.Ordinal);
             var (_, variants) = RuleRegister.Accounts(family, large, indexName, register, night, settings, DateTimeOffset.MaxValue);
 
-            foreach (var (row, tab) in variants.Where(one => !standing.Contains(one.Row.Candidate) && one.Row.RegisteredAt >= read && !RunningSettings.IsBeside(one.Row.Candidate)))
+            foreach (var (row, tab) in variants.Where(one => !standing.Contains(one.Row.Candidate) && one.Row.RegisteredAt >= read))
             {
                 coming.Add(new PaperComingView(family, PaperBooks.TabShort(tab), PaperBooks.TabChanges(tab), row.Candidate, DateOnly.FromDateTime(row.RegisteredAt.UtcDateTime), PaperBooks.FirstNight(row.RegisteredAt, nightStarts)));
             }

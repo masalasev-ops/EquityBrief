@@ -90,6 +90,7 @@ public sealed partial class OrderNewsReader(
         [
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.Indicator, Touch.Read),
+            new StoreTouch(Store.DividendWait, Touch.Read),
             new StoreTouch(Store.PulledCompany, Touch.Read),
             new StoreTouch(Store.Company, Touch.Read),
             new StoreTouch(Store.SecTicker, Touch.Read),

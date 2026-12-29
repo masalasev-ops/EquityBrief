@@ -155,14 +155,17 @@ public partial class FixtureExpectations
         static string Said(OrderMorning morning) => OrderNewsWords.Text(OrderNewsWords.Line(morning));
 
         Assert.Equal(
-            "News read from 7 Dec. Its shares fell 3.4 typical days' moves on its own news: \"Company speaks of its year\", finance.yahoo.com, 22 Dec. It stops buys to 7 Jan",
+            "News read from 7 Dec. Held back by the news until 8 Jan. Its shares fell 3.4 typical days' moves on its own news: \"Company speaks of its year\", finance.yahoo.com, 22 Dec",
             Said(clear with { Bad = [fell] }));
         Assert.Equal(
-            "News read from 7 Dec. Its shares fell 3.4 typical days' moves on its own news: \"Company speaks of its year\", finance.yahoo.com, 22 Dec. It stops buys to 7 Jan. 1 more bad story",
+            "News read from 7 Dec. Held back by the news until 8 Jan. Its shares fell 3.4 typical days' moves on its own news: \"Company speaks of its year\", finance.yahoo.com, 22 Dec. 1 more bad story",
             Said(clear with { Bad = [fell, bad] }));
         Assert.Equal(
-            "News read from 7 Dec. Bad company news: \"Company is sued\", finance.yahoo.com, 21 Dec, before it was picked. It stops buys to 6 Jan",
+            "News read from 7 Dec. Held back by the news until 7 Jan. \"Company is sued\", finance.yahoo.com, 21 Dec",
             Said(clear with { Bad = [bad, fell with { At = InUtc("2026-12-18T13:00:00Z") }] }));
+        Assert.Equal(
+            "News read from 7 Dec. Its shares fell 3.4 typical days' moves on its own news: \"Company speaks of its year\", finance.yahoo.com, 22 Dec. It stops buys to 7 Jan. It does not stop the AI stock picker",
+            Said(clear with { Stops = false, Bad = [fell] }));
         Assert.Equal(
             "News read from 7 Dec. Its shares' fall of 3.4 typical days' moves on its own news of 15 Dec, which stopped buys to 30 Dec: \"Company speaks of its year\", finance.yahoo.com",
             Said(clear with { Past = [fell with { At = InUtc("2026-12-15T13:00:00Z") }] }));
@@ -172,10 +175,11 @@ public partial class FixtureExpectations
     }
 
     // HEVA has closed at $100.00 since 1 December, trading $1.00 to each side, so a typical day is $2.00. On 30 December, before the
-    // open, it opens a plant, which the model calls no bad news. Down $6.00 on that day it is held to 14 January; down $5.90 it is
-    // not, nor where the title names two more stocks, nor where the story is an analyst's cut.
+    // open, it opens a plant, which the model calls no bad news. Down $6.00 on that day it is held to 14 January, though it closes at
+    // $100.00 again on 4 January; down $5.90 it is not, nor where the title names two more stocks, nor where the story is an
+    // analyst's cut.
     [Theory]
-    [InlineData("Hevland opens a new plant", "It opened a plant.", "94.00", "held", "bad-news", "News read from 17 Dec. Its shares fell 3.0 typical days' moves on its own news: \"Hevland opens a new plant\", example.invalid, 30 Dec, before it was picked. It stops buys to 14 Jan")]
+    [InlineData("Hevland opens a new plant", "It opened a plant.", "94.00", "held", "bad-news", "News read from 17 Dec. Held back by the news until 15 Jan. Its shares fell 3.0 typical days' moves on its own news: \"Hevland opens a new plant\", example.invalid, 30 Dec. The stock is level since. A fall of 3 typical days' moves or more stops buys for all of its 10 trading days, whatever the price does")]
     [InlineData("Hevland opens a new plant", "It opened a plant.", "94.10", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am")]
     [InlineData("Hevland, Dipford and Broxton shares are falling", "It opened a plant.", "94.00", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am")]
     [InlineData("Hevland loses a fan", "An analyst cut its rating to hold from buy.", "94.00", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am. An analyst cut its rating: \"Hevland loses a fan\", example.invalid, 30 Dec. It stops no buy")]
@@ -186,6 +190,7 @@ public partial class FixtureExpectations
         var fellOn = OnDay("30 Dec 2026");
 
         stories["HEVA"].Add(NewsOf(NewsOrders.Single(order => order.Ticker == "HEVA"), fellOn, title, words, hour: 12));
+        store.Execute(MoveOf("HEVA", OrderNewsDays.Step(fellOn, -1)));
 
         for (var day = OnDay("1 Dec 2026"); day < OrderReadNight; day = OrderNewsDays.Step(day, 1))
         {

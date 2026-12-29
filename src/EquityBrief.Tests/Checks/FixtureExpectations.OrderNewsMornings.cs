@@ -45,7 +45,9 @@ public partial class FixtureExpectations
     // A day on: 18 December's story has run its 10 trading days and stops nothing, the results of 12 January are 4 trading days off
     // and those of the 13th 5, and a story that came out after the first read holds its order from the next one. The five books'
     // orders the first morning held are read on their second, their last: Impworth's bad story is a day past its ten, Quadale's
-    // results are out and its next are due in April, and the other three are held again.
+    // results are out and its next are due in April, and the other three are held again. Impfield's and Dipford's stories of the 5th
+    // have a close on each side of them, which stood level: Impfield's own forecast was cut, which no price lifts, and Dipford's
+    // came out during the session, so none has been traded whole since.
     static readonly (string Ticker, string State, string Reasons, string Line)[] SecondMorningAnswers =
     [
         ("IMPA", "clear", "", "News read from 17 Dec. Bad company news of 18 Dec, which stopped buys to 5 Jan: \"Impworth cuts its forecast\", example.invalid"),
@@ -53,21 +55,21 @@ public partial class FixtureExpectations
         ("HEVA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
         ("QUAB", "held", "results", "News read from 17 Dec. Results expected about 8 Jan, in 2 trading days"),
         ("HEVB", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am. No SEC filings on file, so its news alone was read"),
-        ("IMPC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"Impfield cuts its forecast\", example.invalid, 5 Jan. It stops buys to 20 Jan"),
-        ("QUAC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"8-K: a public disclosure\", SEC filing, 30 Dec, before it was picked. It stops buys to 14 Jan"),
-        ("HEVC", "held", "bad-news", "News read from 17 Dec. Bad company news: \"NT 10-K: notice that its 10-K will be filed late\", SEC filing, 31 Dec, before it was picked. It stops buys to 15 Jan"),
+        ("IMPC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 21 Jan. \"Impfield cuts its forecast\", example.invalid, 5 Jan. The stock is level since. A cut or withdrawn forecast stops buys for all of its 10 trading days, whatever the price does"),
+        ("QUAC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 15 Jan. It cut or withdrew its own forecast, 30 Dec. " + NoCloseBefore),
+        ("HEVC", "held", "bad-news", "News read from 17 Dec. Held back by the news until 19 Jan. It is filing its accounts late, 31 Dec. " + NoCloseBefore),
         ("DIPC", "held", "results", "News read from 7 Dec. Results due on 13 Jan, in 5 trading days"),
         ("DIPB", "held", "results", "News read from 7 Dec. Results due on 12 Jan, in 4 trading days"),
-        ("DIPA", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Dipford cuts its forecast\", example.invalid, 5 Jan. It stops buys to 20 Jan. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
+        ("DIPA", "held", "bad-news", "News read from 7 Dec. Held back by the news until 21 Jan. \"Dipford cuts its forecast\", example.invalid, 5 Jan. The stock is level since, with no full session traded yet. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
         ("DRIC", "held", "not-read", "News not read, so not bought"),
         ("DRIB", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
         ("DRIA", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
         ("BROC", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. Fell with its industry or the market, no news of its own"),
-        ("BROB", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Broxton cuts it again\", example.invalid, 29 Dec. It stops buys to 13 Jan"),
+        ("BROB", "held", "bad-news", "News read from 7 Dec. Held back by the news until 14 Jan. \"Broxton cuts it again\", example.invalid, 29 Dec. " + NoCloseBefore),
         ("BROA", "clear", "", "News read from 7 Dec. Bad company news of 15 Dec, which stopped buys to 30 Dec: \"Brodale cuts its forecast\", example.invalid"),
         ("PULC", "clear", "", "News read from 7 Dec. Bad company news of 17 Dec, which stopped buys to 4 Jan: \"Pulcova cuts its forecast\", example.invalid"),
         ("PULB", "clear", "", "News read from 7 Dec. Bad company news of 18 Dec, which stopped buys to 5 Jan: \"Pulbrook cuts its forecast\", example.invalid"),
-        ("PULA", "held", "bad-news", "News read from 7 Dec. Bad company news: \"Pulmont cuts its forecast\", example.invalid, 22 Dec. It stops buys to 7 Jan"),
+        ("PULA", "held", "bad-news", "News read from 7 Dec. Held back by the news until 8 Jan. \"Pulmont cuts its forecast\", example.invalid, 22 Dec. " + NoCloseBefore),
         ("PARA", "clear", "", "News read from 17 Dec. Nothing bad found, read at 8:30 am"),
     ];
 

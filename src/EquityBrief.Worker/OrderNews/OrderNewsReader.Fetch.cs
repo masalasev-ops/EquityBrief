@@ -88,7 +88,12 @@ public sealed partial class OrderNewsReader
 
         public required IReadOnlyDictionary<(string Ticker, DateOnly Session), double> Moves { get; init; }
 
+        // Each dividend a stock paid that its stored closes do not carry yet.
+        public required ILookup<string, (DateOnly ExDate, double Amount)> Owed { get; init; }
+
         public required IReadOnlyList<DateOnly> Sessions { get; init; }
+
+        public double? Closed(string ticker, DateOnly session) => (Bars.GetValueOrDefault(ticker) ?? []).Where(bar => bar.Session == session).Select<StoryBar, double?>(bar => bar.Close).FirstOrDefault();
 
         public string? CompanyOf(string ticker) => Stocks.TryGetValue(ticker, out var stock) ? stock.Company : null;
 
@@ -169,7 +174,8 @@ public sealed partial class OrderNewsReader
             Bars = await BarsAsync(connection, tickers, first.AddDays(-BarsBefore), cancellation),
             Closes = await reads.ClosesAsync(tickers, first),
             Funds = funds,
-            Moves = await MovesAsync(connection, tickers, first, cancellation),
+            Moves = await MovesAsync(connection, tickers, first.AddDays(-BarsBefore), cancellation),
+            Owed = (await OwedAsync(connection, tickers, cancellation)).ToLookup(one => one.Ticker, one => (one.ExDate, one.Amount), StringComparer.Ordinal),
             Sessions = await reads.SessionsFromAsync(first),
         };
     }
@@ -279,6 +285,28 @@ public sealed partial class OrderNewsReader
         }
 
         return moves;
+    }
+
+    const string DividendsOwed = "SELECT ticker, ex_date, amount FROM dividend_wait WHERE ticker IN (SELECT value FROM json_each($names));";
+
+    // Each dividend the provider's closes of a stock do not carry yet, a share.
+    static async Task<IReadOnlyList<(string Ticker, DateOnly ExDate, double Amount)>> OwedAsync(SqliteConnection connection, IReadOnlyList<string> tickers, CancellationToken cancellation)
+    {
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = DividendsOwed;
+        command.Parameters.AddWithValue("$names", JsonSerializer.Serialize(tickers));
+
+        var owed = new List<(string, DateOnly, double)>();
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            owed.Add((reader.GetString(0), Day(reader.GetString(1)), Statistic.FromPrice(Money.FromStorage(reader.GetString(2)))));
+        }
+
+        return owed;
     }
 
     // A stock's news and filings fetched and kept: its news from the first day no earlier read covers, or from the first day needed

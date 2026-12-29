@@ -47,22 +47,23 @@ public static class IndustryQuestion
 
     public static IReadOnlyList<string> Reaches { get; } = [OneCompany, AnIndustry, PlaceOrSupply, WholeMarket, Nobody];
 
-    public const string SinceTheClose = "since the last close";
+    public const string SinceTheNewsWasRead = "since the news was last read";
 
     // When the event a story tells of happened, a warning, a threat, a proposal, a plan or a debate being of one that may.
-    public static IReadOnlyList<string> Whens { get; } = [SinceTheClose, "earlier", "it may happen", "nothing happened"];
+    public static IReadOnlyList<string> Whens { get; } = [SinceTheNewsWasRead, "earlier", "it may happen", "nothing happened"];
 
     public static string EventInstruction { get; } =
-        "You read one news story that came out while the stock market was closed. Its first two lines say when the market last closed and when the story came out. " +
+        "You read one news story. The news is read once each trading morning, before the stock market opens, and this story came out after it was last read. " +
+        "Its first two lines say when the news was last read and when the story came out. " +
         "Every sentence after them opens on its number in square brackets, and [0] is the title.\n\n" +
-        "Answer one question: does this story report an event that has happened since the market last closed and that harms the business of a whole industry, or a place or a supply that the companies of an industry depend on?\n\n" +
+        "Answer one question: does this story report an event that has happened since the news was last read and that harms the business of a whole industry, or a place or a supply that the companies of an industry depend on?\n\n" +
         "Answer with a JSON object holding exactly five fields, in this order and nothing else.\n" +
         "\"sentence\" is the number of the one sentence that itself states the event, or 0 where the title alone states it or there is none.\n" +
         "\"when\" is when that event happened: " + string.Join("; ", Whens) + ". A warning, a threat, a proposal, a plan or a debate is of something that may happen.\n" +
         "\"kind\" is one of: " + string.Join("; ", Kinds) + ".\n" +
         "\"reach\" is whom the event harms: " + string.Join("; ", Reaches) + ".\n" +
         "\"answer\" is one of: yes, no, cannot tell.\n\n" +
-        "Answer yes only where one sentence states something that has been done or has happened since the last close, such as a military strike, an attack, a law passed, a tariff put in force, a ban, a walkout, a storm, an outbreak or a supply cut off, and it harms the companies of an industry as a group. " +
+        "Answer yes only where one sentence states something that has been done or has happened since the news was last read, such as a military strike, an attack, a law passed, a tariff put in force, a ban, a walkout, a storm, an outbreak or a supply cut off, and it harms the companies of an industry as a group. " +
         "A report that the shares of an industry fell because of such an event is a yes.\n" +
         "Answer no where the text is an opinion, a forecast, an outlook, a study, a list of stocks or advice to investors; " +
         "where it weighs what some news could mean for one stock, a few stocks or funds; " +
@@ -136,13 +137,13 @@ public static class IndustryQuestion
 
     // The times and the story in numbered sentences as it was written: it is asked of an event and of no company, so no name comes
     // out of it.
-    public static (IReadOnlyList<string> Written, string Text) EventText(string title, string text, DateTimeOffset closed, DateTimeOffset at)
+    public static (IReadOnlyList<string> Written, string Text) EventText(string title, string text, DateTimeOffset read, DateTimeOffset at)
     {
         var written = OrderNewsText.Written(title, text, StoryCharacters);
 
         return (
             written,
-            "The market last closed at " + When(closed) + ".\nThis story came out at " + When(at) + ".\n\n" + string.Join('\n', written.Select((sentence, number) => FormattableString.Invariant($"[{number}] {sentence}"))));
+            "The news was last read at " + When(read) + ".\nThis story came out at " + When(at) + ".\n\n" + string.Join('\n', written.Select((sentence, number) => FormattableString.Invariant($"[{number}] {sentence}"))));
     }
 
     // An instant as the looks are told it, in New York's time.
@@ -161,17 +162,16 @@ public static class IndustryQuestion
         "Title: " + title + (sentence.Length == 0 || string.Equals(sentence, title, StringComparison.Ordinal) ? string.Empty : "\nSentence: " + sentence);
 
     // The hash of everything that decides what a look is sent and how its answer is read, which every answer is kept under, so an
-    // answer to another wording is never taken for one to this.
-    public static string HashOf(string look) => look switch
+    // answer to another wording is never taken for one to this. The first look is told when the news was last read, so an answer of
+    // what had happened since one morning is none to what has since the next.
+    public static string HashOf(string look, DateTimeOffset read) => look switch
     {
-        EventLook => EventHash,
+        EventLook => Hash(EventInstruction, EventSchema(), FormattableString.Invariant($"{OrderNewsText.Version} {StoryCharacters} {OrderNewsText.SentenceCharacters} {read.UtcDateTime:yyyy-MM-dd'T'HH:mm:ss'Z'}")),
         StatesLook => StatesHash,
         CompanyLook => CompanyHash,
         SinceLook => SinceHash,
         _ => throw new ArgumentException($"No look at a story is named '{look}'.", nameof(look)),
     };
-
-    static readonly string EventHash = Hash(EventInstruction, EventSchema(), FormattableString.Invariant($"{OrderNewsText.Version} {StoryCharacters} {OrderNewsText.SentenceCharacters}"));
 
     static readonly string StatesHash = Hash(StatesInstruction, StatesSchema(), string.Empty);
 
@@ -203,7 +203,7 @@ public static class IndustryQuestion
             return (null, OrderNewsQuestion.OutsideTheList);
         }
 
-        var stands = answer != OrderNewsQuestion.Yes || (when == SinceTheClose && reach is AnIndustry or PlaceOrSupply && kind != OrderNewsKinds.None && at >= 0 && at < sentences);
+        var stands = answer != OrderNewsQuestion.Yes || (when == SinceTheNewsWasRead && reach is AnIndustry or PlaceOrSupply && kind != OrderNewsKinds.None && at >= 0 && at < sentences);
 
         return (new IndustryAnswer(stands ? answer : OrderNewsQuestion.CannotTell, when, kind, reach, at), null);
     }

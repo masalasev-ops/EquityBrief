@@ -8,8 +8,8 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// A version put live beside the one it replaced: what the old one holds or waits on keeps no order of the new one from being placed and
-// marks no buy of its as a second. Within one version both still do.
+// A version put live in another's place: what the old one still holds or waits on that night, and what it held until it was closed, keeps
+// no order of the new one from being placed and marks no buy of its as a second. Within one version both still do.
 // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
 // see: No account holds one stock twice or places an order for a stock it holds or waits on
 public partial class ReadSurface

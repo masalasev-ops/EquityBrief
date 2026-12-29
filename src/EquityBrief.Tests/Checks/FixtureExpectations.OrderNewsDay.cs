@@ -92,6 +92,7 @@ public partial class FixtureExpectations
         static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news));
 
         const string Cut = "News read from 7 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan";
+        const string Held = "News read from 7 Dec. Held back by the news until 21 Jan. \"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan";
 
         Assert.Equal("News read from 7 Dec. Nothing bad found, read at 3:01 pm", Said(new(morning, later, seen)));
         Assert.Equal(Cut + ", came out at 1:12 pm, after the buy. It stops buys to 20 Jan", Said(new(morning, later with { Bad = [Out(13, 12)] }, seen)));
@@ -104,7 +105,7 @@ public partial class FixtureExpectations
         Assert.Equal(
             "News read from 7 Dec. News not settled yet: \"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan, came out at 1:12 pm, after the buy. It stops buys until its shares have closed on 5 Jan",
             Said(new(morning, later with { Waiting = [waits] }, seen)));
-        Assert.Equal(Cut + ". It stops buys to 20 Jan", Said(new(morning with { Waiting = [Out(8, 5, state: StoryRead.Waits) with { Settled = OrderReadDay }] }, later with { Bad = [Out(8, 5)] }, seen)));
+        Assert.Equal(Held, Said(new(morning with { Waiting = [Out(8, 5, state: StoryRead.Waits) with { Settled = OrderReadDay }] }, later with { Bad = [Out(8, 5)] }, seen)));
 
         // What stopped the buy that morning stands to the day's end, whatever a check finds; a check that could not be read adds what
         // it did find and nothing else.
@@ -113,7 +114,7 @@ public partial class FixtureExpectations
         Assert.Equal(
             Cut + ", came out at 9:12 am. It stops buys to 20 Jan. Results due on 7 Jan, in 2 trading days",
             Said(new(due, later with { Bad = [Out(9, 12)] }, seen)));
-        Assert.Equal(Cut + ". It stops buys to 20 Jan", Said(new(morning with { Bad = [Out(8, 5)] }, later, seen)));
+        Assert.Equal(Held, Said(new(morning with { Bad = [Out(8, 5)] }, later, seen)));
         Assert.Equal("News not read, so not bought", Said(new(morning with { NotRead = ["the news gave no answer"] }, later, seen)));
         Assert.Equal("News read from 7 Dec. Nothing bad found, read at 8:30 am", Said(new(morning, later with { NotRead = ["the news gave no answer"] }, seen)));
         Assert.Equal(

@@ -53,6 +53,8 @@ public static class OrderNewsThird
     // What a text says of its company's earnings, its sales and its own forecast.
     public const string Under = "under";
     public const string Lowered = "lowered";
+    public const string Withdrawn = "withdrawn";
+    public const string NotSaid = "not said";
 
     // What a sale of shares or of debt is, who a case is brought against, when an executive goes, and what else happened.
     public const string ForCash = "cash";
@@ -89,7 +91,7 @@ public static class OrderNewsThird
         (Under, "the text says it was under what was expected, such as an estimate or a forecast"),
         ("over", "the text says it was over what was expected, or in line with it"),
         ("fell", "the text says only that it fell from an earlier period, and sets it against nothing expected"),
-        ("not said", "none of these, or the text says it only of one division, region or product"),
+        (NotSaid, "none of these, or the text says it only of one division, region or product"),
     ];
 
     static readonly IReadOnlyList<Fact> Shortfall =
@@ -101,9 +103,9 @@ public static class OrderNewsThird
             (Lowered, "it lowered a forecast it had given before, whether or not it raised another"),
             (Under, "it lowered none, and a forecast it gave is under what was expected"),
             ("down", "it forecasts that a figure will fall from an earlier period, and the text sets that against nothing expected and nothing it had forecast before"),
-            ("withdrawn", "it withdrew its forecast because it is being bought or is merging"),
+            (Withdrawn, "it withdrew its forecast because it is being bought or is merging"),
             ("fine", "it raised or kept its forecasts, or gave them in line with what was expected or over it"),
-            ("not said", "the text gives no forecast that [company] itself made"),
+            (NotSaid, "the text gives no forecast that [company] itself made"),
         ]),
     ];
 

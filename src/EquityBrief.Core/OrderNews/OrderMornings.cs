@@ -46,6 +46,20 @@ public sealed record StoryRead(string Id, DateTimeOffset At, string Title, strin
     // whatever its words came to. Its state stays what they came to.
     public double? Fell { get; init; }
 
+    // How the stock has traded since the news it tells of, where it is one that stops a buy: from its company's results where its days
+    // count from those, and from its own instant beside it where the shares' fall on it stops one too.
+    public PriceSince? Since { get; init; }
+
+    [JsonIgnore]
+    public PriceSince? SinceItself { get; init; }
+
+    // The morning it stopped no buy from once its stock had held its price, none while it stops one or where its days ran out first.
+    // see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own
+    public DateOnly? Freed { get; init; }
+
+    [JsonIgnore]
+    public bool Passes => Since is { Passes: true };
+
     [JsonIgnore]
     public DateOnly On => OrderNewsDays.DayOf(At);
 
@@ -96,6 +110,12 @@ public sealed record StockRead(string Ticker, DateTimeOffset At, IReadOnlyList<S
     public string? FellWith { get; init; }
 
     public IndustryNews? Industry { get; init; }
+
+    // The morning each story its earlier mornings let go was let go on, and whether this read lets one go itself, which a morning's
+    // does and a check of the day and a trade read afterwards do not.
+    public IReadOnlyDictionary<string, DateOnly> Freed { get; init; } = new Dictionary<string, DateOnly>();
+
+    public bool Frees { get; init; }
 }
 
 // The answer of one morning for one order: every reason it does not buy that day, each kept, and what else its line says. An
@@ -143,9 +163,12 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     // The trading days from the day to them, today counting as nought.
     public int? ResultsIn { get; init; }
 
-    // Its bad stories and filings still within their 10 trading days, the one that stops a buy longest first, and those past them.
-    // One that stands here for its shares' fall alone holds how far they fell.
+    // Its bad stories and filings still within their 10 trading days, first those its stock has not held its price since or that no
+    // price lifts, and of each the one that stops a buy longest first; those let go once it had held its price; and those past their
+    // days. One that stands here for its shares' fall alone holds how far they fell.
     public IReadOnlyList<StoryRead> Bad { get; init; } = [];
+
+    public IReadOnlyList<StoryRead> Freed { get; init; } = [];
 
     public IReadOnlyList<StoryRead> Past { get; init; } = [];
 
@@ -175,9 +198,21 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     [JsonIgnore]
     public bool ResultsStop => ResultsIn <= OrderNewsDays.ResultsWithin;
 
-    // The last day its bad news stops a buy on, none where none is still within its days.
+    // The last day its bad news stops a buy on, by the stories its stock has not passed where there is one, none where none is still
+    // within its days.
     [JsonIgnore]
-    public DateOnly? BadThrough => Bad.Count == 0 ? null : Bad.Max(story => OrderNewsDays.Through(story.CountsFrom));
+    public DateOnly? BadThrough => Bad.Count == 0 ? null : (Bad.Any(story => !story.Passes) ? Bad.Where(story => !story.Passes) : Bad).Max(story => OrderNewsDays.Through(story.CountsFrom));
+
+    // The morning it could buy again from once its stock had held its price, none where no earlier morning held it for a story let go.
+    [JsonIgnore]
+    public DateOnly? AgainFrom => Freed.Where(HeldBefore).Max(story => story.Freed);
+
+    bool HeldBefore(StoryRead story)
+    {
+        var (own, read) = (OrderNewsDays.Step(Listed, 1), OrderNewsDays.FirstRead(story.At));
+
+        return (own > read ? own : read) < story.Freed;
+    }
 
     // Every reason that applies, in the order the line gives them.
     [JsonIgnore]
@@ -197,8 +232,11 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
 
     // An order's answer from what the morning's read found of its stock: the stories from the tenth trading day before its pick to
     // the read, each bad one stopping it for the 10 trading days of what it tells of, and each that waits stopping it that day. A
-    // story the model gave no answer to leaves it unread only while that story could still have stopped the day.
+    // story the model gave no answer to leaves it unread only while that story could still have stopped the day. Its bad stories are
+    // let go together, on a morning all of its news was read, none of it is still to settle and the stock has held its price since
+    // each; one let go stays so, and what comes out after it holds the order for itself.
     // see: Bad company news stops a buy for 10 trading days from the story's own date
+    // see: An order company news holds buys again once its stock has held its price over a full session, each bad story passing on its own
     // see: Results due within 5 trading days stop a buy
     public static OrderMorning Of(OrderToRead order, StockRead stock)
     {
@@ -206,20 +244,28 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
         StoryRead[] stories = [.. stock.Stories.Where(story => story.On >= from && story.At <= stock.At).OrderByDescending(story => story.At).ThenBy(story => story.Id, StringComparer.Ordinal)];
         var bad = BadOf(stories);
         var unread = stories.Count(story => story.State == StoryRead.Unread && OrderNewsDays.StopsOn(story.On, order.Day));
+        IReadOnlyList<string> notRead = unread == 0
+            ? stock.NotRead
+            : [.. stock.NotRead, (unread == 1 ? "the model gave no answer to 1 story" : FormattableString.Invariant($"the model gave no answer to {unread} stories")) + (stock.ModelCause is { } cause ? ": " + cause : string.Empty)];
 
         bool StandsBad(StoryRead story) => bad.Any(one => one.Id == story.Id);
+        StoryRead LetGoOn(StoryRead story) => stock.Freed.TryGetValue(story.Id, out var on) ? story with { Freed = on } : story;
+
+        StoryRead[] waiting = [.. stories.Where(story => story.State == StoryRead.Waits && !StandsBad(story)).OrderByDescending(story => story.Settled)];
+        StoryRead[] standing = [.. bad.Where(story => OrderNewsDays.StopsOn(story.CountsFrom, order.Day)).Select(story => story.Since is { Keeps: not null } ? story : LetGoOn(story))];
+        StoryRead[] holds = [.. standing.Where(story => story.Freed is null).OrderBy(story => story.Passes)];
+        var letGo = stock.Frees && holds.Length > 0 && holds.All(story => story.Passes) && notRead.Count == 0 && waiting.Length == 0;
 
         return new OrderMorning(order.Day, order.Listed, from, stock.At, order.Stops)
         {
-            NotRead = unread == 0
-                ? stock.NotRead
-                : [.. stock.NotRead, (unread == 1 ? "the model gave no answer to 1 story" : FormattableString.Invariant($"the model gave no answer to {unread} stories")) + (stock.ModelCause is { } cause ? ": " + cause : string.Empty)],
+            NotRead = notRead,
             BoughtOut = stock.BoughtOut,
             Results = stock.Results,
             ResultsIn = stock.Results is { } due ? OrderNewsDays.To(order.Day, due.On) : null,
-            Bad = [.. bad.Where(story => OrderNewsDays.StopsOn(story.CountsFrom, order.Day))],
-            Past = [.. bad.Where(story => !OrderNewsDays.StopsOn(story.CountsFrom, order.Day))],
-            Waiting = [.. stories.Where(story => story.State == StoryRead.Waits && !StandsBad(story)).OrderByDescending(story => story.Settled)],
+            Bad = letGo ? [] : holds,
+            Freed = [.. letGo ? holds.Select(story => story with { Freed = order.Day }) : [], .. standing.Where(story => story.Freed is not null).OrderByDescending(story => story.Freed)],
+            Past = [.. bad.Where(story => !OrderNewsDays.StopsOn(story.CountsFrom, order.Day)).Select(LetGoOn)],
+            Waiting = waiting,
             LetGo = [.. stories.Where(story => story.State == StoryRead.LetGo)],
             Opinions = [.. stories.Where(story => story.State == StoryRead.Opinion)],
             Unclear = stories.Count(story => !StandsBad(story) && (story.State == StoryRead.Unclear || (story.State == StoryRead.Unread && !OrderNewsDays.StopsOn(story.On, order.Day)))),
@@ -230,8 +276,8 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
     }
 
     // The stories of a stock's that stop a buy for 10 trading days, the one that stops it longest first: every one bad by its words,
-    // and before them the newest its shares fell far on where it stops a buy longer than any of them, held as bad for that fall
-    // alone. Of several out that day it is one whose title says something fell, and then the last of them.
+    // and before them the newest its shares fell far on where it stops a buy longer than any of them its stock has not held its price
+    // since, held as bad for that fall alone. Of several out that day it is one whose title says something fell, and then the last of them.
     // see: A fall of three typical days or more on a company's own news stops a buy whatever the check makes of the words
     public static IReadOnlyList<StoryRead> BadOf(IReadOnlyList<StoryRead> stories)
     {
@@ -240,9 +286,9 @@ public sealed record OrderMorning(DateOnly Day, DateOnly Listed, DateOnly From, 
             .OrderByDescending(story => story.On).ThenByDescending(story => OrderStoryTitles.SaysAFall(story.Title)).ThenByDescending(story => story.At)
             .FirstOrDefault();
 
-        return byFall is null || byWords.Any(story => story.CountsFrom >= byFall.On)
+        return byFall is null || byWords.Any(story => story.CountsFrom >= byFall.On && !story.Passes)
             ? byWords
-            : [byFall with { State = StoryRead.Bad, Why = null, From = null, Settled = null }, .. byWords.Where(story => story.Id != byFall.Id)];
+            : [byFall with { State = StoryRead.Bad, Why = null, From = null, Settled = null, Since = byFall.SinceItself ?? byFall.Since }, .. byWords.Where(story => story.Id != byFall.Id)];
     }
 
     // An order whose stock was never reached, with why, and what of its industry holds it already.

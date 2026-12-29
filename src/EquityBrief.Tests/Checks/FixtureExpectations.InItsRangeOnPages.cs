@@ -35,19 +35,6 @@ public partial class FixtureExpectations
         static void TradedAtThe(TemporaryStore store, DateOnly day, decimal drib, decimal dric) =>
             TradedEach(store, day, ticker => ticker switch { "DRIB" => drib, "DRIC" => dric, _ => NewsOrders.FirstOrDefault(order => order.Ticker == ticker) is { Monthly: false } ? 55m : 100m });
 
-        // Every row a table holds of a stock listed on the 5th under one name, written again under another: what the old version keeps where
-        // its rule picks the stock the new one does on the same night.
-        static void ListedByBoth(TemporaryStore store, string table, string name, string ticker)
-        {
-            var order = BoughtInFull.Single(one => one.Ticker == ticker);
-            string[] others = [.. Query(store, $"SELECT name FROM pragma_table_info('{table}');").Where(column => column != name)];
-            var columns = string.Join(", ", others);
-
-            store.Execute(
-                $"INSERT INTO {table} ({name}, {columns}) SELECT '{Core.Paper.PromotionSwaps.ReplacedName(LiveRuleOf(order), 1)}', {columns} FROM {table} "
-                + $"WHERE {name} = '{FromTheFifth(order)}' AND ticker = '{ticker}' AND session_date = '{Day(OrderReadDay)}';");
-        }
-
         static Task<Core.Paper.PaperWorked> WorkedOn(TemporaryStore store, DateOnly night) =>
             Core.Paper.PaperWork.WorkAsync(new Data.PaperReads(store.DatabaseFile), "MID", "S&P 400", false, night, Core.Cards.AccountSettings.Example);
 
@@ -75,10 +62,7 @@ public partial class FixtureExpectations
                     (Drift4, "| Placed | Buys at up to | Shares |"),
                     (Drift4, "| 178 | $55.00 | 1.8% below | $53.00 | none: sells on its time limit | 7 Jan | 2 trading days left |"),
                     (Drift4, "At the open the day after it is picked, where it opens no more than 0.5 typical daily moves above that night's close. If it opens higher, an order waits at that price for 2 days. If it opens more than 2 typical daily moves under the close, it buys nothing."),
-                    (Drift4, "Revision 1 goes on trading on paper beside it, and counts in no total."),
-                    (OldOnThe400, "| Revision 1 was replaced on 5 Jan 2027. It goes on trading on paper with its own money, so the two can be compared, and it counts in no total. | What it looks for |"),
-                    (OldOnThe400, "| 11 trading days left | Had not begun |"),
-                    (OldOnThe400, "| How it buys | Waits for the price to fall 2.22 typical daily moves under the close it was picked at, for up to 20 trading days."),
+                    (Drift4, "No other revision of Strong earnings is trading."),
                     ("chart/DRIB?universe=400", "Picked tonight by Strong earnings. Buys at the next open if it opens at or under $56.00. If it opens higher, an order waits at $56.00 for 2 days. If it opens under $51.00, there is no trade. Tonight's close was $55.00."),
                     ("chart/DRIB?universe=400", "Picked by Strong earnings on 5 Jan 2027 and bought at up to $56.00, at the next open, or within 2 days; none under $51.00."),
                     ("chart/DRIB?universe=400", "| The plan, as traded | Buy at up to | $56.00 | at the next open, or within 2 days; none under $51.00 |"),
@@ -105,20 +89,14 @@ public partial class FixtureExpectations
                 ],
                 ChangesOfDrib(store, OrderReadDay));
 
-            // The old version is named by its revision everywhere its account is, and where both pick a stock on one night its page says
-            // what the new one pays at most.
-            var old = (await WorkedOn(store, OrderReadDay)).Views.Single(view => view.Standing == Core.Paper.PaperAccountView.Beside);
+            // The strategy has one account on the index, the running version's.
+            Assert.Equal([Core.Paper.PaperAccountView.Live], (await WorkedOn(store, OrderReadDay)).Views.Where(view => view.Family == DriftRule.Name).Select(view => view.Standing));
 
-            Assert.All([old.Name, old.Version, old.Short], name => Assert.Equal("Revision 1, replaced on 5 Jan 2027", name));
-
-            using (var both = store.Copy())
+            // A pick whose card is not written yet is counted among those bought at the open all the same.
+            using (var unwritten = store.Copy())
             {
-                ListedByBoth(both, "index_rule_trade", "candidate", "DRIB");
-                await Says(both, InNewYork(OrderReadDay, 21, 40), [(OldOnThe400, "| Buys it at up to $56.00 |")]);
-
-                // A pick whose card is not written yet is counted among those bought at the open all the same.
-                both.Execute($"DELETE FROM decision_card WHERE ticker = 'DRIB' AND session_date = '{Day(OrderReadDay)}';");
-                await Says(both, InNewYork(OrderReadDay, 21, 50), [("tonight?universe=400", "| 1 new pick to buy at tomorrow's open, all from Strong earnings. |")]);
+                unwritten.Execute($"DELETE FROM decision_card WHERE ticker = 'DRIB' AND session_date = '{Day(OrderReadDay)}';");
+                await Says(unwritten, InNewYork(OrderReadDay, 21, 50), [("tonight?universe=400", "| 1 new pick to buy at tomorrow's open, all from Strong earnings. |")]);
             }
 
             using var other = store.Copy();
@@ -126,20 +104,10 @@ public partial class FixtureExpectations
             TradedAtThe(store, OrderSecondDay, 55.5m, 44m);
             await NightWorked(store, OrderSecondDay);
 
-            // Bought in its range it missed no price it waited for, and a trade the old version made too is shared with no variant.
+            // Bought in its range it missed no price it waited for.
             var worked = await WorkedOn(store, OrderSecondDay);
 
             Assert.Equal([("DRIB", (decimal?)null)], Core.Paper.WhyTradesLost.Running("MID", worked, Core.Cards.AccountSettings.Example).Where(trade => trade.Family == DriftRule.Name).Select(trade => (trade.Stated.Trade.Ticker, trade.OrderAt)));
-
-            using (var both = store.Copy())
-            {
-                ListedByBoth(both, "index_rule_trade", "candidate", "DRIB");
-                ListedByBoth(both, "trade_fill", "owner", "DRIB");
-
-                var head = (await WorkedOn(both, OrderSecondDay)).Views.Single(view => view is { Family: DriftRule.Name, Head: true });
-
-                Assert.Equal(worked.Views.Single(view => view is { Family: DriftRule.Name, Head: true }).Overlap, head.Overlap);
-            }
 
             await Says(
                 store, InNewYork(OrderSecondDay, 21, 30),

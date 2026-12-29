@@ -95,9 +95,6 @@ public sealed record PaperAccountView(
 
     public const string Variant = "variant";
 
-    // The version a change replaced, running on beside the new one to be compared with it: no variant of it, and in no list or total.
-    public const string Beside = "beside";
-
     public const string You = "you";
 
     public bool Head => Standing is Live or Provisional;
@@ -135,17 +132,11 @@ public sealed record PaperAccountView(
     // The revision it stands in, none for an account no registration starts.
     public RevisionView? Revision => Revisions.Count > 0 ? Revisions[^1] : null;
 
-    // The settings a variant, or a version running beside the one that replaced it, states otherwise than the running revision, each a
-    // plain sentence; none for any other account.
+    // The settings a variant states otherwise than the running revision, each a plain sentence; none for any other account.
     public IReadOnlyList<ChangeLine> Differences { get; init; } = [];
 
     // What tells a variant from another of its family named by the same setting, none where no other is.
     public string? Apart { get; init; }
-
-    // The revision of its strategy's live rule it ran as until a change replaced it, which its account goes on with; none for any
-    // other account.
-    // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
-    public ReplacedRule? Replaced { get; init; }
 
     // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
     // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it

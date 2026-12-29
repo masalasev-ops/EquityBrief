@@ -20020,3 +20020,99 @@ Carried:    - to the first read before the open after the merge: its time by the
               read against the stocks' stories before the 10 am check.
             - what 27.3i carries of Carnival's hold, until that read.
             - what 27.3h and 27.3f's correction carry, unchanged.
+
+### 27.3k - Industry news is read from the morning before, company news lets a buy go once the stock has held its price, and a version replaced is closed   2026-12-28
+
+Queue:      done, every checkpoint of phase 27 before this but the closing one; in progress, this; next, the older Strong
+            earnings versions stopped on the live store, then 27.14, the list of what is not done and one page in plain words,
+            where the phase stops.
+Ordered:    by the operator on the evening of 28 December, three additions in one order, word for word in section 58 of the
+            order file under `prompts/`: industry news from during the day, company news that stops holding a buy once the
+            market has shrugged it off, and the old Strong earnings version closed on the S&P 400 and 600, which changes their
+            order of 26 December.
+Built:      - each morning reads the industry's stories since half past eight in New York on the trading day before, where it
+              read those since the last close, and the model is told that instant and asked whether the event has happened
+              since. An event the stock has traded a whole session since, its latest close no more than a typical day's move
+              under the one before, holds nothing, and a later story of it is told as the same.
+            - an order that bad company news holds buys again on the first morning when nothing newer has come out, the stock
+              has traded a whole session since each of its bad stories, and its last close is no more than half a typical day's
+              move under its last close before each, a dividend paid in between added back. Its stories are let go together or
+              not at all, only by the read before the open and only where all of its news was read, and one let go stays so
+              though the stock falls later.
+            - a buyout, an investigation, accounts filed late or to be corrected, a cut or withdrawn forecast and a fall of
+              three typical days or more on the news keep their ten days whatever the price does.
+            - the order's line says until when it is held, what happened and on which day, and how far the stock has moved
+              since, or from when it can buy again and why. A filing is told in plain words by what it reports, such as "Its
+              co-president resigned", and a news story by its own title.
+            - a version replaced on the operator's approval runs no more. The command registers the new version alone, the night
+              sells each trade of the one replaced at the first open after it stopped, in the words of a version replaced and
+              never as its rule's own sale, and cancels each order it waited with. The comparison card, the page of its own and
+              the copy of its trades are gone from the code.
+            - a version that ran on beside the new one until now, as the two of Strong earnings did, is stopped by one line an
+              index in `tools/remedies/2026-12-29-the-old-strong-earnings-version-closed.txt`, and from then its rows are on no
+              page, in no count, total, alert or message. No row is removed. Its two waiting ideas an index are followed no more
+              and drawn nowhere, their record kept.
+Found:      - a page of a night before the version was stopped still named it, since the register it reads holds the version as
+              it stood that night. The pages now read the register without the versions that ran on.
+            - the rule's page went on to say that an earlier revision's trades are drawn where the page sets them beside the one
+              in its place, which no page does any more. It says they are drawn on none.
+            - the whole suite in six parts found 17 red that no filtered run had, among them the sums' fingerprint, the
+              registrar's declared stores and a price held to more digits than a test may ask, and two more once the documents
+              were written: a done condition that named days, and a figure of section 17 with no constant beside it.
+Settled:    - a story two mornings read is put to the model on each, since what is asked is whether the event came after the
+              news was last read. Its answer is kept under that instant, so one morning's is never taken for the next one's.
+            - this checkpoint starts no new revision of any strategy, as 27.3j's did not: what is read before a buy is one check
+              over all of them, dated on their pages by the day it began.
+            - the older versions stay on paper until the remedy has run from `main`, so the live store's part of the done
+              condition, both stopped and closed by the next night, is carried to that night and is no part of this
+              verification.
+            - the monthly check-up's own approval, which works by a swap, still leaves the replaced version running beside the
+              new one. It answers none before phase 28, and what it owes stands at the end of phase 27's section of the plan,
+              with the reshuffled strategies' change registered after the open.
+            - where a typical day's move or a close is not on file the price counts as not held.
+Measured:   - industry news, over a copy of the store on the 24 mornings from 23 November to 28 December, 1,493 orders, the
+              local model at 250 W and no paid call: 23 orders held, by 15 stories. Six were the running strategies': eBay,
+              Dollar Tree and Target on 27 November, Chime on 22 December, Carnival and Airbnb on 28 December. None of the six
+              came down to its price that day, so no buy was stopped, and the first four could buy again the next trading
+              morning. The other 17 were the AI stock picker's and its partner's, shown and not stopped. Seven of the 23 rest on
+              stories the first form of the question had not held on those mornings, among them one of Lam Research that came
+              out at 11:45 am the day before.
+            - its time: 2 to 6 minutes on 19 of the 24 mornings, less on the three whose stories were few or read already, and
+              at most 9, while the whole suite ran beside it.
+            - company news, worked from stored prices with no model asked, over the 55 paper trades bought from 5 October to 24
+              December with bad news standing and the orders held on 28 December. Omnicom is let go, from the morning of 21
+              December on, its close $87.65 before its co-president resigned and $91.25 on 24 December. Oracle is held to 28
+              December by one of its three stories, Larry Ellison's testimony, an investigation, up 23.5% since; the resold GPU
+              cluster, up 8.7%, and the flaw, down 2.3% and within half its typical move of $3.50, have both passed, so it can
+              buy from 29 December.
+            - of the trades let go early 11 would have bought: 2 gained and 9 lost. From 23 November on they were Micron, up
+              4.6%, Hecla, down 9.5%, and New Jersey Resources, down 5.5%. Too few to say either way, beside 24 of 144 closed
+              trades with no bad news that gained.
+            - the older Strong earnings, over a copy with its two versions stopped by the remedy's two lines: 5 trades sold and
+              4 orders cancelled on the S&P 400 and 1 sold on the S&P 600. Row against row, 20 of its own rows gained their end
+              and two rows were added to the register, none removed and no other table's row moved, and none of 88 pages names
+              it.
+Moved:      the sums' own fingerprint, `de99ecfbc8e51022` to `13d9d3de5f8f3285`, since a file they read a day's holds by
+            changed, so the next sums work every line once. No migration, no rule's pin, no pinned file and no stored row.
+Guide:      `docs/HOW_IT_WORKS.html`: when an order held by the news buys again, from when an industry's news is read, what a
+            revision the operator's word replaced leaves, and how Strong earnings on the S&P 400 and 600 stands.
+Tests:      6,657, 76 more than 27.3j's: what is read from when and what an event settled from does, the price held to the cent
+            at each of its edges with a dividend and over a missing price, each of the four kinds, the let-go of several stories
+            together, its staying and its undoing by newer news, the words for each kind of filing, a version replaced closed on
+            nights before and after midnight UTC, one stopped after running on, and its absence from every page.
+Mutated:    45, in copies of the tree, by the rule stated before the run: each line that brings a rule of the three additions
+            undone alone at the one place that does its work. At the first run 41 turned a named test red, three were caught by
+            no test and one did not build. The three were a later story of the same day telling the same event again, the post
+            nearest to the word that says who left, and a version replaced some days after the first closing; a test was written
+            for each, the fourth was written so that it builds, and all four are red.
+Claims:     1,948, as 27.3j's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,657 of 6,657 tests ran with none failed, migrations 0 to
+            228 with none pending, schema version 228, against `data-ci` and never `data`; the phase report 73 tables, 1,948
+            claims, 1,948 passing, none out of scope and none unexamined, 1,966 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the remedy, run from `main` straight after the merge, and the night after it: both older versions of Strong
+              earnings stopped on the live store, their 6 trades sold and 4 orders cancelled, and no page naming them.
+            - to the first read before the open after the merge: its time by the clock, what it held and let go and what its
+              lines say, read against the stocks' stories before the 10 am check.
+            - what 27.3f's correction carries, unchanged.

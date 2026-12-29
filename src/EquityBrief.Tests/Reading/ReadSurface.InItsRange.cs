@@ -170,52 +170,12 @@ public partial class ReadSurface
         Assert.Equal(OrderGates.TooClose, CardScreen.View(row with { Plan = (InItsRangeOrder() with { Stop = PlanPoints.RuleStop, RuleStop = 55.2 }).Json() }, CardContext.None).NotPlaced);
     }
 
-    // The old version sold one stock before the change and one since, and holds a third; the new one has bought nothing. The card counts
-    // from the change alone, and says of the old one's orders that no news is read for them once a morning's read stops buys.
+    // Every kept answer names the version whose rows the pages leave out for having run on beside the one in its place, so none kept while
+    // they still read them is served again.
+    // see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
     [Fact]
-    public void TheTwoVersionsAreComparedFromTheChangeAlone()
+    public void EveryKeptAnswerNamesAVersionThatRanOnWhoseRowsThePagesLeaveOut()
     {
-        var day = new DateOnly(2026, 12, 28);
-
-        PaperAccountView Account(string key, string standing) => new(key, DriftRule.Name, standing, key, "the drift rule", RuleVerdict.NotTested, null, "risks", [], null, 0, 0, null, day);
-
-        PaperBoughtView Trade(string ticker, DateOnly bought, DateOnly? sold) => new(
-            "old", DriftRule.Name, ticker, null, bought.AddDays(-1), bought, 50m, 45m, 60m, false, 63, sold,
-            sold is null ? new PaperPosition(50m, 50m, 45m, 0, 0, 5, "on track") : null, sold is null ? null : new PaperEnded(45m, -1, -0.1, PaperAccount.UnderStop, 4, null), [], null);
-
-        var (head, old) = (Account("new", PaperAccountView.Live), Account("old", PaperAccountView.Beside) with { Replaced = new ReplacedRule("the old version", 4, new DateOnly(2026, 11, 16), day) });
-
-        string Card(NewsComparisons? news) => Decoded(new MarkRenderer().BesideCard(
-            new PaperPageView([head, old], [], [], [], new PaperNotBought([]), [], null)
-            {
-                Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
-                {
-                    ["old"] = [Trade("SOLB", new(2026, 12, 7), new(2026, 12, 17)), Trade("SOLA", new(2026, 12, 9), new(2026, 12, 30)), Trade("HELD", new(2026, 12, 10), null)],
-                },
-                News = news,
-            },
-            head, old, new PaperLink("400", Rule: DriftRule.Name)));
-
-        Assert.Equal(
-            ["Trades bought 0 0", "Trades sold 0 1", "Open now 0 1"],
-            Blocks(Card(null), "<tr data-row=\"(?:bought|sold|open)\">.*?</tr>").Select(row => Words(row).Trim()));
-
-        const string Unread = "No news is read for revision 4's orders, so it buys what the morning check would stop.";
-
-        SaysAll(Card(new NewsComparisons(day, new Dictionary<string, NewsCompared>(StringComparer.Ordinal), NewsTotals.Of([]))), Unread);
-        Assert.DoesNotContain(Unread, Card(null) + Card(new NewsComparisons(null, new Dictionary<string, NewsCompared>(StringComparer.Ordinal), NewsTotals.Of([]))), StringComparison.Ordinal);
-    }
-
-    // The version a new one replaced is drawn beside it alone, at the address of a page of its own, and every answer kept while it runs on
-    // is told apart from one kept while none does.
-    // see: Trades open at an approval finish under the revision that bought them
-    [Fact]
-    public void AVersionThatRunsOnBesideTheOneThatReplacedItHasAnAddressOfItsOwnAndMarksEveryKeptAnswer()
-    {
-        var account = new PaperAccountView("the-drift-rule-as-revision-4-ran", DriftRule.Name, PaperAccountView.Beside, "Revision 4", "the drift rule", RuleVerdict.NotTested, null, "risks", [], null, 5, 0, null, new DateOnly(2026, 11, 16));
-
-        SaysAll(Decoded(MarkRenderer.LogHref("400", account)), "/drift/the-drift-rule-as-revision-4-ran");
-
         var runs = new RunningSetting("MID", DriftRule.Name, new DateOnly(2026, 12, 28));
         string Keyed(RunningSetting setting)
         {
@@ -227,7 +187,7 @@ public partial class ReadSurface
 
         Assert.Equal("MID drift 2026-12-28", Keyed(runs));
         Assert.Equal(
-            "MID drift 2026-12-28 beside the S&P 400 drift rule, as revision 4 ran since 2026-11-16",
-            Keyed(runs with { Beside = new ReplacedRule("the S&P 400 drift rule, as revision 4 ran", 4, new DateOnly(2026, 11, 16), new DateOnly(2026, 12, 28)) }));
+            "MID drift 2026-12-28 after the S&P 400 drift rule, as revision 4 ran",
+            Keyed(runs with { RanOn = new RanOnRule("the S&P 400 drift rule, as revision 4 ran", "the live S&P 400 drift rule", new DateOnly(2026, 11, 16), null) }));
     }
 }

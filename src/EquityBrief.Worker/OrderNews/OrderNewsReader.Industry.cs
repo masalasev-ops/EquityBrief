@@ -10,12 +10,13 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.OrderNews;
 
-// The news of a stock's industry. The market's stories since the last close are asked for once a run, a day a request and none by
-// name, and those tagged with an order's stock or with one of the largest companies of its industry are kept and put to the local
+// The news of a stock's industry. The market's stories since the previous morning's read are asked for once a run, a day a request
+// and none by name, and those tagged with an order's stock or with one of the largest companies of its industry are kept and put to the local
 // model: each story once whichever industries it reached, and each event it holds once for each company with an order. An industry
 // is read once and shared between its orders. What cannot be read of it says so on the order and changes nothing its company's own
 // news comes to.
 // see: News that hurts a stock's whole industry stops its buys until the news is no worse and the stock has settled
+// see: The industry's news is read from the previous morning's check on, and an event the stock has settled from holds nothing
 public sealed partial class OrderNewsReader
 {
     // How many of the largest companies of an industry its news is read by, beside the orders' own stocks.
@@ -100,7 +101,7 @@ public sealed partial class OrderNewsReader
 
         var of = await SubIndustriesAsync(connection, cancellation);
         var sizes = await SizesAsync(connection, day, cancellation);
-        var industries = new Industries(OrderNewsDays.ClosesAt(ReleaseCalendar.Exchange.SessionBefore(day)!.Value))
+        var industries = new Industries(OrderNewsDays.ReadBefore(day))
         {
             Of = of,
             ReadBy = tickers.Where(of.ContainsKey).GroupBy(ticker => of[ticker], StringComparer.Ordinal).ToDictionary(
@@ -348,7 +349,7 @@ public sealed partial class OrderNewsReader
 
         try
         {
-            (found, notRead) = await FoundAsync(working, industries, known, ticker, before, cancellation);
+            (found, notRead) = await FoundAsync(working, industries, known, ticker, day, before, cancellation);
         }
         catch (Exception broke) when (broke is not OperationCanceledException || !cancellation.IsCancellationRequested)
         {
@@ -374,7 +375,8 @@ public sealed partial class OrderNewsReader
         working is { Industries: { } industries, Known: { } known } && LeftOf(industries, known, ticker, day) is { } before ? IndustryRule.Of(before, [], why, day, settled: false) : null;
 
     // The stories of a stock's industry the model finds hurt it, up to the first that starts a hold, and why not all could be read.
-    async Task<(IReadOnlyList<IndustryStory> Found, string? NotRead)> FoundAsync(Working working, Industries industries, Known known, string ticker, IndustryNews? before, CancellationToken cancellation)
+    // An event the stock has settled from already starts none, and the stories after it are read beside it.
+    async Task<(IReadOnlyList<IndustryStory> Found, string? NotRead)> FoundAsync(Working working, Industries industries, Known known, string ticker, DateOnly day, IndustryNews? before, CancellationToken cancellation)
     {
         var stories = industries.Cause is null ? await StoriesOfAsync(working, industries, cancellation) : [];
 
@@ -390,6 +392,7 @@ public sealed partial class OrderNewsReader
 
         var found = new List<IndustryStory>();
         var unread = 0;
+        var latest = before?.Event;
 
         industries.Read.Add(industry);
 
@@ -409,23 +412,32 @@ public sealed partial class OrderNewsReader
 
             string? told = null;
 
-            if (before?.Event is { } held)
+            if (latest is not null)
             {
-                if (await ToldAsync(working, industries, held, story, read, cancellation) is not { } beside)
+                if (await ToldAsync(working, industries, latest, story, read, cancellation) is not { } beside)
                 {
                     return (found, industries.Why);
                 }
 
                 unread += beside.Cause is null ? 0 : 1;
-                told = beside.Answer;
+                told = beside.Answer ?? IndustryRule.Same;
             }
 
-            found.Add(new IndustryStory(read, told));
+            if (!IndustryRule.IsNew(latest, told))
+            {
+                continue;
+            }
 
-            if (before?.Event is null || told is IndustryRule.Worse or IndustryRule.Another)
+            var settled = Settled(known, ticker, read.At, day);
+
+            found.Add(new IndustryStory(read, told, settled));
+
+            if (!settled)
             {
                 break;
             }
+
+            latest = read;
         }
 
         return (found, unread == 0 ? null : unread == 1 ? "the model gave no answer to 1 story" : FormattableString.Invariant($"the model gave no answer to {unread} stories"));
@@ -619,7 +631,7 @@ public sealed partial class OrderNewsReader
         insert.Parameters.AddWithValue("$story", story);
         insert.Parameters.AddWithValue("$look", look);
         insert.Parameters.AddWithValue("$about", about);
-        insert.Parameters.AddWithValue("$question", IndustryQuestion.HashOf(look));
+        insert.Parameters.AddWithValue("$question", IndustryQuestion.HashOf(look, working.Industries!.Since));
         insert.Parameters.AddWithValue("$pin", working.Model.Pin!.Id);
         insert.Parameters.AddWithValue("$run_id", working.RunId);
         insert.Parameters.AddWithValue("$answer", (object?)seen.Answer?.Answer ?? DBNull.Value);
@@ -658,10 +670,10 @@ public sealed partial class OrderNewsReader
         command.Parameters.AddWithValue("$event", IndustryQuestion.EventLook);
         command.Parameters.AddWithValue("$states", IndustryQuestion.StatesLook);
         command.Parameters.AddWithValue("$company", IndustryQuestion.CompanyLook);
-        command.Parameters.AddWithValue("$event_sha256", IndustryQuestion.HashOf(IndustryQuestion.EventLook));
-        command.Parameters.AddWithValue("$states_sha256", IndustryQuestion.HashOf(IndustryQuestion.StatesLook));
-        command.Parameters.AddWithValue("$company_sha256", IndustryQuestion.HashOf(IndustryQuestion.CompanyLook));
-        command.Parameters.AddWithValue("$since_sha256", IndustryQuestion.HashOf(IndustryQuestion.SinceLook));
+        command.Parameters.AddWithValue("$event_sha256", IndustryQuestion.HashOf(IndustryQuestion.EventLook, industries.Since));
+        command.Parameters.AddWithValue("$states_sha256", IndustryQuestion.HashOf(IndustryQuestion.StatesLook, industries.Since));
+        command.Parameters.AddWithValue("$company_sha256", IndustryQuestion.HashOf(IndustryQuestion.CompanyLook, industries.Since));
+        command.Parameters.AddWithValue("$since_sha256", IndustryQuestion.HashOf(IndustryQuestion.SinceLook, industries.Since));
 
         await using var reader = await command.ExecuteReaderAsync(cancellation);
 

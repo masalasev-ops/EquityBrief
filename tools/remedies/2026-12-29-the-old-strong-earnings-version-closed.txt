@@ -1,0 +1,12 @@
+# The operator's order of 2026-12-28, item 3, word for word: "This changes my 26 December order. The old version no longer runs beside
+# the new one. It picks, orders and buys nothing more. Close its open paper trades at the next open, marked as closed because its
+# version was replaced, and cancel its waiting orders. Take its comparison card and its own page off the site. It is in no count,
+# total, alert or message. Keep all its records in the database, so I can bring them up later. The new version is not touched."
+#
+# One line an index, each stopping the version that ran on beside the new one since 2026-12-28-strong-earnings-buys-in-full.txt. It
+# is a paper version alone, so no live rule changes, and every row it wrote stays. The night after closes what it holds at the first
+# open after the line has run, and cancels what it waits with. Run it from main right after the merge, while nothing is writing. No
+# migration, no request and no model call.
+# see: A version replaced on the operator's approval runs no more, its trades closed at the next open and its orders cancelled
+register --retire "the S&P 400 drift rule within 10 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 3 times the risk, the stop at least 1 typical move beneath, the profit gate, bought on its first close under the close before it within 10 sessions of the reaction, its stop where its listing set it, as revision 4 ran" --evidence "The operator's word of 28 December 2026: the version replaced runs no more, its trades are closed at the next open and its waiting orders cancelled."
+register --retire "the S&P 600 drift rule within 3 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 2.5 times the risk, the stop at least 1 typical move beneath, the profit gate, held 63 sessions, the market check off, its print's quarter's revenue above the same quarter's a year before, both as first filed and stored before the night, as revision 2 ran" --evidence "The operator's word of 28 December 2026: the version replaced runs no more, its trades are closed at the next open and its waiting orders cancelled."

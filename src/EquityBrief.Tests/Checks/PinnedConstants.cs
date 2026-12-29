@@ -703,6 +703,7 @@ public class PinnedConstants
             new("The read before a buy", "2,500", Core.OrderNews.IndustryQuestion.StoryCharacters, "IndustryQuestion.StoryCharacters"),
             new("The read before a buy", "0.75", (decimal)Worker.OrderNews.OrderNewsReader.IndustryShare, "OrderNewsReader.IndustryShare, of the read's time"),
             new("The read before a buy", "1", (decimal)Core.OrderNews.IndustryRule.SettledWithin, "IndustryRule.SettledWithin, in typical days"),
+            new("The read before a buy", "0.5", (decimal)Core.OrderNews.HeldPriceRule.Within, "HeldPriceRule.Within, in typical days"),
             new("The news question's trial", "100", Core.OrderNews.OrderNewsTrial.MarkedTrades, "OrderNewsTrial.MarkedTrades"),
             new("The news question's trial", "20261223", Core.OrderNews.OrderNewsTrial.Seed, "OrderNewsTrial.Seed"),
             new("The news question's trial", "1", 10m / Core.OrderNews.OrderNewsTrial.WrongOneIn, "OrderNewsTrial.WrongOneIn, one of the ten"),

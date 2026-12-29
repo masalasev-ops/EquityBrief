@@ -382,7 +382,7 @@ public partial class FixtureExpectations
 
         static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news));
 
-        const string Told = "News read from 17 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed\", SEC filing, 5 Jan";
+        const string Told = "News read from 17 Dec. Its company has agreed to be bought out, 5 Jan";
         const string Stops = ". It stops buys for as long as the deal stands";
 
         Assert.Equal(Told + ", came out at 1:12 pm, after the buy" + Stops, Said(new(morning, later with { BoughtOut = late }, seen)));
@@ -443,12 +443,12 @@ public partial class FixtureExpectations
 
     static readonly (string Ticker, string State, string Reasons, string Line)[] DealAnswers =
     [
-        ("HEVA", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed, a public disclosure\", SEC filing, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands"),
-        ("IMPB", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed\", SEC filing, 3 Aug 2026, before it was picked. It stops buys for as long as the deal stands. No results date on file"),
-        ("QUAB", "held", "bought-out,results", "News read from 17 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed\", SEC filing, 2 Nov 2026, before it was picked. It stops buys for as long as the deal stands. Results expected about 8 Jan, in 3 trading days"),
-        ("DIPA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed\", SEC filing, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
-        ("DRIA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out: \"8-K: other events\", SEC filing, 28 Dec 2026. It stops buys for as long as the deal stands. 1 story unclear"),
-        ("PARA", "shown", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out: \"8-K: an agreement signed\", SEC filing, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. It does not stop the AI stock picker"),
+        ("HEVA", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands"),
+        ("IMPB", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 3 Aug 2026, before it was picked. It stops buys for as long as the deal stands. No results date on file"),
+        ("QUAB", "held", "bought-out,results", "News read from 17 Dec. Its company has agreed to be bought out, 2 Nov 2026, before it was picked. It stops buys for as long as the deal stands. Results expected about 8 Jan, in 3 trading days"),
+        ("DIPA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
+        ("DRIA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 28 Dec 2026. It stops buys for as long as the deal stands. 1 story unclear"),
+        ("PARA", "shown", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. It does not stop the AI stock picker"),
     ];
 
     // The morning whole over those filings: each order's own answer where a deal stands, and every other as it reads with none.
@@ -592,7 +592,7 @@ public partial class FixtureExpectations
     public async Task EveryPageAndTheMessageSayWhichOrdersAreHeldForACompanyBeingBoughtOut()
     {
         using var store = await PagedOrderStore();
-        var lines = WholeLines(MorningOverDeals, OrderReadDay);
+        var lines = WholeLines(Traded(MorningOverDeals), OrderReadDay);
         var started = await StartedAt(store, InNewYork(OrderReadDay, 8, 30), archive: DealArchive());
         var text = Assert.Single(started.Phone).Text;
 
@@ -632,6 +632,6 @@ public partial class FixtureExpectations
 
         // The partner's order says so and is held back by nothing, and the filing is one press from the line.
         Assert.Equal(["PARA: " + lines["PARA"]], OrdersNews(TabOf(orders[500], "partner"), OrderChanges.NewOrders));
-        Assert.Matches(new Regex("<a class=\"news-title\" href=\"https://www\\.sec\\.gov/Archives/[^\"]*000090001626100600[^\"]*\"[^>]*>&quot;8-K: an agreement signed, a public disclosure&quot;</a>, SEC filing, 6 Oct 2026, before it was picked"), orders[500]);
+        Assert.Matches(new Regex("<a class=\"news-title\" href=\"https://www\\.sec\\.gov/Archives/[^\"]*000090001626100600[^\"]*\"[^>]*>Its company has agreed to be bought out</a>, 6 Oct 2026, before it was picked"), orders[500]);
     }
 }

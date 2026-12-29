@@ -188,7 +188,7 @@ public partial class FixtureExpectations
 
         await ReadTheMorning(NewsReader(store, next, new StockNews(stories, next), new RulingModel()), OrderSecondDay);
 
-        var lines = WholeLines(SecondMorningAnswers, OrderSecondDay);
+        var lines = WholeLines(Traded(SecondMorningAnswers), OrderSecondDay);
         var pages = await PagesAt(store, "paper/orders", InNewYork(OrderSecondDay, 8, 50));
 
         foreach (var (index, held, again) in new (int, string[], string[])[] { (500, ["DIPA", "PULA"], ["IMPA", "QUAA"]), (400, ["BROB", "DIPB", "QUAB"], ["PULB"]), (600, ["DIPC", "DRIC", "HEVC", "IMPC", "QUAC"], []) })
