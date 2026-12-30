@@ -47,10 +47,10 @@ public partial class ReadSurface
             expected.AddRange(Regex.Matches(linked, "data-family=\"([^\"]+)\"").Select(rule => rule.Groups[1].Value).Where(rule => rule != "pullback").Select(rule => "#/paper/rule/" + rule + query));
         }
 
-        Assert.True(expected.Count > 58, $"{expected.Count} pages, so no rule but the first runs on an index");
+        Assert.True(expected.Count > 61, $"{expected.Count} pages, so no rule but the first runs on an index");
         Assert.Equal(expected.Order(StringComparer.Ordinal), sweep.Pages.Select(page => page.Address).Order(StringComparer.Ordinal));
         Assert.All(sweep.Pages, page => Assert.Equal(200, page.Status));
-        Assert.Equal(58, SiteSweep.MainPagesDrawnFirst.Count);
+        Assert.Equal(61, SiteSweep.MainPagesDrawnFirst.Count);
 
         // Nothing wrong on any of them, and what their links and counts lead to said as not checked.
         Assert.DoesNotContain(sweep.Findings, finding => !OfItsTime(finding) && finding.Kind != SiteSweepResult.NotChecked);

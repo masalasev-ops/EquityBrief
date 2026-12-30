@@ -26,7 +26,10 @@ public sealed partial class MarkRenderer
     static string OfStart(decimal made, decimal started) =>
         started <= 0m ? string.Empty : SignedFigure(Core.Prices.Statistic.FromRatio(made / started) * 100, 1, SignedPercent(made / started));
 
-    static string SignedPercent(decimal share) => FormattableString.Invariant($"{(share > 0m ? "+" : string.Empty)}{share * 100m:0.0}%");
+    // The operator's own word on this page, where it says what the account has and names no step of a setup's rule.
+    static readonly string SharedHeld = ReaderText.AsWritten("held");
+
+    static string SignedPercent(decimal share) => Figures.Signed(share, (Math.Abs(share) * 100m).ToString("0.0", Invariant) + "%");
 
     static decimal FundMade(PaperStatement statement) => statement.Made - (statement.AccountAgainst ?? 0m);
 
@@ -67,11 +70,11 @@ public sealed partial class MarkRenderer
         var inStocks = statement.InOpen;
         var share = statement.Now > 0m ? (int)Math.Clamp(Math.Round(inStocks / statement.Now * 100m, 0, MidpointRounding.AwayFromZero), 0m, 100m) : 0;
 
-        return $"<h2 class=\"pk-verdict\">{title}</h2><p class=\"pk-sub\">{beneath}</p>"
+        return $"<h2 class=\"pk-verdict\" data-summary>{title}</h2><p class=\"pk-sub\">{beneath}</p>"
             + "<div class=\"pk-doing\"><div><h3 class=\"pk-h\">How it got there</h3><dl class=\"pk-tally\">"
             + $"<dt>Started with<small>on {opened}</small></dt><dd data-shared-started=\"{Cents(statement.Started)}\">{Whole(statement.Started)}</dd>"
             + $"<dt>Finished trades<small>{(sold == 0 ? "none yet" : FormattableString.Invariant($"{sold:#,0} sold, {gained:#,0} of them for a gain"))}</small></dt><dd data-shared-closed=\"{Cents(statement.Closed)}\">{SignedMoney(statement.Closed)}</dd>"
-            + $"<dt>Open trades<small>{(open == 0 ? "none yet" : FormattableString.Invariant($"{open:#,0} still held, at the last close"))}</small></dt><dd data-shared-still=\"{Cents(statement.OpenResult)}\">{SignedMoney(statement.OpenResult)}</dd>"
+            + $"<dt>Open trades<small>{(open == 0 ? "none yet" : FormattableString.Invariant($"{open:#,0} still {SharedHeld}, at the last close"))}</small></dt><dd data-shared-still=\"{Cents(statement.OpenResult)}\">{SignedMoney(statement.OpenResult)}</dd>"
             + $"<dt class=\"sum\">Worth now</dt><dd class=\"sum\" data-shared-now=\"{Cents(statement.Now)}\">{Whole(statement.Now)}</dd></dl></div>"
             + "<div><h3 class=\"pk-h\">Where the money is now</h3>"
             + $"<div class=\"pk-bar\" role=\"img\" aria-label=\"{(share == 0 ? "All of the account is in cash" : FormattableString.Invariant($"{share}% of the account is in stocks, the rest is cash"))}\"><i style=\"flex:{share}\"></i><i style=\"flex:{100 - share}\"></i></div>"
@@ -131,7 +134,11 @@ public sealed partial class MarkRenderer
 
         int[] totals = [.. rows.Select(Counts).Aggregate((one, other) => [.. one.Zip(other, (a, b) => a + b)])];
 
-        return "<div class=\"tbl-wrap\"><table class=\"list-table statement stack\"><thead><tr><th>Strategy</th><th class=\"r\">Orders that reached their price</th><th class=\"r\">Bought</th><th class=\"r\">Passed over, no cash</th><th class=\"r\">Passed over, held already</th><th class=\"r\">Sold since</th><th class=\"r\">Still held</th><th class=\"r\">Made so far</th></tr></thead><tbody>"
+        var (reached, bought) = (totals[0], totals[1]);
+
+        return CardSummary(bought == reached ? $"It bought {(reached == 1 ? "the one order that reached its" : $"all {Many(reached, "order", "orders")} that reached their")} price."
+                : FormattableString.Invariant($"It bought {bought:#,0} of the {Many(reached, "order", "orders")} that reached {(reached == 1 ? "its" : "their")} price and passed over {reached - bought:#,0}."))
+            + $"<div class=\"tbl-wrap\"><table class=\"list-table statement stack\"><thead><tr><th>Strategy</th><th class=\"r\">Orders that reached their price</th><th class=\"r\">Bought</th><th class=\"r\">Passed over, no cash</th><th class=\"r\">Passed over, {SharedHeld} already</th><th class=\"r\">Sold since</th><th class=\"r\">Still {SharedHeld}</th><th class=\"r\">Made so far</th></tr></thead><tbody>"
             + string.Concat(rows.Select(row => Row(FamilyMark(row.Family), row.Family, Counts(row), row.Made)))
             + Row("All six", "all", totals, rows.Sum(row => row.Made), " class=\"st-sub st-total\"") + "</tbody></table></div>"
             + (totals[6] == 0 ? string.Empty : $"<p class=\"pk-note\">{Many(totals[6], "order was", "orders were")} passed over because {(totals[6] == 1 ? "its size" : "their size")} came to less than one share.</p>")
@@ -158,7 +165,11 @@ public sealed partial class MarkRenderer
             return CardSummary(shared.Trades.Count == 0 ? "It holds nothing yet." : "It holds nothing tonight.");
         }
 
-        var html = new StringBuilder("<p class=\"ot-legend\"><span><i class=\"ot-now\"></i>the last close</span><span><i class=\"ot-buy\"></i>the price it paid</span><span>The nearer the dot is to the left, the nearer the trade is to selling at its stop.</span></p>");
+        var (above, below) = (open.Count(trade => trade.Stated.Result > 0m), open.Count(trade => trade.Stated.Result < 0m));
+        var even = open.Length - above - below;
+        var html = new StringBuilder(CardSummary(FormattableString.Invariant($"Up so far: {above:#,0}. Down so far: {below:#,0}.") + (even > 0 ? FormattableString.Invariant($" Level: {even:#,0}.") : string.Empty)));
+
+        html.Append("<p class=\"ot-legend\"><span><i class=\"ot-now\"></i>the last close</span><span><i class=\"ot-buy\"></i>the price it paid</span><span>The nearer the dot is to the left, the nearer the trade is to selling at its stop.</span></p>");
 
         html.Append("<div role=\"table\" aria-label=\"Open trades\">" + SharedColumns("Between its stop and its take-profit", "Worth now"));
         html.Append(string.Concat(open.Select(trade => SharedOpenLine(shared, trade))));
@@ -179,12 +190,12 @@ public sealed partial class MarkRenderer
         var (trade, own) = (held.Stated, held.Stated.Trade.AsSold());
         var stop = PaperAccount.StopNow(own);
         var days = PaperAccount.HeldDays(own.Bought, shared.Night);
-        var atItsStop = stop is { } at ? trade.Left * (at - own.Buy) : (decimal?)null;
+        decimal? atItsStop = stop is { } at ? trade.Left * (at - own.Buy) : null;
 
         // Only a strategy that reshuffles monthly holds with no time limit, and Sector heavyweights may sell on its average instead.
         var until = (own.Cap ?? (held.Family == ImprovingRule.Name ? shared.FundamentalsDays : null)) is { } cap && days is { } day ? FormattableString.Invariant($"day {day} of {cap}")
-            : held.Family == HeavyweightRule.Name && shared.HeavyweightSales.UnderItsAverage ? "held until " + shared.HeavyweightSales.When
-            : EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(held.Family) ? "held to the next monthly reshuffle"
+            : held.Family == HeavyweightRule.Name && shared.HeavyweightSales.UnderItsAverage ? SharedHeld + " until " + shared.HeavyweightSales.When
+            : EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(held.Family) ? SharedHeld + " to the next monthly reshuffle"
             : days is { } count ? FormattableString.Invariant($"day {count}") : null;
         string?[] said =
         [
@@ -228,7 +239,7 @@ public sealed partial class MarkRenderer
         var days = PaperAccount.HeldDays(own.Bought, ended);
 
         return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"sold\" data-shared-family=\"{Escaped(sold.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker)}</span>"
-            + $"<span class=\"pk-why\" role=\"cell\"><b>{Escaped(SharedWhy(sold))}</b><small>Bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}, sold {ShortDay(ended)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}{(days is { } held ? ", held " + Many(held, "trading day", "trading days") : string.Empty)}</small></span>"
+            + $"<span class=\"pk-why\" role=\"cell\"><b>{Escaped(SharedWhy(sold))}</b><small>Bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}, sold {ShortDay(ended)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}{(days is { } held ? $", {SharedHeld} " + Many(held, "trading day", "trading days") : string.Empty)}</small></span>"
             + SharedNumber("Cost", trade.Cost, "cost") + SharedNumber("Got back", trade.Worth + trade.Dividends, "worth") + SharedResult(trade)
             + $"<p class=\"pk-more\">{FamilyMark(sold.Family)} {SharesOf(trade)}{(trade.Dividends > 0m ? $", with {Whole(trade.Dividends)} in dividends" : string.Empty)}</p></div>";
     }
@@ -293,9 +304,8 @@ public sealed partial class MarkRenderer
             $"<tr data-shared-row=\"waiting\" data-shared-cost=\"{Cents(order.Cost)}\">" + Cell("Stock", SharedStock(shared, order.Ticker)) + Cell("Strategy", FamilyMark(order.Family)) + Cell("Buys at", BuysAt(order)) + Cell("What it would buy today", WouldBuy(order))
             + Cell("Last day", order.LastDay is { } last ? WeekDay(last) : "-") + "</tr>"));
 
-        return "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Strategy</th><th>Buys at</th><th>What it would buy today</th><th>Last day</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
-            + SharedPager(shared.Waiting.Count, page, SharedListPage, href)
-            + $"<p class=\"pk-note\">{SharedNeeds(shared)}</p>";
+        return $"<p class=\"card-summary\" data-summary>{SharedNeeds(shared)}</p><div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Strategy</th><th>Buys at</th><th>What it would buy today</th><th>Last day</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+            + SharedPager(shared.Waiting.Count, page, SharedListPage, href);
     }
 
     // What the waiting orders would cost beside the cash, and who buys first where the cash cannot buy them all.
@@ -309,7 +319,10 @@ public sealed partial class MarkRenderer
             return $"It would buy none of them today. It has {Whole(cash)}.";
         }
 
-        var all = buys.Length == 1 ? "It would cost" : buys.Length == 2 ? "The two together would cost" : FormattableString.Invariant($"All {buys.Length:#,0} together would cost");
+        var some = buys.Length < shared.Waiting.Count;
+        var all = buys.Length == 1 ? (some ? "The one it would buy costs" : "It would cost")
+            : some ? FormattableString.Invariant($"The {buys.Length:#,0} it would buy come to")
+            : buys.Length == 2 ? "The two together would cost" : FormattableString.Invariant($"All {buys.Length:#,0} together would cost");
         var said = $"{all} {Whole(need)} and it has {Whole(cash)}";
 
         return need <= cash
@@ -324,7 +337,7 @@ public sealed partial class MarkRenderer
     {
         if (shared.Passed.Count == 0)
         {
-            return CardSummary("No order has come up while it had no cash or held the stock already.");
+            return CardSummary("No order has come up while it had no cash, or for a stock it had already bought.");
         }
 
         SharedPass[] Of(string why) => [.. shared.Passed.Where(pass => pass.Why == why).OrderByDescending(pass => pass.Trade.Bought).ThenBy(pass => SharedPaper.TurnOf(pass.Family)).ThenBy(pass => pass.Trade.Ticker, StringComparer.Ordinal)];
@@ -345,7 +358,7 @@ public sealed partial class MarkRenderer
 
         if (held.Length > 0)
         {
-            html.Append($"<div data-shared-list=\"held\" data-count=\"{held.Length}\"><h3 class=\"pk-h\">It held the stock already, {held.Length:#,0}</h3><div class=\"tbl-wrap\"><table class=\"list-table stack\"><thead><tr><th>Day</th><th>Stock</th><th>Strategy that ordered it</th><th>Already bought for</th></tr></thead><tbody>");
+            html.Append($"<div data-shared-list=\"held\" data-count=\"{held.Length}\"><h3 class=\"pk-h\">It {SharedHeld} the stock already, {held.Length:#,0}</h3><div class=\"tbl-wrap\"><table class=\"list-table stack\"><thead><tr><th>Day</th><th>Stock</th><th>Strategy that ordered it</th><th>Already bought for</th></tr></thead><tbody>");
             html.Append(string.Concat(PageOfShared(held, heldPage, SharedPassedPage).Select(pass => "<tr data-shared-row=\"held\">" + Cell("Day", WeekDay(pass.Trade.Bought)) + Cell("Stock", SharedStock(shared, pass.Trade.Ticker)) + Cell("Strategy that ordered it", FamilyMark(pass.Family))
                 + Cell("Already bought for", pass is { Holder: { } holder, HeldSince: { } since } ? $"{FamilyMark(holder)} <small>bought {ShortDay(since)}</small>" : "-") + "</tr>")));
             html.Append("</tbody></table></div>" + SharedPager(held.Length, heldPage, SharedPassedPage, heldHref) + "</div>");
@@ -394,7 +407,7 @@ public sealed partial class MarkRenderer
             ("The morning's news.", "An order the morning's news stops is not bought here, as it is not in the strategy's own account."),
             ("Dividends and costs", "are counted, as they are in the other accounts, and the fund's dividends too."),
             ("It stands apart.", "The six accounts trade as before, and this one is in none of their totals."),
-        }.Select(line => $"<li><b>{Escaped(line.Lead)}</b> {Escaped(line.Words)}</li>"))
+        }.Select((line, at) => $"<li{(at == 0 ? " data-summary" : string.Empty)}><b>{Escaped(line.Lead)}</b> {Escaped(line.Words)}</li>"))
         + "</ul>";
 
     // The account's row on Accounts, beneath the six and in none of their totals.

@@ -309,11 +309,13 @@ public partial class FixtureExpectations
         var nothing = Waits(SharedWaitOf("AAA", 0, 0m, held: true), SharedWaitOf("BIG", 0, 0m));
 
         Assert.Equal(["Nothing: it holds this stock already", "Nothing: its size is under one share"], SharedRowsOf(nothing, "waiting").Select(row => row.Split(" | ")[3]));
-        Assert.EndsWith("It would buy none of them today. It has $100,000.", InWords(nothing), StringComparison.Ordinal);
+        Assert.StartsWith("It would buy none of them today. It has $100,000.", InWords(nothing), StringComparison.Ordinal);
 
-        Assert.EndsWith("It would cost $10,000 and it has $100,000, so it can buy it.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
-        Assert.EndsWith("The two together would cost $20,000 and it has $100,000, so it can buy them all.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m))), StringComparison.Ordinal);
-        Assert.EndsWith(
+        Assert.StartsWith("The one it would buy costs $10,000 and it has $100,000, so it can buy it.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
+        Assert.StartsWith("It would cost $10,000 and it has", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m))), StringComparison.Ordinal);
+        Assert.StartsWith("The 2 it would buy come to $20,000 and it has", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
+        Assert.StartsWith("The two together would cost $20,000 and it has $100,000, so it can buy them all.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m))), StringComparison.Ordinal);
+        Assert.StartsWith(
             "All 3 together would cost $120,000 and it has $100,000. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.",
             InWords(Waits(SharedWaitOf("AAA", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("BBB", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("CCC", 200, 40_000m, BreakoutRule.Name))),
             StringComparison.Ordinal);

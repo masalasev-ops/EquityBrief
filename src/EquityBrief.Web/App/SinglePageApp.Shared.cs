@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 using EquityBrief.Core.Paper;
@@ -49,7 +50,7 @@ public sealed partial class SinglePageApp
         var stamp = Cards.Night(night);
 
         html.Append(Invariant($"<section class=\"shared-account\" data-index=\"{Escaped(chosen.Code)}\" data-shared=\"{(shared is not null ? "open" : SharedPaper.RunsOn(chosen.Code) ? "not-yet" : "none")}\"{(shared is null ? string.Empty : MarkRenderer.SharedSays(shared))}>"));
-        html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", night is { } on ? Invariant($"One lot of cash for the orders of all six strategies, as of the close of {on:yyyy-MM-dd}") : "No night is stored yet"));
+        html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", night is { } on ? "One lot of cash for the orders of all six strategies, as of the close of " + on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "No night is stored yet"));
         html.Append(selector);
         html.Append(Invariant($"<div class=\"ap-title\"><div><div class=\"lbl\">{PaperMenu}</div><h1>{SharedEntry}, {Escaped(chosen.Name)}</h1><p class=\"lede\">"));
         html.Append(SharedPaper.RunsOn(chosen.Code)

@@ -137,7 +137,7 @@ public partial class FixtureExpectations
         ];
 
         // The rest draw what was ordered, bought and sold, and a price strategy's stock of its own page no card.
-        string[] drawNone = [.. routes.Where(route => new[] { "/reached?", "/orders?", "/closed?", "/mine?", "/changed?", "/worth?", "/name/PULA?", "/name/PULB?", "/name/BROC?" }.Any(part => route.Contains(part, StringComparison.Ordinal)))];
+        string[] drawNone = [.. routes.Where(route => new[] { "/shared?", "/reached?", "/orders?", "/closed?", "/mine?", "/changed?", "/worth?", "/name/PULA?", "/name/PULB?", "/name/BROC?" }.Any(part => route.Contains(part, StringComparison.Ordinal)))];
 
         await ReadSurface.DrawsNoOldResult(store, FixedClock.At(InNewYork(OrderReadNight, 20, 55), SessionZones.UnitedStates), routes, drawNone);
     }

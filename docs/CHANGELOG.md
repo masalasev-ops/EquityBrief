@@ -19,6 +19,7 @@ Why: the operator's order of 2026-12-30 to build the four trade checks to comple
 Authorised by: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
 Was, 28.1b's build: "Only for an index the operator names: a paper account called "Shared account" with $100,000, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it."
 Was, ARCHITECTURE and the guide: nothing of it.
+Was, the plain-words table's row of Paper trading: ending "every setup together and your own trades".
 Now: the two indexes are named with the night it opens, and Paper trading's section states the account, its card and its page.
 Why: the operator's order of 2026-12-30, "Shared paper accounts: mid caps and small caps, not large caps.", and their yes to its mockup.
 
