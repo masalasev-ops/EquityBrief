@@ -20461,8 +20461,10 @@ Past:       worked again with Fundamentals selling at the next open, from 2019: 
             the S&P 400's $210,858 against $242,880, where the operator answered on $300,652; the S&P 500's $240,316 against
             $331,215. On the S&P 400 168 of 200 orders drawn by chance ended above the fund, their middle $281,707, so the fall is
             in who found cash on which day. The turn order stays as approved, since one picked now would be fitted to the result.
-Differs:    from the mockup in one line of words: Sector heavyweights' trades there are held until they close under their 200-day
-            average, which is how the rule sells on both indexes, and not to the next reshuffle.
+Differs:    from the mockup in words alone. Sector heavyweights' trades there are held until they close under their 200-day average,
+            which is how the rule sells on both indexes, and not to the next reshuffle. Each card opens on a sentence, as every page's
+            do: how many orders it bought of those that reached their price, how many open trades are up and down, and what the
+            waiting orders come to, which the mockup drew beneath them.
 Tried:      over the store's copy with the account made to open on 30 November and on 10 December: every figure of both pages adds
             up, and the pages match the mockup at 1440 and at 390 in both palettes.
 Tests:      6,773, 28 more than 28.2c's: the account over a store of made-up orders, its sums and turns worked by hand, what its page
