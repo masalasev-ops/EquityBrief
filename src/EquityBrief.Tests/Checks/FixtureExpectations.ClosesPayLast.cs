@@ -105,13 +105,14 @@ public partial class FixtureExpectations
     }
 
     // The audit works the cash again by the same night: $10,000 in one monthly holding sold at the close for $11,000 and 20 shares at
-    // $50 bought that day. By the first night the $1,000 is there; after it the buy had none, and the audit names it.
+    // $50 bought that day. By the first night the $1,000 is there; after it the buy had none, and the audit names it, as it does where
+    // the holding was itself bought at that day's open.
     [Fact]
     public void TheAuditNamesABuyPaidForByASaleAtThatDaysClose()
     {
-        string[] Lines(DateOnly day, int? holdings) => AuditLines(AuditAccount(
+        string[] Lines(DateOnly day, int? holdings, DateOnly? bought = null) => AuditLines(AuditAccount(
             AccountAudit.RuleAccount,
-            [Took(AuditTrade("HELD", new(2026, 11, 1), new(2026, 11, 2), 100m, null) with { BookHoldings = holdings, Ended = day, Sale = 110m }, 100), Took(AuditTrade("NEXT", day.AddDays(-1), day, 50m, null), 20)],
+            [Took(AuditTrade("HELD", (bought ?? new(2026, 11, 2)).AddDays(-1), bought ?? new(2026, 11, 2), 100m, null) with { BookHoldings = holdings, Ended = day, Sale = 110m }, 100), Took(AuditTrade("NEXT", day.AddDays(-1), day, 50m, null), 20)],
             settings: AuditSettings(10_000m)));
 
         string NoCash(DateOnly day) => FormattableString.Invariant($"{Audited} | NEXT | {day:yyyy-MM-dd} | No buy without the cash (from its first day) | cost $1,000 with $0 in cash");
@@ -119,5 +120,7 @@ public partial class FixtureExpectations
         Assert.DoesNotContain(NoCash(ClosesFirst), Lines(ClosesFirst, 1));
         Assert.Contains(NoCash(ClosesNext), Lines(ClosesNext, 1));
         Assert.DoesNotContain(NoCash(ClosesNext), Lines(ClosesNext, null));
+        Assert.DoesNotContain(NoCash(ClosesFirst), Lines(ClosesFirst, null, ClosesFirst));
+        Assert.Contains(NoCash(ClosesNext), Lines(ClosesNext, null, ClosesNext));
     }
 }

@@ -250,6 +250,7 @@ public partial class ReadSurface
         var full = RuleSentences.AsItRuns(breakout)!;
 
         Assert.StartsWith("Needs a close at a 126-day high; needs volume 1.25 times its usual; buys only while at least 40% of its own index's stocks close above their 200-day average. It waits up to 20 days at its 20-day average as it stood the night it was picked, a price that does not move, sells at a loss 2.5 typical daily moves under the price it paid and takes profit on half at 3 times the risk", full, StringComparison.Ordinal);
+        Assert.EndsWith(" at each price band above, each trade paying the published spread, half at each end.", full, StringComparison.Ordinal);
         Assert.DoesNotContain("3 typical daily moves", full, StringComparison.Ordinal);
         Assert.Null(RuleSentences.AsItRuns(breakout[..^1]));
 

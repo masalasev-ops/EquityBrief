@@ -24,8 +24,9 @@ public static partial class RuleSentences
 
     static readonly string[] BounceKeys = ["strength", "strengthFloor"];
 
-    // What every trade of a rule pays, last in its full rule.
-    const string CostSaid = "Each trade pays the published spread, half at each end.";
+    // What every trade of a rule pays, the last words of its full rule and no sentence of its own, which a page of several rules
+    // would say over and over.
+    const string CostSaid = ", each trade paying the published spread, half at each end.";
 
     // What a rule says of its setup's own stop or sale where its plan sells by it.
     const string OwnSale = "Its setup's own sale is ";
@@ -108,7 +109,7 @@ public static partial class RuleSentences
         var hold = settings.FirstOrDefault(chip => chip.Key == HoldKey) is { } limit && Of(limit) is { } held ? " It " + char.ToLowerInvariant(held[0]) + held[1..] + "." : string.Empty;
         var beside = BesideThePlan(settings.First(chip => chip.Key == HooksKey).Words) is { } rest && Hooks(rest) is { } also ? " " + also + "." : string.Empty;
 
-        return char.ToUpperInvariant(checks[0][0]) + string.Join("; ", checks)[1..] + ". " + ItsPlan(plan, ownStop, ownSale) + hold + beside + " " + CostSaid;
+        return char.ToUpperInvariant(checks[0][0]) + string.Join("; ", checks)[1..] + ". " + (ItsPlan(plan, ownStop, ownSale) + hold + beside).TrimEnd('.') + CostSaid;
     }
 
     // The settings a night stored on a pick's card as its strategy's name carries them, for a pick placed under a plan: without the
