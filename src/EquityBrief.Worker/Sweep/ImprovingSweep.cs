@@ -72,6 +72,9 @@ public sealed class ImprovingLay
 
     public HeavyweightTape Tape => tape;
 
+    // Each member's filings as first read, which its own ranking is read off.
+    public IReadOnlyList<IReadOnlyList<ImprovingFiling>> Filings => filings;
+
     // What each year could read: the filings of the members answered on the night that first reads them, and the releases
     // of the index's members' filers.
     public IReadOnlyList<ImprovingYear> Coverage(IReadOnlyDictionary<string, IReadOnlyList<ImprovingRelease>> releases)

@@ -29,6 +29,9 @@ public partial class ArchitectureConformance
         // The closing of what replaced settings still held.
         .. ComponentAccess.ReplacedClosingRows,
 
+        // The test of one account taking an index's six strategies' orders.
+        .. ComponentAccess.SharedAccountTestRows,
+
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,
 

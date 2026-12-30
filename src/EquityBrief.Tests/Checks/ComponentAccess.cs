@@ -335,6 +335,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Dip closing"),
     ];
 
+    // The test of one account taking an index's six strategies' orders.
+    internal static string[] SharedAccountTestRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Shared account test"),
+        CheckReach.Key(Scope.MatrixTable, "Shared account test"),
+    ];
+
     // The night's closing of what replaced settings still held.
     internal static string[] ReplacedClosingRows =>
     [

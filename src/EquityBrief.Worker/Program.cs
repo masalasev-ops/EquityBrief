@@ -164,6 +164,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "idea-test" => await IdeaTestVerb(args),
     "book-test" => await BookTestVerb(args),
     "buy-range-widths" => await BuyRangeWidthsVerb(args),
+    "shared-account" => await SharedAccountVerb(args),
     "idea-box" => await IdeaBoxVerb(args),
     "pullback-search" => await PullbackSearchVerb(args),
     "recipe" => await RecipeVerb(args),
@@ -899,6 +900,19 @@ static async Task<int> BuyRangeWidthsVerb(string[] args)
 
     return await new EquityBrief.Worker.Loop.RangeWidthTest(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
         .RunAsync(VerbArguments.Value(args, "--index"), args.Contains(EquityBrief.Worker.Loop.RangeWidthTest.PickerFlag, StringComparer.Ordinal), args.Contains(EquityBrief.Worker.Loop.RangeWidthTest.EveryMemberFlag, StringComparer.Ordinal));
+}
+
+// The shared account's test on the index '--index <code>' names, or with '--again' its accounts walked again from the picks its last
+// run kept. It asks for nothing needing a key, so it reads no secrets file.
+// see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
+// see: The secrets file is read by the worker alone, and no script or command or error prints any of it
+static async Task<int> SharedAccountVerb(string[] args)
+{
+    var configuration = WorkerConfiguration.WithoutSecrets(AppContext.BaseDirectory);
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await new EquityBrief.Worker.SharedAccounts.SharedAccountTest(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
+        .RunAsync(VerbArguments.Value(args, "--index"), args.Contains(EquityBrief.Worker.SharedAccounts.SharedAccountTest.AgainFlag, StringComparer.Ordinal));
 }
 
 // Fills the notebook with every idea the store holds a test of, and the operator's two waiting for their shapes; a fill run
@@ -2816,6 +2830,7 @@ static int NoVerb()
         "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +
         "'pullback-search --index GSPC', MID or SML, prints the pullbacks' search's lines, their count and the time measured on the live setting's line, and with '--word' walks them in two stages and writes each to the notebook, " +
         "'buy-range-widths' walks each setup whose live rule buys at the next open at the open and at each buy range's width over the long history and writes the widths table, or with '--index <code>' one index, and with '--picker' the AI stock picker's menu over every setup the price families flagged, or with '--every-member' over every member on every session the every-session table holds, registering nothing, " +
+        "'shared-account --index <GSPC|MID|SML>' walks one account taking every order the index's running strategies would have placed over the long history, both ways of handing out short cash and in 200 orders drawn by chance, and writes its picks, its tables and its trades in a folder of its own under the data root, no store row, and with '--again' walks the accounts again from the picks its last run kept, " +
         "'idea-box --press <id>' reads the idea typed under that press of the Improvement loop page's box into one grammar line through the pinned local model under its lock, writing what it understood, " +
         "'recipe --add <line> --words <words>' enters a reading recipe, refusing a line outside the recipes' grammar and listing for the operator what it lacks, and 'recipe --run --index <code>' prints each recipe not yet run on the index and with '--word' works it over the every-session table, refusing one whose figures read a later session, " +
         "'partner --index <code>' prints the trained partner's rows on the index, a member each month of sessions of 2005 to 2014 to learn on and of 2015 to 2018 to check on, and with '--word' fits its trees and writes its tables, " +
