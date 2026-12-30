@@ -61,6 +61,15 @@ public static class TradeChecks
 {
     const decimal Cent = 0.01m;
 
+    // An industry's name however its schedule spells it: the schedules write one heading with three dashes, in capitals or not, and the
+    // real estate trusts with their initials after them or without, and two stocks of it are of one industry whichever theirs has.
+    public static string OneName(string industry)
+    {
+        var letters = string.Concat(industry.Where(char.IsAsciiLetter)).ToUpperInvariant();
+
+        return letters.EndsWith("TRUSTSREITS", StringComparison.Ordinal) ? letters[..^"REITS".Length] : letters;
+    }
+
     static readonly string[] Reshuffled = [HeavyweightRule.Name, QualityRule.Name];
 
     // The checks put to an index's account. On the S&P 500 each monthly strategy's reshuffle is a table of its own, since Sector
@@ -114,7 +123,7 @@ public static class TradeChecks
         var way = Enum.Parse<SharedCash>(shared.Chosen);
         var faults = new List<string>();
         var (early, late) = (new SharedResults.Laid(picks, VerdictHalf.Long).Read(), new SharedResults.Laid(picks, VerdictHalf.Recent).Read());
-        string? IndustryOn(string ticker, DateOnly day) => picks.Industries?.GetValueOrDefault(ticker) is { } stood ? IndustryAsItStood.On(stood, day) : null;
+        string? IndustryOn(string ticker, DateOnly day) => picks.Industries?.GetValueOrDefault(ticker) is { } stood && IndustryAsItStood.On(stood, day) is { } industry ? OneName(industry) : null;
 
         if (picks.Industries is null)
         {

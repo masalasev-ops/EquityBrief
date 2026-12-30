@@ -225,7 +225,7 @@ public partial class FixtureExpectations
             Industries = new Dictionary<string, IReadOnlyList<IndustryFrom>>(StringComparer.Ordinal)
             {
                 ["LOST"] = [new IndustryFrom(new DateOnly(2010, 1, 1), "Banks")],
-                ["WON"] = [new IndustryFrom(new DateOnly(2010, 1, 1), "Banks")],
+                ["WON"] = [new IndustryFrom(new DateOnly(2010, 1, 1), "BANKS")],
                 ["GREW"] = [new IndustryFrom(new DateOnly(2010, 1, 1), "Banks"), new IndustryFrom(new DateOnly(2019, 1, 1), "Software")],
             },
         };
@@ -364,6 +364,16 @@ public partial class FixtureExpectations
 
         Assert.True(chances[0] < 0.05, $"refusing every loser is put down to luck {chances[0]}");
         Assert.All(chances[1..], chance => Assert.True(chance > 0.5, string.Join(", ", chances)));
+    }
+
+    // A heading spelt with any of its dashes, in capitals or not, and the trusts with their initials or without, is one industry, and
+    // two industries whose names begin alike are two.
+    [Fact]
+    public void AnIndustrySpeltAnotherWayIsTheSameIndustry()
+    {
+        Assert.Single(new[] { "HEALTH CARE - PRODUCTS", "HEALTH CARE-PRODUCTS", "HEALTH CARE \u0096 PRODUCTS", "Health Care \u2013 Products" }.Select(TradeChecks.OneName).Distinct());
+        Assert.Equal(TradeChecks.OneName("REAL ESTATE INVESTMENT TRUSTS"), TradeChecks.OneName("Real Estate Investment Trusts (REITs)"));
+        Assert.NotEqual(TradeChecks.OneName("HEALTH CARE - PRODUCTS"), TradeChecks.OneName("HEALTH CARE - SERVICES"));
     }
 
     // The settings the operator asked for, three of each of the first three checks and two of the reshuffle.
