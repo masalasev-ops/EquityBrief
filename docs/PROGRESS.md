@@ -20303,6 +20303,11 @@ Found:      - the check found 63 wrong statements on the 24 pages of the evening
               again from the price paid; the count under a plan said none of its trades took profit at a multiple of the risk and
               left out those selling half first; Plans said "No picks" of Bounce on the S&P 500 beside the pick it had ordered; and
               the cost of a trade stood three times on the S&P 400's and 600's Plans. Each is corrected and has a test.
+            - one sweep of every page, over a copy of the store: 5,099 pages, 151,137 assertions, 32 findings, where the sweep of
+              27 December had 43. 14 were this checkpoint's own: the Plans of 1 December said four times that a stock is bought
+              inside its price range. The words now stand once at the top with a few at each card. 15 are the cancelled orders of
+              fault 57, one is MSCI's price with no dollar sign, fault 62 of 28.4, and two are pages timed while the suite and
+              the past accounts ran beside the sweep.
 Settled:    - no version starts, no order moves and no pinned file of a live rule changed.
             - the past accounts take the sale at the close last on every day, so their next sums change. What each of lines 1, 3
               and 5 does to the past accounts goes to the operator with 28.1a's tables.
@@ -20310,7 +20315,7 @@ Moved:      the sums' own fingerprint, `13d9d3de5f8f3285` to `e36dcaf9d7b8f40d`,
             work every line once. The schema, 228 to 229.
 Guide:      `docs/HOW_IT_WORKS.html`: what can change a rule, that both sides of a past result count dividends, the order of an
             account's day, and which strategies check the market.
-Tests:      6,707, 50 more than 27.14's: each setting on a strategy's page put wrong and named, the cards' own lines, a
+Tests:      6,708, 51 more than 27.14's: each setting on a strategy's page put wrong and named, the cards' own lines, a
             day's order of sales and buys worked by hand, and each dividend by hand beside a split, a part sale and a buy on the
             date.
 Mutated:    62, in copies of the tree, by the rule stated before the run: each line that does the work of one of the rules above
@@ -20319,7 +20324,7 @@ Mutated:    62, in copies of the tree, by the rule stated before the run: each l
             monthly strategy buys turned red the tests of theirs that run had left out. All 62 are red.
 Claims:     1,948.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,707 of 6,707 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,708 of 6,708 tests ran with none failed, migrations 0 to
             229 with none pending, schema version 229, against `data-ci` and never `data`; the phase report 73 tables, 1,948
             claims, 1,948 passing, none out of scope and none unexamined, 1,966 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
