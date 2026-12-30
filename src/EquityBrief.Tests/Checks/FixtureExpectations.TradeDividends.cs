@@ -139,9 +139,9 @@ public partial class FixtureExpectations
             [Took(first, 150), Took(AuditTrade("OTHER", new(2026, 11, 2), new(2026, 11, 3), 50m, null), 50), Took(AuditTrade("NEXT", on.AddDays(-1), on, 50m, null), shares)],
             settings: AuditSettings(10_000m)));
 
-        Assert.Equal([$"{Audited} | NEXT | {night:yyyy-MM-dd} | No buy without the cash (from its first day) | cost $1,000 with $0 in cash"], Bought(night, 20));
+        Assert.Equal([FormattableString.Invariant($"{Audited} | NEXT | {night:yyyy-MM-dd} | No buy without the cash (from its first day) | cost $1,000 with $0 in cash")], Bought(night, 20));
         Assert.Empty(Bought(next, 23));
-        Assert.Equal([$"{Audited} | NEXT | {next:yyyy-MM-dd} | At most 10% of the account in one stock, counting what it holds (from 7 Nov 2026) | $1,200 in the stock, 10.4% of $11,500"], Bought(next, 24));
+        Assert.Equal([FormattableString.Invariant($"{Audited} | NEXT | {next:yyyy-MM-dd} | At most 10% of the account in one stock, counting what it holds (from 7 Nov 2026) | $1,200 in the stock, 10.4% of $11,500")], Bought(next, 24));
     }
 
     // A pick of Thu 10 Dec bought at the open of Fri 11 Dec carries the dividends after that day, off the bars the picker's

@@ -80,12 +80,13 @@ public partial class ReadSurface
         var partner = PickerCard(await PickerTradesOver(store, SinglePageApp.PartnerKey));
         var across = PickerCard(await PickerTradesOver(store, "across"));
 
-        // The running version three weeks in: its four lines as its row gives them and its weeks to go to the wait of 26.
+        // The running version three weeks in: its four lines as its row gives them, each saying how many of its two trades it is over,
+        // and its weeks to go to the wait of 26.
         Assert.Contains("data-family=\"picker\"", record, StringComparison.Ordinal);
         Assert.Contains("<td>How jumpy its picks are (beta)</td><td>1.50: its picks moved 1.50 times as much as the S&P 500 on average. The index itself is 1.</td>", record, StringComparison.Ordinal);
-        Assert.Contains("<td>$1.25 more per $1 risked than SPY made over the same days at that jumpiness, against $1.20 more than the index's other stocks bought the same way.</td>", record, StringComparison.Ordinal);
-        Assert.Contains("<td>$1.50 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $1.20 more than every other stock.</td>", record, StringComparison.Ordinal);
-        Assert.Contains("<td>50% of its picks rose more than the S&P 500's middle stock over the days they were owned; its trades made $1.20 more per $1 risked than the other stocks bought the same way.</td>", record, StringComparison.Ordinal);
+        Assert.Contains("<td>$1.25 more per $1 risked than SPY made over the same days at that jumpiness, over 1 of its 2 trades. Its record is $1.20 more per $1 risked than the index's other stocks bought the same way, over all 2 of its trades.</td>", record, StringComparison.Ordinal);
+        Assert.Contains("<td>$1.50 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $1.20 more than every other stock. Both are over all 2 of its trades.</td>", record, StringComparison.Ordinal);
+        Assert.Contains("<td>50% of its picks rose more than the S&P 500's middle stock over the days they were owned, over all 2 of its trades. Its record is $1.20 more per $1 risked than the index's other stocks bought the same way, over all 2 of its trades.</td>", record, StringComparison.Ordinal);
         Assert.Contains("data-live-weeks=\"3\" data-live-to-go=\"23\">A Sharpe ratio and a worst fall need 26 weeks of results; this account has 3, so they show in 23 more weeks.", record, StringComparison.Ordinal);
         Assert.Contains("1 pick holds no beta reading and is left out of the beta lines.", record, StringComparison.Ordinal);
         Assert.Contains("1 pick was the only stock of its sector that night and is left out of the same-sector line.", record, StringComparison.Ordinal);
@@ -103,7 +104,7 @@ public partial class ReadSurface
         Assert.Contains("<td>No pick holds a beta reading</td>", five, StringComparison.Ordinal);
         Assert.Contains("2 picks hold no beta reading and are left out of the beta lines.", five, StringComparison.Ordinal);
         Assert.Contains("data-family=\"" + PickerWalked.PartnerKey + "\"", partner, StringComparison.Ordinal);
-        Assert.Contains("<td>$0.50 less per $1 risked than SPY made over the same days at that jumpiness, against $1.20 more than the index's other stocks bought the same way.</td>", partner, StringComparison.Ordinal);
+        Assert.Contains("<td>$0.50 less per $1 risked than SPY made over the same days at that jumpiness, over 1 of its 2 trades. Its record is $1.20 more per $1 risked than the index's other stocks bought the same way, over all 2 of its trades.</td>", partner, StringComparison.Ordinal);
 
         // The first picker, all 1,500 stocks, which the sums do not walk, says so.
         Assert.Contains("<h2>The first picker, all 1,500 stocks: where its result came from</h2>", across, StringComparison.Ordinal);
