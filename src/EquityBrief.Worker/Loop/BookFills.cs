@@ -108,7 +108,7 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
     // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
     BookFill Later(HeavyweightTrade own, BookFill whole, int night) =>
         night >= tape.Calendar.Length ? new BookFill(own) { Night = night, NotBought = NightToCome }
-        : own.End <= night || whole.Decided <= night || whole.Sold is { } sold && sold.Session <= night ? new BookFill(own) { Night = night, NotBought = GoneBefore }
+        : own.End <= night || whole.Decided <= night ? new BookFill(own) { Night = night, NotBought = GoneBefore }
         : On(own with { Entry = night }, night) is var part && part.Decided is { } decided ? part with { Cut = cut?.Invoke(own, night, decided) }
         : part;
 
@@ -145,7 +145,7 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
             Night = night,
             Bought = (bought, paid),
             Reward = places is { TakeProfit: { } aim } set && paid > set.Stop ? (aim - paid) / (paid - set.Stop) : null,
-            Under = Statistic.FromPrice(series.Bars[at].Open) == paid && series.Atr[pick] > 0 && paid < chosenAt ? (chosenAt - paid) / series.Atr[pick] : null,
+            Under = series.Atr[pick] > 0 && paid < chosenAt ? (chosenAt - paid) / series.Atr[pick] : null,
         };
 
         // The stock's first bar after one that it opened on, none where its history holds none.

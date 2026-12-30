@@ -92,6 +92,9 @@ public partial class FixtureExpectations
         Assert.Equal([(SharedDayOf(1), 50L), (SharedDayOf(3), 50L)], walk.Bought.Select(one => (one.Order.Trade.Bought, one.Shares)));
         Assert.Equal(PaperAccount.HeldAlready, Assert.Single(walk.Orders, one => one.Order.Strategy == 0).Skipped);
 
+        // Another strategy's holding of it chosen the same night, bought in parts too, is no part of this one.
+        Assert.Equal(PaperAccount.HeldAlready, Assert.Single(Checked(new SharedChecks(), Part(1), ByPlaces("PART", 0, 3, 10) with { Parts = 2, ChosenOn = new DateOnly(2027, 1, 1) }).Orders, one => one.Skipped is not null).Skipped);
+
         // The same stock chosen again another month while the first is held is no part of it.
         Assert.Equal(PaperAccount.HeldAlready, Assert.Single(Checked(new SharedChecks(), Part(1), Part(3) with { ChosenOn = new DateOnly(2027, 1, 2) }).Orders, one => one.Skipped is not null).Skipped);
     }
@@ -143,6 +146,43 @@ public partial class FixtureExpectations
         Assert.Equal(BookFills.GoneBefore, BookHeld(HeavyweightRule.Name, SoldWhole, [At(97), At(98), At(98), At(98), At(93), At(97), At(97)]).WeeksLater!(1).NotBought);
         Assert.Null(BookHeld(HeavyweightRule.Name, SoldWhole, [At(97), At(98), At(98), At(98), At(98), At(98), At(93)]).WeeksLater!(1).NotBought);
         Assert.Equal(BookFills.GoneBefore, BookHeld(HeavyweightRule.Name, SoldWhole, rising, own: (5, "dropped")).WeeksLater!(1).NotBought);
+
+        // A first part that opened over its range on both days bought nothing. The week's part is ordered where the strategy still has the
+        // stock, and not where it let the stock go on the third day.
+        (double, double, double, double)[] over = [At(105), At(105), At(105), At(105), At(105), At(105), At(105)];
+
+        Assert.NotNull(BookHeld(HeavyweightRule.Name, SoldWhole, over).NotBought);
+        Assert.Null(BookHeld(HeavyweightRule.Name, SoldWhole, over).WeeksLater!(1).NotBought);
+        Assert.Equal(BookFills.GoneBefore, BookHeld(HeavyweightRule.Name, SoldWhole, over, own: (3, "dropped")).WeeksLater!(1).NotBought);
+    }
+
+    // The part ordered on the fifth night buys at $100 and sells on the seventh day at $113, over its take-profit of $112: 13% less
+    // its costs, against what its benchmark made between those two days, and never the first part's result or lead. Kept with the
+    // picks, each of the three weeks after stands on its own night.
+    [Fact]
+    public void ALaterPartIsKeptWithItsOwnNightItsOwnResultAndItsOwnBenchmark()
+    {
+        (double, double, double, double) still = (100, 101, 99, 100);
+        var (tape, own) = BookStock([still, still, still, still, still, still, (113, 114, 112, 113), still, still, still, still, still, still, still, still, still, still]);
+        var trade = own with { Result = 0.5, Cut = 0.2 };
+        var fill = new BookFills(tape, HeavyweightRule.Name, SoldWhole, (_, _, _) => null, _ => 0.001, cut: (_, night, end) => (night / 1000d) + (end / 1_000_000d)).Of(trade);
+        var pick = VerdictWalks.BookPick(HeavyweightRule.Name, tape, trade, fill, 10, []);
+        var part = pick.WeeksLater!(1);
+        var benchmark = ((BookOrderNight + 5) / 1000d) + ((BookOrderNight + 7) / 1_000_000d);
+
+        Assert.Equal((0.5, 0.2, 0.3), (pick.Result, pick.Benchmark, pick.Edge));
+        Assert.Equal((tape.Calendar[BookOrderNight], tape.Calendar[BookOrderNight + 5]), (pick.Listed, part.Listed));
+        Assert.Equal((tape.Calendar[BookOrderNight + 6], tape.Calendar[BookOrderNight + 7]), (part.Bought!.Value, part.Sold!.Value));
+        Assert.Equal(0.129, part.Result!.Value, 9);
+        Assert.Equal(benchmark, part.Benchmark!.Value, 9);
+        Assert.Equal(0.129 - benchmark, part.Edge!.Value, 9);
+
+        var kept = SharedGather.PickOf(pick with { Reward = 2.5, Under = 0.75 }, 1, null, SharedGather.LaterWeeks);
+
+        Assert.Equal((2.5, 0.75), (kept.Reward, kept.Under));
+        Assert.Equal([tape.Calendar[BookOrderNight + 5], tape.Calendar[BookOrderNight + 10], tape.Calendar[BookOrderNight + 15]], kept.Later!.Select(one => one.Listed));
+        Assert.Null(SharedGather.PickOf(pick, 1, null).Later);
+        Assert.Equal([HeavyweightRule.Name, QualityRule.Name], SharedPicks.Turns.Where(SharedGather.Reshuffles).Order(StringComparer.Ordinal));
     }
 
     static readonly DateOnly[] EarlyWeek = [.. Enumerable.Range(8, 5).Select(day => new DateOnly(2018, 1, day))];
@@ -158,10 +198,14 @@ public partial class FixtureExpectations
             new(ticker, week[0].AddDays(-3), week[0], 100m, 90m, week[2], sale, 1, null, true, null, order, null, null, null, null, []) { Reward = reward, Under = under };
 
         static SharedPick Held(string ticker, int on, decimal buy) =>
-            new(ticker, LateWeek[0].AddDays(-3), LateWeek[on], buy, null, LateWeek[4], 90m, 1, 10, true, null, 1, null, null, null, null, []);
+            new(ticker, on == 0 ? LateWeek[0].AddDays(-3) : LateWeek[on - 1], LateWeek[on], buy, null, LateWeek[4], 90m, 1, 10, true, null, 1, null, null, null, null, []);
 
         static SharedHalf Half(string name, DateOnly[] week, params SharedPick[] picks) => new(name, null, week, picks, new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null);
 
+        // A winner of Strong earnings carries a later part it never buys, since its strategy buys nothing in parts, and the stock that grew
+        // bought at its own price during the day.
+        var won = Priced(LateWeek, "WON", 110m, 2, 0.9, null);
+        var never = won with { Listed = LateWeek[2], Bought = LateWeek[3], Ended = LateWeek[4], Sale = 90m };
         var none = Held("QQQ", 0, 100m) with { Bought = null, Buy = null, NoTrade = "gone" };
 
         return new SharedPicks("SML", LateWeek[^1], SumsClock(0).UtcNow, "IJR", [.. new[] { EarlyWeek[0].AddDays(-3) }.Concat(EarlyWeek).Append(LateWeek[0].AddDays(-3)).Concat(LateWeek).Select(day => new SharedClose(day, 100m))], [.. EarlyWeek, .. LateWeek],
@@ -169,7 +213,7 @@ public partial class FixtureExpectations
             new SharedStrategy(DriftRule.Name, "the live rule", 20, null, 0, null, null,
             [
                 Half(VerdictHalf.Long, EarlyWeek, Priced(EarlyWeek, "LOST", 95m, 2, 0.9, null), Priced(EarlyWeek, "WON", 110m, 1, 1.2, 0.6)),
-                Half(VerdictHalf.Recent, LateWeek, Priced(LateWeek, "LOST", 95m, 3, 0.8, 0.6), Priced(LateWeek, "WON", 110m, 2, 0.9, null), Priced(LateWeek, "GREW", 110m, 1, 3, null)),
+                Half(VerdictHalf.Recent, LateWeek, Priced(LateWeek, "LOST", 95m, 3, 0.8, 0.6), won with { Later = [never, never, never] }, Priced(LateWeek, "GREW", 110m, 1, 3, null) with { AtTheOpen = false }),
             ]),
             new SharedStrategy(QualityRule.Name, "the live rule", 20, null, 0, null, null,
             [
@@ -220,6 +264,10 @@ public partial class FixtureExpectations
         Assert.False(under.NothingToChooseOn);
         Assert.Equal([100_500m, 101_000m, 100_500m, 100_500m], Ends(under, true));
         Assert.Equal((new TradeSum(1, -500m), new TradeSum(0, 0m)), (Judged(under, 1).LossesAvoided, Judged(under, 1).GainsMissed));
+        Assert.Equal((3, 1), (under.Read, under.Unread));
+
+        // The setting that refuses the loser beats today's rule on every random order, and one that refuses nothing on none.
+        Assert.Equal([0, SharedDraws.Draws, 0, 0], under.Spans.Single(span => span.Judged).Columns.Select(column => column.DrawsAbove));
 
         // A tenth in one industry buys the bank ranked first and, from 2019, the stock that left the banks.
         var industry = result.Tables[2];
@@ -249,6 +297,86 @@ public partial class FixtureExpectations
         Assert.Contains("| Losing trades that lost less |  | 1, $1,130 | 1, $1,060 |  |", page, StringComparison.Ordinal);
         Assert.Contains("this check could read 3 of today's 4 trades. The other 1 have no take-profit or no stop to read", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Do not use these figures", page, StringComparison.Ordinal);
+
+        // The setting the earlier years chose is marked over both spans, the judged years stand first, and luck is said once a table.
+        Assert.Equal(2, page.Split("| At least 1 times (chosen) |").Length - 1);
+        Assert.Equal(2, page.Split("(chosen)").Length - 1);
+        Assert.True(page.IndexOf("The years it is judged on, January 2019", StringComparison.Ordinal) < page.IndexOf("The years its setting was chosen on, January 2018", StringComparison.Ordinal));
+        Assert.Equal(4, page.Split("| Chance of luck, over all the years |").Length - 1);
+    }
+
+    // Large-cap Sector heavyweights in parts: $1,000 made in 2019 stands in the years to 2022 it is chosen on, and $1,000 lost by the
+    // stock chosen in January 2023 in the years it is judged on. One chosen at the end of 2022 and bought in 2023 is in neither.
+    [Fact]
+    public void AReshuffleJudgedFrom2023CountsTheHoldingsChosenInItsOwnYearsAlone()
+    {
+        static SharedPick Held(string ticker, DateOnly listed, DateOnly bought, DateOnly ended, decimal sale) =>
+            new(ticker, listed, bought, 100m, null, ended, sale, 1, 10, true, null, 1, null, null, null, null, []);
+
+        DateOnly[] week = [new(2023, 1, 3), new(2023, 1, 4), new(2023, 1, 5), new(2023, 1, 6)];
+        DateOnly[] sessions = [.. LateWeek, new(2022, 12, 29), new(2022, 12, 30), .. week];
+        var picks = new SharedPicks("GSPC", week[^1], SumsClock(0).UtcNow, "SPY", [.. sessions.Select(day => new SharedClose(day, 100m))], sessions,
+        [
+            new SharedStrategy(HeavyweightRule.Name, "the live rule", 20, null, 0, null, null,
+            [
+                new SharedHalf(VerdictHalf.Long, null, EarlyWeek, [], new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null),
+                new SharedHalf(VerdictHalf.Recent, null, sessions,
+                    [Held("MADE", LateWeek[0], LateWeek[1], LateWeek[4], 110m), Held("ACROSS", new(2022, 12, 29), week[0], week[3], 120m), Held("LOST", week[0], week[1], week[3], 90m)],
+                    new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null),
+            ]),
+        ])
+        {
+            Industries = new Dictionary<string, IReadOnlyList<IndustryFrom>>(StringComparer.Ordinal),
+        };
+        var table = Assert.Single(TradeChecks.Worked(picks, SharedResults.Of(picks, _ => { }), [TradeChecks.Of("GSPC")[^1]], _ => { }).Tables);
+
+        Assert.Equal(
+            [(false, LateWeek[0], new DateOnly(2022, 12, 30), 101_000m), (true, week[0], week[3], 99_000m)],
+            table.Spans.Select(span => (span.Judged, span.From, span.To, span.Columns[0].Figures.End)));
+    }
+
+    // Ten quarters of a year, in each a loser that gains half what it could lose and a winner that gains it once, the loser's lead
+    // $5 a share under its benchmark and the winner's $8 over. Refusing the losers beats today's rule in every quarter, refusing both
+    // gives up more than it saves in every one, and a setting that refuses nothing is no better than chance.
+    [Fact]
+    public void EachSettingHasItsOwnChanceOfLuckAgainstTodaysRule()
+    {
+        var days = Weekdays(new DateOnly(2019, 1, 7), 63 * 11);
+
+        SharedPick Quarter(int at, string ticker, decimal sale, double reward, double lead) =>
+            new(ticker + at, days[(63 * at) + 5], days[(63 * at) + 6], 100m, 90m, days[(63 * at) + 8], sale, 1, null, true, null, 1, null, null, null, lead, []) { Reward = reward };
+
+        var picks = new SharedPicks("SML", days[^1], SumsClock(0).UtcNow, "IJR", [.. EarlyWeek.Concat(days).Select(day => new SharedClose(day, 100m))], [.. days],
+        [
+            new SharedStrategy(DriftRule.Name, "the live rule", 20, null, 0, null, null,
+            [
+                new SharedHalf(VerdictHalf.Long, null, EarlyWeek, [], new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null),
+                new SharedHalf(VerdictHalf.Recent, null, days,
+                    [.. Enumerable.Range(0, 10).SelectMany(at => new[] { Quarter(at, "LOST", 95m, 0.5, -5), Quarter(at, "WON", 108m, 1, 8) })],
+                    new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null),
+            ]),
+        ])
+        {
+            Industries = new Dictionary<string, IReadOnlyList<IndustryFrom>>(StringComparer.Ordinal),
+        };
+        var result = TradeChecks.Worked(picks, SharedResults.Of(picks, _ => { }), [.. TradeChecks.Of("SML").Take(2)], _ => { });
+        var chances = result.Tables.SelectMany(table => table.Spans.Single(span => span.Judged).Columns.Skip(1)).Select(column => column.Luck!.Value).ToArray();
+
+        Assert.True(chances[0] < 0.05, $"refusing every loser is put down to luck {chances[0]}");
+        Assert.All(chances[1..], chance => Assert.True(chance > 0.5, string.Join(", ", chances)));
+    }
+
+    // The settings the operator asked for, three of each of the first three checks and two of the reshuffle.
+    [Fact]
+    public void EachCheckIsTriedAtTheSettingsAskedForAndNoOther()
+    {
+        var checks = TradeChecks.Of("MID");
+
+        Assert.Equal([1, 1.5, 2], checks[0].Settings.Select(one => one.Checks.LeastReward));
+        Assert.Equal([0.5, 1, 2], checks[1].Settings.Select(one => one.Checks.MostUnder));
+        Assert.Equal([0.10m, 0.20m, 0.30m], checks[2].Settings.Select(one => one.Checks.MostInOneIndustry));
+        Assert.Equal([2, 4], checks[3].Settings.Select(one => one.Parts));
+        Assert.Equal(["At least 1 times", "No more than 0.5 under", "At most 10%", "In 2 parts"], checks.Select(one => one.Settings[0].Words));
     }
 
     // A test whose own ending today's rule does not come out at is named, once for each table judged on its years, and so are picks

@@ -494,7 +494,7 @@ public static partial class VerdictWalks
     // its exit or its book sold it at, or at the next open where its book sells there, a half sold first; its sale its buy moved by its result, none where it
     // is still held, and no trade where its order bought nothing. Its closes are its stock's own, the last one standing over a
     // session it holds no bar for. Its result, benchmark and lead are its book's record's.
-    static VerdictPick BookPick(string family, HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
+    public static VerdictPick BookPick(string family, HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
     {
         var ticker = tape.Tickers[trade.Name];
         var figures = new VerdictPick(ticker, tape.Calendar[Math.Min(fill.Night, tape.Calendar.Length - 1)], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings)

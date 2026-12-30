@@ -194,9 +194,9 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
     // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
     public static bool Reshuffles(string family) => family == QualityRule.Name || family == HeavyweightRule.Name;
 
-    const int LaterWeeks = 3;
+    public const int LaterWeeks = 3;
 
-    static SharedPick PickOf(VerdictPick pick, int place, string? industry, int later = 0)
+    public static SharedPick PickOf(VerdictPick pick, int place, string? industry, int later = 0)
     {
         var trade = pick.Trade(place);
 
