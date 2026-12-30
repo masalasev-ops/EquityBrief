@@ -1025,7 +1025,7 @@ public sealed partial class MarkRenderer
 
     // What it says instead under the stop of a plan selling half first, which moves up once that half sells.
     // see: A page states the settings its strategy runs with, and a check reads each beside its rule
-    public const string MovesWithTheHalf = "It moves up to the buy once half sells.";
+    public const string MovesWithTheHalf = "The stop moves up to the buy once half sells.";
 
     public const string NotTheStocksChance = "That is the rule's record, not this stock's chance.";
 

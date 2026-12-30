@@ -148,6 +148,33 @@ public sealed partial class MarkRenderer
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
+    // How many of a strategy's trades and orders took each part of its take-profit row, from the note each row draws: at the band above,
+    // at the multiple of the risk where its night read none, or half first. None where no note names a band or its absence.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string? TakesProfitFrom(IReadOnlyList<string?> notes)
+    {
+        const string NoBand = ": no band above on its night";
+        var multiples = notes.Where(note => note?.EndsWith(NoBand, StringComparison.Ordinal) == true).ToArray();
+        var band = notes.Count(note => note == "the band above, read on its night");
+        var halves = notes.Count(note => note?.StartsWith("half ", StringComparison.Ordinal) == true);
+
+        if (multiples.Length + band == 0)
+        {
+            return null;
+        }
+
+        static string Take(int count) => count == 1 ? "takes" : "take";
+
+        string[] parts =
+        [
+            .. band > 0 ? [FormattableString.Invariant($"{band} {Take(band)} profit at the band above read on its night")] : Array.Empty<string>(),
+            .. multiples.Length > 0 ? [FormattableString.Invariant($"{multiples.Length} {(band > 0 ? string.Empty : Take(multiples.Length) + " profit ")}at {multiples[0]!.Split(':')[0]}, its night having read no band above")] : Array.Empty<string>(),
+            .. halves > 0 ? [FormattableString.Invariant($"{halves} {(halves == 1 ? "sells" : "sell")} half first")] : Array.Empty<string>(),
+        ];
+
+        return "Of its trades and orders below, " + (parts.Length == 1 ? parts[0] : string.Join(", ", parts[..^1]) + ", and " + parts[^1]) + ". Each row says which.";
+    }
+
     // The running revision's card: the running box, the plan, what changed from the one before, its tiles and its lists.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
@@ -180,14 +207,10 @@ public sealed partial class MarkRenderer
 
             // Which part of the take-profit row each of its trades and orders took, counted, so the row and the prices agree.
             string?[] notes = [.. waiting.Select(row => row.TakeProfitFrom), .. trades.Where(trade => trade.Open is not null).Select(trade => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, trade.Ticker, trade.Listed)))];
-            var noBand = notes.Count(note => note is not null && note.EndsWith(": no band above on its night", StringComparison.Ordinal));
-            var band = notes.Count(note => note == "the band above, read on its night");
 
-            if (noBand + band > 0)
+            if (TakesProfitFrom(notes) is { } from)
             {
-                var multiple = notes.FirstOrDefault(note => note is not null && note.EndsWith(": no band above on its night", StringComparison.Ordinal))?.Split(':')[0];
-
-                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from data-no-band=\"{noBand}\" data-band=\"{band}\">Of its trades and orders below, {band} {(band == 1 ? "takes" : "take")} profit at the band above read on its night, and {noBand} at {Escaped(multiple ?? "the multiple of the risk")}, its night having read no band above. Each row says which.</p>"));
+                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from>{Escaped(from)}</p>"));
             }
         }
 

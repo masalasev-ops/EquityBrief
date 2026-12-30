@@ -518,9 +518,12 @@ public sealed partial class SinglePageApp
     // closed its list, or that it found none with the stock closest to it and the step that stock missed.
     static string TileLine(FamilyCardView card, IReadOnlyList<CloseToBuyRow>? closeToBuy, MarketLineView line)
     {
-        if (card.Picks.Count > 0)
+        // A stock its own rule ordered tonight off the night's list is a pick of the night, as the count above the table takes it.
+        var picks = card.Picks.Count + card.HeldAgain.Count(one => one.HeldAgain is { Ordered: true });
+
+        if (picks > 0)
         {
-            return card.Picks.Count == 1 ? "1 pick tonight." : Invariant($"{card.Picks.Count} picks tonight.");
+            return picks == 1 ? "1 pick tonight." : Invariant($"{picks} picks tonight.");
         }
 
         if (card.NotComputed)

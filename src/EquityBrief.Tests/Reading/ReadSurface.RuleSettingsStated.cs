@@ -98,6 +98,23 @@ public partial class ReadSurface
         Assert.Empty(Misstated(EarningsStated, TheLarge));
     }
 
+    // The count beneath a strategy's plan covers every trade and order that names where it takes profit: Bounce on the S&P 400's eight at
+    // the band and fifteen selling half first, on the S&P 500 three and nineteen at the multiple, and none with nothing of either.
+    [Fact]
+    public void TheCountUnderAPlanCoversEachTradeAndOrderSellingHalfFirst()
+    {
+        const string AtTheBand = "the band above, read on its night";
+        const string AtTheMultiple = "2 times the risk: no band above on its night";
+        const string HalfFirst = "half at $46.90, the stop on the rest then moved up to the buy; the rest at its time limit or its stop";
+
+        static string? Said(params (int Count, string? Note)[] notes) => MarkRenderer.TakesProfitFrom([.. notes.SelectMany(one => Enumerable.Repeat(one.Note, one.Count))]);
+
+        Assert.Equal("Of its trades and orders below, 8 take profit at the band above read on its night, and 15 sell half first. Each row says which.", Said((8, AtTheBand), (14, HalfFirst), (1, "half sold on 4 Dec at $122.00")));
+        Assert.Equal("Of its trades and orders below, 3 take profit at the band above read on its night, and 19 at 2 times the risk, its night having read no band above. Each row says which.", Said((3, AtTheBand), (19, AtTheMultiple), (2, null)));
+        Assert.Equal("Of its trades and orders below, 1 takes profit at 2 times the risk, its night having read no band above. Each row says which.", Said((1, AtTheMultiple)));
+        Assert.Null(Said((4, HalfFirst), (1, null)));
+    }
+
     // A sector heavyweight's card stating its stop, its risk or its raised stop from the buy is named by each, and another strategy's
     // card beside it, measured from the price it paid, is not.
     [Fact]
