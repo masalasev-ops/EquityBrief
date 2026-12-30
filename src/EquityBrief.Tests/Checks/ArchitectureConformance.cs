@@ -1525,8 +1525,8 @@ public partial class ArchitectureConformance
         // 404 with the bar's five rows and the Run page's two of a task paused and of what a run overnight did not do, Home's
         // two banners and its row of what a run overnight did not do taken out. 405 with the bar's line saying a newer version
         // is running. 408 with the orders the news holds back, on Orders and on Reached today, and a strategy's account beside the
-        // same one with no news read. 409 with why the paper trades lost money.
-        Assert.Equal(409,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // same one with no news read. 409 with why the paper trades lost money. 411 with the shared account's card and its page.
+        Assert.Equal(411, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the

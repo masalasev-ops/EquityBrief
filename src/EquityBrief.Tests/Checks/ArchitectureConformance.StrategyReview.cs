@@ -31,6 +31,7 @@ public partial class ArchitectureConformance
 
         // The test of one account taking an index's six strategies' orders.
         .. ComponentAccess.SharedAccountTestRows,
+        .. FixtureExpectations.SharedPaperClaims,
 
         // The store of what an order opened outside its range did in it.
         .. SchemaColumns.RangeFillStoreRows,
