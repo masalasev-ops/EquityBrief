@@ -643,6 +643,7 @@ public partial class ReadSurface
         // A page of its own address beside one whose pattern takes any part is answered by its own, as the server answers it.
         Assert.Equal("/screens/paper/changed", MainScreens.EndpointOf(endpoints, "/screens/paper/changed")!.Value.Endpoint.RoutePattern.RawText);
         Assert.Equal("/screens/paper/worth", MainScreens.EndpointOf(endpoints, "/screens/paper/worth")!.Value.Endpoint.RoutePattern.RawText);
+        Assert.Equal("/screens/paper/shared", MainScreens.EndpointOf(endpoints, "/screens/paper/shared")!.Value.Endpoint.RoutePattern.RawText);
     }
 
     // The Run page's row is read by the app alone, which opens it on the page it was handed, so an address naming one is kept

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EquityBrief.Core.Cards;
-using EquityBrief.Core.Families;
+using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Worker.SharedAccounts;
 
@@ -78,9 +78,8 @@ public sealed record SharedPicks(
     IReadOnlyList<DateOnly> Calendar,
     IReadOnlyList<SharedStrategy> Strategies)
 {
-    // The order the strategies take turns in.
-    public static IReadOnlyList<string> Turns { get; } =
-        [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name];
+    // The order the strategies take turns in, the one the account on paper takes them in.
+    public static IReadOnlyList<string> Turns => SharedPaper.Turns;
 
     // A ranking may be endless, which a strategy gives a stock it reads nothing of so it stands last, and is kept as it is.
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

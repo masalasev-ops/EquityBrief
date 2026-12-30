@@ -1,0 +1,43 @@
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
+
+namespace EquityBrief.Api.Reading;
+
+// An index's shared account on paper, worked from the six strategies' own stored trades once until the store is next written.
+// see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+public sealed partial class ReadApi
+{
+    // Every setting a strategy ran since the account opened is read, one replaced since among them: the account's one lot of cash bought
+    // what that setting picked, so what it made stays in the account though it stands on no page of the strategy's own. None on an index
+    // the account does not run on, and none before it opens.
+    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    public async Task<SharedPaper?> SharedAsync(UniverseChoice size, DateOnly night, AccountSettings settings)
+    {
+        if (!SharedPaper.OpenOn(size.Code, night))
+        {
+            return null;
+        }
+
+        using var every = RunningSettings.Use([]);
+
+        return await KeptAsync(Named("shared-account", size.Code, night, settings, yours: false), async () =>
+        {
+            var worked = await WorkedAsync(size, night, settings, yours: false);
+            var walk = await SharedPaper.WalkAsync(Paper, worked, settings, night);
+            var book = await OrderStatusesAsync(size.Code, night, settings);
+            var raised = await Paper.TrailStopsBeforeAsync(size.Code, SharedPaper.Opens, night);
+            var ranges = await AccountOrderWork.RangesAsync(Paper, book.States.Where(state => state.Listed >= SharedPaper.Opens), night);
+            var shared = SharedPaper.Of(size.Code, walk, worked, settings, night, raised).WithWaiting(book, worked, settings, ranges);
+            var held = HeldFill.On(await Paper.HeldFillsAsync(), night).Values;
+            string[] named = [.. shared.Trades.Select(trade => trade.Stated.Trade.Ticker).Concat(shared.Passed.Select(pass => pass.Trade.Ticker)).Concat(shared.Waiting.Select(order => order.Ticker)).Distinct(StringComparer.Ordinal)];
+            var stocks = await PaperStocksAsync(named, night);
+
+            return shared with
+            {
+                Stopped = held.Count(order => order.Index == size.Code && order.Listed >= SharedPaper.Opens && order is { State: HeldFill.Ended, FilledOn: null, HeldBy: not null }),
+                Companies = stocks.ToDictionary(stock => stock.Key, stock => stock.Value.Company, StringComparer.Ordinal),
+            };
+        });
+    }
+}

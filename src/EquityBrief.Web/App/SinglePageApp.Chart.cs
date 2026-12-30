@@ -536,6 +536,7 @@ public sealed partial class SinglePageApp
         ["/screens/judge-nights"] = "The AI stock picker's nights",
         [PaperChangedScreen] = "What changed since yesterday, under Paper trading",
         [WorthScreen] = WorthEntry,
+        [SharedScreen] = SharedEntry,
         [PickerChangedScreen] = "What changed since yesterday, under the AI stock picker",
         ["/screens/picker-learns"] = "What the AI stock picker learns",
         ["/screens/chart/{ticker}"] = "A stock's chart",

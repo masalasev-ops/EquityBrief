@@ -159,7 +159,7 @@ public static partial class SiteSweep
     public static readonly IReadOnlyList<string> IndexScreens =
     [
         SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
-        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
+        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperChangedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.SharedRoute, SinglePageApp.PaperClosedRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
         SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerChangedRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
@@ -758,6 +758,17 @@ public static partial class SiteSweep
         }
 
         made++;
+
+        // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+        if (IsSharedPage(page.Html))
+        {
+            foreach (var row in SharedAdds(page.Html).Concat(SharedAcross(page, drawn)))
+            {
+                Say(SiteSweepResult.Money, row);
+            }
+
+            made += SharedAssertions;
+        }
 
         if (IsRulePage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } ruled)
         {
@@ -1369,6 +1380,7 @@ public static partial class SiteSweep
             SinglePageApp.PaperChangedRoute => "Paper trading's what changed since yesterday",
             SinglePageApp.PickerChangedRoute => "The AI stock picker's what changed since yesterday",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
+            SinglePageApp.SharedRoute => "Paper trading's shared account",
             SinglePageApp.PaperClosedRoute => "Paper trading's closed trades",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
             SinglePageApp.WorthRoute => SinglePageApp.WorthEntry,
