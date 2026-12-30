@@ -247,7 +247,7 @@ public partial class FixtureExpectations
                 "BROB Broxton Inc | Strong earnings | $50.00 or less | Nothing: it holds this stock already | Fri 5 Feb",
             ],
             SharedRowsOf(third, "waiting"));
-        Assert.Contains("The two together would cost $19,800 and it has $6,137. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.", InWords(third), StringComparison.Ordinal);
+        Assert.Contains("The 2 it would buy come to $19,800 and it has $6,137. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.", InWords(third), StringComparison.Ordinal);
 
         await TheAccountsCheckReplaysTheSharedAccount(store);
         await TheSharedAccountsPageReadsTheStopsRaisedAndHowItsMonthlyRuleSells(store);

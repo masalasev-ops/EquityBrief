@@ -319,7 +319,10 @@ public sealed partial class MarkRenderer
             return $"It would buy none of them today. It has {Whole(cash)}.";
         }
 
-        var all = buys.Length == 1 ? "It would cost" : buys.Length == 2 ? "The two together would cost" : FormattableString.Invariant($"All {buys.Length:#,0} together would cost");
+        var some = buys.Length < shared.Waiting.Count;
+        var all = buys.Length == 1 ? (some ? "The one it would buy costs" : "It would cost")
+            : some ? FormattableString.Invariant($"The {buys.Length:#,0} it would buy come to")
+            : buys.Length == 2 ? "The two together would cost" : FormattableString.Invariant($"All {buys.Length:#,0} together would cost");
         var said = $"{all} {Whole(need)} and it has {Whole(cash)}";
 
         return need <= cash
