@@ -64,6 +64,10 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
     // see: One function states how an account sells and every page states an exit by it
     public BookSales HeavyweightSales { get; init; } = new();
 
+    // How many of an index's orders the news ended with nothing bought, of those placed from the night the account opened.
+    public static int StoppedOn(string index, IEnumerable<HeldFill> held) =>
+        held.Count(order => order.Index == index && order.Listed >= Opens && order is { State: HeldFill.Ended, FilledOn: null, HeldBy: not null });
+
     // The company of each stock it names, by its symbol.
     public IReadOnlyDictionary<string, string?> Companies { get; init; } = new Dictionary<string, string?>(StringComparer.Ordinal);
 

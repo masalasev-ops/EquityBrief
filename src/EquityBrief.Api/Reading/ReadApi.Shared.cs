@@ -36,7 +36,7 @@ public sealed partial class ReadApi
 
             return shared with
             {
-                Stopped = held.Count(order => order.Index == size.Code && order.Listed >= SharedPaper.Opens && order is { State: HeldFill.Ended, FilledOn: null, HeldBy: not null }),
+                Stopped = SharedPaper.StoppedOn(size.Code, held),
                 FundamentalsDays = fundamentals?.Settings is { } read ? TonightScreen.SettingOf(read).Sessions : null,
                 HeavyweightSales = RuleRegister.HeavyweightSalesOn(size.Code, night, await RegisteredCandidatesAsync()),
                 Companies = stocks.ToDictionary(stock => stock.Key, stock => stock.Value.Company, StringComparer.Ordinal),

@@ -88,7 +88,7 @@ public sealed partial class SinglePageApp
     const string SharedHowTitle = "The same orders, one lot of cash";
 
     // The account's card on Accounts, beneath the statement of the six.
-    static string SharedCard(SharedPaper? shared, DateOnly? night, UniverseChoice chosen, decimal started) =>
+    public static string SharedCard(SharedPaper? shared, DateOnly? night, UniverseChoice chosen, decimal started) =>
         shared is not null ? Cards.Computed(SharedEntry, MarkRenderer.SharedOnAccounts(shared, chosen.Name, SharedAddress(chosen, new SharedPages())), title: "One " + Invariant($"${started:#,0}") + " for all six strategies' orders", stamp: Cards.Night(night), region: "shared-account")
         : SharedPaper.RunsOn(chosen.Code) ? Cards.Computed(SharedEntry, MarkRenderer.SharedNotYet(started), title: "Not open yet", region: "shared-account")
         : Cards.Computed(SharedEntry, MarkRenderer.SharedNone(chosen.Code, chosen.Name), title: $"None on the {Escaped(chosen.Name)}", region: "shared-account");
