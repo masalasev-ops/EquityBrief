@@ -1738,8 +1738,8 @@ public partial class ArchitectureConformance
         // two banners and its row of what a run overnight did not do taken out, and the night's state on Plans read as four
         // parts where it was six. 773 with the bar's line saying a newer version is running. 776 with the orders the news holds
         // back, on Orders and on Reached today, and a strategy's account beside the same one with no news read. 777 with why the
-        // paper trades lost money.
-        Assert.Equal(777,inDocument.Length);
+        // paper trades lost money. 779 with the shared account's card and its page.
+        Assert.Equal(779, inDocument.Length);
 
         var written = Scope.ScreensKeys();
 
