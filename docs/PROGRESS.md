@@ -20518,7 +20518,7 @@ Agreed:     a second program, `prompts/2026-12-30-28.3-check-four-checks.py`, wo
             and agrees on every figure.
 Tests:      6,786, 13 more than 28.1b's: each check at each of its edges on made-up trades, each setting's own chance of luck, the
             later parts of a holding with their own night and benchmark, and today's rule equal to the account's own result.
-Mutated:    72, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 46 of
+Mutated:    74, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 46 of
             the first 71 turned a test red at the first run, and the rest did once tests were written for them, but two that sat in
             conditions no trade could reach, which are gone. The three in the reading of an industry's spelling all did.
 Moved:      the sums' own fingerprint, `ba92c8a5fd6baeab` to `ed736dd0bc25d807`, since files they read changed. No migration, and no
