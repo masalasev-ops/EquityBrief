@@ -437,10 +437,10 @@ public partial class FixtureExpectations
             never.Execute($"DELETE FROM order_change WHERE session_date = '{Day(OrderThirdDay)}';");
             Assert.Contains("data-changes=\"none\"", await Orders(2), StringComparison.Ordinal);
 
-            // The night after names none of the three anywhere.
+            // The night after names none of the three anywhere but on the shared account's page.
             TradedAt(store, OrderFourthDay, 55m, 100m);
             await NightWorked(store, OrderFourthDay);
-            Assert.All(Other(await EveryPageAt(store, InNewYork(OrderFourthDay, 21, 30))), page => Assert.DoesNotMatch("\\b(PULB|DRIB|QUAB)\\b", page.Value));
+            Assert.All(Other(ButTheSharedAccount(await EveryPageAt(store, InNewYork(OrderFourthDay, 21, 30)))), page => Assert.DoesNotMatch("\\b(PULB|DRIB|QUAB)\\b", page.Value));
         }
     }
 

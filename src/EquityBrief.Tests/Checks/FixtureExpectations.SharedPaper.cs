@@ -7,6 +7,7 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
+using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
@@ -21,6 +22,12 @@ namespace EquityBrief.Tests.Checks;
 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
 public partial class FixtureExpectations
 {
+    internal static readonly string[] SharedPaperClaims =
+    [
+        CheckReach.Key("15.21 Paper trading", "The shared account's card"),
+        CheckReach.Key("15.21 Paper trading", "The shared account"),
+    ];
+
     // Nine more stocks that Bounce in an uptrend orders on the night the account opens, after its own best, which is PULB.
     static readonly string[] SharedMore = ["XAAA", "XBBB", "XCCC", "XDDD", "XEEE", "XFFF", "XGGG", "XHHH", "XIII"];
 
