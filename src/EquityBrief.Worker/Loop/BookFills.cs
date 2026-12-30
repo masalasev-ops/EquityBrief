@@ -40,7 +40,7 @@ public sealed record BookFill(HeavyweightTrade Own)
     // over what its stop would lose at the price paid, none where it places either nowhere; and, bought at an open, how many typical
     // daily moves that open stood under the night's close it was ordered at, none where it opened at or over it.
     // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
-    public int Night { get; init; }
+    public int Night { get; init; } = Own.Entry;
 
     public double? Reward { get; init; }
 

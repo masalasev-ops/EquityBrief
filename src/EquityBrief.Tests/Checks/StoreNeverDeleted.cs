@@ -110,7 +110,7 @@ public class StoreNeverDeleted
         // fourth part IdeaTestRun writes the picks file the operator names on its command, never the store, to which that run
         // writes nothing. PicksProofKeeper writes the account audit's list of every breach to a file of its own under the data
         // root, never the store, which the next night's proof reads to tell a new breach from one already listed. SharedAccountTest
-        // writes its page and its trades, and SharedPicks its picks and its figures, into the shared account's folder under the data
+        // writes its pages and its trades, and SharedPicks its picks and its figures, into the shared account's folder under the data
         // root, a folder an index, a run again writing them over the ones before.
         Assert.Equal(
             [
@@ -186,6 +186,7 @@ public class StoreNeverDeleted
                 "RunningWork.cs: FileOptions.DeleteOnClose(path)",
                 "SearchMeasurementRun.cs: File.WriteAllTextAsync(Path.Combine(folder, name))",
                 "SearchMeasurementRun.cs: File.WriteAllTextAsync(file)",
+                "SharedAccountTest.cs: File.WriteAllTextAsync(Path.Combine(folder, ChecksPageFile))",
                 "SharedAccountTest.cs: File.WriteAllTextAsync(Path.Combine(folder, PageFile))",
                 "SharedAccountTest.cs: File.WriteAllTextAsync(Path.Combine(folder, TradesFile))",
                 "SharedPicks.cs: File.Create(path)",
