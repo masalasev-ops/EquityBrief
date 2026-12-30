@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
@@ -104,9 +105,11 @@ public partial class FixtureExpectations
     }
 
     // The pages asked for at 9 pm on a night, each read as the shell shows it.
-    static async Task<IReadOnlyList<string>> SharedPagesOn(TemporaryStore store, DateOnly night, params string[] asked)
+    static Task<IReadOnlyList<string>> SharedPagesOn(TemporaryStore store, DateOnly night, params string[] asked) => SharedPagesAt(store, night, 21, asked);
+
+    static async Task<IReadOnlyList<string>> SharedPagesAt(TemporaryStore store, DateOnly night, int hour, params string[] asked)
     {
-        using var host = new Reading.ReadSurface.Host(store.Root, FixedClock.At(InNewYork(night, 21, 0), SessionZones.UnitedStates), asSent: true);
+        using var host = new Reading.ReadSurface.Host(store.Root, FixedClock.At(InNewYork(night, hour, 0), SessionZones.UnitedStates), asSent: true);
         using var client = host.CreateClient();
         var pages = new List<string>();
 
@@ -230,6 +233,30 @@ public partial class FixtureExpectations
         Assert.Contains("The two together would cost $19,800 and it has $6,137. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.", InWords(third), StringComparison.Ordinal);
 
         await TheAccountsCheckReplaysTheSharedAccount(store);
+        await TheSharedAccountsPageReadsTheStopsRaisedAndHowItsMonthlyRuleSells(store);
+    }
+
+    // PULB's stop trails by $3.00, and the night of the 5th raised it to $46.50, which is what it closed under on the 6th. Sector
+    // heavyweights is registered to sell under its 200-day average and at no reshuffle.
+    static async Task TheSharedAccountsPageReadsTheStopsRaisedAndHowItsMonthlyRuleSells(TemporaryStore store)
+    {
+        var heavyweights = MidOrderOf(HeavyweightRule.Name);
+        var under = CandidateEvaluator.Write(FrozenMoved(IndexRuleOf(heavyweights)!.Parameters, (IndexHeavyweightCandidate.LeadingExitParameter, 0), (IndexHeavyweightCandidate.AverageExitParameter, 1)));
+
+        store.Execute(string.Join("\n",
+        [
+            RowOf(
+                "trail_stop",
+                ("run_id", "constructed"), ("session_date", Day(OrderReadDay)), ("index_code", "MID"), ("family", SetupFamilies.Pullback), ("ticker", "PULB"), ("listed_on", Day(OrderReadNight)),
+                ("first_stop", "46.00"), ("stop", "46.50"), ("written_at", "2027-01-06T01:00:00Z")),
+            .. FamilyRows(store, "SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'candidate_register';").Select(trigger => $"DROP TRIGGER {trigger};"),
+            $"UPDATE candidate_register SET parameters = '{under}' WHERE candidate = '{LiveRuleOf(heavyweights)}';",
+        ]));
+
+        var page = Assert.Single(await SharedPagesAt(store, OrderThirdDay, 22, "paper/shared?universe=400"));
+
+        Assert.StartsWith("Closed under its stop, which had risen to $46.50, sold at the next open ", Assert.Single(SharedWhysOf(page)), StringComparison.Ordinal);
+        Assert.Contains("HEVB 4502.90 4500.00 42.10 | Sector heavyweights 45 shares bought at $100.00, last close $100.00, held until it closes under its 200-day average, dividends $45", SharedLinesOf(page, "open"));
     }
 
     // The night's check of every account works the shared account again by the rules each account is held to: it finds nothing in the one
@@ -572,6 +599,10 @@ public partial class FixtureExpectations
         Assert.Contains("Not open yet It opens on the night of Mon 4 Jan with $100,000, and takes the orders the six strategies place from that night on.", page, StringComparison.Ordinal);
         Assert.Contains("The same orders, one lot of cash", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Is it making money?", page, StringComparison.Ordinal);
+
+        // Its card on Accounts says the same before it opens, on an index it will run on and on the one it will not.
+        Assert.Contains("Not open yet", InWords(SinglePageApp.SharedCard(null, before, Universes.Mid, 100_000m)), StringComparison.Ordinal);
+        Assert.Contains("None on the S&P 500", InWords(SinglePageApp.SharedCard(null, before, Universes.Large, 100_000m)), StringComparison.Ordinal);
 
         var none = InWords(new SinglePageApp().SharedRegion(new MarkRenderer(), null, SharedPaper.Opens, Universes.Large, 100_000m, new()));
 

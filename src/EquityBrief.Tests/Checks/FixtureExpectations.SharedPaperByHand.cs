@@ -381,4 +381,65 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("data-shared-stopped", up, StringComparison.Ordinal);
         Assert.Contains("The morning's news stopped 2 more orders. Neither this account nor the strategy's own bought them.", InWords(MarkRenderer.SharedStrategies(SharedOf(SharedPaper.Opens) with { Stopped = 2 })), StringComparison.Ordinal);
     }
+    // Bounce's order at its place 11 buys first, at a tenth of $100,000: 204 shares at $49.00, $9,996. Breakout's three at places 1 to 3
+    // buy after it, and what they cost to trade takes the account under $99,960, a tenth of which is less than those 204 shares. The check
+    // replays them in the order they bought and finds nothing; by their places it would find Bounce's a share too many.
+    [Fact]
+    public async Task TheAccountsCheckReplaysTheSharedAccountInTheOrderItBought()
+    {
+        static PaperTrade Order(string ticker, int place) => SharedOrderOf(ticker, place, buy: 49m) with { RoundTrip = 0.20m };
+
+        var walk = await SharedPaper.WalkAsync(
+            OpensOnly.Of(),
+            SharedWorkedOf(
+                SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (Order("AAA", 11), null)),
+                SharedViewOf(BreakoutRule.Name, PaperAccountView.Live, (Order("BBB", 1), null), (Order("CCC", 2), null), (Order("DDD", 3), null))),
+            AccountSettings.Example,
+            SharedLast);
+
+        Assert.Equal(["AAA bought", "BBB bought", "CCC bought", "DDD bought"], OfferedBy(walk));
+        Assert.Equal(204, walk.Orders[0].Shares);
+        Assert.Empty(SharedBreachesOf(AccountAudit.SharedAccount, AccountAudit.AsItBought(walk)));
+        Assert.Equal(["AAA " + AccountAudit.TenthCap], SharedBreachesOf(AccountAudit.SharedAccount, [.. walk.Orders.Select(one => new PaperTaken(one.Order.Trade, one.Shares, one.Skipped))]));
+    }
+
+    // Each breach the check finds in an account of a kind: its stock and its rule.
+    static string[] SharedBreachesOf(string kind, IReadOnlyList<PaperTaken> walked) =>
+        [.. AccountAudit.Check([new AccountAudit.Account("MID", "an account", kind, AccountSettings.Example with { PositionCap = PaperAccount.AccountCap }, walked, [])], []).Select(breach => $"{breach.Ticker} {breach.Rule.Split(" (from")[0]}")];
+
+    // Breakout orders AAA on the night of the 5th while Bounce's is held, and buys it on the 7th once that has sold. Each strategy placed one
+    // order, so the shared account breaks no rule by it, where one strategy's own account would have ordered a stock it held.
+    [Fact]
+    public void TwoStrategiesOrdersForAStockBreakNoRuleOfTheSharedAccount()
+    {
+        PaperTaken[] walked =
+        [
+            new(SharedOrderOf("AAA") with { Ended = SharedDays[3], Sale = 50m }, 100, null),
+            new(SharedOrderOf("AAA", 2, day: 7, listed: 5), 100, null),
+        ];
+
+        Assert.Empty(SharedBreachesOf(AccountAudit.SharedAccount, walked));
+        Assert.Equal(["AAA " + AccountAudit.OrderedAgain], SharedBreachesOf(AccountAudit.RuleAccount, walked));
+    }
+
+    // Of six orders, the news ended one of the S&P 400's with nothing bought. The others were placed before the account opened, bought in the
+    // end, wait still, ended with no news against them, or are the S&P 600's.
+    [Fact]
+    public void AnOrderCountsAsStoppedByTheNewsOnlyWhereItWasTheAccountsAndNeverBought()
+    {
+        static HeldFill Held(string ticker, string state = HeldFill.Ended, string index = "MID", DateOnly? listed = null) =>
+            new(index, "owner", SetupFamilies.Pullback, ticker, listed ?? SharedPaper.Opens, SharedLast, state, SharedDays[2], SharedDays[3]) { HeldBy = SharedDays[2] };
+
+        HeldFill[] held =
+        [
+            Held("AAA"),
+            Held("BBB", listed: SharedDays[0]),
+            Held("CCC") with { FilledOn = SharedDays[4], Fill = 50m },
+            Held("DDD", HeldFill.Waiting),
+            Held("EEE") with { HeldBy = null },
+            Held("FFF", index: "SML"),
+        ];
+
+        Assert.Equal((1, 1, 0), (SharedPaper.StoppedOn("MID", held), SharedPaper.StoppedOn("SML", held), SharedPaper.StoppedOn("GSPC", held)));
+    }
 }
