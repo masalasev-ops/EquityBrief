@@ -218,8 +218,8 @@ public partial class FixtureExpectations
         Assert.All(new[] { last, first }, html => Assert.All(new[] { "MID", "SML" }, index => Assert.Empty(Named(html, index))));
     }
 
-    // Every trade was bought for $10,000.00. The funds' $170.00 is the S&P 500's 150 + 150 - 200, the S&P 400's 3 at -50, one at -100 and
-    // two at +100, and the S&P 600's 2 at +20 and two at +40. A whole account of $100,000 would have lost $2,000 in the S&P 500's fund,
+    // Every trade was bought for $10,000.00. The funds' $150.00 is the S&P 500's 150 + 150 - 200, the S&P 400's 3 at -50, one at -100 and
+    // two at +100, and the S&P 600's 3 at +20 and one at +40. A whole account of $100,000 would have lost $2,000 in the S&P 500's fund,
     // and made $1,000 in the S&P 400's and $400 in the S&P 600's, so one that bought nothing stands that far ahead or behind. A second half
     // bought on the 12th sold there and then where its trade sold that day, so it loses nothing, and LLL's at $84.00 makes $416.67 where
     // its first lost $450.00.
@@ -230,7 +230,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             [
-                "The 13 trades the settings running now have bought stand $4,345 down together, $4,515 behind the same money in their index funds.",
+                "The 13 trades the settings running now have bought stand $4,345 down together, $4,495 behind the same money in their index funds.",
                 "11 finished: 10 sold at a loss, -$4,395, and 1 at a gain, +$700.",
                 "2 still open, -$650 as they stand.",
                 "Nothing was known against 4 of the 10 that lost money, before the buy.",
@@ -242,7 +242,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             [
-                "Beside the same money in their index funds, large caps stand $1,350 behind, mid caps $2,700 behind and small caps $465 behind.",
+                "Beside the same money in their index funds, large caps stand $1,350 behind, mid caps $2,700 behind and small caps $445 behind.",
                 "Strategy | Together | The same money in its fund | Its stocks against the fund | Whole account against the fund",
                 "Large caps, S&P 500 3 trades: 3 sold at a loss -$1,250 | -$1,250 | +$100 | -$1,350 | +$12,750",
                 "Bounce in an uptrend 1 trade: 1 sold at a loss -$400 | -$400 | +$150 | -$550 | +$1,600",
@@ -260,15 +260,15 @@ public partial class FixtureExpectations
                 "Short-term dip No trade yet | - | - | - | -$1,000",
                 "Sector heavyweights 1 trade: 1 sold at a loss -$450 | -$450 | -$100 | -$350 | -$1,450",
                 "Quality at a fair price 2 trades: 2 open -$650 | -$650 | +$200 | -$850 | -$1,650",
-                "Small caps, S&P 600 4 trades: 3 sold at a loss -$1,045, 1 sold at a gain +$700 | -$345 | +$120 | -$465 | -$3,145",
+                "Small caps, S&P 600 4 trades: 3 sold at a loss -$1,045, 1 sold at a gain +$700 | -$345 | +$100 | -$445 | -$3,145",
                 "Bounce in an uptrend 1 trade: 1 sold at a loss -$655 | -$655 | +$20 | -$675 | -$1,055",
                 "Breakout No trade yet | - | - | - | -$400",
                 "Strong earnings No trade yet | - | - | - | -$400",
-                "Fundamentals 1 trade: 1 sold at a gain +$700 | +$700 | +$40 | +$660 | +$300",
+                "Fundamentals 1 trade: 1 sold at a gain +$700 | +$700 | +$20 | +$680 | +$300",
                 "Short-term dip 1 trade: 1 sold at a loss -$140 | -$140 | +$20 | -$160 | -$540",
                 "Sector heavyweights 1 trade: 1 sold at a loss -$250 | -$250 | +$40 | -$290 | -$650",
                 "Quality at a fair price No trade yet | - | - | - | -$400",
-                "All of them 13 trades: 10 sold at a loss -$4,395, 1 sold at a gain +$700, 2 open -$650 | -$4,345 | +$170 | -$4,515 | -$145",
+                "All of them 13 trades: 10 sold at a loss -$4,395, 1 sold at a gain +$700, 2 open -$650 | -$4,345 | +$150 | -$4,495 | -$145",
                 "Its stocks against the fund: what its trades made beside the same money in the fund, over each trade's own days. Its whole account, idle cash included, against the fund: what the account made beside its full start put in the fund on its first day. Cash waiting for a trade earns nothing, so the two differ.",
             ],
             LinesOn(page, "worth-sizes"));
@@ -414,7 +414,7 @@ public partial class FixtureExpectations
             "it says -$4,345.00 for every trade, and their rows add to -$4,344.00",
             SiteSweep.WorthAdds(RowChanged(page, first, first.Value.Replace("data-worth-money=\"-400.00\"", "data-worth-money=\"-399.00\"", StringComparison.Ordinal))));
         Assert.Contains(
-            "it says $170.00 in their funds for every trade, and their rows add to $171.00",
+            "it says $150.00 in their funds for every trade, and their rows add to $151.00",
             SiteSweep.WorthAdds(RowChanged(page, first, first.Value.Replace("data-worth-fund=\"150.00\"", "data-worth-fund=\"151.00\"", StringComparison.Ordinal))));
 
         // A count drawn otherwise than its mark states it.
@@ -434,7 +434,7 @@ public partial class FixtureExpectations
         Assert.Equal("The 14 trades the settings running now have bought stand $4,645 down together.", LinesOn(page, "worth-early")[0]);
         Assert.Contains("Short-term dip 1 trade: 1 sold at a loss -$300 | -$300 | not read | not read | +$1,700", sizes);
         Assert.Contains("Large caps, S&P 500 4 trades: 4 sold at a loss -$1,550 | -$1,550 | not read | not read | +$12,450", sizes);
-        Assert.Equal("Beside the same money in their index funds, mid caps stand $2,700 behind and small caps $465 behind.", sizes[0]);
+        Assert.Equal("Beside the same money in their index funds, mid caps stand $2,700 behind and small caps $445 behind.", sizes[0]);
         Assert.EndsWith("| -$4,645 | not read | not read | -$445", Assert.Single(sizes, line => line.StartsWith("All of them 14 trades:", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Empty(SiteSweep.WorthAdds(page));
 

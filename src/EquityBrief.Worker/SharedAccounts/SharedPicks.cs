@@ -33,12 +33,20 @@ public sealed record SharedPick(
     double? Lead,
     IReadOnlyList<SharedPart> Parts)
 {
+    // Whether its strategy sells at the next open after the close that decides a sale, so the sale is paid in at that open, and the
+    // close that decided it, which is where it sold where its stock never opened again.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public bool AtTheNextOpen { get; init; }
+
+    public DateOnly? Decided { get; init; }
+
     // The trade an account takes, at a cost more a share where one is given; none for an order that is no trade.
     public PaperTrade? Trade(decimal more = 0m) =>
         Bought is not { } bought || Buy is not { } buy ? null
-        : new PaperTrade(Ticker, bought, buy, Stop, Ended, Sale, buy * more, Place, BookHoldings: Holdings, Listed: Listed)
+        : new PaperTrade(Ticker, bought, buy, Stop, Ended, Sale, buy * more, Place, BookHoldings: Holdings, Listed: Listed, FiredOn: Decided)
         {
             Parts = [.. Parts.Select(part => new PartSale(part.On, part.Price, part.Sold, part.Raises))],
+            AtTheNextOpen = AtTheNextOpen,
         };
 }
 

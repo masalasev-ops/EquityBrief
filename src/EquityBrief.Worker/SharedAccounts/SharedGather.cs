@@ -198,7 +198,11 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
             pick.Rise,
             industry,
             trade is not null && pick.Edge is { } edge && edge * (pick.Risk ?? Statistic.FromPrice(trade.Buy)) is var lead && double.IsFinite(lead) ? lead : null,
-            [.. trade?.Parts.Select(part => new SharedPart(part.On, part.Price, part.Sold, part.Raises)) ?? []]);
+            [.. trade?.Parts.Select(part => new SharedPart(part.On, part.Price, part.Sold, part.Raises)) ?? []])
+        {
+            AtTheNextOpen = pick.AtTheNextOpen,
+            Decided = pick.Decided,
+        };
     }
 
     async Task<(double? Chance, string? Run)> StoredAsync(string index, string family, CancellationToken cancellation)

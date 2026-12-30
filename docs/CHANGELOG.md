@@ -23,6 +23,12 @@ Was, the list of faults: ending at 71.
 Now: number 72, the top of Plans, stands on the list, among what 28.7b builds and in its done condition, with its mockup named, and the decision it narrows stands in the table of decisions this phase changes.
 Why: the operator's order of 2026-12-30, "Add this to phase 28's plan, in stage 7, with the small page faults (part 7B). Don't build it now."
 
+### 2026-12-30 - docs/ARCHITECTURE.html - what Every trade open now says of a trade of Fundamentals waiting for the next open, at 28.2c
+Authorised by: Fundamentals sells at the next open after the close that decides it
+Was, Every trade open now: "and one of Fundamentals waiting for the next open saying which close decided its sale and why".
+Now: "and one of Fundamentals waiting for the next open as sold by the close that decided it with that close's day and why".
+Why: the row listed two things a page shows under one verdict, and the page says one.
+
 ### 2026-12-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - Fundamentals sells at the next open after the close that decides it, at 28.2c
 Authorised by: Fundamentals sells at the next open after the close that decides it
 Was, ARCHITECTURE and the guide, how an account sells: "the sector heavyweights, quality and fundamentals at that close and every other at the next open".

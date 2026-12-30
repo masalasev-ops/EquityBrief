@@ -60,7 +60,7 @@ public partial class FixtureExpectations
                 "pullback: Bounce in an uptrend | running since 16 Nov | 0 | 0 | no trades yet",
                 "breakout: Breakout | running since 16 Nov | 0 | 0 | no trades yet",
                 "drift: Strong earnings | running since 16 Nov | 0 | 0 | no trades yet",
-                "improving: Fundamentals | running since 1 Dec | 0 | 1 | no trades yet",
+                "improving: Fundamentals | running since 31 Dec | 0 | 1 | no trades yet",
                 "heavyweight: Sector heavyweights | running since 1 Dec | 0 | 0 | no trades yet",
             ],
             StrategyRowsOf(placed).Select(row => row.Key + ": " + row.Value));
@@ -107,13 +107,13 @@ public partial class FixtureExpectations
               pullback: Bounce in an uptrend | running since 16 Nov | 0 | 0 | 1 trade, 0 open and 1 closed
               breakout: Breakout | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed
               drift: Strong earnings | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed
-              improving: Fundamentals | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
+              improving: Fundamentals | running since 31 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
               The pullback's trades under the settings running now, part of the system's trades: 1 bought, 0 still open, 1 closed. 0 of its picks, bought or not, have reached a take-profit or a stop, of the 250 a share waits on. Every rule's trades, open and closed, are on Paper trading's Accounts.
             400
               pullback: Bounce in an uptrend | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed
               breakout: Breakout | running since 16 Nov | 0 | 0 | 1 trade, 0 open and 1 closed
               drift: Strong earnings | running since 16 Nov | 0 | 0 | 1 trade, 0 open and 1 closed
-              improving: Fundamentals | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
+              improving: Fundamentals | running since 31 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
               heavyweight: Sector heavyweights | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
               0 of 7 S&P 400 members passed a setup, 0 listed and 0 held back by a trade still open on any index's list
               the S&P 400's strategies placed 0 orders tonight and sold 2 trades
@@ -122,7 +122,7 @@ public partial class FixtureExpectations
               pullback: Bounce in an uptrend | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed
               breakout: Breakout | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed
               drift: Strong earnings | running since 16 Nov | 0 | 0 | 1 trade, 0 open and 1 closed
-              improving: Fundamentals | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
+              improving: Fundamentals | running since 31 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
               heavyweight: Sector heavyweights | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed
               0 of 7 S&P 600 members passed a setup, 0 listed and 0 held back by a trade still open on any index's list
               the S&P 600's strategies placed 0 orders tonight and sold 1 trade
@@ -242,7 +242,7 @@ public partial class FixtureExpectations
                 "Bounce in an uptrend | New settings from 6 Jan | 0 | not shown | no trades yet",
                 "Breakout | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed",
                 "Strong earnings | running since 16 Nov | 0 | 0 | 1 trade, 1 open and 0 closed",
-                "Fundamentals | running since 1 Dec | 0 | 0 | 1 trade, 1 open and 0 closed",
+                "Fundamentals | running since 31 Dec | 0 | 0 | 1 trade, 1 open and 0 closed",
             ],
             StrategyRowsOf(after).Values);
 

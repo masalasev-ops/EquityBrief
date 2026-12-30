@@ -409,8 +409,11 @@ public partial class FixtureExpectations
             return string.Join('|', order.Index, order.Family, order.Ticker, "2027-01-06", order.Monthly ? "100.50" : "48.50", "2027-01-" + ended, "2027-01-" + on, sale.ToString("0.000", CultureInfo.InvariantCulture), result.ToString("0.00000", CultureInfo.InvariantCulture));
         }
 
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: false)).Order(StringComparer.Ordinal), SoldAtItsTakeProfit(store));
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: true)).Order(StringComparer.Ordinal), SoldAtItsStop(store));
+        // The AI stock picker's one, bought on the 5th and never moved, ran out of its five days on the 11th.
+        string Both(bool atItsStop) => string.Join('\n', NewsOrders.Select(order => Sold(order, atItsStop)).Append("GSPC|picker|PICA|2027-01-05|100.00|2027-01-11|2027-01-12|100.000|0.00000").Order(StringComparer.Ordinal));
+
+        Assert.Equal(Both(atItsStop: false), string.Join('\n', SoldAtItsTakeProfit(store)));
+        Assert.Equal(Both(atItsStop: true), string.Join('\n', SoldAtItsStop(store)));
         Assert.DoesNotContain(Query(store, $"SELECT detail FROM run_log WHERE stage = '{TakeProfitPaper.Stage}';"), detail => detail.Contains("not walked", StringComparison.Ordinal));
     }
 

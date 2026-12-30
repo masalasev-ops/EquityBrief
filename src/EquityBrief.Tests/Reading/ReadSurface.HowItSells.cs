@@ -76,6 +76,18 @@ public partial class ReadSurface
         Assert.Equal("Sells at the close of a day that closes below its stop · at or above its take-profit", MarkRenderer.StockCardExits(true));
         Assert.Equal("Sells at the next open after a close below its stop · at or above its take-profit", MarkRenderer.StockCardExits(false));
 
+        // A row of Reached today and a stock's own table say it by the night the trade was listed on.
+        ReachedRowView Reached(string family, DateOnly listed) => new(ReachChecks.Stop, SetupNames.WhoOf(family, "S&P 400"), "FND", null, listed, listed.AddDays(1), 95m, 94m, new TimeOnly(10, 0), true);
+        string Table(string family, DateOnly listed) =>
+            MarkRenderer.NameTradesCard("FND", [new NameTradeView(family, "Revision 3", false, listed, listed.AddDays(1), 101m, 95m, 110m, null, 100m, "The last close stands 1.0% under its buy price.")]);
+
+        Assert.All(cases, one =>
+        {
+            Assert.Equal(one.AtThatClose, Reached(one.Family, one.Listed).AtThatClose);
+            Assert.Contains(one.AtThatClose ? "at that close" : "at the next open", Table(one.Family, one.Listed), StringComparison.Ordinal);
+            Assert.DoesNotContain(one.AtThatClose ? "at the next open" : "at that close", Table(one.Family, one.Listed), StringComparison.Ordinal);
+        });
+
         // Reached today's row of a stop closed under.
         Assert.EndsWith("sells at that close", ReachRecords.UnderItsStop(true), StringComparison.Ordinal);
         Assert.EndsWith("sells at the next open", ReachRecords.UnderItsStop(false), StringComparison.Ordinal);

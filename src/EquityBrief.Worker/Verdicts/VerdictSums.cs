@@ -623,6 +623,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
                 Bought = Later(trade.Bought),
                 Ended = trade.Ended is { } ended ? Later(ended) : null,
                 Listed = trade.Listed is { } listed ? Later(listed) : null,
+                FiredOn = trade.FiredOn is { } fired ? Later(fired) : null,
                 Parts = [.. trade.Parts.Select(part => part with { On = Later(part.On) })],
             };
             given[moved[at]] = trade;
