@@ -198,7 +198,18 @@ public partial class FixtureExpectations
         Assert.Equal(0.189207, SharedFigures.YearGain([new(2019, 1, 1), new(2023, 1, 1)], 100m, 200m)!.Value, 6);
     }
 
-    // Three trades at more cost: 200 shares at $50 pay 15 cents a share more, half at each end, so $2,000 made is $1,970.
+    // Twelve stocks of 83 shares at $100, sold $1 to $12 higher: 83 times 78 is $6,474 made, 83 times 50 of it by the five best and
+    // 83 times 75 by the ten best.
+    [Fact]
+    public void AnAccountLessItsFiveAndItsTenBestTradesTakesOffWhatThoseMade()
+    {
+        var walk = SharedOver(SharedCash.Turns, [.. Enumerable.Range(1, 12).Select(up => ByPlaces($"S{up:00}", 0, 1, 12, ends: 5, sale: 100m + up))]);
+        var figures = SharedFigures.Of(walk, SharedWhole.Size, (_, _) => null);
+
+        Assert.Equal((106_474m, 102_324m, 100_249m), (figures.End, figures.WithoutFive, figures.WithoutTen));
+    }
+
+    // A trade at more cost: 200 shares at $50 pay 15 cents a share more, half at each end, so $2,000 made is $1,970.
     [Fact]
     public void MoreCostIsPaidHalfAtTheBuyAndHalfAtTheSale()
     {
@@ -362,6 +373,18 @@ public partial class FixtureExpectations
         Assert.Equal([SetupFamilies.Pullback, BreakoutRule.Name], picks.Strategies.Select(one => one.Family));
         Assert.All(picks.Strategies, one => Assert.True(one.Halves.Single(half => half.Half == VerdictHalf.Recent).KnownTrades > 0));
         Assert.All(picks.Strategies.SelectMany(one => one.Halves).SelectMany(half => half.Picks).Where(pick => pick.Bought is not null), pick => Assert.NotNull(pick.Order));
+
+        // Each order's six-month rise is read off the store's closes before the session it bought on, the last of them against the
+        // one 126 sessions before it, so nothing of the day it bought is in it.
+        var bought = picks.Strategies.SelectMany(one => one.Halves).SelectMany(one => one.Picks).Where(pick => pick.Bought is not null).ToArray();
+
+        Assert.Contains(bought, pick => pick.Rise is not null and not 0);
+        Assert.All(bought, pick =>
+        {
+            decimal[] closes = [.. Query(store, $"SELECT close FROM bar WHERE ticker = '{pick.Ticker}' AND session_date < '{SumsText(pick.Bought!.Value)}' ORDER BY session_date DESC LIMIT 127;").Select(close => decimal.Parse(close, System.Globalization.CultureInfo.InvariantCulture))];
+
+            Assert.Equal(closes.Length == 127 ? (double)((closes[0] / closes[126]) - 1m) : null, pick.Rise);
+        });
 
         var page = await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.PageFile));
         var results = await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.ResultsFile));
