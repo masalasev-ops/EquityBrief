@@ -20382,6 +20382,19 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    to 28.1b: the account itself, only for an index the operator names.
 
+### 28.7b ruling - The top of Plans becomes one row of six boxes and one card of market prices, built with the small page faults and not before   2026-12-30
+
+Not a checkpoint entry. It lands nothing and changes no code.
+Ordered:    by the operator on 2026-12-30: "Add this to phase 28's plan, in stage 7, with the small page faults (part 7B). Don't
+            build it now." Kept word for word in `prompts/2026-12-30-28.7-plans-top-order.md`.
+Ruled:      everything above "Every plan from the latest night" becomes six boxes and one card of market prices, each fact said
+            once and every link kept, and a check holds the market check's box to the strategies' own checks of the night (see:
+            The top of Plans is six boxes and one card of market prices with each fact said once). It is number 72 of the list of
+            faults in `BUILD_PLAN.md`.
+Verified:   with 28.2c, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both entries.
+Carried:    to 28.7b: the mockup the operator named, `prompts/2026-12-30-28.7-plans-top-mockup.html`, which was not on this machine
+            when the order was read.
+
 ### 28.2c - Fundamentals sells at the next open after the close that decides it, on all three indexes, as a new version with its own $100,000   2026-12-30
 
 Queue:      done, 28.0, 28.1a, 28.2a and 28.2b; in progress, this; next, 28.1b, the shared accounts on the S&P 400 and 600, and
@@ -20429,16 +20442,3 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    - to the night of 31 December: the three older versions' trades closed at the open of 4 January and their orders
               cancelled, read against the audit.
             - to 28.1b: the past figures of the shared accounts, worked again with this sale.
-
-### 28.7b ruling - The top of Plans becomes one row of six boxes and one card of market prices, built with the small page faults and not before   2026-12-30
-
-Not a checkpoint entry. It lands nothing and changes no code.
-Ordered:    by the operator on 2026-12-30: "Add this to phase 28's plan, in stage 7, with the small page faults (part 7B). Don't
-            build it now." Kept word for word in `prompts/2026-12-30-28.7-plans-top-order.md`.
-Ruled:      everything above "Every plan from the latest night" becomes six boxes and one card of market prices, each fact said
-            once and every link kept, and a check holds the market check's box to the strategies' own checks of the night (see:
-            The top of Plans is six boxes and one card of market prices with each fact said once). It is number 72 of the list of
-            faults in `BUILD_PLAN.md`.
-Verified:   with 28.2c, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both entries.
-Carried:    to 28.7b: the mockup the operator named, `prompts/2026-12-30-28.7-plans-top-mockup.html`, which was not on this machine
-            when the order was read.
