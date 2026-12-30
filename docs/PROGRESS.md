@@ -20332,3 +20332,52 @@ Carried:    - to the first night on the merged code: the accounts it writes, rea
               and its sales at the close.
             - to the monthly run of 2 January: its sums, the first with the new order of the day.
             - to 28.7: the sweep still names six cancelled orders of Bounce drawn as six rows, fault 57 of the plan's list.
+
+### 28.1a - One account taking an index's six strategies' orders, tested over the past years on small, mid and large caps   2026-12-30
+
+Queue:      done, 28.0, 28.2a and 28.2b; in progress, this; next, nothing: on the operator's order of 29 December nothing starts
+            after stages 1 and 2 until they say so. 28.1b opens an account only for an index they name.
+Ordered:    by the operator on 2026-12-29 in the phase's plan, the long run on their word that evening, "ok carry on".
+Built:      - `shared-account --index`, by hand alone: it walks each running strategy over the long history, keeps every order it
+              would have placed with its ranking and its stock's rise over six months, those with no cash among them, and then
+              walks one account of $100,000 taking them all, each strategy sizing by its own rule from that account's worth. A day
+              is sales and buys at the open, the orders that reach their price, then sales at the close. A stock held is not
+              bought again.
+            - short cash goes to the strategies in turn or to the biggest six-month riser first. The years to 2018 choose, and
+              where 200 random orders say the gap is no more than luck makes, the strategies take turns.
+            - for each index a page of tables, `prompts/2026-12-30-28.1a-shared-account/`, and a spreadsheet of every order.
+            - the store is read and never written: no account opens, and no page of the app draws it.
+Measured:   over a copy of the store, prices to 29 December 2026, dividends on both sides, $100,000 from January 2019:
+            - small caps, the strategies in turn: $300,126 against IJR's $218,464; worst fall 33.7% against 42.6%; 78 of 200
+              random orders beaten; about 1 in 3 that it is luck.
+            - mid caps, in turn: $300,652 against IJH's $242,880; worst fall 27.2% against 42.2%; 135 of 200; about 1 in 3.
+            - large caps, in turn: $218,703 against SPY's $331,215, which is $112,512 behind; worst fall 28.1% against 33.7%; 165
+              of 200; more than 1 in 2.
+            - to 2018: small caps $241,365 against $245,657, mid caps $229,818 against $228,940, large caps
+              $241,140 against $214,687.
+            None counts as proof: it needs about 1 in 240, and the strategies' picks were chosen on these same years.
+            On large caps each of the six strategies alone ended behind the fund too. The chance of luck of Bounce, Breakout and
+            Strong earnings there came to about 1 in 4, 1 in 12 and 1 in 7, where the sums of 7 December held 1 in 10,951, under
+            1 in 100,000 and 1 in 116; Quality on mid caps came to about 1 in 4 where they held 1 in 2.
+            What lines 1, 3 and 5 of 28.2a's list did to each strategy's own past account stands beside the tables, each account
+            first worked as it stands to its known dollar. From 2019, over the nine accounts of the monthly strategies: line 1
+            $1,643 less in all, more on mid caps and less on the other two; line 3 $24,768 more, 7 of the 9 with more; line 5
+            $12,953 less, most of it on mid caps, Quality $17,669 less and Fundamentals $8,657 more.
+Checked:    each strategy walked alone as its own account buys ends with that account's dollars, on all three indexes, and a second
+            program of another language walks each index again from the saved picks to the same cent.
+Settled:    the tables were worked on 30 December before 28.2b had the accounts pay a sale at the close last. The shared account
+            paid it last already. From here a strategy walked alone as its own account buys runs its day in the same order. Worked
+            again from the same saved picks with both changes in place, every figure of the shared accounts came out the same, and
+            each monthly strategy's own account moved by the dollars of line 5 above and nothing else.
+Tests:      6,725, 17 more than 28.2b's.
+Mutated:    14, each one line of the walk, its figures or its page undone alone in a copy, by the rule stated before the run: each
+            line that does one of the rules above. 13 turned a named test red. The other, a sale paid at the close only where a
+            monthly strategy made it, changes no account: among the saved picks no other strategy sells a stock as it leaves its
+            index, and a trade sold the day it was bought is paid after that day's buys either way.
+Claims:     1,950, 2 more than 28.2b's: the test's row in the catalogue and its row in the table of what reads each store.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,725 of 6,725 tests ran with none failed, migrations 0 to
+            229 with none pending, schema version 229, against `data-ci` and never `data`; the phase report 73 tables, 1,950
+            claims, 1,950 passing, none out of scope and none unexamined, 1,968 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    to 28.1b: the account itself, only for an index the operator names.
