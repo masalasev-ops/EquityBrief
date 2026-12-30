@@ -128,11 +128,11 @@ public static class SharedLuck
 
         if (held.Length < Returns.Blocks.Floor)
         {
-            return [.. ways.Select(_ => ((double?)null, held.Length))];
+            return [.. ways.Select<IReadOnlyList<(int Listed, double Lead)>, (double? Chance, int Blocks)>(_ => (null, held.Length))];
         }
 
         var chances = LoopGate.Adjusted([.. blocks.Select(own => (IReadOnlyList<double>)[.. held.Select(block => own.FirstOrDefault(one => one.Block == block).Sum)])], draws);
 
-        return [.. chances.Select(chance => ((double?)chance, held.Length))];
+        return [.. chances.Select<double, (double? Chance, int Blocks)>(chance => (chance, held.Length))];
     }
 }

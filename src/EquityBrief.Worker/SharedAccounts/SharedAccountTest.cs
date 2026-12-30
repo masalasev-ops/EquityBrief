@@ -41,7 +41,6 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
             new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.LongMarketBar, Touch.Read),
             new StoreTouch(Store.LoopRule, Touch.Read),
-            new StoreTouch(Store.SessionReading, Touch.Read),
             new StoreTouch(Store.LongHolding, Touch.Read),
             new StoreTouch(Store.Company, Touch.Read),
             new StoreTouch(Store.PulledCompany, Touch.Read),

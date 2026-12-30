@@ -359,7 +359,7 @@ public partial class FixtureExpectations
         var said = new StringWriter();
         var tables = Query(store, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;").ToArray();
 
-        string[] Counted() => [.. tables.Select(table => table + " " + Text(store, $"SELECT COUNT(*) FROM \"{table}\";"))];
+        string[] Counted() => [.. tables.Select(table => table + " " + Text(store, $"SELECT CAST(COUNT(*) AS TEXT) FROM \"{table}\";"))];
 
         var before = Counted();
 

@@ -307,6 +307,11 @@ public class PriceStorageForm
         // `DipClosing.Price` joined it with the stop of a strategy: a buy or a sale as the walk of a trade its own plan already
         // ended worked it in, the price its row stores out, through `Statistic.ToPrice`, none where the walk has none.
         // see: A strategy the operator stops has every rule of it retired at one instant, and nothing works it or draws it from then on
+        //
+        // `SharedFigures.YearGain` and `SharedDraws.PairsAsFarApart` joined it with the one account of an index: what the account
+        // began and ended with in, its gain a year out, through `Statistic.FromRatio`; and the ends of the random orders with the
+        // gap between the two ways in, the share of pairs that differ by as much out, a count over a count.
+        // see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
         Assert.Equal(
             [
                 "AccountFiller.cs: Price",
@@ -332,6 +337,8 @@ public class PriceStorageForm
                 "Percents.cs: FromFraction",
                 "PickerVersions.cs: FundResult",
                 "PlanOdds.cs: PriceAt",
+                "SharedFigures.cs: PairsAsFarApart",
+                "SharedFigures.cs: YearGain",
                 "SinglePageApp.Judge.cs: ReturnFrom",
                 "Statistic.cs: FromPrice",
                 "Statistic.cs: FromRatio",
