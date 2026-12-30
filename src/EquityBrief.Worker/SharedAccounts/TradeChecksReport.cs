@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.History;
@@ -17,7 +18,7 @@ public static class TradeChecksReport
 
     static string Ahead(decimal by) => Math.Round(by) == 0m ? "level with" : $"{Money(Math.Abs(by))} {(by > 0m ? "ahead of" : "behind")}";
 
-    static string Plus(decimal value) => (Math.Round(value) > 0m ? "+" : string.Empty) + Money(value);
+    static string Plus(decimal value) => SignedFigure.Of(value, SignedFigure.Whole);
 
     static string Count(TradeSum? sum) => sum is { } one ? FormattableString.Invariant($"{one.Trades:N0}, {Money(Math.Abs(one.Dollars))}") : string.Empty;
 
