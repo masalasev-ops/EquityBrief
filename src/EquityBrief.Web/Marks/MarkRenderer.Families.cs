@@ -499,7 +499,7 @@ public sealed partial class MarkRenderer
         {
             head = line.Open ? "The market is healthy enough to buy." : "The market check is closed: no new buys tonight" + dipBuys + ".";
             said = line.Breadth is { } breadth && line.Floor is { } floor
-                ? Formatted($"{EquityBrief.Core.Cards.FloorShare.Percent(breadth, floor)}% of {index} stocks are above their 200-day average. The setups only buy when at least {floor * 100:0.#}% are, because buying when most stocks are falling has lost money in the past. ")
+                ? Formatted($"{EquityBrief.Core.Cards.FloorShare.Percent(breadth, floor)}% of {index} stocks are above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(FormattableString.Invariant($"{floor * 100:0.#}%"))} Buying when most stocks are falling has lost money in the past. ")
                 : "The share of stocks above their 200-day average could not be read tonight. ";
         }
 
@@ -673,7 +673,7 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\">{FamilyMark(card.Family)}");
         body.Append(Invariant, $" <span class=\"status-pill {pillClass}\"{(pillTitle is null ? string.Empty : Formatted($" title=\"{Escaped(pillTitle)}\""))}>{Escaped(pill)}</span>");
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(count)}</span></header>");
-        body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label).About)}</p>");
+        body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label, card.Index).About)}</p>");
 
         if (card.RuleChoice is { } rule && !Copying)
         {
@@ -983,30 +983,27 @@ public sealed partial class MarkRenderer
     // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     public const string NoPastRecordYet = "Its record over past years has no new results yet. The running revision's record and its variants' are on Paper trading.";
 
-    // How the setup has done, as the pick cards it draws state the record of its rule over every stock it bought, or
-    // where it holds none, where its record stands.
-    // see: A rule's record is drawn under the rule's own heading, beside its reason or on a pick's card and never as the stock's own
+    // How the setup has done, as the cards of its picks draw its rule's record: its trades from the first year since 2019 that holds
+    // one, what each made against the stocks its test compares them with, and how they went; or where it holds none, where its record
+    // stands.
+    // see: A card draws its rule's record through the one piece its rule's page reads
     string SetupRecord(FamilyCardView card)
     {
         var body = new StringBuilder();
 
         body.Append("<details class=\"fold fam-record\"><summary>How this setup has done</summary><div class=\"fold-b\">");
 
-        if (card.Picks.Select(pick => pick.Card?.Record).FirstOrDefault(record => record is not null) is { } record)
+        if (card.Picks.Select(pick => pick.Card?.LongRecord).FirstOrDefault(record => !Unread(record)) is { } record)
         {
-            body.Append(RecordSentence(record, card.Label));
-
-            // Against the same plan on any stock that day, as the setups like a pick read the setup's own finished setups.
-            if (card.Picks.Select(pick => pick.Card?.Score?.Similar).FirstOrDefault(similar => similar?.RuleMean is not null) is { RuleMean: { } usual } similar)
-            {
-                body.Append(Invariant, $"<p class=\"record-said\" data-rule-mean=\"{usual.ToString("R", Invariant)}\">Against the same plan on any stock that day, its {similar.RuleSetups ?? 0:#,0} finished setups came to {PerHundred(usual)} for every $100 risked, before costs.</p>");
-            }
+            body.Append(record.Why is { } why
+                ? $"<p class=\"record-said\" data-units=\"none\">{Escaped(Capitalised(why))}.</p>"
+                : Formatted($"<p class=\"record-said\" data-units=\"{record.Units ?? 0}\">{Escaped(YearsSaid(record.From, record.Through))}: {PeriodWords(record.Family, record.Units ?? 0, record.Lead)}</p><p class=\"record-said\">{Escaped(HeldSaid(record, lasted: true))}</p>"));
         }
         else if (card.Frozen is { } frozen && !Copying)
         {
             body.Append(Invariant, $"<p class=\"record-said\">{Escaped(FrozenRecordSaid(frozen))}</p>");
         }
-        else if (OldResults.WaitsByHand(card.Index))
+        else if (OldResults.Waits())
         {
             body.Append(Invariant, $"<p class=\"record-said\" data-none-yet>{NoPastRecordYet}</p>");
         }

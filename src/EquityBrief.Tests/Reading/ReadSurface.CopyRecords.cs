@@ -26,7 +26,7 @@ public partial class ReadSurface
     public void TheCopyDrawsEachRecordAndThePicksWatchedAsTheAppDoesAndItsCheckStillRefusesTheMethod()
     {
         var lost = new SetupLongRecord("GSPC", SetupFamilies.Pullback, -0.124, 2933, 2019, 2026);
-        var fundamentals = new HomeIdea(ImprovingRule.Name, "CMI", null, "Bought.", 400m, null, null, false, null, LongRecord: SetupLongRecord.Filings("GSPC", ImprovingRule.Name));
+        var fundamentals = new HomeIdea(ImprovingRule.Name, "CMI", null, "Bought.", 400m, null, null, false, null, LongRecord: new SetupLongRecord("GSPC", ImprovingRule.Name, 0.21, 94, 2019, 2026));
         var watched = new HomeIdea(SetupFamilies.Pullback, "BMY", null, "A dip.", 50m, 47m, 58m, false, null, LongRecord: lost);
         var zoned = new HomeIdea(SetupFamilies.Pullback, "CTSH", null, "A dip.", 49.2m, 47.5m, 58m, false, null, Zone: new ZoneBuy(49.2m, 20, 51.3m));
         var view = Day() with { Ideas = [fundamentals, zoned], IdeasCount = 2, Watching = [watched] };
@@ -49,8 +49,8 @@ public partial class ReadSurface
         var card = new MarkRenderer { Copying = true }.DecisionCard(CardScreen.View(row, CardContext.None with { LongRecords = new SetupRecords([lost]) }));
         var tile = new MarkRenderer { Copying = true }.SixSetups([new SetupTileView(SetupFamilies.Pullback, "Pullback", 1, "pick", "1 pick") { LongRecord = lost }], new Dictionary<string, DateOnly?>(), new Dictionary<string, string>());
 
-        Assert.Contains("over 2,933 picks.", Read(card), StringComparison.Ordinal);
-        Assert.Contains("with its plan as it stands: lost $0.12 per $1 risked", Read(tile), StringComparison.Ordinal);
+        Assert.Contains("2,933 trades, each making $0.124 less per $1 risked", Read(card), StringComparison.Ordinal);
+        Assert.Contains("2019 to 2026 on the S&P 500: 2,933 trades, each making $0.124 less per $1 risked", Read(tile), StringComparison.Ordinal);
 
         // The copy's check reads all of it and finds nothing; each kind of leak planted beside it is still found.
         var needles = SiteCopy.MethodNeedles([CopyLive, CopyIndex, "the live swing filter, version 5"], [CopyLive, CopyIndex]);

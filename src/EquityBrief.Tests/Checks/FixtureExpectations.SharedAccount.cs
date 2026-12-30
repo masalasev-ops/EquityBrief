@@ -20,8 +20,8 @@ public partial class FixtureExpectations
     // The whole account may stand in one stock, so one order can take all the cash.
     static readonly AccountSettings SharedWhole = new(100_000m, 1m, 1m);
 
-    // Monday 5 January 2026 to that Friday.
-    static readonly DateOnly[] SharedWeek = [.. Enumerable.Range(5, 5).Select(day => new DateOnly(2026, 1, day))];
+    // Monday 4 January 2027 to that Friday, after the night from which the accounts pay a sale at the close last.
+    static readonly DateOnly[] SharedWeek = [.. Enumerable.Range(4, 5).Select(day => new DateOnly(2027, 1, day))];
 
     static DateOnly SharedDayOf(int day) => SharedWeek[day - 1];
 
@@ -39,8 +39,7 @@ public partial class FixtureExpectations
 
     // One stock takes the whole $100,000 at $100 and is sold at Wednesday's close at $110. Wednesday's order finds no cash, and
     // Thursday's buys 220 shares at $50, one per cent of $110,000 over a $5 risk, sold at Friday's open at $60: $110,000 less
-    // $11,000 and $13,200 back is $112,200. The accounts' own order of the day pays the close sale in first, so Wednesday's order
-    // buys 220 at $50 too and loses $10 a share: $110,000 less $2,200 and with $2,200 made is $110,000.
+    // $11,000 and $13,200 back is $112,200. The accounts run their day in the same order and come to the same.
     [Fact]
     public void ASaleAtTheClosePaysForNoBuyOfThatDayAndForTheNextDays()
     {
@@ -59,13 +58,13 @@ public partial class FixtureExpectations
         Assert.Equal(112_200m, shared.Value);
         Assert.Equal(112_200m, shared.Cash);
 
-        var asBefore = SharedOver(SharedCash.AsTheAccounts, orders);
+        var asTheAccounts = SharedOver(SharedCash.AsTheAccounts, orders);
 
-        Assert.Equal(["HHH", "BBB", "CCC"], SharedBoughtBy(asBefore));
-        Assert.Equal(110_000m, asBefore.Value);
+        Assert.Equal(["HHH", "CCC"], SharedBoughtBy(asTheAccounts));
+        Assert.Equal(112_200m, asTheAccounts.Value);
 
         // The same walk the accounts make of the same trades.
-        Assert.Equal(110_000m, PaperAccount.Walk(SharedWhole, [.. orders.Select(order => order.Trade)], SharedWeek, (_, _) => null).Values[^1].Value);
+        Assert.Equal(112_200m, PaperAccount.Walk(SharedWhole, [.. orders.Select(order => order.Trade)], SharedWeek, (_, _) => null).Values[^1].Value);
     }
 
     [Fact]

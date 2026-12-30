@@ -28,7 +28,11 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
 
     public decimal ToTrade => Cost - AtItsPrice;
 
-    public decimal Result => Worth + Paid - Cost;
+    // What the dividends its stock paid while it was held came to.
+    // see: Paper trades count their dividends as the funds do
+    public decimal Dividends { get; init; }
+
+    public decimal Result => Worth + Paid + Dividends - Cost;
 
     // The price a share stands at: its sale, or while open its buy moved by its stock's closes since, so a split moves nothing.
     public decimal Price => !Open ? Trade.Sale ?? Trade.Buy : Left > 0 ? Worth / Left : Trade.Buy;
@@ -134,7 +138,7 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
 
         if (trade.Ended is { } ended && ended >= trade.Bought && reached(ended) && PartSales.Proceeds(trade, taken.Shares) is { } proceeds)
         {
-            return new StatementTrade(trade, taken.Shares, cost, proceeds, false, true) { LeftOut = taken.LeftOut };
+            return new StatementTrade(trade, taken.Shares, cost, proceeds, false, true) { LeftOut = taken.LeftOut, Dividends = TradeDividends.Paid(trade, taken.Shares) };
         }
 
         var left = last is { } by ? PartSales.Left(trade, taken.Shares, by) : taken.Shares;
@@ -147,6 +151,7 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
             LeftOut = taken.LeftOut,
             Left = left,
             Paid = last is { } until ? PartSales.Paid(trade, taken.Shares, until) : 0m,
+            Dividends = last is { } paid ? TradeDividends.Paid(trade, taken.Shares, paid) : 0m,
         };
     }
 

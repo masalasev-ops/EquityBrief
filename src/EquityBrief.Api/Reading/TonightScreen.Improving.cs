@@ -244,7 +244,7 @@ public static partial class TonightScreen
 
         if (row is { Status: ImprovingRule.Bought, Filed: { } filed })
         {
-            return (waits?.KeptOut is { } kept ? "Fundamentals chose it, and " + kept : "Fundamentals buys it at the next open")
+            return (waits?.KeptOut is { } kept ? "Fundamentals chose it, and " + kept : "Fundamentals buys it " + EquityBrief.Core.Loop.BookRanges.HowItBuys(ImprovingRule.Name, night))
                 + FormattableString.Invariant($": its filing of {filed:yyyy-MM-dd} lifted its score to {MarkRenderer.ChecksApply(row.PassedChecks, row.Applied)}")
                 + (row is { BeforePassed: { } before, BeforeApplied: { } applied } ? FormattableString.Invariant($", from {before} of {applied}.") : ".");
         }
@@ -253,7 +253,7 @@ public static partial class TonightScreen
         {
             return open.BoughtOn is { } bought
                 ? FormattableString.Invariant($"Fundamentals bought it on {bought:yyyy-MM-dd} and keeps it while its score stays at {MarkRenderer.InEveryNine(settings.HoldInNine)} or more.")
-                : FormattableString.Invariant($"Fundamentals chose it on {open.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it at the next open.", " and has not bought it yet: ");
+                : FormattableString.Invariant($"Fundamentals chose it on {open.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it " + EquityBrief.Core.Loop.BookRanges.HowItBuys(ImprovingRule.Name, open.ChosenOn) + ".", " and has not bought it yet: ");
         }
 
         // A note of the Fundamentals family's own, which says so and that only that family's buy waits on the filing.

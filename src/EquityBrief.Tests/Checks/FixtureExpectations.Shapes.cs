@@ -213,19 +213,17 @@ public partial class FixtureExpectations
     [Fact]
     public void ABooksRecordBoxSaysWhatItMadeInPointsAMonthAndAboutTwelveTimesThatAYear()
     {
-        Assert.Equal(
-            "From 2019 to 2026, this book made 0.63 percentage points a month more than holding the index's stocks in equal amounts, about 7.6% a year.",
-            new SetupLongRecord("MID", QualityRule.Name, null, null, 2019, 2026) { Points = 0.63, Months = 94 }.BookLine);
-        Assert.Equal(
-            "From 2023 to 2026, this book made 0.13 percentage points a month less than holding each sector's 10 largest stocks in equal amounts, about 1.6% a year.",
-            new SetupLongRecord("GSPC", HeavyweightRule.Name, null, null, 2023, 2026) { Points = -0.13, Months = 46 }.BookLine);
+        static string Said(string family, int units, double lead) =>
+            System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(MarkRenderer.PeriodWords(family, units, lead), "<[^>]+>", string.Empty));
 
-        var same = new SetupLongRecord("SML", ImprovingRule.Name, null, null, 2019, 2026) { Points = 0.004, Months = 94 };
+        Assert.Equal("94 months, each making 0.63 points more than the index's stocks over the same days, after costs. That comes to about 7.6 points a year.", Said(QualityRule.Name, 94, 0.63));
+        Assert.Equal("46 months, each making 0.13 points less than its own sector's largest stocks over the same days, after costs. That comes to about 1.6 points a year.", Said(HeavyweightRule.Name, 46, -0.13));
+        Assert.Equal("1 month, making 0.13 points less than the index's stocks over the same days, after costs. That comes to about 1.6 points a year.", Said(ImprovingRule.Name, 1, -0.13));
 
-        Assert.Equal("From 2019 to 2026, this book made about the same as holding the index's stocks in equal amounts.", same.BookLine);
-        Assert.Equal(["made", "lost", "same"], new[] { 0.63, -0.13, 0.004 }.Select(points => new SetupLongRecord("MID", QualityRule.Name, null, null, 2019, 2026) { Points = points }.State));
-        Assert.Contains(same.BookLine!, MarkRenderer.SetupRecordBox(same), StringComparison.Ordinal);
-        Assert.Null(new SetupLongRecord("MID", "drift", 0.1, 400, 2019, 2026).BookLine);
+        // A lead drawn as nothing says so and no figure of a year, a book of no month yet that alone, and a rule's trades none of a year.
+        Assert.Equal("94 months, each making no more and no less than the index's stocks over the same days, after costs.", Said(ImprovingRule.Name, 94, 0.004));
+        Assert.Equal("It has held no month yet.", Said(QualityRule.Name, 0, 0));
+        Assert.Equal("400 trades, each making $0.100 more per $1 risked than the index's other stocks bought the same way, after costs.", Said(DriftRule.Name, 400, 0.1));
     }
 
     [Fact]

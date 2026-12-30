@@ -845,9 +845,9 @@ internal static class Scope
             Verdict.Pass,
             "the sentence the region states is read off the page with the sessions of the first look, which the arithmetic takes from the looks and the block and cap lengths",
             ByReadSurface),
-        [CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval")] = new Scoped(
+        [CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test with the operator's approval or on the operator's own word")] = new Scoped(
             Verdict.Pass,
-            "the sentence saying a look promotes nothing and a rule changes only through the monthly test and the operator's approval is read off the page, with no promotion's sessions drawn",
+            "the sentence saying a look promotes nothing and a rule changes only through the monthly test with the operator's approval or on the operator's own word is read off the page, with no promotion's sessions drawn",
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "The edge clock, each variant with the filter version it was defined against and the settings the live filter has since moved")] = new Scoped(
             Verdict.Pass,
@@ -8889,7 +8889,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "The edge clock, its resolved setups")] = "12.7",
         [CheckReach.Key("15.10 Run", "The edge clock, its share against its planned break-even and calibrated null from the floor on and nothing below it")] = "12.7",
         [CheckReach.Key("15.10 Run", "The edge clock, that the first look can retire or leave a candidate and never promote one")] = "12.7",
-        [CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval")] = "19.7",
+        [CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test with the operator's approval or on the operator's own word")] = "19.7",
         [CheckReach.Key("15.10 Run", "The edge clock, each variant with the filter version it was defined against and the settings the live filter has since moved")] = "12.7",
         [CheckReach.Key("15.10 Run", "Near misses, the setups the filter admitted")] = "12.7",
         [CheckReach.Key("15.10 Run", "Near misses, beside each gate and each exclusion the setups it alone rejected with every other gate passing")] = "12.7",
@@ -9401,7 +9401,7 @@ internal static class Scope
         // 12.4. The run page's shape proposal, read as the parts its row enumerates.
         // 12.7. The edge half and the near misses, read as the parts their rows enumerate.
         [CheckReach.Key("15.10 Run", "The edge clock")] =
-            ["each swing family candidate's non-empty blocks against the 8 its first look is read at", "its resolved setups", "its share against its planned break-even and calibrated null from the floor on and nothing below it", "that the first look can retire or leave a candidate and never promote one", "that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval", "each variant with the filter version it was defined against and the settings the live filter has since moved"],
+            ["each swing family candidate's non-empty blocks against the 8 its first look is read at", "its resolved setups", "its share against its planned break-even and calibrated null from the floor on and nothing below it", "that the first look can retire or leave a candidate and never promote one", "that from 19.7 no look promotes one and a rule changes only through the monthly test with the operator's approval or on the operator's own word", "each variant with the filter version it was defined against and the settings the live filter has since moved"],
         [CheckReach.Key("15.10 Run", "Near misses")] =
             ["the setups the filter admitted", "beside each gate and each exclusion the setups it alone rejected with every other gate passing", "each group against its own planned break-even and calibrated null", "every figure withheld below the block floor"],
         // 12.6. The run page's overlap, read as the three counts its row enumerates.

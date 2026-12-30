@@ -149,7 +149,7 @@ public static class BriefScreen
                 new BriefPanel("business", "The business says", [FundamentalsScreen.Line(inputs.Score), Sales(inputs.Business), Margin(inputs.Business), Multiple(inputs), Analysts(inputs.Analysts, inputs.NewestReport)]),
                 new BriefPanel("way-in", "If you want in", WayIn(inputs, plan)),
             ],
-            [.. inputs.Standing.Select(Chip)],
+            [.. inputs.Standing.Select(standing => Chip(standing, inputs.Night))],
             WatchFor(inputs, plan, close)) 
         {
             OwnPlan = inputs.Listed is null && inputs.Held is null && !inputs.Standing.Any(one => one.State == BriefStates.Bought),
@@ -609,14 +609,16 @@ public static class BriefScreen
             var heldStop = held.Planned ? held.PlanStop ?? held.Card.Stop : held.Card.Stop;
             var steps = held.Family == DipRule.Name
                 ? Management.ForDip(heldStop, held.DipExitLevel ?? DipRule.Provisional.ExitLevel, held.Card.Cap)
-                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name);
+                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name, family: held.Family);
 
             if (held is { PartSold: true, PlanTarget: null })
             {
                 steps = [.. steps.Select(step => step == Management.SetFromTheBuy ? Management.NoPriceOnTheRest : step)];
             }
 
-            var boughtAt = held.Planned ? ", bought when its plan's price traded" : ", bought at the next open";
+            var boughtAt = held.Planned ? ", bought when its plan's price traded"
+                : EquityBrief.Core.Loop.BookRanges.RangedFamily(held.Family, held.Listed) ? ", bought inside its price range"
+                : ", bought at the next open";
 
             return
             [
@@ -757,7 +759,7 @@ public static class BriefScreen
 
     // ---- the chips ----
 
-    static BriefChip Chip(BriefStanding standing) => new(
+    static BriefChip Chip(BriefStanding standing, DateOnly? night) => new(
         standing.Family,
         Label(standing.Family),
         standing.State,
@@ -771,6 +773,8 @@ public static class BriefScreen
             BriefStates.Held => "in its holdings",
             BriefStates.HeldTrade => "held on its open trade",
             BriefStates.NotHeld => "not in its holdings",
+            // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+            BriefStates.Bought when standing.Step is null && night is { } on && EquityBrief.Core.Loop.BookRanges.RangedFamily(standing.Family, on) => "bought at the next trading day's open, inside its price range",
             BriefStates.Bought when standing.Step is null => "bought at the next trading day's open",
             BriefStates.Bought or BriefStates.Waits => "chosen, not bought yet" + (standing.Step is { } kept ? ": " + kept : string.Empty),
             BriefStates.Flagged => "flagged, waiting for its filing",

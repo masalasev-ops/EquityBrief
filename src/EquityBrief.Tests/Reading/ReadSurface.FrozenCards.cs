@@ -436,8 +436,8 @@ public partial class ReadSurface
         var before = await Read();
 
         // From 22.6 the line and the cards in the reader's words, worked by hand: the market check closed, 42.0 per cent above
-        // their 200-day average against the 45 the setups need, and the pullback's card saying the check closed its list.
-        const string ClosedLine = "<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 42.0% of S&P 400 stocks are above their 200-day average. The setups only buy when at least 45% are, because buying when most stocks are falling has lost money in the past.</p>";
+        // their 200-day average against the 45 three of the strategies need, and the pullback's card saying the check closed its list.
+        const string ClosedLine = "<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.</p>";
         const string ClosedCard = "<span class=\"family-empty-line\" data-picks=\"0\" data-flagged=\"false\">No picks tonight: the market check closed its list.";
 
         Assert.Contains("data-open=\"false\" data-breadth=\"0.42\" data-floor=\"0.45\"", before.Line, StringComparison.Ordinal);

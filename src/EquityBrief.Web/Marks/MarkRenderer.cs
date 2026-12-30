@@ -4721,7 +4721,8 @@ public sealed partial class MarkRenderer : IComponent
                                 : "It has no trade and no order, and its card below says why."
                 : card is not null
                     // see: Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use
-                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{(card.Zone is { Ranged: true } inRange ? Formatted($", bought at up to {Figures.Dollars(inRange.Price)} at the next open or within {inRange.Within} days, its last close {Price(inRange.LastClose)}") : card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
+                    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+                    ? Formatted($"Its trade is the one {FamilyName(card.Family)} picked it for{HowItsTradeBuys(card)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
                         ? FormattableString.Invariant($"Its trade is the one {FamilyName(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
                         : newer
@@ -5175,7 +5176,7 @@ public sealed partial class MarkRenderer : IComponent
         }
 
         region.Append(Invariant, $"<p class=\"looks\" data-first-look=\"{edge.FirstLookSessions}\" data-promotion=\"{edge.PromotionSessions}\">");
-        region.Append(Invariant, $"Each candidate's first look is read at {Looks.At[0]} non-empty blocks, no earlier than {edge.FirstLookSessions} sessions after its first night, and it can retire the candidate or leave it and promotes nothing: a look is monitoring, and a rule changes only through the monthly test and your approval on the Improvement loop.</p>");
+        region.Append(Invariant, $"Each candidate's first look is read at {Looks.At[0]} non-empty blocks, no earlier than {edge.FirstLookSessions} sessions after its first night, and it can retire the candidate or leave it and promotes nothing: a look is monitoring, and a rule changes only through the monthly test with your approval on the Improvement loop or on your own word.</p>");
         region.Append("<div class=\"tbl-wrap\"><table class=\"edge-table\"><tr><th>Candidate</th><th>Defined against</th><th>Sessions run</th><th class=\"num\">Blocks</th><th class=\"num\">Resolved setups</th><th>Against a plan with no edge</th></tr>");
 
         foreach (var candidate in edge.Candidates)
@@ -6614,7 +6615,7 @@ public sealed partial class MarkRenderer : IComponent
         ("Setup", "The setup the page listed the trade under. A trade listed before the page drew setups was the pullback's."),
         ("Buy", "The price it was bought at after its night: its order's price, its range's, or the open where it opened under them. A trade whose next session is not stored yet says it buys at the next open."),
         ("Stop", "The price whose close below it sells the trade to cut the loss, or the first level of a stop that trails the price."),
-        (TakesProfitAt, "The one price whose close at or above it sells the trade, worked from the price it paid. A setup that trails its stop names none."),
+        (TakesProfitAt, "The one price whose close at or above it sells the trade, worked from the price it paid, or for Sector heavyweights from the close it was chosen at. A setup that trails its stop names none."),
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
         ("Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),

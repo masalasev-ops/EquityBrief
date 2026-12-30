@@ -230,6 +230,7 @@ public sealed partial class SinglePageApp
 
         return idea.Rises || idea.Trail is not null ? RisesLine
             : idea.Stop is null || idea.StopMoves ? null
+            : idea.TakeProfit is { MovesTheStop: true } ? MarkRenderer.MovesWithTheHalf
             : MarkRenderer.StaysWords;
     }
 
@@ -299,8 +300,8 @@ public sealed partial class SinglePageApp
     // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     public static string SplitLine(UniverseChoice reading, bool watching) =>
         Invariant($"We test every kind of pick against simply buying other {reading.Name} stocks on the same days. ")
-        + (!watching && OldResults.WaitsByHand(reading.Code)
-            ? OldResults.ByHandAlone + " Until then every pick is an idea to buy."
+        + (!watching && OldResults.Waits()
+            ? OldResults.Or(string.Empty) + " Until then every pick is an idea to buy."
             : Invariant($"Kinds that beat it, or are too new to test, are ideas to buy. Kinds that lost to it are {(watching ? "shown below as watched, followed" : "watched and followed")} on paper only."));
 
     // The same over the cards of the orders waiting on a night that lists no new pick, whose past cases were taken off; nothing where
@@ -336,16 +337,22 @@ public sealed partial class SinglePageApp
     // other stocks on the same days with the same sell rules and by how much for each dollar put at risk.
     // see: Home says in plain words why a pick is an idea to buy or watched and how it was tested, too few past picks said in the operator's words
     public static string NotBuyingLine(HomeIdea idea, UniverseChoice reading) =>
-        idea.LongRecord is { Lost: true, EdgePerPick: { } edge } record
-            ? Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}. It did worse than simply buying other {reading.Name} stocks on the same days with the same sell rules: {Worse(edge)} for every $1 put at risk. So we follow it on paper instead of suggesting it.")
+        idea.LongRecord is { Lost: true, Lead: { } lead } record
+            ? Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}. It did worse than {(record.Book ? string.Empty : "simply ")}{BuyingInstead(record, reading)}: {(record.Book ? Core.Paper.LeadWords.Said(true, lead) : Worse(lead) + " for every $1 put at risk")}. So we follow it on paper instead of suggesting it.")
             : Invariant($"This kind of pick did worse than simply buying other {reading.Name} stocks on the same days with the same sell rules, so we follow it on paper instead of suggesting it.");
+
+    // What a kind of pick's test compares it with, as its record's own words name the stocks; a setup reading prices with the
+    // index's other stocks, in the operator's words.
+    static string BuyingInstead(SetupLongRecord record, UniverseChoice reading) => record.Book
+        ? Invariant($"holding {Core.Paper.LeadWords.Stocks(record.Family)} over the same days")
+        : Invariant($"buying other {reading.Name} stocks on the same days with the same sell rules");
 
     // How far a kind of pick fell short for each dollar put at risk, in cents below a dollar.
     public static string Worse(double edge) => Cents(edge, "worse");
 
     // The line opening a pick's card, saying whether it is an idea to buy or watched, and for an idea why, from its setup's
-    // record over the long history: one that lost is watched, its reasons in the lines beneath; one that made money, holds too
-    // few picks, reaches back too few years or is unread is an idea to buy.
+    // record since 2019: one that lost is watched, its reasons in the lines beneath; one that made more than the stocks its test
+    // compares it with, came out level with them, holds too few picks or is unread is an idea to buy.
     // see: Home says in plain words why a pick is an idea to buy or watched and how it was tested, too few past picks said in the operator's words
     // From the operator's order of 2026-11-14, item 5, in their words, for a kind of pick whose record cannot be measured yet.
     public const string TooFewToMeasure = "Too few past picks of this kind to measure yet.";
@@ -359,9 +366,10 @@ public sealed partial class SinglePageApp
         var (verdict, head, why) = record switch
         {
             { Lost: true } => ("watch", "Watching, not buying.", (string?)null),
-            { Made: true } => ("buy", "An idea to buy.", Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}, and it did better than buying other {reading.Name} stocks on the same days with the same sell rules.")),
-            { Short: true } => ("buy", "An idea to buy.", TooFewToMeasure),
-            _ => ("buy", "An idea to buy.", OldResults.WaitsByHand(reading.Code) ? NoResultYet : TooFewToMeasure),
+            { Made: true } => ("buy", "An idea to buy.", Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}, and it did better than {BuyingInstead(record, reading)}.")),
+            { Same: true } => ("buy", "An idea to buy.", Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}, and it did no better and no worse than {BuyingInstead(record, reading)}.")),
+            { Few: true } => ("buy", "An idea to buy.", TooFewToMeasure),
+            _ => ("buy", "An idea to buy.", record?.Why is not null || OldResults.Waits() ? NoResultYet : TooFewToMeasure),
         };
 
         return Invariant($"<p class=\"home-verdict\" data-verdict=\"{verdict}\"><b>{Escaped(head)}</b>{(why is null ? string.Empty : " " + Escaped(why))}</p>");
@@ -455,7 +463,7 @@ public sealed partial class SinglePageApp
             said.Append(share >= 0.5 ? "Most stocks are"
                 : share >= floor ? Invariant($"{Percent(share)} of stocks are")
                 : Invariant($"Fewer than {Percent(floor)} of stocks are"));
-            said.Append(Invariant($" in long-term uptrends, and the rules buy only when at least {Percent(floor)} are."));
+            said.Append(" in long-term uptrends. ").Append(EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(Percent(floor)));
         }
         else if (view.Share is { } own && view.Rules is { } rules && view.RulesOpen is { } open)
         {
@@ -530,7 +538,7 @@ public sealed partial class SinglePageApp
             var filled = Math.Clamp(share, 0, 1) * 100;
             var marked = Math.Clamp(floor, 0, 1) * 100;
 
-            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(share)} above their 200-day average; the rules need {Percent(floor)}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
+            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(share)} above their 200-day average; {EquityBrief.Core.Paper.MarketCheckWords.Short(Percent(floor))}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
         }
         else if (view.Share is { } own && view.Rules is not null)
         {
@@ -541,7 +549,7 @@ public sealed partial class SinglePageApp
 
         region.Append("<div class=\"home-signals\">");
         region.Append(view.Share is { } trend && view.Floor is { } needs
-            ? Signal("trend", "Long-term trend", trend >= needs ? "good" : "bad", trend >= needs ? "Healthy" : "Weak", Invariant($"{Percent(trend)} of these companies trade above their 200-day average. The rules buy only above {Percent(needs)}."))
+            ? Signal("trend", "Long-term trend", trend >= needs ? "good" : "bad", trend >= needs ? "Healthy" : "Weak", Invariant($"{Percent(trend)} of these companies trade above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.Need(Percent(needs))}"))
             : view.Share is { } held && view.Rules is { } rules && view.RulesOpen is { } open
             ? Signal("trend", "Long-term trend", open == rules ? "good" : open > 0 ? "care" : "bad", open == rules ? "Healthy" : open > 0 ? "Mixed" : "Weak", Invariant($"{Percent(held)} of these companies trade above their 200-day average. {OpenLine(open, rules)}"))
             : Signal("trend", "Long-term trend", "care", "No figure", NoFigure));
@@ -835,8 +843,8 @@ public sealed partial class SinglePageApp
         every == 1 ? "See it with its full plan" : Invariant($"See all {every} of {(past ? "that night's" : "the latest")} ideas with their full plans");
 
     // The heading of a setup's record on Home, in the operator's words.
-    public static string HeaderRecordHeading(UniverseChoice reading) =>
-        Invariant($"Its record on the {reading.Name}, against buying the index's other stocks the same way");
+    public static string HeaderRecordHeading(UniverseChoice reading, string family) =>
+        Invariant($"Its record on the {reading.Name}, against buying {Core.Paper.LeadWords.Stocks(family)} {(Core.Ledger.BookSetups.IsBook(family) ? "over the same days" : "the same way")}");
 
     // Tonight's setups one at a time: a row of chips, each with its setup's colour, its name as Home words it and its count, the
     // ideas to buy's setups first and the watched after them in the page's order, and at its right how many ideas in how many
@@ -945,9 +953,9 @@ public sealed partial class SinglePageApp
                 // A watched setup says once why its picks are not bought.
                 // see: Home says in plain words why a pick is an idea to buy or watched and how it was tested, too few past picks said in the operator's words
                 html.Append(watched ? Invariant($"<p class=\"home-why-not\"><b>{Escaped(NotBuyingLabel)}</b> {Escaped(NotBuyingLine(first, reading))}</p>") : string.Empty);
-                html.Append(first.LongRecord is { Periods: true } record && record.State != "unread"
-                    ? MarkRenderer.PeriodsBox(record, HeaderRecordHeading(reading), MarkRenderer.HeaderRecordNote)
-                    : MarkRenderer.SetupRecordBox(first.LongRecord));
+                html.Append(first.LongRecord is { } record && record.State != "unread"
+                    ? MarkRenderer.PeriodsBox(record, HeaderRecordHeading(reading, key), MarkRenderer.HeaderRecordNote)
+                    : string.Empty);
             }
 
             html.Append("</div>");

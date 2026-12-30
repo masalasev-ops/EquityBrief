@@ -30,15 +30,11 @@ public partial class ReadSurface
         using var store = new TemporaryStore().Migrated();
 
         // The S&P 600's dip, whose trades the correction of 18 Nov changed, and the S&P 500's pullback, whose trades it did not,
-        // both run on the day; the S&P 500's breakout last ran before it. The S&P 400's heavyweights book ran on the day.
-        store.Execute(FormattableString.Invariant($@"
-            INSERT INTO plan_point (run_id, index_code, family, through, setups, picks, traded_later_edge_per_pick, traded_later_picks) VALUES
-                ('plan-points-SML-{Stamp(Corrected.AddDays(-2), 3)}', 'SML', 'dip', '2026-11-13', 10, 5, 0.05, 35523),
-                ('plan-points-SML-{Stamp(Corrected, 2)}', 'SML', 'dip', '2026-11-17', 10, 5, 0.0503, 36567),
-                ('plan-points-GSPC-{Stamp(Corrected, 2)}', 'GSPC', 'pullback', '2026-11-17', 10, 5, -0.124, 2933),
-                ('plan-points-GSPC-{Stamp(Corrected.AddDays(-2), 2)}', 'GSPC', 'breakout', '2026-11-13', 10, 5, 0.186, 517);
-            INSERT INTO book_record (run_id, index_code, family, rule, exit_words, from_year, through, months, points) VALUES
-                ('loop-books-MID-{Stamp(Corrected, 5)}', 'MID', 'heavyweight', 'the rule', 'the exit', 2023, '2026-11-17', 35, -0.2);"));
+        // both run on the day, the S&P 600's two days before it as well. The S&P 400's heavyweights book ran on the day.
+        SeedLongTest(store, "loop-rules-long-SML-" + Stamp(Corrected.AddDays(-2), 3), "SML", DipRule.Name, [(2019, 35523, 1776)]);
+        SeedLongTest(store, "loop-rules-long-SML-" + Stamp(Corrected, 2), "SML", DipRule.Name, [(2019, 36567, 1839)]);
+        SeedLongTest(store, "loop-rules-long-GSPC-" + Stamp(Corrected, 2), "GSPC", SetupFamilies.Pullback, [(2019, 2933, -363.692)]);
+        SeedLongTest(store, "loop-rules-long-MID-" + Stamp(Corrected, 5), "MID", HeavyweightRule.Name, [(2023, 35, -0.07)]);
 
         var inside = await ApiOn(store, Corrected.AddDays(10)).SetupRecordsAsync();
         var dip = inside.Of("SML", DipRule.Name)!;
@@ -46,7 +42,15 @@ public partial class ReadSurface
         var book = inside.Of("MID", HeavyweightRule.Name)!;
 
         Assert.Equal(Correction, dip.Correction);
-        Assert.Null(inside.Of("GSPC", BreakoutRule.Name)!.Correction);
+
+        // The S&P 500's breakout, whose index's newest run started before the day.
+        using var older = new TemporaryStore().Migrated();
+
+        SeedLongTest(older, "loop-rules-long-GSPC-" + Stamp(Corrected.AddDays(-2), 2), "GSPC", BreakoutRule.Name, [(2019, 517, 96.162)]);
+
+        var before = (await ApiOn(older, Corrected.AddDays(10)).SetupRecordsAsync()).Of("GSPC", BreakoutRule.Name)!;
+
+        Assert.Equal(("made", null), (before.State, before.Correction));
 
         string Line(SetupLongRecord record) => Read(MarkRenderer.CorrectedLine(record));
 
@@ -59,7 +63,7 @@ public partial class ReadSurface
         // The box draws it beneath the figure and above the rule's note, and its figure as before.
         var box = Read(MarkRenderer.SetupRecordBox(pullback));
 
-        Assert.Contains("About $0.12 less for every $1 risked", box, StringComparison.Ordinal);
+        Assert.Contains("2,933 trades, each making $0.124 less per $1 risked", box, StringComparison.Ordinal);
         Assert.True(box.IndexOf("Checked on", StringComparison.Ordinal) < box.IndexOf(MarkRenderer.RecordNote, StringComparison.Ordinal));
 
         // The day before the correction and a month after it, nothing is said.
@@ -71,7 +75,7 @@ public partial class ReadSurface
             Assert.Equal(string.Empty, MarkRenderer.CorrectedLine(outside.Of("MID", HeavyweightRule.Name)!));
         }
 
-        Assert.DoesNotMatch(new Regex("Corrected on|Checked on"), MarkRenderer.SetupRecordBox(inside.Of("GSPC", BreakoutRule.Name)));
+        Assert.DoesNotMatch(new Regex("Corrected on|Checked on"), MarkRenderer.SetupRecordBox(before));
     }
 
     // The operator's answer of 2026-11-17: the Run page lists each step in a stock's closes the share check reads as no split,

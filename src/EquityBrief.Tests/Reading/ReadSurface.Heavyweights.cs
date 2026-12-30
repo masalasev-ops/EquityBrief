@@ -128,7 +128,7 @@ public partial class ReadSurface
         var rule = Assert.Single(Blocks(card, "<details class=\"fold fam-rule\">.*?</details>"));
 
         Assert.Contains("<summary>The full rule, how its settings were chosen, and its record</summary>", rule, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"rule-words\">On each month's first trading day, or the first after it whose stored year holds the closes its readings need, among each sector's 10 largest companies of the index by value, the 2 whose 251-day returns beat the sector fund's by the most, where they beat it at all, their close above their 50-day average and that above their 200-day, their beta against the index at least one, bought at the next trading day's open. Kept while it leads: sold at the close of a later month's reshuffle where the rule would no longer buy it.</p>", rule, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rule-words\">On each month's first trading day, or the first after it whose stored year holds the closes its readings need, among each sector's 10 largest companies of the index by value, the 2 whose 251-day returns beat the sector fund's by the most, where they beat it at all, their close above their 50-day average and that above their 200-day, their beta against the index at least one, bought at the next open. Kept while it leads: sold at the close of a later month's reshuffle where the rule would no longer buy it.</p>", rule, StringComparison.Ordinal);
         Assert.Contains("<dl class=\"gloss tonight-words\" data-glossary>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("month's first close", page, StringComparison.Ordinal);
 
@@ -340,15 +340,15 @@ public partial class ReadSurface
             Words(HeavyweightRule.Live),
             StringComparison.Ordinal);
         Assert.EndsWith(
-            "bought at the next session's open. Held while it leads: sold at the close of a later month's rebalance where the rule would no longer buy it.",
+            "bought only inside its price range, at the next open or within 2 days. Held while it leads: sold at the close of a later month's rebalance where the rule would no longer buy it.",
             Words(HeavyweightRule.Live),
             StringComparison.Ordinal);
         Assert.EndsWith(
-            "bought at the next session's open. Sold at the close of a later month's rebalance where it no longer leads, or at a close under its 200-day average.",
+            "bought only inside its price range, at the next open or within 2 days. Sold at the close of a later month's rebalance where it no longer leads, or at a close under its 200-day average.",
             Words(HeavyweightRule.Live with { SoldUnderAverage = true }),
             StringComparison.Ordinal);
         Assert.EndsWith(
-            "bought at the next session's open. Sold at a close under its 200-day average.",
+            "bought only inside its price range, at the next open or within 2 days. Sold at a close under its 200-day average.",
             Words(HeavyweightRule.Live with { SoldOnLeading = false, SoldUnderAverage = true }),
             StringComparison.Ordinal);
 

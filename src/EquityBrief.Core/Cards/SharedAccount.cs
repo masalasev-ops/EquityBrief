@@ -3,8 +3,8 @@ using EquityBrief.Core.Paper;
 namespace EquityBrief.Core.Cards;
 
 // Who a shared account's cash goes to on a day it cannot buy every order: the strategies in turn, each with its best pick first;
-// the stock that rose most over six months; an order drawn by chance from a seed; or the accounts' own order of the day, which
-// pays every sale in before any buy and buys by place and then by stock.
+// the stock that rose most over six months; an order drawn by chance from a seed; or as the accounts buy, by place and then by
+// stock, a stock they held or waited on when it was picked never ordered.
 // see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
 public enum SharedCash
 {
@@ -226,28 +226,21 @@ public static class SharedAccount
 
         foreach (var session in sessions)
         {
-            // The accounts' own order of the day pays every sale in before any buy.
-            Sell(session, atTheClose: cashTo == SharedCash.AsTheAccounts);
+            Sell(session, atTheClose: false);
 
             var due = byDay[session].Select(one => one.Order).ToArray();
 
             if (cashTo == SharedCash.AsTheAccounts)
             {
-                foreach (var order in due)
-                {
-                    // A trade bought and sold within the day pays in at once, as the accounts pay it.
-                    if (Buy(order, session))
-                    {
-                        Sell(session, atTheClose: true);
-                    }
-                }
+                Take(due, session);
             }
             else
             {
                 Take(due.Where(order => order.AtTheOpen), session);
                 Take(due.Where(order => !order.AtTheOpen), session);
-                Sell(session, atTheClose: true);
             }
+
+            Sell(session, atTheClose: true);
 
             days.Add(At(session, cash, open, close));
         }

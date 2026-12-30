@@ -92,6 +92,10 @@ public sealed record VerdictLine(
 
     public VerdictPickingLine? Picking { get; init; }
 
+    // How the trades its record counts were held; none for the live line and a half not walked.
+    // see: A card draws its rule's record through the one piece its rule's page reads
+    public VerdictHeld? Held { get; init; }
+
     // The half walked again selling at the take-profit during the day, none for the live line and a change the monthly run passed.
     public DayHalf? Days { get; init; }
 
@@ -248,7 +252,8 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
             fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
             fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone,
-            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share";
+            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share,
+            first_bought, held_trades, median_sessions, ended_within, worst_close, reached_target";
 
     const string TradeColumns = @"index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
             share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean, move, middle_move, beat";
@@ -293,13 +298,15 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
             taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
             fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
             fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone,
-            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share)
+            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share,
+            first_bought, held_trades, median_sessions, ended_within, worst_close, reached_target)
         VALUES (
             $run_id, $index_code, $family, $half, $state, $why, $first_session, $last_session, $picks, $counted, $record_edge,
             $taken, $no_cash, $skipped, $no_trade, $weeks, $start_value, $end_value, $sharpe, $fall, $fall_high, $fall_low, $fall_back,
             $fall_weeks, $fund, $fund_end_value, $fund_sharpe, $fund_fall, $fund_fall_high, $fund_fall_low, $fund_fall_back,
             $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks, $sector_picks, $sector_lone,
-            $no_sector, $sector_edge, $every_edge, $sector_why, $picking_picks, $picking_beat, $picking_share);";
+            $no_sector, $sector_edge, $every_edge, $sector_why, $picking_picks, $picking_beat, $picking_share,
+            $first_bought, $held_trades, $median_sessions, $ended_within, $worst_close, $reached_target);";
 
     const string InsertTrade = @"
         INSERT INTO verdict_trade (
@@ -673,6 +680,7 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
         {
             Units = half.Units,
             Years = VerdictSplits.Years(half),
+            Held = VerdictHeld.Of(half),
             Days = half.Days,
             StopsWalk = half.Stops,
         };
@@ -1257,6 +1265,8 @@ public sealed partial class VerdictSums(IClock clock, string databaseFile, strin
                     ("$no_sector", line.Sector is { Why: null } none ? none.NoSector : null), ("$sector_edge", line.Sector?.Edge),
                     ("$every_edge", line.Sector?.EveryEdge), ("$sector_why", line.Sector?.Why),
                     ("$picking_picks", line.Picking?.Picks), ("$picking_beat", line.Picking?.Beat), ("$picking_share", line.Picking?.Share),
+                    ("$first_bought", Text(line.Held?.FirstBought)), ("$held_trades", line.Held?.Trades),
+                    ("$median_sessions", line.Held?.MedianSessions), ("$ended_within", line.Held?.EndedWithin), ("$worst_close", line.Held?.WorstClose), ("$reached_target", line.Held?.ReachedTarget),
                 ]);
 
             for (var ordinal = 0; ordinal < line.Rows.Count; ordinal++)

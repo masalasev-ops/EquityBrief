@@ -102,7 +102,7 @@ public partial class ReadSurface
         var line = Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>"));
 
         Assert.StartsWith("<p class=\"market-line\" data-index=\"S&P 400\" data-open=\"true\" data-breadth=\"0.52\" data-floor=\"0.45\" data-passed=\"2\" data-members=\"3\" data-buy-points=\"1\" data-setups-listing=\"1\" data-setups=\"3\" data-close=\"none\" data-open-trades=\"0\">", line, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 52.0% of S&P 400 stocks are above their 200-day average. The setups only buy when at least 45% are, because buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 52.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
 
         // From 22.6 Tonight in one minute, worked by hand: one pick, the breakout's, the three other setups finding none, 2 of
         // the 3 members qualifying under some setup; no trade open from an earlier night and none ended tonight, the trades'
@@ -147,7 +147,7 @@ public partial class ReadSurface
         // The heavyweights' card names its design and the sector comparison its index reads, against the 400's fund.
         Assert.Contains(
             "<p class=\"rule-words\">On each month's first trading day, or the first after it whose stored year holds the closes its readings need, among each sector's 10 largest companies of the S&P 400 by value, the 2 whose 251-day returns beat their sector's members' mean in the S&P 400 by the most, where they beat it at all, " +
-            "their close above their 50-day average and that above their 200-day, their beta against IJH at least one, bought at the next trading day's open. Kept while it leads: sold at the close of a later month's reshuffle where the rule would no longer buy it. " +
+            "their close above their 50-day average and that above their 200-day, their beta against IJH at least one, bought at the next open. Kept while it leads: sold at the close of a later month's reshuffle where the rule would no longer buy it. " +
             "Design (a): a sector's return is its members' mean within the S&P 400, since no sector fund is read at the index's level. Unlike the S&P 500's rules,",
             page,
             StringComparison.Ordinal);

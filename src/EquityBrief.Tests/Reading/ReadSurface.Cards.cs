@@ -81,7 +81,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"bh-name\">Momentum</span>", rows["F1"], StringComparison.Ordinal);
         Assert.Contains("<b class=\"bh-figure\">25</b> of 100; higher means stronger momentum</span>", rows["F1"], StringComparison.Ordinal);
 
-        // No rule replayed on the S&P 500: each card's record is the outline under the setup's own heading.
+        // No rule's test stored on the S&P 500: each card's record is the outline under the setup's own heading.
         Assert.Contains("<section class=\"card-record outline\" data-trades=\"none\"><h5>How this setup has done</h5><p class=\"degraded\">No record yet", rows["K1"], StringComparison.Ordinal);
         Assert.Contains("<section class=\"card-record outline\" data-trades=\"none\"><h5>How this setup has done</h5><p class=\"degraded\">No record yet", rows["F1"], StringComparison.Ordinal);
 
@@ -113,6 +113,8 @@ public partial class ReadSurface
         store.Execute(
             "INSERT INTO rule_record (index_code, family, rule, settings, recorded_at, first_session, last_session, membership, unit, trades, won, average, median_sessions, ended_by, worst_close) VALUES " +
             $"('MID', 'breakout', '{RuleReplay.ProvisionalWords("breakout")!.Replace("'", "''", StringComparison.Ordinal)}', 'high=126', '2026-10-02T12:00:00Z', '2019-01-02', '2026-10-01', 'as it stood', 'risks', 400, NULL, 0.21, 12, '[100,100,100,100]', -0.4);");
+        SeedLongTest(store, LongRunOnMid, "MID", BreakoutRule.Name, [(2019, 300, 60), (2026, 100, 24)]);
+        SeedHeld(store, "MID", BreakoutRule.Name, new HeldTradesView(400, 12, 30, -0.4, null));
 
         await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), store.DatabaseFile).RunAsync("cards");
 
@@ -179,16 +181,17 @@ public partial class ReadSurface
         Assert.Contains("<section class=\"behind-it card-compares\" data-index=\"S&P 400\" data-push=\"none\">", rows["M1"], StringComparison.Ordinal);
         Assert.Contains("<li data-heading=\"Momentum\" data-percentile=\"0.5\">", rows["M1"], StringComparison.Ordinal);
 
-        // The S&P 400's breakout record under the setup's own heading, worked by hand off the record stored: 400 trades
-        // from 2019 to 2026 with no target set, so no share reached one, an average of 0.21 of the risk, $21.00 for every
-        // $100 risked, a median of 12 trading days and a median worst close of 0.4 of the risk, 40% of the way to the stop;
-        // the lines that it is the setup's record and not the stock's and that its settings were chosen on those years; and
-        // no word of the stock. A rule not replayed draws the outline under the setup's own heading.
-        var record = Regex.Match(rows["M1"], "<section class=\"card-record\" data-trades=\"400\" data-unit=\"risks\">(.*?)</section>", RegexOptions.Singleline);
+        // The S&P 400's breakout record under the setup's own heading, worked by hand off its rule's stored test and the sums: 400
+        // trades from 2019 to 2026 making 84 risks more in all than the index's other stocks, $0.210 each, which its record box says;
+        // with no target set no share reached one, a median of 12 trading days and a median worst close of 0.4 of the risk, 40% of
+        // the way to the stop; the lines that it is the setup's record and not the stock's and that its settings were chosen on
+        // those years; and no word of the stock. A rule no test is stored of draws the outline under the setup's own heading.
+        var record = Regex.Match(rows["M1"], "<section class=\"card-record\" data-trades=\"400\" data-units=\"400\">(.*?)</section>", RegexOptions.Singleline);
 
         Assert.True(record.Success, "M1's card draws no record.");
+        Assert.Contains("400 trades, each making <b class=\"made\">$0.210 more per $1 risked</b> than the index's other stocks bought the same way, after costs.", rows["M1"], StringComparison.Ordinal);
         Assert.StartsWith(
-            "<h5>How this setup has done</h5><p class=\"record-said\" data-trades=\"400\" data-won=\"none\" data-average=\"0.21\">From 2019 to 2026 the breakout made 400 trades, and on average it made about $21.00 for every $100 risked, after costs. A trade was usually over in 12 trading days.</p>",
+            "<h5>How this setup has done</h5><p class=\"record-said\" data-reached=\"none\">It finished 400 trades in 2019 to 2026.</p>",
             record.Groups[1].Value,
             StringComparison.Ordinal);
         Assert.Contains("<div class=\"plan-tile\" data-tile=\"worst\" data-worst=\"-0.4\"><span class=\"tile-label\">Typical worst close</span><b>40% of the way to the stop</b>", record.Groups[1].Value, StringComparison.Ordinal);

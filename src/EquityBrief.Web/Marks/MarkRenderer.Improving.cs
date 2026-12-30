@@ -89,6 +89,10 @@ public sealed partial class MarkRenderer
 
     // A row's status, in the reader's words.
     public const string BoughtWords = "To buy at the next trading day's open";
+
+    // The same as it is drawn on a night whose buy waits inside its price range.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public const string BoughtInItsRange = "To buy inside its price range";
     public const string FlaggedWords = "Flagged, waiting for its filing";
     public const string ImprovedWords = "Improved, short of the bar";
     public const string HeldWords = "Bought earlier";
@@ -102,7 +106,7 @@ public sealed partial class MarkRenderer
     public const string InTheQualityBook = "Among Quality at a fair price's holdings";
     public const string AboveItsUsualPrice = "It trades above its usual price, so Quality at a fair price does not hold it";
 
-    public const string WorkedBy = "Worked by code from each company's filings as first filed with the SEC and from four answers the local model reads in each results release. No model judges the stock.";
+    public const string WorkedBy = "What it buys is worked by code from each company's filings as first filed with the SEC alone. Four answers the local model reads in each results release only flag a company to watch. No model judges the stock.";
 
     // Beneath what the card finds, how soon it reads what a company sends.
     public const string CheckedNightly = "Checked every night, so a new filing or results release is read by the next night.";
@@ -156,7 +160,7 @@ public sealed partial class MarkRenderer
         {
             var bought = card.Improving.Where(row => row.Status == BoughtWords).ToArray();
 
-            body.Append(bought.Length == 0 ? "<p class=\"degraded\" data-rows=\"none\">No company is bought tonight.</p>" : ImprovingTable(bought));
+            body.Append(bought.Length == 0 ? "<p class=\"degraded\" data-rows=\"none\">No company is bought tonight.</p>" : ImprovingTable(bought, card.Night));
 
             return body.Append("</section>").ToString();
         }
@@ -205,12 +209,12 @@ public sealed partial class MarkRenderer
             var shown = card.Improving.Where((row, at) => at < ImprovingShown || row.Status == BoughtWords).ToArray();
             var folded = card.Improving.Except(shown).ToArray();
 
-            body.Append(ImprovingTable(shown));
+            body.Append(ImprovingTable(shown, card.Night));
 
             if (folded.Length > 0)
             {
                 body.Append(Invariant, $"<details class=\"fold improving-more\" data-more=\"{folded.Length}\"><summary>{Escaped(folded.Length == 1 ? "1 more" : Formatted($"{folded.Length} more"))}</summary>");
-                body.Append(ImprovingTable(folded));
+                body.Append(ImprovingTable(folded, card.Night));
                 body.Append("</details>");
             }
         }
@@ -261,7 +265,7 @@ public sealed partial class MarkRenderer
 
     // The "Improving fastest" tab's table: each stock, its business now against the filing before, what changed on its
     // new report, and tonight's status in its colour with the line beneath it.
-    static string ImprovingTable(IReadOnlyList<ImprovingRowCell> cells)
+    static string ImprovingTable(IReadOnlyList<ImprovingRowCell> cells, DateOnly night)
     {
         var body = new StringBuilder();
 
@@ -283,7 +287,10 @@ public sealed partial class MarkRenderer
                 HeldWords or WaitsWords or NeverWords => "earlier",
                 _ => "improved",
             };
-            var said = state == "bought" && cell.News is { Held: true } ? ChosenWords : cell.Status;
+            var said = state != "bought" ? cell.Status
+                : cell.News is { Held: true } ? ChosenWords
+                : EquityBrief.Core.Loop.BookRanges.RangedFamily(EquityBrief.Core.Families.ImprovingRule.Name, night) ? BoughtInItsRange
+                : cell.Status;
             var now = cell.Applied == 0
                 ? Formatted($"<b>{NoChecksRead}</b>")
                 : state == "flagged"
@@ -415,8 +422,8 @@ public sealed partial class MarkRenderer
         body.Append(OwnExitFold(card.OwnExit));
         body.Append("<details class=\"fold fam-rule improving-rule\"><summary>How it picks, and how it will be tested</summary><div class=\"fold-b\">");
         body.Append("<p class=\"record-said\">Flagged: a company whose results release, sent since its last filing, reads results better than expected and an outlook raised or kept. A flag buys nothing.</p>");
-        body.Append(Invariant, $"<p class=\"record-said\">Bought at the next open: a company whose new filing, read tonight for the first time, lifts its score to {InEveryNine(settings.BuyInNine, atLeast: true)} to the company{(setting.Rise ? " and above the score of the filing before it" : string.Empty)}{(setting.Faster ? ", while its sales over a year grow faster than in the quarter before" : string.Empty)}. {(setting.FlagFirst ? "A flag must have stood the night before." : "A flag is not needed.")}</p>");
-        body.Append(Invariant, $"<p class=\"record-said\">Kept while its score stays at {InEveryNine(settings.HoldInNine)} or better. Sold at the close of the night a new filing drops it below {InEveryNine(settings.HoldInNine)}, at the close of its {settings.Sessions}th trading day, or at its last close in the index, whichever comes first. {BookExitSaid}</p>");
+        body.Append(Invariant, $"<p class=\"record-said\">Bought at the next open, inside its price range: a company whose new filing, read tonight for the first time, lifts its score to {InEveryNine(settings.BuyInNine, atLeast: true)} to the company{(setting.Rise ? " and above the score of the filing before it" : string.Empty)}{(setting.Faster ? ", while its sales over a year grow faster than in the quarter before" : string.Empty)}. {(setting.FlagFirst ? "A flag must have stood the night before." : "A flag is not needed.")}</p>");
+        body.Append(Invariant, $"<p class=\"record-said\">Kept while its score stays at {InEveryNine(settings.HoldInNine)} or better. Sold at the close of the night a new filing drops it below {InEveryNine(settings.HoldInNine)}, at the close after {settings.Sessions} trading days, or at its last close in the index, whichever comes first. {BookExitSaid(EquityBrief.Core.Families.ImprovingRule.Name)}</p>");
         body.Append("<p class=\"record-said\">Judged by its return against an equal-weight hold of the index's stocks over the same days, in points, after its trading costs. One trade a stock; a stock it buys may also be bought by another setup.</p>");
         body.Append(card.LiveSince is { } live
             ? FormattableString.Invariant($"<p class=\"record-said\">{FixedAndCounted(EquityBrief.Core.Families.ImprovingRule.Name, live, card.Fixed)} {EquityBrief.Core.Families.ImprovingRule.ReadingsCaveat}</p>")

@@ -12,9 +12,10 @@ namespace EquityBrief.Api.Reading;
 public static partial class TonightScreen
 {
     // From the operator's order of 2026-11-14 a book's holding's take-profit as its step stored it at the buy, with the stop the
-    // book added under the buy; none for one bought before.
+    // book added; none for one bought before. The price handed in is the one its book measures both from: the price paid, or for the
+    // sector heavyweights the close it was chosen at.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-    public static TakeProfitView? BookTakeProfit(decimal? price, string? from, decimal? buy, decimal? stop, string family, string index, DateOnly? addedOn = null)
+    public static TakeProfitView? BookTakeProfit(decimal? price, string? from, decimal? measured, decimal? stop, string family, string index, DateOnly? addedOn = null)
     {
         if (price is not { } taking)
         {
@@ -28,8 +29,9 @@ public static partial class TonightScreen
         var exit = EquityBrief.Core.Loop.BookExits.Of(family, index);
         var half = EquityBrief.Core.Loop.TakeProfit.IsHalf(from);
 
-        return new TakeProfitView(taking, source, on, multiple, buy, stop, stop is null ? null : exit.Moves)
+        return new TakeProfitView(taking, source, on, multiple, measured, stop, stop is null ? null : exit.Moves)
         {
+            Measured = TakeProfitView.MeasuredOf(family),
             Half = half,
             Placing = exit.Placing,
             OtherHalf = half ? TakeProfitView.BookOtherHalf(family) : null,
@@ -171,7 +173,7 @@ public static partial class TonightScreen
         holdings.FirstOrDefault(holding => holding.Ticker == ticker && holding.EndedOn is null) switch
         {
             { BoughtOn: { } bought } => FormattableString.Invariant($"Held by {QualityRule.Label} since {bought:yyyy-MM-dd}, while it qualifies at each month's reshuffle."),
-            { } chosen => FormattableString.Invariant($"{QualityRule.Label} chose it on {chosen.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it at the next open.", " and has not bought it yet: "),
+            { } chosen => FormattableString.Invariant($"{QualityRule.Label} chose it on {chosen.ChosenOn:yyyy-MM-dd}") + (waits ?? StillToBuy.Buys).Ending(" and buys it " + EquityBrief.Core.Loop.BookRanges.HowItBuys(QualityRule.Name, chosen.ChosenOn) + ".", " and has not bought it yet: "),
             null => null,
         };
 
@@ -182,12 +184,15 @@ public static partial class TonightScreen
     {
         if (holding.ChosenOn == night)
         {
-            return "Chosen tonight; bought at the next open.";
+            // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+            return "Chosen tonight; bought " + EquityBrief.Core.Loop.BookRanges.HowItBuys(QualityRule.Name, night) + ".";
         }
 
         if (holding.BoughtOn is null)
         {
-            return "Bought at the next open the store holds.";
+            return EquityBrief.Core.Loop.BookRanges.RangedFamily(QualityRule.Name, holding.ChosenOn)
+                ? "Not bought yet; bought " + EquityBrief.Core.Loop.BookRanges.InRangeShort + "."
+                : "Bought at the next open the store holds.";
         }
 
         if (now is null)

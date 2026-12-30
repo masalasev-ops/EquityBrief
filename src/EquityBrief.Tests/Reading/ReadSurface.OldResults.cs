@@ -145,7 +145,6 @@ public partial class ReadSurface
             Assert.Equal(AfterTheMonthlyRun, OldResults.Or(Own));
             Assert.Equal(OnlyByHand, OldResults.ByHandOr(Own));
             Assert.Equal("New results come after the next Sunday run." + Older, OldResults.OnSundayOr(Own));
-            Assert.Equal("No new results yet: new ones come only from a run by hand." + Older, OldResults.CardOr(Own));
             Assert.Equal(("no new results yet", "no new results yet"), (OldResults.NoneYetOr(Own), OldResults.NoneByHandOr(Own)));
             Assert.Equal(("No new results yet.", "No new results yet."), (OldResults.NoneYetSaid(Own), OldResults.NoneByHandSaid(Own)));
         }

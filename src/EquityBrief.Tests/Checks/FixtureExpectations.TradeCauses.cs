@@ -285,6 +285,14 @@ public partial class FixtureExpectations
 
         // A day whose price the store does not hold buys no part.
         Assert.Equal(-500m, WhyTradesLost.InParts(open, 2, sessions, (_, _) => null));
+
+        // A dollar a share paid between the second part's day and the third's: $100 on the whole hundred shares. The first half's 50
+        // shares are paid $50 and the second's 62.5 at $80.00 $62.50; the first quarter's 25 $25, the second's 31.25 $31.25, and the
+        // two after it none.
+        // see: Paper trades count their dividends as the funds do
+        var paid = Caused(open.Stated with { Dividends = 100m, Trade = open.Trade with { Dividends = [new TradeDividend(sessions[8], 1m)] } }, QualityRule.Name);
+
+        Assert.Equal((-900m, 237.50m, -506.25m), (paid.Result, In(paid, 2), In(paid, 4)));
     }
 
     // The S&P 500's Bounce holds two, AAA whose plan waited at $101.00 and takes profit at $116.00, twice its $8.00 at risk over its

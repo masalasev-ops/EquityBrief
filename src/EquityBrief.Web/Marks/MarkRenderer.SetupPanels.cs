@@ -130,7 +130,7 @@ public sealed partial class MarkRenderer
 
             foreach (var card in ordered)
             {
-                var buys = card.HeldAgain!.OrderedWords ?? "buys at the next open";
+                var buys = card.HeldAgain!.OrderedWords ?? "buys " + EquityBrief.Core.Loop.BookRanges.HowItBuys(card.HeldAgain.Family, card.HeldAgain.Night ?? card.Night);
 
                 body.Append(Invariant, $"<li><a class=\"sp-line\" data-plan-line data-ticker=\"{Escaped(card.Ticker)}\" href=\"{Escaped(PlanHref(card.Ticker, universeWord))}\"><b class=\"sp-t\">{Escaped(card.Ticker)}</b><span class=\"sp-why\">{Escaped(buys)}</span></a></li>");
             }
@@ -228,9 +228,9 @@ public sealed partial class MarkRenderer
     {
         var after = Formatted($"{sale.Cap} trading days");
 
-        if (sale.StagesAndHalves)
+        if (sale.HalfPrice is not null)
         {
-            return string.Join(", ", sale.Parts().Select(part => part.Price is { } price ? part.Words + " at $" + Figures.Price(price) : part.LastWords + " after " + after));
+            return sale.PartsWords(price => "$" + Figures.Price(price));
         }
 
         return sale.Kind == EquityBrief.Core.Loop.PlanPoints.StagedSales && sale.Stages.Count > 0

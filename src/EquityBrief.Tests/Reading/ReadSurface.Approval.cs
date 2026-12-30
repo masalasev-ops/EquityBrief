@@ -502,6 +502,6 @@ public partial class ReadSurface
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().DecisionCard(card));
 
         Assert.Contains($"<section class=\"card-record outline\" data-trades=\"none\" data-approved=\"exit: the seventh\"><h5>How this setup has done</h5><p class=\"degraded\">{ReaderWords.Plain(MarkRenderer.ApprovedRecord("exit: the seventh"))}</p></section>", drawn, StringComparison.Ordinal);
-        Assert.DoesNotContain("No record yet", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain("the setup's record is drawn once", drawn, StringComparison.Ordinal);
     }
 }

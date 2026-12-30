@@ -588,7 +588,7 @@ public partial class ReadSurface
         Assert.Contains("data-account=\"list-breakout\" data-standing=\"live\"", page, StringComparison.Ordinal);
         Assert.StartsWith($"<tr class=\"vrow\" data-account=\"{variantKey}\" data-standing=\"variant\" data-trades=\"4\" data-changes=\"3\"", variant, StringComparison.Ordinal);
         Assert.Contains($"<b>{sentence}</b>", variant, StringComparison.Ordinal);
-        Assert.Contains("Also differs from revision 1: needs the days before the breakout to trade in ranges no wider than 1 of usual; places its stop 2 typical daily moves under the price.", variant, StringComparison.Ordinal);
+        Assert.Contains("Also differs from revision 1: needs the days before the breakout to trade in ranges no wider than 1 times the usual; places its stop 2 typical daily moves under the price.", variant, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\">4</td><td class=\"r num\">3</td>", variant, StringComparison.Ordinal);
         Assert.Matches($"<span class=\"pill\"[^>]*>{RuleVerdict.WithinLuck}</span>", variant);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);

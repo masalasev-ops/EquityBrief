@@ -125,7 +125,7 @@ public partial class ReadSurface
         Assert.Equal(
             FormattableString.Invariant($"<p class=\"market-line\" data-index=\"S&P 500\" data-open=\"true\" data-breadth=\"0.6\" data-floor=\"0.5\" data-passed=\"{passed}\" data-members=\"{members}\" data-buy-points=\"7\" data-setups-listing=\"2\" data-setups=\"{families}\" data-close=\"2\" data-open-trades=\"1\">"),
             line[..(line.IndexOf('>') + 1)]);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 60.0% of S&P 500 stocks are above their 200-day average. The setups only buy when at least 50% are, because buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 60.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 50% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", line, StringComparison.Ordinal);
 
         // From 22.6 the market line opens Tonight in one minute, its first line, the picks, the trades still open and the
         // stocks one step from qualifying the three after it, each a bold sentence with one line beneath, worked by hand:
@@ -187,7 +187,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-open=\"false\" data-breadth=\"0.4\" data-floor=\"0.5\" ", shut, StringComparison.Ordinal);
         Assert.Contains("data-buy-points=\"0\" data-setups-listing=\"0\"", shut, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 40.0% of S&P 500 stocks are above their 200-day average. The setups only buy when at least 50% are, because buying when most stocks are falling has lost money in the past.", shut, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 40.0% of S&P 500 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 50% are. The other three do not check this. Buying when most stocks are falling has lost money in the past.", shut, StringComparison.Ordinal);
     }
 
     // The rows 19.2 adds that this check reaches: the three marks, Tonight's top and the date line's night, and the chart

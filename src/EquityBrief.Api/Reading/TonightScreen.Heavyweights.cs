@@ -59,7 +59,7 @@ public static partial class TonightScreen
                 {
                     ExitsRead = holding.Exit.Read,
                     Stop = holding.Exit.Stop,
-                    TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.Fill, holding.Exit.Stop, HeavyweightRule.Name, "GSPC", holding.Exit.AddedOn) : null,
+                    TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.EntryClose, holding.Exit.Stop, HeavyweightRule.Name, "GSPC", holding.Exit.AddedOn) : null,
                     HeldOn = holding.HeldOn,
                 };
             }),
@@ -86,7 +86,7 @@ public static partial class TonightScreen
                     : FormattableString.Invariant($"Everything the reshuffle of {rebalance:d MMM yyyy} bought has been sold since, as the lines beneath say.");
         var next = HeavyweightRule.NextRebalance(night, last, HeavyweightRule.Live, readsBefore);
 
-        return new HeavyweightCardView(words.Heading, words.Eyebrow, RuleWords.Heavyweights(HeavyweightRule.Live), HeavyweightRule.Live.LookBack, last, next, cells, entered, ended, empty, liveSince, variants, Waits: Waiting(night, last, next, HeavyweightRule.Live, readsBefore));
+        return new HeavyweightCardView(words.Heading, words.Eyebrow, RuleWords.Heavyweights(HeavyweightRule.Live, night), HeavyweightRule.Live.LookBack, last, next, cells, entered, ended, empty, liveSince, variants, Waits: Waiting(night, last, next, HeavyweightRule.Live, readsBefore));
     }
 
     // What the card says on a night in a month whose rebalance a book that has read one before has not read: that the
@@ -288,5 +288,5 @@ public static partial class TonightScreen
             ? null
             : waits is null
                 ? FormattableString.Invariant($"Held by the sector heavyweights since {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}, while it leads.")
-                : FormattableString.Invariant($"The sector heavyweights chose it on {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}") + waits.Ending(" and buy it at the next open.", " and have not bought it yet: ");
+                : FormattableString.Invariant($"The sector heavyweights chose it on {held.EnteredOn:yyyy-MM-dd} as the leader of {held.Sector}") + waits.Ending(" and buy it " + EquityBrief.Core.Loop.BookRanges.HowItBuys(EquityBrief.Core.Families.HeavyweightRule.Name, held.EnteredOn) + ".", " and have not bought it yet: ");
 }

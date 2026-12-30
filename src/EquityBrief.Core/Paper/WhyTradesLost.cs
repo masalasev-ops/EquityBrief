@@ -159,7 +159,8 @@ public static class WhyTradesLost
 
     // What a trade would stand at with its money put in equal parts a week apart, the first at the price it paid and the others at their
     // day's open: each sold where the trade was, and none bought once it had sold or before its day has come. Prices are read as they
-    // traded, as its account reads them, so a dividend paid between two parts is counted for neither.
+    // traded, as its account reads them, and a part is paid the dividends after its own day on the shares its money bought.
+    // see: Paper trades count their dividends as the funds do
     public static decimal InParts(CausedTrade one, int parts, IReadOnlyList<DateOnly> sessions, Func<CausedTrade, DateOnly, SessionPrices?> stock)
     {
         var (trade, stated) = (one.Trade, one.Stated);
@@ -178,8 +179,12 @@ public static class WhyTradesLost
 
         // What it cost to trade as its account charged it, half of it while the trade is open.
         var toTrade = (trade.RoundTrip ?? 0m) / trade.Buy * (stated.Open ? 0.5m : 1m);
-        var grown = 1m + (one.Result / stated.AtItsPrice) + toTrade;
-        var stands = put * (grown - 1m - toTrade);
+        var grown = 1m + ((one.Result - stated.Dividends) / stated.AtItsPrice) + toTrade;
+
+        decimal Dividends(DateOnly after, decimal price) =>
+            stated.Dividends == 0m ? 0m : (stated.Dividends - TradeDividends.Paid(trade, stated.Shares, after)) * put / price / stated.Shares;
+
+        var stands = (put * (grown - 1m - toTrade)) + Dividends(trade.Bought, trade.Buy);
 
         for (var part = 1; part < parts; part++)
         {
@@ -187,7 +192,7 @@ public static class WhyTradesLost
 
             if (on < sessions.Count && (stated.Open || sessions[on] < trade.Ended) && stock(one, sessions[on]) is { OpenTraded: > 0m and var opened })
             {
-                stands += put * ((grown * trade.Buy / opened) - 1m - toTrade);
+                stands += (put * ((grown * trade.Buy / opened) - 1m - toTrade)) + Dividends(sessions[on], opened);
             }
         }
 

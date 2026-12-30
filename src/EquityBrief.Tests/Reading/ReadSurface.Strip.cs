@@ -79,7 +79,7 @@ public partial class ReadSurface
         var mid = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}?universe=400"));
 
         Assert.Contains("of S&P 400 stocks above their 200-day average", mid, StringComparison.Ordinal);
-        Assert.Contains("each setup on this index reads its own floor", mid, StringComparison.Ordinal);
+        Assert.Contains("each setup that checks this reads its own floor", mid, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -120,7 +120,7 @@ public static class SharedResults
         }
 
         static SharedOrder OrderOf(PaperTrade trade, int place, SharedPick pick) =>
-            new(trade, place, pick.Order ?? double.NaN, pick.ThenBy ?? double.NaN, pick.Rise, pick.Industry, pick.AtTheOpen, SellsAtTheClose: pick.Holdings is not null);
+            new(trade, place, pick.Order ?? double.NaN, pick.ThenBy ?? double.NaN, pick.Rise, pick.Industry, pick.AtTheOpen, SellsAtTheClose: PaperAccount.SellsAtTheClose(trade));
 
         public decimal? Close(SharedOrder order, DateOnly session) =>
             closes.TryGetValue((order.Strategy, order.Trade.Ticker, session), out var close) ? close : null;
@@ -207,8 +207,8 @@ public static class SharedResults
             faults);
     }
 
-    // Each strategy alone: under the accounts' own order of the day, which must come out at its own past account, and under the
-    // shared account's, its best pick first.
+    // Each strategy alone: buying as its own account does, which must come out at its own past account, and as the shared account
+    // does, its best pick first.
     static IReadOnlyList<SharedAlone> Alone(SharedPicks picks, string half, Laid laid, List<string> faults)
     {
         var alone = new List<SharedAlone>();

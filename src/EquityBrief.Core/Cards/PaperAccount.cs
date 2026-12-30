@@ -85,6 +85,10 @@ public sealed record PaperTrade(
 
     public decimal? OrderStop { get; init; }
 
+    // The dividends its stock paid while the trade was held, oldest first; none for a trade off the stored prices of past years.
+    // see: Paper trades count their dividends as the funds do
+    public IReadOnlyList<TradeDividend> Dividends { get; init; } = [];
+
     // From 21.9 the share of the account's risk setting the trade is sized at: half on a night its rule's graded exposure
     // held one of its two switches, and the whole otherwise.
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
@@ -165,14 +169,16 @@ public sealed record PaperWalk(
 
 // A paper account walked when a page is read, from the stored trades and the account file: each trade sized off the
 // account's value at its buy, its cash and its open positions at cost, by the card's own sizing; a book's holding an
-// equal share across the most holdings its book can hold. On each session the trades ending and the parts sold are paid
-// in first, then the trades bought in their stored place order, a trade the free cash cannot buy skipped and counted. Each
+// equal share across the most holdings its book can hold. On each session what sells at the open is paid in first, then the
+// trades bought in their stored place order, a trade the free cash cannot buy skipped and counted, and what sells at the
+// close is paid in last; until the first night that ends it a sale at the close was paid in with the rest, before the buys. Each
 // trade pays its round trip, half at its buy and half at its sale, one with none read uncosted and counted. Each session's
 // value marks the shares an open position still holds by the ratio of its stock's closes, so a split moves nothing; before
 // its stock's close is read a position stands at its cost and the walk says from when it marks. No store, log or export
 // holds a figure of it.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
 // see: A rule's scorecard draws its test years and its record since it went live as two halves, and never adds them together
+// see: A sale at the close pays for no buy of its own day
 public static partial class PaperAccount
 {
     public const string UnderTheCash = "the free cash was under its cost";
@@ -192,6 +198,17 @@ public static partial class PaperAccount
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     public static DateOnly PartsPaidInFrom { get; } = new(2026, 12, 18);
 
+    // The night after which a sale at the close pays for no buy of its own day, the first night this account's dividends count: a
+    // buy by it was decided on that day's sales at the close, and stands as it was made.
+    // see: A sale at the close pays for no buy of its own day
+    public static DateOnly ClosesPayLastAfter { get; } = TradeDividends.FirstNight;
+
+    // Whether what a trade sells is sold at a close: a monthly strategy's always, a stock leaving its index at its last close as a
+    // member, and a trade sold on the day it was bought. Every other sale is made at an open.
+    // see: A sale at the close pays for no buy of its own day
+    public static bool SellsAtTheClose(PaperTrade trade) =>
+        trade.BookHoldings is not null || trade.Ended == trade.Bought || trade.Outcome == Families.RuleWording.IndexFamilies.LeftTheIndex;
+
     // One trade an account holds: the shares it bought, those it still holds and what the parts it sold paid in.
     sealed class HeldTrade(PaperTrade trade, long shares)
     {
@@ -204,6 +221,26 @@ public static partial class PaperAccount
         public decimal Paid { get; private set; }
 
         public decimal Cost => (Shares * Trade.Buy) + (Trade.RoundTrip is { } trip ? Shares * trip / 2m : 0m);
+
+        // What its dividends have paid in.
+        public decimal Dividends { get; private set; }
+
+        // The dividends its stock paid by a session and not yet paid in, paid in now.
+        // see: Paper trades count their dividends as the funds do
+        public decimal PayDividends(DateOnly session)
+        {
+            if (Trade.Dividends.Count == 0)
+            {
+                return 0m;
+            }
+
+            var paid = TradeDividends.Paid(Trade, Shares, session);
+            var now = paid - Dividends;
+
+            Dividends = paid;
+
+            return now;
+        }
 
         // The parts sold by a session and not yet paid in, paid in now.
         public decimal Pay(DateOnly session)
@@ -259,6 +296,9 @@ public static partial class PaperAccount
         // The free cash a buy before the first session sold parts are paid in was decided on, each trade's whole sale coming in as
         // it ended.
         var decidedOn = account.Size;
+
+        // What every trade's dividends have paid in, which a buy by the first night that counts them was not decided on.
+        var dividends = 0m;
         var open = new List<HeldTrade>();
         var taken = new List<PaperTaken>();
         var values = new List<(DateOnly, decimal)>();
@@ -286,12 +326,23 @@ public static partial class PaperAccount
             && (taken.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && one.Trade.Bought <= listed && (one.Trade.Ended is not { } ended || ended > listed))
                 || orders[ticker].Any(order => order.Listed < listed && order.Decided > listed && !NotOrdered(ticker, order.Listed)));
 
-        foreach (var session in sessions)
+        // The parts sold by a session are paid in and the trades ending on it sold at their price, of the trades whose turn it is; a
+        // holding's dividend is paid in as its day opens, whenever it sells.
+        // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
+        void PayIn(DateOnly session, Func<PaperTrade, bool> sells)
         {
-            // The parts sold by the session are paid in and the trades ending on it sold at their price before any is bought.
-            // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
             foreach (var position in open.ToArray())
             {
+                var paid = position.PayDividends(session);
+
+                dividends += paid;
+                cash += paid;
+
+                if (!sells(position.Trade))
+                {
+                    continue;
+                }
+
                 cash += position.Pay(session);
 
                 if (position.Trade.Ended != session || PartSales.Proceeds(position.Trade, position.Shares) is not { } proceeds)
@@ -305,9 +356,16 @@ public static partial class PaperAccount
 
                 if (twice.Contains(position.Trade))
                 {
-                    leftOutSold += proceeds - position.Cost;
+                    leftOutSold += proceeds + position.Dividends - position.Cost;
                 }
             }
+        }
+
+        foreach (var session in sessions)
+        {
+            var closesLast = session > ClosesPayLastAfter;
+
+            PayIn(session, trade => !closesLast || !SellsAtTheClose(trade));
 
             foreach (var trade in trades.Where(trade => trade.Bought == session).OrderBy(trade => trade.Place).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
             {
@@ -346,7 +404,7 @@ public static partial class PaperAccount
                 }
 
                 var partsPaid = trade.Bought >= PartsPaidInFrom;
-                var free = partsPaid ? cash : decidedOn;
+                var free = !partsPaid ? decidedOn : TradeDividends.PayFor(trade.Bought) ? cash : cash - dividends;
 
                 long Held(HeldTrade position) => partsPaid ? position.Left : position.Shares;
 
@@ -385,8 +443,13 @@ public static partial class PaperAccount
                     twice.Add(trade);
                 }
 
-                // A trade bought and ended on one session is sold at once, and a part sold on it paid in.
-                if (trade.Ended == session && PartSales.Proceeds(trade, plan.Shares) is { } came)
+                // A trade bought and ended on one session is sold at once, and a part sold on it paid in, or both at the close where
+                // that is paid in last.
+                if (closesLast)
+                {
+                    open.Add(bought);
+                }
+                else if (trade.Ended == session && PartSales.Proceeds(trade, plan.Shares) is { } came)
                 {
                     cash += came;
                     decidedOn += PartSales.PaidFor(trade, plan.Shares, trade.Sale!.Value);
@@ -402,6 +465,8 @@ public static partial class PaperAccount
                     open.Add(bought);
                 }
             }
+
+            PayIn(session, _ => true);
 
             var marked = true;
             var value = cash;
@@ -426,7 +491,7 @@ public static partial class PaperAccount
 
                 if (twice.Contains(trade))
                 {
-                    leftOutOpen += mark + position.Paid - position.Cost;
+                    leftOutOpen += mark + position.Paid + position.Dividends - position.Cost;
                 }
             }
 

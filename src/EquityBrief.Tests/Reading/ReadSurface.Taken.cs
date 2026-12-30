@@ -227,8 +227,8 @@ public partial class ReadSurface
         string[] picked =
         [
             .. kept,
-            "Its stop is set when it is bought, 3 typical daily moves under the buy, and it sells at the close of a day that closes below it.",
-            "Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.",
+            "Its stop is set when it is bought, and it sells at the close of a day that closes below it.",
+            "Its take profit is set with its stop, and it sells at the close of a day that closes at or above it.",
         ];
 
         Assert.Equal(picked, CardScreen.View(HeavyweightsPick("MID"), CardContext.None with { Register = [] }).Management);

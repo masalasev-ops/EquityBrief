@@ -195,8 +195,17 @@ public class CopyMethodLeak
         Assert.Equal("<td>taking profit at the first price it turned down at a set multiple of the risk or more above the buy</td>", SiteCopy.Worded("<td>" + EquityBrief.Core.Families.RuleWording.TakeProfit.TakingBeyond(2) + "</td>"));
         Assert.Equal("<li>the nearer of the next price band about two typical moves up, or a set multiple of the risk</li>", SiteCopy.Worded("<li>" + EquityBrief.Core.Families.RuleWording.DriftTarget("2.5") + "</li>"));
         Assert.Equal(
-            "<li>Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or a set multiple of the risk above the buy.</li>",
-            SiteCopy.Worded("<li>Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.</li>"));
+            "<li>Take profit at a set multiple of the risk from the close it was chosen at.</li>",
+            SiteCopy.Worded("<li>Take profit at 2 times the risk from the close it was chosen at.</li>"));
+
+        // The sector heavyweights' own lines, measured from the close each was chosen at.
+        var chosen = risk with { Measured = TakeProfitView.MeasuredOf(EquityBrief.Core.Families.HeavyweightRule.Name) };
+
+        Assert.Equal("2 times the risk from the close it was chosen at: $94.69 up for $47.35 down.", chosen.From);
+        Assert.Equal("<p>$94.69 up for $47.35 down.</p>", SiteCopy.Worded("<p>" + chosen.From + "</p>"));
+        Assert.Equal(
+            "<p>No earlier high far enough above the close it was chosen at, so its take-profit is $94.69 up for $47.35 down.</p>",
+            SiteCopy.Worded("<p>" + (chosen with { Placing = EquityBrief.Core.Loop.TakeProfitPlacing.Beyond }).From + "</p>"));
 
         // A report's written prose is left as the claim checker accepted it.
         const string Prose = "<section class=\"written-section\"><p>a payout of 2 times the risk</p></section>";
@@ -531,7 +540,7 @@ public class CopyMethodLeak
             188.05m,
             227.49m,
             [new CardLineView(1, CardLines.TrendName, "tick", "Trend and strength: the market check, breadth 61.6% at or above its floor of 45%; the trend, an uptrend")],
-            new CardRecordView(Live, 1891, 0.37, 0.21, "risks", 7, 15, 0.75, -0.4, new DateOnly(2019, 1, 2), new DateOnly(2026, 10, 15), "as it stood"));
+            new SetupLongRecord("GSPC", "pullback", 0.21, 1891, 2019, 2026) { Words = Live, Held = new HeldTradesView(1891, 7, 15, -0.4, 0.37) });
 
         var app = new MarkRenderer().DecisionCard(card);
         var copy = new MarkRenderer { Copying = true }.DecisionCard(card);
