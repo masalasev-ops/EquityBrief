@@ -83,7 +83,7 @@ public partial class ReadSurface
         // open.
         Assert.Contains("data-dip=\"open\"", line, StringComparison.Ordinal);
         Assert.Contains(
-            "<b class=\"market-closed\">The market check is closed: no new buys tonight but the short-term dip's own.</b> 42.0% of S&P 400 stocks are above their 200-day average. The setups only buy when at least 45% are, because buying when most stocks are falling has lost money in the past. The short-term dip uses no market check while it is not yet tested, so it could buy tonight.",
+            "<b class=\"market-closed\">The market check is closed: no new buys tonight but the short-term dip's own.</b> 42.0% of S&P 400 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this. Buying when most stocks are falling has lost money in the past. The short-term dip uses no market check while it is not yet tested, so it could buy tonight.",
             line,
             StringComparison.Ordinal);
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Filter;
+using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Core.Paper;
 
@@ -97,20 +98,26 @@ public static class RuleWords
 
     // ---- the S&P 500's ----
 
-    // The pullback at the settings of the swing filter version its night ran under.
-    public static string Pullback(FilterSettings settings) =>
+    // The pullback at the settings of the swing filter version its night ran under. A rule running a plan states it in place of its
+    // setup's own stop and target, whose reading is then the room it asks of a stock.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string Pullback(FilterSettings settings, PlanCombination? plan = null) =>
         Invariant($"A stock stronger than {settings.StrengthFloor * 100:0}% of the members, in an uptrend, falls {Number(settings.DepthLow)} to {Number(settings.DepthHigh)} typical moves into a support band")
         + (double.IsPositiveInfinity(settings.DryUpCeiling) ? string.Empty : Invariant($" on volume under {Number(settings.DryUpCeiling)} times its average"))
         + Invariant($" and turns back up within {settings.ArrivalSessions} sessions, with no report due in the next {settings.EarningsWindowSessions}. ")
-        + Invariant($"Stop {Number(settings.StopLow)} to {Number(settings.StopHigh)} typical moves below, target at the next band above and at least {Number(settings.RewardToRiskFloor)} times the risk.");
+        + (plan is null
+            ? Invariant($"Stop {Number(settings.StopLow)} to {Number(settings.StopHigh)} typical moves below, target at the next band above and at least {Number(settings.RewardToRiskFloor)} times the risk.")
+            : Invariant($"The next price band above is at least {Number(settings.RewardToRiskFloor)} times the risk away, read from a stop {Number(settings.StopLow)} to {Number(settings.StopHigh)} typical moves below. ")
+                + RuleSentences.ItsPlan(plan, Invariant($"{Number(settings.StopLow)} to {Number(settings.StopHigh)} typical moves below"), "the next price band above"));
 
-    public static string Breakout(BreakoutSettings settings) =>
-        Breakout(settings.HighSessions.ToString(CultureInfo.InvariantCulture), Number(settings.VolumeMultiple), Number(settings.RangeCeiling), Number(settings.StopMoves));
+    public static string Breakout(BreakoutSettings settings, PlanCombination? plan = null) =>
+        Breakout(settings.HighSessions.ToString(CultureInfo.InvariantCulture), Number(settings.VolumeMultiple), Number(settings.RangeCeiling), Number(settings.StopMoves), plan);
 
-    public static string Drift(DriftSettings settings) =>
-        Drift(settings.WindowSessions.ToString(CultureInfo.InvariantCulture), Number(settings.ReactionMoves), Number(settings.VolumeMultiple), Number(settings.TargetRiskMultiple));
+    public static string Drift(DriftSettings settings, PlanCombination? plan = null) =>
+        Drift(settings.WindowSessions.ToString(CultureInfo.InvariantCulture), Number(settings.ReactionMoves), Number(settings.VolumeMultiple), Number(settings.TargetRiskMultiple), plan);
 
-    public static string Heavyweights(HeavyweightSettings settings) =>
+    // A night is given where the words are of its own rule, which before the range bought at the next open.
+    public static string Heavyweights(HeavyweightSettings settings, DateOnly? night = null) =>
         Heavyweights(
             settings.Largest == HeavyweightRule.EveryCompany ? "every" : settings.Largest.ToString(CultureInfo.InvariantCulture),
             settings.LookBack.ToString(CultureInfo.InvariantCulture),
@@ -119,7 +126,8 @@ public static class RuleWords
             settings.HighBeta ? "their beta against the index at least one" : null,
             settings.Weekly ? "week" : "month",
             settings.SoldOnLeading && settings.SoldUnderAverage ? "both" : settings.SoldUnderAverage ? "break" : "drop",
-            "of the index");
+            "of the index",
+            night);
 
     // ---- the S&P 400's and 600's ----
 
@@ -160,7 +168,7 @@ public static class RuleWords
         + (index == "S&P 500" ? "Read on the S&P 500 by the S&P 400's and 600's step, apart from its own families." : Differs(settings, index));
 
     // The index's sector heavyweights, naming the design and the sector comparison its index reads.
-    public static string Heavyweights(IndexRuleSettings settings, string index, string fund)
+    public static string Heavyweights(IndexRuleSettings settings, string index, string fund, DateOnly? night = null)
     {
         var dials = settings.Heavyweights;
         var members = Dial(dials, "sector") == "members";
@@ -173,26 +181,31 @@ public static class RuleWords
                 Dial(dials, "beta") == "off" ? null : $"their beta against {fund} at least one",
                 Dial(dials, "rebalance"),
                 Dial(dials, "exit"),
-                $"of the {index}")
+                $"of the {index}",
+                night)
             + (members ? $" Design (a): a sector's return is its members' mean within the {index}, since no sector fund is read at the index's level. " : $" Design (a), a sector's return its fund's. ")
             + Differs(settings, index, book: true);
     }
 
     // ---- the words both share ----
 
-    static string Breakout(string high, string volume, string ceiling, string stop) =>
+    static string Breakout(string high, string volume, string ceiling, string stop, PlanCombination? plan = null) =>
         $"A stock closes above its highest price of the {high} sessions before on {Number(volume)} times its average volume"
         + (ceiling is "off" or "not stored" ? string.Empty : Invariant($", after its daily ranges narrowed to at most {Number(ceiling)} of those over the {BreakoutRule.RangeSessions} sessions before them"))
-        + $". Stop {Number(stop)} typical moves below, raised as the price climbs and never lowered; no target.";
+        + (plan is null
+            ? $". Stop {Number(stop)} typical moves below, raised as the price climbs and never lowered; no target."
+            : ". " + RuleSentences.ItsPlan(plan, $"{Number(stop)} typical moves below", "its stop, raised as the price climbs and never lowered"));
 
-    static string Drift(string window, string reaction, string volume, string target) =>
+    static string Drift(string window, string reaction, string volume, string target, PlanCombination? plan = null) =>
         $"A company beats its estimate and the stock closes up at least {Number(reaction)} typical moves on {Number(volume)} times its usual volume. "
-        + $"Bought within {window} sessions while it holds above that day's low. Stop at that day's low, target {RuleWording.DriftTarget(Number(target))}.";
+        + (plan is null
+            ? $"Bought within {window} sessions while it holds above that day's low. Stop at that day's low, target {RuleWording.DriftTarget(Number(target))}."
+            : $"Picked within {window} sessions while it holds above that day's low. " + RuleSentences.ItsPlan(plan, "that day's low", RuleWording.DriftTarget(Number(target))));
 
-    static string Heavyweights(string size, string lookBack, string leaders, string comparison, string? beta, string period, string exit, string within) =>
+    static string Heavyweights(string size, string lookBack, string leaders, string comparison, string? beta, string period, string exit, string within, DateOnly? night) =>
         $"On each {period}'s first session, or the first after it whose stored year holds the closes its readings need, among each sector's {(size == "every" ? "companies" : size + " largest companies")} {within} by value, the {leaders} whose {lookBack}-session returns beat {comparison} by the most, where they beat it at all, their close above their 50-day average and that above their 200-day"
         + (beta is null ? string.Empty : ", " + beta)
-        + $", bought at the next session's open. "
+        + ", bought " + (night is { } read ? BookRanges.HowItBuys(HeavyweightRule.Name, read) : BookRanges.InRangeShort) + ". "
         + exit switch
         {
             "break" => "Sold at a close under its 200-day average.",

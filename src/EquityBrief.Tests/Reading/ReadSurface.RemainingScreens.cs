@@ -29,7 +29,7 @@ public partial class ReadSurface
         CheckReach.Key("15.10 Run", "The setup families, from 19.7 the registered rules grouped under a heading row a setup in its tint with the level every rule of it shares"),
         CheckReach.Key("15.10 Run", "The setup families, each rule named by its short words with its full name and where its record counts from and why it restarted under the pointer"),
         CheckReach.Key("15.10 Run", "The setup families, its verdict in the newest per-rule test"),
-        CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test and the operator's approval"),
+        CheckReach.Key("15.10 Run", "The edge clock, that from 19.7 no look promotes one and a rule changes only through the monthly test with the operator's approval or on the operator's own word"),
         CheckReach.Key("15.5 The mark vocabulary", "Chance of luck"),
         CheckReach.Key("15.5 The mark vocabulary", "Edge bars"),
         CheckReach.Key("15.5 The mark vocabulary", "Decile strip"),

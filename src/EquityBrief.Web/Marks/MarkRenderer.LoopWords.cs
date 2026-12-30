@@ -14,16 +14,21 @@ public sealed partial class MarkRenderer
         (cell.Fill is { } fill && cell.BoughtOn is { } on
             ? Formatted($"Bought at {Figures.Price(fill)} on {on.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}. ")
             : (EquityBrief.Core.OrderNews.HeldWords.NotBought(cell.News, cell.HeldOn) is { } held ? held + " " : string.Empty)
-                + (cell.News is { Held: true } ? string.Empty : "Bought at the next open. "))
+                + (cell.News is { Held: true } ? string.Empty : "Bought at the next open, inside its price range. "))
         + (cell.Stop is { } stop && cell.TakeProfit is { } aim
             ? Formatted($"Sells at the close if it closes below {Figures.Price(stop)} or at or above {Figures.Price(aim.Price)}; otherwise it is kept while it qualifies, checked at each monthly reshuffle")
-            : BookExitSaid + " Otherwise it is kept while it qualifies, checked at each monthly reshuffle")
+            : BookExitSaid(EquityBrief.Core.Families.QualityRule.Name) + " Otherwise it is kept while it qualifies, checked at each monthly reshuffle")
         + (next is { } reshuffle ? Formatted($", next on {reshuffle.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture)}.") : ".");
 
     // How a book's stop and take profit are set, in words every index's book shares: each index's test chose its own distances,
-    // so the sentence names none and each holding's row states its own prices.
-    public const string BookExitSaid =
-        "It sells at the close of a day that closes under its stop, or at its take profit: the nearest price above the buy where it turned down before, or a multiple of the risk above the buy, each set from its buy as its index's own test chose.";
+    // so the sentence names none and each holding's row states its own prices. The price both are measured from is the family's own.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string BookExitSaid(string family)
+    {
+        var measured = EquityBrief.Core.Paper.HowItSells.MeasuredFrom(family);
+
+        return $"It sells at the close of a day that closes under its stop, or at its take profit: a price above {measured} where it turned down before, or a multiple of the risk above it, each measured from {measured} as its index's own test chose.";
+    }
 
     // A setup tile's quiet nights on Tonight: how many nights in a row it has found nothing and the longest run its history
     // holds, none on a night it found picks.

@@ -78,11 +78,15 @@ public sealed partial class MarkRenderer
             "A stock in a long uptrend falls hard for a few days with no earnings news, bought for the bounce. It is sold within days, once it closes back above its short average."),
         [EquityBrief.Core.Families.HeavyweightRule.Name] = new(
             "Holds the biggest companies beating their sector; reshuffled monthly.",
-            "Holds the biggest companies that are beating their own sector over the past year. It is reshuffled on the first trading day of each month. On the S&P 500 a stock is sold there when it stops leading, and on the S&P 400 and 600 when it closes under its 200-day average. " + BookExitSaid),
+            "Holds the biggest companies that are beating their own sector over the past year. It is reshuffled on the first trading day of each month. On the S&P 500 a stock is sold there when it stops leading, and on the S&P 400 and 600 when it closes under its 200-day average. " + BookExitSaid(EquityBrief.Core.Families.HeavyweightRule.Name)),
         [EquityBrief.Core.Families.QualityRule.Name] = new(
             "Holds companies with strong fundamentals at a fair price; reshuffled monthly.",
-            "Holds the companies whose filings score strongest on nine checks and whose price over earnings is no higher than its own usual. It is reshuffled on the first trading day of each month, and a stock is sold when it no longer qualifies. " + BookExitSaid),
+            "Holds the companies whose filings score strongest on nine checks and whose price over earnings is no higher than its own usual. It is reshuffled on the first trading day of each month, and a stock is sold when it no longer qualifies. " + BookExitSaid(EquityBrief.Core.Families.QualityRule.Name)),
     };
+
+    // How the drift buys on the S&P 400 and 600, where its plan waits for no pullback.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public const string DriftBuysAtTheOpen = "It is bought at the next open, inside its price range.";
 
     // Why a pick is here as a row draws it: the night's stored words in the reader's words, or on the read-only copy what its setup
     // looks for, which carries no reading, window or threshold and nothing of how the setup buys, which one index's rule can do
@@ -91,9 +95,13 @@ public sealed partial class MarkRenderer
     string WhyWords(string family, string why) =>
         Copying ? WordsOf(family, family).Looks : ReaderWords.Plain(StoredWords(why));
 
-    // A setup's words, its own label's where the list holds none for it.
-    public static SetupWordsView WordsOf(string family, string label) =>
-        SetupWords.TryGetValue(family, out var words) ? words : new SetupWordsView(label + ".", label + ".");
+    // A setup's words on an index, its own label's where the list holds none for it: every index buys by the same sentence but the
+    // drift, which waits for a pullback on the S&P 500 alone.
+    public static SetupWordsView WordsOf(string family, string label, string? index = null) =>
+        !SetupWords.TryGetValue(family, out var words) ? new SetupWordsView(label + ".", label + ".")
+        : family == EquityBrief.Core.Families.DriftRule.Name && index is not null && index != App.Universes.Large.Code
+            ? new SetupWordsView(words.Looks + " " + DriftBuysAtTheOpen, words.About.Split(". ")[0] + ". " + DriftBuysAtTheOpen)
+            : words;
 
     // The session whose open a night's picks are bought at, in the reader's words: tomorrow's where the exchange trades the
     // day after the night, that session's weekday where a weekend or a closure comes between, and the next trading day's
@@ -396,8 +404,8 @@ public sealed partial class MarkRenderer
         var groups = view.Groups ?? line.Groups;
         var body = new StringBuilder(Formatted($"<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{view.Selling?.Count.ToString(Invariant) ?? "none"}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">"));
         var share = line.Breadth is { } breadth && line.Floor is { } floor
-            ? Formatted($"{Percent(breadth)} of stocks above their 200-day average; the rules need {Percent(floor)}.")
-            : "Each setup reads its own market check; their states are under the markets.";
+            ? Formatted($"{Percent(breadth)} of stocks above their 200-day average; {EquityBrief.Core.Paper.MarketCheckWords.Short(Percent(floor))}.")
+            : "Each setup that checks the market reads its own level; their states are under the markets.";
 
         body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-scroll=\"mk\" data-glance=\"market\" data-open=\"{Flag(line.Open)}\"><span class=\"g-k\">The market check</span><span class=\"g-v {(line.Open ? "ok" : "no")}\">{(line.Open ? "Healthy: the rules buy" : "Weak: no new pick of the rules it closed")}</span>{GlanceGauge(line)}<span class=\"g-s\">{Escaped(share)}</span></button>");
 
@@ -698,11 +706,9 @@ public sealed partial class MarkRenderer
 
         // On the operator's answer of 2026-11-17 on item 5 a plan staging its sales with a take-profit on half names each part's
         // share of the whole in the order its price is reached.
-        if (sale.StagesAndHalves)
+        if (sale.HalfPrice is { } half)
         {
-            var parts = string.Join(", ", sale.Parts().Select(part => part.Price is { } price ? part.Words + " at " + Figures.Price(price) : part.LastWords + " after " + after));
-
-            return Formatted($"<td class=\"r num plan-target\" data-target=\"staged\" data-sale=\"{Escaped(sale.Kind)}\">{Escaped(parts)}</td>");
+            return Formatted($"<td class=\"r num plan-target\" data-target=\"{(sale.StagesAndHalves ? "staged" : half.ToString(Invariant))}\" data-sale=\"{Escaped(sale.Kind)}\">{Escaped(sale.PartsWords(Figures.Price))}</td>");
         }
 
         return sale.Kind == EquityBrief.Core.Loop.PlanPoints.StagedSales && sale.Stages.Count > 0
@@ -780,7 +786,7 @@ public sealed partial class MarkRenderer
         ("The business", "How the company's reported quarters read: improving, steady or getting worse, from sales and margins. It orders nothing and removes no pick."),
         ("Quiet night", "A night a setup finds nothing. Each setup shows how long its quiet runs usually last, so a long one stands out."),
         ("One step short", "A stock that passed every step of its setup but one. It is not a pick and is counted as none."),
-        ("The market check", "The share of the index's stocks above their 200-day average, against the floor the setups need before they buy." + (DipStopped ? string.Empty : " The short-term dip reads a setting of its own.")),
+        ("The market check", "The share of the index's stocks above their 200-day average, against the floor Bounce in an uptrend, Breakout and Strong earnings need before they buy. The monthly strategies and Fundamentals do not check it." + (DipStopped ? string.Empty : " The short-term dip reads a setting of its own.")),
     ];
 
     // Whether the operator has stopped the short-term dip, which no sentence of a page names from then on.

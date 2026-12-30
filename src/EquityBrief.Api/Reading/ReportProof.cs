@@ -73,7 +73,7 @@ public static partial class ReportProof
         ("levels-older", "Where the stored year holds no band on a side, bands from the pulled history are drawn and marked older."),
         ("pick-on-chart", "A picked or held stock's chart draws its stop and target."),
         ("levels-cover", "A picked or held stock's bands, stored and older, reach out as far as its target and its stop, or the page says no band the history read reaches one."),
-        ("pick-exit", "A picked stock's plan opens on the pick's own exit, and where the levels' plan places none its exits line names the pick's."),
+        ("pick-exit", "A picked stock's plan opens on the pick's own exit, naming the price its card takes profit at, and where the levels' plan places none its exits line names the pick's."),
         ("next-report", "A picked stock's card states its next report, estimated where none is on file."),
         ("next-report-estimated", "A next report not on file is drawn with the day it is estimated at, marked estimated, or with a line saying why none is."),
         ("report-day", "The next report the numbers draw is the calendar's where it dates one, names no quarter the page draws as reported, and the day a quarter was reported is the one the latest quarter draws."),
@@ -206,10 +206,22 @@ public static partial class ReportProof
             : !reachesTarget ? (page.Contains("data-beyond=\"target\"", StringComparison.Ordinal) ? "the page says no band reaches the target of " + pickLevels.Groups["target"].Value + " where one drawn does" : "no band drawn reaches the target of " + pickLevels.Groups["target"].Value + " and the page does not say so")
             : !reachesStop ? (page.Contains("data-beyond=\"stop\"", StringComparison.Ordinal) ? "the page says no band reaches the stop of " + pickLevels.Groups["stop"].Value + " where one drawn does" : "no band drawn reaches the stop of " + pickLevels.Groups["stop"].Value + " and the page does not say so")
             : null);
+        // Its own exit names a price to take profit at wherever its card draws one.
+        // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+        var takesProfit = TakesProfitTile().IsMatch(page);
+        var exitNamesIt = !takesProfit || PicksExit().Match(page) is not { Success: true } own || own.Value.Contains(" at or above ", StringComparison.Ordinal);
+
+        // A card selling half first is sold in halves by its exit line and by its short version too.
+        var halved = SellsHalfFirst().Match(page) is { Success: true } first
+            && (PicksExit().Match(page) is { Success: true } line && !line.Value.Contains(" at or above " + first.Groups[1].Value + " for half of it", StringComparison.Ordinal)
+                || PicksShortVersion().Match(page) is { Success: true } said && !said.Value.Contains("sell half ", StringComparison.Ordinal));
+
         Add(
             "pick-exit",
-            picked ? page.Contains("class=\"picks-exit\"", StringComparison.Ordinal) && !page.Contains("data-exits=\"none\"", StringComparison.Ordinal) : null,
+            picked ? page.Contains("class=\"picks-exit\"", StringComparison.Ordinal) && !page.Contains("data-exits=\"none\"", StringComparison.Ordinal) && exitNamesIt && !halved : null,
             !picked ? "no family picked it"
+            : !exitNamesIt ? "the pick's own exit leaves out the price its card takes profit at"
+            : halved ? "the pick's card sells half first and its own exit or its short version sells the whole there"
             : !page.Contains("class=\"picks-exit\"", StringComparison.Ordinal) ? "the plan does not open on the pick's own exit"
             : page.Contains("data-exits=\"none\"", StringComparison.Ordinal) ? "the plan says it places no exit beside the pick's own"
             : null);
@@ -458,16 +470,22 @@ public static partial class ReportProof
             : !mostStated ? "the most any pass has cost is not stated with its scope"
             : null);
 
-        // A held trade's card states the reward to risk its plan was struck at beside the one at its fill.
+        // A held trade's card states the reward to risk its plan was struck at beside the one at its fill, and one whose plan places
+        // its stop and take-profit from the price it paid states that one alone.
         // see: A held trade's card states the reward to risk its plan was struck at beside the one at its fill
+        // see: A page states the settings its strategy runs with, and a check reads each beside its rule
         var heldCard = HeldCardOf().Match(page);
 
-        var plannedRow = page.Contains("<dt>Reward to risk planned at the close</dt>", StringComparison.Ordinal);
+        var atTheClose = page.Contains($"<dt>{EquityBrief.Web.Marks.MarkRenderer.RewardAtTheClose}</dt>", StringComparison.Ordinal);
+        var fromThePricePaid = page.Contains($"<dt>{EquityBrief.Web.Marks.MarkRenderer.RewardFromThePricePaid}</dt>", StringComparison.Ordinal);
 
         Add(
             "fill-against-plan",
-            heldCard.Success ? plannedRow : null,
-            !heldCard.Success ? "no family holds a trade in it" : !plannedRow ? "the held card states no reward to risk planned at the close" : null);
+            heldCard.Success ? atTheClose != fromThePricePaid : null,
+            !heldCard.Success ? "no family holds a trade in it"
+            : atTheClose && fromThePricePaid ? "the held card states a reward to risk planned at the close beside one from the price it paid, which its plan alone places its stop from"
+            : !atTheClose && !fromThePricePaid ? "the held card states no reward to risk planned at the close"
+            : null);
 
         // The next report placed against the hold, in the calendar and in the plan's block. A card its night placed no order on, or whose
         // levels set no price to buy at, has no hold.
@@ -663,6 +681,18 @@ public static partial class ReportProof
     private static partial Regex MarkerOf();
 
     // The plan opening on the exits of a trade a family holds the stock on.
+    [GeneratedRegex("<p class=\"picks-exit\"[^>]*>[^<]*, whichever comes first")]
+    private static partial Regex PicksExit();
+
+    [GeneratedRegex("<span class=\"tile-label\">Take profit (?:on [^<]* )?at</span><b class=\"gain\">")]
+    private static partial Regex TakesProfitTile();
+
+    [GeneratedRegex("<span class=\"tile-under\">Half at (\\$[\\d,]+\\.\\d\\d), the ")]
+    private static partial Regex SellsHalfFirst();
+
+    [GeneratedRegex("<p class=\"short-part\" data-part=\"pick\">.*?</p>", RegexOptions.Singleline)]
+    private static partial Regex PicksShortVersion();
+
     [GeneratedRegex("<p class=\"picks-exit\"[^>]*data-held=\"")]
     private static partial Regex HeldExit();
 

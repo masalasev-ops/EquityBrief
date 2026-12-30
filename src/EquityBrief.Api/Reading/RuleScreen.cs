@@ -89,8 +89,8 @@ public static class RuleScreen
         var chosen = choices.FirstOrDefault(choice => !choice.Live && choice.Slug == asked) ?? choices[0];
         var chosenRow = chosen.Live ? live : variants.First(row => RunScreen.Slug(row.Candidate) == chosen.Slug);
         var ruleName = chosen.Live ? live?.Candidate ?? RuleRows.ProvisionalRule : chosenRow!.Candidate;
-        var liveWords = live is null ? card.Rule : Words(card.Family, live) ?? card.Rule;
-        var words = chosen.Live ? card.Rule : Words(card.Family, chosenRow!) ?? chosenRow!.Candidate;
+        var liveWords = live is null ? card.Rule : Words(card.Family, live, night) ?? card.Rule;
+        var words = chosen.Live ? card.Rule : Words(card.Family, chosenRow!, night) ?? chosenRow!.Candidate;
         var row = nights.FirstOrDefault(one => one.Family == card.Family && one.Rule == ruleName && one.Session == night);
         var own = chosen.Live ? null : picks.Where(pick => pick.Rule == ruleName && pick.Session == night).OrderBy(pick => pick.Place).ToArray();
 
@@ -125,19 +125,26 @@ public static class RuleScreen
     static string LiveTab(CandidateRow? live) => live is not null ? "Live" : "Provisional";
 
     // A chosen rule's chips, each marked where a chosen variant differs from the live rule on it, and the live rule's
-    // settings a variant states none of drawn as without them.
+    // settings a variant states none of drawn as without them. A setting the rule's plan replaces is drawn only where a chosen
+    // variant differs on it.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
     static IReadOnlyList<RuleChipView> ChipViews(IReadOnlyList<RuleChip> live, IReadOnlyList<RuleChip> chosen, bool variant)
     {
+        var run = RuleSentences.AsRun(chosen);
+
         if (!variant)
         {
-            return [.. chosen.Select(chip => new RuleChipView(chip.Words, false))];
+            return [.. run.Select(chip => new RuleChipView(chip.Words, false))];
         }
 
         var differing = RuleChips.Differing(live, chosen).Select(chip => chip.Words).ToHashSet(StringComparer.Ordinal);
 
         return
         [
-            .. chosen.Select(chip => new RuleChipView(chip.Words, differing.Contains(chip.Words))),
+            .. chosen
+                .Select(chip => (Stated: chip, AsRun: run.FirstOrDefault(one => one.Key == chip.Key), Differs: differing.Contains(chip.Words)))
+                .Where(chip => chip.AsRun is not null || chip.Differs)
+                .Select(chip => new RuleChipView((chip.AsRun ?? chip.Stated).Words, chip.Differs)),
             .. RuleChips.Differing(live, chosen).Where(chip => chosen.All(own => own.Key != chip.Key)).Select(chip => new RuleChipView(chip.Words, true)),
         ];
     }
@@ -186,7 +193,7 @@ public static class RuleScreen
 
         var chosen = choices.FirstOrDefault(choice => !choice.Live && choice.Slug == asked) ?? choices[0];
         var chosenRow = chosen.Live ? null : variants.First(row => RunScreen.Slug(row.Candidate) == chosen.Slug);
-        var words = chosenRow is null ? liveWords : Words(HeavyweightRule.Name, chosenRow) ?? chosenRow.Candidate;
+        var words = chosenRow is null ? liveWords : Words(HeavyweightRule.Name, chosenRow, night) ?? chosenRow.Candidate;
         var untested = !large && live is null && chosenRow is not null ? Untested(chosenRow, sixSettings ?? []) : null;
 
         return (
@@ -253,20 +260,21 @@ public static class RuleScreen
 
     // A registered rule's words, written by code from its parameters as the card writes the live rule's; none for a
     // rule whose parameters do not state what its words need, which is then named by its registration alone.
-    static string? Words(string family, CandidateRow row)
+    static string? Words(string family, CandidateRow row, DateOnly night)
     {
         try
         {
             var parameters = CandidateEvaluator.Read(row.Parameters);
+            var plan = PlanHook.Of(parameters);
 
             return CandidateEvaluators.Find(row.Evaluator) switch
             {
-                SwingFilterRule => RuleWords.Pullback(SwingFilterRule.SettingsOf(parameters)),
-                BreakoutCandidate => RuleWords.Breakout(BreakoutCandidate.SettingsOf(parameters)),
-                DriftCandidate => RuleWords.Drift(DriftCandidate.SettingsOf(parameters)),
-                BookEvaluator book => RuleWords.Heavyweights(book.SettingsOf(parameters)),
+                SwingFilterRule => RuleWords.Pullback(SwingFilterRule.SettingsOf(parameters), plan),
+                BreakoutCandidate => RuleWords.Breakout(BreakoutCandidate.SettingsOf(parameters), plan),
+                DriftCandidate => RuleWords.Drift(DriftCandidate.SettingsOf(parameters), plan),
+                BookEvaluator book => RuleWords.Heavyweights(book.SettingsOf(parameters), night),
                 DipCandidate dip => dip.SettingOf(parameters).WordsOn(dip.Index),
-                _ => null,
+                _ => RuleSentences.AsItRuns(ChipsOf(row)),
             };
         }
         catch (Exception failure) when (failure is KeyNotFoundException or ArgumentException or JsonException or InvalidCastException)

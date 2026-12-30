@@ -152,7 +152,7 @@ public sealed partial class MarkRenderer
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
-        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.IsBook(head.Family) ? "close" : "open")}\">"));
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.IsBook(head.Family) ? "close" : "open")}\" data-family=\"{Escaped(head.Family)}\">"));
         var revision = head.Revision;
         var key = head.Key;
         var before = revision is null ? null : head.Revisions.LastOrDefault(one => one.Number < revision.Number);
@@ -561,8 +561,8 @@ public sealed partial class MarkRenderer
                 : row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
             html.Append(row.Status?.Shares is { } shares ? SharesTd(shares) : "<td class=\"r\">-</td>");
             html.Append(MoneyTd(row.LastClose, row.AboveBuy is { } above ? FormattableString.Invariant($"{Math.Abs(above) * 100:0.0}% {(above >= 0 ? "above" : "below")}") : null));
-            html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null, App.SinglePageApp.StopFact));
-            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null), App.SinglePageApp.TakeProfitFact) : MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit", App.SinglePageApp.TakeProfitFact));
+            html.Append(MoneyTd(row.Stop, row.Stop is null ? row.NotPlaced : null, App.SinglePageApp.StopFact));
+            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null), App.SinglePageApp.TakeProfitFact) : MoneyTd(null, row.BuyPrice is null || row.SetAsItBuys ? row.NotPlaced : "none: sells on its time limit", App.SinglePageApp.TakeProfitFact));
             html.Append(row.LastDay is { } last ? FormattableString.Invariant($"<td class=\"r num\">{last:d MMM}{(row.DaysLeft is { } days ? FormattableString.Invariant($"<span class=\"row-note\">{days} trading {(days == 1 ? "day" : "days")} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>");
             html.Append(AgainstTd(against, row.Ticker, row.Placed));
             html.Append("</tr>");

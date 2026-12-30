@@ -55,6 +55,10 @@ public static class CardScreen
     {
         var given = context ?? CardContext.None;
 
+        // A pick placed under a plan states its strategy's settings without the stop and the sale that plan replaced.
+        // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+        var own = EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan);
+
         using var lines = JsonDocument.Parse(row.Lines);
         List<CardLineView> drawn =
         [
@@ -62,7 +66,7 @@ public static class CardScreen
                 line.GetProperty("line").GetInt32(),
                 line.GetProperty("name").GetString() ?? string.Empty,
                 line.GetProperty("verdict").GetString() ?? string.Empty,
-                line.GetProperty("words").GetString() ?? string.Empty)),
+                EquityBrief.Core.Paper.RuleSentences.WithoutReplaced(line.GetProperty("words").GetString() ?? string.Empty, own))),
         ];
 
         // A page reading the night's newest reports draws the line saying none is on file as a note where the stock reported lately,
@@ -107,7 +111,7 @@ public static class CardScreen
         var (again, trade, placed) = Behind(row, given.Held);
         var standing = placed is null ? null : PlannedOf(row, placed);
         var waits = standing is null ? null : placed;
-        var ordered = standing?.Order ?? EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan);
+        var ordered = standing?.Order ?? own;
         var cap = standing?.Cap ?? row.Cap;
 
         // From 23.10 a card whose family's live rule trades a plan buying at a level draws that level, how long it waits, the
@@ -147,7 +151,7 @@ public static class CardScreen
             zone?.Zone.Sale is { } planSale ? planSale.Steps()
             : dip
                 ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, cap, takeProfit?.Price)
-                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true),
+                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true, row.Family),
             MoneyOf(row, given.Accounts, asPlaced, sizedEntry, stopDrawn, targetDrawn),
             [
                 .. given.Taken
@@ -171,7 +175,7 @@ public static class CardScreen
             Sales = sales,
             TimeLimit = given.Register is null ? null : EquityBrief.Core.Paper.RuleRegister.CardTimeLimit(row.Family, row.Index, row.Night, given.Register),
             TakeProfit = takeProfit,
-            HeldAgain = waits is null ? again : again! with { TonightAt = ZoneOf(row.Plan, row.Entry) is { Zone: { NoBuy: false } own } ? own.Price : null },
+            HeldAgain = waits is null ? again : again! with { TonightAt = ZoneOf(row.Plan, row.Entry) is { Zone: { NoBuy: false } zoned } ? zoned.Price : null },
             Waits = waits,
             DrawnOn = given.Held?.Orders.Day,
             ReportMoves = row.ReportMoves,
@@ -402,7 +406,13 @@ public static class CardScreen
     // sales draw a tile a step of their own.
     public static TakeProfitView? TakeProfitOf(EquityBrief.Core.Loop.PlanOrder order, double buy, double stop) =>
         order.Half && EquityBrief.Core.Loop.TradeExit.Of(order, buy, stop) is { First: { } first } exit && exit.StepsWords() is { } steps
-            ? new TakeProfitView(EquityBrief.Core.Prices.Statistic.ToPrice(first), EquityBrief.Core.Loop.TakeProfitSource.Own, Buy: EquityBrief.Core.Prices.Statistic.ToPrice(buy), Stop: EquityBrief.Core.Prices.Statistic.ToPrice(stop)) { Steps = steps, AddedOn = order.TakeProfitAddedOn }
+            ? new TakeProfitView(EquityBrief.Core.Prices.Statistic.ToPrice(first), EquityBrief.Core.Loop.TakeProfitSource.Own, Buy: EquityBrief.Core.Prices.Statistic.ToPrice(buy), Stop: EquityBrief.Core.Prices.Statistic.ToPrice(stop)) 
+            {
+                Steps = steps,
+                HalfAt = exit.Half is { } half ? EquityBrief.Core.Prices.Statistic.ToPrice(half) : null,
+                RestAt = exit.Whole is { } rest ? EquityBrief.Core.Prices.Statistic.ToPrice(rest) : null,
+                AddedOn = order.TakeProfitAddedOn,
+            }
         : order.Half && EquityBrief.Core.Loop.TradeExit.Of(order, buy, stop) is { Half: null, Whole: { } whole }
             ? new TakeProfitView(EquityBrief.Core.Prices.Statistic.ToPrice(whole), EquityBrief.Core.Loop.TakeProfitSource.Own, Buy: EquityBrief.Core.Prices.Statistic.ToPrice(buy), Stop: EquityBrief.Core.Prices.Statistic.ToPrice(stop)) { AddedOn = order.TakeProfitAddedOn }
         : order.TakeProfitFrom(buy, stop) is { } placed
@@ -444,6 +454,7 @@ public static class CardScreen
 
         return new TakeProfitView(price, source, on, multiple, row.Entry, row.Stop, exit.Moves)
         {
+            Measured = TakeProfitView.MeasuredOf(row.Family),
             Half = half,
             Placing = exit.Placing,
             OtherHalf = half ? TakeProfitView.BookOtherHalf(row.Family) : null,

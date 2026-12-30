@@ -63,6 +63,7 @@ public sealed record PlanSaleView(string Kind, decimal Buy, decimal? Stop, decim
     public IReadOnlyList<SalePart> Parts()
     {
         var stages = StagesAbove;
+        var onTheRest = HalfPrice is null ? TakeProfit : null;
 
         if (Kind == PlanPoints.StagedSales && stages.Count > 0)
         {
@@ -71,9 +72,9 @@ public sealed record PlanSaleView(string Kind, decimal Buy, decimal? Stop, decim
             var parts = new List<SalePart>();
             var reached = stages.Select(stage => (Price: stage, Half: false)).ToList();
 
-            if (TakeProfit is { Half: true } half)
+            if (HalfPrice is { } half)
             {
-                reached.Add((half.Price, true));
+                reached.Add((half, true));
             }
 
             foreach (var (price, halves) in reached.OrderBy(step => step.Price).ThenBy(step => step.Half ? 0 : 1))
@@ -89,19 +90,34 @@ public sealed record PlanSaleView(string Kind, decimal Buy, decimal? Stop, decim
 
             if (held > 0)
             {
-                parts.Add(new SalePart(TakeProfit is { Half: false } ? SalePart.TakeProfitOnTheRest : SalePart.Last, TakeProfit is { Half: false } rest ? rest.Price : null, held, of));
+                parts.Add(new SalePart(onTheRest is null ? SalePart.Last : SalePart.TakeProfitOnTheRest, onTheRest?.Price, held, of));
             }
 
             return parts;
         }
 
-        return TakeProfit is { Half: true } onHalf
-            ? [new SalePart(SalePart.HalfOfTheRest, onHalf.Price, 1, 2), new SalePart(SalePart.Last, null, 1, 2)]
-            : [new SalePart(SalePart.Last, null, 1, 1)];
+        if (HalfPrice is not { } onHalf)
+        {
+            return [new SalePart(SalePart.Last, null, 1, 1)];
+        }
+
+        var other = TakeProfit?.RestAt;
+
+        return [new SalePart(SalePart.HalfOfTheRest, onHalf, 1, 2), new SalePart(other is null ? SalePart.Last : SalePart.TakeProfitOnTheRest, other, 1, 2)];
     }
 
+    // The price half of it sells at, none for a plan selling no half.
+    public decimal? HalfPrice => TakeProfit is { Half: true } half ? half.Price : TakeProfit?.HalfAt;
+
+    // Each part of a plan selling half first in a few words, lowest price first, as a cell or a line of a list names it: "half at
+    // $215.44, the other half after 63 trading days".
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public string PartsWords(Func<decimal, string> written) => string.Join(", ", Parts().Select(part =>
+        part.Price is { } price ? (part.Kind == SalePart.TakeProfitOnTheRest ? part.RestWords : part.Words) + " at " + written(price)
+        : part.RestWords + (OnTimeAlone || (Trail is null && RsiAbove is null) ? FormattableString.Invariant($" after {Cap} trading days") : Trail is not null ? " on its rising stop" : " on a bounce")));
+
     // Whether the plan stages its sales and takes profit on half beside them, which its rows draw part by part.
-    public bool StagesAndHalves => Kind == PlanPoints.StagedSales && StagesAbove.Count > 0 && TakeProfit is { Half: true };
+    public bool StagesAndHalves => Kind == PlanPoints.StagedSales && StagesAbove.Count > 0 && HalfPrice is not null;
 
     // How the plan is managed in steps, as a card lists them: the stop, then each staged level's share and the share kept, or
     // the target, the trail or the bounce, and the time limit; none of the rule's own exit where the plan sells otherwise.
@@ -145,9 +161,14 @@ public sealed record PlanSaleView(string Kind, decimal Buy, decimal? Stop, decim
         {
             // From the operator's order of 2026-11-14 the take-profit price, beside a trail or the dip's bounce; on half, half the
             // holding at it and the stop on the other half then moved up to the buy.
-            steps.Add(taking.Half
-                ? $"Sell half at the next trading day's open after a day that closes at or above {At(taking.Price)}, the stop on the other half then moving up to the buy, {At(Buy)}."
+            steps.Add(HalfPrice is { } half
+                ? $"Sell half at the next trading day's open after a day that closes at or above {At(half)}, the stop on the other half then moving up to the buy, {At(Buy)}."
                 : $"Sell at the next trading day's open after a day that closes at or above {At(taking.Price)}.");
+
+            if (Parts() is [_, { Price: { } rest }])
+            {
+                steps.Add($"Sell the other half at the next trading day's open after a day that closes at or above {At(rest)}.");
+            }
 
             if (RsiAbove is { } level && !OnTimeAlone)
             {
@@ -232,6 +253,9 @@ public sealed record SalePart(string Kind, decimal? Price, int Units, int Of)
     // The share left after every other part, as "the last sixth".
     public string LastWords => "the last " + Noun;
 
+    // The same beside the parts sold before it, a half beside a half being the other one.
+    public string RestWords => Reduced == (1, 2) ? "the other half" : LastWords;
+
     // A share a row's words name, read back to its part of the whole: each word form above for every whole up to twelve.
     public static decimal? ShareNamed(string words)
     {
@@ -303,7 +327,7 @@ public sealed partial class MarkRenderer
                 lines.Add(part.Kind switch
                 {
                     SalePart.Stage => new PlanSaleLine("stage", "Sell " + part.Words + " at", SaleDollars(part.Price!.Value)) { Price = part.Price },
-                    SalePart.HalfOfTheRest => new PlanSaleLine("target", "Take profit on " + part.Words + " at", SaleDollars(part.Price!.Value), (part == parts[0] ? string.Empty : "Half of what is left. ") + halving.Line) { Price = part.Price },
+                    SalePart.HalfOfTheRest => new PlanSaleLine("target", "Take profit on " + part.Words + " at", SaleDollars(part.Price!.Value), ((part == parts[0] ? string.Empty : "Half of what is left. ") + (halving.Half ? halving.Line : null)).TrimEnd()) { Price = part.Price },
                     _ => new PlanSaleLine("last", "Sell " + part.LastWords, "after " + after, "Its stop moves up to the buy, " + SaleDollars(sale.Buy) + ", once the " + halfPart.Noun + " at " + SaleDollars(halfPart.Price!.Value) + " sells."),
                 });
             }

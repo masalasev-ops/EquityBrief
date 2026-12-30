@@ -34,8 +34,8 @@ public static class MarketStripScreen
                     null,
                     $"of {breadth.Index} stocks above their 200-day average",
                     breadth.Floor is { } floor
-                        ? FormattableString.Invariant($"setups buy at {floor * 100:0.##}% or more")
-                        : "each setup on this index reads its own floor",
+                        ? EquityBrief.Core.Paper.MarketCheckWords.Short(FormattableString.Invariant($"{floor * 100:0.##}%"))
+                        : "each setup that checks this reads its own floor",
                     false,
                     false));
 

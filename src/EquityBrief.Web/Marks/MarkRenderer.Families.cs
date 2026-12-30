@@ -499,7 +499,7 @@ public sealed partial class MarkRenderer
         {
             head = line.Open ? "The market is healthy enough to buy." : "The market check is closed: no new buys tonight" + dipBuys + ".";
             said = line.Breadth is { } breadth && line.Floor is { } floor
-                ? Formatted($"{EquityBrief.Core.Cards.FloorShare.Percent(breadth, floor)}% of {index} stocks are above their 200-day average. The setups only buy when at least {floor * 100:0.#}% are, because buying when most stocks are falling has lost money in the past. ")
+                ? Formatted($"{EquityBrief.Core.Cards.FloorShare.Percent(breadth, floor)}% of {index} stocks are above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(FormattableString.Invariant($"{floor * 100:0.#}%"))} Buying when most stocks are falling has lost money in the past. ")
                 : "The share of stocks above their 200-day average could not be read tonight. ";
         }
 
@@ -673,7 +673,7 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\">{FamilyMark(card.Family)}");
         body.Append(Invariant, $" <span class=\"status-pill {pillClass}\"{(pillTitle is null ? string.Empty : Formatted($" title=\"{Escaped(pillTitle)}\""))}>{Escaped(pill)}</span>");
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(count)}</span></header>");
-        body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label).About)}</p>");
+        body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label, card.Index).About)}</p>");
 
         if (card.RuleChoice is { } rule && !Copying)
         {

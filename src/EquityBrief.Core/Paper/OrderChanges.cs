@@ -751,8 +751,10 @@ public static class OrderChanges
     // worth that night under its risk setting and the account's cap of a tenth in one stock: "66 shares at $111.33, about
     // $7,348, risking $996 (1% of the account)", or where the cap cuts the size "30 shares at $328.18, about $9,845, capped
     // at 10% of the account; risking $348"; a ranged buy sized at its ceiling and said to be worked again from the price
-    // paid; a book's holding with no stop sized at its share of the account. Empty where the account is not read.
+    // paid; a book's order, whose stop and take-profit are placed as it is bought, sized at its share of the account. Empty where the
+    // account is not read.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
     public static string SizeWords(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null, string? price = null, bool ranged = false)
     {
         if (settings is null || worth is not { } size || size <= 0m)
@@ -775,7 +777,7 @@ public static class OrderChanges
         var again = ranged ? "; the count is worked again from the price paid" : string.Empty;
 
         return plan.WholeAtRisk
-            ? $"{shares} shares at {at}, about {cost}, {(plan.Capped ? $"capped at {cap}% of the account" : "its share of the account")}; it places no stop{again}"
+            ? $"{shares} shares at {at}, about {cost}, {(plan.Capped ? $"capped at {cap}% of the account" : "its share of the account")}; {(bookHoldings is null ? "it places no stop" : "its stop and take-profit are " + HowItSells.SetOnceBought)}{again}"
             : plan.Capped
                 ? $"{shares} shares at {at}, about {cost}, capped at {cap}% of the account; risking {risk}{again}"
                 : $"{shares} shares at {at}, about {cost}, risking {risk} ({settings.RiskPercent.ToString("0.##", CultureInfo.InvariantCulture)}% of the account){again}";

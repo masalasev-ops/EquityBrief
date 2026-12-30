@@ -62,13 +62,13 @@ public partial class ReadSurface
     public void HomesSentencesSayWhatEachNumberMeans()
     {
         Assert.Equal(
-            "The S&P 500 fell 1.8% today, and investors got more nervous. Most stocks are in long-term uptrends, and the rules buy only when at least 45% are.",
+            "The S&P 500 fell 1.8% today, and investors got more nervous. Most stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
             SinglePageApp.HomeSummary(Day()));
         Assert.Equal(
-            "The S&P 500 rose 0.6% today, and investors were calmer. 47% of stocks are in long-term uptrends, and the rules buy only when at least 45% are.",
+            "The S&P 500 rose 0.6% today, and investors were calmer. 47% of stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
             SinglePageApp.HomeSummary(Day(share: 0.47, moved: 0.6, vix: -3.1)));
         Assert.Equal(
-            "The S&P 500 was flat today. Fewer than 45% of stocks are in long-term uptrends, and the rules buy only when at least 45% are.",
+            "The S&P 500 was flat today. Fewer than 45% of stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.",
             SinglePageApp.HomeSummary(Day(share: 0.40, moved: 0.04, vix: 0)));
         Assert.Equal(
             "The S&P 400 fell 0.5% today, and investors got more nervous. Most stocks are in long-term uptrends. Each rule here checks its own market level; tonight 2 of 3 are open to buy.",
@@ -127,7 +127,7 @@ public partial class ReadSurface
         Assert.Contains("<rect class=\"bar-fill open\" x=\"0\" y=\"1\" width=\"62\"", page, StringComparison.Ordinal);
         Assert.Contains("<rect class=\"bar-floor\" x=\"45\"", page, StringComparison.Ordinal);
         Assert.Contains("data-signal=\"trend\" data-tone=\"good\"", page, StringComparison.Ordinal);
-        Assert.Contains("62% of these companies trade above their 200-day average. The rules buy only above 45%.", text, StringComparison.Ordinal);
+        Assert.Contains("62% of these companies trade above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings need at least 45%. The other three do not check this.", text, StringComparison.Ordinal);
         Assert.Contains("data-signal=\"vix\" data-tone=\"care\"", page, StringComparison.Ordinal);
         Assert.Contains("The market's fear gauge is above its typical level for the past year. Expect bigger swings.", text, StringComparison.Ordinal);
         Assert.Contains("S&P 500 down 1.8%", text, StringComparison.Ordinal);

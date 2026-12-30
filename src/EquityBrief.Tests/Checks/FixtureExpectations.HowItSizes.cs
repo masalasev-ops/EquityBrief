@@ -18,9 +18,12 @@ namespace EquityBrief.Tests.Checks;
 // see: A book's card states the shares its account buys, an equal share of its book whatever stop its exit places
 public partial class FixtureExpectations
 {
-    const string SizedByItsRisk = "By its risk: as many shares as would lose 1% of its account at its stop, but never more than 10% of its account in one stock.";
+    // The price each account is sized off, on the operator's choice that the page says it.
+    const string CountedAtCost = " The account is counted as its cash plus what its open trades cost, not what they are worth today.";
 
-    static string SizedInParts(string parts) => $"Equal amounts: its account is split into {parts} of it goes into each stock, however far away its stop is. It does not size a trade by its risk.";
+    const string SizedByItsRisk = "By its risk: as many shares as would lose 1% of its account at its stop, but never more than 10% of its account in one stock." + CountedAtCost;
+
+    static string SizedInParts(string parts) => $"Equal amounts: its account is split into {parts} of it goes into each stock, however far away its stop is. It does not size a trade by its risk.{CountedAtCost}";
 
     // A hundred dollars a share on an account of $100,000: with its stop at $50.00 a price strategy buys 20 shares, which would lose
     // $1,000 there, and with it at $99.00 a tenth of the account, 100 shares. A book's 45 shares, a 22nd of the account, and
@@ -45,7 +48,7 @@ public partial class FixtureExpectations
     [Fact]
     public void EveryStrategysSizingIsSaidInOneLine()
     {
-        const string Most = "No strategy puts more than 10% of its account in one stock.";
+        const string Most = "No strategy puts more than 10% of its account in one stock. Each account is counted as its cash plus what its open trades cost, not what they are worth today.";
 
         Assert.Equal(
             "Bounce in an uptrend, Breakout and Strong earnings put up to 1% of their account at risk on a trade. Sector heavyweights, Quality at a fair price and Fundamentals put an equal amount in each stock and do not size by risk. " + Most,
@@ -89,7 +92,7 @@ public partial class FixtureExpectations
 
         Assert.Contains(
             "<span>Account <b>$100,000</b></span><span>Each rule trades its own copy of this account.</span><span data-sizes>Bounce in an uptrend, Breakout, Strong earnings and Short-term dip put up to 1% of their account at risk on a trade. "
-                + "Sector heavyweights, Quality at a fair price and Fundamentals put an equal amount in each stock and do not size by risk. No strategy puts more than 10% of its account in one stock.</span><span>Your own trades can take up to 20% in one stock, your own limit.</span>",
+                + "Sector heavyweights, Quality at a fair price and Fundamentals put an equal amount in each stock and do not size by risk. No strategy puts more than 10% of its account in one stock. Each account is counted as its cash plus what its open trades cost, not what they are worth today.</span><span>Your own trades can take up to 20% in one stock, your own limit.</span>",
             accounts,
             StringComparison.Ordinal);
         Assert.Contains("Each rule trades its own copy of a $100,000 account. Each row is what it started with", accounts, StringComparison.Ordinal);

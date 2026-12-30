@@ -231,7 +231,7 @@ public sealed partial class MarkRenderer
 
     static string AccountHalves(PaperAccountView head, VerdictFamilyView sums)
     {
-        var html = new StringBuilder("<p class=\"sh-line\" data-dividends>Both without dividends.</p>");
+        var html = new StringBuilder("<p class=\"sh-line\" data-dividends>Both count dividends: the past prices of the stocks and of the fund already have every dividend in them.</p>");
 
         html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-account-card data-family=\"{Escaped(head.Family)}\"><thead><tr><th></th>{HalfHeads(sums)}</tr></thead><tbody>"));
 

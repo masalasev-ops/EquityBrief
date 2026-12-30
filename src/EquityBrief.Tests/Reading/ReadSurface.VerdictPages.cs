@@ -101,7 +101,7 @@ public partial class ReadSurface
         Assert.Contains("-12.3%, from its high on 1 Mar 2023 to its low on 1 Jun 2023 (SPY: -5.0%)", words, StringComparison.Ordinal);
         Assert.Contains("13 weeks after the low (SPY: 4 weeks)", words, StringComparison.Ordinal);
         Assert.Contains("40, and 2 it had no cash for", words, StringComparison.Ordinal);
-        Assert.Contains("Both without dividends.", words, StringComparison.Ordinal);
+        Assert.Contains("Both count dividends: the past prices of the stocks and of the fund already have every dividend in them.", words, StringComparison.Ordinal);
         Assert.Contains("Since it started running on 28 Sep 2026: 10 weeks of results. A Sharpe ratio and a worst fall need 26 weeks, so they show here in 16 more weeks.", words, StringComparison.Ordinal);
         Assert.Contains("Better in 1 of 2 complete years.", words, StringComparison.Ordinal);
         Assert.Contains("<tr data-year=\"2026\"><td>2026, so far</td>", page, StringComparison.Ordinal);

@@ -38,6 +38,20 @@ public static class HowItSells
 
     public static string Short(bool book) => book ? "at that close" : "at the next open";
 
+    // What a monthly strategy's order says of its stop and its take-profit before it buys: both are placed on the trade as it is bought.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public const string SetOnceBought = "set once it buys";
+
+    // What a monthly strategy's half sale comes to: its take-profit price, though the close that day decides it on may stand higher.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public const string HalfCounted = ", counted at that price and not at a higher close";
+
+    // The price an account measures a trade's stop and take-profit from: the sector heavyweights from the close a stock was chosen
+    // at, the evening before it buys, and every other account from the price it paid.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string MeasuredFrom(string? family) =>
+        family == EquityBrief.Core.Families.HeavyweightRule.Name ? "the close it was chosen at" : "the price it paid";
+
     // A sale a close under a stop or a trailing stop decided, as a sentence says it after its price: at what it sold and the level
     // the close was under, its price where the reader holds it.
     public static string SoldUnder(bool book, string stop, decimal? level = null) =>

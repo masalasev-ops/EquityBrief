@@ -179,7 +179,7 @@ public static partial class Explained
         "Its sales are still slowing too", "but its sales are still slowing", "but its sales growth could not be read", "Too few of its checks could be read", "of the checks that apply, here ", "It falls short of the bar", "Its new filing ", "Its filing of ", "Chosen because its newest filing passes", "it holds one trade a stock", "It holds one trade a stock",
 
         // Where an order or a trade stands.
-        "Reached its price on", "Nothing was bought, and the order waits no longer", "and that trade is still open, so paper trading", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought at the next open", "Placed ",
+        "Reached its price on", "Nothing was bought, and the order waits no longer", "and that trade is still open, so paper trading", "Held since", "Buys at the next open", "Next reshuffle", "Chosen tonight; bought ", "Placed ",
         "Not bought: ", "Not bought on ", "Still waiting for its price", "placed its order on", "No price to buy at from its levels", "No buy tonight: ", "No picks: the market check", "No picks tonight", "No stock got past the first step",
         "The account had no cash left for it", "Buy orders to put in before the open", "Bought during the trading day", "The day's low came down to the buy price", "An order placed before the open would have filled",
         "Fell under its stop during the day", "and the night's run sold it", "Buy orders you may have placed earlier", "Cancel them at your broker", "its revision was replaced on ",

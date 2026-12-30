@@ -145,22 +145,29 @@ public static partial class TonightScreen
     // An S&P 500 card's rule in words, written from the settings its live rule runs at: the pullback's from the swing
     // filter version its night ran under, and the proposed settings where none is named.
     // see: Every page reads one index at a time chosen under Universe, and every figure names its index
-    static string RuleOf(SetupFamily family, FilterSettings? pullback, RegisterRow? live, string? pullbackChange) => family.Name switch
+    // Its buying and selling are the plan its live rule runs, in place of the stop and the target its setup started with.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    static string RuleOf(SetupFamily family, FilterSettings? pullback, RegisterRow? live, string? pullbackChange)
     {
-        SetupFamilies.Pullback => RuleWords.Pullback(pullback ?? FilterSettings.Proposed)
-            + (pullbackChange is { } words && words != "no change" ? $" It stands at a change approved on the Improvement loop: {words}." : string.Empty),
-        BreakoutRule.Name => RuleWords.Breakout(BreakoutRule.Live) + Changed(live),
-        DriftRule.Name => RuleWords.Drift(DriftRule.Live) + Changed(live),
-        _ => family.Rule,
-    };
+        var plan = live is null ? null : EquityBrief.Core.Loop.PlanHook.Of(CandidateEvaluator.Read(live.Parameters));
+
+        return family.Name switch
+        {
+            SetupFamilies.Pullback => RuleWords.Pullback(pullback ?? FilterSettings.Proposed, plan) + ChangeSaid(pullbackChange == "no change" ? null : pullbackChange, plan),
+            BreakoutRule.Name => RuleWords.Breakout(BreakoutRule.Live, plan) + Changed(live, plan),
+            DriftRule.Name => RuleWords.Drift(DriftRule.Live, plan) + Changed(live, plan),
+            _ => family.Rule,
+        };
+    }
 
     // The change an approval registered the S&P 500 family's live rule at, as the index cards name theirs, none where the
-    // live rule states no hook.
+    // live rule states no hook, the plan its rule already states left out of it.
     // see: An approved change registers the family's live rule again at the change on every index, and the rule it replaces runs beside it for 63 sessions or in the background where the family holds nine
-    static string Changed(RegisterRow? live) =>
-        live is not null && EquityBrief.Core.Loop.RuleHooks.Of(CandidateEvaluator.Read(live.Parameters)).Words() is { } words
-            ? $" It stands at a change approved on the Improvement loop: {words}."
-            : string.Empty;
+    static string Changed(RegisterRow? live, EquityBrief.Core.Loop.PlanCombination? plan) =>
+        ChangeSaid(live is null ? null : EquityBrief.Core.Loop.RuleHooks.Of(CandidateEvaluator.Read(live.Parameters)).Words(), plan);
+
+    static string ChangeSaid(string? words, EquityBrief.Core.Loop.PlanCombination? plan) =>
+        (plan is null ? words : RuleSentences.BesideThePlan(words)) is { } said ? $" It stands at a change approved on the Improvement loop: {said}." : string.Empty;
 
     // A pick as its family's card draws it. A pullback's trade is the plan its night's trade gate read, off
     // its stored gate result, and its words are the figures its setup and trigger gates stored.

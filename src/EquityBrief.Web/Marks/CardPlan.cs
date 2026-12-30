@@ -75,6 +75,21 @@ public sealed partial record DecisionCardView
     // The sale the plan drawn was registered with, worked from the price it buys at or bought at.
     public PlanSaleView? Sale => Trade is null ? Zone?.Sale : TradeSale;
 
+    // Each price it sells at on a rise, lowest first, with how much of it sells there where that is not the whole: the parts its plan
+    // sells in, else its target, or the one price its plan or its book takes profit at where it names no target.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public IReadOnlyList<(string? Share, decimal Price)> SellsAbove
+    {
+        get
+        {
+            var parts = Sale?.Parts().Where(part => part.Price is not null).ToArray() ?? [];
+
+            return parts.Length > 0 ? [.. parts.Select(part => ((string?)(part.Kind == SalePart.TakeProfitOnTheRest ? part.RestWords : part.Words), part.Price!.Value))]
+                : (Target ?? Sale?.Aim ?? TakeProfit?.Price) is { } price ? [(TakeProfit is { Half: true } ? "half" : null, price)]
+                : [];
+        }
+    }
+
     // The price the plan drawn buys at: what was paid, the price it waits for, or its night's close; none where it places none.
     public decimal? Buys => Unplaced ? null : Trade is { } held ? held.Paid : Zone is { } zone ? zone.NoBuy ? null : zone.Price : Entry;
 
@@ -209,7 +224,7 @@ public sealed partial record DecisionCardView
         : order is not null ? new TakeProfitView(price, TakeProfitSource.Own) { Said = PlannedTrades.TakeProfitFromWords(order), AddedOn = order.Order.TakeProfitAddedOn }
         : TakeProfit is not { } own || !HowItSells.IsBook(trade.Family) || trade.Listed != Night ? new TakeProfitView(price, TakeProfitSource.Own)
         : own.Price == price && Stop == stop ? own
-        : own with { Price = price, Buy = trade.Paid, Stop = stop, Source = own.Source == TakeProfitSource.Risk ? own.Source : TakeProfitSource.Own, TurnedDownOn = null };
+        : own with { Price = price, Buy = own.Measured == TakeProfitView.TheBuy ? trade.Paid : own.Buy, Stop = stop, Source = own.Source == TakeProfitSource.Risk ? own.Source : TakeProfitSource.Own, TurnedDownOn = null };
 
     // The card of an earlier night as a page of a later one draws it: its price held to that page's own close, its order and its
     // checks said as the night's they are.

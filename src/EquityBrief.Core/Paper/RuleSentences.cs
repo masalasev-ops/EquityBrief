@@ -19,7 +19,7 @@ public static partial class RuleSentences
         T("strengthFloor", $"stronger than {Number}%", "Needs the stock stronger than {1}% of the index over the past year"),
         T("depth", $"{Number} to {Number} moves down", "Needs a dip of {1} to {2} typical daily moves"),
         T("dryUpCeiling", "no dry-up gate", "Skips the check that the dip came on light volume"),
-        T("dryUpCeiling", $"volume under {Number} times", "Needs the dip's volume under {1} times its usual"),
+        T("dryUpCeiling", $"volume under {Number} times", "Needs volume in the dip under {1} times its usual"),
         T("arrivalSessions", $"turns up within {Number}", "Needs the stock to turn up within {1} days"),
         T("earningsWindowSessions", $"no report in {Number} sessions", "Skips a stock with an earnings report within {1} trading days"),
         T("rewardToRiskFloor", $"{Number} times the risk", "Needs room to rise at least {1} times the risk"),
@@ -38,20 +38,20 @@ public static partial class RuleSentences
         T("highSessions", $"{Number}-session high", "Needs a close at a {1}-day high"),
         T("volumeMultiple", $"volume {Number} times", "Needs volume {1} times its usual"),
         T("rangeCeiling", "any range", "Takes any range of prices before the breakout"),
-        T("rangeCeiling", $"ranges at {Number}", "Needs the days before the breakout to trade in ranges no wider than {1} of usual"),
+        T("rangeCeiling", $"ranges at {Number}", "Needs the days before the breakout to trade in ranges no wider than {1} times the usual"),
         T("stopMoves", $"stop {Number} moves?", "Places its stop {1} typical daily moves under the price"),
         T("nearness", $"within {Number} of the year's high", "Needs the price within {1} of the year's high"),
         T("recency", "high within 63 sessions", "Needs the old high set within the last 63 trading days"),
         T("recency", "high older than 63 sessions", "Needs the old high set more than 63 trading days ago"),
         T("highVolume", $"volume at least {Number} times", "Needs volume at least {1} times its usual"),
 
-        T("windowSessions", $"within {Number} sessions", "Buys within {1} trading days of its earnings report"),
+        T("windowSessions", $"within {Number} sessions", "Picks within {1} trading days of its earnings report"),
         T("reactionMoves", $"up {Number} moves?", "Needs the report day up {1} typical daily moves"),
         T("target", $"target the nearer of the next price band about two typical moves up, or {Number} times the risk", "Takes profit at the nearer of the next price band above or {1} times the risk"),
         T("stopFloor", $"stop at least {Number} moves?", "Keeps its stop at least {1} typical daily moves under the price"),
         T("wideWindow", $"window {Number} sessions", "Looks back {1} trading days for the report"),
         T("peers", "peers beat first", "Needs its industry's peers to have beaten their estimates first"),
-        T("entry", "bought on its first lower close", "Buys on its first lower close after the report"),
+        T("entry", "bought on its first lower close", "Picks on its first lower close after the report"),
         T("revenueGrew", "revenue above a year before", "Needs the quarter's revenue above the same quarter a year before"),
         T("readingVersion", "release better, outlook not cut", "Needs its results release to read better than expected, its outlook not cut"),
         T("indexAverageSessions", $"index above its {Number}-day", "Buys only while the index is above its {1}-day average"),
@@ -93,7 +93,7 @@ public static partial class RuleSentences
 
         T("strength", $"strength {Number}", "Needs a strength of {1} against the index"),
         T("dryUp", "no dry-up gate", "Skips the check that the dip came on light volume"),
-        T("dryUp", $"volume under {Number} times", "Needs the dip's volume under {1} times its usual"),
+        T("dryUp", $"volume under {Number} times", "Needs volume in the dip under {1} times its usual"),
         T("freshness", $"fresh within {Number}", "Needs the dip to have started within {1} days"),
         T("rewardToRisk", $"{Number} times the risk", "Needs room to rise at least {1} times the risk"),
         T("band", $"band strength {Number}", "Needs a support band of strength {1} or more"),
@@ -109,6 +109,8 @@ public static partial class RuleSentences
         T("creditAverage", "HYG above its 50-day", "Needs the high-yield bond fund above its 50-day average"),
         T("creditChange", "HYG up over 63 sessions", "Needs the high-yield bond fund up over 63 trading days"),
         T("largeBreadth", "market check off", "Skips the check on the whole market"),
+        T("largeBreadth", $"market check on the S&P 500's breadth at {Number}%(?:, its own dial off)?", "Buys only while at least {1}% of the S&P 500's stocks close above their 200-day average"),
+        T("largeBreadth", $"market check on its own breadth at {Number}%(?:, its own dial off)?", "Buys only while at least {1}% of its own index's stocks close above their 200-day average"),
         T("largeBreadth", "market check on the S&P 500's breadth(.*)", "Buys only while enough of the S&P 500's stocks close above their 200-day average{1}"),
         T("largeBreadth", "market check on its own breadth(.*)", "Buys only while enough of its own index's stocks close above their 200-day average{1}"),
 
@@ -281,7 +283,7 @@ public static partial class RuleSentences
     {
         var buys = plan.Entry == PlanPoints.NextOpen ? "buys at the next open"
             : plan.Entry == PlanPoints.FirstPullback ? FormattableString.Invariant($"buys on its first lower close within {plan.Window} days")
-            : plan.Entry == PlanPoints.Average ? FormattableString.Invariant($"waits up to {plan.Window} days for the price to fall to its 20-day average")
+            : plan.Entry == PlanPoints.Average ? FormattableString.Invariant($"waits up to {plan.Window} days at its 20-day average as it stood the night it was picked, a price that does not move")
             : PlanPoints.DistanceOf(plan.Entry) is { } days ? FormattableString.Invariant($"waits up to {plan.Window} days for the price to fall {days:0.##} typical daily moves under its close")
             : FormattableString.Invariant($"waits up to {plan.Window} days for the price to fall into {plan.Entry.Replace("the ", "the top of the ", StringComparison.Ordinal)} of prices where it bounced before");
         var loss = plan.Stop == PlanPoints.RuleStop ? "sells at a loss under its setup's own stop"
@@ -345,7 +347,7 @@ public static partial class RuleSentences
 
         return sale is null || plan.Exit == PlanPoints.TimeLimit
             ? "takes profit at " + placed
-            : "takes profit at " + sale + ", or at " + placed + " where that night read none";
+            : "takes profit at " + sale + ", and where that night read none at " + placed;
     }
 
     // The approval's hooks, each part as a sentence: another exit, the plan its plan test chose, a condition it also needs,

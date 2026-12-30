@@ -47,6 +47,12 @@ public sealed record WaitingRowView(
     // Whether it buys at the next open in a range, its price the most it pays, and not once the stock falls to that price.
     public bool Ranged { get; init; }
 
+    // Whether a monthly strategy placed it, whose stop and take-profit are placed on the trade as it is bought.
+    public bool SetAsItBuys { get; init; }
+
+    // What stands beneath an exit it states no price for.
+    public string NotPlaced => SetAsItBuys ? EquityBrief.Core.Paper.HowItSells.SetOnceBought : "worked from the price it pays";
+
     // The account's state of the order from the one read of each order's state, which its row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }

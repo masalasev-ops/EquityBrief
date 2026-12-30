@@ -160,7 +160,7 @@ public partial class ReadSurface
         Assert.Contains("data-walked=\"true\"", page, StringComparison.Ordinal);
         Assert.Contains(
             "<span>Account <b>$98,765</b></span><span>Each rule trades its own copy of this account.</span><span data-sizes>Bounce in an uptrend, Breakout, Strong earnings and Short-term dip put up to 1.37% of their account at risk on a trade. "
-                + "Sector heavyweights, Quality at a fair price and Fundamentals put an equal amount in each stock and do not size by risk. No strategy puts more than 10% of its account in one stock.</span><span>Your own trades can take up to 23% in one stock, your own limit.</span>",
+                + "Sector heavyweights, Quality at a fair price and Fundamentals put an equal amount in each stock and do not size by risk. No strategy puts more than 10% of its account in one stock. Each account is counted as its cash plus what its open trades cost, not what they are worth today.</span><span>Your own trades can take up to 23% in one stock, your own limit.</span>",
             page,
             StringComparison.Ordinal);
         Assert.Contains($"<p class=\"paper-change\"><a href=\"{SinglePageApp.PaperSizeRoute}&universe=500\">Change the account</a></p>", page, StringComparison.Ordinal);

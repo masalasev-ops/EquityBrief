@@ -114,7 +114,17 @@ public static class RevisionScreen
                 }
                 else if (status is null || status.StillToBuy)
                 {
-                    Add(waiting, KeyOf(placed), new WaitingRowView(ticker, company(ticker), placed, null, close(ticker, night), null, null, false, null, null, why, RevisionAt(placed)) { Status = status });
+                    // A monthly strategy's order names the most it pays and its last day, as its state holds them.
+                    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+                    var ranged = status is { Ranged: true, Price: not null } inRange ? inRange : null;
+                    var lastDay = status?.LastDay ?? (HowItSells.IsBook(account.Family) ? EquityBrief.Core.Loop.BookRanges.LastDay(account.Family!, placed) : null);
+
+                    Add(waiting, KeyOf(placed), new WaitingRowView(ticker, company(ticker), placed, ranged?.Price, close(ticker, night), null, null, false, lastDay, lastDay is { } ends ? ExchangeClosures.SessionsUntil(night, ends) : null, ranged is null ? why : null, RevisionAt(placed))
+                    {
+                        Status = status,
+                        Ranged = ranged is not null,
+                        SetAsItBuys = HowItSells.IsBook(account.Family),
+                    });
                 }
             }
         }
@@ -478,7 +488,7 @@ public static class RevisionScreen
             plan = null;
         }
         var keptUnderItsAverage = family == EquityBrief.Core.Families.HeavyweightRule.Name && parameters.TryGetValue(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.LeadingExitParameter, out var leads) && leads == 0;
-        var looksFor = keptUnderItsAverage ? LooksFor(family).Replace("held while they lead", "held until they close under their 200-day average", StringComparison.Ordinal) : LooksFor(family);
+        var looksFor = keptUnderItsAverage ? LooksFor(family, index).Replace("held while they lead", "held until they close under their 200-day average", StringComparison.Ordinal) : LooksFor(family, index);
         string? Chip(string key) => chips.FirstOrDefault(chip => chip.Key == key)?.Words;
 
         // The dip's own exit as a sentence says it after "after", its chip opening on how it sold.
@@ -492,19 +502,19 @@ public static class RevisionScreen
         if (HowItSells.IsBook(family))
         {
             var exit = EquityBrief.Core.Loop.BookExits.Of(family, index);
-            var raised = family == EquityBrief.Core.Families.HeavyweightRule.Name ? "the close it was chosen at" : "that price";
+            var measured = HowItSells.MeasuredFrom(family);
 
             return new PlanRowsView(
                 looksFor,
                 from >= EquityBrief.Core.Loop.BookRanges.From ? RangedBuy : "At the open the day after it is chosen.",
-                FormattableString.Invariant($"{sells} {exit.Moves:0.##} typical daily moves under the price it paid."),
+                FormattableString.Invariant($"{sells} {exit.Moves:0.##} typical daily moves under {measured}."),
                 exit.Half
-                    ? FormattableString.Invariant($"Half {HowItSells.Once(true)} {exit.Multiple:0.##} times the risk above the price it paid, its stop then moved up to {raised}; the other half at that stop, or when it leaves the holdings.")
+                    ? FormattableString.Invariant($"Half {HowItSells.Once(true)} {exit.Multiple:0.##} times the risk above {measured}{HowItSells.HalfCounted}. Its stop then moves up to {measured}. The other half sells at that stop, or when it leaves the holdings.")
                     : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Turned
-                        ? FormattableString.Invariant($"{sells} at the nearest price above the one it paid where it turned down before, or {exit.Multiple:0.##} times the risk above where none stands.")
+                        ? FormattableString.Invariant($"{sells} at the nearest price above {measured} where it turned down before, or {exit.Multiple:0.##} times the risk above where none stands.")
                         : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Beyond
-                            ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above the price it paid, or {exit.Multiple:0.##} times the risk where none stands.")
-                            : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above the price it paid."),
+                            ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above {measured}, or {exit.Multiple:0.##} times the risk where none stands.")
+                            : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above {measured}."),
                 family == EquityBrief.Core.Families.ImprovingRule.Name
                     ? "Otherwise it sells when a filing drops it below its hold score, " + (On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter) ? "at " + UnderItsAverage + ", " : string.Empty) + "or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
                     : family == EquityBrief.Core.Families.HeavyweightRule.Name
@@ -549,13 +559,16 @@ public static class RevisionScreen
 
     // What a family's rule looks for, in one plain sentence naming no setting and no sale: its plan's rows say how it buys and
     // sells, and a variant's sentence what it changes.
-    public static string LooksFor(string family) => family switch
+    // The sector heavyweights measure a stock against its sector's fund on the S&P 500 alone, and against its sector's own stocks on
+    // the S&P 400 and 600, where no sector fund is read.
+    public static string LooksFor(string family, string index) => family switch
     {
         EquityBrief.Core.Families.SetupFamilies.Pullback => "A strong stock in an uptrend dips to a price band where it bounced before, and turns back up.",
         EquityBrief.Core.Families.BreakoutRule.Name => "A stock closes above its highest price of the past months on heavy volume, after its daily ranges narrowed.",
-        EquityBrief.Core.Families.DriftRule.Name =>"A company beats its earnings estimate and the stock closes up on heavy volume, and it is bought within a few trading days while it holds.",
+        EquityBrief.Core.Families.DriftRule.Name => "A company beats its earnings estimate and the stock closes up on heavy volume. It is picked within a few trading days of that day, while it holds its gain.",
         EquityBrief.Core.Families.DipRule.Name => "A stock in an uptrend falls sharply over a few days, to be sold as it bounces back.",
-        EquityBrief.Core.Families.HeavyweightRule.Name => "Each month, the largest companies of each sector whose returns beat their sector's fund by the most, held while they lead.",
+        EquityBrief.Core.Families.HeavyweightRule.Name when index == EquityBrief.Web.App.Universes.Large.Code => "Each month, the largest companies of each sector whose returns beat their sector's fund by the most, held while they lead.",
+        EquityBrief.Core.Families.HeavyweightRule.Name => "Each month, the largest companies of each sector whose returns beat the average of their sector's stocks by the most, held while they lead.",
         EquityBrief.Core.Families.QualityRule.Name => EquityBrief.Core.Families.QualityRule.Description,
         EquityBrief.Core.Families.ImprovingRule.Name => EquityBrief.Core.Families.ImprovingRule.Description,
         _ => "The stocks its rule picks.",
@@ -568,7 +581,7 @@ public static class RevisionScreen
         return plan.Range is { } widths ? BuysInRange("picked", widths)
             : plan.Entry == EquityBrief.Core.Loop.PlanPoints.NextOpen ? "At the open the day after it is picked."
             : plan.Entry == EquityBrief.Core.Loop.PlanPoints.FirstPullback ? FormattableString.Invariant($"At the open after its first close under the close before, within {plan.Window} trading days.")
-            : plan.Entry == EquityBrief.Core.Loop.PlanPoints.Average ? "Waits for the price to fall to its 20-day average, " + within
+            : plan.Entry == EquityBrief.Core.Loop.PlanPoints.Average ? "Waits at its 20-day average as it stood the night it was picked, a price that does not move, " + within
             : EquityBrief.Core.Loop.PlanPoints.DistanceOf(plan.Entry) is { } days ? FormattableString.Invariant($"Waits for the price to fall {days:0.##} typical daily moves under the close it was picked at, ") + within
             : "Waits for the price to fall into " + plan.Entry.Replace("the ", "the top of the ", StringComparison.Ordinal) + " of prices where it bounced before, " + within;
     }
@@ -595,7 +608,7 @@ public static class RevisionScreen
 
         if (plan.Half)
         {
-            return "Half at the next open after a close " + taking + ", its stop then moved up to that price, where that comes before "
+            return "Half at the next open after a close " + taking + ", its stop then moved up to the price it paid, where that comes before "
                 + (sale ?? "its time limit") + "; the rest " + (sale is null ? "on its time limit" : "at the next open after " + sale) + ".";
         }
 

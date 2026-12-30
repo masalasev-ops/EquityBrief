@@ -195,8 +195,17 @@ public class CopyMethodLeak
         Assert.Equal("<td>taking profit at the first price it turned down at a set multiple of the risk or more above the buy</td>", SiteCopy.Worded("<td>" + EquityBrief.Core.Families.RuleWording.TakeProfit.TakingBeyond(2) + "</td>"));
         Assert.Equal("<li>the nearer of the next price band about two typical moves up, or a set multiple of the risk</li>", SiteCopy.Worded("<li>" + EquityBrief.Core.Families.RuleWording.DriftTarget("2.5") + "</li>"));
         Assert.Equal(
-            "<li>Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or a set multiple of the risk above the buy.</li>",
-            SiteCopy.Worded("<li>Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.</li>"));
+            "<li>Take profit at a set multiple of the risk from the close it was chosen at.</li>",
+            SiteCopy.Worded("<li>Take profit at 2 times the risk from the close it was chosen at.</li>"));
+
+        // The sector heavyweights' own lines, measured from the close each was chosen at.
+        var chosen = risk with { Measured = TakeProfitView.MeasuredOf(EquityBrief.Core.Families.HeavyweightRule.Name) };
+
+        Assert.Equal("2 times the risk from the close it was chosen at: $94.69 up for $47.35 down.", chosen.From);
+        Assert.Equal("<p>$94.69 up for $47.35 down.</p>", SiteCopy.Worded("<p>" + chosen.From + "</p>"));
+        Assert.Equal(
+            "<p>No earlier high far enough above the close it was chosen at, so its take-profit is $94.69 up for $47.35 down.</p>",
+            SiteCopy.Worded("<p>" + (chosen with { Placing = EquityBrief.Core.Loop.TakeProfitPlacing.Beyond }).From + "</p>"));
 
         // A report's written prose is left as the claim checker accepted it.
         const string Prose = "<section class=\"written-section\"><p>a payout of 2 times the risk</p></section>";

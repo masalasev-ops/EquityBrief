@@ -15,7 +15,7 @@ public static class TradeDividends
 {
     // The first night that counts them in what it stores. A buy after it is sized from its account's dividends and paid for out of
     // them, and the shares of a trade bought by it stand as they were.
-    public static DateOnly FirstNight { get; } = new(2026, 12, 31);
+    public static DateOnly FirstNight { get; } = new(2026, 12, 30);
 
     public static bool PayFor(DateOnly bought) => bought > FirstNight;
 

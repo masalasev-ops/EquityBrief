@@ -230,6 +230,7 @@ public sealed partial class SinglePageApp
 
         return idea.Rises || idea.Trail is not null ? RisesLine
             : idea.Stop is null || idea.StopMoves ? null
+            : idea.TakeProfit is { MovesTheStop: true } ? MarkRenderer.MovesWithTheHalf
             : MarkRenderer.StaysWords;
     }
 
@@ -462,7 +463,7 @@ public sealed partial class SinglePageApp
             said.Append(share >= 0.5 ? "Most stocks are"
                 : share >= floor ? Invariant($"{Percent(share)} of stocks are")
                 : Invariant($"Fewer than {Percent(floor)} of stocks are"));
-            said.Append(Invariant($" in long-term uptrends, and the rules buy only when at least {Percent(floor)} are."));
+            said.Append(" in long-term uptrends. ").Append(EquityBrief.Core.Paper.MarketCheckWords.BuyOnlyAt(Percent(floor)));
         }
         else if (view.Share is { } own && view.Rules is { } rules && view.RulesOpen is { } open)
         {
@@ -537,7 +538,7 @@ public sealed partial class SinglePageApp
             var filled = Math.Clamp(share, 0, 1) * 100;
             var marked = Math.Clamp(floor, 0, 1) * 100;
 
-            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(share)} above their 200-day average; the rules need {Percent(floor)}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
+            region.Append(Invariant($"<div class=\"market-bar\"><svg viewBox=\"0 0 100 6\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"{Percent(share)} above their 200-day average; {EquityBrief.Core.Paper.MarketCheckWords.Short(Percent(floor))}\"><rect class=\"bar-track\" x=\"0\" y=\"1\" width=\"100\" height=\"4\" rx=\"2\"/><rect class=\"bar-fill{(share >= floor ? " open" : " closed")}\" x=\"0\" y=\"1\" width=\"{filled.ToString("0.##", CultureInfo.InvariantCulture)}\" height=\"4\" rx=\"2\"/><rect class=\"bar-floor\" x=\"{marked.ToString("0.##", CultureInfo.InvariantCulture)}\" y=\"0\" width=\"0.6\" height=\"6\"/></svg><p class=\"bar-labels\"><span>0%</span><span>needs {Percent(floor)}</span><span>100%</span></p></div>"));
         }
         else if (view.Share is { } own && view.Rules is not null)
         {
@@ -548,7 +549,7 @@ public sealed partial class SinglePageApp
 
         region.Append("<div class=\"home-signals\">");
         region.Append(view.Share is { } trend && view.Floor is { } needs
-            ? Signal("trend", "Long-term trend", trend >= needs ? "good" : "bad", trend >= needs ? "Healthy" : "Weak", Invariant($"{Percent(trend)} of these companies trade above their 200-day average. The rules buy only above {Percent(needs)}."))
+            ? Signal("trend", "Long-term trend", trend >= needs ? "good" : "bad", trend >= needs ? "Healthy" : "Weak", Invariant($"{Percent(trend)} of these companies trade above their 200-day average. {EquityBrief.Core.Paper.MarketCheckWords.Need(Percent(needs))}"))
             : view.Share is { } held && view.Rules is { } rules && view.RulesOpen is { } open
             ? Signal("trend", "Long-term trend", open == rules ? "good" : open > 0 ? "care" : "bad", open == rules ? "Healthy" : open > 0 ? "Mixed" : "Weak", Invariant($"{Percent(held)} of these companies trade above their 200-day average. {OpenLine(open, rules)}"))
             : Signal("trend", "Long-term trend", "care", "No figure", NoFigure));

@@ -3111,7 +3111,7 @@ async Task<IResult> TonightScreenAsync(
         dated,
         register,
         request.Query[RuleScreen.QueryKey(EquityBrief.Core.Families.HeavyweightRule.Name)].FirstOrDefault(),
-        RuleWords.Heavyweights(EquityBrief.Core.Families.HeavyweightRule.Live));
+        RuleWords.Heavyweights(EquityBrief.Core.Families.HeavyweightRule.Live, dated));
     var heavyweightHoldings = await read.HeavyweightHoldingsAsync(dated, heavyweightVariant);
     var heavyweightRead = await read.HeavyweightReadAsync(dated, heavyweightVariant);
     var heavyweightSettings = RuleRegister.HeavyweightSettingsOf(heavyweightVariant, register) ?? EquityBrief.Core.Families.HeavyweightRule.Live;
@@ -6763,7 +6763,8 @@ if (copyServer is not null && sweeping)
             mainPages,
             figures: read.StoredFiguresAsync,
             nightsPages: SiteSweep.NightsPages(main),
-            indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept));
+            indexOf: async (ticker, on) => await read.IndexOfAsync(ticker, on is { } asked ? await read.NewestNightAsync(asked) ?? asked : swept),
+            rules: RunningRule.Of(await read.RegisteredCandidatesAsync(), swept));
 
         // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
         // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.
