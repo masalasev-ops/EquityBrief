@@ -121,6 +121,23 @@ public partial class FixtureExpectations
         return pages;
     }
 
+    // The page on the night the account opens, on the day of its first buys and two days on.
+    internal static async Task<IReadOnlyList<string>> SharedPagesSent()
+    {
+        using var store = await SharedStore();
+        const string Page = "paper/shared?universe=400";
+        var opening = await SharedPagesOn(store, OrderReadNight, Page);
+
+        AllBoughtOnTheFifth(store);
+        await SharedNightWorked(store, OrderReadDay);
+
+        var bought = await SharedPagesOn(store, OrderReadDay, Page);
+
+        await TwoDaysOn(store);
+
+        return [.. opening, .. bought, .. await SharedPagesOn(store, OrderThirdDay, Page)];
+    }
+
     static string InWords(string markup) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(markup, "<[^>]+>", " ")), "\\s+", " ").Trim();
 
     // What the page says of its money, each figure as it is marked, to the cent.

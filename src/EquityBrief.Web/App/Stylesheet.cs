@@ -1809,8 +1809,7 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
  .pk-foot .pk-fl{grid-column:auto} .pk-foot .pk-n:nth-child(2),.pk-foot:not(.first) .pk-n:nth-child(4){display:none}
 }
 .stack td small{display:block}
-@media (max-width:640px){
- .stack{min-width:0!important} .stack thead{display:none} .stack tbody,.stack tr{display:block}
+@media (max-width:640px){ .stack{min-width:0!important} .stack thead{display:none} .stack tbody,.stack tr{display:block}
  .stack tr{padding:9px 0;border-bottom:1px solid var(--hair)}
  .stack tbody tr td{display:flex;justify-content:space-between;gap:14px;align-items:baseline;border:0;padding:2px 0;height:auto;min-height:0;line-height:1.45;text-align:right}
  .stack td::before{content:attr(data-l);color:var(--soft);font-size:13px;text-align:left;flex:none}
