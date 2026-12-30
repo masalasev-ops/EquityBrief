@@ -289,9 +289,9 @@ public partial class FixtureExpectations
 
         var page = TradeChecksReport.Page(picks, result);
 
-        Assert.Contains("1. **Skip a trade with less to gain than to lose.** On the years to 2018 the best setting was at least 1 times. From 2019 it ended with $100,000, $500 behind today's rule. The fund ended with $100,000.", page, StringComparison.Ordinal);
+        Assert.Contains("1. **Skip a trade with less to gain than to lose.** On the years to 2018 the best setting was at least 1 times. From 2019 it ended with $100,000, $500 behind today's rule. The fund ended with $100,000. With the cash handed out in random order 200 times, it beat today's rule 0 times. Chance of luck: ", page, StringComparison.Ordinal);
         Assert.Contains("2. **Don't buy at a bad price at the open.** Today's rule made the most on the years to 2018, so no setting is chosen.", page, StringComparison.Ordinal);
-        Assert.Contains("There are no trades to 2018 to choose a setting on, so none is chosen. From 2019 the best of them, in 2 parts, ended $1,130 ahead of today's rule.", page, StringComparison.Ordinal);
+        Assert.Contains("There are no trades to 2018 to choose a setting on, so none is chosen. From 2019 the best of them, in 2 parts, ended $1,130 ahead of today's rule. With the cash handed out in random order 200 times, it beat today's rule 200 times.", page, StringComparison.Ordinal);
         Assert.Contains("| Losses avoided |  | 1, $500 | 1, $500 | 1, $500 |  |", page, StringComparison.Ordinal);
         Assert.Contains("| Gains missed |  | 1, $1,000 | 1, $1,000 | 1, $1,000 |  |", page, StringComparison.Ordinal);
         Assert.Contains("| Losing trades that lost less |  | 1, $1,130 | 1, $1,060 |  |", page, StringComparison.Ordinal);

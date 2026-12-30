@@ -111,7 +111,10 @@ public static class TradeChecksReport
         return $"On the years to {before} the best setting was {Lower(column.Words)}. From {table.Check.JudgedFrom} it ended with {Money(column.Figures.End)}, {Ahead(column.Against)} today's rule. The fund ended with {Money(judged.FundEnd)}. {ChanceSaid(column)}";
     }
 
-    static string ChanceSaid(TradeColumn column) => $"Chance of luck: {Lower(SharedReport.Chance(column.Luck))}.";
+    // How far a gain is the check's own: which order found cash on which day moves an account as much, so the same check is read over
+    // every random order beside the one way the account hands its cash out.
+    static string ChanceSaid(TradeColumn column) =>
+        FormattableString.Invariant($"With the cash handed out in random order {SharedDraws.Draws} times, it beat today's rule {column.DrawsAbove} times. Chance of luck: {Lower(SharedReport.Chance(column.Luck))}.");
 
     // Why a check could not read some of today's trades, which it lets through.
     static string Unread(TradeCheck check) =>
