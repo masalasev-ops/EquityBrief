@@ -488,7 +488,9 @@ public sealed partial class MarkRenderer
             _ => "about level",
         };
 
-        return FormattableString.Invariant($"Over {record.From} to {record.Through}, picks like this were {moved} on average by then, and {Math.Round(up * 100, MidpointRounding.AwayFromZero):0}% of them were up. {NotTheStocksChance}");
+        var (from, through) = record.LiveThrough is { } newest ? (EquityBrief.Core.History.LongLedger.StandingFrom.Year, newest) : (record.From, record.Through);
+
+        return FormattableString.Invariant($"Over {from} to {through}, picks like this were {moved} on average by then, and {Math.Round(up * 100, MidpointRounding.AwayFromZero):0}% of them were up. {NotTheStocksChance}");
     }
 
     // The same as a card draws it, beneath the plan's tiles.

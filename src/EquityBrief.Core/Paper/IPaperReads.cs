@@ -28,6 +28,10 @@ public interface IPaperReads
     // Each stock's close as it traded on each session from a day, where the store holds one, which a split is read from.
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from);
 
+    // Each stock's dividends with an ex-dividend date after a day, oldest first, each as a share was paid on its date.
+    // see: Paper trades count their dividends as the funds do
+    Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>> DividendsAsync(IReadOnlyCollection<string> tickers, DateOnly after);
+
     // The stored opens of the stocks and sessions given alone.
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> OpensAsync(IReadOnlyList<(string Ticker, DateOnly Session)> sessions);
 

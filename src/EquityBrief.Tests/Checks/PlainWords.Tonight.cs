@@ -109,15 +109,27 @@ public partial class PlainWords
         unread ? "the stored text names no weight for a heading" : null);
 
     // A pick's card in each form it is drawn in, over constructed figures and the lines real nights stored: every setup's
-    // first line on each index, the checklist in every verdict, the setup's record in risks and in per cent, below the
-    // minimum, not replayed and standing at an approved change, survivors only, the setups like it matched both ways and
+    // first line on each index, the checklist in every verdict, the setup's record as trades and as a book's months, below the
+    // minimum, not walked, not stored and standing at an approved change, the setups like it matched both ways and
     // unmatched with the score's rank and without, the chart with and without its push and unread, the plan in money
     // capped and whole at risk and the account unset, the operator's trades with the setup's own on the same nights, and
     // each kind of trade taken.
     static IReadOnlyList<DecisionCardView> CardsDrawn()
     {
-        var record = new CardRecordView("the drift rule within 3 sessions, up 0.5 typical moves on 2 times the volume, the target at 2.5 times the risk, held 63 sessions, the profit gate", 2251, 0.338, 0.0214, "risks", 9, 25, 0.75, -0.976, new DateOnly(2019, 1, 2), new DateOnly(2026, 10, 15), "as it stood");
-        var percent = new CardRecordView("heavyweights rule of each sector's 10 largest members leading it over 251 sessions, 2 leader(s) a sector with a beta of at least 1, sold under its 200-day average, no quality gate", 335, null, 4.64, "percent", 76, 140, 0.75, -7.82, new DateOnly(2019, 1, 2), new DateOnly(2026, 10, 19), "survivors only");
+        SetupLongRecord Record(string family, string index) => new(index, family, 0.0214, 2251, 2019, 2026)
+        {
+            LongLead = -0.0121,
+            LongUnits = 804,
+            LongFrom = 2016,
+            Words = "the drift rule within 3 sessions, up 0.5 typical moves on 2 times the volume, the target at 2.5 times the risk, held 63 sessions, the profit gate",
+            Held = new HeldTradesView(2251, 9, 25, -0.976, 0.338),
+        };
+        SetupLongRecord Months(string family, string index) => new(index, family, 0.42, 94, 2019, 2026)
+        {
+            NoneBefore = MarkRenderer.HeavyweightHoldingsLine,
+            Words = "heavyweights rule of each sector's 10 largest members leading it over 251 sessions, 2 leader(s) a sector with a beta of at least 1, sold under its 200-day average, no quality gate",
+            Held = new HeldTradesView(335, 76, 140, -7.82, null),
+        };
         var matched = new CardSimilar(["breadth", "close_over_fifty", "close_over_long", "index_over_long", "return_half_year", "close_over_twenty"], 250, 0.34, 0.087, -0.263, 0.436, -0.079, 2245);
         var apart = new CardSimilar(["breadth", "liquidity", "high_ratio", "small_over_large", "fifty_over_long", "index_over_long"], 250, 0.46, 1.086, 0.693, 1.479, 0.548, 1139);
         var worse = new CardSimilar(["breadth"], 120, 0.5, -0.4, -0.6, -0.2, 0.1, 900);
@@ -155,7 +167,7 @@ public partial class PlainWords
                 stop,
                 target,
                 Lines(family, words),
-                heavyweights ? percent : record,
+                heavyweights ? Months(family, index) : Record(family, index),
                 dip ? Management.ForDip(stop, 5, cap) : Management.For(stop, target, trail, cap, heavyweights),
                 heavyweights ? whole : money,
                 taken,
@@ -169,9 +181,12 @@ public partial class PlainWords
                 trail));
         }
 
-        // The checklist's every other verdict, a record below the minimum, a rule not replayed, a rule standing at an
-        // approved change, and a card sized on the example account with no trade taken.
-        cards.Add(new DecisionCardView("GSPC", CardNight, SetupFamilies.Pullback, "XYZ", "The pullback on the S&P 500", 50m, 47m, 56m, OtherLines(), record with { Trades = 12 }, Money: new CardMoneyView(333, 999m, 16_650m, 0.1665m, null, false, false, 1m, 1_998m, true), Pressable: true, Cap: 63));
+        // The checklist's every other verdict, a record below the minimum with its trades not worked yet, a rule its test did not
+        // walk, a rule no test is stored of, a rule standing at an approved change, and a card sized on the example account with no
+        // trade taken.
+        cards.Add(new DecisionCardView("GSPC", CardNight, SetupFamilies.Pullback, "XYZ", "The pullback on the S&P 500", 50m, 47m, 56m, OtherLines(), Record(SetupFamilies.Pullback, "GSPC") with { Units = 12, Held = new HeldTradesView(12, 9, 25, -0.4, 0.5) }, Money: new CardMoneyView(333, 999m, 16_650m, 0.1665m, null, false, false, 1m, 1_998m, true), Pressable: true, Cap: 63));
+        cards.Add(new DecisionCardView("GSPC", CardNight, SetupFamilies.Pullback, "XYZ", "The pullback on the S&P 500", 50m, 47m, 56m, OtherLines(), Record(SetupFamilies.Pullback, "GSPC") with { LongUnits = 0, LongLead = null, LongFrom = null, Held = null }, Pressable: true, Cap: 63));
+        cards.Add(new DecisionCardView("GSPC", CardNight, SetupFamilies.Pullback, "XYZ", "The pullback on the S&P 500", 50m, 47m, 56m, OtherLines(), Record(SetupFamilies.Pullback, "GSPC") with { Units = null, Lead = null, Why = "no finished setup of it is stored" }, Pressable: true, Cap: 63));
         cards.Add(new DecisionCardView("SML", CardNight, BreakoutRule.Name, "XYZ", "The breakout on the S&P 600", 50m, 47m, null, OtherLines(), null, Pressable: true, Trail: 3m, Cap: 63));
         cards.Add(new DecisionCardView("MID", CardNight, DriftRule.Name, "XYZ", "The earnings drift on the S&P 400", 50m, 47m, 58m, OtherLines(), null, Approved: "exit: the seventh", Cap: 63));
 

@@ -216,7 +216,7 @@ public sealed record NewsCompared(
             RestSale = pick.HalfSoldOn is null || !sold ? null : pick.Sale,
         };
 
-        return TradeMarks.Marked(trade, worked.Sessions, worked.Close, worked.Traded);
+        return TradeMarks.Marked(trade, worked.Sessions, worked.Close, worked.Traded, ticker => worked.Dividends.GetValueOrDefault(ticker) ?? []);
     }
 
     // The shares the account would have bought of it, sized as its walk sizes a buy: from its cash and its open trades at cost as the

@@ -94,9 +94,11 @@ public static partial class TradeReplays
 
     // A trade replayed; none for a trade not sold or whose sessions the store no longer holds through its sale. Where the trade's
     // stop followed the highest close at a distance, that distance is given, and a night whose raised stop was not stored draws
-    // the stop its walk raised it to: the highest close so far, or the price paid, less the distance, and never lowered.
+    // the stop its walk raised it to: the highest close so far, or the price paid, less the distance, and never lowered. A dividend
+    // paid while it was held is named on its day and counted from it.
     // see: A finished trade is replayed day by day from the stored prices and the stops its nights stored
-    public static TradeReplay? Of(OrderStatus state, IReadOnlyList<ReplaySession> stored, IReadOnlyList<ReplayStop> stops, decimal? follows = null)
+    // see: Paper trades count their dividends as the funds do
+    public static TradeReplay? Of(OrderStatus state, IReadOnlyList<ReplaySession> stored, IReadOnlyList<ReplayStop> stops, decimal? follows = null, IReadOnlyList<TradeDividend>? dividends = null)
     {
         if (state is not { Kind: OrderStatus.Sold, BoughtOn: { } bought, On: { } sold, Paid: { } paid, SoldAt: { } average } || paid <= 0m)
         {
@@ -182,6 +184,11 @@ public static partial class TradeReplays
                 events.Add("Its stop had risen to " + Dollars(standing));
             }
 
+            if (held)
+            {
+                events.AddRange((dividends ?? []).Where(paid => paid.On == session.Day).Select(paid => $"Paid a dividend of {Dollars(paid.AShare)} a share"));
+            }
+
             if (one == peak && (one != sale || !atOpen))
             {
                 events.Add(HighestClose);
@@ -209,9 +216,11 @@ public static partial class TradeReplays
                 events.Add(HeldThrough);
             }
 
-            // The trade then: each part sold by the day at its own price, and what was left at the close.
+            // The trade then: each part sold by the day at its own price, what was left at the close, and the dividends paid by it, each
+            // on the shares held as its day opened.
             var whole = state.Shares is > 0 ? state.Shares : null;
-            var made = MadeBy(parts.Where(part => part.On <= session.Day), whole, paid, close);
+            var made = MadeBy(parts.Where(part => part.On <= session.Day), whole, paid, close)
+                + (dividends ?? []).Where(came => came.On <= session.Day).Sum(came => LeftOf(parts.Where(part => part.On < came.On), whole) * came.AShare);
 
             days.Add(new ReplayDay(
                 session,
@@ -246,6 +255,10 @@ public static partial class TradeReplays
 
         return made + (((shares ?? 1m) - counted) * (close - paid));
     }
+
+    // The shares left once the parts given have sold, of one share where the trade names none.
+    static decimal LeftOf(IEnumerable<ReplayPart> sold, long? shares) =>
+        sold.Sum(part => part.Of) is var share && shares is { } whole ? whole - PartSales.SoldOf(whole, share) : 1m - share;
 
     // Why it sold: the close that decided it, the level it was past and the price it sold at, and what selling past the level came
     // to against selling at it; for a sale no close past a level decided, the trade's own words.

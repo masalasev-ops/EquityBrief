@@ -265,8 +265,8 @@ public sealed class TradedSales(
             ? words.Replace("$" + OrderChanges.Price(before), "$" + OrderChanges.Price(after), StringComparison.Ordinal)
             : words;
 
-    // "29 shares, -$283.32" with its money moved by what the two prices moved by.
-    static string MoneyMoved(string money, decimal moved)
+    // "29 shares, -$283.32" with its money moved by a sum, as what its two prices moved by.
+    public static string MoneyMoved(string money, decimal moved)
     {
         var at = money.LastIndexOf(", ", StringComparison.Ordinal);
 

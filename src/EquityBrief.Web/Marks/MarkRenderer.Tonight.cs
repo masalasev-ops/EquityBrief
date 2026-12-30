@@ -178,25 +178,6 @@ public sealed partial class MarkRenderer
     static string PerHundred(double average) =>
         EquityBrief.Core.SignedFigure.Loss(average * 100, EquityBrief.Core.SignedFigure.Cents);
 
-    // The record of a setup's rule over every stock it bought, as a pick's card read it, in sentences: a record in per
-    // cent of the buy, the sector heavyweights', said as each holding's average return.
-    // see: A rule's record is drawn under the rule's own heading, beside its reason or on a pick's card and never as the stock's own
-    static string RecordSentence(CardRecordView record, string setup)
-    {
-        var said = FormattableString.Invariant($"From {record.From:yyyy} to {record.Through:yyyy} the {setup.ToLowerInvariant()} made {record.Trades:#,0} {(record.Trades == 1 ? "trade" : "trades")}");
-
-        said += record.Won is { } won ? Formatted($"; {won * 100:0}% reached their target") : string.Empty;
-        said += record.Average is not { } average
-            ? string.Empty
-            : record.Unit == "percent"
-                ? Formatted($", and on average each returned {average.ToString("+0.0;-0.0;0.0", Invariant)}% of its buy, after costs")
-                : Formatted($", and on average it made about {PerHundred(average)} for every $100 risked, after costs");
-        said += ".";
-        said += record.MedianSessions is { } held ? Formatted($" A trade was usually over in {held} trading {(held == 1 ? "day" : "days")}.") : string.Empty;
-
-        return Formatted($"<p class=\"record-said\" data-trades=\"{record.Trades}\" data-won=\"{(record.Won is { } share ? share.ToString("R", Invariant) : "none")}\" data-average=\"{(record.Average is { } mean ? mean.ToString("R", Invariant) : "none")}\">{WithSignedFigures(said)}</p>");
-    }
-
     // What a fixed card's search stated over the history its settings were tested on, in one sentence.
     static string FrozenRecordSaid(FrozenSweepView frozen)
     {

@@ -91,9 +91,11 @@ public static class PartSales
         return parts.Sum(part => PaidFor(trade, part.Shares, part.Price)) + PaidFor(trade, shares - parts.Sum(part => part.Shares), rest);
     }
 
-    // What a trade that ended made in dollars, every share's sale less what it paid and its round trip; none while it is open.
+    // What a trade that ended made in dollars, every share's sale and the dividends it was paid less what it paid and its round trip;
+    // none while it is open.
+    // see: Paper trades count their dividends as the funds do
     public static decimal? Made(PaperTrade trade, long shares) =>
-        Proceeds(trade, shares) is { } proceeds ? proceeds - (shares * trade.Buy) - (trade.RoundTrip is { } trip ? shares * trip / 2m : 0m) : null;
+        Proceeds(trade, shares) is { } proceeds ? proceeds + TradeDividends.Paid(trade, shares) - (shares * trade.Buy) - (trade.RoundTrip is { } trip ? shares * trip / 2m : 0m) : null;
 
     // A trade's price a share with its sold parts counted at theirs and what is left at the price given, each by its share.
     public static decimal Blended(PaperTrade trade, DateOnly by, decimal price) => Blended(Of(trade).Where(part => part.On <= by), price);

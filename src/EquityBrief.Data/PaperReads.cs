@@ -31,6 +31,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             new StoreTouch(Store.ListedName, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
             new StoreTouch(Store.MarketBar, Touch.Read),
+            new StoreTouch(Store.DividendEvent, Touch.Read),
             new StoreTouch(Store.Indicator, Touch.Read),
             new StoreTouch(Store.MemberReading, Touch.Read),
             new StoreTouch(Store.FundamentalReading, Touch.Read),
@@ -243,6 +244,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     const string TradedClosesFrom = "SELECT ticker, session_date, raw_close FROM bar WHERE raw_close IS NOT NULL AND session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
 
     const string OpensFrom = "SELECT ticker, session_date, open FROM bar WHERE session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
+
+    const string DividendsAfter = "SELECT ticker, ex_date, COALESCE(unadjusted, amount) FROM dividend_event WHERE ex_date > $after AND COALESCE(currency, 'USD') = 'USD' AND ticker IN (SELECT value FROM json_each($names)) ORDER BY ticker, ex_date;";
 
     const string SessionsFrom = "SELECT DISTINCT session_date FROM bar WHERE session_date >= $from ORDER BY session_date;";
 
@@ -621,6 +624,34 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // Each stock's close as it traded on the bar store's sessions from a day on, where the store holds one.
     // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
     public Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from) => ClosesOfAsync(TradedClosesFrom, tickers, from);
+
+    // Each stock's dividends kept with an ex-dividend date after a day, oldest first: what a share was paid on that date, before any
+    // split since, and the amount as restated where no such figure was kept. One the provider states in another currency is left
+    // out, since every account is in dollars.
+    // see: Paper trades count their dividends as the funds do
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>> DividendsAsync(IReadOnlyCollection<string> tickers, DateOnly after)
+    {
+        var paid = new Dictionary<string, List<(DateOnly On, decimal AShare)>>(StringComparer.Ordinal);
+
+        if (tickers.Count > 0)
+        {
+            await using var connection = Open();
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = DividendsAfter;
+            command.Parameters.AddWithValue("$after", Stamp(after));
+            command.Parameters.AddWithValue("$names", System.Text.Json.JsonSerializer.Serialize(tickers));
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                (paid.TryGetValue(reader.GetString(0), out var list) ? list : paid[reader.GetString(0)] = []).Add((Day(reader.GetString(1)), Money.FromStorage(reader.GetString(2))));
+            }
+        }
+
+        return paid.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly, decimal)>)pair.Value, StringComparer.Ordinal);
+    }
 
     // The stored opens of the stocks and sessions given, read by their earliest session and the stocks named.
     // see: A closed trade is drawn at the prices it traded at and its result is worked from them

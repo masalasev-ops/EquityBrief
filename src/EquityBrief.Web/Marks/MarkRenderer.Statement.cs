@@ -335,7 +335,7 @@ public sealed partial class MarkRenderer
                 html.Append(CostCell(trade));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
                 html.Append(MoneyCell(trade.Worth, "value").Replace("</td>", PaidNote(trade) + "</td>", StringComparison.Ordinal));
-                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}</td>"));
+                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}{DividendsNote(trade)}</td>"));
                 html.Append(drawn is null ? "<td class=\"r\">-</td><td class=\"r\">-</td>"
                     : drawn.Stop is null && drawn.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>")
                     : MoneyTd(drawn.Stop, fact: App.SinglePageApp.StopFact) + TakesProfitTd(drawn));
@@ -362,6 +362,11 @@ public sealed partial class MarkRenderer
     // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
     static string PaidNote(StatementTrade trade) =>
         trade.Paid > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-paid-in=\"{trade.Paid.ToString("0.00", Invariant)}\">and ${trade.Paid:#,0} in cash from what it sold</span>") : string.Empty;
+
+    // What the dividends its stock paid while it was held came to, which its profit or loss counts; none for one paid none.
+    // see: Paper trades count their dividends as the funds do
+    public static string DividendsNote(StatementTrade trade) =>
+        trade.Dividends > 0m ? FormattableString.Invariant($"<span class=\"row-note\" data-dividends-in=\"{trade.Dividends.ToString("0.00", Invariant)}\">with {(trade.Dividends < 0.5m ? "under $1" : Money(trade.Dividends))} in dividends</span>") : string.Empty;
 
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
     static string HalvedFlag(StatementTrade trade) => trade.Trade.Halved ? " data-halved=\"true\"" : string.Empty;
@@ -401,7 +406,7 @@ public sealed partial class MarkRenderer
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));
             html.Append(CostCell(trade) + MoneyCell(trade.Worth, "proceeds"));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}{CutNote(row, trade)}</td>"));
+            html.Append(FormattableString.Invariant($"<td class=\"r num\" data-result=\"{trade.Result.ToString("0.00", Invariant)}\">{SignedMoney(trade.Result)}{OfCost(trade, OfCostKey(drawn?.Status))}{DividendsNote(trade)}{CutNote(row, trade)}</td>"));
             // see: One piece says when a trade was bought and sold and why on every page, and its card links to its own row
             html.Append(App.SinglePageApp.WhyCell(drawn?.Status, drawn?.Closed is { } ended ? Capitalised(ended.Said) : "Sold") + "</tr>");
             rows.Add(new TabbedRow(row.Family, trade, false, html.ToString()));

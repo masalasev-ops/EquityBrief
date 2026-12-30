@@ -35,20 +35,23 @@ public partial class ReadSurface
 
     // A finished sums run on the S&P 500 for the breakout: its long half being rebuilt; its half from 2019 walked, with its
     // fall back to its high, three years and two sides of the 200-day average; its live line ten weeks in; and its first two
-    // revisions, each with its reason.
-    internal static void SumsRows(TemporaryStore store, string run = SumsRun, string started = "2026-12-05T14:00:00Z")
+    // revisions, each with its reason. Its half from 2019 says when its first trade was bought where one is given, as a run
+    // since that day was stored does.
+    internal static void SumsRows(TemporaryStore store, string run = SumsRun, string started = "2026-12-05T14:00:00Z", string? firstBought = null)
     {
+        var bought = firstBought is null ? "NULL" : "'" + firstBought + "'";
+
         store.Execute(
             "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES " +
             $"('{run}', 'verdict-sums', '{started}', '{started}', 'ok', 12, 0, 0, '0', NULL);");
 
-        const string Columns = "run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge, taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back, fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone, no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share";
+        const string Columns = "run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge, taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back, fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone, no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share, first_bought";
 
         store.Execute(
             $"INSERT INTO verdict_account ({Columns}) VALUES " +
-            $"('{run}', 'GSPC', 'breakout', 'long', 'rebuilding', 'the long ledger is being rebuilt', NULL, NULL, 0, 0, NULL, 0, 0, 0, 0, 0, '100000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), " +
-            $"('{run}', 'GSPC', 'breakout', 'recent', 'walked', NULL, '2019-01-02', '2026-12-04', 6, 6, 0.25, 40, 2, 0, 0, 413, '100000', '131000', 1.2345, 0.123, '2023-03-01', '2023-06-01', '2023-09-01', 13, 'SPY', '180000', 0.8, 0.05, '2023-02-01', '2023-03-01', '2023-04-03', 4, '{started}', 1.3, 6, 1, 0.1, 5, 6, 1, 0, 0.2, 0.3, NULL, 6, 4, 0.6667), " +
-            $"('{run}', 'GSPC', 'breakout', 'live', 'walked', NULL, '2026-09-28', '2026-12-04', 2, 2, NULL, 2, 0, 0, 0, 10, '100000', '100500', NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', '101000', NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);");
+            $"('{run}', 'GSPC', 'breakout', 'long', 'rebuilding', 'the long ledger is being rebuilt', NULL, NULL, 0, 0, NULL, 0, 0, 0, 0, 0, '100000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 'walked', NULL, '2019-01-02', '2026-12-04', 6, 6, 0.25, 40, 2, 0, 0, 413, '100000', '131000', 1.2345, 0.123, '2023-03-01', '2023-06-01', '2023-09-01', 13, 'SPY', '180000', 0.8, 0.05, '2023-02-01', '2023-03-01', '2023-04-03', 4, '{started}', 1.3, 6, 1, 0.1, 5, 6, 1, 0, 0.2, 0.3, NULL, 6, 4, 0.6667, {bought}), " +
+            $"('{run}', 'GSPC', 'breakout', 'live', 'walked', NULL, '2026-09-28', '2026-12-04', 2, 2, NULL, 2, 0, 0, 0, 10, '100000', '100500', NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', '101000', NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);");
         store.Execute(
             "INSERT INTO verdict_year (run_id, index_code, family, half, year, picks, edge, call, complete) VALUES " +
             $"('{run}', 'GSPC', 'breakout', 'recent', 2023, 3, 0.5, 'better', 1), " +
@@ -93,8 +96,8 @@ public partial class ReadSurface
             Assert.Contains("data-card=\"" + card + "\"", page, StringComparison.Ordinal);
         }
 
-        Assert.Contains("<td data-half=\"long\" data-state=\"rebuilding\">Being rebuilt</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"To 2018, the long test\" data-half=\"long\" data-state=\"rebuilding\">Being rebuilt</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"2023 to now\" data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", page, StringComparison.Ordinal);
         Assert.Contains("-12.3%, from its high on 1 Mar 2023 to its low on 1 Jun 2023 (SPY: -5.0%)", words, StringComparison.Ordinal);
         Assert.Contains("13 weeks after the low (SPY: 4 weeks)", words, StringComparison.Ordinal);
         Assert.Contains("40, and 2 it had no cash for", words, StringComparison.Ordinal);
@@ -104,14 +107,14 @@ public partial class ReadSurface
         Assert.Contains("<tr data-year=\"2026\"><td>2026, so far</td>", page, StringComparison.Ordinal);
         Assert.Contains("$0.40 more per $1 risked", words, StringComparison.Ordinal);
         Assert.Contains("1.30: its picks moved 1.30 times as much as the S&P 500 on average. The index itself is 1.", words, StringComparison.Ordinal);
-        Assert.Contains("$0.10 more per $1 risked than SPY made over the same days at that jumpiness, against $0.25 more than the index's other stocks bought the same way.", words, StringComparison.Ordinal);
-        Assert.Contains("$0.20 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $0.30 more than every other stock.", words, StringComparison.Ordinal);
+        Assert.Contains("$0.10 more per $1 risked than SPY made over the same days at that jumpiness, over 5 of its 6 trades. Its record is $0.25 more per $1 risked than the index's other stocks bought the same way, over all 6 of its trades.", words, StringComparison.Ordinal);
+        Assert.Contains("$0.20 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $0.30 more than every other stock. Both are over all 6 of its trades.", words, StringComparison.Ordinal);
         Assert.DoesNotContain(SiteSweep.Counted(page, SinglePageApp.PaperRuleRoute + "breakout", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
         Assert.Contains("<th>Year</th><th class=\"r\">Picks</th>", page, StringComparison.Ordinal);
         Assert.Contains("data-picks-counted>" + MarkRenderer.EveryPickCounted, words, StringComparison.Ordinal);
         Assert.Contains("<td data-edge=\"0.125\"><span data-record-count data-closed=\"2\" data-compared=\"1\" data-waiting=\"0\">$0.13 more per $1 risked than the index's other stocks bought the same way, over 1 of 2 closed trades, 1 not compared because it was bought before the rule had a plan to compare with</span></td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
-        Assert.Contains("67% of its picks rose more than the S&P 500's middle stock over the days they were owned", words, StringComparison.Ordinal);
-        Assert.Contains("2019 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
+        Assert.Contains("67% of its picks rose more than the S&P 500's middle stock over the days they were owned, over all 6 of its trades. Its record is $0.25 more per $1 risked", words, StringComparison.Ordinal);
+        Assert.Contains("2023 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.SourcesFoot, words, StringComparison.Ordinal);
         Assert.Contains("Worked out on 5 Dec 2026 from the store as it stood that day.", words, StringComparison.Ordinal);
         Assert.Contains(FirstWhy, words, StringComparison.Ordinal);
@@ -286,7 +289,7 @@ public partial class ReadSurface
         {
             Revisions = [new RevisionView(1, new DateOnly(2026, 11, 16), null, null)],
         };
-        var walked = new VerdictAccountView("recent", "walked", null, new DateOnly(2019, 1, 2), new DateOnly(2026, 12, 4), 8, -0.3568, 5, 0, 413, 0.31, 0.277, new DateOnly(2020, 1, 17), new DateOnly(2020, 3, 16), new DateOnly(2020, 3, 23), 1, "SPY", 0.72, 0.337, 20, 0.93, 0, 0.0675, 5, 0, -0.0151, 0.0204, null, 5, 0.34);
+        var walked = new VerdictAccountView("recent", "walked", null, new DateOnly(2019, 1, 2), new DateOnly(2026, 12, 4), 8, -0.3568, 5, 0, 413, 0.31, 0.277, new DateOnly(2020, 1, 17), new DateOnly(2020, 3, 16), new DateOnly(2020, 3, 23), 1, "SPY", 0.72, 0.337, 20, 0.93, 0, 0.0675, 5, 0, -0.0151, 0.0204, null, 5, 0.34) { AfterBetaPicks = 4 };
         var sums = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
         {
             [family] = new(
@@ -301,9 +304,9 @@ public partial class ReadSurface
 
         var sources = Words(MarkRenderer.SourcesCard(page, head));
 
-        Assert.Contains("6.75 percentage points a holding more than SPY made over the same days at that jumpiness. Its record above is 0.36 percentage points a month less than " + stocks + ".", sources, StringComparison.Ordinal);
-        Assert.Contains("1.51 percentage points a holding less than the index's other stocks in the same sector over the same days, against 2.04 percentage points a holding more than " + stocks + ".", sources, StringComparison.Ordinal);
-        Assert.Contains("34% of its picks rose more than the S&P 500's middle stock over the days they were owned. Its record above is 0.36 percentage points a month less than " + stocks + ".", sources, StringComparison.Ordinal);
+        Assert.Contains("6.75 percentage points a holding more than SPY made over the same days at that jumpiness, over 4 holdings. Its record is 0.36 percentage points a month less than " + stocks + ", over 8 months.", sources, StringComparison.Ordinal);
+        Assert.Contains("1.51 percentage points a holding less than the index's other stocks in the same sector over the same days, against 2.04 percentage points a holding more than " + stocks + ". Both are over 5 holdings.", sources, StringComparison.Ordinal);
+        Assert.Contains("34% of its picks rose more than the S&P 500's middle stock over the days they were owned, over 5 holdings. Its record is 0.36 percentage points a month less than " + stocks + ", over 8 months.", sources, StringComparison.Ordinal);
         Assert.DoesNotContain("No pick holds a beta reading", sources, StringComparison.Ordinal);
         Assert.Contains("Not walked as an account", sources, StringComparison.Ordinal);
 
@@ -427,7 +430,7 @@ public partial class ReadSurface
     {
         using var store = await PaperVariantsStore();
 
-        SumsRows(store);
+        SumsRows(store, firstBought: "2023-02-14");
 
         var page = await RulePageOver(store);
         var stored = await StoredSums(store);
@@ -445,15 +448,25 @@ public partial class ReadSurface
         Assert.Equal(
             ["the rule's page draws no card \"" + MarkRenderer.YearsTitle + "\""],
             Found(Planted("data-card=\"paper-sums-years\"", "data-card=\"paper-other\"")));
+        const string LongCell = "<td data-h=\"To 2018, the long test\" data-half=\"long\" data-state=\"rebuilding\">";
+        const string RecentCell = "<td data-h=\"2023 to now\" data-half=\"recent\" data-state=\"walked\">";
+
         Assert.Equal(
-            ["\"2005 to 2018, the long test\" draws a figure where its index's long ledger is being rebuilt"],
-            Found(Planted("<td data-half=\"long\" data-state=\"rebuilding\">Being rebuilt</td><td data-half=\"recent\" data-state=\"walked\">1.23", "<td data-half=\"long\" data-state=\"rebuilding\">0.90 (SPY: 0.80)</td><td data-half=\"recent\" data-state=\"walked\">1.23")));
+            ["\"To 2018, the long test\" draws a figure where its index's long ledger is being rebuilt"],
+            Found(Planted(LongCell + "Being rebuilt</td>" + RecentCell + "1.23", LongCell + "0.90 (SPY: 0.80)</td>" + RecentCell + "1.23")));
         Assert.Equal(
-            ["\"2019 to now\" reads being rebuilt where the newest sums run walked it"],
-            Found(Planted("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", "<td data-half=\"recent\" data-state=\"walked\">Being rebuilt</td>")));
+            ["\"2023 to now\" reads being rebuilt where the newest sums run walked it"],
+            Found(Planted(RecentCell + "1.23 (SPY: 0.80)</td>", RecentCell + "Being rebuilt</td>")));
         Assert.Equal(
-            ["\"2019 to now\" draws \"1.24 (SPY: 0.80)\" where its stored row gives \"1.23 (\""],
-            Found(Planted("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", "<td data-half=\"recent\" data-state=\"walked\">1.24 (SPY: 0.80)</td>")));
+            ["\"2023 to now\" draws \"1.24 (SPY: 0.80)\" where its stored row gives \"1.23 (\""],
+            Found(Planted(RecentCell + "1.23 (SPY: 0.80)</td>", RecentCell + "1.24 (SPY: 0.80)</td>")));
+
+        // A part headed with a year before its first trade's: the head of the account's table and of where its result came from, one
+        // each, and the heading of its years.
+        const string Early = "a part headed \"2019 to now\" holds its first trade in 2023";
+
+        Assert.Equal([Early, Early], Found(Planted("<th data-half-years=\"recent\">2023 to now</th>", "<th data-half-years=\"recent\">2019 to now</th>")));
+        Assert.Equal([Early], Found(Planted("<h4 class=\"sh-lbl\" data-half-years=\"recent\">2023 to now</h4>", "<h4 class=\"sh-lbl\" data-half-years=\"recent\">2019 to now</h4>")));
         Assert.Equal(
             ["its live line draws 10 weeks of results and 15 still to go, which do not add to the 26 weeks a Sharpe ratio waits for"],
             Found(Planted("data-live-to-go=\"16\"", "data-live-to-go=\"15\"")));
@@ -462,8 +475,8 @@ public partial class ReadSurface
             Found(Planted("data-live-weeks=\"10\" data-live-to-go=\"16\"", "data-live-weeks=\"11\" data-live-to-go=\"15\"")));
         Assert.Equal(
             [
-                "\"2019 to now\" draws year rows summing to 7 and a split by the 200-day average summing to 6",
-                "\"2019 to now\" draws year rows summing to 7 where its stored years sum to 6",
+                "\"2023 to now\" draws year rows summing to 7 and a split by the 200-day average summing to 6",
+                "\"2023 to now\" draws year rows summing to 7 where its stored years sum to 6",
             ],
             Found(Planted("<td>2024</td><td class=\"r num\">2</td>", "<td>2024</td><td class=\"r num\">3</td>")));
         Assert.Equal(

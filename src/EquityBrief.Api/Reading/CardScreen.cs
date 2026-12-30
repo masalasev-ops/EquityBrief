@@ -141,7 +141,7 @@ public static class CardScreen
             stopDrawn,
             targetDrawn,
             drawn,
-            row.Record is { } stored ? Record(stored) : null,
+            given.LongRecords.Of(row.Index, row.Family),
             // From the 23.10 correction of 2026-11-13 a plan buying at a price is managed by the sale it was registered with.
             // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
             zone?.Zone.Sale is { } planSale ? planSale.Steps()
@@ -167,7 +167,6 @@ public static class CardScreen
             OpenFloor: row.Index == ReadApi.OpenFloorIndex && string.Equals(row.Family, EquityBrief.Core.Families.DriftRule.Name, StringComparison.Ordinal) ? given.OpenFloor : null)
         {
             EntryCheck = row.EntryCheck,
-            LongRecord = given.LongRecords.Of(row.Index, row.Family),
             Zone = waits is { } since && zone is { } waitedFor ? waitedFor.Zone with { PlacedOn = since.Listed } : zone?.Zone,
             Sales = sales,
             TimeLimit = given.Register is null ? null : EquityBrief.Core.Paper.RuleRegister.CardTimeLimit(row.Family, row.Index, row.Night, given.Register),
@@ -477,30 +476,6 @@ public static class CardScreen
             [.. hits.GetProperty("events").EnumerateArray().Select(one => (Day(one.GetProperty("date").GetString()!), one.GetProperty("name").GetString()!))],
             [.. hits.GetProperty("pastTheTable").EnumerateArray().Select(kind => kind.GetString()!)],
             hits.TryGetProperty("dividendUnread", out var unread) && unread.ValueKind == JsonValueKind.True);
-    }
-
-    static CardRecordView Record(string stored)
-    {
-        using var document = JsonDocument.Parse(stored);
-        var record = document.RootElement;
-
-        double? Number(string name) => record.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
-
-        int? Whole(string name) => record.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : null;
-
-        return new CardRecordView(
-            record.GetProperty("rule").GetString() ?? string.Empty,
-            record.GetProperty("trades").GetInt32(),
-            Number("won"),
-            Number("average"),
-            record.GetProperty("unit").GetString() ?? string.Empty,
-            Whole("medianSessions"),
-            Whole("heldSessions"),
-            Number("heldShare") ?? EquityBrief.Core.Cards.CardSettings.DefaultHeldShare,
-            Number("worstClose"),
-            DateOnly.ParseExact(record.GetProperty("from").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            DateOnly.ParseExact(record.GetProperty("through").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            record.GetProperty("membership").GetString() ?? string.Empty);
     }
 
     // Each family's picks with the cards the night stored for them, matched by family and stock; a pick the night

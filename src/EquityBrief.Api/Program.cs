@@ -3817,35 +3817,9 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
     // From 23.7 the newest per-rule test over the long history on the index with its years, and the newest verdicts across the
     // three over it, which the scorecard draws beneath.
     // see: The monthly run's last step judges every registered rule over the long history from each family's own first test year, capped at three hours
-    var (longRules, longYears) = await read.RuleTestsAsync(reading.Code, EquityBrief.Core.Loop.LongTest.Long);
-
     drawn = drawn with
     {
-        Long = [.. longRules.Select(rule =>
-        {
-            var years = longYears.Where(year => year.Family == rule.Family && year.Rule == rule.Rule).ToArray();
-            var standingFrom = EquityBrief.Core.History.LongLedger.StandingFrom.Year;
-
-            return new EquityBrief.Web.Marks.PaperLongVerdict(
-                rule.Family,
-                rule.Standing,
-                rule.Passed,
-                rule.Adjusted,
-                rule.Better,
-                rule.Counted,
-                rule.Units,
-                rule.Why,
-                EquityBrief.Core.Loop.LongTest.FirstTestYear(rule.Family, reading.Code),
-                years.Where(year => year.Year < standingFrom).Sum(year => year.Units),
-                years.Where(year => year.Year < standingFrom).Sum(year => year.Total),
-                years.Where(year => year.Year >= standingFrom).Sum(year => year.Units),
-                years.Where(year => year.Year >= standingFrom).Sum(year => year.Total),
-                rule.Unit == "points")
-            {
-                Missed = EquityBrief.Core.Loop.RuleVerdict.Missed(rule.Gate, rule.Stable, rule.Trimmed, rule.Counts),
-                Run = rule.RunId,
-            };
-        })],
+        Long = await read.LongVerdictsAsync(reading.Code),
         LongPooled = await read.PooledAsync(history: EquityBrief.Core.Loop.LongTest.Long),
     };
 
@@ -4598,6 +4572,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
         (bars, splits) = await read.JudgeBarsAndSplitsAsync(first);
     }
 
+    var dividends = await read.JudgeDividendsAsync(bars, splits, first);
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
     var table = await read.DrawsAsync(nights);
@@ -4631,7 +4606,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends);
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4652,7 +4627,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 
         return view with
         {
-            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits).Tiles[0])],
+            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits, dividends: dividends).Tiles[0])],
             RecordTile = view.Tiles[0],
         };
     }
@@ -4661,7 +4636,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     {
         Tiles = [.. Universes.Offered.Select(universe => universe == within
             ? view.Tiles[0]
-            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, splits: splits).Tiles[0])],
+            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, splits: splits, dividends: dividends).Tiles[0])],
     };
 }
 

@@ -27,7 +27,8 @@ public sealed partial class ReadApi
     const string SumsAccounts = @"
         SELECT family, half, state, why, first_session, last_session, counted, record_edge, taken, no_cash, weeks, sharpe,
                fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_sharpe, fund_fall, fund_fall_weeks, beta, no_beta,
-               after_beta, sector_picks, sector_lone, sector_edge, every_edge, sector_why, picking_picks, picking_share
+               after_beta, sector_picks, sector_lone, sector_edge, every_edge, sector_why, picking_picks, picking_share,
+               after_beta_picks, first_bought, held_trades, median_sessions, ended_within, worst_close, reached_target
         FROM verdict_account WHERE run_id = $run_id AND index_code = $index ORDER BY family, half;";
 
     const string SumsYears = @"
@@ -146,7 +147,12 @@ public sealed partial class ReadApi
             Real(reader, 27),
             Text(reader, 28),
             Whole(reader, 29),
-            Real(reader, 30)))));
+            Real(reader, 30))
+        {
+            AfterBetaPicks = Whole(reader, 31),
+            FirstBought = Day(reader, 32),
+            Held = Whole(reader, 33) is { } held ? new HeldTradesView(held, Whole(reader, 34), Whole(reader, 35), Real(reader, 36), Real(reader, 37)) : null,
+        })));
 
         await EachAsync(SumsYears, reader => years.Add((reader.GetString(0), new VerdictYearView(
             reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3), Real(reader, 4), Text(reader, 5), reader.GetInt32(6) == 1))));

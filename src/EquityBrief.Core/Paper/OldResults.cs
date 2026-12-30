@@ -51,9 +51,6 @@ public static partial class OldResults
     // Of the results a run by hand alone works, over a list whose cards draw no past case.
     public const string ByHandOfPastCases = "How past cases like these ended: new results come only from a run by hand. " + Why;
 
-    // The same on one card of a list, which says it once over all of them where several do.
-    public const string ByHandOnACard = "No new results yet: new ones come only from a run by hand. " + Why;
-
     // The same in a table's cell or beside a label, on a page that says the whole of it once.
     public const string NoneYet = "no new results yet";
 
@@ -90,8 +87,6 @@ public static partial class OldResults
 
     // The same of a result a run by hand alone works.
     public static string ByHandOr(string otherwise, string? index = null) => WaitsByHand(index) ? ByHandAlone : otherwise;
-
-    public static string CardOr(string otherwise, string? index = null) => WaitsByHand(index) ? ByHandOnACard : otherwise;
 
     public static string OnSundayOr(string otherwise) => Now is null ? otherwise : OnSunday;
 

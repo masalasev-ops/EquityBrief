@@ -832,7 +832,7 @@ public static class OrderChanges
 
     // A sale's line a night stored, its per cent worded as every page words one: beside its money, that money over what the trade
     // cost, worked from the line's own money and the prices its state holds; the move of its price where the line holds no money.
-    // What the trade was charged is what its money stands under the two prices by, and a trade a part of which sold first says it
+    // What the trade was charged is what its money stands under the two prices and its dividends by, and a trade a part of which sold first says it
     // was charged unless a replaced revision bought it, since its one stored price cannot say. A line whose state is not found
     // among the ones its account sold of the stock that night keeps its money alone.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
@@ -843,16 +843,26 @@ public static class OrderChanges
             return MoveAlone.IsMatch(words) ? words[..^1] + InPriceWords : words;
         }
 
-        var head = words[..figures.Index] + "; " + figures.Groups["held"].Value;
+        var opening = words[..figures.Index] + "; ";
+        var money = figures.Groups["held"].Value;
         var shares = long.Parse(figures.Groups["shares"].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
         var made = decimal.Parse(figures.Groups["made"].Value.Replace("$", string.Empty, StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture);
 
         if ((sold.FirstOrDefault(one => one.Shares == shares) ?? (sold.Count == 1 ? sold[0] : null)) is not { Paid: { } paid, SoldAt: { } at } state)
         {
-            return head;
+            return opening + money;
         }
 
-        var charge = Math.Max(0m, (shares * (at - paid)) - made);
+        // A night before the first that counts a trade's dividends wrote its line without them.
+        // see: Paper trades count their dividends as the funds do
+        if (state.On < TradeDividends.FirstNight && state.Dividends > 0m)
+        {
+            made += state.Dividends;
+            money = TradedSales.MoneyMoved(money, state.Dividends);
+        }
+
+        var head = opening + money;
+        var charge = Math.Max(0m, (shares * (at - paid)) + state.Dividends - made);
         var charged = figures.Groups["of"].Success ? figures.Groups["of"].Value == StatementTrade.OfCostWords
             : state.Reason is { } why && SaysAPartSoldFirst(why) ? !words.Contains("sold under ", StringComparison.OrdinalIgnoreCase)
             : charge >= LeastCharge;
@@ -1190,7 +1200,7 @@ public static class OrderChanges
     // Whether a sale's reason says a part sold that moved the stop on the rest up to the buy.
     public static bool SaysTheStopWasRaised(string why) => why.Contains(OnItsTakeProfitFor, StringComparison.Ordinal);
 
-    static bool SaysAPartSoldFirst(string why) => SaysTheStopWasRaised(why) || why.Contains(OnItsFirstPriceFor, StringComparison.Ordinal);
+    public static bool SaysAPartSoldFirst(string why) => SaysTheStopWasRaised(why) || why.Contains(OnItsFirstPriceFor, StringComparison.Ordinal);
 
     // A book's own reasons for a sale, as its store keeps them, that "sold at $x on" does not read before, each with the words
     // that do.

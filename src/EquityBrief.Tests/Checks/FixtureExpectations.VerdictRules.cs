@@ -251,15 +251,11 @@ public partial class FixtureExpectations
 
         Assert.True(await sums.RebuiltAsync("MID", DriftRule.Name));
 
-        store.Execute(@"
-            INSERT INTO plan_point (run_id, index_code, family, through, setups, picks, traded_later_edge_per_pick, traded_later_picks)
-            VALUES ('plan-points-MID-20261205T130000Z', 'MID', 'drift', '2020-12-31', 1, 1, 0.1, 1);");
-
         var record = (await new ReadApi(store.DatabaseFile, clock).SetupRecordsAsync()).Of("MID", DriftRule.Name);
 
         Assert.NotNull(record);
-        Assert.Equal(line.Counted, record.LongPicks);
-        Assert.Equal(line.RecordEdge!.Value, record.LongEdge!.Value, 12);
+        Assert.Equal(line.Counted, record.LongUnits);
+        Assert.Equal(line.RecordEdge!.Value, record.LongLead!.Value, 12);
     }
 
     // The live line's results counted from the account's first session, a week a result: a week short of the wait draws no

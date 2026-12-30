@@ -78,7 +78,14 @@ public sealed partial class PaperReads
             });
         }
 
-        return night is { } stored ? (stored, await TradedSales.ReadAsync(this, [.. states.Select(TradedSales.TradeOf).OfType<PaperTrade>()]) is { } sales ? [.. states.Select(sales.Of)] : states) : null;
+        if (night is not { } stored)
+        {
+            return null;
+        }
+
+        IReadOnlyList<OrderStatus> asTraded = await TradedSales.ReadAsync(this, [.. states.Select(TradedSales.TradeOf).OfType<PaperTrade>()]) is { } sales ? [.. states.Select(sales.Of)] : states;
+
+        return (stored, [.. (await SaleDividends.PaidAsync(this, asTraded)).Select(state => SaleDividends.Counted(state, stored))]);
     }
 
     // Every session a replay may draw of a stock, from the sessions before its buy to those after its sale.
@@ -243,7 +250,12 @@ public sealed partial class PaperReads
             }
         }
 
-        return TradeReplays.Of(state, traded, stops, follows);
+        // Its dividends, each a share on the shares of the day it was bought, as its account counts them.
+        var closes = sessions.ToDictionary(one => one.Session, one => (Close: Statistic.ToPrice(one.Close), Raw: Statistic.ToPrice(one.RawClose)));
+        var paid = await DividendsAsync([state.Ticker], bought);
+        var held = TradeMarks.Marked(TradedSales.TradeOf(state)!, [.. sessions.Select(one => one.Session)], (_, on) => closes[on].Close, (_, on) => closes[on].Raw, ticker => paid.GetValueOrDefault(ticker) ?? []);
+
+        return TradeReplays.Of(state, traded, stops, follows, held.Dividends);
     }
 
     // The fund holding an index whose closes a trade is told beside.

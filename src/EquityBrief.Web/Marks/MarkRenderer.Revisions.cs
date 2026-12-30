@@ -607,7 +607,7 @@ public sealed partial class MarkRenderer
     {
         var html = new StringBuilder();
 
-        var longOwn = page.Long.FirstOrDefault(row => row.Family == head.Family && row.Standing != PaperAccountView.Variant);
+        var longOwn = PaperLongVerdict.RunningOf(page.Long, head.Family);
         var pooled = page.Pooled.FirstOrDefault(row => row.Own && row.Family == head.Family);
         var longPooled = page.LongPooled.FirstOrDefault(row => row.Own && row.Family == head.Family);
         var index = SameFigures.IndexOf(link.Universe);
@@ -819,27 +819,19 @@ public sealed partial class MarkRenderer
             var standingFrom = EquityBrief.Core.History.LongLedger.StandingFrom.Year;
             var none = own.FirstTestYear < standingFrom && own.NeverSeenUnits == 0;
 
-            // Where the long test walked none of the years before 2019 it says so plainly, and its verdict names the years it
-            // read; a heavyweight book on an index whose fund holdings begin in October 2018 says that its history does.
-            if (none)
-            {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"none before\">The long test walked no trade of it from {own.FirstTestYear} to {standingFrom - 1}, so its long record reads its years from {standingFrom} alone.</p>"));
-            }
+            // Where the long test holds none of the years before 2019 it says why, and its verdict names the years it read; a
+            // heavyweight book on an index whose fund holdings begin in October 2018 says that its history does.
+            html.Append(own.NoneBefore is { } before ? FormattableString.Invariant($"<p data-long-years=\"none before\">{Escaped(before)}</p>") : string.Empty);
 
-            if (own.Family == HeavyweightRule.Name && own.FirstTestYear >= standingFrom)
-            {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"holdings\">{Escaped(HeavyweightHoldingsLine)}</p>"));
-            }
-
-            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {(none ? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}. {LongLuck(own.Adjusted)}</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {own.NeverSeenFrom ?? (none ? own.ChosenFrom ?? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}. {LongLuck(own.Adjusted)}</p>"));
             html.Append(MissedLine(own));
 
             if (own.NeverSeenUnits > 0)
             {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {Escaped(UnitsWithLead(own.Family, own.NeverSeenUnits, own.NeverSeenTotal, book))}.</p>"));
+                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.NeverSeenFrom ?? own.FirstTestYear} to {standingFrom - 1}, years its settings were not chosen on: {Escaped(UnitsWithLead(own.Family, own.NeverSeenUnits, own.NeverSeenLead, book))}.</p>"));
             }
 
-            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {Escaped(UnitsWithLead(own.Family, own.ChosenUnits, own.ChosenTotal, book))}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {own.ChosenFrom ?? standingFrom} on: {Escaped(UnitsWithLead(own.Family, own.ChosenUnits, own.ChosenLead, book))}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
         }
 
         if (pooled is not null)

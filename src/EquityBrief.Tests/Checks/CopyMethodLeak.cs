@@ -531,7 +531,7 @@ public class CopyMethodLeak
             188.05m,
             227.49m,
             [new CardLineView(1, CardLines.TrendName, "tick", "Trend and strength: the market check, breadth 61.6% at or above its floor of 45%; the trend, an uptrend")],
-            new CardRecordView(Live, 1891, 0.37, 0.21, "risks", 7, 15, 0.75, -0.4, new DateOnly(2019, 1, 2), new DateOnly(2026, 10, 15), "as it stood"));
+            new SetupLongRecord("GSPC", "pullback", 0.21, 1891, 2019, 2026) { Words = Live, Held = new HeldTradesView(1891, 7, 15, -0.4, 0.37) });
 
         var app = new MarkRenderer().DecisionCard(card);
         var copy = new MarkRenderer { Copying = true }.DecisionCard(card);

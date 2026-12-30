@@ -849,7 +849,20 @@ public static class SchemaMigrations
         new Migration(226, "create order_agreement: each report of a stock's company read before a buy for whether it has agreed to be bought out", CreateOrderAgreement),
         new Migration(227, "rebuild quality_holding and improving_trade so a holding closed because its version was replaced is admitted, with the session it was sold on; every row copied across and each kept before says none", BooksTakeReplaced),
         new Migration(228, "create industry_story and industry_story_answer: every story since the last close read for the industries of the stocks an order could buy, and what the model answered of each", CreateIndustryNews),
+        new Migration(229, "add to verdict_account the session each half's first trade was bought on and how the trades its record counts were held; no row moves", AddVerdictHeld),
     ];
+
+    // The session the first trade of each half was bought on; how many trades the figures beside it are over; the median of the
+    // sessions they were held and the sessions by which three in four had ended; the median of the lowest close each was held
+    // through; and the share that sold at their take-profit. Null on every row written before.
+    // see: A card draws its rule's record through the one piece its rule's page reads
+    const string AddVerdictHeld = @"
+        ALTER TABLE verdict_account ADD COLUMN first_bought TEXT;
+        ALTER TABLE verdict_account ADD COLUMN held_trades INTEGER CHECK (held_trades >= 0);
+        ALTER TABLE verdict_account ADD COLUMN median_sessions INTEGER CHECK (median_sessions >= 1);
+        ALTER TABLE verdict_account ADD COLUMN ended_within INTEGER CHECK (ended_within >= 1);
+        ALTER TABLE verdict_account ADD COLUMN worst_close REAL;
+        ALTER TABLE verdict_account ADD COLUMN reached_target REAL;";
 
     // A holding or an order of a book of Quality or Fundamentals whose settings were replaced, closed at the next open on the
     // operator's order: the two tables' end reasons admit it only once rebuilt, since SQLite cannot change a check in place, every row

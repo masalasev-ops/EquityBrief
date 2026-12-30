@@ -134,7 +134,8 @@ public static partial class AccountAudit
         {
             // A sale on the session the buy is made on comes first, as the walk sells before it buys.
             var stood = every.Select(one => (one.Trade, Shares: Stood(one.Trade, one.Shares, trade.Bought, trade.Bought >= PaperAccount.PartsPaidInFrom))).ToArray();
-            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) - every.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
+            var dividends = TradeDividends.PayFor(trade.Bought) ? every.Sum(one => TradeDividends.Paid(one.Trade, one.Shares, trade.Bought)) : 0m;
+            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) + dividends - every.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
             var open = stood.Where(one => !Over(one.Trade, trade.Bought)).Select(one => (one.Trade, Shares: one.Shares.Held)).ToArray();
 
             var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);

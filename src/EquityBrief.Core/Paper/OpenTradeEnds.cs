@@ -12,9 +12,9 @@ public sealed record TradeEnds(decimal AtStop, decimal Likely, decimal AtTakePro
 public static class OpenTradeEnds
 {
     // What a trade's account would have made of it once the shares it still holds sold at a price, as the account sells them: what
-    // its sold parts paid in, and the rest at that price less the sale's half of the round trip, less what it cost.
+    // its sold parts and its dividends paid in, and the rest at that price less the sale's half of the round trip, less what it cost.
     public static decimal At(StatementTrade trade, decimal price) =>
-        PartSales.PaidFor(trade.Trade, trade.Left, price) + trade.Paid - trade.Cost;
+        PartSales.PaidFor(trade.Trade, trade.Left, price) + trade.Paid + trade.Dividends - trade.Cost;
 
     // The dollars a trade put at risk when it was bought: its shares by the distance from its buy to the stop it was bought with;
     // none where it was bought with no stop under its buy.

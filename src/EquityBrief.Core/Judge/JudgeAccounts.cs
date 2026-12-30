@@ -12,6 +12,10 @@ public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens,
     // night, one where none came.
     public double Splits { get; init; } = 1;
 
+    // The dividends its stock paid, each a share on the shares the bars are drawn on; none where they were not read.
+    // see: Paper trades count their dividends as the funds do
+    public IReadOnlyList<(DateOnly On, decimal AShare)> Dividends { get; init; } = [];
+
     // A move read on the night's shares, as a pick's typical daily move is, on the shares the bars are drawn on.
     public double? OnTheseShares(double? move) => move is { } value && Splits != 1 ? value * Splits : move;
 }
@@ -175,6 +179,7 @@ public static class JudgeAccounts
             HalfSale = halved is { } sold ? Statistic.ToPrice(bars.Opens[sold + 1]) : null,
             RestSale = halved is not null && ended is not null ? Statistic.ToPrice(bars.Opens[at + outcome!.Sessions]) : null,
             StandsAt = ended is null && StandsAt(bars, at, fill, fill - risk, sale) is { } stands ? Statistic.ToPrice(stands) : null,
+            Dividends = TradeDividends.Owed(bars.Sessions[at], ended, bars.Dividends),
         }, null);
     }
 

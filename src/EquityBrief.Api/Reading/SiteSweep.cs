@@ -516,6 +516,14 @@ public static partial class SiteSweep
             assertions += away.Length;
         }
 
+        // Every record box held to its strategy's own page, once every page is drawn, so no order they are drawn in hides one.
+        // see: A card draws its rule's record through the one piece its rule's page reads
+        foreach (var page in order.Where(page => page.Status == 200 && DrawsRecord(page.Html)))
+        {
+            Found(RecordsAcross(page, drawn).Select(words => Finding(page, SiteSweepResult.Counts, words)));
+            assertions++;
+        }
+
         // Every page but the Run page held to draw no warning of the machine's, boxed or in the words of the Run page's list.
         // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
         var needing = drawn.TryGetValue(RunPage, out var run) ? NeedingALook(run.Html) : [];

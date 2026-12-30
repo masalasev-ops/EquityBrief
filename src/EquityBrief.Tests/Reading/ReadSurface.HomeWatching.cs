@@ -41,7 +41,7 @@ public partial class ReadSurface
     [Fact]
     public void HomeDrawsEveryPickAsACardTheIdeasToBuyFirstAndTheWatchedAfterThemEachSayingWhy()
     {
-        var filings = new HomeIdea(ImprovingRule.Name, "CMI", null, "Bought.", 400m, null, null, false, null, LongRecord: SetupLongRecord.Filings("GSPC", ImprovingRule.Name));
+        var filings = new HomeIdea(ImprovingRule.Name, "CMI", null, "Bought.", 400m, null, null, false, null);
         var made = new HomeIdea(DipRule.Name, "NUE", null, "Dipped.", 150m, 140m, 160m, false, null, LongRecord: new SetupLongRecord("GSPC", DipRule.Name, 0.06, 512, 2019, 2026));
         var watching = new[] { Watched(SetupFamilies.Pullback, "BMY"), Watched(SetupFamilies.Pullback, "CTSH"), Watched(DriftRule.Name, "ABNB") };
         var region = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Ideas = [filings, made], IdeasCount = 2, Watching = watching }, string.Empty));
@@ -139,7 +139,7 @@ public partial class ReadSurface
         using var store = UniversesStore();
 
         ImprovingNightOn(store);
-        SeedPlanPoints(store);
+        SeedLongRecords(store);
 
         using var host = new PassHost(store.Root);
         using var client = host.CreateClient();
@@ -152,7 +152,7 @@ public partial class ReadSurface
 
         // A newer run finds it lost: its pick is a watched card saying why, the heading counts the Fundamentals card alone and
         // the link both.
-        store.Execute("INSERT INTO plan_point (run_id, index_code, family, through, setups, picks, traded_later_edge_per_pick, traded_later_picks) VALUES ('newer', 'MID', 'breakout', '2026-11-06', 10, 5, -0.2, 600);");
+        SeedLongTest(store, "loop-rules-long-MID-20261229T040000Z", "MID", BreakoutRule.Name, [(2019, 400, -80), (2026, 200, -40)]);
 
         var lost = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
         var text = Read(lost);

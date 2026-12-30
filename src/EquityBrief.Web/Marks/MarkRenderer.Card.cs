@@ -6,24 +6,6 @@ namespace EquityBrief.Web.Marks;
 // warning, and its reason in words.
 public sealed record CardLineView(int Number, string Name, string Verdict, string Words);
 
-// The record of the rule a card names, as the card read it: the rule in words, the trades its replay kept over the
-// pulled history with the history's first and last session and whether membership was read as it stood, the share
-// that ended at its target where the rule sets one, the mean result in its unit, the median sessions held and the
-// sessions by which the card's share of the trades had ended, and the median of the lowest close each was held through.
-public sealed record CardRecordView(
-    string Rule,
-    int Trades,
-    double? Won,
-    double? Average,
-    string Unit,
-    int? MedianSessions,
-    int? HeldSessions,
-    double HeldShare,
-    double? WorstClose,
-    DateOnly From,
-    DateOnly Through,
-    string Membership);
-
 // A plan's size on its strategy's own account, as the card's one function worked it: the shares, the dollars at risk, the
 // position's value and its share of the account, the round trip in dollars, whether the account's limit on one stock sized
 // it, whether the whole position is at risk for a holding with no stop, and whether the account started with the example's money.
@@ -80,12 +62,13 @@ public sealed record CardSameNightsView(int Nights, int Listed, int Won, int Los
 public sealed record CardScoreView(int? Rank, EquityBrief.Core.Cards.CardSimilar Similar);
 
 // A pick's card on a night: the index, the night, the family that listed it and the stock, the rule the card names, the
-// plan's prices, the checklist's lines and the rule's record, none where the rule has not been replayed; and, where the
-// page draws them, the plan in the operator's money or that the account is not set, the rule's management of the trade,
+// plan's prices, the checklist's lines and the rule's record as its own page draws it, none where no test of it is stored; and,
+// where the page draws them, the plan in the operator's money or that the account is not set, the rule's management of the trade,
 // the trades taken from it and whether its presses are drawn, which an export never does; for a family a learned score
-// reaches, the score's part; the words of a change an approval set on the rule, whose stored record replays the
-// setting before it and is drawn as no record of this rule; the plan's time limit and its rising stop's distance, as
-// the night stored them; and from 22.18 its rule's winning trades, which a plan selling on a rising stop draws.
+// reaches, the score's part; the words of a change an approval set on the rule, whose record is not worked yet; the plan's time
+// limit and its rising stop's distance, as the night stored them; and from 22.18 its rule's winning trades, which a plan selling
+// on a rising stop draws.
+// see: A card draws its rule's record through the one piece its rule's page reads
 public sealed partial record DecisionCardView(
     string Index,
     DateOnly Night,
@@ -96,7 +79,7 @@ public sealed partial record DecisionCardView(
     decimal? Stop,
     decimal? Target,
     IReadOnlyList<CardLineView> Lines,
-    CardRecordView? Record,
+    SetupLongRecord? LongRecord,
     IReadOnlyList<string>? Management = null,
     CardMoneyView? Money = null,
     IReadOnlyList<CardTakenView>? Taken = null,
@@ -125,10 +108,6 @@ public sealed partial record DecisionCardView(
 
     // How the card's plan tends to end, as the plan odds step wrote it.
     public PlanOddsView? Odds { get; init; }
-
-    // From the 22.6 correction of 2026-11-09 its setup's record over the long history on its index, drawn beneath its entry
-    // check line.
-    public SetupLongRecord? LongRecord { get; init; }
 
     // How a monthly setup's rule sells it beside its stop and its take-profit; none for a setup with a time limit, and for a
     // sector heavyweights card handed no register.
@@ -1637,7 +1616,7 @@ public sealed partial class MarkRenderer
 
     // What a card says in place of the record of a rule standing at a change an approval set.
     public static string ApprovedRecord(string approved) =>
-        $"Not this setup's record: it stands at a change approved on the Improvement loop, {approved}, and the record stored for it replays its settings before the change, so none is drawn as this setup's.";
+        $"No record yet: it stands at a change approved on the Improvement loop, {approved}, and no monthly run has tested it over the past years since, so none is drawn as this setup's.";
 
     // Beneath the drift's record on the S&P 500, the same rule replayed skipping a fill whose reward to risk at the open is
     // under the floor, beside the rule's own walk over the same sessions, each followed forward from the first replay's last
@@ -1659,70 +1638,39 @@ public sealed partial class MarkRenderer
             + "</p>";
     }
 
-    // How this setup has done, under the setup's own heading and never the stock's: its record over every stock it bought
-    // as a sentence and tiles, from its replay over the pulled history, or the trades against the minimum a record is read
-    // from before it, and a dashed outline saying why where the rule has not been replayed or the older replay was taken off.
-    // see: A rule's record is replayed at its one setting by the sweep's own code over the pulled history, after costs on every index
+    // How the trades of this setup's record went, under the setup's own heading and never the stock's, over the trades its record box
+    // counts: the share that sold at their take-profit as a sentence, how long they usually lasted and their typical worst close as
+    // tiles once enough of them are counted, and the setup's settings; a dashed outline saying why where no test of it is stored or
+    // its test did not walk it.
+    // see: A card draws its rule's record through the one piece its rule's page reads
     // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
     static string RuleRecord(DecisionCardView card)
     {
-        if (card.Record is null && card.Approved is { } approved)
+        const string Heading = "<h5>How this setup has done</h5>";
+
+        if (card.LongRecord is not { } record || Unread(record))
         {
-            return $"<section class=\"card-record outline\" data-trades=\"none\" data-approved=\"{Escaped(approved)}\"><h5>How this setup has done</h5><p class=\"degraded\">{Escaped(ReaderWords.Plain(ApprovedRecord(approved)))}</p></section>";
+            return card.Approved is { } approved
+                ? $"<section class=\"card-record outline\" data-trades=\"none\" data-approved=\"{Escaped(approved)}\">{Heading}<p class=\"degraded\">{Escaped(ReaderWords.Plain(ApprovedRecord(approved)))}</p></section>"
+                : $"<section class=\"card-record outline\" data-trades=\"none\">{Heading}<p class=\"degraded\">{Escaped(OldResults.Or("No record yet: the setup's record is drawn once a monthly run has tested it over the past years."))}</p></section>";
         }
 
-        if (card.Record is not { } record)
+        if (record.Why is { } why)
         {
-            return $"<section class=\"card-record outline\" data-trades=\"none\"><h5>How this setup has done</h5><p class=\"degraded\">{OldResults.CardOr("No record yet: the setup's record is drawn once its trades over the past years have been replayed.", card.Index)}</p></section>";
+            return $"<section class=\"card-record outline\" data-trades=\"none\">{Heading}<p class=\"degraded\">{Escaped(Capitalised(why))}.</p></section>";
         }
 
         var body = new StringBuilder();
-        var minimum = EquityBrief.Core.Returns.ReasonVerdict.MinimumResolved;
-        var percent = record.Unit == "percent";
+        var tiles = HeldTiles(record);
 
-        body.Append(Invariant, $"<section class=\"card-record{(record.Trades < minimum ? " outline" : string.Empty)}\" data-trades=\"{record.Trades}\" data-unit=\"{Escaped(record.Unit)}\">");
-        body.Append("<h5>How this setup has done</h5>");
-
-        if (record.Trades < minimum)
-        {
-            body.Append(Invariant, $"<p class=\"degraded\" data-against=\"{minimum}\">{record.Trades} trades replayed of the {minimum} a record is read from, so no figure is drawn yet.</p>");
-            body.Append(Invariant, $"<p class=\"card-caution\">{Escaped(RecordIsTheRules)}</p></section>");
-
-            return body.ToString();
-        }
-
-        body.Append(RecordSentence(record, SetupOf(card.Family)));
-        body.Append("<div class=\"plan-tiles record-tiles\">");
-
-        var held = Formatted($" data-median=\"{(record.MedianSessions is { } sessions ? sessions.ToString(Invariant) : "none")}\" data-held=\"{record.HeldSessions?.ToString(Invariant) ?? "none"}\"");
-
-        body.Append(record.MedianSessions is { } median
-            ? PlanTile("held", "Usually over in", Formatted($"{median} trading {(median == 1 ? "day" : "days")}"), record.HeldSessions is { } by ? Formatted($"{EquityBrief.Core.Cards.CardLines.Share(record.HeldShare)} over within {by}") : null, extra: held)
-            : PlanTile("held", "Usually over in", "Not read", null, extra: held));
-
-        var lowest = Formatted($" data-worst=\"{(record.WorstClose is { } stored ? stored.ToString("R", Invariant) : "none")}\"");
-
-        body.Append(record.WorstClose is { } worst
-            ? PlanTile("worst", "Typical worst close", percent ? Formatted($"{worst.ToString("+0.0;-0.0;0.0", Invariant)}% from the buy") : worst < 0 ? Formatted($"{Math.Abs(worst) * 100:0}% of the way to the stop") : "Never below the buy", "the median of each trade's lowest close before it ended", extra: lowest)
-            : PlanTile("worst", "Typical worst close", "Not read", null, extra: lowest));
-
-        if (card.Score?.Similar.RuleMean is { } usual && !percent)
-        {
-            body.Append(PlanTile("against", "Beyond the same plan on any stock", Formatted($"{PerHundred(usual)} per $100"), "risked, before costs, over its finished setups"));
-        }
-
-        body.Append("</div>");
+        body.Append(Invariant, $"<section class=\"card-record{(tiles.Length == 0 ? " outline" : string.Empty)}\" data-trades=\"{record.Held?.Trades.ToString(Invariant) ?? "none"}\" data-units=\"{record.Units ?? 0}\">{Heading}");
+        body.Append(Invariant, $"<p class=\"{(record.Held is null ? "degraded" : "record-said")}\" data-reached=\"{(record.Held?.ReachedTarget is { } reached ? reached.ToString("R", Invariant) : "none")}\">{Escaped(HeldSaid(record))}</p>");
+        body.Append(tiles);
         body.Append(OpenFloorBeside(card.OpenFloor));
         body.Append(Invariant, $"<p class=\"card-caution\">{Escaped(RecordIsTheRules)} {Escaped(RecordReadsHigh)}</p>");
+        body.Append(record.Words is { } words ? $"<p class=\"card-rule\">The setup's settings: {Escaped(ReaderWords.Plain(words))}.</p>" : string.Empty);
 
-        if (record.Membership == "survivors only")
-        {
-            body.Append("<p class=\"card-caution\">Read over today's index members alone, which flatters the record.</p>");
-        }
-
-        body.Append(Invariant, $"<p class=\"card-rule\">The setup's settings: {Escaped(ReaderWords.Plain(record.Rule))}.</p></section>");
-
-        return body.ToString();
+        return body.Append("</section>").ToString();
     }
 
     // How the stock compares with its index's stocks tonight: a bar a heading of where it ranks among them, out of 100,

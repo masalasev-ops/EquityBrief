@@ -241,8 +241,14 @@ public partial class ReadSurface
 
         var records = await Api(store).SetupRecordsAsync();
 
-        Assert.Equal(((double?)0.0123, (double?)0.5432, (int?)1200, 2026), (records.Of("MID", DipRule.Name)!.LiveMove, records.Of("MID", DipRule.Name)!.LiveUp, records.Of("MID", DipRule.Name)!.LiveFills, records.Of("MID", DipRule.Name)!.Through));
+        Assert.Equal(((double?)0.0123, (double?)0.5432, (int?)1200, 2026), (records.Of("MID", DipRule.Name)!.LiveMove, records.Of("MID", DipRule.Name)!.LiveUp, records.Of("MID", DipRule.Name)!.LiveFills, records.Of("MID", DipRule.Name)!.LiveThrough));
         Assert.Null(records.Of("MID", DriftRule.Name)!.LiveMove);
+
+        // The years that walk read are its own, whatever years the setup's record is over.
+        Assert.StartsWith(
+            "Over 2019 to 2026, picks like this were up about 1.2% on average by then",
+            MarkRenderer.TimeLimitRecordWords(new SetupLongRecord("MID", DipRule.Name, 0.1, 300, 2023, 2025) { LiveMove = 0.0123, LiveUp = 0.5432, LiveFills = 300, LiveThrough = 2026 }),
+            StringComparison.Ordinal);
 
         var moved = Worker.Loop.PlanPointTest.Moves([0.06, -0.02, 0.02])!;
 

@@ -47,7 +47,6 @@ public static partial class Explained
         new("No score ranks it yet", "The score fitted to past cases by code has not passed its test"),
         new("Why these figures are optimistic", "Its settings were chosen on these same years"),
         new("No record yet", "No record yet: the strategy's record is drawn once"),
-        new("No new results yet", "No new results yet: new ones come only from a run by hand", 2),
 
         // How a plan buys, is sized and sells.
         new("If it rises instead", "If it rises from here, there is no trade."),
