@@ -230,6 +230,7 @@ public static class StopsDuringTheDay
         var parts = sale.Parts.Order().ToArray();
         var trailing = setting.Trail is { } asked ? new Trailing(asked, from ?? fill, (from ?? fill) - stop, readings ?? TrailReadings.None) : null;
         var (day, takes) = (setting.Selling == StopSelling.DuringTheDay, setting.TakeProfitDuringTheDay);
+        var atThatClose = book is { AtTheNextOpen: false };
         var (held, sold, next, part, highest) = (1.0, 0.0, 0, 0, fill);
         var (halfAt, standing, kept, inTheDay) = (sale.HalfAt, stop, false, false);
 
@@ -274,8 +275,8 @@ public static class StopsDuringTheDay
                 return reached ? null : level;
             }
 
-            // What a close at or past a price sells at: the next open, or that close where a book holds the trade.
-            double? later = book is not null ? close : session + 1 < opens.Length && opens[session + 1] > 0 ? opens[session + 1] : null;
+            // What a close at or past a price sells at: the next open, or that close where a book selling there holds the trade.
+            double? later = atThatClose ? close : session + 1 < opens.Length && opens[session + 1] > 0 ? opens[session + 1] : null;
             var wanting = false;
 
             double? Sells(double level)
@@ -340,7 +341,7 @@ public static class StopsDuringTheDay
 
             if (held <= Nothing)
             {
-                return Out(sold, session, takes || book is not null ? session : session + 1, PlanPoints.Reached, inTheDay, false);
+                return Out(sold, session, takes || atThatClose ? session : session + 1, PlanPoints.Reached, inTheDay, false);
             }
 
             if (day && reached)
@@ -348,12 +349,12 @@ public static class StopsDuringTheDay
                 return Out(sold + (held * under), session, session, Named(under, standing), true, both);
             }
 
-            // A book sells what its close ends at that close, or at the next open where the setting says so; and the close that
-            // sells half ends nothing else.
+            // A book sells what its close ends at that close, or at the next open where it sells there or the setting says so; and the
+            // close that sells half ends nothing else.
             // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
             if (book is not null && (both || (!halving && close < under)))
             {
-                if (setting.Selling != StopSelling.NextOpen)
+                if (atThatClose && setting.Selling != StopSelling.NextOpen)
                 {
                     return Out(sold + (held * close), session, session, Named(under, standing), inTheDay, both);
                 }
@@ -366,7 +367,7 @@ public static class StopsDuringTheDay
             // What its own account ended it for beside these, a book's reshuffle or a stock leaving its index.
             if (ownEnd is { } own && session >= own.Bar && !both)
             {
-                return Out(sold + (held * own.Price), session, book is null ? Math.Min(session + 1, closes.Length - 1) : session, DuringTheDay.OwnEnd, inTheDay, false);
+                return Out(sold + (held * own.Price), session, atThatClose ? session : Math.Min(session + 1, closes.Length - 1), DuringTheDay.OwnEnd, inTheDay, false);
             }
 
             if (book is not null)

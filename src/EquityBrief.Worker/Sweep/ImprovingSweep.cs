@@ -469,7 +469,9 @@ public sealed class ImprovingLay
 
         return new ImprovingBook(setting, trades, [.. trades.Select(trade => Costed(trade, chosen))], BookMonths.Edges(months, day is null ? holdings : [.. trades.Zip(holdings, day.Read)]))
         {
-            Fills = () => new BookFills(tape, ImprovingRule.Name, exit, Sells(setting, soldUnderAverage), Cost).Over(trades),
+            // Its past orders sell as its live ones do now.
+            // see: Fundamentals sells at the next open after the close that decides it
+            Fills = () => new BookFills(tape, ImprovingRule.Name, exit, Sells(setting, soldUnderAverage), Cost, atTheNextOpen: !Core.Paper.HowItSells.AtThatClose(ImprovingRule.Name)).Over(trades),
         };
     }
 

@@ -49,11 +49,11 @@ public partial class FixtureExpectations
 
     // The order of a book over the days after its night, each day its open, high, low and close, its round trip a tenth of a per cent for
     // each day after the night it is sold on.
-    static BookFill BookHeld(string family, BookExit? exit, (double Open, double High, double Low, double Close)[] after, int? leaves = null, (int Day, string Reason)? own = null, BookSale? sells = null)
+    static BookFill BookHeld(string family, BookExit? exit, (double Open, double High, double Low, double Close)[] after, int? leaves = null, (int Day, string Reason)? own = null, BookSale? sells = null, bool atTheNextOpen = false)
     {
         var (tape, holding) = BookStock(after, leaves, own);
 
-        return new BookFills(tape, family, exit, sells ?? ((_, _, _) => null), trade => trade.End is { } end ? 0.001 * (end - BookOrderNight) : 0).Of(holding);
+        return new BookFills(tape, family, exit, sells ?? ((_, _, _) => null), trade => trade.End is { } end ? 0.001 * (end - BookOrderNight) : 0, atTheNextOpen).Of(holding);
     }
 
     [Fact]

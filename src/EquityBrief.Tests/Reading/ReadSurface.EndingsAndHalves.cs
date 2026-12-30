@@ -323,7 +323,8 @@ public partial class ReadSurface
         });
         var row = new CandidateRow(1, "the live S&P 500 improving rule", new ImprovingCandidate("GSPC").Name, CandidateFamily.Registered, null, new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero), parameters);
 
-        Assert.Equal("Otherwise it sells when a filing drops it below its hold score, or after 126 trading days.", RevisionScreen.PlanRows(ImprovingRule.Name, "GSPC", row).Limit);
+        Assert.Equal("Otherwise it sells at the next open after a filing drops it below its hold score, or after 126 trading days.", RevisionScreen.PlanRows(ImprovingRule.Name, "GSPC", row).Limit);
+        Assert.Equal("Otherwise it sells when a filing drops it below its hold score, or after 126 trading days.", RevisionScreen.PlanRows(ImprovingRule.Name, "GSPC", row, NextOpenSales.From.AddDays(-1)).Limit);
         Assert.EndsWith("If it opens more than 2 typical daily moves under the close, it buys nothing.", RevisionScreen.RangedBuy, StringComparison.Ordinal);
     }
 

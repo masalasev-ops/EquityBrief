@@ -61,6 +61,8 @@ public static class RevisionReasons
         "Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone";
     const string BoughtInFull =
         "Strong earnings on the S&P 400 and 600 buys every pick in full at the next open inside the range live orders use";
+    const string NextOpen =
+        "Fundamentals sells at the next open after the close that decides it";
     const string PinsMove =
         "21.4 - the one move of the pins: the exit menu's two new exits, the hooks' three forms read by the swing families, the dip and the two book families, the catalogue's five readings, the two book families' setups in the ledger and business first out of the night, one remedy registering every moved rule again";
     const string SecondRestart =
@@ -80,6 +82,8 @@ public static class RevisionReasons
     const string BuysRanged = "Each live book buys in a range from its night's close, on the operator's ruling lifting the freeze for this change alone.";
     const string FlagOff = "Its live rule asks no flag, the flagged rule kept beside it as a version.";
     const string InFull = "It buys every pick at the next open, inside a price range, and no longer waits for a lower price, on the operator's word.";
+
+    const string SellsNextOpen = "It sells at the next open and no longer at the close that decides it, a price no one can still trade at, on the operator's word.";
 
     static DateOnly On(int year, int month, int day) => new(year, month, day);
 
@@ -140,6 +144,7 @@ public static class RevisionReasons
             Decision(FundamentalsFrozen)),
         new("improving-500", On(2026, 11, 16), OwnExit, Entry(SecondRestart)),
         new("improving-500", On(2026, 12, 1), BuysRanged, Decision(Ranged)),
+        new("improving-500", Paper.NextOpenSales.From, SellsNextOpen, Decision(NextOpen)),
 
         new("pullback-400", On(2026, 10, 20), FirstIndex, Decision(IndexFreezes)),
         new("pullback-400", On(2026, 11, 10), Plan, Decision(PlanRestart)),
@@ -172,6 +177,7 @@ public static class RevisionReasons
         new("improving-400", On(2026, 11, 2), FlagOff, Decision(NoFlag)),
         new("improving-400", On(2026, 11, 16), OwnExit, Entry(SecondRestart)),
         new("improving-400", On(2026, 12, 1), BuysRanged, Decision(Ranged)),
+        new("improving-400", Paper.NextOpenSales.From, SellsNextOpen, Decision(NextOpen)),
 
         new("pullback-600", On(2026, 10, 20), FirstIndex, Decision(IndexFreezes)),
         new("pullback-600", On(2026, 11, 10), Plan, Decision(PlanRestart)),
@@ -200,6 +206,7 @@ public static class RevisionReasons
         new("improving-600", On(2026, 11, 2), FlagOff, Decision(NoFlag)),
         new("improving-600", On(2026, 11, 16), OwnExit, Entry(SecondRestart)),
         new("improving-600", On(2026, 12, 1), BuysRanged, Decision(Ranged)),
+        new("improving-600", Paper.NextOpenSales.From, SellsNextOpen, Decision(NextOpen)),
     ];
 
     // A revision's line, none where the list holds none for it.

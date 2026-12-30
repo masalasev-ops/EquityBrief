@@ -79,10 +79,16 @@ public sealed record VerdictPick(
 
     public double? Risk { get; init; }
 
+    // For a book's holding, the session whose close decided its sale, and whether its book sells at the next open after that close.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public DateOnly? Decided { get; init; }
+
+    public bool AtTheNextOpen { get; init; }
+
     // The trade the account walks, its costs inside its sale, still held where it holds none; none for a pick that is no trade of it.
     public PaperTrade? Trade(int place) =>
         NoTrade is not null || Bought is not { } bought || Buy is not { } buy ? null
-        : BookHoldings is { } holdings ? new PaperTrade(Ticker, bought, buy, null, Sold, Sale, 0m, place, BookHoldings: holdings, Listed: Listed) { Parts = Charged }
+        : BookHoldings is { } holdings ? new PaperTrade(Ticker, bought, buy, null, Sold, Sale, 0m, place, BookHoldings: holdings, Listed: Listed, FiredOn: Decided) { Parts = Charged, AtTheNextOpen = AtTheNextOpen }
         : Stop is { } stop && Sold is not null == Sale is not null ? new PaperTrade(Ticker, bought, buy, stop, Sold, Sale, 0m, place, Listed: Listed) { Parts = Charged }
         : null;
 
@@ -436,7 +442,7 @@ public static partial class VerdictWalks
             var months = WalkForwardTester.BookRecordMonths(read, book.Months, judgedFrom, judgedThrough);
             var record = WalkForwardTester.BookRecord(months);
             var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
-            VerdictPick[] picks = [.. book.Costed.Zip(fills).Where(one => tape.Calendar[one.First.Entry] >= from && tape.Calendar[one.First.Entry] <= to).Select(one => BookPick(tape, one.First, one.Second, holdings, closes, ranks?.Invoke(one.First)))];
+            VerdictPick[] picks = [.. book.Costed.Zip(fills).Where(one => tape.Calendar[one.First.Entry] >= from && tape.Calendar[one.First.Entry] <= to).Select(one => BookPick(family, tape, one.First, one.Second, holdings, closes, ranks?.Invoke(one.First)))];
 
             progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Length} holding(s) of the {family} book on {index} from {from.Year}, its record over {record.Months} month(s)"));
 
@@ -475,10 +481,10 @@ public static partial class VerdictWalks
     public const string StillWaits = "its order still waits where the history ends";
 
     // A book's holding as its account holds it: bought on the session and at the price its order filled at and sold at the close
-    // its exit or its book sold it at, a half sold first at its take-profit; its sale its buy moved by its result, none where it
+    // its exit or its book sold it at, or at the next open where its book sells there, a half sold first; its sale its buy moved by its result, none where it
     // is still held, and no trade where its order bought nothing. Its closes are its stock's own, the last one standing over a
     // session it holds no bar for. Its result, benchmark and lead are its book's record's.
-    static VerdictPick BookPick(HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
+    static VerdictPick BookPick(string family, HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
     {
         var ticker = tape.Tickers[trade.Name];
         var figures = new VerdictPick(ticker, tape.Calendar[trade.Entry], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings) { EveryMember = trade.EveryMember, Order = rank?.Order, ThenBy = rank?.ThenBy };
@@ -511,6 +517,8 @@ public static partial class VerdictWalks
             Rise = rise,
             AtTheOpen = atTheOpen,
             Sold = fill.Sold is { } sold ? tape.Calendar[sold.Session] : null,
+            Decided = fill.Decided is { } decided ? tape.Calendar[decided] : null,
+            AtTheNextOpen = !HowItSells.AtThatClose(family),
             Sale = fill.Result is { } made ? Price(bought.Price * (1 + made)) : null,
             AtItsTarget = fill.Sold is null ? null : fill.Half is not null || fill.Reason == TakeProfit.TookProfit,
             Parts = fill.Half is { } half && Price(half.Price) is { } at ? [new PartSale(tape.Calendar[half.Session], at, 0.5m, true)] : [],

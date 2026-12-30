@@ -151,7 +151,7 @@ public static class CardScreen
             zone?.Zone.Sale is { } planSale ? planSale.Steps()
             : dip
                 ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, cap, takeProfit?.Price)
-                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true, row.Family),
+                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true, row.Family, row.Night),
             MoneyOf(row, given.Accounts, asPlaced, sizedEntry, stopDrawn, targetDrawn),
             [
                 .. given.Taken

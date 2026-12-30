@@ -162,9 +162,13 @@ public static partial class SiteSweep
                 yield return (profit, exit.Half ? "it sells half at its take-profit" : "it sells the whole at its take-profit");
             }
 
-            if (exit.Half && !profit.Contains("counted at that price and not at a higher close", StringComparison.Ordinal))
+            // A half sold at that close is counted at its price; one sold at the next open is what that open paid.
+            // see: Fundamentals sells at the next open after the close that decides it
+            var counted = profit.Contains("counted at that price and not at a higher close", StringComparison.Ordinal);
+
+            if (exit.Half && counted != profit.Contains(AtItsClose, StringComparison.Ordinal))
             {
-                yield return (profit, "its half is counted at the take-profit price");
+                yield return (profit, counted ? "its half sells at the next open, at what that open pays" : "its half is counted at the take-profit price");
             }
 
             if (rule.Family == HeavyweightRule.Name && looksFor is not null && (At("fundReturn") == 1) != looksFor.Contains("sector's fund", StringComparison.Ordinal))

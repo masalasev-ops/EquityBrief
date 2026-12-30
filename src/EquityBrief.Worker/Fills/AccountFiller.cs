@@ -78,15 +78,17 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
 
     const string InsertFill = @"
         INSERT INTO account_fill (run_id, night, index_code, owner, family, ticker, session_date, state, first_held, last_held, placed_on, placed_close,
-                                  filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, written_at, take_profit_from, lost_to, parts)
+                                  filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, written_at, take_profit_from, lost_to, parts,
+                                  fired_on, half_fired_on, half_sale)
         VALUES ($run_id, $night, $index, $owner, $family, $ticker, $session, $state, $first_held, $last_held, $placed_on, $placed_close,
-                $filled_on, $fill, $stop, $take_profit, $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at, $take_profit_from, $lost_to, $parts);";
+                $filled_on, $fill, $stop, $take_profit, $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at, $take_profit_from, $lost_to, $parts,
+                $fired_on, $half_fired_on, $half_sale);";
 
     const string InsertRange = @"
         INSERT INTO range_fill (run_id, night, index_code, owner, family, ticker, session_date, state, filled_on, fill, stop, take_profit, take_profit_from,
-                                takes_half, half_sold_on, ended_on, sale, result, reason, written_at)
+                                takes_half, half_sold_on, ended_on, sale, result, reason, written_at, fired_on, half_fired_on, half_sale, edge)
         VALUES ($run_id, $night, $index, $owner, $family, $ticker, $session, $state, $filled_on, $fill, $stop, $take_profit, $take_profit_from,
-                $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at);";
+                $takes_half, $half_sold_on, $ended_on, $sale, $result, $reason, $written_at, $fired_on, $half_fired_on, $half_sale, $edge);";
 
     const string InsertRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -135,6 +137,7 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
                 ("$sale", Stored(row.Sale)), ("$result", (object?)row.Result ?? DBNull.Value), ("$reason", (object?)row.Reason ?? DBNull.Value),
                 ("$written_at", writtenAt), ("$take_profit_from", (object?)row.TakeProfitFrom ?? DBNull.Value), ("$lost_to", Stored(row.LostTo)),
                 ("$parts", (object?)row.Parts ?? DBNull.Value),
+                ("$fired_on", Stored(row.FiredOn)), ("$half_fired_on", Stored(row.HalfFiredOn)), ("$half_sale", Stored(row.HalfSale)),
             ], cancellation);
         }
 
@@ -234,6 +237,9 @@ public sealed partial class AccountFiller(IClock clock, string databaseFile) : I
             TakeProfitFrom = stand.Places?.From,
             TakesHalf = stand.Places is { TakeProfit: not null, Half: true },
             HalfSoldOn = stand.HalfSoldOn,
+            FiredOn = stand.FiredOn,
+            HalfFiredOn = stand.HalfFiredOn,
+            HalfSale = Price(stand.HalfSale),
             Parts = HeldFill.PartsAs(stand.Parts),
             EndedOn = stand.EndedOn,
             Sale = Price(stand.Sale),

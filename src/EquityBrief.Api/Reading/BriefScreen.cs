@@ -609,7 +609,7 @@ public static class BriefScreen
             var heldStop = held.Planned ? held.PlanStop ?? held.Card.Stop : held.Card.Stop;
             var steps = held.Family == DipRule.Name
                 ? Management.ForDip(heldStop, held.DipExitLevel ?? DipRule.Provisional.ExitLevel, held.Card.Cap)
-                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name, family: held.Family);
+                : Management.For(heldStop, held.Planned ? held.PlanTarget ?? (held.PartSold ? null : held.Card.Target) : held.Card.Target, held.Planned ? held.PlanTrail : held.Card.Trail, held.Card.Cap, held.Family == HeavyweightRule.Name, family: held.Family, listed: held.Listed);
 
             if (held is { PartSold: true, PlanTarget: null })
             {
@@ -640,8 +640,9 @@ public static class BriefScreen
             var buyAt = range is { } most ? Statistic.ToPrice(most.Ceiling) : inputs.Booked?.Entry;
             var moved = buyAt - inputs.Booked?.Entry;
             var (stopAt, takeAt) = (inputs.Booked?.Stop + moved, inputs.Booked?.Target + moved);
-            var exits = Management.BookExit(stopAt, takeAt, inputs.Booked?.TakeProfitFrom is { } from && EquityBrief.Core.Loop.TakeProfit.IsHalf(from));
-            var sells = stopAt is null && takeAt is null ? "It sells when " : "It also sells when ";
+            var closes = EquityBrief.Core.Paper.HowItSells.AtThatClose(bought.Family, inputs.Night);
+            var exits = Management.BookExit(stopAt, takeAt, inputs.Booked?.TakeProfitFrom is { } from && EquityBrief.Core.Loop.TakeProfit.IsHalf(from), closes);
+            var sells = (stopAt is null && takeAt is null ? "It sells " : "It also sells ") + (closes ? "when " : "at the next open after ");
 
             return
             [
@@ -651,7 +652,9 @@ public static class BriefScreen
                     + (bought.Step is { } kept ? " " + char.ToUpperInvariant(kept[0]) + kept[1..] + "." : string.Empty)),
                 new BriefLine("stop", stopAt is null ? "No stop is stored for it." : exits[0]),
                 new BriefLine("exit", (takeAt is null ? string.Empty : exits[1] + " ") + sells + (bought.Family == ImprovingRule.Name
-                    ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
+                    ? !closes
+                        ? Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " a close under its 200-day average," : string.Empty)} {setting.Sessions} trading days held, or its last day in the index.")
+                        : Invariant($"a new filing drops its score below {MarkRenderer.InEveryNine(setting.HoldInNine)},{(setting.SoldUnderAverage ? " on a close under its 200-day average," : string.Empty)} after {setting.Sessions} trading days, or on its last day in the index.")
                     : $"{new EquityBrief.Core.Paper.BookSales().When}, or on its last day in the index.")),
                 .. OnItsRulesAccount(inputs, stopAt),
             ];

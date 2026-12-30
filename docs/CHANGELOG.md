@@ -7,6 +7,19 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - Fundamentals sells at the next open after the close that decides it, at 28.2c
+Authorised by: Fundamentals sells at the next open after the close that decides it
+Was, ARCHITECTURE and the guide, how an account sells: "the sector heavyweights, quality and fundamentals at that close and every other at the next open".
+Was, ARCHITECTURE, a monthly strategy's order: "states a stop and a take-profit once it has bought, and sells at that day's close."
+Was, ARCHITECTURE, Accounts and Orders: "a book's holding as selling at the close of the day past them" and "a book's fills under "This account sells at the close of the day that closes past the stop or the take-profit."", for all three monthly strategies.
+Was, ARCHITECTURE and the guide, Reached today: "The account sells only after a close at or above it, at the next open; a book's holding sells at that close." and the same of a close below its stop; and that "a book's holding sells at that close".
+Was, ARCHITECTURE, the paper version selling during the day: "and its paper variant ends at the close its book sells at, the stop on what is left".
+Was, ARCHITECTURE, the account filler, Range fills and the verdict sums: nothing of a trade sold at the next open.
+Was, SCHEMA: `range_fill` holding an order whose stock opened outside its range alone, and it and `account_fill` ending at `written_at` and at `parts`.
+Was, the guide: "The sector heavyweights, quality and fundamentals sell at the very close that fell under their stop," with nothing of a change.
+Now: an order of Fundamentals listed from 31 December 2026 sells at the stock's next open after the close that decides the sale, and every page says so by the night it is of; its rule's own record stands as its step writes it, and the accounts' own step lays the sale over it, with what it made beside the index's stocks sold at that open too.
+Why: the operator's order of 2026-12-30. The close that decided a sale is known only once the market has shut, so no one could have sold at it.
+
 ### 2026-12-30 - docs/ARCHITECTURE.html and docs/HOW_IT_WORKS.html - every page says of a strategy what its running registration does, and a sale at the close pays for no buy of its own day, at 28.2b
 Authorised by: A page states the settings its strategy runs with, and a check reads each beside its rule; A sale at the close pays for no buy of its own day
 Was, ARCHITECTURE, a held trade's short card: its reward to risk struck over the close its night set it at beside the one at its fill, for every trade alike.

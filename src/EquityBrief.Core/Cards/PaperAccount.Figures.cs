@@ -25,12 +25,15 @@ public sealed record PaperEnded(decimal? Sale, double? Risks, double? Fraction, 
     // The stop it closed under where it sold on one: its plan's, or its buy where half had sold; none for every other ending.
     public decimal? Stop { get; init; }
 
+    // Whether it is a book's trade that sells at the next open and not at the close that decides it.
+    public bool AtTheNextOpen { get; init; }
+
     // How it ended as a closed list draws it: one sold on a stop at what its close decided, with the stop's price where it is held.
     // see: A sale on a close says when it sold and names the stop it closed under
     public string Said =>
         Ending == PaperAccount.UnderTrail ? "sold " + Paper.HowItSells.SoldUnder(false, "its trailing stop", TrailStop)
         : Ending == PaperAccount.UnderStop ? "sold " + Paper.HowItSells.SoldUnder(false, "its stop", Stop)
-        : Ending.StartsWith(TradeEndings.BookOpening, StringComparison.Ordinal) ? "sold " + Paper.OrderChanges.SoldOn(Ending[TradeEndings.BookOpening.Length..], Stop, book: true)
+        : Ending.StartsWith(TradeEndings.BookOpening, StringComparison.Ordinal) ? "sold " + Paper.OrderChanges.SoldOn(Ending[TradeEndings.BookOpening.Length..], Stop, atThatClose: !AtTheNextOpen)
         : Ending;
 
     // Why it never will be compared with the index's other stocks; none where it is, or where its comparison is still to come.
@@ -321,6 +324,7 @@ public static partial class PaperAccount
         {
             Uncompared = trade.Edge is null ? trade.Uncompared : null,
             Stop = ending is UnderStop or BookUnderStop ? StopAtSale(trade) : null,
+            AtTheNextOpen = trade.AtTheNextOpen,
         };
     }
 

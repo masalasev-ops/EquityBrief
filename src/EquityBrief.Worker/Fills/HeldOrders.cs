@@ -33,6 +33,14 @@ public sealed record HeldStand(string State, DateOnly FirstHeld, DateOnly LastHe
 
     public DateOnly? HalfSoldOn { get; init; }
 
+    // Of a trade sold at the next open: the close that decided its sale, the close that decided its half's, and what that half sold at.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public DateOnly? FiredOn { get; init; }
+
+    public DateOnly? HalfFiredOn { get; init; }
+
+    public double? HalfSale { get; init; }
+
     // What a pick lost to a stopped buy sold of itself under its plan while it held the rest.
     public IReadOnlyList<PartSale> Parts { get; init; } = [];
 }
@@ -42,7 +50,7 @@ public sealed record BookPlaces(double? Stop, double? TakeProfit, bool Half, str
 
 // What a book says of one of its stocks: the nights its order was placed on, the night that chose it and then each reshuffle its
 // own copy stood through; its price range from a night's close; what a buy at a price places on an order of that night; and why
-// it sells the stock on a night for a reason that is no price, with the close it sells at, for a copy bought on a session.
+// it sells the stock on a night for a reason that is no price, with the close that decides it, for a copy bought on a session.
 public sealed record BookOrder(
     string Family,
     IReadOnlyList<DateOnly> Placed,
@@ -50,6 +58,12 @@ public sealed record BookOrder(
     Func<DateOnly, double, BookPlaces> Places,
     Func<DateOnly, DateOnly, (DateOnly On, string Why)?> Sells)
 {
+    // The newest night the store holds, whose close no open has followed yet.
+    public DateOnly Night { get; init; } = DateOnly.MaxValue;
+
+    // Whether what a close decides is sold at the stock's next open and not at that close.
+    public bool AtTheNextOpen => NextOpenSales.Of(Family, Placed[0]);
+
     // The sector heavyweights read a holding's prices before its average and its reshuffle, and the other two books after them.
     public bool PricesFirst => Family == HeavyweightRule.Name;
 }
@@ -315,11 +329,13 @@ public static class HeldOrders
         : null;
 
     // A book's stock bought by its account alone, walked over each close from its buy's own under the stop and the take-profit its
-    // own price placed, and sold on the night its strategy would sell it for a reason that is no price.
+    // own price placed, and sold on the night its strategy would sell it for a reason that is no price: at that close, or at the
+    // stock's next open where its strategy sells there.
+    // see: Fundamentals sells at the next open after the close that decides it
     static HeldStand Kept(BookOrder book, HeldStand bought, DateOnly placed, int pick, int at, double paid, PlanBars bars, PlanBars traded)
     {
         var places = book.Places(placed, paid);
-        var (stop, half) = (places.Stop, (DateOnly?)null);
+        var (stop, half) = (places.Stop, (int?)null);
         var stand = bought with { FilledOn = bars.Sessions[at], Fill = paid, Places = places };
 
         for (var night = at; night < bars.Sessions.Length; night++)
@@ -340,29 +356,59 @@ public static class HeldOrders
 
             if (step.SellsHalf)
             {
-                half = day;
+                half = night;
                 stop = Statistic.FromPrice(PaperRow.StopAfterHalf(book.Family, Statistic.ToPrice(traded.Closes[pick]), Statistic.ToPrice(paid)));
             }
         }
 
-        return stand with { HalfSoldOn = half };
+        return WithItsHalf(stand, bars.Sessions.Length);
+
+        // The first session after a close the stock opened on, none where the store holds none.
+        int? NextOpen(int after) =>
+            Array.FindIndex(traded.Opens, after + 1, open => open > 0) is var next && next > after ? next : null;
+
+        // Where the half a take-profit sold went: at the close that reached it, counted at the take-profit's price; or at the next open,
+        // which has not come where that close is the newest.
+        HeldStand WithItsHalf(HeldStand now, int by) =>
+            half is not { } reached ? now
+            : !book.AtTheNextOpen ? now with { HalfSoldOn = bars.Sessions[reached] }
+            : NextOpen(reached) is { } sold && sold <= by ? now with { HalfFiredOn = bars.Sessions[reached], HalfSoldOn = bars.Sessions[sold], HalfSale = traded.Opens[sold] }
+            : now with { HalfFiredOn = bars.Sessions[reached] };
 
         // The result over the close the order was placed at, as every book works its own: the sale less the buy, each at the bars'
-        // own scale, and with half sold at its take-profit the mean of the two halves.
+        // own scale, and with half sold at its take-profit the mean of the two halves. A trade closed because its version was replaced
+        // sells at that day's open. One its strategy sells at the next open waits on it where the close that decided the sale is the
+        // newest the store holds, and sells at that close only where the stock left its index and never opened again.
         HeldStand Sold(int end, string why)
         {
-            var buy = paid * bars.Closes[at] / traded.Closes[at];
-            var whole = (bars.Closes[end] - buy) / bars.Closes[pick];
-            double? first = half is not null && places.TakeProfit is { } aim
-                ? book.PricesFirst ? (aim - paid) / traded.Closes[pick] : (aim / paid) - 1.0
-                : null;
+            var next = book.AtTheNextOpen && !ReplacedTrades.Is(why) ? NextOpen(end) : null;
 
-            return stand with
+            var gone = bars.Sessions[end] < book.Night
+                && (why == RuleWording.IndexFamilies.LeftTheIndex || book.Sells(book.Night, bars.Sessions[at]) is { Why: RuleWording.IndexFamilies.LeftTheIndex });
+
+            if (book.AtTheNextOpen && next is null && !ReplacedTrades.Is(why) && !gone)
+            {
+                return WithItsHalf(stand, end) with { FiredOn = bars.Sessions[end], Reason = why };
+            }
+
+            var opens = next is not null || ReplacedTrades.Is(why);
+            var on = next ?? end;
+            var made = WithItsHalf(stand, on);
+            var (sale, scaled) = opens ? (traded.Opens[on], bars.Opens[on]) : (traded.Closes[on], bars.Closes[on]);
+            var buy = paid * bars.Closes[at] / traded.Closes[at];
+            var whole = (scaled - buy) / bars.Closes[pick];
+            double? first = made.HalfSoldOn is null ? null
+                : made.HalfSale is { } half ? (half / paid) - 1.0
+                : places.TakeProfit is not { } aim ? null
+                : book.PricesFirst ? (aim - paid) / traded.Closes[pick]
+                : (aim / paid) - 1.0;
+
+            return made with
             {
                 State = HeldFill.Sold,
-                HalfSoldOn = half,
-                EndedOn = bars.Sessions[end],
-                Sale = traded.Closes[end],
+                EndedOn = bars.Sessions[on],
+                FiredOn = book.AtTheNextOpen && !ReplacedTrades.Is(why) ? bars.Sessions[end] : null,
+                Sale = sale,
                 Result = first is { } taken ? (0.5 * taken) + (0.5 * whole) : whole,
                 Reason = why,
             };

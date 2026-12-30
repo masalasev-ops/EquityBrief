@@ -852,8 +852,8 @@ public sealed partial class MarkRenderer
             ("Setup", FamilyName(card.Family) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
             // see: One function states how an account sells and every page states an exit by it
-            ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " below " + Price(stop) : "none"),
-            ("Target", card.Target is { } target ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " at or above " + Price(target) : held.NoPriceLeft is { } sold ? sold : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
+            ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family, pick.Night) + " below " + Price(stop) : "none"),
+            ("Target", card.Target is { } target ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family, pick.Night) + " at or above " + Price(target) : held.NoPriceLeft is { } sold ? sold : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
             ("Last day", card.Cap is { } cap ? Formatted($"after {cap} trading days") + (held.LastDay is { } last ? FormattableString.Invariant($", about {last:d MMM yyyy}") : string.Empty) : "its setup states no limit"),
             ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty) + (pick.Again is { } twice ? ". " + twice : string.Empty)),
             .. pick.UnderPlan ? Array.Empty<(string, string)>() : [(RewardAtTheClose, held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : held.SoldSoFar is not null ? PartHasSold : "not stated, its plan names no target")],
@@ -891,7 +891,7 @@ public sealed partial class MarkRenderer
 
         return FormattableString.Invariant($"listed {other.Listed:d MMM yyyy}, bought {other.BoughtOn:d MMM yyyy}")
             + (other.Paid is { } paid ? " at " + Price(paid) : string.Empty)
-            + (exits.Count > 0 ? "; sells " + EquityBrief.Core.Paper.HowItSells.Once(other.Family) + " " + string.Join(" or ", exits) : string.Empty);
+            + (exits.Count > 0 ? "; sells " + EquityBrief.Core.Paper.HowItSells.Once(other.Family, other.Listed) + " " + string.Join(" or ", exits) : string.Empty);
     }
 
     // A pick's own exit as the plan region opens on it: the family's target, its stop as a close below it and its time
@@ -918,13 +918,13 @@ public sealed partial class MarkRenderer
             : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.PlanFamily)}\">This stock is a pick of {Escaped(strategy)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
     }
 
-    // A trade's own exits in words: at the next open after a close at its target or below its stop, a book's at that
-    // close, and after its limit, as many as it has.
+    // A trade's own exits in words: at the next open after a close at its target or below its stop, or at that close as its account
+    // sells, and after its limit, as many as it has.
     // see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it
     static string SoldBy(DecisionCardView card)
     {
         var exits = new List<string>();
-        var once = EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily);
+        var once = EquityBrief.Core.Paper.HowItSells.Once(card.AtThatClose);
 
         foreach (var (share, price) in card.SellsAbove)
         {
@@ -1172,7 +1172,7 @@ public sealed partial class MarkRenderer
         : card.Stop is { } stop
             ? TrailOf(card, pick) is not null && TrailsByItsRule(card)
                 ? PlanTile("stop", "Sell if it falls to", Usd(stop), RisingWords, "loss")
-                : PlanTile("stop", "Sell if it closes below", Price(stop), card.Trail is not null && card.Sale is null ? "raised after each higher close, never lowered, and sold at the next day's open" : StaysUnlessChanged(card) is { } stays ? stays + " " + Capital(SoldAfter(card.PlanFamily)) + "." : SoldAfter(card.PlanFamily), "loss")
+                : PlanTile("stop", "Sell if it closes below", Price(stop), card.Trail is not null && card.Sale is null ? "raised after each higher close, never lowered, and sold at the next day's open" : StaysUnlessChanged(card) is { } stays ? stays + " " + Capital(SoldAfter(card.AtThatClose)) + "." : SoldAfter(card.AtThatClose), "loss")
             : PlanTile("stop", "Stop", "None", card.PlanFamily == EquityBrief.Core.Families.HeavyweightRule.Name ? "nothing sells it at a price set in advance" : "no stop stored");
 
     // Whether a card's plan sells on a rising give-up price by its family's own rule, the breakout today.
@@ -1190,13 +1190,13 @@ public sealed partial class MarkRenderer
         // From the operator's order of 2026-11-14 every pick takes profit at a price, and the card says where it came from.
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
         card.TakeProfit is { } taking
-            ? PlanTile("target", taking.LabelText, Price(taking.Price), taking.Line ?? (StandsAtTheTarget(card.Rule) ? EquityBrief.Core.Loop.ExitMenu.StandingWords : "on a close at or above it, " + SoldAfter(card.PlanFamily)), "gain")
+            ? PlanTile("target", taking.LabelText, Price(taking.Price), taking.Line ?? (StandsAtTheTarget(card.Rule) ? EquityBrief.Core.Loop.ExitMenu.StandingWords : "on a close at or above it, " + SoldAfter(card.AtThatClose)), "gain")
                 // On the operator's ruling of 2026-11-14 on the books how the other half of a take-profit on half sells.
                 + (taking is { Half: true, OtherHalf: { } other } ? PlanTile("other-half", TakeProfitView.OtherHalfLabel, other, taking.OtherHalfLine) : string.Empty)
         // From 21.18 a pick of a rule at the target standing as a sell order says how that order sells, in the operator's words.
         // see: The target as a sell order standing from the buy is an exit of the menu, and its variant registers where its family has room
         : card.Target is { } target
-            ? PlanTile("target", TakeProfitView.Label, Price(target), StandsAtTheTarget(card.Rule) ? EquityBrief.Core.Loop.ExitMenu.StandingWords : "on a close at or above it, " + SoldAfter(card.PlanFamily), "gain")
+            ? PlanTile("target", TakeProfitView.Label, Price(target), StandsAtTheTarget(card.Rule) ? EquityBrief.Core.Loop.ExitMenu.StandingWords : "on a close at or above it, " + SoldAfter(card.AtThatClose), "gain")
             : card is { PartSold: true, Trail: null }
                 ? PlanTile("target", TakeProfitView.Label, "None left", EquityBrief.Core.Cards.Management.NoPriceOnTheRest)
             : card.Trail is not null || pick?.Trailing == true

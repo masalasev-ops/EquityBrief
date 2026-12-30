@@ -64,6 +64,16 @@ public sealed record PaperTrade(
 
     public decimal? HalfSale { get; init; }
 
+    // The take-profit a book's half was sold for, which its half's price stands apart from where it sold at the next open; and the close
+    // that decided that sale while its open has not come.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public decimal? HalfAim { get; init; }
+
+    public DateOnly? HalfFiredOn { get; init; }
+
+    // Whether it is a book's that sells at the next open after the close that decides its sale, as every trade of no book does.
+    public bool AtTheNextOpen { get; init; }
+
     public decimal? RestSale { get; init; }
 
     // The parts a plan's own walk sold of the trade while it held the rest, oldest first; none for a trade selling whole and
@@ -203,11 +213,15 @@ public static partial class PaperAccount
     // see: A sale at the close pays for no buy of its own day
     public static DateOnly ClosesPayLastAfter { get; } = TradeDividends.FirstNight;
 
-    // Whether what a trade sells is sold at a close: a monthly strategy's always, a stock leaving its index at its last close as a
-    // member, and a trade sold on the day it was bought. Every other sale is made at an open.
+    // Whether what a trade sells is sold at a close: a monthly strategy's, a stock leaving its index at its last close as a member, and
+    // a trade sold on the day it was bought. Every other sale is made at an open, a monthly strategy's that sells at the next open among
+    // them, but for one whose stock never opened again after the close that decided it.
     // see: A sale at the close pays for no buy of its own day
+    // see: Fundamentals sells at the next open after the close that decides it
     public static bool SellsAtTheClose(PaperTrade trade) =>
-        trade.BookHoldings is not null || trade.Ended == trade.Bought || trade.Outcome == Families.RuleWording.IndexFamilies.LeftTheIndex;
+        trade.Ended == trade.Bought
+        || (trade.AtTheNextOpen ? trade.Ended is { } ended && trade.FiredOn == ended
+            : trade.BookHoldings is not null || trade.Outcome == Families.RuleWording.IndexFamilies.LeftTheIndex);
 
     // One trade an account holds: the shares it bought, those it still holds and what the parts it sold paid in.
     sealed class HeldTrade(PaperTrade trade, long shares)

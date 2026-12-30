@@ -766,10 +766,10 @@ public sealed partial class MarkRenderer
     [
         ("Stop", night < RuleFreeze.From
             ? "The price that says the idea was wrong. If the stock closes below it, the trade is sold at the next day's open. The sector heavyweights, quality and fundamentals placed none on this night."
-            : "The price that says the idea was wrong. If the stock closes below it, the trade is sold. " + EquityBrief.Core.Paper.HowItSells.EveryAccount),
+            : "The price that says the idea was wrong. If the stock closes below it, the trade is sold. " + EquityBrief.Core.Paper.HowItSells.EveryAccount(night)),
         ("Target", night < RuleFreeze.From
             ? "The price that says the idea worked. If the stock closes at or above it, the trade is sold at the next day's open. A breakout had none on this night: its stop rose as the price climbed. The sector heavyweights, quality and fundamentals had none either."
-            : "The price that says the idea worked. If the stock closes at or above it, the trade is sold, or the part of it its plan names. " + EquityBrief.Core.Paper.HowItSells.EveryAccount),
+            : "The price that says the idea worked. If the stock closes at or above it, the trade is sold, or the part of it its plan names. " + EquityBrief.Core.Paper.HowItSells.EveryAccount(night)),
         ("Risk $1 to make", "How far the target is compared with the stop. $2.50 means the target is 2.5 times as far away as the stop. It is a fact about the chart and not a chance of anything."),
         ("Typical day's move", "How much this stock usually moves in a day. Measuring jumps and distances in these units makes calm and jumpy stocks comparable."),
         ("Running", "The revision whose settings were chosen from years of history and fixed; its record counts only the nights from the day it started running."),

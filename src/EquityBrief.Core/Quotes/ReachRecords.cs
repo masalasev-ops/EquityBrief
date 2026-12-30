@@ -42,7 +42,7 @@ public static class ReachRecords
     public const string AboveItsStop = "Still open: closed above its stop";
 
     // see: One function states how an account sells and every page states an exit by it
-    public static string UnderItsStop(bool book) => "Still open: closed under its stop, " + HowItSells.Then(book);
+    public static string UnderItsStop(bool atThatClose) => "Still open: closed under its stop, " + HowItSells.Then(atThatClose);
 
     public const string NotRecorded = OrderStatuses.NotRecordedLabel;
 
@@ -82,7 +82,7 @@ public static class ReachRecords
                     : null);
         }
 
-        var book = HowItSells.IsBook(status.Family);
+        var atThatClose = status.AtThatClose;
 
         if (status.Kind == OrderStatus.Sold && status.SoldAt is { } sold)
         {
@@ -90,7 +90,7 @@ public static class ReachRecords
             var onStop = status.Reason == "its stop";
             var otherwise = state is ReachChecks.Reached or ReachChecks.Below ? null
                 : onTarget ? "No check read its take-profit reached, and the account sold it there."
-                : onStop ? "No check read it under its stop, and the account sold it " + (book ? "at that day's close under it." : HowItSells.Once(false) + " under it.")
+                : onStop ? "No check read it under its stop, and the account sold it " + (atThatClose ? "at that day's close under it." : HowItSells.Once(false) + " under it.")
                 : null;
 
             // A trade the account sold under its stop reads so, and never as still below it.
@@ -98,12 +98,12 @@ public static class ReachRecords
             return new ReachRecord((onStop ? "Closed under its stop, sold at $" : "Sold at $") + OrderChanges.Price(sold) + SaleMoney(status), sold, true, otherwise);
         }
 
-        // A trade still open after a day under its stop says how the day closed: under it, it sells at the next open, or a book's at
-        // that close.
+        // A trade still open after a day under its stop says how the day closed: under it, it sells at the next open or at that close,
+        // as its account sells.
         // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
         if (kind == ReachChecks.Stop && state == ReachChecks.Below)
         {
-            return new ReachRecord((close < price ? UnderItsStop(book) : AboveItsStop) + Held(status), null, false, null);
+            return new ReachRecord((close < price ? UnderItsStop(atThatClose) : AboveItsStop) + Held(status), null, false, null);
         }
 
         // A take-profit reached during the day sells only after a close at or above it, so a trade still open after it is no

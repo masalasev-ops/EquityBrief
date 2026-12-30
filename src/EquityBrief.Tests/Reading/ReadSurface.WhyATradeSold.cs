@@ -144,7 +144,7 @@ public partial class ReadSurface
         // A line a night stored of a book's sale in its older words is said in the same ones.
         Assert.Equal(
             "AFG, Quality at a fair price on the S&P 400: sold at $121.00 at the close of the day it closed under its stop, -1.0%",
-            OrderChanges.LineAsDrawn("AFG, Quality at a fair price on the S&P 400: sold at $121.00 on a close under its stop, -1.0%", book: true));
+            OrderChanges.LineAsDrawn("AFG, Quality at a fair price on the S&P 400: sold at $121.00 on a close under its stop, -1.0%", atThatClose: true));
     }
 
     // How a monthly account sells beside its stop and its take-profit, off the parameters its registration states: the heavyweights
@@ -162,7 +162,7 @@ public partial class ReadSurface
         Assert.Equal("Otherwise it sells when it no longer qualifies at the reshuffle.", Said(HeavyweightRule.Name, (IndexHeavyweightCandidate.LeadingExitParameter, 1), (IndexHeavyweightCandidate.AverageExitParameter, 0)));
         Assert.Equal("Otherwise it sells when it no longer qualifies at the reshuffle, when a filing drops its score or at a close under its 200-day average.", Said(QualityRule.Name, (QualityCandidate.SaleParameter, 1), (QualityCandidate.AverageParameter, 1)));
         Assert.Equal("Otherwise it sells when it no longer qualifies at the reshuffle.", Said(QualityRule.Name, (QualityCandidate.SaleParameter, 0)));
-        Assert.Equal("Otherwise it sells when a filing drops it below its hold score, at a close under its 200-day average, or after 126 trading days.", Said(ImprovingRule.Name, (QualityCandidate.AverageParameter, 1), (ImprovingCandidate.LimitParameter, 126)));
+        Assert.Equal("Otherwise it sells at the next open after a filing drops it below its hold score, after a close under its 200-day average, or after 126 trading days.", Said(ImprovingRule.Name, (QualityCandidate.AverageParameter, 1), (ImprovingCandidate.LimitParameter, 126)));
     }
 
     // A heavyweights rule registered to sell at a close under the 200-day average alone, as the S&P 400's and 600's are, says so and

@@ -682,11 +682,9 @@ public sealed partial class MarkRenderer
         return html.Append("</figure>").ToString();
     }
 
-    // When a close past a plan's stop or take-profit sells it, as its account sells: a book at that close, every other account at
-    // the next day's open.
+    // When a close past a plan's stop or take-profit sells it, as its account sells: at that close or at the next day's open.
     // see: One function states how an account sells and every page states an exit by it
-    public static string SoldAfter(string? family) =>
-        EquityBrief.Core.Paper.HowItSells.IsBook(family) ? "sold " + EquityBrief.Core.Paper.HowItSells.Short(true) : "sold at the next day's open";
+    public static string SoldAfter(bool atThatClose) => atThatClose ? "sold " + EquityBrief.Core.Paper.HowItSells.Short(true) : "sold at the next day's open";
 
     // The state a plan is drawn in by its group, with its record's key; none where no account holds an order or trade of it, a trade
     // its rule's own list alone keeps among them.
@@ -779,8 +777,9 @@ public sealed partial class MarkRenderer
         string? Distance(decimal price) => from is { } start && odds is { } held ? EquityBrief.Core.Loop.PlanOdds.DistanceWords(start, price, held.TypicalMove) : null;
 
         var onTheTrade = entry.Group == PlanEntryView.BoughtToday;
+        var soldAfter = SoldAfter(EquityBrief.Core.Paper.HowItSells.AtThatClose(entry.Family, (entry.Trade ?? entry.Placed)?.Listed ?? card?.Night ?? night));
 
-        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : "None", onTheTrade ? SetOnTheTrade : stop is null && entry.Planless is { } sells ? sells.Sells : stop is { } placed && Distance(placed) is { } away ? away + "; " + SoldAfter(entry.Family) : stop is null && !trailing ? null : SoldAfter(entry.Family), App.SinglePageApp.StopFact);
+        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : "None", onTheTrade ? SetOnTheTrade : stop is null && entry.Planless is { } sells ? sells.Sells : stop is { } placed && Distance(placed) is { } away ? away + "; " + soldAfter : stop is null && !trailing ? null : soldAfter, App.SinglePageApp.StopFact);
 
         // How its order or its trade sells, the one its own plan states, and its take-profit as a multiple of what that plan risks,
         // the sector heavyweights' risk counted from the close a stock was chosen at and never from the price it is bought at.

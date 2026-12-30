@@ -29,6 +29,9 @@ public sealed record BookFill(HeavyweightTrade Own)
 
     public (int Session, double Price)? Sold { get; init; }
 
+    // The session whose close decided the sale: the one it sold on, or the one before the open it sold at.
+    public int? Decided { get; init; }
+
     public string? Reason { get; init; }
 
     public double Cost { get; init; }
@@ -48,7 +51,10 @@ public sealed record BookFill(HeavyweightTrade Own)
 // reason, its own record holding it still or not.
 // see: A long test and its account from 2019 trade as the live orders do
 // see: Quality at a fair price and Fundamentals buy only in the range their pages state
-public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exit, BookSale sells, Func<HeavyweightTrade, double> cost)
+//
+// Told so, what a close decides is sold at the stock's next open and not at that close.
+// see: Fundamentals sells at the next open after the close that decides it
+public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exit, BookSale sells, Func<HeavyweightTrade, double> cost, bool atTheNextOpen = false)
 {
     public const string NoPrices = "its stock holds no bar on the night it was chosen";
 
@@ -96,13 +102,52 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
         var (stop, takesAt, halves) = (places?.Stop, places?.TakeProfit, exit is { Half: true } && places?.TakeProfit is not null);
         var held = new BookFill(own) { Bought = (bought, paid) };
 
+        // The stock's first bar after one that it opened on, none where its history holds none.
+        int? NextOpen(int after)
+        {
+            for (var next = after + 1; next < series.Bars.Length; next++)
+            {
+                if (series.Bars[next].Open > 0m)
+                {
+                    return next;
+                }
+            }
+
+            return null;
+        }
+
+        // At the close that decided it, or at the stock's next open where its book sells there: still held where that open is yet to
+        // come, and sold at that close where the stock left its index and never opened again.
         BookFill Sold(int session, string why)
         {
             var bar = Array.BinarySearch(series.SessionAt, Math.Max(session, bought));
-            var sold = held with { Sold = (series.SessionAt[bar], Statistic.FromPrice(series.Bars[bar].Close)), Reason = why };
 
-            return sold with { Cost = cost(own with { End = series.SessionAt[bar] }) };
+            if (atTheNextOpen && NextOpen(bar) is { } next)
+            {
+                return held with
+                {
+                    Decided = series.SessionAt[bar],
+                    Sold = (series.SessionAt[next], Statistic.FromPrice(series.Bars[next].Open)),
+                    Reason = why,
+                    Cost = cost(own with { End = series.SessionAt[next] }),
+                };
+            }
+
+            if (atTheNextOpen && tape.Member[name][tape.Calendar.Length - 1])
+            {
+                return held with { Cost = cost(own with { End = null }) };
+            }
+
+            return held with
+            {
+                Decided = series.SessionAt[bar],
+                Sold = (series.SessionAt[bar], Statistic.FromPrice(series.Bars[bar].Close)),
+                Reason = why,
+                Cost = cost(own with { End = series.SessionAt[bar] }),
+            };
         }
+
+        var halved = false;
 
         for (var session = bought; session < tape.Calendar.Length; session++)
         {
@@ -119,7 +164,7 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
             }
 
             var close = Statistic.FromPrice(series.Bars[bar].Close);
-            var step = TakeProfit.BookStepOf(close, stop, takesAt, halves, held.Half is not null);
+            var step = TakeProfit.BookStepOf(close, stop, takesAt, halves, halved);
             var other = sells(name, session, bought)
                 ?? (own.End <= session && own.Reason is { } reason && reason is not (TakeProfit.UnderItsStop or TakeProfit.TookProfit) ? reason : null);
 
@@ -135,7 +180,10 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
 
             if (step.SellsHalf)
             {
-                (held, stop) = (held with { Half = (session, takesAt!.Value) }, from);
+                (halved, stop) = (true, from);
+                held = !atTheNextOpen ? held with { Half = (session, takesAt!.Value) }
+                    : NextOpen(bar) is { } next ? held with { Half = (series.SessionAt[next], Statistic.FromPrice(series.Bars[next].Open)) }
+                    : held;
             }
         }
 

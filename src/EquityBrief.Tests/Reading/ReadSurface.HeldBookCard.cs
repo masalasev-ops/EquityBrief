@@ -41,7 +41,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("at whatever price it opens", article, StringComparison.Ordinal);
         Assert.Contains("in a range from its close of 188.20", article, StringComparison.Ordinal);
 
-        Assert.Equal("sold at that close", MarkRenderer.SoldAfter(QualityRule.Name));
-        Assert.Equal("sold at the next day's open", MarkRenderer.SoldAfter("drift"));
+        Assert.Equal("sold at that close", MarkRenderer.SoldAfter(HowItSells.AtThatClose(QualityRule.Name)));
+        Assert.Equal("sold at the next day's open", MarkRenderer.SoldAfter(HowItSells.AtThatClose("drift")));
     }
 }
