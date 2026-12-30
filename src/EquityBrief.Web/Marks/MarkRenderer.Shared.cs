@@ -192,7 +192,7 @@ public sealed partial class MarkRenderer
             trade.Marked ? $"last close {DollarsOf(trade.Price)}" : "its last close not read",
             OrderStatuses.HalfSoldNote(own, trade.Shares) is { } half ? char.ToLowerInvariant(half[0]) + half[1..] : OrderStatuses.PartsSoldNote(own, trade.Shares),
             until,
-            atItsStop is { } result ? (result < 0m ? $"at risk if sold at its stop {Whole(-result)}" : $"a sale at its stop would still make {Whole(result)}") : null,
+            atItsStop is { } result ? (result == 0m ? "its stop now at the price it paid" : result < 0m ? $"at risk if sold at its stop {Whole(-result)}" : $"a sale at its stop would still make {Whole(result)}") : null,
             trade.Dividends > 0m ? $"dividends {Whole(trade.Dividends)}" : null,
         ];
 
@@ -259,16 +259,10 @@ public sealed partial class MarkRenderer
             return "Closed at or above its take-profit" + (trade.Target is { } target ? $" of {DollarsOf(target)}" : string.Empty) + then;
         }
 
-        if (why == "its time limit")
-        {
-            return "Reached its time limit" + then;
-        }
-
         var words = OrderChanges.SoldOn(why, PaperAccount.StopAtSale(trade), atTheClose);
 
         return words.StartsWith("as ", StringComparison.Ordinal) ? char.ToUpperInvariant(words[3]) + words[4..] + then
             : words == "on its time limit" ? "Reached its time limit" + then
-            : words == "on its take-profit" ? "Closed at or above its take-profit" + then
             : words.StartsWith(OnAClose, StringComparison.Ordinal) ? "Closed " + words[OnAClose.Length..] + then
             : "Sold " + words;
     }

@@ -4,6 +4,8 @@ using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 
 using Xunit;
 
@@ -119,19 +121,20 @@ public partial class FixtureExpectations
     }
 
     // Two orders at $50.00 buy at $49.00 on a day their stocks have since been halved by a split: the store holds an open of $24.50 beside a
-    // close of $25.00 that traded at $50.00, so it opened at $49.00 and bought at the open. The other opened at $51.00 and bought later.
+    // close of $25.00 that traded at $50.00, so it opened at $49.00 and bought at the open. The other opened at $51.00 and bought later. A
+    // third named no price, so it bought at the open whatever that was.
     [Fact]
     public async Task AnOpenIsReadAsItTradedToSayWhetherAnOrderBoughtAtIt()
     {
         var (atOpen, later) = (SharedOrderOf("AAA", 2, buy: 49m) with { OrderPrice = 50m }, SharedOrderOf("BBB", 1, buy: 50m) with { OrderPrice = 50m });
-        var worked = SharedWorkedOf(SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (atOpen, null), (later, null))) with
+        var worked = SharedWorkedOf(SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (atOpen, null), (later, null), (SharedOrderOf("CCC", 3, buy: 52m), null))) with
         {
             Closes = new[] { "AAA", "BBB" }.SelectMany(ticker => SharedDays.Select(day => (ticker, day))).ToDictionary(key => key, _ => 25m),
             TradedCloses = new[] { "AAA", "BBB" }.ToDictionary(ticker => (ticker, SharedDays[2]), _ => 50m),
         };
         var walk = await SharedPaper.WalkAsync(OpensOnly.Of(("AAA", SharedDays[2], 24.50m), ("BBB", SharedDays[2], 25.50m)), worked, AccountSettings.Example, SharedLast);
 
-        Assert.Equal([("AAA", true), ("BBB", false)], walk.Orders.Select(one => (one.Order.Trade.Ticker, one.Order.AtTheOpen)));
+        Assert.Equal([("AAA", true), ("CCC", true), ("BBB", false)], walk.Orders.Select(one => (one.Order.Trade.Ticker, one.Order.AtTheOpen)));
     }
 
     // 200 shares or so bought at $50.00 pay $1.00 a share on the 6th and are held two days more: the dividend is in the cash once.
@@ -186,14 +189,14 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("$52.10", Why(null) ?? string.Empty, StringComparison.Ordinal);
     }
 
-    // The account holds AAA and lost $2,000 on 200 shares of LLL. Four orders wait: Quality's for QQQ, which names no price and is sized at its last close for one of 22 equal
+    // The account holds AAA and lost $2,000 on 200 shares of LLL. Four orders wait: Quality's for AQQ, which names no price and is sized at its last close for one of 22 equal
     // places; Bounce's for AAA, which it holds, and for BBB; and one of Bounce's from before the account opened, which is not its own.
     [Fact]
     public async Task WhatWaitsIsWhatWasOrderedSinceItOpenedEachSizedAsItWouldBuyToday()
     {
         var worked = SharedWorkedOf(
             SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (SharedOrderOf("AAA"), null), (SharedOrderOf("LLL", 2) with { Ended = SharedDays[3], Sale = 40m }, null)),
-            SharedViewOf(QualityRule.Name, PaperAccountView.Live, (SharedOrderOf("QQQ", day: 8, buy: 100m, stop: null) with { Listed = SharedPaper.Opens.AddDays(-20), BookHoldings = 22 }, null)));
+            SharedViewOf(QualityRule.Name, PaperAccountView.Live, (SharedOrderOf("AQQ", day: 8, buy: 100m, stop: null) with { Listed = SharedPaper.Opens.AddDays(-20), BookHoldings = 22 }, null)));
         var shared = SharedPaper.Of("MID", await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast), worked, AccountSettings.Example, SharedLast);
 
         static OrderStatus State(string family, string ticker, DateOnly listed, decimal? price, string kind = OrderStatus.Waiting) =>
@@ -202,15 +205,15 @@ public partial class FixtureExpectations
         var waiting = shared.WithWaiting(
             new OrderStatusBook(SharedLast, true,
             [
-                State(QualityRule.Name, "QQQ", SharedDays[4], null), State(SetupFamilies.Pullback, "AAA", SharedDays[4], 50m), State(SetupFamilies.Pullback, "BBB", SharedDays[4], 50m),
+                State(QualityRule.Name, "AQQ", SharedDays[4], null), State(SetupFamilies.Pullback, "AAA", SharedDays[4], 50m), State(SetupFamilies.Pullback, "BBB", SharedDays[4], 50m),
                 State(SetupFamilies.Pullback, "OLD", SharedDays[0], 50m), State(SetupFamilies.Pullback, "SLD", SharedDays[4], 50m, OrderStatus.Sold),
             ]),
             worked,
             AccountSettings.Example,
             _ => null);
 
-        // It is worth $98,000: a tenth of it buys 196 of BBB, and a 22nd buys 44 of QQQ.
-        Assert.Equal([("AAA", 0L, true), ("BBB", 196L, false), ("QQQ", 44L, false)], waiting.Waiting.Select(order => (order.Ticker, order.Shares, order.HeldAlready)));
+        // It is worth $98,000: a tenth of it buys 196 of BBB, and a 22nd buys 44 of AQQ.
+        Assert.Equal([("AAA", 0L, true), ("BBB", 196L, false), ("AQQ", 44L, false)], waiting.Waiting.Select(order => (order.Ticker, order.Shares, order.HeldAlready)));
 
         // Quality's is next whatever the turn, since the other it could buy is Bounce's: an order for a stock it holds takes no turn.
         Assert.Equal(SetupFamilies.Pullback, (waiting with { Turn = 0 }).NextInTurn);
@@ -237,5 +240,145 @@ public partial class FixtureExpectations
         Assert.Null(Said("MID", new RunningSetting("MID", BreakoutRule.Name, changed)));
         Assert.Equal("MID", Said("MID", new RunningSetting("SML", BreakoutRule.Name, changed)));
         Assert.Equal("MID", Said("MID", new RunningSetting("MID", DipRule.Name, changed)));
+    }
+
+    // Four trades sold, one of them level, beside two held. Two made money, one of them $300 with half sold at $56.00 before the rest at
+    // $47.00, whose line says the price the rest sold at.
+    [Fact]
+    public void TheSharedAccountsFinishedTradesAreCountedByWhatTheyMadeAndDrawnNewestFirst()
+    {
+        PaperTrade Sold(string ticker, int on, decimal sale) => SharedOrderOf(ticker) with { Ended = new(2027, 1, on), Sale = sale };
+
+        var shared = SharedOf(
+            new(2027, 1, 15),
+            (SetupFamilies.Pullback, Sold("OLD", 8, 55m), 100),
+            (SetupFamilies.Pullback, Sold("NEW", 13, 45m), 100),
+            (SetupFamilies.Pullback, Sold("LEV", 11, 50m), 100),
+            (SetupFamilies.Pullback, Sold("HAF", 12, 51.50m) with { HalfSoldOn = new(2027, 1, 11), HalfSale = 56m, RestSale = 47m }, 200),
+            (SetupFamilies.Pullback, SharedOrderOf("AAA"), 100),
+            (SetupFamilies.Pullback, SharedOrderOf("BBB"), 100));
+        var finished = MarkRenderer.SharedFinished(shared, 1, _ => string.Empty);
+
+        Assert.Equal(["NEW", "HAF", "LEV", "OLD"], SharedLinesOf(finished, "sold").Select(line => line.Split(' ')[0]));
+        Assert.Contains("2 made money and 1 lost money, and 1 came out level. Newest first.", InWords(finished), StringComparison.Ordinal);
+        Assert.EndsWith("Bought 5 Jan at $50.00, sold 12 Jan at $47.00, held 6 trading days", SharedWhysOf(finished)[1], StringComparison.Ordinal);
+        Assert.Contains("4 sold, 2 of them for a gain", InWords(MarkRenderer.SharedVerdict(shared)), StringComparison.Ordinal);
+    }
+
+    // What the line of a trade still held says at its two ends and beneath: a stop that rises is its give-up price; no take-profit stands
+    // once half has sold at it, its stop then stands at the buy, and what a sale there makes is of the half left; a take-profit that sells half says so; and a close not read is said.
+    [Fact]
+    public void ALineOfTheSharedAccountSaysWhatItsTradeSellsAtNow()
+    {
+        var night = SharedPaper.Opens.AddDays(8);
+
+        string[] Line(PaperTrade trade, Func<SharedTrade, SharedTrade>? with = null)
+        {
+            var shared = SharedOf(night, (SetupFamilies.Pullback, trade, 200));
+            var line = Assert.Single(System.Text.RegularExpressions.Regex.Matches(MarkRenderer.SharedOpen(shared with { Trades = [.. shared.Trades.Select(with ?? (one => one))] }), "<div class=\"pk-line\".*?</p></div>").Select(found => InWords(found.Value)));
+
+            return line.Split("bought 5 Jan");
+        }
+
+        var aimed = SharedOrderOf("AAA") with { Target = 56m, Cap = 63 };
+
+        Assert.Contains("stop $47.00 take-profit $56.00", Line(aimed)[0], StringComparison.Ordinal);
+        Assert.Contains("day 6 of 63, at risk if sold at its stop $600", Line(aimed)[1], StringComparison.Ordinal);
+        Assert.Contains("take-profit half at $56.00", Line(aimed, one => one with { TakesPartFirst = true })[0], StringComparison.Ordinal);
+        Assert.Contains("give-up price $47.00", Line(aimed with { Trail = 3m })[0], StringComparison.Ordinal);
+
+        var half = Line(aimed with { HalfSoldOn = new(2027, 1, 11), HalfSale = 56m });
+
+        Assert.Contains("no take-profit price", half[0], StringComparison.Ordinal);
+        Assert.Contains("its stop now at the price it paid", half[1], StringComparison.Ordinal);
+        Assert.Contains("a sale at its stop would still make $200", Line(aimed with { HalfSoldOn = new(2027, 1, 11), HalfSale = 56m, Trail = 3m, StandsAt = 52m })[1], StringComparison.Ordinal);
+        Assert.Contains("last close $50.00", Line(aimed)[1], StringComparison.Ordinal);
+        Assert.Contains("its last close not read", Line(aimed, one => one with { Stated = one.Stated with { Marked = false } })[1], StringComparison.Ordinal);
+    }
+
+    static SharedWaiting SharedWaitOf(string ticker, long shares, decimal cost, string family = SetupFamilies.Pullback, bool held = false, decimal? floor = null) =>
+        new(family, ticker, SharedPaper.Opens, 50m, floor, new(2027, 2, 2), shares, cost, held);
+
+    // What each order waiting would buy, and what they come to: one it holds and one under a share buy nothing and are in no sum; two that
+    // cost more than its cash say who is next in turn; and one in a range says both its prices.
+    [Fact]
+    public void TheSharedAccountsWaitingOrdersSayWhatTheyWouldBuyAndWhetherItsCashIsEnough()
+    {
+        string Waits(params SharedWaiting[] orders) => MarkRenderer.SharedWaiting(SharedOf(SharedPaper.Opens.AddDays(8)) with { Waiting = orders }, 1, _ => string.Empty);
+
+        var nothing = Waits(SharedWaitOf("AAA", 0, 0m, held: true), SharedWaitOf("BIG", 0, 0m));
+
+        Assert.Equal(["Nothing: it holds this stock already", "Nothing: its size is under one share"], SharedRowsOf(nothing, "waiting").Select(row => row.Split(" | ")[3]));
+        Assert.EndsWith("It would buy none of them today. It has $100,000.", InWords(nothing), StringComparison.Ordinal);
+
+        Assert.EndsWith("It would cost $10,000 and it has $100,000, so it can buy it.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
+        Assert.EndsWith("The two together would cost $20,000 and it has $100,000, so it can buy them all.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m))), StringComparison.Ordinal);
+        Assert.EndsWith(
+            "All 3 together would cost $120,000 and it has $100,000. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.",
+            InWords(Waits(SharedWaitOf("AAA", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("BBB", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("CCC", 200, 40_000m, BreakoutRule.Name))),
+            StringComparison.Ordinal);
+        Assert.Equal("between $48.00 and $50.00", Assert.Single(SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 10_000m, QualityRule.Name, floor: 48m)), "waiting")).Split(" | ")[2]);
+    }
+
+    // Seven orders it had no cash for over seven days, five a page and the newest first; an address past the last page draws the last.
+    [Fact]
+    public void TheSharedAccountsListsTurnAPageAtATimeAndStopAtTheLast()
+    {
+        var shared = SharedOf(new(2027, 1, 15), (SetupFamilies.Pullback, SharedOrderOf("AAA"), 100)) with
+        {
+            Passed =
+            [
+                .. Enumerable.Range(1, 7).Select(at => new SharedPass(BreakoutRule.Name, SharedOrderOf("P" + at, day: 5 + at), PaperAccount.UnderTheCash, 10_000m, 500m)),
+                new SharedPass(DriftRule.Name, SharedOrderOf("AAA", day: 7), PaperAccount.HeldAlready, 0m, 500m) { Holder = SetupFamilies.Pullback, HeldSince = new(2027, 1, 5) },
+            ],
+        };
+
+        string Page(int at) => MarkRenderer.SharedPassed(shared, at, 1, to => "#cash-" + to, to => "#held-" + to);
+
+        static string[] Stocks(string page) => [.. SharedRowsOf(page, "cash").Select(row => row.Split(" | ")[1])];
+
+        Assert.Equal(["P7", "P6", "P5", "P4", "P3"], Stocks(Page(1)));
+        Assert.Equal(["P2", "P1"], Stocks(Page(2)));
+        Assert.Equal(["P2", "P1"], Stocks(Page(9)));
+        Assert.Contains("1 to 5 of 7", InWords(Page(1)), StringComparison.Ordinal);
+        Assert.Contains("6 to 7 of 7", InWords(Page(9)), StringComparison.Ordinal);
+        Assert.Equal((false, true), (Page(1).Contains("#cash-0", StringComparison.Ordinal), Page(1).Contains("#cash-2", StringComparison.Ordinal)));
+        Assert.Equal((true, false), (Page(2).Contains("#cash-1", StringComparison.Ordinal), Page(2).Contains("#cash-3", StringComparison.Ordinal)));
+        Assert.DoesNotContain("1 to 1 of 1", InWords(Page(1)), StringComparison.Ordinal);
+
+        // Its page keeps each other list where it stands as one is turned, and its card counts those for want of cash apart.
+        var turned = new SinglePageApp().SharedRegion(new MarkRenderer(), shared with { Waiting = [.. Enumerable.Range(1, 12).Select(at => SharedWaitOf("W" + at, 100, 5_000m))] }, shared.Night, Universes.Mid, 100_000m, new(Cash: 2));
+
+        Assert.Contains("universe=400&amp;cash=2&amp;waiting=2", turned.Replace("&waiting", "&amp;waiting", StringComparison.Ordinal).Replace("400&cash", "400&amp;cash", StringComparison.Ordinal), StringComparison.Ordinal);
+
+        var card = InWords(MarkRenderer.SharedOnAccounts(shared, "S&P 400", "#"));
+
+        Assert.Contains("8 7 of them for lack of cash", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-adds=\"no\"", MarkRenderer.SharedOnAccounts(shared, "S&P 400", "#"), StringComparison.Ordinal);
+        Assert.Contains("data-adds=\"no\"", MarkRenderer.SharedOnAccounts(shared with { Statement = shared.Statement with { Cash = shared.Statement.Cash + 500m } }, "S&P 400", "#"), StringComparison.Ordinal);
+    }
+
+    // The page's first words: it opened tonight, with the fund to be set beside it from the next night; up or down since; and what waits
+    // before all else until it has bought. An order the news stopped is counted beneath the strategies' rows.
+    [Fact]
+    public void TheSharedAccountsPageOpensOnWhetherItIsMakingMoney()
+    {
+        static string PageOf(SharedPaper shared) => new SinglePageApp().SharedRegion(new MarkRenderer(), shared, shared.Night, Universes.Mid, 100_000m, new());
+
+        var tonight = PageOf(SharedOf(SharedPaper.Opens));
+
+        Assert.Contains("It opened tonight with $100,000", InWords(tonight), StringComparison.Ordinal);
+        Assert.Contains("The two stand side by side here from tomorrow night.", InWords(tonight), StringComparison.Ordinal);
+        Assert.True(tonight.IndexOf("shared-waiting", StringComparison.Ordinal) < tonight.IndexOf("shared-strategies", StringComparison.Ordinal));
+
+        var up = PageOf(SharedOf(SharedPaper.Opens.AddDays(9), (SetupFamilies.Pullback, SharedOrderOf("AAA") with { Ended = SharedLast, Sale = 60m }, 100)));
+
+        Assert.Contains("It is up $1,000 since 4 Jan", InWords(up), StringComparison.Ordinal);
+        Assert.DoesNotContain("side by side here from tomorrow night", InWords(up), StringComparison.Ordinal);
+        Assert.True(up.IndexOf("shared-waiting", StringComparison.Ordinal) > up.IndexOf("shared-strategies", StringComparison.Ordinal));
+
+        Assert.Contains("It is down $1,000 since 4 Jan", InWords(PageOf(SharedOf(SharedPaper.Opens.AddDays(9), (SetupFamilies.Pullback, SharedOrderOf("AAA") with { Ended = SharedLast, Sale = 40m }, 100)))), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-shared-stopped", up, StringComparison.Ordinal);
+        Assert.Contains("The morning's news stopped 2 more orders. Neither this account nor the strategy's own bought them.", InWords(MarkRenderer.SharedStrategies(SharedOf(SharedPaper.Opens) with { Stopped = 2 })), StringComparison.Ordinal);
     }
 }
