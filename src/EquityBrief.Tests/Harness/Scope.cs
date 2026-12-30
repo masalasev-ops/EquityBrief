@@ -4544,6 +4544,14 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        [CheckReach.Key(CatalogueTable, "Shared account test")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every table it reads and writes none, reconciled against the row; over made-up days worked by hand a sale at the close pays for no buy of that day, one stock ordered twice is bought once and short cash goes the way stated; and over a constructed store of two live rules each strategy alone comes out at its own account and no table gains a row",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Shared account test")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
         [CheckReach.Key(CatalogueTable, "Replaced closing")] = new Scoped(
             Verdict.Pass,
             "the class declares the register, the bars and the eleven tables of trades and fills it reads and those it writes with the run log, each reconciled against the row; and over constructed stores each kind of row a replaced setting left is closed by hand, the version kept beside its successor and every running setting's left as they stood, and a night after it closes only what an earlier one could not",

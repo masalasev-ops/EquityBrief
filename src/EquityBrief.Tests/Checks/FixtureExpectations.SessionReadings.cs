@@ -328,8 +328,7 @@ public partial class FixtureExpectations
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RangeWidthTest.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RecipeDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.PartnerDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
-        Assert.Equal(Core.Components.Touch.Read, Worker.Verdicts.VerdictSums.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
-        Assert.Equal(["ReadApi", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReadingYear)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(Core.Components.Touch.Read, Worker.Verdicts.VerdictSums.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);        Assert.Equal(["ReadApi", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReadingYear)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, components.Single(component => component.Name == "ReadApi").Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReadingYear).Touch);
 
         var pinned = CandidateEvaluators.All

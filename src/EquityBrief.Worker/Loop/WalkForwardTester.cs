@@ -1594,7 +1594,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
 
     // From 21.17 the local model's cutoff the newest reading version whose history read is complete states, which a rule
     // or a change reading a release reading is judged from; none before one is.
-    async Task<DateOnly?> NewestCutoffAsync(CancellationToken cancellation)
+    public async Task<DateOnly?> NewestCutoffAsync(CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);

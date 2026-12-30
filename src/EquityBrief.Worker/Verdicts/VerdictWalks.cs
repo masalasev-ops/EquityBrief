@@ -66,6 +66,19 @@ public sealed record VerdictPick(
     // see: A past trade still held or cut short or past 20 times its risk stands in its account, and none of the three is in an average
     public bool Outlying { get; init; }
 
+    // What its strategy ranks its picks by, the higher first and then the second, each none where the strategy reads none; its
+    // stock's rise over the six months to the close before the session it was bought on, none where its stock holds no price that
+    // far back; and the dollars a share its result and its lead are counted in, none for a book's holding, whose are a share of its
+    // buy.
+    // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
+    public double? Order { get; init; }
+
+    public double? ThenBy { get; init; }
+
+    public double? Rise { get; init; }
+
+    public double? Risk { get; init; }
+
     // The trade the account walks, its costs inside its sale, still held where it holds none; none for a pick that is no trade of it.
     public PaperTrade? Trade(int place) =>
         NoTrade is not null || Bought is not { } bought || Buy is not { } buy ? null
@@ -276,7 +289,7 @@ public static partial class VerdictWalks
 
     // A price family's rules walked by the per-rule test over the long history as the monthly run's long test walks them, with
     // none of the walks beside them.
-    static IReadOnlyList<RuleUnderTest> WalkOf(LongRead over, string family) =>
+    public static IReadOnlyList<RuleUnderTest> WalkOf(LongRead over, string family) =>
         over.Read.Index == WalkForwardTester.LargeIndex && family == Core.Families.SetupFamilies.Pullback
             ? [.. RuleTests.LargePullbacks(over.Inputs, beside: false)]
             : over.Parts.FirstOrDefault(part => part.Family == family).Walk?.Invoke() ?? [];
@@ -409,7 +422,8 @@ public static partial class VerdictWalks
         int holdings,
         bool rebuilt,
         Action<string> progress,
-        (LiveBookWalk Walk, BookExit Exit)? again = null)
+        (LiveBookWalk Walk, BookExit Exit)? again = null,
+        Func<HeavyweightTrade, (double? Order, double? ThenBy)>? ranks = null)
     {
         var index = read.Index;
         var first = LongTest.FirstTestYear(family, index);
@@ -422,7 +436,7 @@ public static partial class VerdictWalks
             var months = WalkForwardTester.BookRecordMonths(read, book.Months, judgedFrom, judgedThrough);
             var record = WalkForwardTester.BookRecord(months);
             var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
-            VerdictPick[] picks = [.. book.Costed.Zip(fills).Where(one => tape.Calendar[one.First.Entry] >= from && tape.Calendar[one.First.Entry] <= to).Select(one => BookPick(tape, one.First, one.Second, holdings, closes))];
+            VerdictPick[] picks = [.. book.Costed.Zip(fills).Where(one => tape.Calendar[one.First.Entry] >= from && tape.Calendar[one.First.Entry] <= to).Select(one => BookPick(tape, one.First, one.Second, holdings, closes, ranks?.Invoke(one.First)))];
 
             progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Length} holding(s) of the {family} book on {index} from {from.Year}, its record over {record.Months} month(s)"));
 
@@ -464,10 +478,10 @@ public static partial class VerdictWalks
     // its exit or its book sold it at, a half sold first at its take-profit; its sale its buy moved by its result, none where it
     // is still held, and no trade where its order bought nothing. Its closes are its stock's own, the last one standing over a
     // session it holds no bar for. Its result, benchmark and lead are its book's record's.
-    static VerdictPick BookPick(HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes)
+    static VerdictPick BookPick(HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
     {
         var ticker = tape.Tickers[trade.Name];
-        var figures = new VerdictPick(ticker, tape.Calendar[trade.Entry], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings) { EveryMember = trade.EveryMember };
+        var figures = new VerdictPick(ticker, tape.Calendar[trade.Entry], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings) { EveryMember = trade.EveryMember, Order = rank?.Order, ThenBy = rank?.ThenBy };
 
         if (fill.Bought is not { } bought || Price(bought.Price) is not { } buy)
         {
@@ -478,6 +492,7 @@ public static partial class VerdictWalks
         var bar = Array.BinarySearch(series.SessionAt, bought.Session);
         var atTheOpen = bar >= 0 && Statistic.FromPrice(series.Bars[bar].Open) == bought.Price;
         var last = fill.Sold?.Session ?? tape.Calendar.Length - 1;
+        var rise = RiseTo(series, bar);
 
         for (var session = bought.Session; session <= last; session++)
         {
@@ -493,6 +508,7 @@ public static partial class VerdictWalks
         {
             Bought = tape.Calendar[bought.Session],
             Buy = buy,
+            Rise = rise,
             AtTheOpen = atTheOpen,
             Sold = fill.Sold is { } sold ? tape.Calendar[sold.Session] : null,
             Sale = fill.Result is { } made ? Price(bought.Price * (1 + made)) : null,
@@ -511,7 +527,13 @@ public static partial class VerdictWalks
         var one = read.Series[listing.Name];
         var outlying = setsApart && LongLedger.Outlying(trade.Edge);
         double? benchmark = double.IsNaN(trade.Trade.Benchmark) ? null : trade.Trade.Benchmark;
-        var figures = new VerdictPick(one.Name.Ticker, listed, null, null, trade.Trade.Result, benchmark, outlying ? null : trade.Edge, null, null, null) { Outlying = outlying };
+        var figures = new VerdictPick(one.Name.Ticker, listed, null, null, trade.Trade.Result, benchmark, outlying ? null : trade.Edge, null, null, null)
+        {
+            Outlying = outlying,
+            Order = Ranked(listing.Order),
+            ThenBy = Ranked(listing.ThenBy),
+            Risk = listing.Entry - listing.Stop,
+        };
         var (opens, highs, lows, shut) = prices.Of(listing.Name);
         (int Bar, double Price, int Ended)? held = null;
         double? placed = null;
@@ -563,6 +585,7 @@ public static partial class VerdictWalks
                 : null,
             Day = placed is { } stop ? DayOf(order, levels, one, listing.Bar, (opens, highs, lows, shut), (bought, fill, stop, sold), risk, result, benchmark) : null,
             Bought = one.Bars[bought].Session,
+            Rise = RiseTo(one, bought),
             AtTheOpen = fill == opens[bought],
             AtItsTarget = ending is null || target is null && order.TakeProfit is null ? null : ending == PlanPoints.Reached || parts.Sold.Count > 0,
             Sold = one.Bars[sold].Session,
@@ -607,6 +630,7 @@ public static partial class VerdictWalks
         var still = figures with
         {
             Bought = one.Bars[kept.Bar].Session,
+            Rise = RiseTo(one, kept.Bar),
             AtTheOpen = kept.Price == opens[kept.Bar],
             Buy = paid,
             Stop = Price(kept.Stop),
@@ -636,6 +660,16 @@ public static partial class VerdictWalks
             Sale = Price(kept.Price + ((made - IndexSweepRunner.CostInRisk(one, listing, made, read.Companies, 1)) * risk)),
         };
     }
+
+    // The sessions of six months, which a stock's rise before its buy is read over.
+    public const int RiseSessions = 126;
+
+    // A stock's rise over the six months to the close before a bar; none where it holds no price that far back.
+    static double? RiseTo(SweepSeries one, int bar) =>
+        bar - 1 - RiseSessions is >= 0 and var from && one.Bars[from].Close > 0m ? Statistic.FromRatio((one.Bars[bar - 1].Close / one.Bars[from].Close) - 1m) : null;
+
+    // A ranking's reading, none where it is no number.
+    static double? Ranked(double reading) => double.IsNaN(reading) ? null : reading;
 
     // A held stock's closes over its hold, which the account marks it by.
     static void Hold(Dictionary<(string Ticker, DateOnly Session), decimal> closes, SweepSeries one, int from, int to)

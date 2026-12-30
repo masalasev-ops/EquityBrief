@@ -335,6 +335,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Dip closing"),
     ];
 
+    // The test of one account taking an index's six strategies' orders.
+    internal static string[] SharedAccountTestRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Shared account test"),
+        CheckReach.Key(Scope.MatrixTable, "Shared account test"),
+    ];
+
     // The night's closing of what replaced settings still held.
     internal static string[] ReplacedClosingRows =>
     [
@@ -630,6 +637,7 @@ public partial class ComponentAccess
             .. AccountFillerRows,
             .. DipClosingRows,
             .. ReplacedClosingRows,
+            .. SharedAccountTestRows,
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,
@@ -1412,8 +1420,9 @@ public partial class ComponentAccess
         // sector splits reader, which read the store and write nothing, and the paper reads, the one reader Paper trading's
         // accounts are read through, which writes nothing, and from 24.35 the pullback search, which reads the register and
         // has the one tester walk and write its lines, writing nothing of its own, and from the 24.47 correction the merge guard,
-        // which reads the machine's processes and the run log and writes nothing.
-        Assert.Equal(["ComparisonFiles", "DriftSurprises", "FilterCounts", "HistoryEndFilings", "LocalComparison", "LongDayFiles", "LongFirstYearReader", "LongHistoryReader", "LongLedgerReader", "LongScheduleFilings", "MarkRenderer", "MergeGuard", "PaperReads", "PullbackSearch", "ReleaseAccuracy", "ReportExporter", "ScoreAudit", "SectorSplitsReader", "SinglePageApp", "SweepHistory", "SweepPointInTime", "TrendClassifier"], silent.Order(StringComparer.Ordinal));
+        // which reads the machine's processes and the run log and writes nothing, and the shared account test, which opens the
+        // store read-only and keeps its picks and its tables in a folder under the data root.
+        Assert.Equal(["ComparisonFiles", "DriftSurprises", "FilterCounts", "HistoryEndFilings", "LocalComparison", "LongDayFiles", "LongFirstYearReader", "LongHistoryReader", "LongLedgerReader", "LongScheduleFilings", "MarkRenderer", "MergeGuard", "PaperReads", "PullbackSearch", "ReleaseAccuracy", "ReportExporter", "ScoreAudit", "SectorSplitsReader", "SharedAccountTest", "SinglePageApp", "SweepHistory", "SweepPointInTime", "TrendClassifier"], silent.Order(StringComparer.Ordinal));
 
         // And the row's own words, read off the document, are the words this holds.
         Assert.Equal(

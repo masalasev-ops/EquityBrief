@@ -67,6 +67,9 @@ public sealed class QualityLay
 
     public HeavyweightTape Tape => tape;
 
+    // Each member as read at each reshuffle, which its own ranking is read off.
+    public IReadOnlyDictionary<int, QualityReading?[]> Readings => readings;
+
     // What each reshuffle could read: the members answered, those with a score of five checks or more, those whose facts
     // as first filed reach every quarter the valuation reads, those valued against their own quarters, and those the
     // starting setting qualifies.

@@ -44,6 +44,14 @@ Was, the guide: "never moves the price it is said to have sold at.", and an acco
 Now: a trade is paid each dividend whose ex-dividend day opened with its shares held, on the shares held that day, said beneath its profit or loss; the account's cash, its worth, its line and what its trades came to count it; what a trade made per $1 it risked stays the prices' alone, and the shares of every trade bought before the first night that counted them stand.
 Why: the operator's order of 2026-12-29. The fund beside each account was counted with its dividends and the account's own trades were not.
 
+### 2026-12-29 - docs/BUILD_PLAN.md, docs/ARCHITECTURE.html and docs/RUNBOOK.md - phase 28 is built one stage at a time, and the shared account's test is described, at 28.1a
+Authorised by: Phase 28 is built one stage at a time and the next begins only on the operator's word; An index's shared account is tested on every order its six strategies would have placed before one opens on paper
+Was, BUILD_PLAN, how phase 28 is built: "- **Side by side.** While 28.1a's long run works, 28.2a's list is made, 28.4 is built, and the mockups of 28.1b, 28.5 and 28.6 are drawn. 28.2b waits for the operator's choices. 28.3 waits for their answer to 28.1. 28.5 and the page of 28.6 go beside anything once their mockups are approved, and 28.6's bar waits for 28.4. 28.7a needs no other stage and its model runs wait until the graphics card is free."
+Was, its 28.1: "**Mockup:** owed, drawn while the long run works and shown only for an index they said yes to."
+Was, ARCHITECTURE and RUNBOOK: nothing of the shared account's test, no text of theirs moved.
+Now: one stage at a time, the next on the operator's word once this one has merged, and nothing built beside a long run but 28.2, which they had built beside 28.1's; the mockup drawn once they have said yes to an index; the test's row in the catalogue and in the matrix, and how it is run.
+Why: the operator's messages of 2026-12-29 once the plan had merged, word for word in `prompts/2026-12-29-28.0-phase-28-plan-order.md`.
+
 ### 2026-12-29 - docs/BUILD_PLAN.md and docs/ARCHITECTURE.html - phase 28 is planned as the operator's nine stages, in place of the list it held, at 28.0's planning
 Authorised by: Phase 28 is the nine stages of the operator's order of 2026-12-29, in place of every earlier list for it; Phase 28 is planned and built ahead of the sign-offs of phases 23 to 27, which become one combined sign-off
 Was, BUILD_PLAN, phase 28's heading: "Phase 28: protection tested, and the operator's own record".
