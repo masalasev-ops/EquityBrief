@@ -196,9 +196,9 @@ public partial class FixtureExpectations
         store.Execute(string.Join(
             "\n",
             "UPDATE improving_trade SET gap = 0.02, bench_gap = 0.01, ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.22, benchmark = -0.02, cost = 0.1, edge = -0.201;",
-            Member("MEMA", OrderReadNight, 1.0), Member("MEMA", OrderThirdDay, 1.1), BarOf("MEMA", OrderThirdDay, 50m), BarOf("MEMA", OrderFourthDay, 60m), AtTheOpenOf("MEMA", 49m),
+            Member("MEMA", OrderReadNight, 1.0), Member("MEMA", OrderThirdDay, 1.1), BarOf("MEMA", OrderThirdDay, 50m),
             Member("MEMB", OrderReadNight, 1.0), Member("MEMB", OrderThirdDay, 0.9), BarOf("MEMB", OrderThirdDay, 30m),
-            Member("MEMC", OrderReadNight, 2.0), Member("MEMC", OrderThirdDay, 2.4), BarOf("MEMC", OrderThirdDay, 40m), BarOf("MEMC", OrderFourthDay, 50m), AtTheOpenOf("MEMC", 41m)));
+            Member("MEMC", OrderReadNight, 2.0), Member("MEMC", OrderThirdDay, 2.4), BarOf("MEMC", OrderThirdDay, 40m)));
 
         await FillsOf(store, OrderThirdDay);
         await AccountsOf(store, OrderThirdDay);
@@ -208,6 +208,7 @@ public partial class FixtureExpectations
         Assert.Equal((null, null, null, OrderThirdDay, TakeProfit.UnderItsStop), (waits.Ended, waits.Result, waits.Edge, waits.FiredOn, waits.FiredWhy));
 
         TradedAt(store, OrderFourthDay, 40m, 78m);
+        store.Execute(string.Join("\n", BarOf("MEMA", OrderFourthDay, 60m), AtTheOpenOf("MEMA", 49m), BarOf("MEMC", OrderFourthDay, 50m), AtTheOpenOf("MEMC", 41m)));
         await FillsOf(store, OrderFourthDay);
 
         var written = Assert.Single((await AccountsOf(store, OrderFourthDay)).Ranged, row => row.Ticker == "IMPA");
