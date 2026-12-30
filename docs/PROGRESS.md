@@ -20482,3 +20482,51 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    to the night of 4 January: both accounts open with $100,000 and the orders of that night, read on their pages.
+
+### 28.3 - Four trade checks worked on the shared account of each index, none of them live   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.1b, 28.2a, 28.2b and 28.2c; in progress, this; next, nothing until the operator says so.
+Ordered:    by the operator on 2026-12-30: "proceed with building stage 3 PR , merge , rebuild and then stop until i say to
+            proceed", and "go ahead with stage 3 to completion". Kept in `prompts/2026-12-30-28.1b-28.2c-operators-order.md`.
+Built:      - `shared-account --index <index> --checks` walks the index's shared account again with each check added alone: a gain of
+              at least 1, 1.5 or 2 times the loss at the price paid; no buy where the stock opens more than 0.5, 1 or 2 typical
+              daily moves under its order's price; at most 10, 20 or 30 per cent of the account in one industry; and the monthly
+              holdings of Quality at a fair price and Sector heavyweights bought in 2 or in 4 parts a week apart. `--again` works
+              the tables over the orders already kept.
+            - each table shows the money beside today's rule and the fund, the gain a year, the worst fall, the share in stocks,
+              the losses avoided and the gains missed with a count and dollars for each, what else changed, how many of 200 random
+              orders of handing out the cash it beats today's rule in, and the chance of luck with every setting counted.
+            - a setting is chosen on the years to 2018 and judged from 2019, large caps' Sector heavyweights in parts chosen to 2022
+              and judged from 2023, and none is chosen where today's rule made the most.
+            - it is the test's code alone. Nothing that trades changed, no page changed and nothing is written to the store.
+Tables:     `prompts/2026-12-30-28.3-four-trade-checks/`, a file for each index. Today's rule from 2019 is the shared account's own
+            result to the dollar in each, as worked with Fundamentals selling at the next open, 28.2c having moved 28.1a's figures.
+            - S&P 600, $279,429 against the fund's $218,464. Of gain against loss and of one industry today's rule made the most to
+              2018, so no setting is chosen. A bad open: 1 daily move chosen, $2,622 behind. In parts: 4 chosen, $41,005 behind.
+            - S&P 400, $210,858 against the fund's $242,880. Gain against loss: 1 chosen, $122,760 ahead. A bad open: 0.5 chosen,
+              $42,297 ahead. One industry: 30 per cent chosen, $107,973 ahead having refused 3 trades. In parts: 4 chosen, $13,044
+              ahead. Each beat today's rule in fewer than 100 of the 200 random orders, 92, 96, 95 and 64, so what they gained is
+              nearly all another order of who found cash, and each has a chance of luck of 1 in 5 to 1 in 9.
+            - S&P 500, $240,316 against the fund's $331,215. A bad open and Quality's holdings in parts: today's rule made the most to
+              2018, so none is chosen. Gain against loss: 1.5 chosen, $9,078 ahead, a chance of luck of 1 in 2. One industry: 20 per
+              cent chosen, $6,931 behind. Sector heavyweights in parts, from 2023: 2 chosen, $26,753 behind today's rule's $186,880.
+            - None of the settings comes near what counts as more than luck, about 1 in 240 with every setting on an index counted.
+Found:      a schedule spells one industry more than one way, with another dash, in capitals or without the trusts' initials, which
+            the first tables read as two. Read as one it moved the S&P 400's 10 per cent limit to 2018, $220,822 to $229,547, and no
+            choice and no judged result.
+Agreed:     a second program, `prompts/2026-12-30-28.3-check-four-checks.py`, worked every table again from the kept orders and prices
+            and agrees on every figure.
+Tests:      6,786, 13 more than 28.1b's: each check at each of its edges on made-up trades, each setting's own chance of luck, the
+            later parts of a holding with their own night and benchmark, and today's rule equal to the account's own result.
+Mutated:    72, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 46 of
+            the first 71 turned a test red at the first run, and the rest did once tests were written for them, but two that sat in
+            conditions no trade could reach, which are gone. The three in the reading of an industry's spelling all did.
+Moved:      the sums' own fingerprint, `ba92c8a5fd6baeab` to `ed736dd0bc25d807`, since files they read changed. No migration, and no
+            pinned file of a live rule changed.
+Claims:     1,952, as 28.1b's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,786 of 6,786 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,952
+            claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none. Each of the four waits for the operator's word on its table, and none goes live without it.
