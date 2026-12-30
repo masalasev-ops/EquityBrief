@@ -182,7 +182,12 @@ public partial class FixtureExpectations
         Assert.Equal((-0.01, -100m), Fund(SoldOnTheTwelfth()));
         Assert.Equal((-0.02, -200m), Fund(SoldOnTheTwelfth(family: QualityRule.Name)));
         Assert.Equal((-0.02, -200m), Fund(SoldOnTheTwelfth(family: HeavyweightRule.Name)));
-        Assert.Equal((-0.02, -200m), Fund(SoldOnTheTwelfth(family: ImprovingRule.Name)));
+        Assert.Equal((-0.01, -100m), Fund(SoldOnTheTwelfth(family: ImprovingRule.Name)));
+
+        // Fundamentals sold at the close that decided it until its orders were listed on 31 December.
+        var before = SoldOnTheTwelfth(family: ImprovingRule.Name);
+
+        Assert.Equal((-0.02, -200m), Fund(before with { Stated = before.Stated with { Trade = before.Stated.Trade with { Listed = new DateOnly(2026, 12, 30) } } }));
         Assert.Equal((-0.04, -400m), Fund(StillOpen(97m)));
 
         // Sold in the session at a price that was not its open, a price strategy's trade was held through it.

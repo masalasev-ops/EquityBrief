@@ -5,10 +5,14 @@ using EquityBrief.Core.Loop;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Readings;
 using EquityBrief.Core.Sweep;
 using EquityBrief.Data;
 using EquityBrief.Worker.Fills;
+using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Paper;
+using EquityBrief.Worker.Sweep;
+using EquityBrief.Worker.Verdicts;
 
 using Xunit;
 
@@ -49,6 +53,10 @@ public partial class FixtureExpectations
 
         (DateOnly On, string Why)? EndedThen(DateOnly day, DateOnly bought) => day >= Jan(7) ? (Jan(7), RuleWording.IndexFamilies.LeftTheIndex) : null;
 
+        (DateOnly On, string Why)? LeftThatNight(DateOnly day, DateOnly bought) => day == Jan(7) ? (day, RuleWording.IndexFamilies.LeftTheIndex) : null;
+
+        (DateOnly On, string Why)? Replaced(DateOnly day, DateOnly bought) => day == Jan(8) ? (day, ReplacedTrades.Closed) : null;
+
         (DateOnly On, string Why)? LeftLater(DateOnly day, DateOnly bought) => day >= Jan(12) ? (Jan(11), RuleWording.IndexFamilies.LeftTheIndex) : null;
 
         (double, double, double)[] longer = [.. BookWeek, (100.2, 99, 100)];
@@ -78,6 +86,10 @@ public partial class FixtureExpectations
             ("left the index", "sold, " + NextOpenBuy + "; ended 01-08 at 104.00 for 0.0300; left the index; decided 01-07", OfFundamentals(BookWeek, sells: Left)),
             ("left the index and never opened", "sold, " + NextOpenBuy + "; ended 01-07 at 103.00 for 0.0200; left the index; decided 01-07", OfFundamentals(BookWeek.Take(4), Jan(8), sells: EndedThen)),
             ("left the index tonight", "bought, " + NextOpenBuy + "; left the index; decided 01-07", OfFundamentals(BookWeek.Take(4), Jan(7), sells: EndedThen)),
+            ("said to have left on that night alone", "sold, " + NextOpenBuy + "; ended 01-07 at 103.00 for 0.0200; left the index; decided 01-07", OfFundamentals(BookWeek.Take(4), Jan(8), sells: LeftThatNight)),
+
+            // Closed because its version was replaced it sells at that day's own open, and no close decided it.
+            ("its version replaced", "sold, " + NextOpenBuy + "; ended 01-08 at 104.00 for 0.0300; " + ReplacedTrades.Closed, OfFundamentals(BookWeek, sells: Replaced)),
             ("took profit at its last close ever", "sold, " + NextOpenBuy + "; ended 01-11 at 110.50 for 0.0950; took profit; decided 01-11", OfFundamentals(BookWeek.Take(6), Jan(13), sells: LeftLater)),
             ("took profit and halted since", "bought, " + NextOpenBuy + "; took profit; decided 01-11", OfFundamentals(BookWeek.Take(6), Jan(13))),
             ("the next day without an open", "sold, " + NextOpenBuy + "; ended 01-13 at 100.20 for -0.0080; took profit; decided 01-11", OfFundamentals(With(longer, 6, 0, 0, 100.9))),
@@ -174,7 +186,7 @@ public partial class FixtureExpectations
     }
 
     // Beside the index's other stocks, each bought at the same open and sold at the same next open. IMPA's own record made (80 - 102) /
-    // 100 at the close and stood 20.1 points behind; its account paid $101.00 and sold at $78.00, a point worse. Of the three members its
+    // 100 at the close and stood 0.201 behind them; its account paid $101.00 and sold at $78.00, a point worse. Of the three members its
     // night answered, one up a tenth by that close opened 2% under it, one down a tenth never opened, and one up a fifth opened 2.5%
     // over it: they moved by -2.2, nought and 3 points, 0.27 on average, which the lead gives back. The row reads back as it was written.
     [Fact]
@@ -195,7 +207,7 @@ public partial class FixtureExpectations
 
         store.Execute(string.Join(
             "\n",
-            "UPDATE improving_trade SET gap = 0.02, bench_gap = 0.01, ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.22, benchmark = -0.02, cost = 0.1, edge = -0.201;",
+            "UPDATE improving_trade SET gap = 0.02, bench_gap = 0.01, ended_on = '2027-01-07', sale = '80.00', end_reason = 'a close under its stop', result = -0.22, benchmark = -0.02, cost = 0.1, edge = -20.1;",
             Member("MEMA", OrderReadNight, 1.0), Member("MEMA", OrderThirdDay, 1.1), BarOf("MEMA", OrderThirdDay, 50m),
             Member("MEMB", OrderReadNight, 1.0), Member("MEMB", OrderThirdDay, 0.9), BarOf("MEMB", OrderThirdDay, 30m),
             Member("MEMC", OrderReadNight, 2.0), Member("MEMC", OrderThirdDay, 2.4), BarOf("MEMC", OrderThirdDay, 40m)));
@@ -205,7 +217,7 @@ public partial class FixtureExpectations
 
         var waits = Assert.Single(await new PaperReads(store.DatabaseFile).PaperRowsAsync("GSPC", OrderThirdDay), row => row.Ticker == "IMPA" && row.Account == LiveRuleOf(order));
 
-        Assert.Equal((null, null, null, OrderThirdDay, TakeProfit.UnderItsStop), (waits.Ended, waits.Result, waits.Edge, waits.FiredOn, waits.FiredWhy));
+        Assert.Equal((null, null, null, OrderThirdDay, "closed under its stop"), (waits.Ended, waits.Result, waits.Edge, waits.FiredOn, waits.FiredWhy));
 
         TradedAt(store, OrderFourthDay, 40m, 78m);
         store.Execute(string.Join("\n", BarOf("MEMA", OrderFourthDay, 60m), AtTheOpenOf("MEMA", 49m), BarOf("MEMC", OrderFourthDay, 50m), AtTheOpenOf("MEMC", 41m)));
@@ -251,6 +263,33 @@ public partial class FixtureExpectations
         // Out of the index after its second day: at the third's open, or at the second's close where it never opened again.
         Assert.Equal((2, 3, 104, RuleWording.IndexFamilies.LeftTheIndex, 0.031825871), Of(SoldWhole, [bought, At(103), At(104)], leaves: 2));
         Assert.Equal((2, 2, 103, RuleWording.IndexFamilies.LeftTheIndex, 0.022875622), Of(SoldWhole, [bought, At(103), (0, 104, 104, 104)], leaves: 2));
+    }
+
+    // The history test walks it so itself: a score of 8 in 9 buys it, 6 in 9 two days later drops it, and it sells at the $104.00 the day
+    // after opened at; and the past account the sums walk off those orders says it sells at that open, where Quality's does not.
+    [Fact]
+    public void ItsHistoryTestAndItsPastAccountSellAtTheNextOpen()
+    {
+        static (double, double, double, double) At(double price) => (price, price, price, price);
+
+        var (tape, _) = BookStock([(100.5, 101, 99.5, 100), At(103), At(104)]);
+        var companies = new HeavyweightHistory(new Dictionary<string, (string? Cik, string? Sector)>(), new Dictionary<string, IReadOnlyList<FiledCount>>(), new Dictionary<string, IReadOnlyList<FiledSplit>>(), [], []);
+        var read = new LoopRead("MID", null!, [tape.Series![0].Value], [], null!, companies, new Dictionary<string, IReadOnlyList<FiledIncome>>(), tape.Calendar, 0, []);
+        var lay = new ImprovingLay(
+            read,
+            tape,
+            [],
+            [[new(BookOrderNight, 8, 9, 6, 9, 0.02, false), new(BookOrderNight + 2, 6, 9, 8, 9, 0.01, false)]],
+            [new Dictionary<int, ImprovingScore> { [BookOrderNight] = new(8, 9), [BookOrderNight + 2] = new(6, 9) }]);
+        var fill = Assert.Single(lay.Book(ImprovingGrid.Starting).Fills!());
+
+        Assert.Equal((BookOrderNight + 2, (BookOrderNight + 3, 104.0), ImprovingRule.ScoreFell), (fill.Decided!.Value, fill.Sold!.Value, fill.Reason));
+
+        var calendar = RulesCalendar();
+        var (walked, book) = RulesBook(calendar);
+
+        Assert.All(new[] { (ImprovingRule.Name, true), (QualityRule.Name, false) }, one =>
+            Assert.Equal([one.Item2], VerdictWalks.BookHalves(RulesRead("MID", calendar), one.Item1, walked, book, 20, rebuilt: true, _ => { }).Recent.Picks.Where(pick => pick.Bought is not null).Select(pick => pick.AtTheNextOpen).Distinct()));
     }
 
     // Its paper version taking profit during the day sells at its stop as its account does, at the next open: bought at $50.00 with its

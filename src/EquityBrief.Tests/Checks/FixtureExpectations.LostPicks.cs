@@ -238,6 +238,10 @@ public partial class FixtureExpectations
             Stood + "PULC 204 at 49.00 open -108.45; lost PULC 01-07 bought PULC 206 at 48.50 open -6.44 to pullback",
             ComparisonSaid((await ComparedOn(store, "SML", Jan(14)))[SetupFamilies.Pullback]));
 
+        // A lost pick of Fundamentals sells as its account's own trade does, at the next open.
+        // see: Fundamentals sells at the next open after the close that decides it
+        Assert.True(Assert.Single((await ComparedOn(store, "GSPC", Jan(14)))[ImprovingRule.Name].Lost).Trade!.Trade.AtTheNextOpen);
+
         // An earlier night reads each as it stood that night.
         Assert.EndsWith("; lost PULA 01-06 waiting to pullback", ComparisonSaid((await ComparedOn(store, "GSPC", Jan(6)))[BreakoutRule.Name]), StringComparison.Ordinal);
     }
