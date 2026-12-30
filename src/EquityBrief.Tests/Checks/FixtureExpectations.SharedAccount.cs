@@ -349,6 +349,43 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("Do not use these figures", page, StringComparison.Ordinal);
     }
 
+    // Ten stocks at $100 are bought on 5 January 2026 with a tenth of $100,000 each, which leaves under $2,000, and A's sale at $150 is
+    // paid in on 6 January, the day B asks for its tenth at $5,000 a share: sold at that open it pays for B, and sold at that close,
+    // as a stock that never opened again is, B finds no cash. What a strategy's orders say of it is kept with them and read back, so
+    // its orders walked here come out at its own account each time.
+    [Theory]
+    [InlineData(true, 5, 11)]
+    [InlineData(true, 6, 10)]
+    [InlineData(false, 5, 10)]
+    public async Task ASaleAtTheNextOpenIsKeptWithItsOrderAndPaysForThatMorningsBuys(bool nextOpen, int decided, int bought)
+    {
+        DateOnly[] sessions = [new(2026, 1, 5), new(2026, 1, 6), new(2026, 1, 7)];
+        string[] first = ["A", .. Enumerable.Range(1, 9).Select(at => FormattableString.Invariant($"F{at}"))];
+        var closes = first.Append("B").SelectMany(ticker => sessions.Select(session => (ticker, session))).ToDictionary(one => one, one => one.ticker == "B" ? 5000m : one.ticker == "A" && one.session > sessions[0] ? 150m : 100m);
+
+        VerdictPick Pick(string ticker, int on, int off, int fired) =>
+            new(ticker, new DateOnly(2026, 1, 2), sessions[on], sessions[off], null, null, null, closes[(ticker, sessions[on])], null, closes[(ticker, sessions[off])]) { BookHoldings = 10, AtTheNextOpen = nextOpen, Decided = new DateOnly(2026, 1, fired) };
+
+        var half = new VerdictHalf(VerdictHalf.Recent, [.. first.Select(ticker => ticker == "A" ? Pick(ticker, 0, 1, decided) : Pick(ticker, 0, 2, 6)), Pick("B", 1, 2, 6)], null, 11, sessions, closes);
+        IReadOnlyList<(DateOnly Session, decimal Close)> fund = [(new DateOnly(2026, 1, 2), 100m), .. sessions.Select(session => (session, 100m))];
+
+        SharedHalf Gathered(string name) => SharedGather.HalfOf("SML", ImprovingRule.Name, half with { Half = name }, new Dictionary<string, string>(StringComparer.Ordinal), fund);
+
+        var picks = new SharedPicks("SML", sessions[^1], SumsClock(0).UtcNow, "IJR", [.. fund.Select(one => new SharedClose(one.Session, one.Close))], sessions,
+            [new SharedStrategy(ImprovingRule.Name, "the live rule", 10, null, 9, null, "loop-rules-long-SML-20261201T000000Z", [Gathered(VerdictHalf.Long), Gathered(VerdictHalf.Recent)])]);
+
+        using var store = new TemporaryStore();
+        var file = Path.Combine(store.Root, "next-open.json");
+
+        await SharedPicks.WriteAsync(file, picks, CancellationToken.None);
+
+        var back = await SharedPicks.ReadAsync(file, CancellationToken.None);
+
+        Assert.Equal(bought, back.Strategies[0].Halves[0].KnownTrades);
+        Assert.Empty(SharedResults.Of(back, _ => { }).Faults);
+        Assert.All(back.Strategies[0].Halves[0].Picks, pick => Assert.Equal((nextOpen, new DateOnly(2026, 1, pick.Ticker == "A" ? decided : 6)), (pick.AtTheNextOpen, pick.Decided)));
+    }
+
     // Over the constructed store of two live rules the command keeps the picks, the results, the page and the trades under the data
     // root and writes no row of the store; walked again from the picks it kept, with no store to read, it comes out the same.
     [Fact]

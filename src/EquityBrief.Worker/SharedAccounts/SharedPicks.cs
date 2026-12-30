@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
+using EquityBrief.Core.Readings;
 
 namespace EquityBrief.Worker.SharedAccounts;
 
@@ -33,12 +34,30 @@ public sealed record SharedPick(
     double? Lead,
     IReadOnlyList<SharedPart> Parts)
 {
+    // What its first take-profit would gain over what its stop would lose at the price it paid, how many typical daily moves the open
+    // it bought at stood under the price ordered, and the same holding ordered one, two and three weeks later, none for a strategy
+    // that does not reshuffle.
+    // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+    public double? Reward { get; init; }
+
+    public double? Under { get; init; }
+
+    public IReadOnlyList<SharedPick>? Later { get; init; }
+
+    // Whether its strategy sells at the next open after the close that decides a sale, so the sale is paid in at that open, and the
+    // close that decided it, which is where it sold where its stock never opened again.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public bool AtTheNextOpen { get; init; }
+
+    public DateOnly? Decided { get; init; }
+
     // The trade an account takes, at a cost more a share where one is given; none for an order that is no trade.
     public PaperTrade? Trade(decimal more = 0m) =>
         Bought is not { } bought || Buy is not { } buy ? null
-        : new PaperTrade(Ticker, bought, buy, Stop, Ended, Sale, buy * more, Place, BookHoldings: Holdings, Listed: Listed)
+        : new PaperTrade(Ticker, bought, buy, Stop, Ended, Sale, buy * more, Place, BookHoldings: Holdings, Listed: Listed, FiredOn: Decided)
         {
             Parts = [.. Parts.Select(part => new PartSale(part.On, part.Price, part.Sold, part.Raises))],
+            AtTheNextOpen = AtTheNextOpen,
         };
 }
 
@@ -78,6 +97,9 @@ public sealed record SharedPicks(
     IReadOnlyList<DateOnly> Calendar,
     IReadOnlyList<SharedStrategy> Strategies)
 {
+    // Each stock's industries as it stood in them, by the day each began.
+    public IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>>? Industries { get; init; }
+
     // The order the strategies take turns in.
     public static IReadOnlyList<string> Turns { get; } =
         [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name];

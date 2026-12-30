@@ -3,6 +3,7 @@ using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Readings;
 using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Worker.Indices;
@@ -47,6 +48,14 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
         var fundName = PaperBooks.Fund(index);
         var fund = (await over.LongHistory.SeriesOfAsync([fundName], over.Through, cancellation)).SelectMany(series => series.Closes).Select(one => (one.Session, Close: Statistic.ToPrice(one.Close))).ToArray();
         var industries = await over.StandingHistory.IndustriesAsync(cancellation);
+        IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>> stood;
+
+        await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            stood = await RecipeNight.IndustriesAsync(connection, cancellation);
+        }
+
         var newest = await new WalkForwardTester(clock, databaseFile, dataRoot, output).NewestCutoffAsync(cancellation);
         var strategies = new List<SharedStrategy>();
 
@@ -123,7 +132,11 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
             fundName,
             [.. fund.Select(one => new SharedClose(one.Session, one.Close))],
             over.Read.Calendar,
-            [.. strategies.OrderBy(one => SharedPicks.Turns.ToList().IndexOf(one.Family))]);
+            [.. strategies.OrderBy(one => SharedPicks.Turns.ToList().IndexOf(one.Family))])
+        {
+            Industries = strategies.SelectMany(one => one.Halves).SelectMany(half => half.Picks).Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)
+                .Where(stood.ContainsKey).ToDictionary(ticker => ticker, ticker => stood[ticker], StringComparer.Ordinal),
+        };
     }
 
     // What a monthly strategy ranks its picks by on the night it chose them: Quality the share of its checks passed and then how
@@ -171,13 +184,19 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
             half.Half,
             null,
             half.Sessions,
-            [.. half.Picks.Select(pick => PickOf(pick, pick.BookHoldings is null ? places[pick.Listed] = places.GetValueOrDefault(pick.Listed) + 1 : 1, industries.GetValueOrDefault(pick.Ticker)))],
+            [.. half.Picks.Select(pick => PickOf(pick, pick.BookHoldings is null ? places[pick.Listed] = places.GetValueOrDefault(pick.Listed) + 1 : 1, industries.GetValueOrDefault(pick.Ticker), Reshuffles(family) ? LaterWeeks : 0))],
             half.Closes.GroupBy(one => one.Key.Ticker, StringComparer.Ordinal).ToDictionary(one => one.Key, one => (IReadOnlyList<SharedClose>)[.. one.OrderBy(held => held.Key.Session).Select(held => new SharedClose(held.Key.Session, held.Value))], StringComparer.Ordinal),
             known.Walk is { Values: [.., var last] } ? last.Value : null,
             known.Walk?.Trades.Count(one => one.Skipped is null));
     }
 
-    static SharedPick PickOf(VerdictPick pick, int place, string? industry)
+    // The monthly strategies that choose their stocks on each month's first session, and the weeks after it a part is bought on.
+    // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
+    public static bool Reshuffles(string family) => family == QualityRule.Name || family == HeavyweightRule.Name;
+
+    const int LaterWeeks = 3;
+
+    static SharedPick PickOf(VerdictPick pick, int place, string? industry, int later = 0)
     {
         var trade = pick.Trade(place);
 
@@ -198,7 +217,14 @@ public sealed class SharedGather(IClock clock, string databaseFile, string dataR
             pick.Rise,
             industry,
             trade is not null && pick.Edge is { } edge && edge * (pick.Risk ?? Statistic.FromPrice(trade.Buy)) is var lead && double.IsFinite(lead) ? lead : null,
-            [.. trade?.Parts.Select(part => new SharedPart(part.On, part.Price, part.Sold, part.Raises)) ?? []]);
+            [.. trade?.Parts.Select(part => new SharedPart(part.On, part.Price, part.Sold, part.Raises)) ?? []])
+        {
+            AtTheNextOpen = pick.AtTheNextOpen,
+            Decided = pick.Decided,
+            Reward = pick.Reward,
+            Under = pick.Under,
+            Later = later > 0 && pick.WeeksLater is { } weeks ? [.. Enumerable.Range(1, later).Select(week => PickOf(weeks(week), place, industry))] : null,
+        };
     }
 
     async Task<(double? Chance, string? Run)> StoredAsync(string index, string family, CancellationToken cancellation)

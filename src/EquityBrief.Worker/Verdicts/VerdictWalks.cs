@@ -79,6 +79,16 @@ public sealed record VerdictPick(
 
     public double? Risk { get; init; }
 
+    // What its first take-profit would gain over what its stop would lose at the price it paid, none where it names either nowhere;
+    // for one bought at an open, how many typical daily moves that open stood under the price it was ordered at, none where it opened
+    // at or over it; and for a monthly strategy's holding, the same holding bought from a night whole weeks after its own.
+    // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+    public double? Reward { get; init; }
+
+    public double? Under { get; init; }
+
+    public Func<int, VerdictPick>? WeeksLater { get; init; }
+
     // For a book's holding, the session whose close decided its sale, and whether its book sells at the next open after that close.
     // see: Fundamentals sells at the next open after the close that decides it
     public DateOnly? Decided { get; init; }
@@ -487,7 +497,18 @@ public static partial class VerdictWalks
     static VerdictPick BookPick(string family, HeavyweightTape tape, HeavyweightTrade trade, BookFill fill, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes, (double? Order, double? ThenBy)? rank = null)
     {
         var ticker = tape.Tickers[trade.Name];
-        var figures = new VerdictPick(ticker, tape.Calendar[trade.Entry], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings) { EveryMember = trade.EveryMember, Order = rank?.Order, ThenBy = rank?.ThenBy };
+        var figures = new VerdictPick(ticker, tape.Calendar[Math.Min(fill.Night, tape.Calendar.Length - 1)], null, null, trade.Result, trade.Cut, trade.Edge, null, null, null, BookHoldings: holdings)
+        {
+            EveryMember = trade.EveryMember,
+            Order = rank?.Order,
+            ThenBy = rank?.ThenBy,
+
+            // A part bought later is its own order: its result, and its lead over its benchmark, are of its own days.
+            WeeksLater = fill.WeeksLater is not { } later ? null
+                : weeks => later(weeks) is var part && BookPick(family, tape, trade, part, holdings, closes, rank) is var own
+                    ? own with { WeeksLater = null, Result = part.Result, Benchmark = part.Cut, Edge = part.Result - part.Cut, EveryMember = null }
+                    : own,
+        };
 
         if (fill.Bought is not { } bought || Price(bought.Price) is not { } buy)
         {
@@ -521,6 +542,8 @@ public static partial class VerdictWalks
             AtTheNextOpen = !HowItSells.AtThatClose(family),
             Sale = fill.Result is { } made ? Price(bought.Price * (1 + made)) : null,
             AtItsTarget = fill.Sold is null ? null : fill.Half is not null || fill.Reason == TakeProfit.TookProfit,
+            Reward = fill.Reward,
+            Under = fill.Under,
             Parts = fill.Half is { } half && Price(half.Price) is { } at ? [new PartSale(tape.Calendar[half.Session], at, 0.5m, true)] : [],
         };
     }
@@ -595,6 +618,8 @@ public static partial class VerdictWalks
             Bought = one.Bars[bought].Session,
             Rise = RiseTo(one, bought),
             AtTheOpen = fill == opens[bought],
+            Reward = RewardAt(order, fill),
+            Under = UnderAt(order, one, listing.Bar, fill, fill == opens[bought]),
             AtItsTarget = ending is null || target is null && order.TakeProfit is null ? null : ending == PlanPoints.Reached || parts.Sold.Count > 0,
             Sold = one.Bars[sold].Session,
             Buy = Price(fill),
@@ -602,6 +627,13 @@ public static partial class VerdictWalks
             Sale = Price(fill + (result * risk)),
         };
     }
+
+    // An order's own reward over its own risk as the plan's own reading works them, from the price it paid.
+    static double? RewardAt(PlanOrder order, double paid) => (order with { Level = paid }).TradedReward(paid);
+
+    // How many typical daily moves an open stood under the price its order stated, its level, or where it names none the night's close.
+    static double? UnderAt(PlanOrder order, SweepSeries one, int pick, double paid, bool atTheOpen) =>
+        atTheOpen && one.Atr[pick] > 0 && (order.Level ?? Statistic.FromPrice(one.Bars[pick].Close)) is var stated && paid < stated ? (stated - paid) / one.Atr[pick] : null;
 
     // A pick its walk gives no result for. Its order still waits where the history ends, or its stock's prices stopped while it
     // waited and it bought nothing; or it was bought and is held still, at each close, or its stock's prices stopped while it was
@@ -640,6 +672,8 @@ public static partial class VerdictWalks
             Bought = one.Bars[kept.Bar].Session,
             Rise = RiseTo(one, kept.Bar),
             AtTheOpen = kept.Price == opens[kept.Bar],
+            Reward = RewardAt(order, kept.Price),
+            Under = UnderAt(order, one, listing.Bar, kept.Price, kept.Price == opens[kept.Bar]),
             Buy = paid,
             Stop = Price(kept.Stop),
             Parts = parts,

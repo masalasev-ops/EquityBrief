@@ -351,7 +351,7 @@ public sealed class QualityLay
 
         return new QualityBook(setting, trades, [.. trades.Select(trade => Costed(trade, rebalances))], BookMonths.Edges(reshuffles, day is null ? holdings : [.. trades.Zip(holdings, day.Read)]))
         {
-            Fills = () => new BookFills(tape, QualityRule.Name, exit, Sells(setting, soldUnderAverage), Cost).Over(trades),
+            Fills = () => new BookFills(tape, QualityRule.Name, exit, Sells(setting, soldUnderAverage), Cost, cut: (own, night, end) => CutReturn(rebalances[own.Entry].Sectors[0].Cut, night, end, bought: true)).Over(trades),
         };
     }
 

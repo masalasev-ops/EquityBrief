@@ -26,7 +26,38 @@ public sealed record SharedOrder(
     double? Rise = null,
     string? Industry = null,
     bool AtTheOpen = true,
-    bool SellsAtTheClose = false);
+    bool SellsAtTheClose = false)
+{
+    // What its first take-profit would gain over what its stop would lose at the price paid, none where it names either nowhere, and
+    // how many typical daily moves the open it bought at stood under the price it was ordered at.
+    public double? Reward { get; init; }
+
+    public double? Under { get; init; }
+
+    // Of a holding bought in parts, how many there are and the night its strategy chose the stock on, which each of them carries.
+    public int Parts { get; init; } = 1;
+
+    public DateOnly? ChosenOn { get; init; }
+}
+
+// The checks a trade is put to before a shared account buys it, each none where it is not asked: the least its first take-profit must
+// gain over what its stop would lose at the price paid; the most typical daily moves an open may stand under the price ordered; and
+// the most of the account one industry may hold, each stock's industry read as it stood on the day. An order a check cannot read, with
+// no take-profit or no stop, no open under its price or no industry, passes it.
+// see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+// see: A limit on one industry of 10 or 20 or 30 per cent of the account is tested over all 21, brought forward from phase 28
+public sealed record SharedChecks(double? LeastReward = null, double? MostUnder = null, decimal? MostInOneIndustry = null)
+{
+    public const string GainsTooLittle = "less to gain than the check asks at the price paid";
+
+    public const string OpenedTooLow = "opened too far under the price ordered";
+
+    public const string IndustryFull = "its industry already held as much as the check allows";
+
+    public Func<string, DateOnly, string?>? IndustryOn { get; init; }
+
+    public static bool Refused(string? skipped) => skipped is GainsTooLittle or OpenedTooLow or IndustryFull;
+}
 
 // What a shared account did with one order: the shares it bought, none where it bought nothing, why it did not, and what the
 // account was worth as it was sized.
@@ -96,7 +127,8 @@ public static class SharedAccount
         IReadOnlyList<DateOnly> sessions,
         Func<SharedOrder, DateOnly, decimal?> close,
         SharedCash cashTo,
-        int seed = 0)
+        int seed = 0,
+        SharedChecks? checks = null)
     {
         var cash = account.Size;
         var held = new Dictionary<string, List<Position>>(StringComparer.Ordinal);
@@ -143,7 +175,8 @@ public static class SharedAccount
                 return false;
             }
 
-            if ((held.TryGetValue(trade.Ticker, out var same) && same.Count > 0) || NotOrdered(trade.Ticker, trade.ListedOn))
+            // A part of a holding is bought beside the parts of it bought before.
+            if ((held.TryGetValue(trade.Ticker, out var same) && same.Any(one => order.ChosenOn is null || one.Order.ChosenOn != order.ChosenOn || one.Order.Strategy != order.Strategy)) || NotOrdered(trade.Ticker, trade.ListedOn))
             {
                 return Pass(PaperAccount.HeldAlready);
             }
@@ -163,7 +196,17 @@ public static class SharedAccount
                 return Pass(OrderGates.BoughtTooClose);
             }
 
-            var plan = PositionSize.Of(account with { Size = worth, RiskPercent = account.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings, null);
+            if (checks is { LeastReward: { } least } && order.Reward < least)
+            {
+                return Pass(SharedChecks.GainsTooLittle);
+            }
+
+            if (checks is { MostUnder: { } most } && order.Under > most)
+            {
+                return Pass(SharedChecks.OpenedTooLow);
+            }
+
+            var plan = PositionSize.Of(account with { Size = worth, RiskPercent = account.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings * order.Parts, null);
 
             if (plan is not { Shares: > 0 })
             {
@@ -171,6 +214,12 @@ public static class SharedAccount
             }
 
             var position = new Position(order, plan.Shares);
+
+            if (checks is { MostInOneIndustry: { } share, IndustryOn: { } industryOn } && industryOn(trade.Ticker, session) is { } industry
+                && open.Where(one => industryOn(one.Trade.Ticker, session) == industry).Sum(one => one.Left * one.Trade.Buy) + (plan.Shares * trade.Buy) > share * worth)
+            {
+                return Pass(SharedChecks.IndustryFull);
+            }
 
             if (position.Cost > cash)
             {

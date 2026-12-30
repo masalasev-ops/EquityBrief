@@ -69,7 +69,7 @@ public static class SharedResults
     static readonly SharedCash[] Ways = [SharedCash.Turns, SharedCash.Rise];
 
     // The orders of one half, each strategy's by its place among the turns, with the picks they were made from.
-    sealed class Laid(SharedPicks picks, string half)
+    internal sealed class Laid(SharedPicks picks, string half)
     {
         readonly Dictionary<(int Strategy, string Ticker, DateOnly Session), decimal> closes = [];
         readonly Dictionary<PaperTrade, SharedPick> from = new(ReferenceEqualityComparer.Instance);
@@ -120,15 +120,43 @@ public static class SharedResults
         }
 
         static SharedOrder OrderOf(PaperTrade trade, int place, SharedPick pick) =>
-            new(trade, place, pick.Order ?? double.NaN, pick.ThenBy ?? double.NaN, pick.Rise, pick.Industry, pick.AtTheOpen, SellsAtTheClose: PaperAccount.SellsAtTheClose(trade));
+            new(trade, place, pick.Order ?? double.NaN, pick.ThenBy ?? double.NaN, pick.Rise, pick.Industry, pick.AtTheOpen, SellsAtTheClose: PaperAccount.SellsAtTheClose(trade)) { Reward = pick.Reward, Under = pick.Under };
+
+        // The same orders with the holdings of the strategies named bought in so many parts a week apart, each an order of its own.
+        // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
+        public IReadOnlyList<SharedOrder> InParts(int parts, IReadOnlyCollection<string> families)
+        {
+            var orders = new List<SharedOrder>();
+
+            foreach (var strategy in picks.Strategies)
+            {
+                foreach (var pick in strategy.Halves.Where(one => one.Half == half).SelectMany(one => one.Picks))
+                {
+                    foreach (var one in families.Contains(strategy.Family, StringComparer.Ordinal) ? [pick, .. (pick.Later ?? []).Take(parts - 1)] : new[] { pick })
+                    {
+                        if (one.Trade() is { } trade)
+                        {
+                            from[trade] = one;
+                            orders.Add(OrderOf(trade, Place(strategy.Family), one) with
+                            {
+                                Parts = families.Contains(strategy.Family, StringComparer.Ordinal) ? parts : 1,
+                                ChosenOn = families.Contains(strategy.Family, StringComparer.Ordinal) ? pick.Listed : null,
+                            });
+                        }
+                    }
+                }
+            }
+
+            return orders;
+        }
 
         public decimal? Close(SharedOrder order, DateOnly session) =>
             closes.TryGetValue((order.Strategy, order.Trade.Ticker, session), out var close) ? close : null;
 
         public SharedPick PickOf(SharedOrder order) => from[order.Trade];
 
-        public SharedWalk Walk(SharedCash way, IReadOnlyList<SharedOrder>? orders = null, IReadOnlyList<DateOnly>? sessions = null, int seed = 0) =>
-            SharedAccount.Walk(Account, orders ?? Orders, sessions ?? Sessions, Close, way, seed);
+        public SharedWalk Walk(SharedCash way, IReadOnlyList<SharedOrder>? orders = null, IReadOnlyList<DateOnly>? sessions = null, int seed = 0, SharedChecks? checks = null) =>
+            SharedAccount.Walk(Account, orders ?? Orders, sessions ?? Sessions, Close, way, seed, checks);
     }
 
     static int Place(string family) => SharedPicks.Turns.ToList().IndexOf(family);
