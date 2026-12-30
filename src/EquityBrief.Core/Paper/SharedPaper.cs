@@ -269,9 +269,9 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
 
     public static IReadOnlyList<SharedPast> Past { get; } =
     [
-        new("GSPC", 0m, 0m),
-        new(FundHoldings.MidCapIndex, 0m, 0m),
-        new(FundHoldings.SmallCapIndex, 0m, 0m),
+        new("GSPC", 240_316.36m, 331_214.82m),
+        new(FundHoldings.MidCapIndex, 210_858.34m, 242_879.62m),
+        new(FundHoldings.SmallCapIndex, 279_429.22m, 218_463.51m),
     ];
 
     // The test's result on an index, none once a strategy there runs settings the test did not use.

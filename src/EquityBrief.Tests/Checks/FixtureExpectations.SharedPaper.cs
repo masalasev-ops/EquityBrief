@@ -511,6 +511,23 @@ public partial class FixtureExpectations
         Assert.Contains("Gain or loss also counts $5,600 these trades have already paid into its cash, from parts sold and from dividends.", InWords(MarkRenderer.SharedOpen(past)), StringComparison.Ordinal);
     }
 
+    // What the test over past prices left on each index, to the cent, as two programs worked it from the orders it kept: ahead of the
+    // fund on the S&P 600 and behind it on the other two, which each page says as it is.
+    [Fact]
+    public void EachIndexStatesWhatItsOwnAccountBecameInTheTestAndThatItIsNoProof()
+    {
+        Assert.Equal(
+            [("GSPC", 240_316.36m, 331_214.82m), ("MID", 210_858.34m, 242_879.62m), ("SML", 279_429.22m, 218_463.51m)],
+            SharedPaper.Past.Select(past => (past.Index, past.Became, past.Fund)));
+
+        static string Notice(string index) => InWords(MarkRenderer.SharedPastNotice(index));
+
+        Assert.Contains("In a test over past prices, from January 2019 to 29 December 2026, an account like this one turned $100,000 into $210,858 , and the fund, IJH, turned it into $242,880 .", Notice("MID"), StringComparison.Ordinal);
+        Assert.Contains("turned $100,000 into $279,429 , and the fund, IJR, turned it into $218,464 .", Notice("SML"), StringComparison.Ordinal);
+        Assert.All(new[] { "MID", "SML" }, index => Assert.Contains("The strategies' picks were chosen using these same years, so this past result is not proof.", Notice(index), StringComparison.Ordinal));
+        Assert.Contains("one on the S&P 500 ended $90,898 behind the fund, SPY.", InWords(MarkRenderer.SharedNone("GSPC", "S&P 500")), StringComparison.Ordinal);
+    }
+
     // Before the night it opens, its page and its card say when it does, and its page how it works; the S&P 500 runs none at any time.
     [Fact]
     public void BeforeItOpensTheSharedAccountSaysWhenItDoes()
