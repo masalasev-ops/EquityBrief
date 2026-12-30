@@ -58,8 +58,12 @@ public partial class ReadSurface
                 set,
                 "/screens/paper?universe=400",
                 "/screens/paper?universe=400&bought=closed",
-                "/screens/paper?universe=400&variants=drift&rule=drift");
+                "/screens/paper?universe=400&variants=drift&rule=drift",
+                "/screens/paper/shared?universe=400",
+                "/screens/paper/shared?universe=500");
         }
+
+        pages.AddRange((await FixtureExpectations.SharedPagesSent()).Select((html, at) => (PlainWords.PaperPage, $"the shared account's page, its night {at + 1}", html)));
 
         using (var loop = new TemporaryStore().Migrated())
         {

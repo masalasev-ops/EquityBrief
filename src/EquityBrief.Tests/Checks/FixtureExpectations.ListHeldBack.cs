@@ -119,7 +119,7 @@ public partial class FixtureExpectations
         // The pages of the accounts, whichever list a pick came by.
         static readonly string[] AccountPages =
         [
-            .. new[] { "reached", "paper/orders", "paper/accounts", "paper/closed", "paper/mine", "paper/changed", "paper/worth" }
+            .. new[] { "reached", "paper/orders", "paper/accounts", "paper/shared", "paper/closed", "paper/mine", "paper/changed", "paper/worth" }
                 .Concat(NewsOrders.Select(order => "paper/rule/" + order.Family).Distinct())
                 .Select(page => page + "?universe=500"),
         ];

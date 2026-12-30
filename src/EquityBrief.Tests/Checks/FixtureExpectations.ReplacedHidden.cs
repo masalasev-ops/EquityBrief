@@ -332,7 +332,7 @@ public partial class FixtureExpectations
         string[] asked =
         [
             .. from index in new[] { "500", "400", "600" }
-               from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/closed", "paper/mine", "paper/changed", "paper/worth" }
+               from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/shared", "paper/closed", "paper/mine", "paper/changed", "paper/worth" }
                    .Concat(NewsOrders.Select(order => "paper/rule/" + order.Family).Distinct())
                select $"{page}?universe={index}",
             .. OfTheReplaced.SelectMany(ticker => new[] { $"chart/{ticker}?universe=400", $"name/{ticker}?universe=400" }),
@@ -345,6 +345,11 @@ public partial class FixtureExpectations
 
         return pages;
     }
+
+    // Every page but the shared account's own, and Accounts without its card.
+    static IReadOnlyDictionary<string, string> ButTheSharedAccount(IReadOnlyDictionary<string, string> pages) =>
+        pages.Where(page => !page.Key.StartsWith("paper/shared", StringComparison.Ordinal))
+            .ToDictionary(page => page.Key, page => Regex.Replace(page.Value, "<section class=\"card\" data-card=\"shared-account\">.*?</section>", string.Empty, RegexOptions.Singleline), StringComparer.Ordinal);
 
     // The words about the first place two pages differ.
     internal static string FirstApart(string one, string other)
@@ -388,7 +393,14 @@ public partial class FixtureExpectations
             ]));
 
             var evening = InNewYork(OrderThirdDay, 21, 30);
-            var (hidden, without) = (await EveryPageAt(store, evening), await EveryPageAt(never, evening));
+            var (drawn, neverDrawn) = (await EveryPageAt(store, evening), await EveryPageAt(never, evening));
+            var (hidden, without) = (ButTheSharedAccount(drawn), ButTheSharedAccount(neverDrawn));
+
+            // The shared account's one lot of cash bought QUAB, so its own page alone keeps it, on the index it was bought on.
+            // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+            Assert.Contains("QUAB", drawn["paper/shared?universe=400"], StringComparison.Ordinal);
+            Assert.Equal(neverDrawn["paper/shared?universe=600"], drawn["paper/shared?universe=600"]);
+            Assert.Equal(neverDrawn["paper/shared?universe=500"], drawn["paper/shared?universe=500"]);
 
             Assert.True(hidden.Count > 50, $"{hidden.Count} pages read, expected over 50.");
             Assert.All(hidden, page => Assert.True(page.Value == without[page.Key], $"{page.Key} reads otherwise: {FirstApart(page.Value, without[page.Key])}"));
@@ -425,10 +437,10 @@ public partial class FixtureExpectations
             never.Execute($"DELETE FROM order_change WHERE session_date = '{Day(OrderThirdDay)}';");
             Assert.Contains("data-changes=\"none\"", await Orders(2), StringComparison.Ordinal);
 
-            // The night after names none of the three anywhere.
+            // The night after names none of the three anywhere but on the shared account's page.
             TradedAt(store, OrderFourthDay, 55m, 100m);
             await NightWorked(store, OrderFourthDay);
-            Assert.All(Other(await EveryPageAt(store, InNewYork(OrderFourthDay, 21, 30))), page => Assert.DoesNotMatch("\\b(PULB|DRIB|QUAB)\\b", page.Value));
+            Assert.All(Other(ButTheSharedAccount(await EveryPageAt(store, InNewYork(OrderFourthDay, 21, 30)))), page => Assert.DoesNotMatch("\\b(PULB|DRIB|QUAB)\\b", page.Value));
         }
     }
 

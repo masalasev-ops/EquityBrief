@@ -765,7 +765,13 @@ public partial class FixtureExpectations
             async Task ReadsTheSame(DateOnly night)
             {
                 var at = InNewYork(night, 21, 30);
-                var (one, other) = (await EveryPageAt(open, at), await EveryPageAt(shut, at));
+                var (drawnOpen, drawnShut) = (await EveryPageAt(open, at), await EveryPageAt(shut, at));
+                var (one, other) = (ButTheSharedAccount(drawnOpen), ButTheSharedAccount(drawnShut));
+
+                // The shared account's own cash bought QUAB, so its page says it sold with the setting it came from.
+                // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+                Assert.NotEqual(drawnOpen["paper/shared?universe=400"], drawnShut["paper/shared?universe=400"]);
+                Assert.Equal(drawnOpen["paper/shared?universe=600"], drawnShut["paper/shared?universe=600"]);
 
                 Assert.True(one.Count > 50, $"{one.Count} pages read, expected over 50.");
                 Assert.All(one, page => Assert.True(page.Value == other[page.Key], $"{page.Key} on {Day(night)} reads otherwise: {FirstApart(page.Value, other[page.Key])}"));

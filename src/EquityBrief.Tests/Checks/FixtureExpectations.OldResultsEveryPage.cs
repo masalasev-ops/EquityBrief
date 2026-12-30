@@ -130,14 +130,14 @@ public partial class FixtureExpectations
         string[] routes =
         [
             .. from index in new[] { "500", "400", "600" }
-               from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/closed", "paper/mine", "paper/changed", "paper/worth", "ledger" }.Concat(NewsOrders.Select(order => "paper/rule/" + order.Family).Distinct())
+               from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/shared", "paper/closed", "paper/mine", "paper/changed", "paper/worth", "ledger" }.Concat(NewsOrders.Select(order => "paper/rule/" + order.Family).Distinct())
                select $"/screens/{page}?universe={index}",
             .. NewsOrders.Where(order => stocks.Contains(order.Ticker, StringComparer.Ordinal)).SelectMany(order => new[] { "chart/", "name/" }.Select(page => $"/screens/{page}{order.Ticker}?universe={Web.App.Universes.ByCode(order.Index)!.Word}")),
             "/screens/history?part=families", "/screens/history", "/screens/run",
         ];
 
         // The rest draw what was ordered, bought and sold, and a price strategy's stock of its own page no card.
-        string[] drawNone = [.. routes.Where(route => new[] { "/reached?", "/orders?", "/closed?", "/mine?", "/changed?", "/worth?", "/name/PULA?", "/name/PULB?", "/name/BROC?" }.Any(part => route.Contains(part, StringComparison.Ordinal)))];
+        string[] drawNone = [.. routes.Where(route => new[] { "/shared?", "/reached?", "/orders?", "/closed?", "/mine?", "/changed?", "/worth?", "/name/PULA?", "/name/PULB?", "/name/BROC?" }.Any(part => route.Contains(part, StringComparison.Ordinal)))];
 
         await ReadSurface.DrawsNoOldResult(store, FixedClock.At(InNewYork(OrderReadNight, 20, 55), SessionZones.UnitedStates), routes, drawNone);
     }

@@ -3853,6 +3853,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
                 one.Version.Walk?.Open ?? 0,
                 !one.Record))],
             MarketNights = await read.MarketNightsAsync(reading.Code, from, accountsOn),
+            Shared = await read.SharedAsync(reading, accountsOn, walkedOn),
         };
     }
 
@@ -5370,6 +5371,21 @@ app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SingleP
 // What changed since yesterday, the rules' accounts' and the operator's own trades' page and the AI stock picker's accounts'.
 // see: What changed since yesterday stands on a page under Paper trading and one under the AI stock picker and on Home no more
 app.MapGet(SinglePageApp.PaperChangedScreen, (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) => ChangedPageAsync(request, read, marks, page, store, pickers: false));
+
+// The index's shared account: one lot of cash taking the orders of all six strategies, beside their own accounts.
+// see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+app.MapGet(SinglePageApp.SharedScreen, async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var (night, settings) = (await read.NewestNightAsync(), StatusSettings());
+    var selector = night is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.SharedRoute) : string.Empty;
+
+    int Page(string key) => int.TryParse(request.Query[key].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked) && asked > 0 ? asked : 1;
+
+    return Results.Content(
+        page.SharedRegion(marks, night is { } on ? await read.SharedAsync(within, on, settings) : null, night, within, settings.Size, new(Page(SinglePageApp.SharedCashKey), Page(SinglePageApp.SharedHeldKey), Page(SinglePageApp.SharedWaitingKey), Page(SinglePageApp.SharedSoldKey)), selector),
+        "text/html; charset=utf-8");
+});
 
 // Whether each strategy is worth running, which opens on why the paper trades of the settings running now lost money.
 // see: The report comes first in two early parts, and no rule change is approved before the years to 2018 stand on its page

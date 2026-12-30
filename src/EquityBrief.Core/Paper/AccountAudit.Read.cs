@@ -6,7 +6,7 @@ namespace EquityBrief.Core.Paper;
 
 // Every account the pages draw on the three indices, read through the one reader the pages, the order changes and the picks
 // proof read: each rule's and book's live or provisional account, each variant, each earlier revision walked as its own account,
-// and each of the AI stock picker's accounts, its running version's, each paper and earlier version's, its fixed 5 and the
+// the shared account, and each of the AI stock picker's accounts, its running version's, each paper and earlier version's, its fixed 5 and the
 // trained partner's. The operator's own trades are not an account the system places.
 // see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
 public static partial class AccountAudit
@@ -39,6 +39,12 @@ public static partial class AccountAudit
                 }
             }
 
+            // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+            if (SharedPaper.OpenOn(index, night))
+            {
+                accounts.Add(new Account(index, SharedAccount + " on the " + name, SharedAccount, capped, AsItBought(await SharedPaper.WalkAsync(reads, worked, settings, night)), []));
+            }
+
             IReadOnlyList<PickerAccountOrders> pickers =
             [
                 .. await AccountOrderWork.PickerAccountsAsync(reads, index, name, night, settings),
@@ -53,6 +59,10 @@ public static partial class AccountAudit
 
         return accounts;
     }
+
+    // The shared account's orders as its walk took them, each placed by when its walk came to it, which is the order they are replayed in.
+    public static IReadOnlyList<PaperTaken> AsItBought(SharedWalk walk) =>
+        [.. walk.Orders.Select((one, at) => new PaperTaken(one.Order.Trade with { Place = at }, one.Shares, one.Skipped))];
 
     // A picker account's picks as its walk took them: the shares each bought, or why it bought none.
     static IReadOnlyList<PaperTaken> Taken(PickerAccountOrders picker) =>

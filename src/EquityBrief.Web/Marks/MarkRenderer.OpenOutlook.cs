@@ -230,20 +230,23 @@ public sealed partial class MarkRenderer
 
     // A trade's way from its stop on the left to its take-profit on the right, with where it was bought and its price now on it.
     // One with no take-profit price, or no stop, has that end drawn a quarter of the way again past its price and its buy.
-    static string Track(StatementTrade trade, PaperBoughtView? drawn, string stopSaid)
+    static string Track(StatementTrade trade, PaperBoughtView? drawn, string stopSaid) =>
+        Track(trade, drawn?.Stop, drawn?.Target, stopSaid, "take-profit");
+
+    static string Track(StatementTrade trade, decimal? stopAt, decimal? takeAt, string stopSaid, string takeSaid, string extra = "")
     {
         var (buy, now) = (trade.Trade.Buy, trade.Marked ? trade.Price : trade.Trade.Buy);
         var (low, high) = (Math.Min(buy, now), Math.Max(buy, now));
-        var from = drawn?.Stop ?? low - (Math.Max((drawn?.Target ?? high) - low, low / 20m) / 4m);
-        var to = drawn?.Target ?? high + (Math.Max(high - from, high / 20m) / 4m);
+        var from = stopAt ?? low - (Math.Max((takeAt ?? high) - low, low / 20m) / 4m);
+        var to = takeAt ?? high + (Math.Max(high - from, high / 20m) / 4m);
 
         string At(decimal price) => ((OpenTradeEnds.Along(price, from, to) ?? 0) * 100).ToString("0.#", Invariant);
 
         var along = OpenTradeEnds.Along(buy, from, to) ?? 0;
         var side = along < 0.2m ? " at-left" : along > 0.8m ? " at-right" : string.Empty;
-        var left = drawn?.Stop is { } stop ? $"{stopSaid} <b class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{DollarsOf(stop)}</b>" : "no stop price";
-        var right = drawn?.Target is { } take ? $"take-profit <b class=\"gain\"{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>{DollarsOf(take)}</b>" : "no take-profit price";
+        var left = stopAt is { } stop ? $"{stopSaid} <b class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{DollarsOf(stop)}</b>" : "no stop price";
+        var right = takeAt is { } take ? $"{takeSaid} <b class=\"gain\"{App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact)}>{DollarsOf(take)}</b>" : "no take-profit price";
 
-        return $"<span class=\"ot-track\"><span class=\"ot-end\">{left}</span><span class=\"ot-end far\">{right}</span><span class=\"ot-rail\"></span><i class=\"ot-buy\" style=\"left:{At(buy)}%\"></i>{(trade.Marked ? $"<i class=\"ot-now\" style=\"left:{At(now)}%\"></i>" : string.Empty)}<span class=\"ot-bought{side}\" style=\"left:{At(buy)}%\">bought {ShortDay(trade.Trade.Bought)}</span></span>";
+        return $"<span class=\"ot-track\"{extra}><span class=\"ot-end\">{left}</span><span class=\"ot-end far\">{right}</span><span class=\"ot-rail\"></span><i class=\"ot-buy\" style=\"left:{At(buy)}%\"></i>{(trade.Marked ? $"<i class=\"ot-now\" style=\"left:{At(now)}%\"></i>" : string.Empty)}<span class=\"ot-bought{side}\" style=\"left:{At(buy)}%\">bought {ShortDay(trade.Trade.Bought)}</span></span>";
     }
 }

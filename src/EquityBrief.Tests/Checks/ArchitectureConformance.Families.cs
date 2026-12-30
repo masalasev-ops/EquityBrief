@@ -493,9 +493,9 @@ public partial class ArchitectureConformance
         // row of it, and 1943 with the store of what an order opened outside its range did in it, and 1944 with the store of the
         // filings a company's own sale is told from, and 1946 with the catalogue and matrix rows of the closing of what replaced
         // settings still held, and 1948 with the two stores of an industry's news, and 1950 with the catalogue and matrix rows of the
-        // test of one account taking an index's six strategies' orders.
+        // test of one account taking an index's six strategies' orders, and 1952 with that account's card on Accounts and its page.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1950),
+            (789, 853, 6, 4, 855, 876, 1952),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

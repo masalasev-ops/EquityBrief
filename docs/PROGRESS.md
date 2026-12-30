@@ -20442,3 +20442,43 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    - to the night of 31 December: the three older versions' trades closed at the open of 4 January and their orders
               cancelled, read against the audit.
             - to 28.1b: the past figures of the shared accounts, worked again with this sale.
+
+### 28.1b - The S&P 400 and the S&P 600 each have a shared account on paper, open from the night of 4 January 2027   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.2a, 28.2b and 28.2c; in progress, this; next, 28.3, the four trade checks, after which nothing
+            starts until the operator says so.
+Ordered:    by the operator on 2026-12-30: "Shared paper accounts: mid caps and small caps, not large caps." and "Yes, the mockup is
+            approved, with both of your choices. The shared accounts must be open by the night of 4 January". Kept word for word in
+            `prompts/2026-12-30-28.1b-28.2c-operators-order.md`.
+Built:      - one paper account of $100,000 on each of the two, with a page of its own, `#/paper/shared`, and a card on Accounts, as
+              the approved mockup draws them. It starts with cash and takes the orders the six strategies place from that night, in
+              turn, each with its best pick first. It is in none of the 18 accounts' totals, and nothing of it is stored: page, card
+              and the night's check work it from the strategies' own trades by the walk the test used.
+            - the night's check of the accounts replays both, and the sweep of every page holds each figure of the page to the
+              others and the page to its card.
+            - its page is the one that keeps what a replaced setting bought, since the six share one lot of cash.
+Past:       worked again with Fundamentals selling at the next open, from 2019: the S&P 600's $279,429 against the fund's $218,464;
+            the S&P 400's $210,858 against $242,880, where the operator answered on $300,652; the S&P 500's $240,316 against
+            $331,215. On the S&P 400 168 of 200 orders drawn by chance ended above the fund, their middle $281,707, so the fall is
+            in who found cash on which day. The turn order stays as approved, since one picked now would be fitted to the result.
+Differs:    from the mockup in words alone. Sector heavyweights' trades there are held until they close under their 200-day average,
+            which is how the rule sells on both indexes, and not to the next reshuffle. Each card opens on a sentence, as every page's
+            do: how many orders it bought of those that reached their price, how many open trades are up and down, and what the
+            waiting orders come to, which the mockup drew beneath them.
+Tried:      over the store's copy with the account made to open on 30 November and on 10 December: every figure of both pages adds
+            up, and the pages match the mockup at 1440 and at 390 in both palettes.
+Tests:      6,773, 28 more than 28.2c's: the account over a store of made-up orders, its sums and turns worked by hand, what its page
+            says of each kind of trade, the check that replays it, and the sweep that reads its page.
+Mutated:    113, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 111 turn a
+            test red, the ones the first runs missed once tests were written for them. The other two changed nothing, since no trade
+            reaches the branches they sat in, and those two branches are gone.
+Moved:      the sums' own fingerprint, `d1ce614ff73129d5` to `ba92c8a5fd6baeab`, since the account's walk they are worked with changed
+            its file. No migration, and no pinned file of a live rule changed.
+Claims:     1,952, 2 more than 28.2c's: the card's row and the page's row in the table of what each screen draws.
+Guide:      `docs/HOW_IT_WORKS.html`: what the shared account is and how its cash is shared out.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,773 of 6,773 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,952
+            claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    to the night of 4 January: both accounts open with $100,000 and the orders of that night, read on their pages.

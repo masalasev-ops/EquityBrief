@@ -124,6 +124,10 @@ public sealed record PaperPageView(
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
     public EquityBrief.Core.OrderNews.MorningOrders? Morning { get; init; }
 
+    // The index's shared account, which Accounts draws beneath the strategies' own; none before it opens and on an index that runs none.
+    // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+    public EquityBrief.Core.Paper.SharedPaper? Shared { get; init; }
+
     // Each strategy's account on the index beside the same account with no news read before a buy, which a strategy's page draws.
     // see: Each strategy runs on paper without the news check beside its account
     public EquityBrief.Core.Paper.NewsComparisons? News { get; init; }
