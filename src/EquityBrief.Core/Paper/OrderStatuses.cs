@@ -111,9 +111,15 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
 
     public decimal? TakeProfit { get; init; }
 
-    // The account's own words for its shares and money: what a buy cost and risked, or what a sale made after its round trip.
+    // The account's own words for its shares and money: what a buy cost and risked, or what a sale made after its round trip with
+    // the dividends its trade was paid.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public string? Money { get; init; }
+
+    // What a sold trade's dividends came to in dollars, which no night stores and which is worked as the state is read; nothing for
+    // every other state.
+    // see: Paper trades count their dividends as the funds do
+    public decimal Dividends { get; init; }
 
     // The trade as the day left it, bought and open, where its account sold it on a later day, so an earlier night's page draws
     // the trade that night held; none for every other state.
@@ -366,7 +372,7 @@ public static class OrderStatuses
                     states.Add(pick.Skipped is { } why
                         ? state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought }
                         : trade.Ended is { } ended && ended <= day && trade.Sale is { } sale
-                            ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Stop = trade.Stop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null }
+                            ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Stop = trade.Stop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null, Dividends = TradeDividends.Paid(trade, pick.Shares ?? 0) }
                             : state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = trade.Bought, Stop = PaperAccount.StopNow(trade), TakeProfit = trade.HalfSoldOn is null ? trade.Target : null, Money = pick.Shares is { } held ? OrderChanges.BoughtMoney(held, trade) : null, HalfSold = pick.Shares is { } bought ? HalfSoldOf(trade, bought) : null });
                 }
                 else
@@ -462,7 +468,7 @@ public static class OrderStatuses
 
             // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
             // sold first and what sold the rest.
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), Dividends = TradeDividends.Paid(trade, walked.Shares), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
         }
 
         return Held(state, trade, walked.Shares);

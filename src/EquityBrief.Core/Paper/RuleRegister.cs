@@ -58,16 +58,18 @@ public static class RuleRegister
 
     // A registered rule's chips, read off its parameters through its kind's table of short words; none for a rule whose
     // parameters cannot be read or whose evaluator no table is written for.
-    public static IReadOnlyList<RuleChip> ChipsOf(CandidateRow row)
+    public static IReadOnlyList<RuleChip> ChipsOf(CandidateRow row) => ChipsOf(row.Evaluator, row.Parameters);
+
+    public static IReadOnlyList<RuleChip> ChipsOf(string evaluatorName, string parameters)
     {
         try
         {
             // A dip rule's chips are its setting's own, its market setting in the words of its index.
             // see: A dip rule is registered as the family on its index and kept by the dip's own step alone
-            return CandidateEvaluators.Find(row.Evaluator) is DipCandidate dip
-                ? [.. dip.SettingOf(CandidateEvaluator.Read(row.Parameters)).KeyedChipsOn(dip.Index).Select(chip => new RuleChip(chip.Key, chip.Words))]
-                : CandidateEvaluators.Find(row.Evaluator) is { } evaluator && KindOf(evaluator) is { } kind
-                ? RuleChips.Of(kind, CandidateEvaluator.Read(row.Parameters))
+            return CandidateEvaluators.Find(evaluatorName) is DipCandidate dip
+                ? [.. dip.SettingOf(CandidateEvaluator.Read(parameters)).KeyedChipsOn(dip.Index).Select(chip => new RuleChip(chip.Key, chip.Words))]
+                : CandidateEvaluators.Find(evaluatorName) is { } evaluator && KindOf(evaluator) is { } kind
+                ? RuleChips.Of(kind, CandidateEvaluator.Read(parameters))
                 : [];
         }
         catch (Exception failure) when (failure is ArgumentException or JsonException or InvalidCastException or KeyNotFoundException)

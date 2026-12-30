@@ -154,6 +154,16 @@ public partial class ReadSurface
             odd.Days.Where(day => day.Number >= 4).Select(day => string.Create(CultureInfo.InvariantCulture, $"{day.Money:0.00} {day.Share * 100:0.0}%")));
         Assert.EndsWith("The rest ended $81.60 worse than it would have at its trailing stop.", odd.Why, StringComparison.Ordinal);
 
+        // A dollar a share on 18, 21 and 22 Sep, and one before the buy and after the sale: $100 on the hundred shares, $100 more on
+        // the hundred still held as the day the half sold opened, and $50 on the 50 left, each named on its day.
+        // see: Paper trades count their dividends as the funds do
+        var paid = TradeReplays.Of(HalfSoldSale, ReplayedSessions, [], dividends: [.. new[] { 15, 18, 21, 22, 24 }.Select(day => new TradeDividend(Sep(day), 1m)).Where(one => one.On > Sep(16) && one.On <= Sep(23))])!;
+
+        Assert.Equal(
+            ["540.00 10.8%", "465.00 9.3%", "410.00 8.2%", "370.00 7.4%"],
+            paid.Days.Where(day => day.Number >= 3).Select(day => string.Create(CultureInfo.InvariantCulture, $"{day.Money:0.00} {day.Share * 100:0.0}%")));
+        Assert.Equal([Sep(18), Sep(21), Sep(22)], paid.Days.Where(day => day.Events.Contains("Paid a dividend of $1.00 a share")).Select(day => day.Prices.Day));
+
         // Sold on its time limit at the open of 22 Sep, no close past a level decided the rest.
         Assert.Equal(
             "It sold half on 21 Sep at $54.00, after closing at or over its take-profit. The rest sold on 22 Sep at $51.00, on its time limit.",

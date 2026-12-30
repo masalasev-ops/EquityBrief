@@ -57,6 +57,10 @@ public sealed record VerdictPick(
     // Whether it was bought at its stock's own open, and not at its order's price later in the session.
     public bool AtTheOpen { get; init; }
 
+    // Whether it sold at its take-profit or sold a part of itself there; none while it is held and for a plan that names no price
+    // to take profit at.
+    public bool? AtItsTarget { get; init; }
+
     // Whether its lead lies past 20 risks either way, so its half's averages count it as none; its account bought and sold it all
     // the same.
     // see: A past trade still held or cut short or past 20 times its risk stands in its account, and none of the three is in an average
@@ -492,6 +496,7 @@ public static partial class VerdictWalks
             AtTheOpen = atTheOpen,
             Sold = fill.Sold is { } sold ? tape.Calendar[sold.Session] : null,
             Sale = fill.Result is { } made ? Price(bought.Price * (1 + made)) : null,
+            AtItsTarget = fill.Sold is null ? null : fill.Half is not null || fill.Reason == TakeProfit.TookProfit,
             Parts = fill.Half is { } half && Price(half.Price) is { } at ? [new PartSale(tape.Calendar[half.Session], at, 0.5m, true)] : [],
         };
     }
@@ -510,6 +515,7 @@ public static partial class VerdictWalks
         var (opens, highs, lows, shut) = prices.Of(listing.Name);
         (int Bar, double Price, int Ended)? held = null;
         double? placed = null;
+        string? ending = null;
         double? target = listing.Trails || double.IsNaN(listing.Target) ? null : listing.Target;
         var order = PlanTrades.Place(plan ?? Traded, family, one, listing.Bar, listing.Stop, target, listing.Trails ? listing.Trail : null, listing.Cap)
             ?? PlanTrades.Unplaced(plan ?? Traded, listing.Stop, listing.Cap);
@@ -525,7 +531,7 @@ public static partial class VerdictWalks
 
             if (state is { FillBar: { } bar, Fill: { } price, Outcome: { } outcome } && listing.Session + bar - listing.Bar + outcome.Sessions == exit)
             {
-                (held, placed) = ((bar, price, bar + outcome.Sessions), state.Stop);
+                (held, placed, ending) = ((bar, price, bar + outcome.Sessions), state.Stop, outcome.End);
             }
         }
         else if (OpenFills.OpenAfter(one, listing.Bar) is { } price && IndexNightRead.BarOf(one, exit) is >= 0 and var ended)
@@ -558,6 +564,7 @@ public static partial class VerdictWalks
             Day = placed is { } stop ? DayOf(order, levels, one, listing.Bar, (opens, highs, lows, shut), (bought, fill, stop, sold), risk, result, benchmark) : null,
             Bought = one.Bars[bought].Session,
             AtTheOpen = fill == opens[bought],
+            AtItsTarget = ending is null || target is null && order.TakeProfit is null ? null : ending == PlanPoints.Reached || parts.Sold.Count > 0,
             Sold = one.Bars[sold].Session,
             Buy = Price(fill),
             Stop = placed is { } under ? Price(under) : null,

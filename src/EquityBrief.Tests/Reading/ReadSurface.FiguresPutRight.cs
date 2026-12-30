@@ -144,7 +144,7 @@ public partial class ReadSurface
     }
 
     // Worked by hand: the constructed S&P 400 night stored one market check for every rule, 52 in 100 of its stocks above their
-    // 200-day average against the 45 the rules need. Home names both, as Plans does, and never says no share is stored.
+    // 200-day average against the 45 three of them need. Home names both, as Plans does, and never says no share is stored.
     [Fact]
     public async Task HomeDrawsTheMarketLevelPlansDrawsOnANightEveryRuleReadOneCheck()
     {
@@ -154,7 +154,7 @@ public partial class ReadSurface
 
         var home = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
 
-        Assert.Contains("Most stocks are in long-term uptrends, and the rules buy only when at least 45% are.", home, StringComparison.Ordinal);
+        Assert.Contains("Most stocks are in long-term uptrends. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", home, StringComparison.Ordinal);
         Assert.DoesNotContain("No share of stocks in long-term uptrends is stored", home, StringComparison.Ordinal);
         Assert.Matches("data-line=\"market\">.*?45%", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/tonight?universe=400")));
     }

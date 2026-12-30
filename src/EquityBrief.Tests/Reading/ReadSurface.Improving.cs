@@ -292,7 +292,7 @@ public partial class ReadSurface
 
         Assert.Contains("On the rule's account: 45 shares, up to $4,545, 4.5% of the account, its fixed share of the account in each stock.", Way(ImprovingRule.Name, "MID", money: ordered), StringComparison.Ordinal);
         Assert.Contains("It also sells when a monthly reshuffle drops it, or on its last day in the index.", Way(QualityRule.Name, "MID"), StringComparison.Ordinal);
-        Assert.Contains("Take profit on half at the close of a day that closes at or above 109.00.", Way(ImprovingRule.Name, "SML", "half 1.5"), StringComparison.Ordinal);
+        Assert.Contains("Take profit on half at the close of a day that closes at or above 109.00, counted at that price and not at a higher close.", Way(ImprovingRule.Name, "SML", "half 1.5"), StringComparison.Ordinal);
     }
 
     [Fact]

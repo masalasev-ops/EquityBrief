@@ -201,7 +201,8 @@ public sealed partial class ReadApi
             }
         }
 
-        var now = await AsTradedAsync(stored);
+        // Each line is put on the prices its trade traded at first, and the dividends its night did not count go into its money after.
+        var now = await SaleDividends.PaidAsync(Paper, await AsTradedAsync(stored));
 
         return
         [

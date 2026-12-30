@@ -107,16 +107,16 @@ public sealed partial class MarkRenderer
             var trade = holding.Pick;
             var parts = new List<string>
             {
-                trade.Buy is { } fill ? Formatted($"bought at {Figures.Dollars(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty) : "it buys at the next open",
+                trade.Buy is { } fill ? Formatted($"bought at {Figures.Dollars(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty) : "it buys " + EquityBrief.Core.Loop.BookRanges.HowItBuys(heldCard.Family, trade.Night),
             };
             var exits = new List<string>();
 
             // see: One function states how an account sells and every page states an exit by it
             var once = EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family);
 
-            if (heldCard.Target is { } heldTarget)
+            foreach (var (share, price) in heldCard.SellsAbove)
             {
-                exits.Add(Formatted($"{once} at or above {Figures.Dollars(heldTarget)}"));
+                exits.Add(Formatted($"{once} at or above {Figures.Dollars(price)}{(share is null ? string.Empty : " for " + share + " of it")}"));
             }
 
             if (heldCard.Stop is { } heldStop)
@@ -163,6 +163,7 @@ public sealed partial class MarkRenderer
                 parts.Add(
                     card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
                     : card.Zone is { } zone ? Formatted($"{(card.Waits is null ? "buy" : strategy + "'s order still waits to buy")} {(zone.Ranged ? "at up to" : "if the price dips to about")} {Figures.Dollars(zone.Price)} {zone.WithinWords}, its last close {Figures.Dollars(zone.LastClose)}")
+                    : card.Entry is { } ranged && BuysInItsRange(card) ? "buy " + InItsRange(ranged)
                     : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Figures.Dollars(entry)}") : "buy at the next open, at whatever price it opens");
             }
 
@@ -171,9 +172,9 @@ public sealed partial class MarkRenderer
                 parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} below {Figures.Dollars(stop)}"));
             }
 
-            if (card.Target is { } target)
+            foreach (var (share, price) in card.SellsAbove)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} at or above {Figures.Dollars(target)}"));
+                parts.Add(Formatted($"sell {(share is null ? string.Empty : share + " ")}{EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} at or above {Figures.Dollars(price)}"));
             }
 
             if (card.Cap is { } cap)

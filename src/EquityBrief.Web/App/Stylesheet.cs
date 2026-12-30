@@ -1820,8 +1820,7 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
  .list-table.sums-halves td,.list-table.sums-history td{display:block;border:0;padding:3px 0;text-align:left}
  .list-table.sums-halves td:first-child,.list-table.sums-history td:first-child{font-weight:600}
  .list-table.sums-tbl td::before{display:block;font:600 10.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
- .list-table.sums-halves td[data-half='long']::before{content:'2005 to 2018, the long test'}
- .list-table.sums-halves td[data-half='recent']::before{content:'2019 to now'}
+ .list-table.sums-halves td[data-h]::before{content:attr(data-h)}
  .list-table.sums-history td:nth-child(2)::before{content:'Ran'}
  .list-table.sums-history td:nth-child(3)::before{content:'What changed going into it'}
  .list-table.sums-history td:nth-child(4)::before{content:'Why'}

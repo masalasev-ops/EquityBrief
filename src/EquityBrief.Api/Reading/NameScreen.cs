@@ -2345,12 +2345,15 @@ public static partial class NameScreen
         {
             var setup = EquityBrief.Core.Paper.StrategyNames.Of(trade.Card.Family);
             // A buy made states the price it paid, its plan's price, its range's or the open where it opened under them, and one
-            // not yet made says it buys at the next open at whatever price it opens.
+            // not yet made says it buys at the next open at whatever price it opens, a monthly strategy's only inside its range.
             // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
+            // see: A page states the settings its strategy runs with, and a check reads each beside its rule
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
             var line = trade.Pick is { FilledOn: { } filled, Buy: { } paid }
                 ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:#,##0.00}.")
-                : FormattableString.Invariant($"{named} is held: picked by {setup} on {trade.Pick.Night:d MMM}, it buys at the next open, at whatever price it opens.");
+                : FormattableString.Invariant($"{named} is held: picked by {setup} on {trade.Pick.Night:d MMM}, it buys ")
+                    + EquityBrief.Core.Loop.BookRanges.HowItBuys(trade.Card.Family, trade.Pick.Night)
+                    + (EquityBrief.Core.Loop.BookRanges.RangedFamily(trade.Card.Family, trade.Pick.Night) ? "." : ", at whatever price it opens.");
 
             return new HeadlineView(line, Written: false) { Company = named };
         }

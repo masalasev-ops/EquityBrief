@@ -524,6 +524,27 @@ public partial class FixtureExpectations
         Assert.Equal(recent.Edge!.Value, SumsReal(store, $"SELECT record_edge FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'recent';")!.Value, 12);
         Assert.Equal(1L, Scalar(store, $"SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'recent' AND sharpe IS NOT NULL AND fund_sharpe IS NOT NULL AND fund = 'SPY';"));
         Assert.Equal((long)recent.Picks.Count, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half = 'recent';"));
+
+        // How the eleven were held, counted again off the store's own bars: the first session one was bought on, the middle of the
+        // sessions they were held, the ninth shortest of them, by which three in four had ended, and the middle of how far each closed
+        // under its buy before its sale, against what it risked; and each part the run walked nothing of says none of them.
+        VerdictPick[] closed = [.. recent.Picks.Where(pick => pick.Edge is not null)];
+        long[] lengths = [.. closed.Select(pick => Scalar(store, FormattableString.Invariant($"SELECT COUNT(*) FROM bar WHERE ticker = '{pick.Ticker}' AND session_date > '{pick.Bought:yyyy-MM-dd}' AND session_date <= '{pick.Sold:yyyy-MM-dd}';"))).Order()];
+        double[] deepest =
+        [
+            .. closed.Select(pick => Query(store, FormattableString.Invariant($"SELECT close FROM bar WHERE ticker = '{pick.Ticker}' AND session_date >= '{pick.Bought:yyyy-MM-dd}' AND session_date < '{pick.Sold:yyyy-MM-dd}';"))
+                    .Select(SumsMoney).Append(pick.Buy!.Value).Min() is var lowest ? (double)((lowest - pick.Buy.Value) / (pick.Buy.Value - pick.Stop!.Value)) : 0)
+                .Order(),
+        ];
+
+        Assert.Equal(
+            [FormattableString.Invariant($"{closed.Min(pick => pick.Bought):yyyy-MM-dd}|11|{lengths[5]}|{lengths[8]}")],
+            Query(store, $"SELECT first_bought, held_trades, median_sessions, ended_within FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'recent';"));
+        Assert.Equal(deepest[5], SumsReal(store, $"SELECT worst_close FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'recent';")!.Value, 12);
+        Assert.Equal(closed.Count(pick => pick.AtItsTarget is true) / 11.0, SumsReal(store, $"SELECT reached_target FROM verdict_account WHERE run_id = '{firstRun}' AND half = 'recent';")!.Value, 12);
+        Assert.Contains(closed, pick => pick is { Ticker: "DDD", AtItsTarget: true });
+        Assert.Contains(closed, pick => pick is { Ticker: "CCC", AtItsTarget: false });
+        Assert.Equal(2L, Scalar(store, $"SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}' AND half <> 'recent' AND first_bought IS NULL AND held_trades IS NULL AND median_sessions IS NULL AND ended_within IS NULL AND worst_close IS NULL AND reached_target IS NULL;"));
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half <> 'recent';"));
         Assert.Equal(["account|53", "fund|53"], Query(store, $"SELECT line, COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}' GROUP BY line ORDER BY line;"));
         Assert.Equal(

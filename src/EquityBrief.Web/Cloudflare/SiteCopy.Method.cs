@@ -137,7 +137,7 @@ public static partial class SiteCopy
         RiskMultiple().Replace(
             RewardShortOfRisk().Replace(
                 RiskMultipleBeforeDollars().Replace(
-                    NoEarlierHigh().Replace(text, "No earlier high far enough above the buy, so its take-profit is "),
+                    NoEarlierHigh().Replace(text, "No earlier high far enough above ${from}, so its take-profit is "),
                     string.Empty),
                 "the reward is too small for the risk"),
             "a set multiple of the risk");
@@ -145,10 +145,10 @@ public static partial class SiteCopy
     [GeneratedRegex(@"at or above (?<what>it\b|its take-profit price\b|the target of [0-9][0-9,.]*[0-9]|\$?[0-9][0-9,]*(?:\.[0-9]+)?)")]
     private static partial Regex AtOrAbove();
 
-    [GeneratedRegex(@"No earlier high (?:[0-9]+(?:\.[0-9]+)? times the risk or more )?above the buy, so it aims for [0-9]+(?:\.[0-9]+)? times the risk: ")]
+    [GeneratedRegex(@"No earlier high (?:[0-9]+(?:\.[0-9]+)? times the risk or more )?above (?<from>the buy|the close it was chosen at), so it aims for [0-9]+(?:\.[0-9]+)? times the risk: ")]
     private static partial Regex NoEarlierHigh();
 
-    [GeneratedRegex(@"\b[0-9]+(?:\.[0-9]+)? times the risk: (?=\$)")]
+    [GeneratedRegex(@"\b[0-9]+(?:\.[0-9]+)? times the risk(?: from the close it was chosen at)?: (?=\$)")]
     private static partial Regex RiskMultipleBeforeDollars();
 
     [GeneratedRegex(@"the reward is [0-9]+(?:\.[0-9]+)? times the risk, needs [0-9]+(?:\.[0-9]+)?")]

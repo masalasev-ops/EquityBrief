@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Indicators;
 using EquityBrief.Core.Prices;
 using EquityBrief.Data;
@@ -469,6 +470,17 @@ public sealed partial class ReadApi
             bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal),
             bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal));
     }
+
+    // Those members' dividends after the day their sessions start on, on the shares their bars are drawn on.
+    // see: Paper trades count their dividends as the funds do
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>> JudgeDividendsAsync(
+        IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars,
+        IReadOnlyDictionary<string, IReadOnlyList<double>> splits,
+        DateOnly from) =>
+        (await Paper.DividendsAsync([.. bars.Keys], from)).ToDictionary(
+            pair => pair.Key,
+            pair => TradeDividends.OnTheNewestShares(pair.Value, [.. bars[pair.Key].Select(row => row.Session)], splits[pair.Key]),
+            StringComparer.Ordinal);
 
     // Each member's typical daily move on each night named.
     public Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), double>> JudgeTypicalsAsync(IReadOnlyList<DateOnly> nights) =>

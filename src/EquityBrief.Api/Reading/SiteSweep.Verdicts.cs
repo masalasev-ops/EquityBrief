@@ -9,9 +9,9 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // A rule's own page held to the newest finished sums run's rows: each of its four cards drawn, each half's state and figures
-// as its row stores them, its live line's weeks and weeks to go adding to the wait, its year rows summing to its sides and to
-// the stored years, no revision reading that no reason was recorded, and each revision's closed trades compared and still to
-// be as its row counts them.
+// as its row stores them, each half headed by the year its first trade was bought in, its live line's weeks and weeks to go adding
+// to the wait, its year rows summing to its sides and to the stored years, no revision reading that no reason was recorded, and
+// each revision's closed trades compared and still to be as its row counts them.
 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
 // see: A revision's reason is a committed line citing the decision, entry or approval it came from
 public static partial class SiteSweep
@@ -26,7 +26,7 @@ public static partial class SiteSweep
     ];
 
     // The assertions one rule's own page makes.
-    public const int SumsAssertions = 7;
+    public const int SumsAssertions = 8;
 
     static string Whole(int count) => count.ToString(CultureInfo.InvariantCulture);
 
@@ -63,6 +63,21 @@ public static partial class SiteSweep
             }
         }
 
+        // Each half of the account and of where its result came from opens on the year its first trade was bought in, and each table of
+        // its years on the first year that holds a pick.
+        foreach (Match heading in HalfYearsMark().Matches(html))
+        {
+            var half = heading.Groups["half"].Value;
+            var first = heading.Groups["tag"].Value == "th"
+                ? sums?.Half(half)?.FirstBought?.Year
+                : sums?.Years.Where(year => year.Half == half && year.Picks > 0).Min(year => (int?)year.Year);
+
+            if (first is { } from && !heading.Groups["said"].Value.StartsWith(from.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+            {
+                yield return (SiteSweepResult.States, string.Create(CultureInfo.InvariantCulture, $"a part headed \"{heading.Groups["said"].Value}\" holds its first trade in {from}"));
+            }
+        }
+
         if (LiveMark().Match(html) is { Success: true } live)
         {
             var weeks = int.Parse(live.Groups["weeks"].Value, CultureInfo.InvariantCulture);
@@ -90,12 +105,12 @@ public static partial class SiteSweep
                 && SideRowMark().Matches(sides.Groups["rows"].Value).Sum(side => int.Parse(side.Groups["picks"].Value, CultureInfo.InvariantCulture)) is var split
                 && split != drawn)
             {
-                yield return (SiteSweepResult.Counts, string.Create(CultureInfo.InvariantCulture, $"\"{HalfSaid(half)}\" draws year rows summing to {drawn} and a split by the 200-day average summing to {split}"));
+                yield return (SiteSweepResult.Counts, string.Create(CultureInfo.InvariantCulture, $"\"{HalfSaid(half, sums)}\" draws year rows summing to {drawn} and a split by the 200-day average summing to {split}"));
             }
 
             if (storedYears is { } total && total != drawn)
             {
-                yield return (SiteSweepResult.Counts, string.Create(CultureInfo.InvariantCulture, $"\"{HalfSaid(half)}\" draws year rows summing to {drawn} where its stored years sum to {total}"));
+                yield return (SiteSweepResult.Counts, string.Create(CultureInfo.InvariantCulture, $"\"{HalfSaid(half, sums)}\" draws year rows summing to {drawn} where its stored years sum to {total}"));
             }
         }
 
@@ -203,7 +218,7 @@ public static partial class SiteSweep
     // read against the rebuild its row records, and a walked half's figure against its row's.
     static (string Kind, string Words)? HalfFault(string row, string half, string state, string text, VerdictFamilyView? sums)
     {
-        var said = HalfSaid(half);
+        var said = HalfSaid(half, sums);
 
         if (sums?.Half(half) is not { } account)
         {
@@ -241,12 +256,8 @@ public static partial class SiteSweep
         _ => null,
     };
 
-    static string HalfSaid(string half) => half switch
-    {
-        VerdictHalves.Long => "2005 to 2018, the long test",
-        VerdictHalves.Recent => "2019 to now",
-        _ => half,
-    };
+    static string HalfSaid(string half, VerdictFamilyView? sums) =>
+        half is VerdictHalves.Long or VerdictHalves.Recent ? MarkRenderer.HalfYears(sums ?? new([], [], [], []), half) : half;
 
     [GeneratedRegex("data-(?:history|account-card|years) data-family=\"(?<family>[^\"]*)\"")]
     private static partial Regex FamilyMark();
@@ -254,8 +265,11 @@ public static partial class SiteSweep
     [GeneratedRegex("<tr data-row=\"(?<row>[a-z]+)\"><td>[^<]*</td>(?<cells>.*?)</tr>", RegexOptions.Singleline)]
     private static partial Regex AccountRowMark();
 
-    [GeneratedRegex("<td data-half=\"(?<half>[a-z]+)\" data-state=\"(?<state>[a-z ]+)\">(?<text>.*?)</td>", RegexOptions.Singleline)]
+    [GeneratedRegex("<td data-h=\"[^\"]*\" data-half=\"(?<half>[a-z]+)\" data-state=\"(?<state>[a-z ]+)\">(?<text>.*?)</td>", RegexOptions.Singleline)]
     private static partial Regex HalfCellMark();
+
+    [GeneratedRegex("<(?<tag>th|h4)(?: class=\"[^\"]*\")? data-half-years=\"(?<half>[a-z]+)\">(?<said>[^<]*)</")]
+    private static partial Regex HalfYearsMark();
 
     [GeneratedRegex("data-live-weeks=\"(?<weeks>\\d+)\" data-live-to-go=\"(?<togo>\\d+)\"")]
     private static partial Regex LiveMark();

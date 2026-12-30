@@ -31,6 +31,10 @@ public sealed record PaperWorked(
 
     public decimal? Traded(string ticker, DateOnly session) => TradedCloses.TryGetValue((ticker, session), out var close) ? close : null;
 
+    // Each stock's dividends by its ex-dividend dates, which a trade held over one is paid.
+    // see: Paper trades count their dividends as the funds do
+    public IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>> Dividends { get; init; } = new Dictionary<string, IReadOnlyList<(DateOnly, decimal)>>();
+
     public decimal? Fund(DateOnly session) => FundCloses.TryGetValue(session, out var close) ? close : null;
 }
 
@@ -156,11 +160,13 @@ public static class PaperWork
         // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
         var traded = await reads.TradedClosesAsync(tickers, earliest);
 
-        sources = TradeMarks.Of(sources, sessions, Close, (ticker, session) => traded.TryGetValue((ticker, session), out var close) ? close : null);
+        var dividends = await reads.DividendsAsync(tickers, earliest);
+
+        sources = TradeMarks.Of(sources, sessions, Close, (ticker, session) => traded.TryGetValue((ticker, session), out var close) ? close : null, ticker => dividends.GetValueOrDefault(ticker) ?? []);
 
         var views = PaperBooks.Views(sources, tests, years, settings, sessions, night, Close, Fund);
 
-        return new PaperWorked(read, sources, views, closes, fund, sessions, stocks) { TradedCloses = traded };
+        return new PaperWorked(read, sources, views, closes, fund, sessions, stocks) { TradedCloses = traded, Dividends = dividends };
     }
 
     // Each account's figures as the page's tiles and record draw them.

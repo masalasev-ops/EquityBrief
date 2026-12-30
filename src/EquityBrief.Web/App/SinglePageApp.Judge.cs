@@ -91,15 +91,19 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
 
     public long? Left { get; init; }
 
+    // The dividends its stock paid while it was held.
+    // see: Paper trades count their dividends as the funds do
+    public IReadOnlyList<Core.Cards.TradeDividend> Dividends { get; init; } = [];
+
     // The money of the shares its account bought: what they cost; while it is open what the shares left lose at the stop they
     // stand at, and once sold what was at risk at the first; and once sold what they made in dollars after the round trip, a
-    // half sold before the rest at its own price.
+    // half sold before the rest at its own price, with the dividends it was paid.
     public decimal? Cost => Shares is { } held ? held * Paid : null;
 
     public decimal? Risk => (Left ?? Shares) is { } held && (StandsAt ?? Stop) is { } stop ? Core.Paper.DrawnPrices.Risk(held, Paid, stop) : null;
 
     public decimal? Dollars => Shares is { } held && Sold is { } sale
-        ? Core.Cards.PartSales.Made(new Core.Cards.PaperTrade(string.Empty, Bought, Paid, Stop, Ended, sale, RoundTrip, 0) { HalfSoldOn = HalfSoldOn, HalfSale = HalfSale, RestSale = RestSale }, held)
+        ? Core.Cards.PartSales.Made(new Core.Cards.PaperTrade(string.Empty, Bought, Paid, Stop, Ended, sale, RoundTrip, 0) { HalfSoldOn = HalfSoldOn, HalfSale = HalfSale, RestSale = RestSale, Dividends = Dividends }, held)
         : null;
 }
 

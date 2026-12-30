@@ -149,9 +149,10 @@ public static partial class TonightScreen
     }
 
     // Each card of a family whose live rule stands on the index as of the night and drew its list that night: live since
-    // the day it was registered, the variants standing beside it, its rule in the words its registration's name carries,
-    // which the code wrote from its settings, and each pick's why naming that rule. A family whose live rule the night
-    // did not read, one whose evaluator moved among them, keeps the provisional card its list was drawn by.
+    // the day it was registered, the variants standing beside it, its rule off the settings it runs with, or for one running no
+    // plan in the words its registration's name carries, and each pick's why naming that rule. A family whose live rule the
+    // night did not read, one whose evaluator moved among them, keeps the provisional card its list was drawn by.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
     // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
     // see: A rule of the S&P 400's or 600's swing families is registered as the family on its index and evaluated by their step alone
     // see: The S&P 400's and 600's families freeze at the settings their own sweeps would run, the S&P 400 drift at the setting the operator ruled and business first on the pullback's base
@@ -162,7 +163,8 @@ public static partial class TonightScreen
             {
                 LiveSince = DateOnly.FromDateTime(live.RegisteredAt.UtcDateTime),
                 Variants = standing.Variants,
-                Rule = "The " + live.Candidate[FamilyRecords.LivePrefix.Length..] + ", each trade paying the published spread, half at each end.",
+                Rule = RuleSentences.AsItRuns(RuleRegister.ChipsOf(live.Evaluator, live.Parameters))
+                    ?? "The " + live.Candidate[FamilyRecords.LivePrefix.Length..] + ", each trade paying the published spread, half at each end.",
                 Picks = [.. card.Picks.Select(pick => pick with { Why = FrozenWhy(card.Family, live, universe.Name) })],
             }
             : card),
@@ -454,7 +456,7 @@ public static partial class TonightScreen
                         // they were added at where they were.
                         ExitsRead = holding.Exit.Read,
                         Stop = holding.Exit.Stop,
-                        TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.Fill, holding.Exit.Stop, HeavyweightRule.Name, holding.Index, holding.Exit.AddedOn) : null,
+                        TakeProfit = holding.Exit.Read ? BookTakeProfit(holding.Exit.TakeProfit, holding.Exit.TakeProfitFrom, holding.EntryClose, holding.Exit.Stop, HeavyweightRule.Name, holding.Index, holding.Exit.AddedOn) : null,
                         HeldOn = holding.HeldOn,
                     };
                 }),
@@ -489,7 +491,7 @@ public static partial class TonightScreen
         return new HeavyweightCardView(
             words.Heading,
             words.Eyebrow,
-            RuleWords.Heavyweights(settings, universe.Name, fund),
+            RuleWords.Heavyweights(settings, universe.Name, fund, night.Session),
             lookBack,
             last,
             next,

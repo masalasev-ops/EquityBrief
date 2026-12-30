@@ -148,11 +148,46 @@ public sealed partial class MarkRenderer
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
+    // Whether the price a trade is bought at moves its stop and its take-profit: it does not where both are measured from the close it
+    // was chosen at, and a price band read on its night stays where it was read.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string MeasuredWords(string family) =>
+        EquityBrief.Core.Paper.HowItSells.MeasuredFrom(family) is var from && from != EquityBrief.Core.Paper.HowItSells.MeasuredFrom(null)
+            ? "Its stop and take-profit are worked from " + from + ", so they are the same whatever price it pays."
+            : "Until a stock is bought, its stop and any take-profit counted in times the risk are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.";
+
+    // How many of a strategy's trades and orders took each part of its take-profit row, from the note each row draws: at the band above,
+    // at the multiple of the risk where its night read none, or half first. None where no note names a band or its absence.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string? TakesProfitFrom(IReadOnlyList<string?> notes)
+    {
+        const string NoBand = ": no band above on its night";
+        var multiples = notes.Where(note => note?.EndsWith(NoBand, StringComparison.Ordinal) == true).ToArray();
+        var band = notes.Count(note => note == "the band above, read on its night");
+        var halves = notes.Count(note => note?.StartsWith("half ", StringComparison.Ordinal) == true);
+
+        if (multiples.Length + band == 0)
+        {
+            return null;
+        }
+
+        static string Take(int count) => count == 1 ? "takes" : "take";
+
+        string[] parts =
+        [
+            .. band > 0 ? [FormattableString.Invariant($"{band} {Take(band)} profit at the band above read on its night")] : Array.Empty<string>(),
+            .. multiples.Length > 0 ? [FormattableString.Invariant($"{multiples.Length} {(band > 0 ? string.Empty : Take(multiples.Length) + " profit ")}at {multiples[0]!.Split(':')[0]}, its night having read no band above")] : Array.Empty<string>(),
+            .. halves > 0 ? [FormattableString.Invariant($"{halves} {(halves == 1 ? "sells" : "sell")} half first")] : Array.Empty<string>(),
+        ];
+
+        return "Of its trades and orders below, " + (parts.Length == 1 ? parts[0] : string.Join(", ", parts[..^1]) + ", and " + parts[^1]) + ". Each row says which.";
+    }
+
     // The running revision's card: the running box, the plan, what changed from the one before, its tiles and its lists.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
-        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.IsBook(head.Family) ? "close" : "open")}\">"));
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.IsBook(head.Family) ? "close" : "open")}\" data-family=\"{Escaped(head.Family)}\">"));
         var revision = head.Revision;
         var key = head.Key;
         var before = revision is null ? null : head.Revisions.LastOrDefault(one => one.Number < revision.Number);
@@ -169,7 +204,7 @@ public sealed partial class MarkRenderer
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
             html.Append(PlanBox(plan, null, running: true));
-            html.Append("<p class=\"plan-foot\">Until a stock is bought, its stop and take-profit are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.");
+            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)));
 
             if (revision?.Changed is { } changed && before is not null)
             {
@@ -180,14 +215,10 @@ public sealed partial class MarkRenderer
 
             // Which part of the take-profit row each of its trades and orders took, counted, so the row and the prices agree.
             string?[] notes = [.. waiting.Select(row => row.TakeProfitFrom), .. trades.Where(trade => trade.Open is not null).Select(trade => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, trade.Ticker, trade.Listed)))];
-            var noBand = notes.Count(note => note is not null && note.EndsWith(": no band above on its night", StringComparison.Ordinal));
-            var band = notes.Count(note => note == "the band above, read on its night");
 
-            if (noBand + band > 0)
+            if (TakesProfitFrom(notes) is { } from)
             {
-                var multiple = notes.FirstOrDefault(note => note is not null && note.EndsWith(": no band above on its night", StringComparison.Ordinal))?.Split(':')[0];
-
-                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from data-no-band=\"{noBand}\" data-band=\"{band}\">Of its trades and orders below, {band} {(band == 1 ? "takes" : "take")} profit at the band above read on its night, and {noBand} at {Escaped(multiple ?? "the multiple of the risk")}, its night having read no band above. Each row says which.</p>"));
+                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from>{Escaped(from)}</p>"));
             }
         }
 
@@ -561,8 +592,8 @@ public sealed partial class MarkRenderer
                 : row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
             html.Append(row.Status?.Shares is { } shares ? SharesTd(shares) : "<td class=\"r\">-</td>");
             html.Append(MoneyTd(row.LastClose, row.AboveBuy is { } above ? FormattableString.Invariant($"{Math.Abs(above) * 100:0.0}% {(above >= 0 ? "above" : "below")}") : null));
-            html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null, App.SinglePageApp.StopFact));
-            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null), App.SinglePageApp.TakeProfitFact) : MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit", App.SinglePageApp.TakeProfitFact));
+            html.Append(MoneyTd(row.Stop, row.Stop is null ? row.NotPlaced : null, App.SinglePageApp.StopFact));
+            html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null), App.SinglePageApp.TakeProfitFact) : MoneyTd(null, row.BuyPrice is null || row.SetAsItBuys ? row.NotPlaced : "none: sells on its time limit", App.SinglePageApp.TakeProfitFact));
             html.Append(row.LastDay is { } last ? FormattableString.Invariant($"<td class=\"r num\">{last:d MMM}{(row.DaysLeft is { } days ? FormattableString.Invariant($"<span class=\"row-note\">{days} trading {(days == 1 ? "day" : "days")} left</span>") : string.Empty)}</td>") : "<td class=\"r\">-</td>");
             html.Append(AgainstTd(against, row.Ticker, row.Placed));
             html.Append("</tr>");
@@ -607,7 +638,7 @@ public sealed partial class MarkRenderer
     {
         var html = new StringBuilder();
 
-        var longOwn = page.Long.FirstOrDefault(row => row.Family == head.Family && row.Standing != PaperAccountView.Variant);
+        var longOwn = PaperLongVerdict.RunningOf(page.Long, head.Family);
         var pooled = page.Pooled.FirstOrDefault(row => row.Own && row.Family == head.Family);
         var longPooled = page.LongPooled.FirstOrDefault(row => row.Own && row.Family == head.Family);
         var index = SameFigures.IndexOf(link.Universe);
@@ -819,27 +850,19 @@ public sealed partial class MarkRenderer
             var standingFrom = EquityBrief.Core.History.LongLedger.StandingFrom.Year;
             var none = own.FirstTestYear < standingFrom && own.NeverSeenUnits == 0;
 
-            // Where the long test walked none of the years before 2019 it says so plainly, and its verdict names the years it
-            // read; a heavyweight book on an index whose fund holdings begin in October 2018 says that its history does.
-            if (none)
-            {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"none before\">The long test walked no trade of it from {own.FirstTestYear} to {standingFrom - 1}, so its long record reads its years from {standingFrom} alone.</p>"));
-            }
+            // Where the long test holds none of the years before 2019 it says why, and its verdict names the years it read; a
+            // heavyweight book on an index whose fund holdings begin in October 2018 says that its history does.
+            html.Append(own.NoneBefore is { } before ? FormattableString.Invariant($"<p data-long-years=\"none before\">{Escaped(before)}</p>") : string.Empty);
 
-            if (own.Family == HeavyweightRule.Name && own.FirstTestYear >= standingFrom)
-            {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"holdings\">{Escaped(HeavyweightHoldingsLine)}</p>"));
-            }
-
-            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {(none ? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}. {LongLuck(own.Adjusted)}</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-line=\"verdict\">From {own.NeverSeenFrom ?? (none ? own.ChosenFrom ?? standingFrom : own.FirstTestYear)} on, it {(own.Passed ? "passed" : "did not pass")}: better than the easy alternative in {own.Better ?? 0} of {own.Counted ?? 0} years, over {(own.Units ?? 0).ToString("N0", Invariant)} {unit}. {LongLuck(own.Adjusted)}</p>"));
             html.Append(MissedLine(own));
 
             if (own.NeverSeenUnits > 0)
             {
-                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.FirstTestYear} to {EquityBrief.Core.History.LongLedger.StandingFrom.Year - 1}, years its settings were not chosen on: {Escaped(UnitsWithLead(own.Family, own.NeverSeenUnits, own.NeverSeenTotal, book))}.</p>"));
+                html.Append(FormattableString.Invariant($"<p data-long-years=\"never seen\">From {own.NeverSeenFrom ?? own.FirstTestYear} to {standingFrom - 1}, years its settings were not chosen on: {Escaped(UnitsWithLead(own.Family, own.NeverSeenUnits, own.NeverSeenLead, book))}.</p>"));
             }
 
-            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {EquityBrief.Core.History.LongLedger.StandingFrom.Year} on: {Escaped(UnitsWithLead(own.Family, own.ChosenUnits, own.ChosenTotal, book))}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
+            html.Append(FormattableString.Invariant($"<p data-long-years=\"chosen on\">From {own.ChosenFrom ?? standingFrom} on: {Escaped(UnitsWithLead(own.Family, own.ChosenUnits, own.ChosenLead, book))}. Its settings were chosen on these years, so they read better than it is likely to do from here.</p>"));
         }
 
         if (pooled is not null)

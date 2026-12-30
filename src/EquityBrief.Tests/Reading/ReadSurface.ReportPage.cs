@@ -783,6 +783,31 @@ public partial class ReadSurface
             StringComparison.Ordinal);
         Assert.Contains("an operating margin of 28.7% against 28.4% a year earlier", picked, StringComparison.Ordinal);
         Assert.Equal(["quarter"], Parts(MarkRenderer.ShortVersionLead(null, quarter)));
+
+        // A plan naming no target of its own says the price it takes profit at, bought at $430.25 with its stop at $410.25: 2 times the
+        // risk of $20.00 above, $470.25, whole or on half, and a plan in stages each part's share and price.
+        var plan = new PlanSaleView(EquityBrief.Core.Loop.PlanPoints.FirstBand, 430.25m, 410.25m, null, [], null, null, 63) { TakeProfit = new TakeProfitView(470.25m, EquityBrief.Core.Loop.TakeProfitSource.Risk, Multiple: 2, Buy: 430.25m, Stop: 410.25m) };
+
+        DecisionCardView Waiting(PlanSaleView sale) => card with { Stop = 410.25m, Target = null, Zone = new ZoneBuy(430.25m, 20, 441.65m, null) { Sale = sale } };
+
+        string Short(PlanSaleView sale) => WebUtility.HtmlDecode(MarkRenderer.ShortVersionLead(Waiting(sale), quarter));
+
+        string Own(PlanSaleView sale) => WebUtility.HtmlDecode(new MarkRenderer().PicksOwnExit(Waiting(sale)));
+
+        var halved = plan with { TakeProfit = plan.TakeProfit! with { Half = true } };
+        var staged = new PlanSaleView(EquityBrief.Core.Loop.PlanPoints.StagedSales, 430.25m, 410.25m, null, [450m, 480m], null, null, 63);
+
+        Assert.Contains("; sell at the next open after a close at or above $470.25; otherwise sell after 63 trading days", Short(plan), StringComparison.Ordinal);
+        Assert.Contains("; sell half at the next open after a close at or above $470.25; otherwise", Short(halved), StringComparison.Ordinal);
+        Assert.Contains("; sell a third at the next open after a close at or above $450.00; sell a third at the next open after a close at or above $480.00; otherwise", Short(staged), StringComparison.Ordinal);
+        Assert.Contains("its trade is sold at the next open after a close at or above 470.25, at the next open after a close below 410.25 or after 63 trading days, whichever comes first.", Own(plan), StringComparison.Ordinal);
+        Assert.Contains("its trade is sold at the next open after a close at or above 470.25 for half of it, at the next open after a close below 410.25", Own(halved), StringComparison.Ordinal);
+
+        // The page's own check: a card drawing a take-profit over an exit naming one passes, and over one leaving it out fails.
+        const string Drawn = "<div class=\"decision-card\" data-family=\"pullback\"><span class=\"tile-label\">Take profit at</span><b class=\"gain\">$470.25</b></div>";
+
+        Assert.Equal(ReportProof.Passed, VerdictOf(ReportProof.Evaluate("ROP", Drawn + Own(plan)), "pick-exit"));
+        Assert.Equal(ReportProof.Failed, VerdictOf(ReportProof.Evaluate("ROP", Drawn + Own(plan).Replace("at the next open after a close at or above 470.25, ", string.Empty, StringComparison.Ordinal)), "pick-exit"));
         Assert.Equal(string.Empty, MarkRenderer.ShortVersionLead(null, null));
     }
 

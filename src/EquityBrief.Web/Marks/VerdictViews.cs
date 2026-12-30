@@ -49,7 +49,24 @@ public sealed record VerdictAccountView(
     double? EveryEdge,
     string? SectorWhy,
     int? PickingPicks,
-    double? PickingShare);
+    double? PickingShare)
+{
+    // How many of its trades the figure after beta is over; none on a row that holds no such figure.
+    public int? AfterBetaPicks { get; init; }
+
+    // The day the first of the trades its record counts was bought; none on a row written before it was stored and for a half
+    // that bought nothing.
+    public DateOnly? FirstBought { get; init; }
+
+    // How those trades were held; none on a row written before it was stored.
+    public HeldTradesView? Held { get; init; }
+}
+
+// How the trades of a half's record were held, over how many: the median of the sessions they were held and the sessions by which
+// three in four had ended; the median of the lowest close each was held through, a share of the way from its buy to its stop, a
+// book's a per cent of its buy; and the share that sold at their take-profit, none where none names one.
+// see: A card draws its rule's record through the one piece its rule's page reads
+public sealed record HeldTradesView(int Trades, int? MedianSessions, int? EndedWithin, double? WorstClose, double? ReachedTarget);
 
 // One year of a half's record: its picks, their mean result less the benchmark, better, worse or even, and whether the half
 // holds the year whole.
@@ -84,6 +101,13 @@ public sealed record VerdictFamilyView(
     IReadOnlyList<VerdictRevisionView> Revisions)
 {
     public VerdictAccountView? Half(string half) => Accounts.FirstOrDefault(account => account.Half == half);
+
+    // The year a half's first trade was bought in, or on a row written before that day was stored the first year it holds a pick
+    // of; none for a half that holds none.
+    // see: A card draws its rule's record through the one piece its rule's page reads
+    public int? FirstYear(string half) =>
+        Half(half)?.FirstBought is { } bought ? bought.Year
+            : Years.Where(year => year.Half == half && year.Picks > 0).Select(year => (int?)year.Year).Min();
 
     // Whether any line of it is of past years, and not of the paper account since it started running alone.
     public bool HoldsPastYears => Accounts.Any(account => account.Half != VerdictHalves.Live);

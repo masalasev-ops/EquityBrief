@@ -1,4 +1,8 @@
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
@@ -87,6 +91,73 @@ public partial class ReadSurface
         {
             Assert.Equal(1m, MarkRenderer.SharesNamed(MarkRenderer.WaitingPlanRows(order).Select(row => (row.Label, row.Note))));
         }
+    }
+
+    static DecisionCardView HalfFirstCard(PlanOrder order) => CardScreen.View(
+        new DecisionCardRow("MID", RangeNight, DriftRule.Name, "DRIB", 1, 55m, 52m, null, "the drift rule", "{}", "[]", null, Cap: 63) { Plan = order.Json() },
+        CardContext.None);
+
+    static string WithoutTags(string html) => Regex.Replace(Decoded(html), "<[^>]+>", string.Empty);
+
+    // DRIB's order pays $56.00 at most, so its stop stands at $52.00 and half sells 3 times that risk above, at $68.00. No line of its
+    // card or of its page sells the whole there or keeps its stop where it is. The other half sells after its days, or at the $75.00
+    // its plan names for it; and one staging its sales at $60.00 and $64.00 sells a third at each and half of what is left at $68.00.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    [Fact]
+    public void APlanSellingHalfFirstSellsTheWholeThereOnNoLineOfItsCardOrItsPage()
+    {
+        static string Short(DecisionCardView card) => WithoutTags(MarkRenderer.ShortVersionLead(card, null));
+
+        static string Own(DecisionCardView card) => WithoutTags(new MarkRenderer().PicksOwnExit(card));
+
+        var card = HalfFirstCard(InItsRangeOrder());
+        var drawn = new MarkRenderer().DecisionCard(card);
+
+        SaysAll(
+            WithoutTags(drawn),
+            "Half at $68.00, the stop on the rest then moved up to the buy; the rest at its time limit or its stop.",
+            "Sell half at the next trading day's open after a day that closes at or above 68.00, the stop on the other half then moving up to the buy, 56.00.",
+            MarkRenderer.MovesWithTheHalf);
+        SaysAll(Short(card), "sell half at the next open after a close at or above $68.00; otherwise sell after 63 trading days");
+        SaysAll(Own(card), "sold at the next open after a close at or above 68.00 for half of it, at the next open after a close below 52.00 or after 63 trading days, whichever comes first.");
+        Assert.Empty(MarkRenderer.SellLinesContradictingTheirRule(drawn));
+
+        var named = HalfFirstCard(InItsRangeOrder() with { Target = 75 });
+
+        SaysAll(Short(named), "sell half at the next open after a close at or above $68.00; sell the other half at the next open after a close at or above $75.00; otherwise");
+        SaysAll(
+            WithoutTags(new MarkRenderer().DecisionCard(named)),
+            "Sell half at the next trading day's open after a day that closes at or above 68.00, the stop on the other half then moving up to the buy, 56.00.",
+            "Sell the other half at the next trading day's open after a day that closes at or above 75.00.");
+        Assert.Equal("half at 68.00, the other half at 75.00", named.Sale!.PartsWords(price => price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+
+        var staged = HalfFirstCard(InItsRangeOrder() with { Words = "the next open, 2 typical days under the buy, " + PlanPoints.StagedSales, Staged = [60, 64] });
+
+        SaysAll(
+            Short(staged),
+            "sell a third at the next open after a close at or above $60.00; sell a third at the next open after a close at or above $64.00; sell a sixth at the next open after a close at or above $68.00; otherwise");
+        Assert.Equal("a third at 60.00, a third at 64.00, a sixth at 68.00, the last sixth after 63 trading days", staged.Sale!.PartsWords(price => price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(1m, MarkRenderer.SharesNamed(MarkRenderer.PlanSaleLines(staged.Sale).Select(line => (line.Label, line.Note))));
+
+        // The checks of the pages: a card keeping such a stop where it is, or selling the whole at the half's price, and a page whose
+        // exit line or short version does.
+        Assert.Equal([$"drift DRIB: {MarkRenderer.StaysWords}"], MarkRenderer.SellLinesContradictingTheirRule(drawn.Replace(MarkRenderer.MovesWithTheHalf, MarkRenderer.StaysWords, StringComparison.Ordinal)));
+        Assert.Equal(
+            ["drift DRIB: it sells half at $68.00 and a line sells the whole there"],
+            MarkRenderer.SellLinesContradictingTheirRule(Regex.Replace(drawn, "Sell half at the next trading day(.{1,6}s open after a day that closes at or above \\$?68\\.00), the stop on the other half then moving up to the buy, \\$?56\\.00\\.", "Sell at the next trading day$1.")));
+
+        const string Tile = "<div class=\"decision-card\" data-family=\"drift\"><span class=\"tile-label\">Take profit at</span><b class=\"gain\">$68.00</b><span class=\"tile-under\">Half at $68.00, the stop on the rest then moved up to the buy.</span></div>";
+        var page = Tile + new MarkRenderer().PicksOwnExit(card).Replace("above 68.00", "above $68.00", StringComparison.Ordinal) + MarkRenderer.ShortVersionLead(card, null);
+
+        Assert.Equal(ReportProof.Passed, VerdictOf(ReportProof.Evaluate("DRIB", page), "pick-exit"));
+        Assert.Equal(ReportProof.Failed, VerdictOf(ReportProof.Evaluate("DRIB", page.Replace(" for half of it", string.Empty, StringComparison.Ordinal)), "pick-exit"));
+        Assert.Equal(ReportProof.Failed, VerdictOf(ReportProof.Evaluate("DRIB", page.Replace("sell half ", "sell ", StringComparison.Ordinal)), "pick-exit"));
+
+        // Home's card of the pick says the same under its give-up price.
+        var idea = new HomeIdea(DriftRule.Name, "DRIB", null, "Hand.", 56m, 52m, 68m, false, 3m);
+
+        Assert.Equal(MarkRenderer.StaysWords, SinglePageApp.SellLine(idea, copying: false));
+        Assert.Equal(MarkRenderer.MovesWithTheHalf, SinglePageApp.SellLine(idea with { TakeProfit = card.Sale!.TakeProfit }, copying: false));
     }
 
     [Fact]

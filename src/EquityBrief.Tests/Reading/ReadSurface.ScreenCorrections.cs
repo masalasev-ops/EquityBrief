@@ -30,9 +30,9 @@ public partial class ReadSurface
         var closed = WebUtility.HtmlDecode(new MarkRenderer().MarketLine(new MarketLineView(false, 0.4497, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600")));
         var open = WebUtility.HtmlDecode(new MarkRenderer().MarketLine(new MarketLineView(true, 0.45, 0.45, 0, 0, 4, 32, 0, "S&P 600", 1, 600, true, "600")));
 
-        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 44.9% of S&P 600 stocks are above their 200-day average. The setups only buy when at least 45% are", closed, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"market-closed\">The market check is closed: no new buys tonight.</b> 44.9% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("45.0%", closed, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 45.0% of S&P 600 stocks are above their 200-day average. The setups only buy when at least 45% are", open, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"market-open\">The market is healthy enough to buy.</b> 45.0% of S&P 600 stocks are above their 200-day average. Bounce in an uptrend, Breakout and Strong earnings buy only when at least 45% are. The other three do not check this.", open, StringComparison.Ordinal);
         Assert.Contains(
             "S&P 600's breadth is 44.9% against its floor of 45%",
             CardLines.Market(new MarketReading(0.4497, 0.45, true), null, "S&P 600", CardSettings.Defaults).Words,

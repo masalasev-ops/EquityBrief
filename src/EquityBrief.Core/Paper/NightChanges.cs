@@ -132,6 +132,6 @@ public static class NightChanges
         var left = PartSales.Left(trade, shares, session);
         var worth = close(trade.Ticker, session) is { } at && trade.MarkedAt > 0m ? left * trade.Buy * (at / trade.MarkedAt) : left * trade.Buy;
 
-        return worth + PartSales.Paid(trade, shares, session) - cost;
+        return worth + PartSales.Paid(trade, shares, session) + TradeDividends.Paid(trade, shares, session) - cost;
     }
 }

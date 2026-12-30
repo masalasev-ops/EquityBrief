@@ -1189,9 +1189,9 @@ public static class RuleWording
                 CultureInfo.InvariantCulture,
                 $"a newly read filing lifting its score to at least {buyInNine} in 9 of the checks that apply and above its previous filing's, with its sales growth over a year faster than the quarter before; bought at the next open, held while its score stays at {holdInNine} in 9 or better, and sold at the close of the night a new filing drops it below that, at the close of its {sessions}th session or at its last close as a member");
 
-        public const string Description = "Finds companies whose business is strong or getting stronger, read from their filings with the SEC and their results releases.";
+        public const string Description = "Finds companies whose business is strong or getting stronger, read from their filings with the SEC. A results release only flags a company to watch and buys nothing.";
 
-        public const string Looks = "A company whose business is strong or getting stronger, read from its filings and results release.";
+        public const string Looks = "A company whose business is strong or getting stronger, read from its filings with the SEC.";
 
         public const string LeftTheIndex = "left the index";
 

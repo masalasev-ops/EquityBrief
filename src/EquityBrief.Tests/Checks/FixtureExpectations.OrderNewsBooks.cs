@@ -63,7 +63,7 @@ public partial class FixtureExpectations
     static string[] CardSays(string family, string ticker, string stands, int days) => (family, stands) switch
     {
         (ImprovingRule.Name, "placed") => ["1 pick tonight. 0 flagged, waiting for the filing.", "0 held", FilingConfirmed,
-            OneImproved + "1 is to buy at tomorrow's open" + NoneFlagged, "To buy at the next trading day's open " + ItsFiling, ""],
+            OneImproved + "1 is to buy at tomorrow's open" + NoneFlagged, "To buy inside its price range " + ItsFiling, ""],
         (ImprovingRule.Name, "held first") => ["1 pick tonight, held back by the news on 5 Jan. 0 flagged, waiting for the filing.", "0 held", FilingConfirmed + ", held back by the news on 5 Jan",
             OneImproved + "1 is to buy at tomorrow's open, held back by the news on 5 Jan" + NoneFlagged, "Chosen tonight " + ItsFiling + " Not bought: held back by the news on 5 Jan.", ""],
         (ImprovingRule.Name, "waits") => ["0 picks tonight. 0 flagged, waiting for the filing. 1 chosen earlier is still to buy.", "0 held", FilingConfirmed,
@@ -90,11 +90,11 @@ public partial class FixtureExpectations
             "It holds nothing tonight; it reshuffles next in 18 trading days.", "", ticker + " was not bought: held back by the news on both its mornings."],
 
         (_, "placed") => ["1 to buy at tomorrow's open. Reshuffled tonight.", "0 held, 1 to buy", "Holding 0 of 22 stocks, 1 to buy at tomorrow's open",
-            "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles next in 19 trading days.", "not bought yet Bought at the next open.", ""],
+            "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles next in 19 trading days.", "not bought yet Bought at the next open, inside its price range.", ""],
         (_, "held first") => ["1 to buy at tomorrow's open, held back by the news on 5 Jan. Reshuffled tonight.", "0 held, 1 to buy", "Holding 0 of 22 stocks, 1 to buy at tomorrow's open, held back by the news on 5 Jan",
             "It holds nothing yet, with 1 to buy at tomorrow's open, held back by the news on 5 Jan. It reshuffles next in 19 trading days.", "not bought yet Not bought: held back by the news on 5 Jan.", ""],
         (_, "waits") => ["1 to buy at tomorrow's open. Next reshuffle in 18 trading days.", "0 held, 1 to buy", "Holding 0 of 22 stocks, 1 to buy at tomorrow's open",
-            "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles next in 18 trading days.", "not bought yet Not bought on 5 Jan: held back by the news. Bought at the next open.", ""],
+            "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles next in 18 trading days.", "not bought yet Not bought on 5 Jan: held back by the news. Bought at the next open, inside its price range.", ""],
         (_, "held last") => ["1 to buy at tomorrow's open, held back by the news on 6 Jan. Next reshuffle in 18 trading days.", "0 held, 1 to buy", "Holding 0 of 22 stocks, 1 to buy at tomorrow's open, held back by the news on 6 Jan",
             "It holds nothing yet, with 1 to buy at tomorrow's open, held back by the news on 6 Jan. It reshuffles next in 18 trading days.", "not bought yet Not bought: held back by the news on 6 Jan.", ""],
         (_, "bought") => ["1 holding. Next reshuffle in 17 trading days.", "1 held, 0 to buy", "Holding 1 of 22 stocks",
@@ -140,13 +140,13 @@ public partial class FixtureExpectations
         var note = (family, stands) switch
         {
             (HeavyweightRule.Name, _) when index != "GSPC" => "",
-            (HeavyweightRule.Name, "placed") => "The sector heavyweights chose it on 2027-01-04 as the leader of Financials and buy it at the next open.",
+            (HeavyweightRule.Name, "placed") => "The sector heavyweights chose it on 2027-01-04 as the leader of Financials and buy it only inside its price range, at the next open or within 2 days.",
             (HeavyweightRule.Name, _) => "Held by the sector heavyweights since 2027-01-04 as the leader of Financials, while it leads.",
             (_, "never bought") => "",
-            (ImprovingRule.Name, "placed") => "Fundamentals buys it at the next open: its filing of 2027-01-04 lifted its score to 8 of 9 apply, from 5 of 9.",
+            (ImprovingRule.Name, "placed") => "Fundamentals buys it only inside its price range, at the next open or within 2 days: its filing of 2027-01-04 lifted its score to 8 of 9 apply, from 5 of 9.",
             (ImprovingRule.Name, "held first") => "Fundamentals chose it, and the news keeps it from buying on 5 Jan: its filing of 2027-01-04 lifted its score to 8 of 9 apply, from 5 of 9.",
             (ImprovingRule.Name, "bought") => $"Fundamentals bought it on {(index == "GSPC" ? "2027-01-06" : "2027-01-05")} and keeps it while its score stays at 7 in every 9 of the checks that apply or more.",
-            (QualityRule.Name, "placed") => "Quality at a fair price chose it on 2027-01-04 and buys it at the next open.",
+            (QualityRule.Name, "placed") => "Quality at a fair price chose it on 2027-01-04 and buys it only inside its price range, at the next open or within 2 days.",
             (QualityRule.Name, "bought") => "Held by Quality at a fair price since 2027-01-06, while it qualifies at each month's reshuffle.",
             _ => $"{name} chose it on 2027-01-04 and has not bought it yet: {kept}.",
         };
@@ -154,7 +154,7 @@ public partial class FixtureExpectations
         // A book of filings or of quality has its pick named on its own night; the sector heavyweights have none the brief draws.
         return stands switch
         {
-            "placed" when !heavyweight => [note, $"bought|{name}: bought at the next trading day's open", $"Tonight {name} picked it."],
+            "placed" when !heavyweight => [note, $"bought|{name}: bought at the next trading day's open, inside its price range", $"Tonight {name} picked it."],
             "held first" when !heavyweight => [note, $"bought|{name}: chosen, not bought yet: {kept}", $"Tonight {name} picked it."],
             "bought" => [note, $"held|{name}: in its holdings", $"Tonight it is in the {name} setup's holdings."],
             "never bought" => [note, $"not-held|{name}: not in its holdings", "Tonight no setup is one step from it."],

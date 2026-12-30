@@ -90,7 +90,8 @@ public static partial class AccountAudit
         return [.. breaches.Distinct().OrderBy(breach => breach.Index, StringComparer.Ordinal).ThenBy(breach => breach.Account, StringComparer.Ordinal).ThenBy(breach => breach.On).ThenBy(breach => breach.Ticker, StringComparer.Ordinal).ThenBy(breach => breach.Rule, StringComparer.Ordinal)];
     }
 
-    // The account replayed buy by buy in its walk's order, each sale before a session's buys, each buy held to the rules in force.
+    // The account replayed buy by buy in its walk's order, each sale at an open before a session's buys and each at a close after
+    // them from the night that began, each buy held to the rules in force.
     // Every trade bought stays on the list with the money it had paid in by a session, so the cash and the shares held on a
     // session are summed over the whole list and never carried from the session before.
     static IEnumerable<Breach> Replayed(Account account)
@@ -101,7 +102,12 @@ public static partial class AccountAudit
 
         static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
 
-        static bool Over(PaperTrade trade, DateOnly session) => trade.Ended is { } ended && ended <= session && trade.Sale is not null;
+        // Whether what a trade sells on a day was sold as a session's buys were made: a sale at the close is not, on its own day.
+        // see: A sale at the close pays for no buy of its own day
+        static bool SoldBy(PaperTrade trade, DateOnly on, DateOnly session) =>
+            on < session || (on == session && !(session > PaperAccount.ClosesPayLastAfter && PaperAccount.SellsAtTheClose(trade)));
+
+        static bool Over(PaperTrade trade, DateOnly session) => trade.Ended is { } ended && SoldBy(trade, ended, session) && trade.Sale is not null;
 
         // What a trade had paid in by a session and the shares it still held: from the first session sold parts are paid in each
         // part at its own sale, and before it the whole at the trade's one sale, as that session's buys were decided.
@@ -115,7 +121,7 @@ public static partial class AccountAudit
 
             var (sold, paid) = (0L, 0m);
 
-            foreach (var (_, count, price) in PartSales.Each(trade, shares).Where(part => part.On <= session))
+            foreach (var (_, count, price) in PartSales.Each(trade, shares).Where(part => SoldBy(trade, part.On, session)))
             {
                 (sold, paid) = (sold + count, paid + (count * price) - Half(trade, count));
             }
@@ -132,9 +138,10 @@ public static partial class AccountAudit
 
         foreach (var (trade, shares, _) in bought)
         {
-            // A sale on the session the buy is made on comes first, as the walk sells before it buys.
+            // A sale at the open of the session the buy is made on comes first, as the walk sells before it buys.
             var stood = every.Select(one => (one.Trade, Shares: Stood(one.Trade, one.Shares, trade.Bought, trade.Bought >= PaperAccount.PartsPaidInFrom))).ToArray();
-            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) - every.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
+            var dividends = TradeDividends.PayFor(trade.Bought) ? every.Sum(one => TradeDividends.Paid(one.Trade, one.Shares, trade.Bought)) : 0m;
+            var cash = account.Settings.Size + stood.Sum(one => one.Shares.In) + dividends - every.Sum(one => (one.Shares * one.Trade.Buy) + Half(one.Trade, one.Shares));
             var open = stood.Where(one => !Over(one.Trade, trade.Bought)).Select(one => (one.Trade, Shares: one.Shares.Held)).ToArray();
 
             var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);

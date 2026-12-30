@@ -520,7 +520,7 @@ public partial class FixtureExpectations
                 $"Not bought It opened {stands} its range, so nothing was bought. It is not chosen again until the trade it missed would have ended.",
                 first || stands == "above" ? $"{ticker} was not bought: opened {stands} its range." : ""],
             (_, "waits") => [$"1 to buy at tomorrow's open. Next reshuffle in 18 trading days.", "0 held, 1 to buy", "Holding 0 of 22 stocks, 1 to buy at tomorrow's open",
-                "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles " + next, "not bought yet Bought at the next open.", ""],
+                "It holds nothing yet, with 1 to buy at tomorrow's open. It reshuffles " + next, "not bought yet Bought at the next open, inside its price range.", ""],
             (_, "bought") => ["1 holding. Next reshuffle in 17 trading days.", "1 held, 0 to buy", "Holding 1 of 22 stocks",
                 "It holds 1 stock of 22, each with strong fundamentals and a price at or below its own usual. It reshuffles " + next, "+0.4% in price Bought at 101.00 on 6 Jan.", ""],
             _ => [$"0 holdings. Next reshuffle in {(first ? 18 : 17)} trading days.", "0 held, 0 to buy", "Holding 0 of 22 stocks",
@@ -582,7 +582,7 @@ public partial class FixtureExpectations
                     Assert.Equal(
                         Lines(stands switch
                         {
-                            "waits" => [$"{name} chose it on 2027-01-04 and buys it at the next open.", $"waits|{name}: chosen, not bought yet", $"The {name} setup chose it and has not bought it yet."],
+                            "waits" => [$"{name} chose it on 2027-01-04 and buys it only inside its price range, at the next open or within 2 days.", $"waits|{name}: chosen, not bought yet", $"The {name} setup chose it and has not bought it yet."],
                             "bought" => StockSays(order.Family, order.Index, "bought"),
                             _ => StockSays(order.Family, order.Index, "never bought"),
                         }),

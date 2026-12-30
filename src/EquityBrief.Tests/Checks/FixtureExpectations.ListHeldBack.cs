@@ -217,6 +217,11 @@ public partial class FixtureExpectations
             Assert.Equal(["PULA buys if it falls to $50.00"], Ordered(Panel(DriftRule.Name)));
             Assert.Equal("2 stocks ordered tonight, named beneath.", Said(Panel(SetupFamilies.Pullback)));
             Assert.Equal("1 stock ordered tonight, named beneath.", Said(Panel(DriftRule.Name)));
+            // Its row of the strategies counts what it ordered as the sentence above the table does, and does not say it found nothing.
+            string Row(string family) => TextOf(Regex.Match(plans, $"<tr class=\"st-row\" data-setup=\"{family}\".*?</tr>", RegexOptions.Singleline).Value);
+
+            Assert.Contains("2 picks tonight", Row(SetupFamilies.Pullback), StringComparison.Ordinal);
+            Assert.Contains("1 pick tonight", Row(DriftRule.Name), StringComparison.Ordinal);
             Assert.All(new[] { SetupFamilies.Pullback, DriftRule.Name }, family =>
             {
                 Assert.Contains($"data-setup=\"{family}\" data-count=\"0\" data-state=\"ordered tonight\"", plans, StringComparison.Ordinal);

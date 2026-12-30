@@ -48,6 +48,14 @@ public static class BookRanges
 
     public static string ListWords(decimal ceiling) => $"Buys at up to {Dollars(ceiling)}";
 
+    // The same with no price stated, after "it buys", where a page holds neither the close it was chosen at nor its typical day.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string InRangeShort { get; } = $"only inside its price range, at the next open or within {BuyRanges.OrderSessions} days";
+
+    // How a strategy's buy kept on a night is made, after "it buys": inside its range for a monthly strategy's from its first ranged
+    // night, else at the next open.
+    public static string HowItBuys(string family, DateOnly night) => RangedFamily(family, night) ? InRangeShort : "at the next open";
+
     // The card's words on the last day its order waits. Where the first of its two mornings was clear only its price is left to come to;
     // where that morning's news held it back it buys on the last day as it would have on the first.
     // see: An order buys only on a morning its news and filings and next results were read and nothing stops it

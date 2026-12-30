@@ -263,6 +263,7 @@ public static class AccountOrderWork
         string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
         var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
         var costs = await reads.PickerCostsAsync(tickers, kept.Min(pick => pick.Night));
+        var dividends = await reads.DividendsAsync(tickers, kept.Min(pick => pick.Night));
 
         decimal? RoundTrip(string ticker, DateOnly on, decimal buy) =>
             costs.TryGetValue((ticker, on), out var percent) ? PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
@@ -293,7 +294,11 @@ public static class AccountOrderWork
             // Bought from the first open after its run stored it.
             // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
             var after = rows!.Skip(picked).ToArray();
-            var held = PickerMorning.BuyingFrom(new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]) { Splits = splits }, pick.BuysFrom);
+            var held = PickerMorning.BuyingFrom(new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)])
+            {
+                Splits = splits,
+                Dividends = TradeDividends.OnTheNewestShares(dividends.GetValueOrDefault(pick.Ticker), [.. rows!.Select(row => row.Session)], [.. rows!.Select(row => row.Splits)]),
+            }, pick.BuysFrom);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
 
             orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop, BuysFrom = pick.BuysFrom });

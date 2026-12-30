@@ -15,7 +15,8 @@ public sealed record PickerClosedPick<T>(T Pick, double Result, double? Random, 
 public sealed class PickerWalk(
     IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars,
     Func<string, DateOnly, decimal, decimal?> roundTrip,
-    IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null)
+    IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null,
+    IReadOnlyDictionary<string, IReadOnlyList<(DateOnly On, decimal AShare)>>? dividends = null)
 {
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), JudgePlaced> placed = [];
 
@@ -42,7 +43,18 @@ public sealed class PickerWalk(
             }
         }
 
-        return at < 0 ? null : PickerMorning.BuyingFrom(new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]) { Splits = splits is not null && splits.TryGetValue(ticker, out var after) && at < after.Count ? after[at] : 1 }, from);
+        if (at < 0)
+        {
+            return null;
+        }
+
+        var held = new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)])
+        {
+            Splits = splits is not null && splits.TryGetValue(ticker, out var after) && at < after.Count ? after[at] : 1,
+            Dividends = dividends is not null && dividends.TryGetValue(ticker, out var paid) ? paid : [],
+        };
+
+        return PickerMorning.BuyingFrom(held, from);
     }
 
     public JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null)

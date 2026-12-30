@@ -98,7 +98,7 @@ public static class ShapeClock
 
     // What the two clocks can do, in the one sentence the run page and section 13 both state.
     public const string Timeline =
-        "The list's thresholds move only through shape calibration and the operator's rulings, and the edge clock gathers evidence and changes nothing by itself: its looks are monitoring, and a rule changes only through the monthly test and the operator's approval.";
+        "The list's thresholds move only through shape calibration and the operator's rulings, and the edge clock gathers evidence and changes nothing by itself: its looks are monitoring, and a rule changes only through the monthly test with the operator's approval or on the operator's own word.";
 
     public static ShapeState For(IReadOnlyList<NightShape> nights, IReadOnlyList<NightFiring> firings, string version, DateOnly night)
     {

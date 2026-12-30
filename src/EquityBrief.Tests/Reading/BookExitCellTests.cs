@@ -24,8 +24,16 @@ public class BookExitCellTests
     [Fact]
     public void TheSentenceEveryBooksCardSharesNamesNoDistanceOfItsOwn()
     {
-        Assert.DoesNotMatch(new Regex(@"\d"), MarkRenderer.BookExitSaid);
-        Assert.Contains(MarkRenderer.BookExitSaid, MarkRenderer.SetupWords[EquityBrief.Core.Families.HeavyweightRule.Name].About, StringComparison.Ordinal);
-        Assert.Contains(MarkRenderer.BookExitSaid, MarkRenderer.SetupWords[EquityBrief.Core.Families.QualityRule.Name].About, StringComparison.Ordinal);
+        string[] books = [EquityBrief.Core.Families.HeavyweightRule.Name, EquityBrief.Core.Families.QualityRule.Name, EquityBrief.Core.Families.ImprovingRule.Name];
+
+        Assert.All(books, family =>
+        {
+            Assert.DoesNotMatch(new Regex(@"\d"), MarkRenderer.BookExitSaid(family));
+        });
+        Assert.All(books[..2], family => Assert.Contains(MarkRenderer.BookExitSaid(family), MarkRenderer.SetupWords[family].About, StringComparison.Ordinal));
+
+        // The sector heavyweights alone measure their stop and their take-profit from the close a stock was chosen at.
+        Assert.Equal([true, false, false], books.Select(family => MarkRenderer.BookExitSaid(family).Contains("the close it was chosen at", StringComparison.Ordinal)));
+        Assert.Equal([false, true, true], books.Select(family => MarkRenderer.BookExitSaid(family).Contains("the price it paid", StringComparison.Ordinal)));
     }
 }

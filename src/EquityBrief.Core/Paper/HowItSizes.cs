@@ -12,11 +12,16 @@ public static class HowItSizes
 {
     static string Most { get; } = FormattableString.Invariant($"{PaperAccount.AccountCap * 100:0.##}%");
 
+    // What the account a share of it is taken of is counted as, on the operator's choice of 2026-12-30 that the page says it.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public const string Counted = "The account is counted as its cash plus what its open trades cost, not what they are worth today.";
+
     // One strategy's, a book's told the parts its account is split into where its rule states them.
     public static string Of(string family, decimal risk, int? parts) =>
-        PaperBooks.HoldingsOf(family, parts) is { } split
+        (PaperBooks.HoldingsOf(family, parts) is { } split
             ? FormattableString.Invariant($"Equal amounts: its account is split into {split} equal parts, so {Part(split)} of it goes into each stock, however far away its stop is. It does not size a trade by its risk.")
-            : FormattableString.Invariant($"By its risk: as many shares as would lose {risk:0.##}% of its account at its stop, but never more than {Most} of its account in one stock.");
+            : FormattableString.Invariant($"By its risk: as many shares as would lose {risk:0.##}% of its account at its stop, but never more than {Most} of its account in one stock."))
+        + " " + Counted;
 
     // Every strategy's together, for a page that draws them all.
     public static string OfAll(IEnumerable<string> families, decimal risk)
@@ -30,6 +35,7 @@ public static class HowItSizes
             byRisk.Length == 0 ? null : FormattableString.Invariant($"{Joined(byRisk)} {(byRisk.Length == 1 ? "puts" : "put")} up to {risk:0.##}% of {(byRisk.Length == 1 ? "its" : "their")} account at risk on a trade."),
             equal.Length == 0 ? null : FormattableString.Invariant($"{Joined(equal)} {(equal.Length == 1 ? "puts" : "put")} an equal amount in each stock and {(equal.Length == 1 ? "does" : "do")} not size by risk."),
             FormattableString.Invariant($"No strategy puts more than {Most} of its account in one stock."),
+            Counted.Replace("The account is", "Each account is", StringComparison.Ordinal),
         }.OfType<string>());
     }
 

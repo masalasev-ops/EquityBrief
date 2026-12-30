@@ -373,7 +373,7 @@ public sealed partial class SinglePageApp
 
             html.Append(Invariant($"<tr class=\"st-row{(on ? " on" : string.Empty)}\" data-setup=\"{Escaped(tile.Family)}\" data-count=\"{tile.Count}\" data-state=\"{Escaped(tile.State)}\">"));
             html.Append(Invariant($"<td><i class=\"fam-swatch\" data-family=\"{Escaped(tile.Family)}\"></i> <b>{Escaped(MarkRenderer.FamilyName(tile.Family))}</b></td>"));
-            html.Append(Invariant($"<td>{running}</td><td>{Escaped(tonight.GetValueOrDefault(tile.Family) ?? tile.State)}</td><td>{Escaped(tile.Quiet ?? string.Empty)}</td><td>{(MarkRenderer.TileRecordLine(tile.LongRecord) is { Length: > 0 } record ? record : OldResults.NoneByHandSaid(string.Empty, index))}</td>"));
+            html.Append(Invariant($"<td>{running}</td><td>{Escaped(tonight.GetValueOrDefault(tile.Family) ?? tile.State)}</td><td>{Escaped(tile.Quiet ?? string.Empty)}</td><td>{(MarkRenderer.TileRecordLine(tile.LongRecord) is { Length: > 0 } record ? record : OldResults.NoneYetSaid(string.Empty))}</td>"));
             html.Append(Invariant($"<td>{(panels.ContainsKey(tile.Family) ? Invariant($"<button type=\"button\" class=\"btn-2\" data-setup-toggle=\"{Escaped(tile.Family)}\" aria-expanded=\"{(on ? "true" : "false")}\">{(on ? "Close" : "Open")}</button>") : string.Empty)}</td></tr>"));
 
             if (panels.GetValueOrDefault(tile.Family) is { } panel)
@@ -518,9 +518,12 @@ public sealed partial class SinglePageApp
     // closed its list, or that it found none with the stock closest to it and the step that stock missed.
     static string TileLine(FamilyCardView card, IReadOnlyList<CloseToBuyRow>? closeToBuy, MarketLineView line)
     {
-        if (card.Picks.Count > 0)
+        // A stock its own rule ordered tonight off the night's list is a pick of the night, as the count above the table takes it.
+        var picks = card.Picks.Count + card.HeldAgain.Count(one => one.HeldAgain is { Ordered: true });
+
+        if (picks > 0)
         {
-            return card.Picks.Count == 1 ? "1 pick tonight." : Invariant($"{card.Picks.Count} picks tonight.");
+            return picks == 1 ? "1 pick tonight." : Invariant($"{picks} picks tonight.");
         }
 
         if (card.NotComputed)

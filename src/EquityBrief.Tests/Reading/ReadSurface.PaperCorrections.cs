@@ -142,7 +142,7 @@ public partial class ReadSurface
 
         Assert.Contains("<p class=\"card-summary\" data-summary>Each rule buys its picks on paper in its own copy of an account of your size", page, StringComparison.Ordinal);
         Assert.Contains("<span>Account <b>$100,000</b></span>", page, StringComparison.Ordinal);
-        Assert.Contains("<span data-sizes>Strong earnings puts up to 1% of its account at risk on a trade. No strategy puts more than 10% of its account in one stock.</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span data-sizes>Strong earnings puts up to 1% of its account at risk on a trade. No strategy puts more than 10% of its account in one stock. Each account is counted as its cash plus what its open trades cost, not what they are worth today.</span>", page, StringComparison.Ordinal);
         Assert.Empty(PlainWords.Faults(page, "account", ["risks"]));
         Assert.DoesNotContain("with at most 20% in one stock", page, StringComparison.Ordinal);
     }

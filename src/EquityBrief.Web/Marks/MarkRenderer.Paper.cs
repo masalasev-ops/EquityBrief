@@ -1189,7 +1189,7 @@ public sealed partial class MarkRenderer
         // From 23.7 the rule over the long history, the years its setting never saw apart from those it was chosen on.
         // see: The monthly run's last step judges every registered rule over the long history from each family's own first test year, capped at three hours
         html.Append(LongPart(
-            page.Long.FirstOrDefault(row => row.Family == head.Family && row.Standing != PaperAccountView.Variant),
+            PaperLongVerdict.RunningOf(page.Long, head.Family),
             page.LongPooled.FirstOrDefault(row => row.Own && row.Family == head.Family)));
 
         if (variants.Length == 0)

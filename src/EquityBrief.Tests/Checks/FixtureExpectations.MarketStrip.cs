@@ -190,7 +190,7 @@ public partial class FixtureExpectations
         Assert.Equal("above its 1-year median", tile[MarketStrip.Vix].Words);
         Assert.Equal(("4.30%", 0.05), (tile[MarketStrip.TenYear].Level, Math.Round(tile[MarketStrip.TenYear].Change!.Value, 6)));
         Assert.Equal(("4.20%", -0.02), (tile[MarketStrip.ThreeMonth].Level, Math.Round(tile[MarketStrip.ThreeMonth].Change!.Value, 6)));
-        Assert.Equal(("52.3%", "of S&P 500 stocks above their 200-day average", "setups buy at 45% or more"), (tile[MarketStrip.Breadth].Level, tile[MarketStrip.Breadth].Words, tile[MarketStrip.Breadth].Beneath));
+        Assert.Equal(("52.3%", "of S&P 500 stocks above their 200-day average", "three strategies need at least 45%"), (tile[MarketStrip.Breadth].Level, tile[MarketStrip.Breadth].Words, tile[MarketStrip.Breadth].Beneath));
         Assert.All(view.Tiles, one => Assert.False(one.PriorClose));
         Assert.Equal("The S&P 500 rose 1.0% on the day; the VIX is above its 1-year median.", view.Summary);
 
@@ -198,7 +198,7 @@ public partial class FixtureExpectations
         var under = MarketStripScreen.View(StripOn(15m), new MarketStripScreen.Breadth("S&P 400", 0.41, null), night, null, null);
 
         Assert.Equal("below its 1-year median", under.Tiles.Single(one => one.Key == MarketStrip.Vix).Words);
-        Assert.Equal("each setup on this index reads its own floor", under.Tiles.Single(one => one.Key == MarketStrip.Breadth).Beneath);
+        Assert.Equal("each setup that checks this reads its own floor", under.Tiles.Single(one => one.Key == MarketStrip.Breadth).Beneath);
 
         // Drawn, a rise is green with an arrow up, a fall red with an arrow down, a flat change neither.
         var drawn = WebUtility.HtmlDecode(new MarkRenderer().MarketStrip(view));

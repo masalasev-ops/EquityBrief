@@ -56,7 +56,7 @@ public static class Management
     // at its take-profit beside the sale its registration states, named by no one way where a page hands none.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     // see: One function states how an account sells and every page states an exit by it
-    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null, Paper.BookSales? sales = null, bool half = false)
+    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null, Paper.BookSales? sales = null, bool half = false, string? family = null)
     {
         if (heavyweights)
         {
@@ -65,6 +65,21 @@ public static class Management
                 .. HeavyweightSale(sales),
                 "Sell at its last close as a member if it leaves the index.",
                 .. BookExit(stop, takeProfit ?? target, half),
+            ];
+        }
+
+        // The other two monthly strategies sell at that close too, and by their own rule at a close.
+        // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+        if (Paper.HowItSells.IsBook(family))
+        {
+            return
+            [
+                .. BookExit(stop, takeProfit ?? target, half),
+                family == Families.ImprovingRule.Name
+                    ? "Sell at the close of the night a new filing drops its score below what it is kept at."
+                    : "Sell at the close of a month's reshuffle that drops it.",
+                "Sell at its last close as a member if it leaves the index.",
+                .. cap is { } longest ? new[] { FormattableString.Invariant($"Otherwise sell at the close {longest} trading days after the buy.") } : [],
             ];
         }
 
@@ -118,7 +133,7 @@ public static class Management
         if (takeProfit is { } aim)
         {
             words.Add(book
-                ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}."
+                ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}{(half ? Paper.HowItSells.HalfCounted : string.Empty)}."
                 : $"Sell at the next trading day's open after a day that closes at or above {Price(aim)}.");
         }
         else if (partSold)
@@ -159,16 +174,17 @@ public static class Management
         }
     }
 
-    // A book's holding's stop and take-profit, each sold at the night's close; where its first close as a holding has not set
-    // them yet, how they will be set. One selling half of it at its take-profit says so.
+    // A book's holding's stop and take-profit, each sold at the night's close; where neither is stored, that each is set as it is
+    // bought, with no figure of an exit the strategy may not run. One selling half of it at its take-profit says so.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
     public static IReadOnlyList<string> BookExit(decimal? stop, decimal? takeProfit, bool half = false) =>
     [
         stop is { } floor
             ? $"Sell at the close of a day that closes below {Price(floor)}."
-            : FormattableString.Invariant($"Its stop is set when it is bought, {Loop.TakeProfit.MiddleStopMoves:0.#} typical daily moves under the buy, and it sells at the close of a day that closes below it."),
+            : "Its stop is set when it is bought, and it sells at the close of a day that closes below it.",
         takeProfit is { } aim
-            ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}."
-            : FormattableString.Invariant($"Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or {Loop.TakeProfit.MiddleMultiple:0.#} times the risk above the buy."),
+            ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}{(half ? Paper.HowItSells.HalfCounted : string.Empty)}."
+            : "Its take profit is set with its stop, and it sells at the close of a day that closes at or above it.",
     ];
 
     static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
