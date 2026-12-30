@@ -56,6 +56,7 @@ public sealed record TradeResult(string Index, string Fund, DateOnly Through, st
 // The four checks of a trade walked over an index's shared account from its file of picks, reading nothing else. Each setting is chosen
 // on the years before the ones it is judged on, its cash handed out the way the shared account's own test chose.
 // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+// see: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
 public static class TradeChecks
 {
     const decimal Cent = 0.01m;

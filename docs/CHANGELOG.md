@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the shared account's test walks four checks of a trade, at 28.3
+Authorised by: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
+Was, the catalogue's row of the shared account test: its reads ending at "release readings, reading pins", and its text ending at "and it moves no rule, plan or account".
+Was, the matrix's row of it: no read of the computed tables.
+Was, RUNBOOK's account of the test: ending at "with what does not agree."
+Now: it reads each stock's industry as the nights stored it, and `--checks` writes a table for each of the four checks.
+Why: the operator's order of 2026-12-30 to build the four trade checks to completion.
+
 ### 2026-12-30 - docs/BUILD_PLAN.md - the top of Plans is tidied with the small page faults, at 28.7b
 Authorised by: The top of Plans is six boxes and one card of market prices with each fact said once
 Was, 28.7b's mockup: "**Mockup:** none owed, these being corrections to pages that exist."

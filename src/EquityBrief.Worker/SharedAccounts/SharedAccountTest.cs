@@ -60,6 +60,7 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
             new StoreTouch(Store.ReleaseDocument, Touch.Read),
             new StoreTouch(Store.ReleaseReading, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
+            new StoreTouch(Store.MemberReading, Touch.Read),
         ],
         Feeds: []);
 

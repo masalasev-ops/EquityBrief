@@ -45,7 +45,7 @@ public sealed record SharedOrder(
 // the most of the account one industry may hold, each stock's industry read as it stood on the day. An order a check cannot read, with
 // no take-profit or no stop, no open under its price or no industry, passes it.
 // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
-// see: A limit on one industry of 10 or 20 or 30 per cent of the account is tested over all 21, brought forward from phase 28
+// see: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
 public sealed record SharedChecks(double? LeastReward = null, double? MostUnder = null, decimal? MostInOneIndustry = null)
 {
     public const string GainsTooLittle = "less to gain than the check asks at the price paid";
