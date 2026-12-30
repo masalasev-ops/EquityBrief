@@ -177,7 +177,7 @@ public partial class ReadSurface
         Assert.Contains("2008 to 2018, the long test1,200 trades, each making $0.080 more per $1 risked than the index's other stocks bought the same way, after costs.", Box(made), StringComparison.Ordinal);
         Assert.Contains("<b class=\"made\">$0.186 more per $1 risked</b>", MarkRenderer.SetupRecordBox(made), StringComparison.Ordinal);
         Assert.Contains(
-            "517 trades, each making <b class=\"none\">no more and no less per $1 risked</b> than the index&#39;s other stocks bought the same way, after costs.",
+            "517 trades, each making <b class=\"none\">no more and no less per $1 risked</b> than the index's other stocks bought the same way, after costs.",
             MarkRenderer.SetupRecordBox(made with { Lead = -0.0004 }),
             StringComparison.Ordinal);
         Assert.Contains("2019 to 202694 months, each making 0.63 points more than the index's stocks over the same days, after costs. That comes to about 7.6 points a year.", Box(new SetupLongRecord("MID", QualityRule.Name, 0.63, 94, 2019, 2026)), StringComparison.Ordinal);

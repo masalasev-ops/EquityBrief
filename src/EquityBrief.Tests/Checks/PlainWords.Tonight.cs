@@ -204,7 +204,7 @@ public partial class PlainWords
         var marks = new MarkRenderer();
         var cards = CardsDrawn();
 
-        Assert.Equal(StoredTrends.Length + 3, cards.Count);
+        Assert.Equal(StoredTrends.Length + 5, cards.Count);
 
         foreach (var card in cards)
         {

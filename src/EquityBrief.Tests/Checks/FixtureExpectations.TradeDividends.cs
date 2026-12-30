@@ -15,7 +15,7 @@ public partial class FixtureExpectations
 
     // A hundred shares' worth of a trade bought at $100 on Tue 1 Dec 2026.
     static PaperTrade DividendTrade(params (int Day, decimal AShare)[] paid) =>
-        new("DIV", new(2026, 12, 1), 100m, 90m, null, null, null, 1, Listed: DividendListed) { Dividends = [.. paid.Select(one => new TradeDividend(new(2026, 12, one.Day), one.AShare))] };
+        new("DIV", new(2026, 12, 1), 100m, 90m, null, null, null, 1, Listed: DividendListed) { Dividends = paid.Length == 0 ? [] : [.. paid.Select(one => new TradeDividend(new(2026, 12, one.Day), one.AShare))] };
 
     // A dollar a share on four dates: bought on the first and sold at the open of the third, so it is paid the second and the
     // third; still held it is owed the last as well.

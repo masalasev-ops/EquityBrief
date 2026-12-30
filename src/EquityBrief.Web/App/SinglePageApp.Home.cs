@@ -337,14 +337,14 @@ public sealed partial class SinglePageApp
     // see: Home says in plain words why a pick is an idea to buy or watched and how it was tested, too few past picks said in the operator's words
     public static string NotBuyingLine(HomeIdea idea, UniverseChoice reading) =>
         idea.LongRecord is { Lost: true, Lead: { } lead } record
-            ? Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}. It did worse than {BuyingInstead(record, reading)}: {(record.Book ? Core.Paper.LeadWords.Said(true, lead) : Worse(lead) + " for every $1 put at risk")}. So we follow it on paper instead of suggesting it.")
+            ? Invariant($"We tested this kind of pick on {reading.Name} stocks from {record.From} to {record.Through}. It did worse than {(record.Book ? string.Empty : "simply ")}{BuyingInstead(record, reading)}: {(record.Book ? Core.Paper.LeadWords.Said(true, lead) : Worse(lead) + " for every $1 put at risk")}. So we follow it on paper instead of suggesting it.")
             : Invariant($"This kind of pick did worse than simply buying other {reading.Name} stocks on the same days with the same sell rules, so we follow it on paper instead of suggesting it.");
 
     // What a kind of pick's test compares it with, as its record's own words name the stocks; a setup reading prices with the
     // index's other stocks, in the operator's words.
     static string BuyingInstead(SetupLongRecord record, UniverseChoice reading) => record.Book
         ? Invariant($"holding {Core.Paper.LeadWords.Stocks(record.Family)} over the same days")
-        : Invariant($"simply buying other {reading.Name} stocks on the same days with the same sell rules");
+        : Invariant($"buying other {reading.Name} stocks on the same days with the same sell rules");
 
     // How far a kind of pick fell short for each dollar put at risk, in cents below a dollar.
     public static string Worse(double edge) => Cents(edge, "worse");
