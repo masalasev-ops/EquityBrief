@@ -112,7 +112,7 @@ public sealed partial class MarkRenderer
             var exits = new List<string>();
 
             // see: One function states how an account sells and every page states an exit by it
-            var once = EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family);
+            var once = EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family, trade.Night);
 
             foreach (var (share, price) in heldCard.SellsAbove)
             {
@@ -169,12 +169,12 @@ public sealed partial class MarkRenderer
 
             if (card.Stop is { } stop)
             {
-                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} below {Figures.Dollars(stop)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.AtThatClose)} below {Figures.Dollars(stop)}"));
             }
 
             foreach (var (share, price) in card.SellsAbove)
             {
-                parts.Add(Formatted($"sell {(share is null ? string.Empty : share + " ")}{EquityBrief.Core.Paper.HowItSells.Once(card.PlanFamily)} at or above {Figures.Dollars(price)}"));
+                parts.Add(Formatted($"sell {(share is null ? string.Empty : share + " ")}{EquityBrief.Core.Paper.HowItSells.Once(card.AtThatClose)} at or above {Figures.Dollars(price)}"));
             }
 
             if (card.Cap is { } cap)

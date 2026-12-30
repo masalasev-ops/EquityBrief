@@ -140,9 +140,12 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: Every plan's state is stored by the night, and every page reads it from that record alone
     public string? StoredWords { get; init; }
 
-    public string Words => StoredWords is { } stored ? OrderChanges.SaleAsDrawn(stored, StopAtSale, Books) : OrderStatuses.Words(this);
+    public string Words => StoredWords is { } stored ? OrderChanges.SaleAsDrawn(stored, StopAtSale, AtThatClose) : OrderStatuses.Words(this);
 
     public bool Books => HowItSells.IsBook(Family);
+
+    // Whether its account sells it at the close that decides it.
+    public bool AtThatClose => HowItSells.AtThatClose(Family, Listed);
 
     // The stop a sold trade closed under: the one it was bought with, or its buy for a rule's once half had sold; none for a book's
     // rest, whose stop its reason names.
@@ -151,7 +154,7 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     bool HalfSoldFirst => Reason is { } why && OrderChanges.SaysTheStopWasRaised(why);
 
     // Why it sold, as a sentence says it after its price.
-    public string? SoldOn => Reason is { } why ? OrderChanges.SoldOn(why, StopAtSale, Books) : null;
+    public string? SoldOn => Reason is { } why ? OrderChanges.SoldOn(why, StopAtSale, AtThatClose) : null;
 
     public string Label => OrderStatuses.Label(Kind);
 }
@@ -468,7 +471,7 @@ public static class OrderStatuses
 
             // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
             // sold first and what sold the rest.
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), Dividends = TradeDividends.Paid(trade, walked.Shares), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfAim ?? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), Dividends = TradeDividends.Paid(trade, walked.Shares), CloseStop = CloseStopOf(trade), HeldThatDay = trade.Bought <= day && ended > day ? Held(state, HeldOn(trade, day, book, family is null ? null : TrailStops.Before(index.Raised, family, trade, day.AddDays(1)), book && state.AddedLater is not null), walked.Shares) : null };
         }
 
         return Held(state, trade, walked.Shares);
@@ -497,9 +500,11 @@ public static class OrderStatuses
             GaveUpAt = null,
             ExitStop = exitsGivenLater ? null : trade.ExitStop,
             StandsAt = raised ?? (whole && !exitsGivenLater ? trade.FirstStop : null),
-            Target = exitsGivenLater ? null : trade.Target ?? (book && whole ? trade.HalfSale : null),
+            Target = exitsGivenLater ? null : trade.Target ?? (book && whole ? trade.HalfAim ?? trade.HalfSale : null),
             HalfSoldOn = whole ? null : trade.HalfSoldOn,
             HalfSale = whole ? null : trade.HalfSale,
+            HalfAim = whole ? null : trade.HalfAim,
+            HalfFiredOn = trade.HalfFiredOn <= day ? trade.HalfFiredOn : null,
             Parts = [.. trade.Parts.Where(part => part.On <= day)],
         };
     }

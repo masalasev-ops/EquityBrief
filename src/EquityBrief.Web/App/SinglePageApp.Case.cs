@@ -101,7 +101,7 @@ public sealed partial class SinglePageApp
             "Improvement loop · " + CaseName,
             TakeProfitDueBody(view.Rows, view.TakeProfit, view.Night),
             title: Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title),
-            lede: Escaped(TakeProfitDueLede),
+            lede: Escaped(TakeProfitDueLede(view.Night ?? DateOnly.MaxValue)),
             region: "take-profit-due",
             id: "take-profit-due"));
 
@@ -440,7 +440,7 @@ public sealed partial class SinglePageApp
     };
 
     // What the decision due at the monthly run is, said over its entry.
-    public const string TakeProfitDueLede = "Today every account sells after a close at or above its take-profit. " + Core.Paper.HowItSells.EveryAccount + " At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
+    public static string TakeProfitDueLede(DateOnly night) => "Today every account sells after a close at or above its take-profit. " + Core.Paper.HowItSells.EveryAccount(night) + " At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
 
     public const string TakeProfitPostRoute = "/loop/take-profit";
 

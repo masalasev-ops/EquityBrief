@@ -74,11 +74,13 @@ public sealed record LaidTrade(PlanBars Bars, PlanBars Traded, double[] Highs, i
             return null;
         }
 
-        // What its book still held when it ended sold at that close, which a stored sale counting a half before it does not state.
+        // What its book still held when it ended sold at that close, or at the next open after the close that decided it where its book
+        // sells there, which a stored sale counting a half before it does not state.
+        // see: Fundamentals sells at the next open after the close that decides it
         return laid with
         {
-            OwnEnd = trade.Ended is { } on && (trade.RestSale ?? trade.Sale) is { } own && laid.Bars.IndexOf(on) is >= 0 and var bar ? (bar, Statistic.FromPrice(own)) : null,
-            Book = new BookEnds(Statistic.FromPrice(stopAfterHalf)),
+            OwnEnd = (trade.AtTheNextOpen ? trade.FiredOn ?? trade.Ended : trade.Ended) is { } on && (trade.RestSale ?? trade.Sale) is { } own && laid.Bars.IndexOf(on) is >= 0 and var bar ? (bar, Statistic.FromPrice(own)) : null,
+            Book = new BookEnds(Statistic.FromPrice(stopAfterHalf), trade.AtTheNextOpen),
             From = sum,
         };
     }

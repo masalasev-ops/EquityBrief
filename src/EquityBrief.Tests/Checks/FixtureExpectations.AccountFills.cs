@@ -275,7 +275,11 @@ public partial class FixtureExpectations
 
         // On the 7th every stock closes under its stop, the price strategies' at $40.00 and the books' at $80.00. A book sells at that
         // close, its result over the close it was chosen at, (80 - 100.50) / 100; a price strategy sells at the next open, $41.00, its
-        // result in the $3.00 its rule risked, (41 - 48.50) / 3. Each strategy's own copy, bought a day earlier, ends the same nights.
+        // result in the $3.00 its rule risked, (41 - 48.50) / 3. Fundamentals sells at the next open too, $78.00, (78 - 100.50) / 100,
+        // and holds the stock until then. Each strategy's own copy, bought a day earlier, ends the same nights.
+        // see: Fundamentals sells at the next open after the close that decides it
+        static bool AtTheOpen(NewsOrder order) => order is { Monthly: true, Family: ImprovingRule.Name };
+
         await Night(OrderThirdDay, one =>
         {
             TradedAt(one, OrderThirdDay, 40m, 80m);
@@ -288,13 +292,22 @@ public partial class FixtureExpectations
         });
 
         var books = (await AccountsOf(store, OrderThirdDay)).Written;
+        await AccountsOf(twin, OrderThirdDay);
 
         Assert.Equal(exits.Keys.Order(StringComparer.Ordinal), books.Select(row => row.Ticker).Order(StringComparer.Ordinal));
-        Assert.All(books, row => Assert.Equal((HeldFill.Sold, OrderThirdDay, 80m, -0.205, "a close under its stop"), (row.State, row.EndedOn, row.Sale, Math.Round(row.Result!.Value, 9), row.Reason)));
+        Assert.Equal(3, books.Count(row => row.Family == ImprovingRule.Name));
+        Assert.All(books, row => Assert.Equal(
+            row.Family == ImprovingRule.Name
+                ? (HeldFill.Bought, null, null, null, OrderThirdDay, "a close under its stop")
+                : ((string, DateOnly?, decimal?, double?, DateOnly?, string?))(HeldFill.Sold, OrderThirdDay, 80m, -0.205, null, "a close under its stop"),
+            (row.State, row.EndedOn, row.Sale, row.Result is { } made ? Math.Round(made, 9) : null, row.FiredOn, row.Reason)));
+        Assert.Equal(
+            EachOrder(order => !order.Monthly ? "bought, 01-06 at 48.50" : AtTheOpen(order) ? "bought, 01-06 at 100.50" : "sold, 01-06 at 100.50, sold 01-07 at 80.00"),
+            (await AccountsOn(store, OrderThirdDay)).Said);
 
         await Night(OrderFourthDay, one =>
         {
-            TradedAt(one, OrderFourthDay, 41m, 80m);
+            TradedAt(one, OrderFourthDay, 41m, 78m);
             one.Execute("""
                 UPDATE family_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
                 UPDATE index_rule_trade SET ended_on = '2027-01-07', result = -2.6666666666666665;
@@ -303,15 +316,20 @@ public partial class FixtureExpectations
         });
 
         var plans = (await AccountsOf(store, OrderFourthDay)).Written;
+        await AccountsOf(twin, OrderFourthDay);
 
-        Assert.Equal(NewsOrders.Where(order => !order.Monthly).Select(order => order.Ticker).Order(StringComparer.Ordinal), plans.Select(row => row.Ticker).Order(StringComparer.Ordinal));
-        Assert.All(plans, row => Assert.Equal((HeldFill.Sold, OrderFourthDay, 41m, -2.5), (row.State, row.EndedOn, row.Sale, Math.Round(row.Result!.Value, 9))));
+        Assert.Equal(NewsOrders.Where(order => !order.Monthly || AtTheOpen(order)).Select(order => order.Ticker).Order(StringComparer.Ordinal), plans.Select(row => row.Ticker).Order(StringComparer.Ordinal));
+        Assert.All(plans, row => Assert.Equal(
+            row.Family == ImprovingRule.Name ? (HeldFill.Sold, OrderFourthDay, 78m, -0.225) : (HeldFill.Sold, OrderFourthDay, 41m, -2.5),
+            (row.State, row.EndedOn!.Value, row.Sale!.Value, Math.Round(row.Result!.Value, 9))));
 
         // Each account's trade beside its strategy's own, and why it is compared with no other stock of its index.
         var (with, without) = (await AccountsOn(store, OrderFourthDay), await AccountsOn(store, OrderFourthDay, without: true));
 
-        Assert.Equal(EachOrder(order => order.Monthly ? "sold, 01-06 at 100.50, sold 01-07 at 80.00" : "sold, 01-06 at 48.50, sold 01-08 at 41.00"), with.Said);
-        Assert.Equal(EachOrder(order => order.Monthly ? "sold, 01-05 at 100.00, sold 01-07 at 80.00" : "sold, 01-05 at 49.00, sold 01-08 at 41.00"), without.Said);
+        static string SoldAt(NewsOrder order) => AtTheOpen(order) ? "sold 01-08 at 78.00" : order.Monthly ? "sold 01-07 at 80.00" : "sold 01-08 at 41.00";
+
+        Assert.Equal(EachOrder(order => (order.Monthly ? "sold, 01-06 at 100.50, " : "sold, 01-06 at 48.50, ") + SoldAt(order)), with.Said);
+        Assert.Equal(EachOrder(order => (order.Monthly ? "sold, 01-05 at 100.00, " : "sold, 01-05 at 49.00, ") + SoldAt(order)), without.Said);
         Assert.All(NewsOrders, order => Assert.Equal((null, Uncompared.HeldBack), (with.Trades[order.Ticker].Edge, with.Trades[order.Ticker].Uncompared)));
         Assert.DoesNotContain(NewsOrders, order => without.Trades[order.Ticker].Uncompared == Uncompared.HeldBack);
 
@@ -329,7 +347,9 @@ public partial class FixtureExpectations
     // bought on the 5th. A price strategy's stock opens at $45.75 on the 7th, under the $46.00 a buy at $49.00 would stop at and over
     // the $45.50 of the account's own $48.50, and at $45.25 on the 8th. Quality's and Fundamentals' stocks open on the 7th $0.25 under
     // the take-profit their account placed from $100.50, which is over the one their strategy placed from $100.00, and every book's on
-    // the 8th $0.25 over it. On the 11th every stock is under every stop.
+    // the 8th $0.25 over it. On the 11th every stock is under every stop, the books' at $80.00, and on the 12th they open at $78.00.
+    // Fundamentals sells what a close decides at the next open: what a half left at the 12th's, and in the version whose stop alone
+    // sells during the day its take-profit at the 11th's.
     // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
     [Fact]
     public async Task ThePaperVersionsSellingDuringTheDaySellWhatTheirAccountBoughtOnTheMorningThatClearedIt()
@@ -369,15 +389,19 @@ public partial class FixtureExpectations
         await Night(OrderThirdDay, Traded(OrderThirdDay, 45.75m, ticker => ExitsOfTheLaterBuy[ticker].TakeProfit + (levelsOf[ticker].Family == HeavyweightRule.Name ? 0.25m : -0.25m)));
         await Night(OrderFourthDay, Traded(OrderFourthDay, 45.25m, ticker => ExitsOfTheLaterBuy[ticker].TakeProfit + 0.25m));
         await Night(new DateOnly(2027, 1, 11), Traded(new DateOnly(2027, 1, 11), 40m, _ => 80m));
+        await Night(new DateOnly(2027, 1, 12), Traded(new DateOnly(2027, 1, 12), 40m, _ => 78m));
 
         // A book's half sells over its take-profit and the rest at $80.00, and the price each came to is the mean of the two.
         string Sold(NewsOrder order, bool atItsStop)
         {
             var book = order.Monthly ? ExitsOfTheLaterBuy[order.Ticker] : default;
             var over = book.TakeProfit + 0.25m;
+            var atTheOpen = order is { Monthly: true, Family: ImprovingRule.Name };
             var (ended, on, sale, result) =
                 !order.Monthly && atItsStop ? ("08", "08", 45.25m, (45.25m - 48.50m) / 3m)
                 : !order.Monthly ? ("08", "11", 40m, (40m - 48.50m) / 3m)
+                : atTheOpen && atItsStop ? (book.Half ? "11" : "08", "11", 80m, (80m - 100.50m) / 100m)
+                : atTheOpen && book.Half ? ("11", "12", (over + 78m) / 2m, (((over + 78m) / 2m) - 100.50m) / 100m)
                 : book.Half ? ("11", "11", (over + 80m) / 2m, (((over + 80m) / 2m) - 100.50m) / 100m)
                 : order.Family == HeavyweightRule.Name ? ("07", "07", over, (over - 100.50m) / 100m)
                 : ("08", "08", over, (over - 100.50m) / 100m);
@@ -385,8 +409,11 @@ public partial class FixtureExpectations
             return string.Join('|', order.Index, order.Family, order.Ticker, "2027-01-06", order.Monthly ? "100.50" : "48.50", "2027-01-" + ended, "2027-01-" + on, sale.ToString("0.000", CultureInfo.InvariantCulture), result.ToString("0.00000", CultureInfo.InvariantCulture));
         }
 
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: false)).Order(StringComparer.Ordinal), SoldAtItsTakeProfit(store));
-        Assert.Equal(NewsOrders.Select(order => Sold(order, atItsStop: true)).Order(StringComparer.Ordinal), SoldAtItsStop(store));
+        // The AI stock picker's one, bought on the 5th and never moved, ran out of its five days on the 11th.
+        string Both(bool atItsStop) => string.Join('\n', NewsOrders.Select(order => Sold(order, atItsStop)).Append("GSPC|picker|PICA|2027-01-05|100.00|2027-01-11|2027-01-12|100.000|0.00000").Order(StringComparer.Ordinal));
+
+        Assert.Equal(Both(atItsStop: false), string.Join('\n', SoldAtItsTakeProfit(store)));
+        Assert.Equal(Both(atItsStop: true), string.Join('\n', SoldAtItsStop(store)));
         Assert.DoesNotContain(Query(store, $"SELECT detail FROM run_log WHERE stage = '{TakeProfitPaper.Stage}';"), detail => detail.Contains("not walked", StringComparison.Ordinal));
     }
 

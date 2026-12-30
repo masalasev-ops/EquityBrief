@@ -15,12 +15,12 @@ public sealed partial class PaperReads
 
     const string HeldFills = @"
         SELECT index_code, owner, family, ticker, session_date, night, state, first_held, last_held, placed_on, placed_close,
-               filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, take_profit_from, lost_to, parts
+               filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, take_profit_from, lost_to, parts, fired_on, half_fired_on, half_sale
         FROM account_fill WHERE lost_to IS NULL ORDER BY rowid;";
 
     const string LostPicks = @"
         SELECT index_code, owner, family, ticker, session_date, night, state, first_held, last_held, placed_on, placed_close,
-               filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, take_profit_from, lost_to, parts
+               filled_on, fill, stop, take_profit, takes_half, half_sold_on, ended_on, sale, result, reason, take_profit_from, lost_to, parts, fired_on, half_fired_on, half_sale
         FROM account_fill WHERE lost_to IS NOT NULL ORDER BY rowid;";
 
     // Every row the account step stored of an account's own orders, in the order written.
@@ -60,6 +60,9 @@ public sealed partial class PaperReads
                 TakeProfitFrom = TextAt(reader, 21),
                 LostTo = DayAt(reader, 22),
                 Parts = TextAt(reader, 23),
+                FiredOn = DayAt(reader, 24),
+                HalfFiredOn = DayAt(reader, 25),
+                HalfSale = PriceAt(reader, 26),
             });
         }
 

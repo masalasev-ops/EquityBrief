@@ -39,7 +39,16 @@ public static class StopsSaid
         account.Long is null && OldResults.Waits() ? "Chosen over 2005 to 2018."
         : StopVariants.OwnChoice(account) is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
 
-    // A setting's lead in each half against selling as the account does today over the same trades.
+    // How the account sold in its long test: as it does today, or at that close for one that has sold at the next open since.
+    // see: Fundamentals sells at the next open after the close that decides it
+    static string AsTested(StopAccount account) =>
+        SoldAtTheCloseUntil(account) is { } until ? "as it sold before " + until : "as it sells today";
+
+    // The day a book's account began to sell at the next open, none for one that sells as its long test did.
+    static string? SoldAtTheCloseUntil(StopAccount account) =>
+        IsBook(account) && !HowItSells.AtThatClose(account.Account) ? NextOpenSales.From.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : null;
+
+    // A setting's lead in each half against selling as the account did in its long test over the same trades.
     public static IReadOnlyList<string> Long(StopAccount account, StopSetting setting)
     {
         var book = IsBook(account);
@@ -59,7 +68,7 @@ public static class StopsSaid
                 continue;
             }
 
-            said.Add(string.Create(CultureInfo.InvariantCulture, $"{Years(account, early)}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(book, own.Edge)}, and {LeadWords.Beside(book, today.Edge)} as it sells today, over {own.Counted:#,0} {(book ? "months" : account.IsPicker ? "trades" : "picks")}."));
+            said.Add(string.Create(CultureInfo.InvariantCulture, $"{Years(account, early)}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(book, own.Edge)}, and {LeadWords.Beside(book, today.Edge)} {AsTested(account)}, over {own.Counted:#,0} {(book ? "months" : account.IsPicker ? "trades" : "picks")}."));
         }
 
         return said;
@@ -81,7 +90,10 @@ public static class StopsSaid
             .Select(one => $"{Years(account, one.Early)}, against {LeadWords.Stocks(account.Account)}: {LeadWords.Said(true, one.Half!.At(StopSetting.AsToday)!.Edge)} sold at the close under its stop, {LeadWords.Beside(true, one.Half.At(NextOpen)!.Edge)} sold at the next open")
             .ToArray();
 
-        return said.Length == 0 ? null : "Its stop today sells at the close that closed under it, a price known only once the market has shut. " + string.Join("; ", said) + ".";
+        return said.Length == 0 ? null
+            : (SoldAtTheCloseUntil(account) is { } until
+                ? $"Since {until} its stop sells at the next open; before, it sold at the close that closed under it, a price known only once the market has shut. "
+                : "Its stop today sells at the close that closed under it, a price known only once the market has shut. ") + string.Join("; ", said) + ".";
     }
 
     // What the long test counted beside a setting's figures, one line a half it walked.

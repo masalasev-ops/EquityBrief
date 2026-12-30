@@ -469,12 +469,14 @@ public static class RevisionScreen
 
     // A revision's plan in five plain rows, read from its registration: what it looks for, how it buys, when it sells at a
     // loss, when it takes profit and its time limit, the take-profit row naming the one way its trades take profit. A book's says
-    // it sells at the close, and that it buys in its range where the revision started on or after the first ranged night.
+    // whether it sells at that close or at the next open, by the night the revision started, and that it buys in its range where the
+    // revision started on or after the first ranged night.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
     // see: One function states how an account sells and every page states an exit by it
     public static PlanRowsView PlanRows(string family, string index, CandidateRow? row, DateOnly? from = null)
     {
-        var sells = HowItSells.AsOpening(HowItSells.IsBook(family));
+        var atThatClose = HowItSells.AtThatClose(family, from);
+        var sells = HowItSells.AsOpening(atThatClose);
         var parameters = row is null ? new Dictionary<string, double>() : EquityBrief.Core.Candidates.CandidateEvaluator.Read(row.Parameters);
         var chips = row is null ? [] : RuleRegister.ChipsOf(row);
         EquityBrief.Core.Loop.PlanCombination? plan;
@@ -509,14 +511,14 @@ public static class RevisionScreen
                 from >= EquityBrief.Core.Loop.BookRanges.From ? RangedBuy : "At the open the day after it is chosen.",
                 FormattableString.Invariant($"{sells} {exit.Moves:0.##} typical daily moves under {measured}."),
                 exit.Half
-                    ? FormattableString.Invariant($"Half {HowItSells.Once(true)} {exit.Multiple:0.##} times the risk above {measured}{HowItSells.HalfCounted}. Its stop then moves up to {measured}. The other half sells at that stop, or when it leaves the holdings.")
+                    ? FormattableString.Invariant($"Half {HowItSells.Once(atThatClose)} {exit.Multiple:0.##} times the risk above {measured}{(atThatClose ? HowItSells.HalfCounted : string.Empty)}. Its stop then moves up to {measured}. The other half sells at that stop, or when it leaves the holdings.")
                     : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Turned
                         ? FormattableString.Invariant($"{sells} at the nearest price above {measured} where it turned down before, or {exit.Multiple:0.##} times the risk above where none stands.")
                         : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Beyond
                             ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above {measured}, or {exit.Multiple:0.##} times the risk where none stands.")
                             : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above {measured}."),
                 family == EquityBrief.Core.Families.ImprovingRule.Name
-                    ? "Otherwise it sells when a filing drops it below its hold score, " + (On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter) ? "at " + UnderItsAverage + ", " : string.Empty) + "or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
+                    ? "Otherwise it sells " + (atThatClose ? "when" : "at the next open after") + " a filing drops it below its hold score, " + (On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter) ? (atThatClose ? "at " : "after ") + UnderItsAverage + ", " : string.Empty) + "or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
                     : family == EquityBrief.Core.Families.HeavyweightRule.Name
                         ? BookSells(!Off(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.LeadingExitParameter), false, On(EquityBrief.Core.Candidates.IndexHeavyweightCandidate.AverageExitParameter))
                         : BookSells(true, On(EquityBrief.Core.Candidates.QualityCandidate.SaleParameter), On(EquityBrief.Core.Candidates.QualityCandidate.AverageParameter)));

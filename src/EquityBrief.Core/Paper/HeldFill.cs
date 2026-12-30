@@ -49,6 +49,19 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
 
     public DateOnly? HalfSoldOn { get; init; }
 
+    // Of a trade its strategy sells at the next open: the close that decided its sale, whose reason stands beside it while that open has
+    // not come; the close that decided its half's; and the price that half sold at, which every other book counts at its take-profit.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public DateOnly? FiredOn { get; init; }
+
+    public DateOnly? HalfFiredOn { get; init; }
+
+    public decimal? HalfSale { get; init; }
+
+    // What such a trade made beside the index's other stocks bought at the same open and sold at the same next open, as a fraction, where
+    // its rule's own record compared it; none on every other row.
+    public double? Edge { get; init; }
+
     // What a pick lost to a stopped buy sold of itself under its plan while it held the rest, as the store keeps it, none where it
     // sold nothing apart. An account's own trade reads its parts off its plan's order, which a lost pick's row names nowhere.
     public string? Parts { get; init; }
@@ -82,12 +95,18 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
 
     HeldFill AsOf(DateOnly night)
     {
+        // A sale the next open makes was decided, and why, once the close that decided it was in.
+        var decided = FiredOn <= night;
         var read = State is Sold or Ended && EndedOn > night
-            ? this with { State = FilledOn is null ? Waiting : Bought, EndedOn = null, Sale = null, Result = null, Reason = null }
+            ? this with { State = FilledOn is null ? Waiting : Bought, EndedOn = null, Sale = null, Result = null, Edge = null, Reason = decided ? Reason : null }
             : this;
 
         read = read with
         {
+            FiredOn = decided ? read.FiredOn : null,
+            Reason = FiredOn > night ? null : read.Reason,
+            HalfFiredOn = read.HalfFiredOn <= night ? read.HalfFiredOn : null,
+            HalfSale = read.HalfSoldOn <= night ? read.HalfSale : null,
             HalfSoldOn = read.HalfSoldOn <= night ? read.HalfSoldOn : null,
             HeldBy = FirstHeld == NeverHeld ? null : LastHeld <= night ? LastHeld : FirstHeld <= night ? FirstHeld : null,
         };
@@ -129,6 +148,10 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
             Edge = null,
             Uncompared = State == Sold ? Paper.Uncompared.HeldBack : null,
             HalfSoldOn = HalfSoldOn,
+            HalfFiredOn = HalfFiredOn,
+            HalfSale = HalfSale,
+            FiredOn = FiredOn,
+            FiredWhy = State == Bought && FiredOn is not null && Reason is { } decided ? NextOpenSales.Why(decided) : null,
         };
 
         return !row.Book ? read : read with
@@ -231,19 +254,22 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
     };
 
     // The days an order no news held was held on. An account of Quality or Fundamentals whose rule's own record bought at an open
-    // outside the range its order states carries what it did in the same form, and none of its days is a held one.
+    // outside the range its order states, or sold at a close where the account sells at the next open, carries what it did in the same
+    // form, and none of its days is a held one.
     // see: Quality at a fair price and Fundamentals buy only in the range their pages state
+    // see: Fundamentals sells at the next open after the close that decides it
     public static DateOnly NeverHeld { get; } = DateOnly.MaxValue;
 
     // That record's own row as its account holds it, bought in its range. A trade bought and sold on the days that record's was is
-    // compared as that record is, its lead moved by what the price it paid changed of its result; one of other days never is.
+    // compared as that record is, its lead moved by what the price it paid changed of its result, and one sold at the open after the
+    // close that sold that record's by the lead worked to that open; one of other days never is.
     public PaperRow InItsRange(PaperRow row)
     {
         var alike = OnItsDays(row.FilledOn, row.Ended);
 
         return Over(row) with
         {
-            Edge = alike ? Moved(row.Edge, row.Result, 1.0) : null,
+            Edge = !alike ? null : FiredOn is null ? Moved(row.Edge, row.Result, 1.0) : Edge,
             Uncompared = State != Sold ? null : alike ? row.Uncompared : Paper.Uncompared.InItsRange,
         };
     }
@@ -265,7 +291,7 @@ public sealed record HeldFill(string Index, string Owner, string Family, string 
     public ImprovingTradeRow InItsRange(ImprovingTradeRow row) =>
         Over(row) with { BenchGap = FilledOn is not null && FilledOn == row.BoughtOn ? row.BenchGap : null };
 
-    bool OnItsDays(DateOnly? bought, DateOnly? ended) => State == Sold && FilledOn == bought && EndedOn == ended;
+    bool OnItsDays(DateOnly? bought, DateOnly? ended) => State == Sold && FilledOn == bought && (FiredOn ?? EndedOn) == ended;
 
     double? Moved(double? lead, double? before, double points) => lead is { } own && before is { } made && Result is { } now ? own + ((now - made) * points) : null;
 

@@ -96,7 +96,9 @@ public partial class ReadSurface
 
         Assert.Equal(2, SiteSweep.DayExits("<p>Bought during the session. Put in the stop and the take-profit as sell orders.</p>").Count());
         Assert.Single(SiteSweep.DayExits("<span>An open trade's day high reached its take-profit. A sell order at that price would have filled.</span>"));
-        Assert.Empty(SiteSweep.DayExits($"<p>{HowItSells.ToTradeAsItDoes(true, true)}</p><p>{HowItSells.ToTradeAsItDoes(true, false)}</p><p>{HowItSells.ToTradeAsItDoes(false, true)}</p><p>{SinglePageApp.TakeProfitMeaning}</p>"));
+        Assert.All(
+            new[] { ExitsNight, NextOpenSales.From },
+            night => Assert.Empty(SiteSweep.DayExits($"<p>{HowItSells.ToTradeAsItDoes(true, true, night)}</p><p>{HowItSells.ToTradeAsItDoes(true, false, night)}</p><p>{HowItSells.ToTradeAsItDoes(false, true, night)}</p><p>{SinglePageApp.TakeProfitMeaning(night)}</p>")));
     }
 
     // ROP held on the drift's trade of 26 Oct, its card's stop 406.46 and target 529.64, while the drift's account sells it by

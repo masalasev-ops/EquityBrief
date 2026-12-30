@@ -850,7 +850,21 @@ public static class SchemaMigrations
         new Migration(227, "rebuild quality_holding and improving_trade so a holding closed because its version was replaced is admitted, with the session it was sold on; every row copied across and each kept before says none", BooksTakeReplaced),
         new Migration(228, "create industry_story and industry_story_answer: every story since the last close read for the industries of the stocks an order could buy, and what the model answered of each", CreateIndustryNews),
         new Migration(229, "add to verdict_account the session each half's first trade was bought on and how the trades its record counts were held; no row moves", AddVerdictHeld),
+        new Migration(230, "add to range_fill and account_fill the close that decided a sale the next open makes, the one that decided its half's and what that half sold at, and to range_fill what such a trade made beside the index's other stocks; no row moves", AddNextOpenSales),
     ];
+
+    // The close that decided a sale, the close that decided its half's, and the price that half sold at, of a trade its strategy sells
+    // at the next open; and what such a trade made beside the index's other stocks bought and sold at the same opens. Null on every row
+    // written before and on every trade sold at the close that decided it.
+    // see: Fundamentals sells at the next open after the close that decides it
+    const string AddNextOpenSales = @"
+        ALTER TABLE range_fill ADD COLUMN fired_on TEXT;
+        ALTER TABLE range_fill ADD COLUMN half_fired_on TEXT;
+        ALTER TABLE range_fill ADD COLUMN half_sale TEXT;
+        ALTER TABLE range_fill ADD COLUMN edge REAL;
+        ALTER TABLE account_fill ADD COLUMN fired_on TEXT;
+        ALTER TABLE account_fill ADD COLUMN half_fired_on TEXT;
+        ALTER TABLE account_fill ADD COLUMN half_sale TEXT;";
 
     // The session the first trade of each half was bought on; how many trades the figures beside it are over; the median of the
     // sessions they were held and the sessions by which three in four had ended; the median of the lowest close each was held

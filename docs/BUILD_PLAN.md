@@ -2694,9 +2694,11 @@ Decisions written here, each name with at most one comma:
 |---|---|---|---|
 | "A stock's page draws the rules' trades and the AI stock picker's running version alone" | replaced | The AI stock picker's trades page and a stock's tabs are built as a stage of their own, and the fixed-5 account stops | 28.4 |
 | "The picker's trades page and a stock's account tabs and the Older settings page are built from the operator's brief, in the waiting time of a long run alone" | replaced, its page of older settings being 28.5's | the same | 28.4 |
+| "A book holding's stop and take-profit sell at the close past them, and its order line says so" | Fundamentals leaves it, Quality at a fair price and Sector heavyweights staying | Fundamentals sells at the next open after the close that decides it | 28.2c |
 | "A company that has agreed to be bought out is bought by no order while the deal stands" | it holds the AI stock picker's buys and those of the accounts it is compared with too | A buyout stops the buys of the AI stock picker and of the accounts it is compared with | 28.4 |
 | "A replaced setting's trades stand on no page and in no total, and every row of them stays stored" | one page draws them, when asked | An older version stands on one page of closed experiments that opens empty, and on no other page and in no total | 28.5 |
 | "A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored" | the same | the same | 28.5 |
+| "Tonight lists every plan the rules hold on the night in one place, each at its own address in one design" | its five tiles, and the market check's sentence beneath the markets, become six boxes and one card of market prices, the list of plans and all beneath it staying | The top of Plans is six boxes and one card of market prices with each fact said once | 28.7b |
 
 **How it is built.** In the worktree `E:\Stock Analysis  Tool Ideas\EquityBrief-phase-28` beside the checkout, two spaces between "Analysis" and "Tool" as on disk (see: Each stage of phase 28 is built in a worktree of its own and merges as it is done). One pull request a stage, or one a part where a stage has parts.
 - **One stage at a time,** the next only on the operator's word once this one has merged, and nothing built beside a long run but 28.2, which the operator's word of 2026-12-29 has built beside 28.1's (see: Phase 28 is built one stage at a time and the next begins only on the operator's word). 28.2b waits for the operator's choices. 28.3 waits for their answer to 28.1. 28.5 and the page of 28.6 wait for their mockups' approval, and 28.6's bar for 28.4. 28.7a needs no other stage and its model runs wait until the graphics card is free. 28.7b comes after 28.7a, 28.2, 28.4 and 28.5, so no page is fixed twice. 28.8 fits any time the card is free, and not beside a long run. 28.9 is last.
@@ -2724,7 +2726,7 @@ Decisions written here, each name with at most one comma:
 | The 100 reference releases by three local models | 28.8 | under 10 minutes for the one in use, the others timed on ten first | none |
 | The study's sample | 28.9 | about 1 of the local model | about 2,400 of at most 5,000 |
 
-**The faults, one numbered list.** The number is what an entry or the operator names one by. Each is fixed at 28.7b but where its line ends with another stage. 45 are 28.7b's, 22 go with 28.2, 28.4 and 28.5, and number 55 is 28.7a.
+**The faults, one numbered list.** The number is what an entry or the operator names one by. Each is fixed at 28.7b but where its line ends with another stage. 45 are 28.7b's, 22 go with 28.2, 28.4 and 28.5, and number 55 is 28.7a. Number 72 came in after the plan and is 28.7b's too.
 
 *Ordered by the operator from phase 26's sign-off reviews,* word for word in `prompts/2026-12-21-26.21-signoff-review-answers-order.md` and `prompts/2026-12-22-26.21-third-review-answers-order.md`:
 1. A running revision's card on a stock's page says a trade's money before trading costs two lines under a per cent of cost, which is worked on a different cost. **28.4**
@@ -2814,6 +2816,10 @@ Decisions written here, each name with at most one comma:
 70. **A replay's address that would tell two revisions' trades of one listing apart.** It names the rule, the stock and the night; no two trades shared one when the store was read on 2026-12-21.
 71. **Finding 11.** The short-term dip's card said "No record yet" beside its record. The card went when the strategy was stopped, and a check is added so that no card says it beside a record.
 
+*Added by the operator on 2026-12-30,* word for word in `prompts/2026-12-30-28.7-plans-top-order.md`:
+
+72. **The top of Plans, tidied.** Everything above "Every plan from the latest night" becomes one row of six boxes and one card of market prices, as `prompts/2026-12-30-28.7-plans-top-mockup.html` draws it, each fact said once. Among what goes is a wrong sentence: on the S&P 400 and 600 the box of the market check says "Healthy: the rules buy" while one strategy's own check is closed (see: The top of Plans is six boxes and one card of market prices with each fact said once).
+
 **The later list, none of it started in this phase.** The numbers are the lines of `prompts/2026-12-28-27.14-what-is-not-done.md`, restated so the corpus holds them:
 - 1, the older past years built again, to 2018, 9 to 22 hours, which is what 27.3 planned.
 - 5, the crash pause, answered no.
@@ -2902,6 +2908,11 @@ Decisions written here, each name with at most one comma:
 
 **Done when** each line of the list reads as the operator chose; a check fails where a page states a setting its running rule does not have, shown with a planted one; each account worked again from its trades and its dividends equals its page to the cent, a stock bought on its ex-dividend date being paid none; a card's count is its page's for every strategy on every index; each part's year is its first trade's; and the phase's conditions hold.
 
+### 28.2c Fundamentals sells at the next open
+**Builds.** On the operator's order of 2026-12-30, given on 28.1a's figures for line 3 of the list: Fundamentals sells at the stock's next open after the close that decides the sale, on all three indexes, and no longer at that close (see: Fundamentals sells at the next open after the close that decides it). It binds on every order listed from 31 December 2026 and starts a version of its own on each index with its own $100,000, what the version before holds being sold at the next open and its orders cancelled. Its accounts, the account it would have had without the news read, its paper versions, its past account and every page that says how it sells go by it. Quality at a fair price sells as it did, and so do Sector heavyweights, whose stop and take-profit stay measured from the close the stock was chosen at.
+
+**Done when** each reason it sells for, worked by hand, sells at the next open: under its stop, at its take-profit whole and by half, at its score's fall, at its time limit and out of its index, with the close standing where no later open ever came; a trade waiting for that open is held and every page says why it sells and when; an order listed the night before the change sells at its close; the three older versions close at the open of the first session the new ones run; no other strategy's order, trade or account moves; no pinned file of a live rule moves; and the phase's conditions hold.
+
 ### 28.3 Four trade checks
 **The operator can open** one table a check in `prompts/`, for each index. **Mockup:** none owed for the tables; words for a page come to them first where one goes live. **Depends on** their answer to 28.1, since it runs on the shared accounts, or on the strategies where they say no to those. **Stops** before the run, and before any of the four goes live.
 
@@ -2965,11 +2976,15 @@ Decisions written here, each name with at most one comma:
 **Done when** the wrong company, the wrong label and real bad news missed are each counted before and after over the marked stories, and beside them, for one night, how many stocks' counts on the picker's sheet change and by how much; the aim of at most 1 wrong in 20 of the lines shown with no real bad news missed that is caught today is met, or what still goes wrong is told; nothing was tuned on those stories; a check fails where a page or a message shows a story that was checked and failed; a planted unread story leaves the buy held with the line saying its news could not be read; a press on a copy lifts the hold resting on that story alone and leaves one with a second reason; the picker's version is the same before and after; one morning's read rehearsed on the copy at 250 W ends by 9:25 am Eastern; the operator has seen the before and after; and the phase's conditions hold.
 
 ### 28.7b The small page faults
-**The operator can open** the pages the numbered list names, before and after. **Mockup:** none owed, these being corrections to pages that exist. **Depends on** 28.7a, 28.2, 28.4 and 28.5. **Long run:** none. **Stops** nowhere.
+**The operator can open** the pages the numbered list names, before and after. **Mockup:** `prompts/2026-12-30-28.7-plans-top-mockup.html` for number 72, its letters standing in for figures, and none owed for the rest, these being corrections to pages that exist. **Depends on** 28.7a, 28.2, 28.4 and 28.5. **Long run:** none. **Stops** nowhere.
 
-**Builds.** The 45 numbered faults with no other stage beside them, fixed together, and the three jobs 69, 70 and 71.
+**Builds.** The 45 numbered faults with no other stage beside them, fixed together, the three jobs 69, 70 and 71, and number 72, the top of Plans, built as its mockup draws it on all three indexes, on past nights too, in both palettes and at phone width (see: The top of Plans is six boxes and one card of market prices with each fact said once):
+- *One row of six boxes and one card of market prices* take the place of everything above "Every plan from the latest night". That card and everything beneath it stay as they are.
+- *Each fact is said once.* Only repeats go. Every link and press that works there today still works, those to Paper trading, the AI stock picker's picks and what ran tonight among them.
+- *The market check's box* says how many of the strategies that check the market can buy, and names each that can't with the level it needs.
+- *A check* fails where that box says something other than the strategies' own checks of that night.
 
-**Done when** each of the 67 faults, those of the other stages among them, has a before and after picture or line; a kind of fault that can come back, such as a price with no dollar sign, has a check over every page; each page's time is told from a quiet machine; two versions' trades of one listing open two replays; no card says "No record yet" beside a record, shown with a planted one; and the phase's conditions hold.
+**Done when** the top of Plans is the mockup's on each index, on the newest night and on past ones, in both palettes at 1440 and a true 390; every fact, link and press that stood above the list before stands on the page still, held to a list written down before the change; the market check's box is the strategies' own checks on a night with all open, on one with one closed and on one with all closed, a planted wrong count, a planted wrong name and a planted wrong level each turning its check red; the list of plans and everything beneath it draw as they did; each of the 67 faults, those of the other stages among them, has a before and after picture or line; a kind of fault that can come back, such as a price with no dollar sign, has a check over every page; each page's time is told from a quiet machine; two versions' trades of one listing open two replays; no card says "No record yet" beside a record, shown with a planted one; and the phase's conditions hold.
 
 ### 28.8 The local model test
 **The operator can open** one table in `prompts/`, the three models side by side. **Mockup:** none owed. **Depends on** nothing. **Stops** before any switch.

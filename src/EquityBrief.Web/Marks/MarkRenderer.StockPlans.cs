@@ -120,7 +120,7 @@ public sealed partial class MarkRenderer
 
     // How a card states its exits, as the account that holds it sells.
     // see: One function states how an account sells and every page states an exit by it
-    public static string StockCardExits(bool book) => "Sells " + Core.Paper.HowItSells.Once(book) + " below its stop · at or above its take-profit";
+    public static string StockCardExits(bool atThatClose) => "Sells " + Core.Paper.HowItSells.Once(atThatClose) + " below its stop · at or above its take-profit";
 
     public const string OwnPlanHeading = "If you want in: a plan of its own, not a rule's";
 
@@ -204,7 +204,7 @@ public sealed partial class MarkRenderer
         var setAsItBuys = plan.Kind == Core.Paper.OrderStatus.Waiting && Core.Paper.HowItSells.IsBook(plan.Family);
 
         html.Append(plan.Held is { } held ? Formatted($"<dt>Held</dt><dd data-held>{Escaped(held)}</dd>") : string.Empty);
-        html.Append(Formatted($"<dt>{(sold ? ExitsItHad : StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family)))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{(plan.Stop is { } stop ? "$" + Price(stop) : setAsItBuys ? Core.Paper.HowItSells.SetOnceBought : "no price stop")}</span> · <span class=\"gain\"{(plan.TakeProfit is null && taken is not null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact))}>{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(taken ?? (setAsItBuys ? Core.Paper.HowItSells.SetOnceBought : "sells by its rule")))}</span></dd>"));
+        html.Append(Formatted($"<dt>{(sold ? ExitsItHad : StockCardExits(Core.Paper.HowItSells.AtThatClose(plan.Family, plan.Listed)))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\"{App.SinglePageApp.FactMark(App.SinglePageApp.StopFact)}>{(plan.Stop is { } stop ? "$" + Price(stop) : setAsItBuys ? Core.Paper.HowItSells.SetOnceBought : "no price stop")}</span> · <span class=\"gain\"{(plan.TakeProfit is null && taken is not null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.TakeProfitFact))}>{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(taken ?? (setAsItBuys ? Core.Paper.HowItSells.SetOnceBought : "sells by its rule")))}</span></dd>"));
         html.Append("</dl>");
         html.Append(plan.Row is { } row ? Formatted($"<p class=\"sk-row\"><span data-on-index>{Escaped(plan.Index)}</span> · {RowLink(row)}{(plan.ReplayHref is { } replay ? " · " + App.SinglePageApp.ReplayAt(replay) : string.Empty)}</p>") : string.Empty);
         html.Append(string.Concat(plan.Also.Select(other => Formatted($"<p class=\"sk-note sk-also\" data-state=\"{Escaped(other.Kind)}\" data-key=\"{Escaped(other.StatusKey)}\">{Escaped(other.Account)}: <span{(other.Money is null ? string.Empty : App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact))}>{Escaped(other.Money is { } theirs ? App.SinglePageApp.MoneySaid(theirs, other.Kind, other.Stated) : "its own account")}</span>{(other.Row is { } its ? " · " + RowLink(its) : string.Empty)}</p>"))));

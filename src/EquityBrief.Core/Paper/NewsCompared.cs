@@ -207,12 +207,15 @@ public sealed record NewsCompared(
             PaperAccount.RoundTripOf(paid, book ? null : pick.Stop, null, null, member.Cost, worked.Close(pick.Ticker, bought) is not null, member.Value),
             0,
             book ? PaperBooks.BookHoldings : null,
-            Listed: pick.Listed)
+            Listed: pick.Listed,
+            FiredOn: pick.FiredOn)
         {
+            AtTheNextOpen = NextOpenSales.Of(pick.Family, pick.Listed),
             Parts = pick.PartsSold,
             ExitStop = book ? pick.Stop : null,
             HalfSoldOn = pick.HalfSoldOn,
-            HalfSale = pick.HalfSoldOn is null ? null : pick.TakeProfit,
+            HalfSale = pick.HalfSoldOn is null ? null : pick.HalfSale ?? pick.TakeProfit,
+            HalfAim = pick.HalfSoldOn is null ? null : pick.TakeProfit,
             RestSale = pick.HalfSoldOn is null || !sold ? null : pick.Sale,
         };
 

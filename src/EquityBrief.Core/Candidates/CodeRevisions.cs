@@ -21,6 +21,10 @@ public static class CodeRevisions
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
     public const string BooksRanged = "Buys in a range from its night's close: at the open inside it, at its ceiling within 2 sessions where it opens above, and nothing under its floor";
 
+    // On the operator's order of 2026-12-30 Fundamentals sells at the next open, as every price family does.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public const string FundamentalsNextOpen = "Sells at the next open after the close that decides it, and no longer at that close";
+
     static readonly DateOnly SecondRestart = new(2026, 11, 16);
 
     // The plan every price family's registration states at the second restart, walked by the code as it stands since: the
@@ -62,6 +66,9 @@ public static class CodeRevisions
         new("improving-500", BookRanges.From, BooksRanged, "a603db310f1f3bb5"),
         new("improving-400", BookRanges.From, BooksRanged, "604e644fc0c55c50"),
         new("improving-600", BookRanges.From, BooksRanged, "a603db310f1f3bb5"),
+        new("improving-500", Paper.NextOpenSales.From, FundamentalsNextOpen, "d167d42a01f431e1"),
+        new("improving-400", Paper.NextOpenSales.From, FundamentalsNextOpen, "07995ee2fc5b065f"),
+        new("improving-600", Paper.NextOpenSales.From, FundamentalsNextOpen, "d167d42a01f431e1"),
     ];
 
     // The code revisions of an evaluator that start a revision, in the order they ran.
@@ -83,8 +90,8 @@ public static class CodeRevisions
         _ => null,
     };
 
-    // The exit the code places now for an evaluator's rule, as its fingerprint: a book's exit and the stop and take-profit it
-    // places on fixed prices, or the plan's take-profit and walk on fixed prices every price family trades by.
+    // The exit the code places now for an evaluator's rule, as its fingerprint: a book's exit, the stop and take-profit it places on
+    // fixed prices and that it sells at the next open where it does, or the plan's take-profit and walk on fixed prices every price family trades by.
     public static string ExitNow(string evaluator) => Fingerprint(BookOf(evaluator) is { } book ? BookWords(book.Family, book.Index) : PlanWords());
 
     static readonly IReadOnlyList<TurnedDown> Turned = [new(103, new DateOnly(2026, 1, 2)), new(112, new DateOnly(2026, 1, 5)), new(125, new DateOnly(2026, 1, 6))];
@@ -99,7 +106,8 @@ public static class CodeRevisions
         var range = BookRanges.Of(100, 2);
         var filled = range is { } bought ? BuyRanges.FillOf([100, 101.5, 100.8], [99, 100.6, 100.2], 0, bought) : null;
 
-        return Invariant($"{exit.Moves}|{exit.Multiple}|{exit.Placing}|{exit.Half}|{placed?.Stop}|{placed?.TakeProfit?.Price}|{placed?.TakeProfit?.Source}|{range?.Ceiling}|{range?.Floor}|{filled?.Fill?.Bar}|{filled?.Fill?.Price}|{filled?.NotBought}");
+        return Invariant($"{exit.Moves}|{exit.Multiple}|{exit.Placing}|{exit.Half}|{placed?.Stop}|{placed?.TakeProfit?.Price}|{placed?.TakeProfit?.Source}|{range?.Ceiling}|{range?.Floor}|{filled?.Fill?.Bar}|{filled?.Fill?.Price}|{filled?.NotBought}")
+            + (Paper.HowItSells.AtThatClose(family) ? string.Empty : "|sold at the next open");
     }
 
     static string PlanWords()

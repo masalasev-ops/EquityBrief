@@ -15,39 +15,78 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// The sector heavyweights, quality and fundamentals sell at the close past a price and every other account at the next open, one
-// function writing both; a holding a book has sold half of is read off the row it is stored on; and what a rule's results count
-// leaves out a trade its account bought while it held the stock.
+// The sector heavyweights and quality sell at the close past a price and every other account at the next open, fundamentals among
+// them for what it listed from the night it began to, one function writing both; a holding a book has sold half of is read off the
+// row it is stored on; and what a rule's results count leaves out a trade its account bought while it held the stock.
 // see: One function states how an account sells and every page states an exit by it
+// see: Fundamentals sells at the next open after the close that decides it
 // see: A book's half sale is read by every page, check and order off the holding it is stored on
 public partial class ReadSurface
 {
     [Fact]
-    public void OneFunctionSaysABookSellsAtThatCloseAndEveryOtherAccountAtTheNextOpen()
+    public void OneFunctionSaysWhichAccountsSellAtThatCloseAndWhichAtTheNextOpen()
     {
         string[] books = [HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name];
         string[] others = [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
+        var before = new DateOnly(2026, 12, 30);
+        var from = new DateOnly(2026, 12, 31);
 
-        Assert.All(books, family => Assert.Equal(("at the close of a day that closes", true), (HowItSells.Once(family), HowItSells.IsBook(family))));
-        Assert.All(others, family => Assert.Equal(("at the next open after a close", false), (HowItSells.Once(family), HowItSells.IsBook(family))));
+        // By the night a trade was listed: fundamentals' orders of 30 December sell at that close, and those of the 31st on at the next open.
+        (string Family, DateOnly Listed, bool AtThatClose)[] cases =
+        [
+            .. books[..2].SelectMany(family => new[] { (family, before, true), (family, from, true) }),
+            (ImprovingRule.Name, before, true),
+            (ImprovingRule.Name, from, false),
+            .. others.SelectMany(family => new[] { (family, before, false), (family, from, false) }),
+        ];
+
+        Assert.All(books, family => Assert.True(HowItSells.IsBook(family)));
+        Assert.All(others, family => Assert.False(HowItSells.IsBook(family)));
+        Assert.Equal([true, true, false], books.Select(family => HowItSells.AtThatClose(family)));
         Assert.Equal(("sells at that close", "sells at the next open"), (HowItSells.Then(true), HowItSells.Then(false)));
+        Assert.All(cases, one =>
+        {
+            Assert.Equal(one.AtThatClose ? "at the close of a day that closes" : "at the next open after a close", HowItSells.Once(one.Family, one.Listed));
+            Assert.All(new[] { "S&P 500", "S&P 400", "S&P 600" }, index => Assert.Equal(one.AtThatClose, HowItSells.WhoAtThatClose(SetupNames.WhoOf(one.Family, index), one.Listed)));
+        });
 
-        // Each book's plan on every index says the close, and each other family's the next open.
+        // Who sells at that close, as a page of each night says it.
+        Assert.StartsWith("The sector heavyweights, quality and fundamentals sell at that close", HowItSells.EveryAccount(before), StringComparison.Ordinal);
+        Assert.StartsWith("The sector heavyweights and quality sell at that close, and every other account at the next open.", HowItSells.EveryAccount(from), StringComparison.Ordinal);
+
+        // Each strategy's plan on every index says when it sells, by the night its running version started.
         foreach (var index in new[] { "GSPC", "MID", "SML" })
         {
-            foreach (var family in books.Concat(others))
+            foreach (var one in cases)
             {
-                var plan = RevisionScreen.PlanRows(family, index, null);
-                var (said, never) = HowItSells.IsBook(family) ? ("close of a day that closes", "next open after a close") : ("next open after a close", "close of a day that closes");
+                var plan = RevisionScreen.PlanRows(one.Family, index, null, one.Listed);
+                var (said, never) = one.AtThatClose ? ("close of a day that closes", "next open after a close") : ("next open after a close", "close of a day that closes");
 
                 Assert.Contains(said, plan.Loss, StringComparison.Ordinal);
                 Assert.DoesNotContain(never, plan.Loss + plan.Profit, StringComparison.Ordinal);
+
+                // A half sold at that close is counted at its price, and one sold at the next open is what that open pays.
+                Assert.Equal(one.AtThatClose && plan.Profit!.StartsWith("Half ", StringComparison.Ordinal), plan.Profit!.Contains("counted at that price", StringComparison.Ordinal));
             }
         }
+
+        Assert.StartsWith("Half ", RevisionScreen.PlanRows(ImprovingRule.Name, "GSPC", null, from).Profit, StringComparison.Ordinal);
 
         // The card of a stock's page says it by the rule that holds the trade.
         Assert.Equal("Sells at the close of a day that closes below its stop · at or above its take-profit", MarkRenderer.StockCardExits(true));
         Assert.Equal("Sells at the next open after a close below its stop · at or above its take-profit", MarkRenderer.StockCardExits(false));
+
+        // A row of Reached today and a stock's own table say it by the night the trade was listed on.
+        ReachedRowView Reached(string family, DateOnly listed) => new(ReachChecks.Stop, SetupNames.WhoOf(family, "S&P 400"), "FND", null, listed, listed.AddDays(1), 95m, 94m, new TimeOnly(10, 0), true);
+        string Table(string family, DateOnly listed) =>
+            MarkRenderer.NameTradesCard("FND", [new NameTradeView(family, "Revision 3", false, listed, listed.AddDays(1), 101m, 95m, 110m, null, 100m, "The last close stands 1.0% under its buy price.")]);
+
+        Assert.All(cases, one =>
+        {
+            Assert.Equal(one.AtThatClose, Reached(one.Family, one.Listed).AtThatClose);
+            Assert.Contains(one.AtThatClose ? "at that close" : "at the next open", Table(one.Family, one.Listed), StringComparison.Ordinal);
+            Assert.DoesNotContain(one.AtThatClose ? "at the next open" : "at that close", Table(one.Family, one.Listed), StringComparison.Ordinal);
+        });
 
         // Reached today's row of a stop closed under.
         Assert.EndsWith("sells at that close", ReachRecords.UnderItsStop(true), StringComparison.Ordinal);
@@ -59,21 +98,33 @@ public partial class ReadSurface
         Assert.Contains("no more than 0.5 typical daily moves above that night's close", RevisionScreen.RangedBuy, StringComparison.Ordinal);
     }
 
-    // The sweep reads a book's own page and a book's card on a stock's page, and fails either where it says the next open; the same
-    // words on a rule's page or a rule's card are that rule's own.
+    // The sweep reads a strategy's own page and a monthly strategy's card on a stock's page, and fails either where it says the other
+    // way its account sells; a price strategy's card says the next open, which is its own.
     [Fact]
-    public void TheSweepFailsAPageSayingABooksTradeSellsAtTheNextOpen()
+    public void TheSweepFailsAPageSayingATradeSellsTheOtherWayItsAccountDoes()
     {
         const string NextOpen = "<p>Sells at the next open after a close below $40.00</p>";
+        const string AtTheClose = "<p>Sells at the close of a day that closes below $40.00</p>";
         var book = SetupNames.WhoOf(HeavyweightRule.Name, "S&P 400");
+        var fundamentals = SetupNames.WhoOf(ImprovingRule.Name, "S&P 400");
         var rule = SetupNames.WhoOf(SetupFamilies.Pullback, "S&P 400");
-        string Card(string who, string words) => $"<article class=\"c\" data-key=\"{WebUtility.HtmlEncode(who)}|HL|2026-12-01\">{words}</article>";
+        string Card(string who, string words, string listed = "2026-12-01") => $"<article class=\"c\" data-key=\"{WebUtility.HtmlEncode(who)}|HL|{listed}\">{words}</article>";
 
         Assert.Single(SiteSweep.BookExits($"<div data-sells-at=\"close\">{NextOpen}</div>"));
         Assert.Empty(SiteSweep.BookExits($"<div data-sells-at=\"open\">{NextOpen}</div>"));
-        Assert.Empty(SiteSweep.BookExits("<div data-sells-at=\"close\"><p>Sells at the close of a day that closes below $40.00</p></div>"));
+        Assert.Empty(SiteSweep.BookExits($"<div data-sells-at=\"close\">{AtTheClose}</div>"));
+        Assert.Single(SiteSweep.BookExits($"<div data-sells-at=\"open\">{AtTheClose}</div>"));
         Assert.Contains(book, Assert.Single(SiteSweep.BookExits(Card(rule, NextOpen) + Card(book, NextOpen))), StringComparison.Ordinal);
-        Assert.Empty(SiteSweep.BookExits(Card(rule, NextOpen) + Card(book, "<p>Sells at the close of a day that closes below $40.00</p>")));
+        Assert.Empty(SiteSweep.BookExits(Card(rule, NextOpen) + Card(book, AtTheClose)));
+
+        // Fundamentals' cards by the night each was listed.
+        Assert.Empty(SiteSweep.BookExits(Card(fundamentals, AtTheClose, "2026-12-30") + Card(fundamentals, NextOpen, "2026-12-31")));
+        Assert.Equal(
+            [
+                $"the card of {fundamentals}'s trade says it sells at the next open, and its account sells at the close",
+                $"the card of {fundamentals}'s trade says it sells at that close, and its account sells at the next open",
+            ],
+            SiteSweep.BookExits(Card(fundamentals, NextOpen, "2026-12-30") + Card(fundamentals, AtTheClose, "2026-12-31")));
     }
 
     // Four holdings whose books sold half at the close of 8 Dec. Quality and fundamentals bought at 40 with the stop at 36 and the

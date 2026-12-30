@@ -55,6 +55,10 @@ public partial class ReadSurface
         Assert.Equal((100m, 89m), (book.Buy, book.Sale));
         Assert.Equal(-0.11, share!.Value, 4);
 
+        // One sold at the open after the close that decided it stands at that open, $90, as a price strategy's does.
+        // see: Fundamentals sells at the next open after the close that decides it
+        Assert.Equal(90m, sales.Of(DividendTrade(100m, 29, 91.8367m, 5, holdings: 20) with { AtTheNextOpen = true, FiredOn = DividendDay(2) }, -0.081633).Trade.Sale);
+
         // Bought on the dividend's own day at its open of $98, carried at $100.
         Assert.Equal(98m, sales.Of(DividendTrade(100m, 1, null, null), null).Trade.Buy);
 

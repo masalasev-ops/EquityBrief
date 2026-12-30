@@ -187,7 +187,7 @@ public sealed partial class MarkRenderer
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
-        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.IsBook(head.Family) ? "close" : "open")}\" data-family=\"{Escaped(head.Family)}\">"));
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card\" data-as-worded data-sells-at=\"{(EquityBrief.Core.Paper.HowItSells.AtThatClose(head.Family, head.Revision?.From) ? "close" : "open")}\" data-family=\"{Escaped(head.Family)}\">"));
         var revision = head.Revision;
         var key = head.Key;
         var before = revision is null ? null : head.Revisions.LastOrDefault(one => one.Number < revision.Number);
@@ -548,7 +548,7 @@ public sealed partial class MarkRenderer
     // see: One function states how an account sells and every page states an exit by it
     static string OpenRows(IReadOnlyList<PaperBoughtView> rows, Func<string, DateOnly, string>? against, string? revisionName, Func<string, DateOnly, string?>? placedBy, string counted, Func<PaperBoughtView, StatementTrade?>? stated = null)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk if sold at its stop</th>" + Meanings.Short("Stop", "Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family) + " below", "r") + Meanings.Short("Take-profit", TakesProfitAt, "r") + "<th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk if sold at its stop</th>" + Meanings.Short("Stop", "Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family, rows.FirstOrDefault()?.Listed) + " below", "r") + Meanings.Short("Take-profit", TakesProfitAt, "r") + "<th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var trade in rows)
         {
@@ -1017,7 +1017,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr data-family=\"{Escaped(trade.Family)}\" data-waiting=\"{Flag(trade.Waiting)}\" data-ticker=\"{Escaped(ticker)}\" data-placed=\"{trade.Placed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.TakeProfit)}\"{App.SinglePageApp.StateMarks(trade.Status?.Kind ?? string.Empty, trade.Status)}><td><span class=\"tag-stack\"><span class=\"fam-tag\" data-family=\"{Escaped(trade.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</span><span class=\"vtag\">{Escaped(trade.Revision)}</span></span></td>"));
             html.Append(FormattableString.Invariant($"<td data-words>{(trade.Status is { } status ? Escaped(status.Words) : trade.Waiting ? FormattableString.Invariant($"Waiting to buy, placed {trade.Placed:d MMM}") : FormattableString.Invariant($"Bought {trade.Bought:d MMM yyyy}"))}</td>"));
             html.Append(MoneyTd(trade.Price, trade.Waiting ? "its buy price" : "paid"));
-            html.Append(MoneyTd(trade.Stop, trade.Stop is null ? null : EquityBrief.Core.Paper.HowItSells.Short(EquityBrief.Core.Paper.HowItSells.IsBook(trade.Family)), App.SinglePageApp.StopFact));
+            html.Append(MoneyTd(trade.Stop, trade.Stop is null ? null : EquityBrief.Core.Paper.HowItSells.Short(EquityBrief.Core.Paper.HowItSells.AtThatClose(trade.Family, trade.Placed)), App.SinglePageApp.StopFact));
             html.Append(MoneyTd(trade.TakeProfit, trade.TakeProfit is null ? "none: sells on its time limit" : trade.TakeProfitNote, App.SinglePageApp.TakeProfitFact));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(trade.DaysLeft is { } days ? days.ToString(Invariant) : "-")}</td><td>{Escaped(trade.Standing)}</td></tr>"));
         }

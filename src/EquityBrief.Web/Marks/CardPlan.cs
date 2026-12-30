@@ -72,6 +72,10 @@ public sealed partial record DecisionCardView
     // The strategy whose plan the card draws, another's where that one holds the stock or waits for it.
     public string PlanFamily => Trade?.Family ?? Waits?.Family ?? Family;
 
+    // Whether the account of the plan drawn sells it at the close that decides it, by the night that plan was listed on.
+    // see: One function states how an account sells and every page states an exit by it
+    public bool AtThatClose => HowItSells.AtThatClose(PlanFamily, Trade?.Listed ?? Waits?.Listed ?? Night);
+
     // The sale the plan drawn was registered with, worked from the price it buys at or bought at.
     public PlanSaleView? Sale => Trade is null ? Zone?.Sale : TradeSale;
 
@@ -209,7 +213,8 @@ public sealed partial record DecisionCardView
                     trade.Family == Core.Families.HeavyweightRule.Name,
                     Sales,
                     takes?.Half == true,
-                    (sale?.Steps() ?? Management)?.FirstOrDefault(line => line.Contains(" closes above ", StringComparison.Ordinal))),
+                    (sale?.Steps() ?? Management)?.FirstOrDefault(line => line.Contains(" closes above ", StringComparison.Ordinal)),
+                    trade.AtThatClose),
             Money = null,
             PlanFlags = null,
             NotPlaced = null,

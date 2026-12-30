@@ -60,13 +60,14 @@ public partial class FixtureExpectations
         // A split since the night moves no price of the order's.
         Assert.Equal(cases[0].Said, SaidOf(HeldOrders.Lost(OrderAt(98), 100m, 95m, OrderReadNight, SplitFrom(HeldBars(WaitingWeek), Jan(8)), Stopped())));
 
-        // A book's buys on its first morning inside its range, at $100.40, and sells at the close of $110.50 over its take-profit, its
-        // result over the close of $100.00 it was chosen at.
-        HeldStand? OfABook(IEnumerable<(double Open, double Low, double Close)> bars) => HeldOrders.Lost(
-            new BookOrder(ImprovingRule.Name, [OrderReadNight], _ => new BuyRange(101, 96), (_, paid) => new BookPlaces(paid - 6, paid + 9, false), (_, _) => null), HeldBars(bars), Stopped(ImprovingRule.Name));
+        // A book's buys on its first morning inside its range, at $100.40, and sells at the close of $110.50 over its take-profit, or for
+        // Fundamentals at the open of $110.00 after it, its result over the close of $100.00 it was chosen at.
+        HeldStand? OfABook(IEnumerable<(double Open, double Low, double Close)> bars, string family = ImprovingRule.Name) => HeldOrders.Lost(
+            new BookOrder(family, [OrderReadNight], _ => new BuyRange(101, 96), (_, paid) => new BookPlaces(paid - 6, paid + 9, false), (_, _) => null), HeldBars(bars), Stopped(family));
 
         Assert.Equal("bought, held 01-05 to 01-06; bought 01-05 at 100.40; stop 94.40, take-profit 109.40", SaidOf(OfABook(BookWeek.Take(5))));
-        Assert.Equal("sold, held 01-05 to 01-06; bought 01-05 at 100.40; stop 94.40, take-profit 109.40; ended 01-11 at 110.50 for 0.1010; " + TakeProfit.TookProfit, SaidOf(OfABook(BookWeek)));
+        Assert.Equal("sold, held 01-05 to 01-06; bought 01-05 at 100.40; stop 94.40, take-profit 109.40; ended 01-11 at 110.50 for 0.1010; " + TakeProfit.TookProfit, SaidOf(OfABook(BookWeek, QualityRule.Name)));
+        Assert.Equal("sold, held 01-05 to 01-06; bought 01-05 at 100.40; stop 94.40, take-profit 109.40; ended 01-12 at 110.00 for 0.0960; " + TakeProfit.TookProfit, SaidOf(OfABook(BookWeek)));
         Assert.Equal("ended, held 01-05 to 01-06; ended 01-06; " + BuyRanges.NotBoughtWords(BuyRanges.Above), SaidOf(OfABook(With(With(BookWeek, 1, 101.5, 101.2, 102), 2, 102, 101.4, 102))));
     }
 
@@ -236,6 +237,10 @@ public partial class FixtureExpectations
         Assert.Equal(
             Stood + "PULC 204 at 49.00 open -108.45; lost PULC 01-07 bought PULC 206 at 48.50 open -6.44 to pullback",
             ComparisonSaid((await ComparedOn(store, "SML", Jan(14)))[SetupFamilies.Pullback]));
+
+        // A lost pick of Fundamentals sells as its account's own trade does, at the next open.
+        // see: Fundamentals sells at the next open after the close that decides it
+        Assert.True(Assert.Single((await ComparedOn(store, "GSPC", Jan(14)))[ImprovingRule.Name].Lost).Trade!.Trade.AtTheNextOpen);
 
         // An earlier night reads each as it stood that night.
         Assert.EndsWith("; lost PULA 01-06 waiting to pullback", ComparisonSaid((await ComparedOn(store, "GSPC", Jan(6)))[BreakoutRule.Name]), StringComparison.Ordinal);

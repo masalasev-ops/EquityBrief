@@ -214,7 +214,7 @@ public static partial class AccountAudit
             var multipliers = AsTraded.Multipliers([.. through.Select(one => (one.Close, one.RawClose))]);
             var (open, high, low, close) = (through[at].Open * multipliers[at], through[at].High * multipliers[at], through[at].Low * multipliers[at], through[at].Close * multipliers[at]);
             var price = read.Price;
-            var book = SetupNames.IsBook(line.Who);
+            var atThatClose = HowItSells.WhoAtThatClose(line.Who, read.HeldSince ?? night);
             string? reason = null;
 
             if (kind == Quotes.ReachChecks.Buy)
@@ -226,14 +226,14 @@ public static partial class AccountAudit
                 var earlier = read.HeldSince is { } since ? Array.FindIndex(through, one => one.Session >= since) : -1;
                 var used = earlier >= 0 ? Enumerable.Range(earlier, at - earlier).FirstOrDefault(bar => through[bar].Close * multipliers[bar] >= price, -1) : -1;
 
-                reason = used >= 0 ? Invariant($"its take-profit at {Money(price)} was already reached on the close of {through[used].Session:yyyy-MM-dd}, which sold its part {HowItSells.Short(book)}")
-                    : close >= price ? book ? null : Invariant($"it closed at {Money(close)}, at or over its take-profit at {Money(price)}, and sells at the next open")
+                reason = used >= 0 ? Invariant($"its take-profit at {Money(price)} was already reached on the close of {through[used].Session:yyyy-MM-dd}, which sold its part {HowItSells.Short(atThatClose)}")
+                    : close >= price ? atThatClose ? null : Invariant($"it closed at {Money(close)}, at or over its take-profit at {Money(price)}, and sells at the next open")
                     : high >= price ? Invariant($"its high reached {Money(high)} and it closed at {Money(close)}, under its take-profit at {Money(price)}, and the rule sells on the close")
                     : Invariant($"the provider's bar reads its high at {Money(high)} and the check read {Money(read.High ?? high)}");
             }
             else
             {
-                reason = close < price ? Invariant($"it closed at {Money(close)}, under its stop at {Money(price)}, and {HowItSells.Then(book)}")
+                reason = close < price ? Invariant($"it closed at {Money(close)}, under its stop at {Money(price)}, and {HowItSells.Then(atThatClose)}")
                     : low < price ? Invariant($"its low reached {Money(low)} and it closed at {Money(close)}, over its stop at {Money(price)}, and the rule sells on the close")
                     : Invariant($"the provider's bar reads its low at {Money(low)} and the check read {Money(read.Low ?? low)}");
             }

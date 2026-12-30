@@ -916,17 +916,25 @@ public static class PaperBooks
             row.Book ? row.Reason : row.Ending,
             row.Exit,
             row.RiskMoves,
-            FiredOn: row.FiredOn) { ExitStop = row.ExitStop, Uncompared = row.Edge is null ? row.Uncompared : null }), row.Result)),
+            FiredOn: row.FiredOn,
+            FiredWhy: row.FiredWhy)
+            {
+                ExitStop = row.ExitStop,
+                Uncompared = row.Edge is null ? row.Uncompared : null,
+                AtTheNextOpen = row.Book && NextOpenSales.Of(row.Family, row.Bought),
+                HalfFiredOn = row.HalfFiredOn,
+            }), row.Result)),
     ];
 
-    // A book's trade whose half has sold: its take-profit is used, and what it still holds sells at the raised stop alone.
+    // A book's trade whose half has sold: its take-profit is used, and what it still holds sells at the raised stop alone. The half is
+    // counted at that take-profit, or at the open it sold at where its strategy sells at the next open.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     static PaperTrade HalfSold(PaperRow row, PaperTrade trade) =>
-        row is { Book: true, HalfSoldOn: { } on, Target: { } used }
-            ? trade with { HalfSoldOn = on, HalfSale = used, Target = null, FirstStop = row.ExitStop, ExitStop = PaperRow.StopAfterHalf(row.Family, row.Entry, row.Fill!.Value), RestSale = trade.Sale is { } sale ? RestOf(row, used, sale) : null }
+        row is { Book: true, HalfSoldOn: { } on, Target: { } aim } && (row.HalfSale ?? aim) is var used
+            ? trade with { HalfSoldOn = on, HalfSale = used, HalfAim = aim, Target = null, FirstStop = row.ExitStop, ExitStop = PaperRow.StopAfterHalf(row.Family, row.Entry, row.Fill!.Value), RestSale = trade.Sale is { } sale ? RestOf(row, used, sale) : null }
             : trade;
 
-    // The close the rest of such a trade sold at, read back from its stored result, which counts half of it at the take-profit:
+    // The price the rest of such a trade sold at, read back from its stored result, which counts half of it at the half's price:
     // the sector heavyweights count both halves over the close they chose it at, and the other books the half sold first over
     // their buy.
     static decimal RestOf(PaperRow row, decimal used, decimal sale)

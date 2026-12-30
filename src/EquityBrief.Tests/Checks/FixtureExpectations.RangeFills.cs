@@ -59,7 +59,9 @@ public partial class FixtureExpectations
         return await AccountsOf(store, OrderSecondDay);
     }
 
-    static string[] OfTheSix(string said) => [.. RangedOrders.Select(order => order.Ticker + " " + said).Order(StringComparer.Ordinal)];
+    static string[] OfTheSix(string said) => OfTheSix(_ => said);
+
+    static string[] OfTheSix(Func<NewsOrder, string> said) => [.. RangedOrders.Select(order => order.Ticker + " " + said(order)).Order(StringComparer.Ordinal)];
 
     static async Task<string[]> SixOn(TemporaryStore store, DateOnly night, bool without = false) =>
         [.. (await AccountsOn(store, night, without)).Said.Where(said => RangedOrders.Any(order => said.StartsWith(order.Ticker + " ", StringComparison.Ordinal)))];
@@ -179,10 +181,12 @@ public partial class FixtureExpectations
     }
 
     // Bought at the $101.00 at the top of the range on the 5th, and at the $100.90 the 6th opened at. Each holds the stop and the
-    // take-profit its own price places, and on the 7th closes at $80.00 and is sold there: a result of (80 - 101) / 100, a cent of the
-    // close better than its rule's own (80 - 102) / 100. Sold on its rule's own days it is compared as that record is, its lead of 20.1
-    // points behind a point better, and its card keeps the 1% the other stocks opened over their own closes; bought on another day it is
-    // compared with no other stock, and says why.
+    // take-profit its own price places, and on the 7th closes at $80.00. Quality is sold there: a result of (80 - 101) / 100, a cent of
+    // the close better than its rule's own (80 - 102) / 100. Fundamentals holds it that night and sells at the $78.00 of the 8th's open:
+    // (78 - 101) / 100. Sold on its rule's own days each is compared as that record is, its lead of 20.1 points behind a point better for
+    // the first and a point worse for the second, and its card keeps the 1% the other stocks opened over their own closes; bought on
+    // another day it is compared with no other stock, and says why.
+    // see: Fundamentals sells at the next open after the close that decides it
     [Fact]
     public async Task ATradeBoughtInItsRangeSellsByThePricesItsOwnBuyPlacesAndIsComparedOnlyOnItsRulesOwnDays()
     {
@@ -209,16 +213,35 @@ public partial class FixtureExpectations
             await FillsOf(store, OrderThirdDay);
             await AccountsOf(store, OrderThirdDay);
 
+            var evening = await SixOn(store, OrderThirdDay);
+            var boughtAt = FormattableString.Invariant($"{(later ? "01-06" : "01-05")} at {paid:0.00}");
+
+            Assert.Equal(OfTheSix(order => order.Family == ImprovingRule.Name ? "bought, " + boughtAt : "sold, " + boughtAt + ", sold 01-07 at 80.00"), evening);
+
+            TradedAt(store, OrderFourthDay, 40m, 78m);
+            await FillsOf(store, OrderFourthDay);
+            await AccountsOf(store, OrderFourthDay);
+            Assert.Equal(evening, await SixOn(store, OrderThirdDay));
+
             foreach (var order in RangedOrders)
             {
-                var (row, card) = await OfOneOfTheSix(store, order, OrderThirdDay);
+                var atTheOpen = order.Family == ImprovingRule.Name;
+                var sold = atTheOpen ? OrderFourthDay : OrderThirdDay;
+                var (row, card) = await OfOneOfTheSix(store, order, sold);
                 var (stop, takes, half) = ExitsOfTheLaterBuy[order.Ticker];
+                var made = (atTheOpen, later) switch
+                {
+                    (true, true) => "-0.2290 beside none",
+                    (true, false) => "-0.2300 beside -0.2110",
+                    (false, true) => "-0.2090 beside none",
+                    _ => "-0.2100 beside -0.1910",
+                };
 
                 Assert.Equal(
-                    (order.Ticker, later ? OrderSecondDay : OrderReadDay, paid, OrderThirdDay, later ? "-0.2090 beside none" : "-0.2100 beside -0.1910", later ? Uncompared.InItsRange : null),
+                    (order.Ticker, later ? OrderSecondDay : OrderReadDay, paid, sold, made, later ? Uncompared.InItsRange : null),
                     (row.Ticker, row.FilledOn!.Value, row.Fill!.Value, row.Ended!.Value, FormattableString.Invariant($"{row.Result:0.0000} beside {(row.Edge is { } edge ? FormattableString.Invariant($"{edge:0.0000}") : "none")}"), row.Uncompared));
                 Assert.Equal(
-                    FormattableString.Invariant($"{(later ? "01-06" : "01-05")} at {paid:0.00}, gap {(paid / 100m) - 1m:0.0000} beside {(later ? string.Empty : "0.0100")}, ended 01-07 a close under its stop, stop {stop + paid - 100.50m:0.00}, take-profit {takes + paid - 100.50m:0.00}")
+                    FormattableString.Invariant($"{boughtAt}, gap {(paid / 100m) - 1m:0.0000} beside {(later ? string.Empty : "0.0100")}, ended {sold:MM-dd} a close under its stop, stop {stop + paid - 100.50m:0.00}, take-profit {takes + paid - 100.50m:0.00}")
                         + (order.Family == ImprovingRule.Name ? string.Empty : later ? "; -0.2090 beside  less : " : "; -0.2100 beside -0.0200 less 0.10: -19.10"),
                     card);
                 Assert.Equal(half, (await new PaperReads(store.DatabaseFile).RangeFillsAsync()).Last(one => one.Ticker == order.Ticker).TakesHalf);
@@ -257,14 +280,18 @@ public partial class FixtureExpectations
     }
 
     // A strategy that lets the stock go at the close of the first morning for a reason that is no price: an order still waiting ends that
-    // night, and one the range bought that morning is sold at that close, $101.50.
+    // night, and one the range bought that morning is sold at that close, $101.50, or by Fundamentals at the $100.90 of the next open.
     [Fact]
     public async Task AnOrderStillWaitingWhenItsStrategyLetsTheStockGoEndsThatNightWithNothingBought()
     {
-        foreach (var (prices, said) in new[]
+        const string AtTheClose = "sold, 01-05 at 101.00, sold 01-05 at 101.50";
+
+        static bool AtTheOpen(NewsOrder order) => order.Family == ImprovingRule.Name;
+
+        foreach (var (prices, said, next) in new (( decimal, decimal, decimal), Func<NewsOrder, string>, Func<NewsOrder, string>)[]
         {
-            (OverAllDay, "not-bought, " + RuleWording.BuyRanges.NotBoughtLetGo),
-            ((102.00m, 100.80m, 101.50m), "sold, 01-05 at 101.00, sold 01-05 at 101.50"),
+            (OverAllDay, _ => "not-bought, " + RuleWording.BuyRanges.NotBoughtLetGo, _ => "not-bought, " + RuleWording.BuyRanges.NotBoughtLetGo),
+            ((102.00m, 100.80m, 101.50m), order => AtTheOpen(order) ? "bought, 01-05 at 101.00" : AtTheClose, order => AtTheOpen(order) ? "sold, 01-05 at 101.00, sold 01-06 at 100.90" : AtTheClose),
         })
         {
             using var store = await TradedOrderStore();
@@ -293,9 +320,12 @@ public partial class FixtureExpectations
 
             Assert.Equal(prices == OverAllDay ? OfTheSix(RuleWording.BuyRanges.NotBoughtLetGo) : [], never);
 
-            // The next day moves neither.
-            Assert.Empty((await SixthOf(store, (100.90m, 100.50m, 101.10m))).Ranged);
-            Assert.Equal(OfTheSix(said), await SixOn(store, OrderSecondDay));
+            // The next day moves only what Fundamentals sells at its open.
+            string[] moved = [.. (await SixthOf(store, (100.90m, 100.50m, 101.10m))).Ranged.Select(row => row.Ticker).Order(StringComparer.Ordinal)];
+
+            Assert.Equal(prices == OverAllDay ? [] : RangedOrders.Where(AtTheOpen).Select(order => order.Ticker).Order(StringComparer.Ordinal), moved);
+            Assert.Equal(OfTheSix(next), await SixOn(store, OrderSecondDay));
+            Assert.Equal(OfTheSix(said), await SixOn(store, OrderReadDay));
         }
     }
 
@@ -323,7 +353,8 @@ public partial class FixtureExpectations
     // The paper versions that sell during the day hold the stop and the take-profit of the $101.00 their account paid, and not those of
     // the $102.00 its rule's own record stands at. On the 7th each stock trades $0.50 over its account's stop, $0.50 under its rule's
     // own, and none sells; on the 8th $0.25 over its account's take-profit, $0.75 under its rule's own, and each sells there; and on the
-    // 11th what a half left is sold at $80.00.
+    // 11th what a half left is sold at $80.00. Fundamentals sells what a close decides at the next open: what a half left at the $78.00 of
+    // the 12th, and in the version whose stop alone sells during the day its take-profit at the $80.00 of the 11th.
     // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
     [Fact]
     public async Task ThePaperVersionsSellingDuringTheDayHoldTheStopAndTheTakeProfitOfTheBuyItsRangeMade()
@@ -352,23 +383,29 @@ public partial class FixtureExpectations
         await AllDayAt(OrderThirdDay, own => own.Stop + 0.50m);
         await AllDayAt(OrderFourthDay, own => own.TakeProfit + 0.25m);
         await AllDayAt(new DateOnly(2027, 1, 11), _ => 79.50m);
+        await AllDayAt(new DateOnly(2027, 1, 12), _ => 77.50m);
 
-        string[] expected =
+        string[] Expected(bool atItsStop) =>
         [
             .. RangedOrders.Select(order =>
             {
                 var (_, takes, half) = ExitsOfTheLaterBuy[order.Ticker];
                 var over = takes + 0.75m;
-                var (day, sale) = half ? ("11", (over + 80m) / 2m) : ("08", over);
+                var (ended, on, sale) = (order.Family == ImprovingRule.Name, atItsStop) switch
+                {
+                    (true, true) => (half ? "11" : "08", "11", 80m),
+                    (true, false) when half => ("11", "12", (over + 78m) / 2m),
+                    _ => half ? ("11", "11", (over + 80m) / 2m) : ("08", "08", over),
+                };
 
-                return FormattableString.Invariant($"{order.Index}|{order.Family}|{order.Ticker}|2027-01-05|101.00|2027-01-{day}|2027-01-{day}|{sale:0.000}|{(sale - 101m) / 100m:0.00000}");
+                return FormattableString.Invariant($"{order.Index}|{order.Family}|{order.Ticker}|2027-01-05|101.00|2027-01-{ended}|2027-01-{on}|{sale:0.000}|{(sale - 101m) / 100m:0.00000}");
             }).Order(StringComparer.Ordinal),
         ];
 
         string[] OfThem(string[] sold) => [.. sold.Where(row => RangedOrders.Any(order => row.Contains("|" + order.Ticker + "|", StringComparison.Ordinal)))];
 
-        Assert.Equal(expected, OfThem(SoldAtItsTakeProfit(store)));
-        Assert.Equal(expected, OfThem(SoldAtItsStop(store)));
+        Assert.Equal(Expected(atItsStop: false), OfThem(SoldAtItsTakeProfit(store)));
+        Assert.Equal(Expected(atItsStop: true), OfThem(SoldAtItsStop(store)));
     }
 
     // The one order of the live accounts this moves, at its own prices: SAIC, chosen by Fundamentals on the S&P 400 on the night of 4
@@ -638,7 +675,7 @@ public partial class FixtureExpectations
 
                     // Bought at the top of its range and not at the open, with the stop and the take-profit its own buy places.
                     Assert.Contains("QUAA Quadale Corp · S&P 500 Quality at a fair price $101.00 45 $93.00 at that close half at $125.00 at that close", Orders("500"), StringComparison.Ordinal);
-                    Assert.Contains("IMPA Impworth Corp · S&P 500 Getting stronger as a business $101.00 45 $97.00 at that close half at $107.00 at that close", Orders("500"), StringComparison.Ordinal);
+                    Assert.Contains("IMPA Impworth Corp · S&P 500 Getting stronger as a business $101.00 45 $97.00 at the next open half at $107.00 at the next open", Orders("500"), StringComparison.Ordinal);
                     Assert.Equal(2, Regex.Count(Changed("500"), Regex.Escape("Bought on 6 Jan at $101.00, 45 shares")));
                     Assert.Contains("6 Jan QUAA Bought 101.00 Within its range. Now under Open trades. Quality at a fair price", Rule("quality", "500"), StringComparison.Ordinal);
                     Assert.Contains("6 Jan IMPA Bought 101.00 Within its range. Now under Open trades. Fundamentals", Rule("improving", "500"), StringComparison.Ordinal);

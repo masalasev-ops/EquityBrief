@@ -56,7 +56,10 @@ public static class Management
     // at its take-profit beside the sale its registration states, named by no one way where a page hands none.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     // see: One function states how an account sells and every page states an exit by it
-    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null, Paper.BookSales? sales = null, bool half = false, string? family = null)
+    //
+    // The night the pick was listed on says how its strategy sold then, asked with none as it sells now.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null, Paper.BookSales? sales = null, bool half = false, string? family = null, DateOnly? listed = null)
     {
         if (heavyweights)
         {
@@ -68,7 +71,19 @@ public static class Management
             ];
         }
 
-        // The other two monthly strategies sell at that close too, and by their own rule at a close.
+        if (Paper.HowItSells.IsBook(family) && !Paper.HowItSells.AtThatClose(family, listed))
+        {
+            return
+            [
+                .. BookExit(stop, takeProfit ?? target, half, atThatClose: false),
+                "Sell at the next trading day's open after the night a new filing drops its score below what it is kept at.",
+                "Sell at the next trading day's open if it leaves the index, or at its last close if it no longer trades.",
+                .. cap is { } days ? new[] { NextOpenAfter(days) } : [],
+            ];
+        }
+
+        // The other monthly strategy, and Fundamentals before it sold at the next open, sell at that close, and by their own rule at
+        // a close.
         // see: A page states the settings its strategy runs with, and a check reads each beside its rule
         if (Paper.HowItSells.IsBook(family))
         {
@@ -104,11 +119,11 @@ public static class Management
         return words;
     }
 
-    // How a trade already bought is sold, from the stop and the take-profit its account sells it by: a book's at the night's close, a
-    // swing trade's at the next open, no price it does not hold among them, and where part of it has sold and nothing sells the rest
-    // at a price, that it has none. The dip's own signal is said in the words given.
+    // How a trade already bought is sold, from the stop and the take-profit its account sells it by: at the night's close, or at the
+    // next open as every swing trade and every trade of a book that does, no price it does not hold among them, and where part of it
+    // has sold and nothing sells the rest at a price, that it has none. The dip's own signal is said in the words given.
     // see: A held trade's plan card reads the trade its account holds, and sells as its account sells
-    public static IReadOnlyList<string> Held(decimal? stop, decimal? takeProfit, decimal? trail, int? cap, bool book, bool partSold, bool heavyweights, Paper.BookSales? sales = null, bool half = false, string? signal = null)
+    public static IReadOnlyList<string> Held(decimal? stop, decimal? takeProfit, decimal? trail, int? cap, bool book, bool partSold, bool heavyweights, Paper.BookSales? sales = null, bool half = false, string? signal = null, bool atThatClose = true)
     {
         var words = new List<string>();
 
@@ -120,7 +135,7 @@ public static class Management
 
         if (stop is { } floor)
         {
-            words.Add(book ? $"Sell at the close of a day that closes below {Price(floor)}."
+            words.Add(book && atThatClose ? $"Sell at the close of a day that closes below {Price(floor)}."
                 : trail is { } distance ? $"Sell at the next trading day's open after a day that closes below the stop, {Price(floor)} now, raised after each close to that close less {Price(distance)} and never lowered."
                 : $"Sell at the next trading day's open after a day that closes below {Price(floor)}.");
         }
@@ -133,7 +148,7 @@ public static class Management
         if (takeProfit is { } aim)
         {
             words.Add(book
-                ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}{(half ? Paper.HowItSells.HalfCounted : string.Empty)}."
+                ? TakesProfit(aim, half, atThatClose)
                 : $"Sell at the next trading day's open after a day that closes at or above {Price(aim)}.");
         }
         else if (partSold)
@@ -143,7 +158,7 @@ public static class Management
 
         if (cap is { } most)
         {
-            words.Add(FormattableString.Invariant($"Otherwise sell at the close {most} trading days after the buy."));
+            words.Add(book && !atThatClose ? NextOpenAfter(most) : FormattableString.Invariant($"Otherwise sell at the close {most} trading days after the buy."));
         }
 
         return words;
@@ -174,18 +189,27 @@ public static class Management
         }
     }
 
-    // A book's holding's stop and take-profit, each sold at the night's close; where neither is stored, that each is set as it is
-    // bought, with no figure of an exit the strategy may not run. One selling half of it at its take-profit says so.
+    // A book's holding's stop and take-profit, each sold at the night's close or at the next open as its strategy sells; where neither
+    // is stored, that each is set as it is bought, with no figure of an exit the strategy may not run. One selling half of it at its
+    // take-profit says so.
     // see: A page states the settings its strategy runs with, and a check reads each beside its rule
-    public static IReadOnlyList<string> BookExit(decimal? stop, decimal? takeProfit, bool half = false) =>
+    public static IReadOnlyList<string> BookExit(decimal? stop, decimal? takeProfit, bool half = false, bool atThatClose = true) =>
     [
         stop is { } floor
-            ? $"Sell at the close of a day that closes below {Price(floor)}."
-            : "Its stop is set when it is bought, and it sells at the close of a day that closes below it.",
+            ? $"Sell {AfterADay(atThatClose)} below {Price(floor)}."
+            : $"Its stop is set when it is bought, and it sells {AfterADay(atThatClose)} below it.",
         takeProfit is { } aim
-            ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}{(half ? Paper.HowItSells.HalfCounted : string.Empty)}."
-            : "Its take profit is set with its stop, and it sells at the close of a day that closes at or above it.",
+            ? TakesProfit(aim, half, atThatClose)
+            : $"Its take profit is set with its stop, and it sells {AfterADay(atThatClose)} at or above it.",
     ];
+
+    static string TakesProfit(decimal aim, bool half, bool atThatClose) =>
+        $"Take profit{(half ? " on half" : string.Empty)} {AfterADay(atThatClose)} at or above {Price(aim)}{(half && atThatClose ? Paper.HowItSells.HalfCounted : string.Empty)}.";
+
+    static string AfterADay(bool atThatClose) => atThatClose ? "at the close of a day that closes" : "at the next trading day's open after a day that closes";
+
+    // The time limit of a trade its last day's close decides and the next open sells.
+    static string NextOpenAfter(int days) => FormattableString.Invariant($"Otherwise sell at the next trading day's open once it has been held {days} trading days.");
 
     static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 }

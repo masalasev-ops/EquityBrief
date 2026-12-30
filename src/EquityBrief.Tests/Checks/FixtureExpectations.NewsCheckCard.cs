@@ -217,7 +217,7 @@ public partial class FixtureExpectations
     }
 
     // The four sessions from the 5th as the strategies' own steps leave them, every one of the 21 bought at that open: the price
-    // strategies' 204 shares at $49.00, sold at $41.00 on the 8th, and the books' 45 at $100.00, sold at $80.00 on the 7th.
+    // strategies' 204 shares at $49.00, sold at $41.00 on the 8th, and the books' 45 at $100.00, sold at $80.00 on the 7th and Fundamentals' at the open of the 8th.
     static readonly (DateOnly On, Action<TemporaryStore> Trades)[] UntilTheEighth =
     [
         (Jan(5), AllBoughtOnTheFifth),
@@ -300,7 +300,7 @@ public partial class FixtureExpectations
                 var monthly = order.Family is HeavyweightRule.Name or QualityRule.Name;
                 var made = order.Monthly ? "$906" : "$1,645";
                 var ended = order.Monthly ? "on both its mornings" : order.Window == 10 ? "to its last day" : "when it fell to its stop on 7 Jan";
-                var trade = order.Monthly ? "45 shares at $100.00 on 5 Jan, sold 7 Jan at $80.00" : "204 shares at $49.00 on 5 Jan, sold 8 Jan at $41.00";
+                var trade = order.Monthly ? $"45 shares at $100.00 on 5 Jan, sold {(order.Family == ImprovingRule.Name ? 8 : 7)} Jan at $80.00" : "204 shares at $49.00 on 5 Jan, sold 8 Jan at $41.00";
                 var lines = CardLinesOf(card[(card.IndexOf("<p class=\"card-summary\"", StringComparison.Ordinal) is var at && at >= 0 ? at : 0)..]);
 
                 expected.AddRange(

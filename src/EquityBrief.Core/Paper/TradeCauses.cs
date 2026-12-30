@@ -231,7 +231,7 @@ public static class TradeCauses
         var at = Place(from.Sessions, sold);
 
         return at < 0 ? null
-            : at > 0 && from.Stock(sold) is { } prices && TradeReplays.SoldAtTheOpen(trade.Bought, sold, HowItSells.IsBook(family), sale, prices.OpenTraded) ? from.Sessions[at - 1]
+            : at > 0 && from.Stock(sold) is { } prices && TradeReplays.SoldAtTheOpen(trade.Bought, sold, HowItSells.AtThatClose(family, trade.ListedOn), sale, prices.OpenTraded) ? from.Sessions[at - 1]
             : sold;
     }
 

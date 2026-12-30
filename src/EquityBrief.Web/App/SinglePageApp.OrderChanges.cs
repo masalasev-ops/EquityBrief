@@ -383,13 +383,13 @@ public sealed partial class SinglePageApp
         {
             html.Append(Section(OrderChanges.Filled));
             // see: One function states how an account sells and every page states an exit by it
-            html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + HowItSells.ToTradeAsItDoes(filled.Any(change => SetupNames.IsBook(change.Who)), filled.Any(change => !SetupNames.IsBook(change.Who)))));
+            html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + HowItSells.ToTradeAsItDoes(filled.Any(change => HowItSells.WhoAtThatClose(change.Who, summary.Night)), filled.Any(change => !HowItSells.WhoAtThatClose(change.Who, summary.Night)), summary.Night)));
             html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th>" + Meanings.Short("Stop", "Stop: sells on a close below") + Meanings.Short("Take-profit", "Take-profit: sells on a close at or above") + "</tr></thead><tbody>");
 
             foreach (var change in filled)
             {
                 var row = RowOf(change);
-                var sells = "<small>" + HowItSells.Short(SetupNames.IsBook(change.Who)) + "</small>";
+                var sells = "<small>" + HowItSells.Short(HowItSells.WhoAtThatClose(change.Who, summary.Night)) + "</small>";
 
                 html.Append(Row(change, row));
                 html.Append(StockCell(change));
@@ -438,7 +438,7 @@ public sealed partial class SinglePageApp
                 var row = RowOf(change);
                 // see: A sale on a close says when it sold and names the stop it closed under
                 var note = removing ? RemoveReasons.Sentence(row.Note ?? string.Empty, summary.Night, row.Price)
-                    : list == OrderChanges.Sold ? OrderChanges.LineAsDrawn(row.Note ?? string.Empty, SetupNames.IsBook(change.Who))
+                    : list == OrderChanges.Sold ? OrderChanges.LineAsDrawn(row.Note ?? string.Empty, HowItSells.WhoAtThatClose(change.Who, summary.Night))
                     : row.Note ?? string.Empty;
 
                 html.Append(Row(change, row));

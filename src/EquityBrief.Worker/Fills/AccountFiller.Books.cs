@@ -109,7 +109,10 @@ public sealed partial class AccountFiller
                 Left(spans, sessions, day) is { } last ? (last, RuleWording.IndexFamilies.LeftTheIndex)
                 : row is { Ended: { } ended, Reason: { } reason } && ended <= day && !SoldByPrice(reason) ? (ended, reason)
                 : sells(day, bought) is { } why ? (day, why)
-                : null);
+                : null)
+        {
+            Night = night,
+        };
     }
 
     static bool SoldByPrice(string reason) => reason is TakeProfit.UnderItsStop or TakeProfit.TookProfit;

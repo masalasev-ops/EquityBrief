@@ -168,7 +168,7 @@ public sealed class TradedSales(
     {
         var folded = Folded(trade, ended);
 
-        return folded != 1 && trade.BookHoldings is not null ? At(trade, close(trade.Ticker, ended), ended) ?? sale
+        return folded != 1 && PaperAccount.SellsAtTheClose(trade) && trade.BookHoldings is not null ? At(trade, close(trade.Ticker, ended), ended) ?? sale
             : Back(trade, sale, ended) is { } held ? held
             : folded != 1 && trade.Exit is > 0 && !Stands(trade, sale, ended) ? Statistic.ToPrice(Statistic.FromPrice(sale) / folded)
             : sale;

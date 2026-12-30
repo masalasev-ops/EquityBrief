@@ -990,8 +990,8 @@ public static class OrderChanges
     // it and that its account neither sold nor set to sell is named where the night and the check differ. A trade is read off
     // its own account, by who placed it and the night that listed it, so no other account's sale of the same stock, an earlier
     // revision's among them, silences its line. The picker's walk keeps no night its exit fired on, so its trade is read off
-    // that close, which is what sells it. A book sells at that close, the whole or the half its exit sells there, so one holding
-    // the rest after its half is no difference, and one that sold neither is.
+    // that close, which is what sells it. A book selling at that close sells the whole or the half its exit sells there, so one
+    // holding the rest after its half is no difference, and one that sold neither is; one selling at the next open says its half.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
@@ -1036,7 +1036,11 @@ public static class OrderChanges
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {PickerSells(picked[0], night)}");
             }
-            else if (SetupNames.IsBook(row.Who))
+            else if (trades.FirstOrDefault(trade => trade.AtTheNextOpen && (trade.HalfFiredOn == night || (trade.HalfSoldOn <= night && (trade.FiredOn is null || trade.FiredOn > night)))) is { } halved)
+            {
+                yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {(halved.HalfSoldOn is { } sold && sold <= night ? HalfSold(sold, null) : "half of it sells at tomorrow's open")}");
+            }
+            else if (HowItSells.WhoAtThatClose(row.Who, row.Listed))
             {
                 yield return trades.Select(trade => trade.HalfSoldOn).FirstOrDefault(sold => sold <= night) is { } half
                     ? new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {HalfSold(half, night)}")
@@ -1086,12 +1090,13 @@ public static class OrderChanges
     public static string Exits(PaperTrade trade, decimal? firstPart = null)
     {
         var book = trade.BookHoldings is not null;
-        var sells = "sells " + HowItSells.Once(book);
+        var once = HowItSells.Once(book && !trade.AtTheNextOpen);
+        var sells = "sells " + once;
 
         return (PaperAccount.StopNow(trade), trade.Target) switch
         {
             ({ } stop, null) when book && trade.HalfSoldOn is { } half => $"half sold on {Day(half)}; the rest {sells} below ${Price(stop)}",
-            ({ } stop, { } target) when firstPart is { } part => $"{sells} below ${Price(stop)}{(trade.Trail is null ? string.Empty : ", a stop raised as the price climbs and never lowered")}, and {PartSales.ShareWords(part)} of it {HowItSells.Once(book)} at or above ${Price(target)}",
+            ({ } stop, { } target) when firstPart is { } part => $"{sells} below ${Price(stop)}{(trade.Trail is null ? string.Empty : ", a stop raised as the price climbs and never lowered")}, and {PartSales.ShareWords(part)} of it {once} at or above ${Price(target)}",
             ({ } stop, { } target) => $"{sells} below ${Price(stop)} or at or above ${Price(target)}",
             ({ } stop, null) when book => $"{sells} below ${Price(stop)}, with no take-profit",
             ({ } stop, null) when trade.Trail is not null => $"{sells} below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
@@ -1110,7 +1115,7 @@ public static class OrderChanges
     {
         var sold = revision is null ? SoldAt : "sold " + Under(revision) + " at $";
 
-        return $"{trade.Ticker}, {who}: {sold}{Price(trade.Sale!.Value)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book)}";
+        return $"{trade.Ticker}, {who}: {sold}{Price(trade.Sale!.Value)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book && !trade.AtTheNextOpen)}";
     }
 
     // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2". No line
@@ -1140,7 +1145,15 @@ public static class OrderChanges
 
         var onItsStop = trade.EndedBy == PlanPoints.Stopped && raised is null;
         var trailing = raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop";
-        var known = book ? null : (trade.EndedBy, trade.Outcome) switch
+        // A book's sale at the next open can open past the price its close was read against, so its close's own reason says which.
+        // see: Fundamentals sells at the next open after the close that decides it
+        var known = book ? !trade.AtTheNextOpen ? null : trade.Outcome switch
+        {
+            RuleWording.TakeProfit.UnderItsStop => ItsStop,
+            RuleWording.TakeProfit.TookProfit => "its take-profit",
+            _ => null,
+        }
+        : (trade.EndedBy, trade.Outcome) switch
         {
             (_, ReplacedTrades.Closed) => ReplacedTrades.Closed,
             (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
@@ -1151,8 +1164,8 @@ public static class OrderChanges
             (_, PaperAccount.OnItsSignal) => "its own exit signal",
             _ => null,
         };
-        // A book sells a stock its rule drops at that day's close wherever the close stands, so the reason its own row stores comes
-        // before one read off the price: a stock that left the index at a price past its take-profit sold as it left the index.
+        // A book sells a stock its rule drops wherever its close stands, so the reason its own row stores comes before one read off
+        // the price: a stock that left the index at a price past its take-profit sold as it left the index.
         var why = book && SoldForAReasonOfItsOwn(trade.Outcome) ? trade.Outcome!
             : !onItsStop && PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
             ? trailing
@@ -1166,7 +1179,7 @@ public static class OrderChanges
         // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is.
         if (book && trade is { HalfSoldOn: { } first, HalfSale: { } part })
         {
-            return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why, PaperAccount.StopAtSale(trade), book)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
+            return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why, PaperAccount.StopAtSale(trade), !trade.AtTheNextOpen)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
         }
 
         if (trade.Parts.Count > 0)
@@ -1231,15 +1244,15 @@ public static class OrderChanges
     // take-profit", "as it left the index". The level is the stop the sale's close was under, none where the reader holds none; a
     // trailing stop's reason names its own.
     // see: A sale on a close says when it sold and names the stop it closed under
-    public static string SoldOn(string why, decimal? level = null, bool book = false) =>
-        ClosedUnder(why, level, book)
-        ?? (RestOnAStop.Match(why) is { Success: true } half ? "on " + half.Groups["half"].Value + ClosedUnder(half.Groups["why"].Value, level, book) + half.Groups["rest"].Value
+    public static string SoldOn(string why, decimal? level = null, bool atThatClose = false) =>
+        ClosedUnder(why, level, atThatClose)
+        ?? (RestOnAStop.Match(why) is { Success: true } half ? "on " + half.Groups["half"].Value + ClosedUnder(half.Groups["why"].Value, level, atThatClose) + half.Groups["rest"].Value
             : BookReasons.Where(one => one.Reason == why).Select(one => one.Words).FirstOrDefault() ?? "on " + why);
 
-    static string? ClosedUnder(string why, decimal? level, bool book) =>
-        why == ItsStop ? HowItSells.SoldUnder(book, why, level)
-        : why == RuleWording.TakeProfit.UnderItsStop ? HowItSells.SoldUnder(book, ItsStop, level)
-        : why.StartsWith(ItsTrailingStop, StringComparison.Ordinal) ? HowItSells.SoldUnder(book, why)
+    static string? ClosedUnder(string why, decimal? level, bool atThatClose) =>
+        why == ItsStop ? HowItSells.SoldUnder(atThatClose, why, level)
+        : why == RuleWording.TakeProfit.UnderItsStop ? HowItSells.SoldUnder(atThatClose, ItsStop, level)
+        : why.StartsWith(ItsTrailingStop, StringComparison.Ordinal) ? HowItSells.SoldUnder(atThatClose, why)
         : null;
 
     const string ItsStop = "its stop";
@@ -1258,15 +1271,15 @@ public static class OrderChanges
     static readonly System.Text.RegularExpressions.Regex LineOnAStop = new("(?<= )on " + StopNamed + "(?=[,;]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // A sale's stored words with such a reason after "on" said as SoldOn says it, for a record a night wrote before it did.
-    public static string SaleAsDrawn(string words, decimal? level = null, bool book = false) =>
-        StoredOnAStop.Match(words) is { Success: true } stopped ? stopped.Groups["head"].Value + ", " + SoldOn(stopped.Groups["why"].Value, level, book)
+    public static string SaleAsDrawn(string words, decimal? level = null, bool atThatClose = false) =>
+        StoredOnAStop.Match(words) is { Success: true } stopped ? stopped.Groups["head"].Value + ", " + SoldOn(stopped.Groups["why"].Value, level, atThatClose)
         : BookReasons.FirstOrDefault(one => words.EndsWith(", on " + one.Reason, StringComparison.Ordinal)) is { Reason: { } reason } found
             ? words[..^("on " + reason).Length] + found.Words
             : words;
 
     // The same for a sale's line a night stored, which names no level its line did not.
-    public static string LineAsDrawn(string words, bool book) =>
-        LineOnAStop.Replace(words, match => ClosedUnder(match.Groups["why"].Value, null, book)!);
+    public static string LineAsDrawn(string words, bool atThatClose) =>
+        LineOnAStop.Replace(words, match => ClosedUnder(match.Groups["why"].Value, null, atThatClose)!);
 
     public const string RulesHeading = "The rules' orders";
 

@@ -115,7 +115,7 @@ public partial class FixtureExpectations
         Assert.Contains("<td class=\"num\" data-exit=\"80.00\" data-from=\"quote\">$80.00<small>Day high $81.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $80.60</small></td><td class=\"num\" data-at-check>$80.60</td><td>the 10 am check</td><td data-at-close=\"none\">Not closed yet: the close decides</td>", page, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\" data-exit=\"40.00\" data-from=\"quote\">$40.00<small>Sells only after a close below it · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $39.00</small></td><td class=\"num\" data-at-check>$39.00</td><td>the 10 am check</td><td data-at-close=\"none\">Not closed yet: the close decides</td>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-filled=\"80.00\"", page, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"rt-two\" data-reached-two>{SinglePageApp.TwoPrices}</p>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"rt-two\" data-reached-two>{SinglePageApp.TwoPrices(day)}</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Reached at", page, StringComparison.Ordinal);
     }
 

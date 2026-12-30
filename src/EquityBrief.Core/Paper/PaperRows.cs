@@ -112,6 +112,15 @@ public sealed record PaperRow(
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     public DateOnly? HalfSoldOn { get; init; }
 
+    // Of a book that sells at the next open: the close its half's sale was decided at, what that half sold at, and why the whole of it
+    // sells where the close that decided it is `FiredOn` and the open has not come.
+    // see: Fundamentals sells at the next open after the close that decides it
+    public DateOnly? HalfFiredOn { get; init; }
+
+    public decimal? HalfSale { get; init; }
+
+    public string? FiredWhy { get; init; }
+
     // The price a book's stop moves up to once half has sold: the close the sector heavyweights chose it at, and the buy of every
     // other book, as each book's own night reads it.
     public static decimal StopAfterHalf(string family, decimal chosen, decimal buy) => family == HeavyweightRule.Name ? chosen : buy;
@@ -130,7 +139,7 @@ public sealed record PaperRow(
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
     public PaperRow AsOf(DateOnly night)
     {
-        var read = HalfSoldOn > night ? this with { HalfSoldOn = null } : this;
+        var read = HalfSoldOn > night ? this with { HalfSoldOn = null, HalfSale = null } : this;
 
         return ExitAddedOn is not { } added || added <= night ? read
             : (Ended is null ? read with { ExitStop = null, Target = null } : read) with { AddedLater = new AddedExit(ExitStop, Target, TakesHalf, added) };

@@ -358,6 +358,6 @@ public partial class FixtureExpectations
                 "AAA, Pullback on the S&P 400: sold at $93.00 on its stop, -7.0%",
                 "TRL, New high on the S&P 500: sold at $102.00 on its trailing stop of $103.00, +2.0%; 8 shares, $16",
                 "BBB, Pullback on the S&P 400: sold at $121.00 on its take-profit, +21.0%",
-            }.Select(words => OrderChanges.LineAsDrawn(words, book: false)));
+            }.Select(words => OrderChanges.LineAsDrawn(words, atThatClose: false)));
     }
 }
