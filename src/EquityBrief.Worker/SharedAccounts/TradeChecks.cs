@@ -70,7 +70,7 @@ public static class TradeChecks
         static TradeSetting Under(double moves) => new(FormattableString.Invariant($"No more than {moves:0.#} under"), new SharedChecks(MostUnder: moves));
         static TradeSetting Most(decimal share) => new(FormattableString.Invariant($"At most {share * 100:0}%"), new SharedChecks(MostInOneIndustry: share));
         static TradeSetting In(int parts) => new(FormattableString.Invariant($"In {parts} parts"), new SharedChecks(), parts);
-        static int From(string family, string index) => family == HeavyweightRule.Name ? RuleTests.BookSplit(family, index).From : LongLedger.StandingFrom.Year;
+        var heavyweights = RuleTests.BookChosenFrom(HeavyweightRule.Name, index) == RuleTests.HeavyweightsChosenFromDay ? RuleTests.HeavyweightsJudgedFrom : LongLedger.StandingFrom.Year;
 
         TradeCheck Parts(IReadOnlyList<string> families, int from) => new(
             "Buy the monthly reshuffle in parts" + (families.Count == 1 ? $", {StrategyNames.Of(families[0])}" : string.Empty),
@@ -99,9 +99,9 @@ public static class TradeChecks
                 [Most(0.10m), Most(0.20m), Most(0.30m)],
                 [],
                 LongLedger.StandingFrom.Year),
-            .. From(HeavyweightRule.Name, index) == LongLedger.StandingFrom.Year
+            .. heavyweights == LongLedger.StandingFrom.Year
                 ? [Parts(Reshuffled, LongLedger.StandingFrom.Year)]
-                : new[] { Parts([QualityRule.Name], LongLedger.StandingFrom.Year), Parts([HeavyweightRule.Name], From(HeavyweightRule.Name, index)) },
+                : new[] { Parts([QualityRule.Name], LongLedger.StandingFrom.Year), Parts([HeavyweightRule.Name], heavyweights) },
         ];
     }
 

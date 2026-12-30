@@ -629,10 +629,10 @@ public static partial class VerdictWalks
     }
 
     // An order's own reward over its own risk as the plan's own reading works them, from the price it paid.
-    static double? RewardAt(PlanOrder order, double paid) => (order with { Level = paid }).TradedReward(paid);
+    public static double? RewardAt(PlanOrder order, double paid) => (order with { Level = paid }).TradedReward(paid);
 
     // How many typical daily moves an open stood under the price its order stated, its level, or where it names none the night's close.
-    static double? UnderAt(PlanOrder order, SweepSeries one, int pick, double paid, bool atTheOpen) =>
+    public static double? UnderAt(PlanOrder order, SweepSeries one, int pick, double paid, bool atTheOpen) =>
         atTheOpen && one.Atr[pick] > 0 && (order.Level ?? Statistic.FromPrice(one.Bars[pick].Close)) is var stated && paid < stated ? (stated - paid) / one.Atr[pick] : null;
 
     // A pick its walk gives no result for. Its order still waits where the history ends, or its stock's prices stopped while it

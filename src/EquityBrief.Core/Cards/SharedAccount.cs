@@ -54,6 +54,7 @@ public sealed record SharedChecks(double? LeastReward = null, double? MostUnder 
 
     public const string IndustryFull = "its industry already held as much as the check allows";
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public Func<string, DateOnly, string?>? IndustryOn { get; init; }
 
     public static bool Refused(string? skipped) => skipped is GainsTooLittle or OpenedTooLow or IndustryFull;

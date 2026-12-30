@@ -19,15 +19,15 @@ public static class SharedReport
 
     public const string TheOtherTwo = "Quality's and Fundamentals' picks were also chosen using the years from 2019.";
 
-    static string Money(decimal value) => (value < 0m ? "-$" : "$") + Math.Abs(value).ToString("#,0", CultureInfo.InvariantCulture);
+    internal static string Money(decimal value) => (value < 0m ? "-$" : "$") + Math.Abs(value).ToString("#,0", CultureInfo.InvariantCulture);
 
-    static string Percent(double? value) => value is { } one ? (100 * one).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "none";
+    internal static string Percent(double? value) => value is { } one ? (100 * one).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "none";
 
-    static string Day(DateOnly day) => day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    internal static string Day(DateOnly day) => day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
     static string Month(DateOnly day) => day.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
-    static string Caps(string index) => OwnStepCandidate.NameOf(index) switch
+    internal static string Caps(string index) => OwnStepCandidate.NameOf(index) switch
     {
         "S&P 400" => "Mid caps, S&P 400",
         "S&P 600" => "Small caps, S&P 600",
@@ -36,7 +36,7 @@ public static class SharedReport
 
     static string Named(string way) => SharedResults.Words(Enum.Parse<SharedCash>(way));
 
-    static string Fall(VerdictFall? fall) => fall is { } one ? $"{Percent(one.Fall)}, from {Month(one.High)} to {Month(one.Low)}" : "none";
+    internal static string Fall(VerdictFall? fall) => fall is { } one ? $"{Percent(one.Fall)}, from {Month(one.High)} to {Month(one.Low)}" : "none";
 
     public static string Page(SharedPicks picks, SharedResult result)
     {
@@ -206,7 +206,7 @@ public static class SharedReport
         Line();
     }
 
-    static string Chance(double? chance) => chance is { } read ? ChanceWords.Odds(read, LoopGate.Bar) : ChanceWords.Unread;
+    internal static string Chance(double? chance) => chance is { } read ? ChanceWords.Odds(read, LoopGate.Bar) : ChanceWords.Unread;
 
     // The day a run's own name carries at its end.
     static string RunDay(string run) =>
