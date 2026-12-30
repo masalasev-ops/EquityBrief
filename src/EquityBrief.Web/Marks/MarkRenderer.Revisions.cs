@@ -148,6 +148,14 @@ public sealed partial class MarkRenderer
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
+    // Whether the price a trade is bought at moves its stop and its take-profit: it does not where both are measured from the close it
+    // was chosen at, and a price band read on its night stays where it was read.
+    // see: A page states the settings its strategy runs with, and a check reads each beside its rule
+    public static string MeasuredWords(string family) =>
+        EquityBrief.Core.Paper.HowItSells.MeasuredFrom(family) is var from && from != EquityBrief.Core.Paper.HowItSells.MeasuredFrom(null)
+            ? "Its stop and take-profit are worked from " + from + ", so they are the same whatever price it pays."
+            : "Until a stock is bought, its stop and any take-profit counted in times the risk are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.";
+
     // How many of a strategy's trades and orders took each part of its take-profit row, from the note each row draws: at the band above,
     // at the multiple of the risk where its night read none, or half first. None where no note names a band or its absence.
     // see: A page states the settings its strategy runs with, and a check reads each beside its rule
@@ -196,7 +204,7 @@ public sealed partial class MarkRenderer
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
             html.Append(PlanBox(plan, null, running: true));
-            html.Append("<p class=\"plan-foot\">Until a stock is bought, its stop and take-profit are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.");
+            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)));
 
             if (revision?.Changed is { } changed && before is not null)
             {

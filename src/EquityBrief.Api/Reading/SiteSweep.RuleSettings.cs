@@ -265,7 +265,7 @@ public static partial class SiteSweep
     [GeneratedRegex("\\bdata-family=\"(?<family>[^\"]*)\"(?<body>.*?)(?=\\bdata-family=\"|\\z)", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex OfAFamily();
 
-    [GeneratedRegex(@"[\d.]+ typical daily moves? under the buy\b|\bmoves up to the buy, \$[\d,.]*\d|(?<!\baims for [\d.]*)[\d.]+ times the risk: \$[\d,.]*\d|\babove the buy, so it aims\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"[\d.]+ typical daily moves? under the buy\b|\bmoves up to the buy, \$[\d,.]*\d|(?<!\baims for [\d.]*)[\d.]+ times the risk: \$[\d,.]*\d|\babove the buy, so it aims\b|\bworked again from the price it actually paid\b", RegexOptions.CultureInvariant)]
     private static partial Regex FromTheBuy();
 
     [GeneratedRegex("Its settings: (?<said>[^<]*)", RegexOptions.CultureInvariant)]

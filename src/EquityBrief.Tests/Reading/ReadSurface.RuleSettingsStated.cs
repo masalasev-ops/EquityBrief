@@ -115,6 +115,23 @@ public partial class ReadSurface
         Assert.Null(Said((4, HalfFirst), (1, null)));
     }
 
+    // The line beneath a strategy's plan: the price paid moves the stop and a take-profit counted in the risk of every strategy but the
+    // sector heavyweights, whose own were set from the close; their page saying otherwise is named, and another strategy's is not.
+    [Fact]
+    public void TheLineUnderAPlanSaysWhetherThePricePaidMovesItsStop()
+    {
+        const string Moves = "Until a stock is bought, its stop and any take-profit counted in times the risk are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.";
+        const string Stays = "Its stop and take-profit are worked from the close it was chosen at, so they are the same whatever price it pays.";
+
+        Assert.All([SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, ImprovingRule.Name, QualityRule.Name], family => Assert.Equal(Moves, MarkRenderer.MeasuredWords(family)));
+        Assert.Equal(Stays, MarkRenderer.MeasuredWords(HeavyweightRule.Name));
+
+        Assert.Empty(Misstated(LargeHeavyweights + $"<p class=\"plan-foot\">{Stays}</p>" + QualityStated + $"<p class=\"plan-foot\">{Moves}</p>", TheLarge));
+        Assert.Equal(
+            ["Sector heavyweights on the S&P 500: its stop and its risk are measured from the close a stock was chosen at, and a card says: worked again from the price it actually paid"],
+            Misstated(LargeHeavyweights + $"<p class=\"plan-foot\">{Moves}</p>" + QualityStated, TheLarge));
+    }
+
     // A sector heavyweight's card stating its stop, its risk or its raised stop from the buy is named by each, and another strategy's
     // card beside it, measured from the price it paid, is not.
     [Fact]
