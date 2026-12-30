@@ -181,8 +181,9 @@ public sealed partial class MarkRenderer
         var days = PaperAccount.HeldDays(own.Bought, shared.Night);
         var atItsStop = stop is { } at ? trade.Left * (at - own.Buy) : (decimal?)null;
 
-        // Only a strategy that reshuffles monthly holds with no time limit.
+        // Only a strategy that reshuffles monthly holds with no time limit, and Sector heavyweights may sell on its average instead.
         var until = (own.Cap ?? (held.Family == ImprovingRule.Name ? shared.FundamentalsDays : null)) is { } cap && days is { } day ? FormattableString.Invariant($"day {day} of {cap}")
+            : held.Family == HeavyweightRule.Name && shared.HeavyweightSales.UnderItsAverage ? "held until " + shared.HeavyweightSales.When
             : EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(held.Family) ? "held to the next monthly reshuffle"
             : days is { } count ? FormattableString.Invariant($"day {count}") : null;
         string?[] said =
@@ -241,6 +242,7 @@ public sealed partial class MarkRenderer
         var atTheClose = PaperAccount.SellsAtTheClose(sold.Stated.Trade);
         var then = atTheClose ? ", sold at that close" : ", sold at the next open";
         const string Trailing = "its trailing stop";
+        const string OnAClose = "on a close ";
 
         if (why == "its stop")
         {
@@ -267,6 +269,7 @@ public sealed partial class MarkRenderer
         return words.StartsWith("as ", StringComparison.Ordinal) ? char.ToUpperInvariant(words[3]) + words[4..] + then
             : words == "on its time limit" ? "Reached its time limit" + then
             : words == "on its take-profit" ? "Closed at or above its take-profit" + then
+            : words.StartsWith(OnAClose, StringComparison.Ordinal) ? "Closed " + words[OnAClose.Length..] + then
             : "Sold " + words;
     }
 

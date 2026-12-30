@@ -468,6 +468,7 @@ public partial class FixtureExpectations
         Assert.Equal("Closed at or above its take-profit of $112.00, sold at that close", Why(HeavyweightRule.Name, Book(RuleWording.TakeProfit.TookProfit, 113m)));
         Assert.Equal("It no longer qualified, sold at that close", Why(QualityRule.Name, Book(RuleWording.QualityFamily.NoLongerQualifies, 101m)));
         Assert.Equal("It was no longer the leader, sold at that close", Why(HeavyweightRule.Name, Book(RuleWording.IndexFamilies.NoLongerTheLeader, 101m)));
+        Assert.Equal("Closed under its 200-day average, sold at that close", Why(HeavyweightRule.Name, Book(RuleWording.QualityFamily.UnderItsAverage, 101m)));
         Assert.Equal("It left the index, sold at that close", Why(QualityRule.Name, Book(RuleWording.IndexFamilies.LeftTheIndex, 101m)));
 
         Assert.Equal("Closed under its stop of $92.50, sold at the next open", Why(ImprovingRule.Name, Book(RuleWording.TakeProfit.UnderItsStop, 93m, atTheNextOpen: true)));
@@ -516,6 +517,26 @@ public partial class FixtureExpectations
         Assert.Contains("a sale at its stop would still make $600", Assert.Single(lines, line => line.StartsWith("UPP ", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains("100 sold on 11 Jan at $56.00, 100 left", Assert.Single(lines, line => line.StartsWith("HAF ", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Contains("Gain or loss also counts $5,600 these trades have already paid into its cash, from parts sold and from dividends.", InWords(MarkRenderer.SharedOpen(past)), StringComparison.Ordinal);
+    }
+
+    // How long each holding with no time limit of its own is held: Sector heavyweights by what its rule on the index sells on, Quality to
+    // the reshuffle, and Fundamentals by the days its setting states, or by its days alone where that is not read.
+    [Fact]
+    public void AHoldingOfTheSharedAccountSaysWhatItIsHeldTo()
+    {
+        static string Held(string family, Func<SharedPaper, SharedPaper>? with = null)
+        {
+            var shared = SharedOf(SharedPaper.Opens.AddDays(8), (family, SharedTradeOf("AAA", 100m, 90m) with { BookHoldings = 22 }, 45));
+
+            return Assert.Single(SharedLinesOf(MarkRenderer.SharedOpen((with ?? (one => one))(shared)), "open")).Split(", ")[2];
+        }
+
+        Assert.Equal("held until it closes under its 200-day average", Held(HeavyweightRule.Name, one => one with { HeavyweightSales = new(AtTheReshuffle: false, UnderItsAverage: true) }));
+        Assert.Equal("held until a monthly reshuffle drops it or it closes under its 200-day average", Held(HeavyweightRule.Name, one => one with { HeavyweightSales = new(UnderItsAverage: true) }));
+        Assert.Equal("held to the next monthly reshuffle", Held(HeavyweightRule.Name));
+        Assert.Equal("held to the next monthly reshuffle", Held(QualityRule.Name, one => one with { HeavyweightSales = new(AtTheReshuffle: false, UnderItsAverage: true), FundamentalsDays = 63 }));
+        Assert.Equal("day 6 of 63", Held(ImprovingRule.Name, one => one with { FundamentalsDays = 63 }));
+        Assert.Equal("day 6", Held(ImprovingRule.Name));
     }
 
     // What the test over past prices left on each index, to the cent, as two programs worked it from the orders it kept: ahead of the

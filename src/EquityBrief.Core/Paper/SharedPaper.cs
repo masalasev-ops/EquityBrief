@@ -60,6 +60,10 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
     // The most trading days Fundamentals holds a trade, which its trades do not carry; none where its setting is not read.
     public int? FundamentalsDays { get; init; }
 
+    // What Sector heavyweights' rule on the index sells on beside a trade's stop and its take-profit.
+    // see: One function states how an account sells and every page states an exit by it
+    public BookSales HeavyweightSales { get; init; } = new();
+
     // The company of each stock it names, by its symbol.
     public IReadOnlyDictionary<string, string?> Companies { get; init; } = new Dictionary<string, string?>(StringComparer.Ordinal);
 

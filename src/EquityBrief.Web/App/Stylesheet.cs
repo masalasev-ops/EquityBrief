@@ -1815,6 +1815,7 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
  .stack tbody tr td{display:flex;justify-content:space-between;gap:14px;align-items:baseline;border:0;padding:2px 0;height:auto;min-height:0;line-height:1.45;text-align:right}
  .stack td::before{content:attr(data-l);color:var(--soft);font-size:13px;text-align:left;flex:none}
  .stack td .row-note,.stack td small{display:inline;margin-left:6px}
+ .stack td .cell{min-width:0;white-space:normal}
 }
 .how{margin:0;padding-left:20px;max-width:78ch;font-size:14.5px} .how li{margin:7px 0}
 .ap-night{border:1px solid var(--hair);border-radius:8px;margin:8px 0;background:var(--surface)}
