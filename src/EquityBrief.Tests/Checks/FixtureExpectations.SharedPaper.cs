@@ -167,6 +167,10 @@ public partial class FixtureExpectations
         // 45 of the books' cost $4,502.90. With $6,618.81 left the last four cannot be bought.
         AllBoughtOnTheFifth(store);
         await SharedNightWorked(store, OrderReadDay);
+        store.Execute(RowOf(
+            "improving_night",
+            ("rule", LiveRuleOf(MidOrderOf(ImprovingRule.Name))), ("index_code", "MID"), ("session_date", Day(OrderReadDay)), ("members", 400), ("scored", 400), ("first_read", 0), ("improved", 0),
+            ("bought", 0), ("flagged", 0), ("held", 1), ("settings", """{"buy":7,"hold":7,"sessions":63}""")));
 
         var first = Assert.Single(await SharedPagesOn(store, OrderReadDay, "paper/shared?universe=400"));
 
@@ -187,6 +191,9 @@ public partial class FixtureExpectations
             ],
             SharedLinesOf(first, "open").Select(line => line.Split(" | ")[0]));
         Assert.EndsWith(" | Bounce in an uptrend 204 shares bought at $49.00, last close $49.00, day 1 of 63, at risk if sold at its stop $612", SharedLinesOf(first, "open")[0], StringComparison.Ordinal);
+        Assert.Equal(
+            ["held to the next monthly reshuffle", "held to the next monthly reshuffle", "day 1 of 63"],
+            new[] { "HEVB", "QUAB", "IMPB" }.Select(ticker => SharedLinesOf(first, "open").Single(line => line.StartsWith(ticker, StringComparison.Ordinal)).Split(", ")[2]));
         Assert.Equal(new[] { "XFFF", "XGGG", "XHHH", "XIII" }.Select(ticker => $"Tue 5 Jan | {ticker} {ticker} Corp | Bounce in an uptrend | $9,953 | $6,619"), SharedRowsOf(first, "cash"));
         Assert.Equal(["Tue 5 Jan | XAAA XAAA Corp | Breakout | Bounce in an uptrend bought 5 Jan"], SharedRowsOf(first, "held"));
         Assert.Contains("5 orders it did not buy", InWords(first), StringComparison.Ordinal);

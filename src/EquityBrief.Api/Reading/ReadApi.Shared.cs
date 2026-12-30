@@ -32,10 +32,12 @@ public sealed partial class ReadApi
             var held = HeldFill.On(await Paper.HeldFillsAsync(), night).Values;
             string[] named = [.. shared.Trades.Select(trade => trade.Stated.Trade.Ticker).Concat(shared.Passed.Select(pass => pass.Trade.Ticker)).Concat(shared.Waiting.Select(order => order.Ticker)).Distinct(StringComparer.Ordinal)];
             var stocks = await PaperStocksAsync(named, night);
+            var fundamentals = await ImprovingNightAsync(size.Code, night, await ImprovingCardRuleAsync(size.Code, night));
 
             return shared with
             {
                 Stopped = held.Count(order => order.Index == size.Code && order.Listed >= SharedPaper.Opens && order is { State: HeldFill.Ended, FilledOn: null, HeldBy: not null }),
+                FundamentalsDays = fundamentals?.Settings is { } read ? TonightScreen.SettingOf(read).Sessions : null,
                 Companies = stocks.ToDictionary(stock => stock.Key, stock => stock.Value.Company, StringComparer.Ordinal),
             };
         });

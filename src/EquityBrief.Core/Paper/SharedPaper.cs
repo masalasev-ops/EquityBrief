@@ -57,6 +57,9 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
     // The orders the morning's news stopped, which neither it nor the strategy's own account bought.
     public int Stopped { get; init; }
 
+    // The most trading days Fundamentals holds a trade, which its trades do not carry; none where its setting is not read.
+    public int? FundamentalsDays { get; init; }
+
     // The company of each stock it names, by its symbol.
     public IReadOnlyDictionary<string, string?> Companies { get; init; } = new Dictionary<string, string?>(StringComparer.Ordinal);
 

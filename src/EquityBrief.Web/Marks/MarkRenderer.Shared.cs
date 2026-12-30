@@ -181,9 +181,9 @@ public sealed partial class MarkRenderer
         var days = PaperAccount.HeldDays(own.Bought, shared.Night);
         var atItsStop = stop is { } at ? trade.Left * (at - own.Buy) : (decimal?)null;
 
-        // Only a monthly strategy's holding with no time limit of its own waits for its reshuffle.
-        var until = own.Cap is { } cap && days is { } day ? FormattableString.Invariant($"day {day} of {cap}")
-            : own.BookHoldings is not null ? "held to the next monthly reshuffle"
+        // Only a strategy that reshuffles monthly holds with no time limit.
+        var until = (own.Cap ?? (held.Family == ImprovingRule.Name ? shared.FundamentalsDays : null)) is { } cap && days is { } day ? FormattableString.Invariant($"day {day} of {cap}")
+            : EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(held.Family) ? "held to the next monthly reshuffle"
             : days is { } count ? FormattableString.Invariant($"day {count}") : null;
         string?[] said =
         [
