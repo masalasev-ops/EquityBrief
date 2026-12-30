@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the shared account's test walks four checks of a trade, at 28.3
+Authorised by: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
+Was, the catalogue's row of the shared account test: its reads ending at "release readings, reading pins", and its text ending at "and it moves no rule, plan or account".
+Was, the matrix's row of it: no read of the computed tables.
+Was, RUNBOOK's account of the test: ending at "with what does not agree."
+Now: it reads each stock's industry as the nights stored it, and `--checks` writes a table for each of the four checks.
+Why: the operator's order of 2026-12-30 to build the four trade checks to completion.
+
 ### 2026-12-30 - docs/BUILD_PLAN.md, docs/ARCHITECTURE.html and docs/HOW_IT_WORKS.html - the shared account opens on the S&P 400 and the S&P 600, at 28.1b
 Authorised by: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
 Was, 28.1b's build: "Only for an index the operator names: a paper account called "Shared account" with $100,000, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it."

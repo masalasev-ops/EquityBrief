@@ -912,7 +912,7 @@ static async Task<int> SharedAccountVerb(string[] args)
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
 
     return await new EquityBrief.Worker.SharedAccounts.SharedAccountTest(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
-        .RunAsync(VerbArguments.Value(args, "--index"), args.Contains(EquityBrief.Worker.SharedAccounts.SharedAccountTest.AgainFlag, StringComparer.Ordinal));
+        .RunAsync(VerbArguments.Value(args, "--index"), args.Contains(EquityBrief.Worker.SharedAccounts.SharedAccountTest.AgainFlag, StringComparer.Ordinal), args.Contains(EquityBrief.Worker.SharedAccounts.SharedAccountTest.ChecksFlag, StringComparer.Ordinal));
 }
 
 // Fills the notebook with every idea the store holds a test of, and the operator's two waiting for their shapes; a fill run

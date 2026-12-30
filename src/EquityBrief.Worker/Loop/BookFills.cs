@@ -36,6 +36,22 @@ public sealed record BookFill(HeavyweightTrade Own)
 
     public double Cost { get; init; }
 
+    // The night it was ordered on, its book's own or a later one a part of it is bought from; what its first take-profit would gain
+    // over what its stop would lose at the price paid, none where it places either nowhere; and, bought at an open, how many typical
+    // daily moves that open stood under the night's close it was ordered at, none where it opened at or over it.
+    // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+    public int Night { get; init; } = Own.Entry;
+
+    public double? Reward { get; init; }
+
+    public double? Under { get; init; }
+
+    // What the stocks it is judged against made over its own days, for a part bought from a later night.
+    public double? Cut { get; init; }
+
+    // The same holding bought from a night whole weeks after its own.
+    public Func<int, BookFill>? WeeksLater { get; init; }
+
     // Its result after its round trip as a fraction of what it paid, half counted at each price where half sold first.
     public double? Result =>
         Bought is { } bought && Sold is { } sold
@@ -54,9 +70,17 @@ public sealed record BookFill(HeavyweightTrade Own)
 //
 // Told so, what a close decides is sold at the stock's next open and not at that close.
 // see: Fundamentals sells at the next open after the close that decides it
-public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exit, BookSale sells, Func<HeavyweightTrade, double> cost, bool atTheNextOpen = false)
+public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exit, BookSale sells, Func<HeavyweightTrade, double> cost, bool atTheNextOpen = false, Func<HeavyweightTrade, int, int, double?>? cut = null)
 {
     public const string NoPrices = "its stock holds no bar on the night it was chosen";
+
+    // Why a later part of a holding buys nothing: its first part was sold, or its book let the stock go, by the night before it buys.
+    public const string GoneBefore = "its stock was sold or left the strategy before this part";
+
+    // Why a later part buys nothing yet: its night is after the newest the history holds.
+    public const string NightToCome = "the night this part is ordered on is yet to come";
+
+    public const int Week = 5;
 
     // The sector heavyweights stand on the close they were chosen at and read a holding's prices before its book's other reasons;
     // the other two books stand on the price paid and read their prices after.
@@ -74,9 +98,25 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
 
     public BookFill Of(HeavyweightTrade own)
     {
+        var whole = On(own, own.Entry);
+
+        return whole with { WeeksLater = weeks => Later(own, whole, own.Entry + (weeks * Week)) };
+    }
+
+    // A part of a holding ordered on a later night as an order of its own: in the range that night's close sets, its stop and its
+    // take-profit placed as the book places them, and none where the stock was sold or left the book by then.
+    // see: A monthly reshuffle bought in two or four parts a week apart is tested against buying it all on the day
+    BookFill Later(HeavyweightTrade own, BookFill whole, int night) =>
+        night >= tape.Calendar.Length ? new BookFill(own) { Night = night, NotBought = NightToCome }
+        : own.End <= night || whole.Decided <= night ? new BookFill(own) { Night = night, NotBought = GoneBefore }
+        : On(own with { Entry = night }, night) is var part && part.Decided is { } decided ? part with { Cut = cut?.Invoke(own, night, decided) }
+        : part;
+
+    BookFill On(HeavyweightTrade own, int night)
+    {
         if (tape.Series is not { } laid)
         {
-            return new BookFill(own) { NotBought = NoPrices };
+            return new BookFill(own) { Night = night, NotBought = NoPrices };
         }
 
         var (name, series) = (own.Name, laid[own.Name].Value);
@@ -84,7 +124,7 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
 
         if (pick < 0 || series.Bars[pick].Close <= 0m)
         {
-            return new BookFill(own) { NotBought = NoPrices };
+            return new BookFill(own) { Night = night, NotBought = NoPrices };
         }
 
         var chosenAt = Statistic.FromPrice(series.Bars[pick].Close);
@@ -92,7 +132,7 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
 
         if (filled.Fill is not { } fill)
         {
-            return new BookFill(own) { NotBought = filled.NotBought };
+            return new BookFill(own) { Night = night, NotBought = filled.NotBought };
         }
 
         var (at, paid) = (pick + fill.Bar, fill.Price);
@@ -100,7 +140,13 @@ public sealed class BookFills(HeavyweightTape tape, string family, BookExit? exi
         var from = FromItsNight ? chosenAt : paid;
         var places = exit is null ? null : Placed(series, pick, from, exit);
         var (stop, takesAt, halves) = (places?.Stop, places?.TakeProfit, exit is { Half: true } && places?.TakeProfit is not null);
-        var held = new BookFill(own) { Bought = (bought, paid) };
+        var held = new BookFill(own)
+        {
+            Night = night,
+            Bought = (bought, paid),
+            Reward = places is { TakeProfit: { } aim } set && paid > set.Stop ? (aim - paid) / (paid - set.Stop) : null,
+            Under = series.Atr[pick] > 0 && paid < chosenAt ? (chosenAt - paid) / series.Atr[pick] : null,
+        };
 
         // The stock's first bar after one that it opened on, none where its history holds none.
         int? NextOpen(int after)

@@ -182,7 +182,12 @@ public sealed class HeavyweightLay
 
     // The book's holdings as its account holds them under its exits.
     Func<IReadOnlyList<BookFill>> FillsOf(IReadOnlyList<HeavyweightTrade> trades, IReadOnlyDictionary<int, HeavyweightRebalance> rebalances, HeavyweightExit exit, (double Moves, double Multiple)? stops, bool half, TakeProfitPlacing placing) =>
-        () => new BookFills(tape, HeavyweightRule.Name, stops is { } asked ? new BookExit(asked.Moves, asked.Multiple, placing, half) : null, Sells(tape, rebalances, exit), Cost).Over(trades);
+        () => new BookFills(tape, HeavyweightRule.Name, stops is { } asked ? new BookExit(asked.Moves, asked.Multiple, placing, half) : null, Sells(tape, rebalances, exit), Cost, cut: CutsOver(rebalances)).Over(trades);
+
+    // What the largest of a holding's sector made from the open after a later night to a session's close, the holding's own benchmark
+    // over a part's own days.
+    Func<HeavyweightTrade, int, int, double?> CutsOver(IReadOnlyDictionary<int, HeavyweightRebalance> rebalances) => (own, night, end) =>
+        IndexSweepRunner.AtTheOpen(own with { Entry = night, End = end, Result = 0, Cut = null }, tape, read.Series, new Dictionary<int, HeavyweightRebalance> { [night] = rebalances[own.Entry] }).Cut;
 
     // Why the book sells a stock at a session's close for a reason that is no price, whatever night it was bought on: at a
     // rebalance that no longer buys it and at a close under its 200-day average, each where the book's exit reads it.

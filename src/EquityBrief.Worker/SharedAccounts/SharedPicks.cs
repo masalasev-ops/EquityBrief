@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Readings;
 
 namespace EquityBrief.Worker.SharedAccounts;
 
@@ -33,6 +34,16 @@ public sealed record SharedPick(
     double? Lead,
     IReadOnlyList<SharedPart> Parts)
 {
+    // What its first take-profit would gain over what its stop would lose at the price it paid, how many typical daily moves the open
+    // it bought at stood under the price ordered, and the same holding ordered one, two and three weeks later, none for a strategy
+    // that does not reshuffle.
+    // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+    public double? Reward { get; init; }
+
+    public double? Under { get; init; }
+
+    public IReadOnlyList<SharedPick>? Later { get; init; }
+
     // Whether its strategy sells at the next open after the close that decides a sale, so the sale is paid in at that open, and the
     // close that decided it, which is where it sold where its stock never opened again.
     // see: Fundamentals sells at the next open after the close that decides it
@@ -86,6 +97,9 @@ public sealed record SharedPicks(
     IReadOnlyList<DateOnly> Calendar,
     IReadOnlyList<SharedStrategy> Strategies)
 {
+    // Each stock's industries as it stood in them, by the day each began.
+    public IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>>? Industries { get; init; }
+
     // The order the strategies take turns in, the one the account on paper takes them in.
     public static IReadOnlyList<string> Turns => SharedPaper.Turns;
 

@@ -432,6 +432,15 @@ public partial class FixtureExpectations
         Assert.Equal(results, await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.ResultsFile)));
         Assert.Equal(page, await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.PageFile)));
 
+        // The four checks walked over the same picks write two files more, today's rule in each table at the account's own ending, and
+        // no row; each order read from the store says what it could gain over what it could lose.
+        Assert.Contains(bought, pick => pick.Reward is > 0);
+        Assert.All(bought, pick => Assert.True(pick.Under is null or > 0 && pick.AtTheOpen));
+        Assert.Equal(0, await new SharedAccountTest(SumsClock(0), Path.Combine(store.Root, "no-store.db"), store.Root, said).RunAsync("GSPC", again: true, checks: true));
+        Assert.Equal(before, Counted());
+        Assert.StartsWith("# Four trade checks on the shared account: Large caps, S&P 500", await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.ChecksPageFile)), StringComparison.Ordinal);
+        Assert.Contains("\"Tables\"", await File.ReadAllTextAsync(Path.Combine(folder, SharedAccountTest.ChecksFile)), StringComparison.OrdinalIgnoreCase);
+
         // A ranking that is endless, which a strategy gives a stock it reads nothing of, is kept and read back as it was.
         var file = Path.Combine(folder, "endless.json");
         var half = picks.Strategies[0].Halves.Last();

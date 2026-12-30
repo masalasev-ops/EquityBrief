@@ -19,6 +19,10 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
     // The accounts walked again from the picks an earlier run kept, nothing read from the store.
     public const string AgainFlag = "--again";
 
+    // The four checks of a trade walked over the same account, a page and a file of figures beside the others.
+    // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+    public const string ChecksFlag = "--checks";
+
     public const string Folder = "shared-account";
 
     public const string PicksFile = "picks.json";
@@ -28,6 +32,10 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
     public const string PageFile = "results.md";
 
     public const string TradesFile = "trades.csv";
+
+    public const string ChecksPageFile = "checks.md";
+
+    public const string ChecksFile = "checks.json";
 
     public static ComponentAccess Access => new(
         Stores:
@@ -52,12 +60,13 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
             new StoreTouch(Store.ReleaseDocument, Touch.Read),
             new StoreTouch(Store.ReleaseReading, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
+            new StoreTouch(Store.MemberReading, Touch.Read),
         ],
         Feeds: []);
 
     // The index's results worked and written; one where it could not be worked, and three where a check found the walks do not agree,
     // the files written all the same with what the check found at their top.
-    public async Task<int> RunAsync(string? index, bool again, CancellationToken cancellation = default)
+    public async Task<int> RunAsync(string? index, bool again, bool checks = false, CancellationToken cancellation = default)
     {
         if (index is null || !WalkForwardTester.Indices.Contains(index, StringComparer.Ordinal))
         {
@@ -103,13 +112,26 @@ public sealed class SharedAccountTest(IClock clock, string databaseFile, string 
         await File.WriteAllTextAsync(Path.Combine(folder, PageFile), SharedReport.Page(picks, result), new UTF8Encoding(false), cancellation);
         await File.WriteAllTextAsync(Path.Combine(folder, TradesFile), SharedReport.Trades(result), new UTF8Encoding(true), cancellation);
 
-        foreach (var fault in result.Faults)
+        string[] faults = [.. result.Faults];
+
+        if (checks)
+        {
+            await HandRuns.GiveWayAsync(dataRoot, Verb, output, cancellation: cancellation);
+
+            var tested = TradeChecks.Worked(picks, result, TradeChecks.Of(index), output.WriteLine);
+
+            await SharedPicks.WriteAsync(Path.Combine(folder, ChecksFile), tested, cancellation);
+            await File.WriteAllTextAsync(Path.Combine(folder, ChecksPageFile), TradeChecksReport.Page(picks, tested), new UTF8Encoding(false), cancellation);
+            faults = [.. faults, .. tested.Faults];
+        }
+
+        foreach (var fault in faults)
         {
             output.WriteLine($"{Verb}: DOES NOT AGREE: {fault}");
         }
 
-        output.WriteLine(FormattableString.Invariant($"{Verb}: {index} worked in {(clock.UtcNow - began).TotalMinutes:N0} minutes, {(result.Faults.Count == 0 ? "every check agreeing" : $"{result.Faults.Count} check(s) not agreeing")}"));
+        output.WriteLine(FormattableString.Invariant($"{Verb}: {index} worked in {(clock.UtcNow - began).TotalMinutes:N0} minutes, {(faults.Length == 0 ? "every check agreeing" : $"{faults.Length} check(s) not agreeing")}"));
 
-        return result.Faults.Count == 0 ? 0 : 3;
+        return faults.Length == 0 ? 0 : 3;
     }
 }
