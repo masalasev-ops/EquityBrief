@@ -5433,6 +5433,15 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store whose every order the news stopped the card on all 21 strategies' pages read back with both accounts, each buy stopped with what it came to without the check and the net in dollars, worked by hand and added up; and over trades worked by hand the buys the freed money made, those there was no money for, the same stocks bought in another size and the picks lost while a stock was locked out, with the sentence where those made more; before the first morning the card saying none was read yet",
             ByExpectations),
+        // One lot of cash taking the orders of all six strategies on an index, from its card on Accounts to its own page.
+        [CheckReach.Key("15.21 Paper trading", "The shared account's card")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the card read back with what the account made and what the fund did, its cash and the 5 orders it passed over, the figures it carries equal to its page's; the row of the running revisions together still the seven accounts' own $700,000 and 17 open trades with the account beside them; no other page of the index naming it; the S&P 500's card its one line; and a card saying another figure than the page found by the sweep",
+            ByExpectations),
+        [CheckReach.Key("15.21 Paper trading", "The shared account")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store of 21 orders and three days every figure worked by hand to the cent and read back off the page: 16 orders waiting on the night it opens; 11 bought in turn with four short of cash and one held already; then a sale at the open and a dividend paying for a buy that same open ahead of an order that reached its price later in the day; each trade's line, each order passed over and each waiting with its own words; an order the morning's news holds bought neither here nor in its strategy's own account; a replaced setting's trades kept and sold; each reason a trade can sell for; and each of fourteen figures changed by hand found by the sweep",
+            ByExpectations),
         // The report's first part: why each paper trade of the settings running now that lost money did.
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = new Scoped(
             Verdict.Pass,
@@ -9123,6 +9132,8 @@ internal static class Scope
         [CheckReach.Key("15.28 Reached today", "Held back by the news")] = "27.2",
         [CheckReach.Key("15.21 Paper trading", "Orders the news holds back")] = "27.2",
         [CheckReach.Key("15.21 Paper trading", "With and without the news check")] = "27.2",
+        [CheckReach.Key("15.21 Paper trading", "The shared account's card")] = "28.1b",
+        [CheckReach.Key("15.21 Paper trading", "The shared account")] = "28.1b",
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",

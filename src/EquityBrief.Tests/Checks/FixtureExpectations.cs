@@ -172,6 +172,7 @@ public partial class FixtureExpectations
             // The read before a buy: its limits, its question's trial and an order it could not read, and what the pages draw of it.
             .. OrderNewsClaims,
             .. OrderNewsPageClaims,
+            .. SharedPaperClaims,
 
             // Why each paper trade lost money: the page's row and what each cause is told by.
             .. WorthClaims,

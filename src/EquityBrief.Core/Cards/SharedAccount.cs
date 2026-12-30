@@ -62,7 +62,16 @@ public sealed record SharedChecks(double? LeastReward = null, double? MostUnder 
 
 // What a shared account did with one order: the shares it bought, none where it bought nothing, why it did not, and what the
 // account was worth as it was sized.
-public sealed record SharedTaken(SharedOrder Order, long Shares, string? Skipped, decimal Worth);
+public sealed record SharedTaken(SharedOrder Order, long Shares, string? Skipped, decimal Worth)
+{
+    // What an order passed over for lack of cash would have cost, and the cash left as it came up.
+    public decimal Cost { get; init; }
+
+    public decimal Cash { get; init; }
+
+    // The order whose trade held the stock as this one came up, on one passed over for that; none on every other.
+    public SharedOrder? HeldBy { get; init; }
+}
 
 // One day of a shared account at its close: what it was worth, how much of that stood in stocks, and the industry holding the
 // most of it with how much.
@@ -77,12 +86,16 @@ public sealed record SharedWalk(IReadOnlyList<SharedDay> Days, IReadOnlyList<Sha
     public int Passed(string why) => Orders.Count(one => one.Skipped == why);
 
     public decimal? Value => Days.Count > 0 ? Days[^1].Value : null;
+
+    // The place in the turns the next buy goes on from: the strategy after the last that bought.
+    public int Turn { get; init; }
 }
 
 // One account taking the orders of several strategies, followed day by day on daily prices. Each strategy's trade is sized by its
-// own rule from what this account is worth. A day runs in order: what sells at the open is paid in, the orders buying at the open
-// buy, those reaching their price later in the day buy, and what sells at the close is sold, its money free from the next day. A
-// stock the account holds is not bought again.
+// own rule from what this account is worth. A day runs in order: the dividends of what it holds and what sells at the open are paid
+// in, the orders buying at the open buy, those reaching their price later in the day buy, and what sells at the close is sold, its
+// money free from the next day. A stock the account holds is not bought again. A trade off the stored prices of past years carries no
+// dividend of its own, since those prices count every one.
 // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
 public static class SharedAccount
 {
@@ -113,6 +126,20 @@ public static class SharedAccount
             var now = by - paid;
 
             (paid, Left) = (by, PartSales.Left(Trade, Shares, session));
+
+            return now;
+        }
+
+        decimal dividends;
+
+        // The dividends its stock paid by a day and not paid in yet, paid in now.
+        // see: Paper trades count their dividends as the funds do
+        public decimal PayDividends(DateOnly session)
+        {
+            var by = TradeDividends.Paid(Trade, Shares, session);
+            var now = by - dividends;
+
+            dividends = by;
 
             return now;
         }
@@ -169,9 +196,9 @@ public static class SharedAccount
             var trade = order.Trade;
             var worth = cash + open.Sum(position => position.Left * position.Trade.Buy);
 
-            bool Pass(string why)
+            bool Pass(string why, SharedOrder? heldBy = null, decimal cost = 0m)
             {
-                offered.Add(new SharedTaken(order, 0, why, worth));
+                offered.Add(new SharedTaken(order, 0, why, worth) { Cash = cash, Cost = cost, HeldBy = heldBy });
 
                 return false;
             }
@@ -179,7 +206,7 @@ public static class SharedAccount
             // A part of a holding is bought beside the parts of it bought before.
             if ((held.TryGetValue(trade.Ticker, out var same) && same.Any(one => order.ChosenOn is null || one.Order.ChosenOn != order.ChosenOn || one.Order.Strategy != order.Strategy)) || NotOrdered(trade.Ticker, trade.ListedOn))
             {
-                return Pass(PaperAccount.HeldAlready);
+                return Pass(PaperAccount.HeldAlready, same is { Count: > 0 } ? same[0].Order : null);
             }
 
             if (OrderGates.NeverPlaced(trade))
@@ -224,7 +251,7 @@ public static class SharedAccount
 
             if (position.Cost > cash)
             {
-                return Pass(PaperAccount.UnderTheCash);
+                return Pass(PaperAccount.UnderTheCash, cost: position.Cost);
             }
 
             cash -= position.Cost;
@@ -276,6 +303,7 @@ public static class SharedAccount
 
         foreach (var session in sessions)
         {
+            cash += open.Sum(position => position.PayDividends(session));
             Sell(session, atTheClose: false);
 
             var due = byDay[session].Select(one => one.Order).ToArray();
@@ -295,7 +323,7 @@ public static class SharedAccount
             days.Add(At(session, cash, open, close));
         }
 
-        return new SharedWalk(days, offered, cash);
+        return new SharedWalk(days, offered, cash) { Turn = turn };
     }
 
     // The orders in the order they are offered on a day, each day's kept in it.
@@ -338,10 +366,10 @@ public static class SharedAccount
 
         if (trade.Ended is { } ended && ended <= by && PartSales.Made(trade, shares) is { } made)
         {
-            return made;
+            return made + TradeDividends.Paid(trade, shares);
         }
 
-        return PartSales.Paid(trade, shares, by) + Marked(taken.Order, PartSales.Left(trade, shares, by), by, close) - new Position(taken.Order, shares).Cost;
+        return PartSales.Paid(trade, shares, by) + TradeDividends.Paid(trade, shares, by) + Marked(taken.Order, PartSales.Left(trade, shares, by), by, close) - new Position(taken.Order, shares).Cost;
     }
 
     // Shares still held at a day's close, at the stock's close that day against their own buy, and at their cost where it holds none.

@@ -110,7 +110,7 @@ public partial class FixtureExpectations
 
         static readonly string[] OfTheTwoIndexes =
         [
-            .. from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/closed", "paper/changed", "paper/mine", "paper/worth", "paper/rule/drift", "paper/rule/pullback", "run", "loop", "loop/case" }
+            .. from page in new[] { "home", "tonight", "reached", "paper/orders", "paper/accounts", "paper/shared", "paper/closed", "paper/changed", "paper/mine", "paper/worth", "paper/rule/drift", "paper/rule/pullback", "run", "loop", "loop/case" }
                from index in new[] { "400", "600" }
                select $"{page}?universe={index}",
         ];

@@ -18,10 +18,10 @@ public partial class ReadSurface
     // The S&P 400's accounts over the last 30 days, which the accounts link and no main page is.
     const string FilteredView = "#/paper/accounts?span=30&universe=400";
 
-    // Every screen of the order, written by hand: sixteen on each index and ten drawn once.
+    // Every screen of the order, written by hand: seventeen on each index and ten drawn once.
     static readonly string[] IndexScreensByHand =
     [
-        "#/", "#/plans", "#/reached", "#/paper/orders", "#/paper/changed", "#/paper/accounts", "#/paper/closed", "#/paper/rule/pullback", "#/paper/mine",
+        "#/", "#/plans", "#/reached", "#/paper/orders", "#/paper/changed", "#/paper/accounts", "#/paper/shared", "#/paper/closed", "#/paper/rule/pullback", "#/paper/mine",
         "#/researched", "#/universe", "#/picker", "#/picker/trades", "#/picker/changed", "#/picker/nights", "#/picker/learns",
     ];
 

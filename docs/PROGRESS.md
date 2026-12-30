@@ -20381,3 +20381,102 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,950 passing, none out of scope and none unexamined, 1,968 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    to 28.1b: the account itself, only for an index the operator names.
+
+### 28.7b ruling - The top of Plans becomes one row of six boxes and one card of market prices, built with the small page faults and not before   2026-12-30
+
+Not a checkpoint entry. It lands nothing and changes no code.
+Ordered:    by the operator on 2026-12-30: "Add this to phase 28's plan, in stage 7, with the small page faults (part 7B). Don't
+            build it now." Kept word for word in `prompts/2026-12-30-28.7-plans-top-order.md`.
+Ruled:      everything above "Every plan from the latest night" becomes six boxes and one card of market prices, each fact said
+            once and every link kept, and a check holds the market check's box to the strategies' own checks of the night (see:
+            The top of Plans is six boxes and one card of market prices with each fact said once). It is number 72 of the list of
+            faults in `BUILD_PLAN.md`.
+Verified:   with 28.2c, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both entries.
+Carried:    to 28.7b: the mockup the operator named, `prompts/2026-12-30-28.7-plans-top-mockup.html`, which was not on this machine
+            when the order was read.
+
+### 28.2c - Fundamentals sells at the next open after the close that decides it, on all three indexes, as a new version with its own $100,000   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.2a and 28.2b; in progress, this; next, 28.1b, the shared accounts on the S&P 400 and 600, and
+            then 28.3, the four trade checks, after which nothing starts until the operator says so.
+Ordered:    by the operator on 2026-12-30, on 28.1a's figures for line 3 of the list: "Yes, Fundamentals sells at the next open on
+            all three indexes. Leave line 1 alone." Kept word for word in `prompts/2026-12-30-28.1b-28.2c-operators-order.md`.
+Built:      - the close decides the sale as before, under the stop, at the take-profit, at the time limit, at its score's fall or
+              out of its index, and the stock's next open makes it, for the half a take-profit sells as for the whole. Where the
+              stock never opens again that close stands. Between the two the trade is held, and its page, its order, its phone
+              line and Reached today say why it sells and that it sells at the next open.
+            - it binds on orders listed from 31 December 2026 and starts a new version on each index with its own $100,000. What
+              the version before holds is sold at the next open and its orders are cancelled, by the step every replaced version
+              is closed by.
+            - a past order keeps that its sale is at an open and the day it was decided, so the shared account's test pays it in as
+              the strategy's own account does. Without it the two ended $24 and $46 apart on the S&P 600.
+            - its own step keeps its record at the close that decides a sale, since a live rule's file does that; the accounts'
+              step keeps beside it what the account did at the open, with its lead over the index's stocks worked to the same
+              open. Its versions, its account without the news read and its past account go by the same sale. Migration 230 adds
+              the columns and moves no row.
+            - Quality at a fair price and Sector heavyweights sell at the close, as they did, and line 1 of the list stays.
+Tried:      on throwaway copies of the store on C:, the 19 nights of 2 to 29 December with the code before the change and with it: every
+            night ended well, and all 316 tables of the rules and their accounts came out the same. Then the 13 nights of 2 to 18
+            December with the change made to bind from 2 December, and the accounts' step after them.
+Found:      5 stocks sold on their stops, on 12 orders over the three indexes, each at the open after the first close under its
+            stop. The live version on the S&P 400 sold SAIC at $145.89 at the open of 17 December, where the version before it had
+            sold at the close of 16 December, $146.61. Its page, Accounts and the days' list show that sale and add up.
+Settled:    its points a month, its chance of luck and the comparison of its exits still count its sales at the close, since they
+            are read from its rule's own record. Its accounts, live and past, count them at the open.
+Moved:      the sums' own fingerprint, `5707b1d28d962298` to `d1ce614ff73129d5`, since files they read changed, so the next sums
+            work every line once. The schema, 229 to 230. No pinned file of a live rule changed.
+Guide:      `docs/HOW_IT_WORKS.html`: how Fundamentals sells, and which two strategies still sell at the close.
+Tests:      6,745, 20 more than 28.1a's: each reason it sells for worked by hand, whole and by half, with and without a later
+            open; an order of the night before the change beside one of the night after; the older version closed; and what each
+            page, order line, phone line and card says of it.
+Mutated:    85, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 38
+            turned a test red at the first run. Of the other 47, 44 did once tests were written for them, nine of those tests new.
+            The three left can change no result: that a half's next open is no later than the rest's, the day to read a half on
+            where no later open exists, and the older wording of orders for a line no order of the new version is stored in.
+Claims:     1,950, as 28.1a's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,745 of 6,745 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,950
+            claims, 1,950 passing, none out of scope and none unexamined, 1,968 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the night of 31 December: the three older versions' trades closed at the open of 4 January and their orders
+              cancelled, read against the audit.
+            - to 28.1b: the past figures of the shared accounts, worked again with this sale.
+
+### 28.1b - The S&P 400 and the S&P 600 each have a shared account on paper, open from the night of 4 January 2027   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.2a, 28.2b and 28.2c; in progress, this; next, 28.3, the four trade checks, after which nothing
+            starts until the operator says so.
+Ordered:    by the operator on 2026-12-30: "Shared paper accounts: mid caps and small caps, not large caps." and "Yes, the mockup is
+            approved, with both of your choices. The shared accounts must be open by the night of 4 January". Kept word for word in
+            `prompts/2026-12-30-28.1b-28.2c-operators-order.md`.
+Built:      - one paper account of $100,000 on each of the two, with a page of its own, `#/paper/shared`, and a card on Accounts, as
+              the approved mockup draws them. It starts with cash and takes the orders the six strategies place from that night, in
+              turn, each with its best pick first. It is in none of the 18 accounts' totals, and nothing of it is stored: page, card
+              and the night's check work it from the strategies' own trades by the walk the test used.
+            - the night's check of the accounts replays both, and the sweep of every page holds each figure of the page to the
+              others and the page to its card.
+            - its page is the one that keeps what a replaced setting bought, since the six share one lot of cash.
+Past:       worked again with Fundamentals selling at the next open, from 2019: the S&P 600's $279,429 against the fund's $218,464;
+            the S&P 400's $210,858 against $242,880, where the operator answered on $300,652; the S&P 500's $240,316 against
+            $331,215. On the S&P 400 168 of 200 orders drawn by chance ended above the fund, their middle $281,707, so the fall is
+            in who found cash on which day. The turn order stays as approved, since one picked now would be fitted to the result.
+Differs:    from the mockup in one line of words: Sector heavyweights' trades there are held until they close under their 200-day
+            average, which is how the rule sells on both indexes, and not to the next reshuffle.
+Tried:      over the store's copy with the account made to open on 30 November and on 10 December: every figure of both pages adds
+            up, and the pages match the mockup at 1440 and at 390 in both palettes.
+Tests:      6,773, 28 more than 28.2c's: the account over a store of made-up orders, its sums and turns worked by hand, what its page
+            says of each kind of trade, the check that replays it, and the sweep that reads its page.
+Mutated:    113, in a copy of the tree, by the rule stated before the run: each place the change decides something undone alone. 111 turn a
+            test red, the ones the first runs missed once tests were written for them. The other two changed nothing, since no trade
+            reaches the branches they sat in, and those two branches are gone.
+Moved:      the sums' own fingerprint, `d1ce614ff73129d5` to `ba92c8a5fd6baeab`, since the account's walk they are worked with changed
+            its file. No migration, and no pinned file of a live rule changed.
+Claims:     1,952, 2 more than 28.2c's: the card's row and the page's row in the table of what each screen draws.
+Guide:      `docs/HOW_IT_WORKS.html`: what the shared account is and how its cash is shared out.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,773 of 6,773 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,952
+            claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    to the night of 4 January: both accounts open with $100,000 and the orders of that night, read on their pages.

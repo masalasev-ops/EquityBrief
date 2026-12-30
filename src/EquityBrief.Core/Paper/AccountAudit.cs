@@ -20,6 +20,8 @@ public static partial class AccountAudit
 
     public const string PickerAccount = "picker";
 
+    public const string SharedAccount = "Shared account";
+
     // One account as its walk took its trades: its index, who it is, its kind, the settings it is sized on with its cap, each
     // trade with the shares it bought or why it bought none, and the orders it waited on that bought nothing.
     public sealed record Account(string Index, string Who, string Kind, AccountSettings Settings, IReadOnlyList<PaperTaken> Walked, IReadOnlyList<PaperOrder> Unbought);
@@ -84,7 +86,12 @@ public static partial class AccountAudit
         foreach (var account in accounts)
         {
             breaches.AddRange(Replayed(account));
-            breaches.AddRange(Orders(account, told.Where(order => order.Index == account.Index && order.Who == account.Who)));
+
+            // The shared account places no order of its own: two strategies may each place one for a stock, and it buys the first alone.
+            if (account.Kind != SharedAccount)
+            {
+                breaches.AddRange(Orders(account, told.Where(order => order.Index == account.Index && order.Who == account.Who)));
+            }
         }
 
         return [.. breaches.Distinct().OrderBy(breach => breach.Index, StringComparer.Ordinal).ThenBy(breach => breach.Account, StringComparer.Ordinal).ThenBy(breach => breach.On).ThenBy(breach => breach.Ticker, StringComparer.Ordinal).ThenBy(breach => breach.Rule, StringComparer.Ordinal)];

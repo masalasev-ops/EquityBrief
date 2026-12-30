@@ -613,6 +613,11 @@ public sealed partial class SinglePageApp : IComponent
             view = path === '{{{PickerChangedRoute}}}' ? 'picker-changed' : 'paper-changed';
             const changed = await fetch((path === '{{{PickerChangedRoute}}}' ? '{{{PickerChangedScreen}}}' : '{{{PaperChangedScreen}}}') + (query ? '?' + query : ''));
             screen.innerHTML = await changed.text();
+          } else if (path === '{{{SharedRoute}}}') {
+            // The shared account opens from Accounts and stands under its entry of the menu.
+            view = 'paper-accounts';
+            const shared = await fetch('{{{SharedScreen}}}' + (query ? '?' + query : ''));
+            screen.innerHTML = await shared.text();
           } else if (path === '{{{WorthRoute}}}') {
             view = 'paper-worth';
             const worth = await fetch('{{{WorthScreen}}}');

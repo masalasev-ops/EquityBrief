@@ -15,6 +15,13 @@ Was, RUNBOOK's account of the test: ending at "with what does not agree."
 Now: it reads each stock's industry as the nights stored it, and `--checks` writes a table for each of the four checks.
 Why: the operator's order of 2026-12-30 to build the four trade checks to completion.
 
+### 2026-12-30 - docs/BUILD_PLAN.md, docs/ARCHITECTURE.html and docs/HOW_IT_WORKS.html - the shared account opens on the S&P 400 and the S&P 600, at 28.1b
+Authorised by: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+Was, 28.1b's build: "Only for an index the operator names: a paper account called "Shared account" with $100,000, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it."
+Was, ARCHITECTURE and the guide: nothing of it.
+Now: the two indexes are named with the night it opens, and Paper trading's section states the account, its card and its page.
+Why: the operator's order of 2026-12-30, "Shared paper accounts: mid caps and small caps, not large caps.", and their yes to its mockup.
+
 ### 2026-12-30 - docs/BUILD_PLAN.md - the top of Plans is tidied with the small page faults, at 28.7b
 Authorised by: The top of Plans is six boxes and one card of market prices with each fact said once
 Was, 28.7b's mockup: "**Mockup:** none owed, these being corrections to pages that exist."

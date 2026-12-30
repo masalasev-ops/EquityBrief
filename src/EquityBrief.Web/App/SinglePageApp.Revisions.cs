@@ -98,6 +98,7 @@ public sealed partial class SinglePageApp
             title: "Every rule's account",
             stamp: Cards.Night(night),
             region: "paper-statement"));
+        region.Append(walked is { } opened ? SharedCard(page.Shared, night, Universes.Of(link.Universe), opened.Size) : string.Empty);
         region.Append(walked is null ? string.Empty : sized);
 
         return region.ToString();
