@@ -64,6 +64,7 @@ public static partial class Explained
         new("Sold by its own exits", "It is sold by its own exits from here."),
         new("Sold by its own exits", "It is sold by its own exits; nothing buys it again"),
         new("Sold by its own exits", "It is sold by its strategy's own exits."),
+        new("When it buys", "Bought at the next open, inside its price range."),
         new("When it sells", "It sells at the close of a day that closes under its stop, or at its take profit", 2),
         new("When it sells", "No price is set in advance: it sells when "),
         new("No stored card", "Its night stored no card for it"),

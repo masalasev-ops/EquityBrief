@@ -20239,3 +20239,96 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             pull request of documents alone runs the checkpoint script alone, and one changing code runs the phase report as well).
 Carried:    - what 27.14 carries to the nights, the monthly run of 2 January and the reshuffle of 4 January, unchanged.
             - the one combined sign-off of phases 23 to 27, a fresh session's.
+
+### 28.2a - The list of what the 18 strategies' pages say against what their rules do, each line with its dollars   2026-12-30
+
+Queue:      done, 28.0; in progress, 28.1a, whose long run works in the worktree `EquityBrief-phase-28`, and this with 28.2b in
+            `EquityBrief-phase-28-2`; next, nothing: on the operator's order of 29 December nothing starts after stages 1 and 2
+            until they say so.
+Ordered:    by the operator on 2026-12-29 in the phase's plan, and on the evening of that day to be built beside 28.1a's wait.
+Built:      the list, `prompts/2026-12-29-28.2a-pages-against-rules.md`: 23 differences between the pages and the rules, each with
+            what the page says, what the rule does, the dollars it made or cost on the paper trades so far, whether choosing the
+            rule starts a new version, and the advice. The 15 known differences are on it, and the sale at the close that pays for
+            a buy of the same morning. No page and no rule changed. Five more were found while the pages were corrected and are
+            on the list as lines 24 to 28: a strategy that sells half at its take-profit counts the half at that price and not at
+            a higher close; the sector heavyweights' cards measured from the price paid; a pick's page left its take-profit out
+            of its own words; a card whose plan sells half first sold the whole there and kept its stop where it is; and the
+            line under the sector heavyweights' plan worked its stop again from the price paid.
+Measured:   over a copy of the store. All 171 trades and orders of the running accounts were followed by a program of its own from
+            the pick to the order, the buy, the stop, the sale and the cash, and every price, day, stop and share count came out
+            the same. In dollars to 29 December: the sector heavyweights' stop measured from the close and not from the price
+            paid, $104 on one trade of 18; a sale at the close instead of the next open, 14 sales the open would have brought
+            $116 more on; an account sized without its open gains, $77 made by it; the sale at the close that paid for a buy of
+            that morning, $0. Line 24, $0 for the running versions and about $360 on three sales of versions closed on
+            28 December.
+Settled:    Breakout on the S&P 400 was put on the list by the plan and came off it: its rule does compare the last 20 days'
+            ranges with the 20 before, as its page says.
+Mutated:    a wrong price, a wrong day, a wrong share count and a wrong sentence, one planted at a time in a copy: each was found.
+Tests:      none of its own, since it wrote a list and no code. What came of it is 28.2b's.
+Claims:     as 28.2b's.
+Verified:   with 28.2b, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both entries.
+Carried:    nothing.
+
+### 28.2b - Every page says of a strategy what its rule does, paper trades count their dividends, and a sale at the close pays for no buy of its own day   2026-12-30
+
+Queue:      done, 28.0 and 28.2a; in progress, this and 28.1a; next, nothing until the operator says so.
+Ordered:    by the operator on 2026-12-29, on the list: "Yes, follow your advice on every line. Correct the pages, and stop a sale
+            at the close from paying for a buy that same morning in all 18 accounts, from the first night this is live." Kept word
+            for word in `prompts/2026-12-30-28.2b-operators-answer-on-the-list.md`. The dividends and phase 26's findings 10 and
+            14 were ordered before and waited for no line.
+Built:      - each of the 23 lines reads as the operator chose, line 24 is stated on the four pages it is true of, and lines 25 to
+              28 are corrected. The words of a rule come from its running registration: its price, its days, its stop and its
+              take-profit in place of the ones its setup started with. The sector heavyweights' cards measure the stop, the risk
+              and the stop a half sale raises from the close the stock was chosen at.
+            - a check in the sweep reads each running setting off the register by its own name, never through the code that words
+              it, and names a page of the newest night that states another.
+            - an account pays for a morning's buys before that day's sales at the close are paid in, from the first night this is
+              live on. A sale at the open still pays for a buy at that open. The audit of the accounts works it the same way.
+            - a paper trade is paid the dividends of the shares it held as each one's date opened, in dollars and from the stored
+              dividends alone. They count in its result and its account's worth, and pay for a buy from that same night on. A
+              stock bought on the date is paid none. Migration 229 holds what a past account's trades were paid.
+            - finding 10: a card and its strategy's page read one record through one piece of code, and the sweep compares their
+              counts. Finding 14: each lead under "Where its result came from" says which picks it counts, and each part is headed
+              by the year of its first trade.
+Found:      - the check found 63 wrong statements on the 24 pages of the evening of 29 December as they were, and none once they
+              were corrected.
+            - the heavyweights' cards said "under the buy" from the price paid after the strategy's own page had been corrected.
+              They came up only by reading two earlier nights' pages, so the check reads the cards as well.
+            - DuPont's page sold its Bounce trade at a take-profit of $177.45 on its plan and named no take-profit in its short
+              version or in the line above its levels. Both name it, and the check of a stock's page fails where they do not.
+            - the six strategies that sell half first drew ten waiting orders on 29 December whose steps, short version and exit
+              line sold the whole at the half's price, and whose stop "stays where it is" where it moves up once the half sells.
+              Each line says half, and the check of a card's lines against its rule fails where one does not.
+            - four lines were found by looking at the pages: the line under the sector heavyweights' plan said its stop is worked
+              again from the price paid; the count under a plan said none of its trades took profit at a multiple of the risk and
+              left out those selling half first; Plans said "No picks" of Bounce on the S&P 500 beside the pick it had ordered; and
+              the cost of a trade stood three times on the S&P 400's and 600's Plans. Each is corrected and has a test.
+            - one sweep of every page, over a copy of the store: 5,099 pages, 151,137 assertions, 32 findings, where the sweep of
+              27 December had 43. 14 were this checkpoint's own: the Plans of 1 December said four times that a stock is bought
+              inside its price range. The words now stand once at the top with a few at each card. 15 are the cancelled orders of
+              fault 57, one is MSCI's price with no dollar sign, fault 62 of 28.4, and two are pages timed while the suite and
+              the past accounts ran beside the sweep.
+Settled:    - no version starts, no order moves and no pinned file of a live rule changed.
+            - the past accounts take the sale at the close last on every day, so their next sums change. What each of lines 1, 3
+              and 5 does to the past accounts goes to the operator with 28.1a's tables.
+Moved:      the sums' own fingerprint, `13d9d3de5f8f3285` to `e36dcaf9d7b8f40d`, since files they read changed, so the next sums
+            work every line once. The schema, 228 to 229.
+Guide:      `docs/HOW_IT_WORKS.html`: what can change a rule, that both sides of a past result count dividends, the order of an
+            account's day, and which strategies check the market.
+Tests:      6,708, 51 more than 27.14's: each setting on a strategy's page put wrong and named, the cards' own lines, a
+            day's order of sales and buys worked by hand, and each dividend by hand beside a split, a part sale and a buy on the
+            date.
+Mutated:    62, in copies of the tree, by the rule stated before the run: each line that does the work of one of the rules above
+            undone alone. 59 turned a named test red at the first run. Of the other three, a trade of one day paid in at the open
+            was caught by no test, and the accounts' audit is now held to one; which strategies read the market check and how a
+            monthly strategy buys turned red the tests of theirs that run had left out. All 62 are red.
+Claims:     1,948.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,708 of 6,708 tests ran with none failed, migrations 0 to
+            229 with none pending, schema version 229, against `data-ci` and never `data`; the phase report 73 tables, 1,948
+            claims, 1,948 passing, none out of scope and none unexamined, 1,966 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the first night on the merged code: the accounts it writes, read against the audit, with that night's dividends
+              and its sales at the close.
+            - to the monthly run of 2 January: its sums, the first with the new order of the day.
+            - to 28.7: the sweep still names six cancelled orders of Bounce drawn as six rows, fault 57 of the plan's list.

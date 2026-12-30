@@ -20,6 +20,7 @@ public partial class ReadSurface
     // An explanation each card of a night gave is said once at the top, and each card keeps the few words naming it.
     [Theory]
     [InlineData("It sells at the close of a day that closes under its stop, or at its take profit: the nearest price above the buy where it turned down before, or a multiple of the risk above the buy, each set from its buy as its index's own test chose. Otherwise it is kept while it qualifies, checked at each monthly reshuffle, next on 1 Dec.", 2, "When it sells")]
+    [InlineData("Bought at the next open, inside its price range.", 1, "When it buys")]
     [InlineData("No price is set in advance: it sells when a new filing drops its score below 7 in every 9 of the checks that apply, or after 126 trading days.", 1, "When it sells")]
     [InlineData("It has not been tested yet, so its picks count toward nothing; its trades are on Paper trading.", 1, "Not tested yet")]
     [InlineData("Unlike the S&P 500's rules, a stock is read only at $5 or more and trading at least $10,000,000 a day over 50 trading days, and only where its net income over its last 4 quarters sums above zero.", 1, "How this index's rules differ")]
