@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/BUILD_PLAN.md - the top of Plans is tidied with the small page faults, at 28.7b
+Authorised by: The top of Plans is six boxes and one card of market prices with each fact said once
+Was, 28.7b's mockup: "**Mockup:** none owed, these being corrections to pages that exist."
+Was, what it builds: "The 45 numbered faults with no other stage beside them, fixed together, and the three jobs 69, 70 and 71."
+Was, its done condition: opening on "each of the 67 faults, those of the other stages among them, has a before and after picture or line".
+Was, the list of faults: ending at 71.
+Now: number 72, the top of Plans, stands on the list, among what 28.7b builds and in its done condition, with its mockup named, and the decision it narrows stands in the table of decisions this phase changes.
+Why: the operator's order of 2026-12-30, "Add this to phase 28's plan, in stage 7, with the small page faults (part 7B). Don't build it now."
+
 ### 2026-12-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - Fundamentals sells at the next open after the close that decides it, at 28.2c
 Authorised by: Fundamentals sells at the next open after the close that decides it
 Was, ARCHITECTURE and the guide, how an account sells: "the sector heavyweights, quality and fundamentals at that close and every other at the next open".
