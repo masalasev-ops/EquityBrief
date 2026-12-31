@@ -142,6 +142,28 @@ public class LiveFeedTests
         Assert.Contains("eod/AAPL.US?from=2025-09-04&to=2026-09-04&period=d", Manifest(), StringComparison.Ordinal);
     }
 
+    // A stock the provider answers not found for holds no prices, asked for once; every other refusal still stands as one, a key
+    // it does not know, an allowance spent and a server that failed among them.
+    // see: A name the provider answers not found for is a name with no prices, and it never stops a night
+    [Fact]
+    public async Task TheHistoricalFeedReadsNotFoundAsAStockWithNoPricesAndEveryOtherRefusalAsOne()
+    {
+        var (client, handler) = Client(_ => new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("Ticker Not Found.") });
+        var feed = new EodhdHistoricalBarFeed(client, new ProviderCredentials(Key), Patient());
+
+        Assert.Empty(await feed.BarsAsync("AXM", new DateOnly(2025, 12, 30), new DateOnly(2026, 12, 30)));
+        Assert.Equal(1, feed.Requests);
+        Assert.Single(handler.Asked);
+
+        foreach (var status in new[] { 400, 401, 402, 403, 410, 429, 500, 503 })
+        {
+            var refusing = new EodhdHistoricalBarFeed(Client(_ => new HttpResponseMessage((HttpStatusCode)status)).Client, new ProviderCredentials(Key), Patient());
+            var refusal = await Assert.ThrowsAsync<ProviderRefusal>(() => refusing.BarsAsync("AXM", new DateOnly(2025, 12, 30), new DateOnly(2026, 12, 30)));
+
+            Assert.Contains($"answered {status}", refusal.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task TheActionFeedAsksOncePerKindOnTheRouteTheCaptureNames()
     {

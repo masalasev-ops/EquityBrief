@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 
 namespace EquityBrief.Core.Providers;
@@ -26,6 +27,9 @@ public sealed class EodhdHistoricalBarFeed(
     // never carried, which is the same rule the news parser applies in reverse
     // when it strips one off an attribution.
     public const string ExchangeSuffix = ".US";
+
+    // An answer of no sessions, as the provider writes one.
+    const string NoSessions = "[]";
 
     readonly ProviderRequest request = request ?? new ProviderRequest(RetryPolicy.Standard);
 
@@ -88,6 +92,14 @@ public sealed class EodhdHistoricalBarFeed(
                         credentials),
                     cancellation)
                 .ConfigureAwait(false);
+
+            // The provider answers a ticker it holds no prices for with an empty series on one night and with not found on
+            // another. Both are a name with no bars, which its caller leaves and asks for again; any other refusal stands.
+            // see: A name the provider answers not found for is a name with no prices, and it never stops a night
+            if (response.StatusCode is HttpStatusCode.NotFound)
+            {
+                return NoSessions;
+            }
 
             return response.IsSuccessStatusCode
                 ? await response.Content.ReadAsStringAsync(cancellation).ConfigureAwait(false)

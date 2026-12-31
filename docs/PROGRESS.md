@@ -20530,3 +20530,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none. Each of the four waits for the operator's word on its table, and none goes live without it.
+
+### 28.3 - correction: a stock announced to an index that has not traded yet no longer stops the night   2026-12-30
+
+Queue:      done, 28.0, 28.1a, 28.1b, 28.2a, 28.2b, 28.2c and 28.3; in progress, this and then the night of 30 December run again;
+            next, the operator's order of this evening on how a shared account's cash is handed out and its past result is shown.
+Ordered:    by the operator at 7:53 pm: "i need that to be fixed right away before anything else and fix merged and then tonight's run
+            ran again", and "we need to arrange for situations like this".
+Found:      the night of 30 December stopped at the year of prices for each new member on each of its four tries, 7:00 to 7:46 pm. AXM
+            is announced to join the S&P 500 on 4 January 2027 on its spin-off from Flex and has not traded. The provider answered
+            the ask for its year with no sessions on the night of 29 December, which that night went on from, and with 404 on this
+            one, which nothing read as that.
+Built:      - the provider's price history feed reads not found as a stock with no prices, so the stock is named as holding no year
+              and is asked for again the next night, as after an empty answer. Every other refusal stops the step as before.
+            - every step that asks it for one stock's prices already left a stock with none as it left one refused, so no other step
+              comes to another answer.
+Moved:      nothing. No rule's pin, no pinned file, no stored row and no migration.
+Guide:      nothing it says changes.
+Tests:      6,788, two more than 28.3's: a whole night with a stock announced for a later day and answered not found, which finishes
+            with every other stock's prices; and the feed's own answer, beside eight other refusals that still stand.
+Mutated:    1, by the rule stated before the run: the one condition that brings the correction taken out. It turned both red.
+Claims:     1,952, as 28.3's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,788 of 6,788 tests ran with none failed, migrations 0 to
+            230 with none pending, schema version 230, against `data-ci` and never `data`; the phase report 73 tables, 1,952
+            claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the merge: the night of 30 December run again whole from the corrected build, and read on its pages.
+            - to the night of 4 January: AXM's first price, and Flex's price as the provider adjusts it for the spin-off.
