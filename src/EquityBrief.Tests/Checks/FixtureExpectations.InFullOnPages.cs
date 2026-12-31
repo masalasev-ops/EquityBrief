@@ -123,7 +123,7 @@ public partial class FixtureExpectations
             {
                 Assert.DoesNotMatch(@"\bup to \d[\d,]*\.\d\d", TextOf(page.Value));
                 Assert.All(
-                    new[] { "paper-beside", "sets it beside", "1,020", "98,974", "goes on trading" },
+                    new[] { "paper-beside", "sets it beside", "1,020", "98,967", "98,974", "goes on trading" },
                     words => Assert.False(page.Value.Contains(words, StringComparison.Ordinal), page.Key + " says " + words));
                 Assert.All(
                     new[] { "as-revision-1-ran", "as revision 1 ran", "revision 1, replaced on" },

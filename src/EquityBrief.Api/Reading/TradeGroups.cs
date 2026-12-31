@@ -7,10 +7,11 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // The one place a page's count of trades comes from: over every family's live or provisional account on an index, or one
-// family's, the system's trades, this version's trades, the same trades before this version and the earlier versions', and
-// what waits to be bought. A trade is open only once bought, so a listing waiting on the next open is in no group and counts
-// as to buy.
+// family's, the system's trades, this version's trades and the same trades before this version, and what waits to be bought. An
+// earlier version's trades are in none of them. A trade is open only once bought, so a listing waiting on the next open is in no
+// group and counts as to buy.
 // see: Every count of trades names its group and one function works the four groups
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public static class TradeGroups
 {
     public static TradeGroupsView Of(
@@ -29,7 +30,6 @@ public static class TradeGroups
         // account bought none of is in no group.
         // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
         (PaperTrade Trade, double? Result)[] version = [.. heads.SelectMany(head => head.Trades.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)];
-        (PaperTrade Trade, double? Result)[] earlier = [.. heads.SelectMany(head => (head.Earlier ?? []).Where(one => head.Takes(one.Trade)).Select(one => (one.Trade, one.Result))).Where(one => one.Trade.Bought <= night)];
         (PaperTrade Trade, double? Result)[] same = [.. heads.SelectMany(head => head.Same.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)];
 
         // From the 23.10 correction of 2026-11-13 an order a plan placed tonight waits for its price as tonight's pick, and one
@@ -39,8 +39,7 @@ public static class TradeGroups
         // the picks and the buys of every night after it.
         int ToBuy(IEnumerable<PaperAccountSource> accounts) =>
             accounts.Sum(head => (head.Unfilled ?? []).Count(one => one.Listed == night && (one.Why == PaperAccount.Waiting || PlanOrderWords.IsWaiting(one.Why)))
-                + head.Trades.Count(one => one.Trade.ListedOn == night && one.Trade.Bought > night)
-                + (head.Earlier ?? []).Count(one => one.Trade.ListedOn == night && one.Trade.Bought > night));
+                + head.Trades.Count(one => one.Trade.ListedOn == night && one.Trade.Bought > night));
 
         // The day the earliest of the current rules started, so every trade they bought was bought since it.
         var since = heads.Where(head => head.Standing is PaperAccountView.Live).Select(head => head.Since).OfType<DateOnly>().ToArray();
@@ -52,7 +51,7 @@ public static class TradeGroups
 
         foreach (var head in heads)
         {
-            foreach (var trade in head.Trades.Select(one => one.Trade).Concat((head.Earlier ?? []).Select(one => one.Trade)).Concat(head.Same.Select(one => one.Trade)))
+            foreach (var trade in head.Trades.Select(one => one.Trade).Concat(head.Same.Select(one => one.Trade)))
             {
                 families[trade] = head.Family;
             }
@@ -64,9 +63,8 @@ public static class TradeGroups
         return new TradeGroupsView(
             FirstLive(register, indexCode, family),
             since.Length == 0 ? null : since.Min(),
-            Count([.. version, .. earlier, .. same], night, close, sessions, Stood),
+            Count([.. version, .. same], night, close, sessions, Stood),
             Count(version, night, close, sessions, Stood),
-            Count(earlier, night, close, sessions, Stood),
             ToBuy(heads),
             ToBuy(heads.Where(head => head.Book && head.Family != Core.Families.ImprovingRule.Name)))
         {
@@ -79,7 +77,6 @@ public static class TradeGroups
             SellingAtOpen =
             [
                 .. heads.SelectMany(head => head.Trades.Select(one => one.Trade)
-                        .Concat((head.Earlier ?? []).Select(one => one.Trade))
                         .Concat(head.Same.Select(one => one.Trade))
                         .Where(trade => head.Takes(trade) && trade.Bought <= night)
                         .Select(trade => (head.Family, Trade: trade, Why: PaperAccount.Selling(trade, night, close))))
@@ -96,16 +93,6 @@ public static class TradeGroups
     public static IReadOnlyDictionary<string, DateOnly?> FirstLiveByFamily(IReadOnlyList<CandidateRow> register, string indexCode) =>
         StoppedStrategies.Running([Core.Families.SetupFamilies.Pullback, Core.Families.BreakoutRule.Name, Core.Families.DriftRule.Name, Core.Families.ImprovingRule.Name, Core.Families.DipRule.Name, Core.Families.HeavyweightRule.Name, Core.Families.QualityRule.Name])
             .ToDictionary(family => family, family => FirstLive(register, indexCode, family), StringComparer.Ordinal);
-
-    // The trades an earlier version of a family's live rule still holds of one stock, which its chart and name pages name.
-    public static IReadOnlyList<EarlierHoldingView> EarlierHoldings(IReadOnlyList<PaperAccountSource> sources, string ticker, DateOnly night) =>
-    [
-        .. sources
-            .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
-            .SelectMany(account => (account.Earlier ?? [])
-                .Where(one => one.Trade.Ticker == ticker && account.Takes(one.Trade) && (one.Trade.Ended is null || one.Trade.Ended > night))
-                .Select(one => new EarlierHoldingView(account.Family, one.Version, one.Trade.Bought, one.Version == PaperBooks.BeforeRegistration))),
-    ];
 
     public static TradeCountView Count(IReadOnlyList<(PaperTrade Trade, double? Result)> trades, DateOnly night, Func<string, DateOnly, decimal?> close, IReadOnlyList<DateOnly>? sessions = null, Func<PaperTrade, decimal?>? raised = null)
     {

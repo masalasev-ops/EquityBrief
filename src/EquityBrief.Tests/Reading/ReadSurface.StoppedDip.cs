@@ -3,6 +3,7 @@ using EquityBrief.Api.Reading;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Checks;
+using EquityBrief.Web.App;
 using EquityBrief.Worker.Candidates;
 
 namespace EquityBrief.Tests.Reading;
@@ -76,7 +77,14 @@ public partial class ReadSurface
             static string Beside(string html) =>
                 TheDipNamed.Match(html) is { Success: true } named ? html[Math.Max(0, named.Index - 160)..Math.Min(html.Length, named.Index + 80)] : string.Empty;
 
-            var naming = after.Pages.Where(page => TheDipNamed.IsMatch(page.Html)).Select(page => page.Address + ": " + Beside(page.Html)).ToArray();
+            // The one page that may name it is the older versions', whose choices hold it among the stopped, and every one drawn does.
+            // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+            static bool Older(string address) => address.StartsWith(SinglePageApp.OlderRoute, StringComparison.Ordinal);
+
+            Assert.True(after.Pages.Count(page => Older(page.Address)) > 3, "The older versions' page was not swept.");
+            Assert.All(after.Pages.Where(page => Older(page.Address)), page => Assert.Matches(TheDipNamed, page.Html));
+
+            var naming = after.Pages.Where(page => !Older(page.Address) && TheDipNamed.IsMatch(page.Html)).Select(page => page.Address + ": " + Beside(page.Html)).ToArray();
 
             Assert.True(naming.Length == 0, naming.Length + " pages name it once it is stopped:\n" + string.Join("\n", naming.Take(12)));
 

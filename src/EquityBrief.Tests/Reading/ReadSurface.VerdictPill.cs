@@ -15,7 +15,7 @@ public partial class ReadSurface
         const string Verdict = "not testable: settings the history's walk does not read: entry; judged by its record from its registration on paper trading and the Run page";
 
         var head = new PaperAccountView("live", "drift", PaperAccountView.Live, "the live rule", "the live S&P 400 drift rule", Verdict, null, "risks", [], null, 0, 0, null, new DateOnly(2026, 10, 20));
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null);
         var drawn = new MarkRenderer().PaperScorecard(page, new PaperLink("400"), "drift");
         var header = drawn[drawn.IndexOf("<div class=\"sh-h\">", StringComparison.Ordinal)..];
 

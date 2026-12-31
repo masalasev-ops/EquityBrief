@@ -499,19 +499,9 @@ public partial class ReadSurface
         Assert.All(ClosedRowsOf(breakout), row => Assert.True(row.Hidden));
         Assert.Equal(2, ClosedRowsOf(breakout).Count);
 
-        // A trade a rule's earlier version listed is folded beneath, that version's day and code under the pointer and not
-        // in the text.
-        var earlier = new MarkRenderer().PaperBought(
-            new PaperPageView([], [], [], [new PaperBoughtView("list-pullback", "pullback", "E1", null, Listed, Filled, 100m, 90m, 120m, false, 20, null, null, null, [], null, "the version registered 2026-09-21, code v")], new PaperNotBought([]), [], null),
-            new PaperLink("400"));
-
-        Assert.Contains("<details class=\"paper-earlier\" data-earlier=\"1\">", earlier, StringComparison.Ordinal);
-        Assert.Contains("<td><span title=\"the version registered 2026-09-21, code v\">an earlier version</span></td>", earlier, StringComparison.Ordinal);
-        Assert.DoesNotContain(">the version registered", earlier, StringComparison.Ordinal);
-
         // A closed trade nothing will ever compare says why in its comparison's place, and never that it is not read yet.
         var never = new MarkRenderer().PaperBought(
-            new PaperPageView([], [], [new PaperBoughtView("list-pullback", "pullback", "N1", null, Listed, Filled, 100m, 90m, 120m, false, 20, Filled, null, new PaperEnded(120m, 2, 0.2, PaperAccount.ReachedTarget, 1, null) { Uncompared = Core.Paper.Uncompared.NoPlan }, [], null)], [], new PaperNotBought([]), [], null),
+            new PaperPageView([], [], [new PaperBoughtView("list-pullback", "pullback", "N1", null, Listed, Filled, 100m, 90m, 120m, false, 20, Filled, null, new PaperEnded(120m, 2, 0.2, PaperAccount.ReachedTarget, 1, null) { Uncompared = Core.Paper.Uncompared.NoPlan }, [], null)], new PaperNotBought([]), [], null),
             new PaperLink("400", Closed: true));
 
         Assert.Contains("<td class=\"r\" data-uncompared=\"no plan\"><span class=\"degraded\">not compared: it was bought before the rule had a plan to compare with</span></td>", never, StringComparison.Ordinal);

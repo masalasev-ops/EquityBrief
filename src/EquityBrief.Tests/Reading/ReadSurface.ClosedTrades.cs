@@ -20,42 +20,39 @@ namespace EquityBrief.Tests.Reading;
 // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
 public partial class ReadSurface
 {
-    // One closed trade of the constructed accounts: the rule, the revision's account, its stock, the day in November it was bought
-    // and the day it sold, its shares and its sale, every buy at $10 with no cost to trade, and whether its account held the stock
-    // already.
-    sealed record Sold(string Family, bool Earlier, string Ticker, int Bought, int Ended, long Shares, decimal Sale, bool LeftOut = false)
+    // One closed trade of the constructed accounts: the rule, its stock, the day in November it was bought and the day it sold, its
+    // shares and its sale, every buy at $10 with no cost to trade, and whether its account held the stock already.
+    sealed record Sold(string Family, string Ticker, int Bought, int Ended, long Shares, decimal Sale, bool LeftOut = false)
     {
         public decimal Made => Shares * (Sale - 10m);
     }
 
-    // Twelve of the pullback's, its third left out of the results; the breakout's three and two of its replaced revision's; and none
-    // of the drift's.
+    // Twelve of the pullback's, its third left out of the results; five of the breakout's; and none of the drift's.
     static readonly Sold[] SoldTrades =
     [
-        .. Enumerable.Range(1, 12).Select(at => new Sold("pullback", false, "P" + at, at, at + 12, 10, at % 3 == 0 ? 8m : 11m, at == 3)),
-        new("breakout", false, "B1", 2, 20, 100, 12m),
-        new("breakout", false, "B2", 3, 26, 100, 9m),
-        new("breakout", false, "B3", 4, 27, 100, 10m),
-        new("breakout", true, "E1", 1, 6, 5, 14m),
-        new("breakout", true, "E2", 1, 7, 5, 7m),
+        .. Enumerable.Range(1, 12).Select(at => new Sold("pullback", "P" + at, at, at + 12, 10, at % 3 == 0 ? 8m : 11m, at == 3)),
+        new("breakout", "B1", 2, 20, 100, 12m),
+        new("breakout", "B2", 3, 26, 100, 9m),
+        new("breakout", "B3", 4, 27, 100, 10m),
+        new("breakout", "B4", 1, 6, 5, 14m),
+        new("breakout", "B5", 1, 7, 5, 7m),
     ];
 
-    static PaperPageView SoldPage(params Sold[] more)
+    static PaperPageView SoldPage()
     {
-        Sold[] every = [.. SoldTrades, .. more];
         static DateOnly Day(int day) => new(2026, 11, day);
 
         DateOnly[] days = [.. Enumerable.Range(1, 30).Select(Day)];
 
         PaperTaken Taken(Sold one, int place) => new(new PaperTrade(one.Ticker, Day(one.Bought), 10m, 9m, Day(one.Ended), one.Sale, null, place, Listed: Day(one.Bought)), one.Shares, null) { LeftOut = one.LeftOut };
 
-        PaperStatementRow Row(string family, bool earlier)
+        PaperStatementRow Row(string family)
         {
-            Sold[] own = [.. every.Where(one => one.Family == family && one.Earlier == earlier)];
+            Sold[] own = [.. SoldTrades.Where(one => one.Family == family)];
             var now = 10_000m + own.Sum(one => one.Made);
             var walk = new PaperWalk([.. days.Select(day => (day, now))], [.. own.Select((one, at) => Taken(one, at + 1))], 0, own.Length, 0, null, null, null, null, null, []) { Cash = now };
 
-            return new PaperStatementRow(family, "list-" + family, earlier ? "revision 1" : "revision 2", earlier, PaperStatement.Of(walk, 10_000m, (_, _) => 10m));
+            return new PaperStatementRow(family, "list-" + family, "revision 2", PaperStatement.Of(walk, 10_000m, (_, _) => 10m));
         }
 
         PaperAccountView Head(string family) =>
@@ -64,21 +61,19 @@ public partial class ReadSurface
         PaperBoughtView Bought(Sold one) =>
             new("list-" + one.Family, one.Family, one.Ticker, null, Day(one.Bought), Day(one.Bought), 10m, 9m, 12m, false, 20, Day(one.Ended), null, new PaperEnded(one.Sale, (double)(one.Sale - 10m), (double)((one.Sale - 10m) / 10m), "its time limit", one.Ended - one.Bought, null), [], null) { Shares = one.Shares, LeftOut = one.LeftOut };
 
-        Sold[] running = [.. SoldTrades.Where(one => !one.Earlier)];
-        var held = new PaperBoughtView("list-pullback", "pullback", "H1", null, Day(28), Day(28), 10m, 9m, 12m, false, 20, null, new PaperPosition(11m, 11m, 9m, 1, 0.1, 2, "on track"), null, [], null) { Shares = 10 };
-        var averaged = new PaperWalk([(Day(30), 10_000m)], [], 1, running.Length, 0, null, null, null, null, null, []);
+        var held =new PaperBoughtView("list-pullback", "pullback", "H1", null, Day(28), Day(28), 10m, 9m, 12m, false, 20, null, new PaperPosition(11m, 11m, 9m, 1, 0.1, 2, "on track"), null, [], null) { Shares = 10 };
+        var averaged = new PaperWalk([(Day(30), 10_000m)], [], 1, SoldTrades.Length, 0, null, null, null, null, null, []);
 
         return new PaperPageView(
             [Head("drift"), Head("pullback"), Head("breakout")],
             [held],
-            [.. running.Select(Bought)],
-            [],
+            [.. SoldTrades.Select(Bought)],
             new PaperNotBought([]),
             [],
             null,
-            new PaperCombinedView(averaged, Day(1), 1, running.Length, 3, [.. running.Select(one => new PaperCombinedTradeView(one.Family, one.Ticker, Day(one.Bought), 10m, one.Shares, null, Day(one.Ended), (double)((one.Sale - 10m) / 10m), false)), new PaperCombinedTradeView("pullback", "H1", Day(28), 10m, 10, null, null, 0.1, true)]) { Size = 10_000m })
+            new PaperCombinedView(averaged, Day(1), 1, SoldTrades.Length, 3, [.. SoldTrades.Select(one => new PaperCombinedTradeView(one.Family, one.Ticker, Day(one.Bought), 10m, one.Shares, null, Day(one.Ended), (double)((one.Sale - 10m) / 10m), false)), new PaperCombinedTradeView("pullback", "H1", Day(28), 10m, 10, null, null, 0.1, true)]) { Size = 10_000m })
         {
-            Statement = [Row("pullback", false), Row("breakout", false), Row("breakout", true), Row("drift", false)],
+            Statement = [Row("pullback"), Row("breakout"), Row("drift")],
         };
     }
 
@@ -95,9 +90,9 @@ public partial class ReadSurface
             .Select(row => (Regex.Match(row.Groups["attrs"].Value, "data-ticker=\"([^\"]+)\"").Groups[1].Value, row.Groups["family"].Value, Regex.IsMatch(row.Groups["attrs"].Value, "\\shidden$"), row.Value)),
     ];
 
-    // Every trade each list drew on Accounts, one by one: on every rule's list each the statement holds, its replaced revisions' among
-    // them, with its revision, shares, cost, sale and result; on the running revisions' list each with its return and the one still
-    // open; on every rule's own each closed, with the one open beneath; each the newest sale first.
+    // Every trade each list drew on Accounts, one by one: on every rule's list each the statement holds, with its revision, shares,
+    // cost, sale and result; on the list of them together each with its return and the one still open; on every rule's own each
+    // closed, with the one open beneath; each the newest sale first.
     [Fact]
     public void EveryRowTheThreeListsDrewIsOnClosedTradesNewestSaleFirst()
     {
@@ -109,15 +104,15 @@ public partial class ReadSurface
         static string[] NewestFirst(IEnumerable<Sold> sold) => [.. sold.OrderByDescending(one => one.Ended).ThenBy(one => one.Ticker, StringComparer.Ordinal).Select(one => one.Ticker)];
 
         Assert.Equal(NewestFirst(SoldTrades), every.Select(row => row.Ticker));
-        Assert.Equal(NewestFirst(SoldTrades.Where(one => !one.Earlier)).Append("H1"), together.Select(row => row.Ticker));
-        Assert.Equal(NewestFirst(SoldTrades.Where(one => !one.Earlier)), own.Select(row => row.Ticker));
+        Assert.Equal(NewestFirst(SoldTrades).Append("H1"), together.Select(row => row.Ticker));
+        Assert.Equal(NewestFirst(SoldTrades), own.Select(row => row.Ticker));
 
         foreach (var one in SoldTrades)
         {
             var row = every.Single(row => row.Ticker == one.Ticker);
 
             Assert.Equal(one.Family, row.Family);
-            Assert.Contains($"<span class=\"row-note\">{(one.Earlier ? "revision 1" : "revision 2")}</span>", row.Markup, StringComparison.Ordinal);
+            Assert.Contains("<span class=\"row-note\">revision 2</span>", row.Markup, StringComparison.Ordinal);
             Assert.Contains($" data-shares=\"{one.Shares}\"", row.Markup, StringComparison.Ordinal);
             Assert.Contains($" data-cost=\"{(one.Shares * 10m).ToString("0.00", CultureInfo.InvariantCulture)}\"", row.Markup, StringComparison.Ordinal);
             Assert.Contains($" data-proceeds=\"{(one.Shares * one.Sale).ToString("0.00", CultureInfo.InvariantCulture)}\"", row.Markup, StringComparison.Ordinal);
@@ -126,7 +121,7 @@ public partial class ReadSurface
             Assert.Equal(one.LeftOut, row.Markup.Contains(OrderStatuses.AgainLeftOut, StringComparison.Ordinal));
         }
 
-        Assert.All(SoldTrades.Where(one => !one.Earlier), one =>
+        Assert.All(SoldTrades, one =>
         {
             Assert.Contains($"<td class=\"r num\">{one.Shares}</td><td class=\"r num\" data-dollars=\"{one.Shares * 10}.00\">", together.Single(row => row.Ticker == one.Ticker).Markup, StringComparison.Ordinal);
             Assert.Contains("data-ended=\"2026-11-" + one.Ended.ToString("00", CultureInfo.InvariantCulture) + "\"", own.Single(row => row.Ticker == one.Ticker).Markup, StringComparison.Ordinal);
@@ -147,12 +142,7 @@ public partial class ReadSurface
     {
         var page = SoldRegion();
 
-        foreach (var (name, held) in new[]
-        {
-            (MarkRenderer.ClosedList, SoldTrades),
-            (MarkRenderer.TogetherList, [.. SoldTrades.Where(one => !one.Earlier)]),
-            (MarkRenderer.OwnList, [.. SoldTrades.Where(one => !one.Earlier)]),
-        })
+        foreach (var name in new[] { MarkRenderer.ClosedList, MarkRenderer.TogetherList, MarkRenderer.OwnList })
         {
             var list = ClosedListOf(page, name);
 
@@ -160,7 +150,7 @@ public partial class ReadSurface
 
             foreach (var tab in new[] { string.Empty, "pullback", "breakout", "drift" })
             {
-                Sold[] under = [.. held.Where(one => tab.Length == 0 || one.Family == tab)];
+                Sold[] under = [.. SoldTrades.Where(one => tab.Length == 0 || one.Family == tab)];
                 var open = name == MarkRenderer.TogetherList && tab is "" or "pullback" && name == MarkRenderer.TogetherList ? 1 : 0;
                 var line = Assert.Single(Regex.Matches(list, $"<p class=\"ct-sum[^\"]*\" data-ct-sum=\"{tab}\".*?</p>", RegexOptions.Singleline).Select(match => match.Value));
                 var press = Assert.Single(Regex.Matches(list, $"<button[^>]*data-ct-tab=\"{tab}\".*?</button>").Select(match => match.Value));
@@ -190,7 +180,7 @@ public partial class ReadSurface
             }
         }
 
-        // Every strategy's on the first list is the closed results of the running revisions and the replaced ones in the statement.
+        // Every strategy's on the first list is the closed results in the statement.
         var statement = SoldPage().Statement;
         var all = Regex.Match(ClosedListOf(page, MarkRenderer.ClosedList), "<p class=\"ct-sum\" data-ct-sum=\"\".*?</p>", RegexOptions.Singleline).Value;
 
@@ -249,21 +239,6 @@ public partial class ReadSurface
         Assert.Equal(NewestFirst(_ => true).Skip(10), Shown(opened, MarkRenderer.ClosedList));
         Assert.Contains(late.Ticker, Shown(opened, MarkRenderer.ClosedList));
         Assert.Contains("<span data-ct-place aria-live=\"polite\">11 to 17 of 17</span>", ClosedListOf(opened, MarkRenderer.ClosedList), StringComparison.Ordinal);
-    }
-
-    // A stock a replaced revision's account and the running one's bought on the same day: the running revisions' lists add up the
-    // running account's money, and every rule's own list both.
-    [Fact]
-    public void ATradeTwoRevisionsBoughtOnOneDayIsAddedUpAtTheRunningAccountsMoney()
-    {
-        var page = SoldRegion(held: SoldPage(new Sold("breakout", true, "B1", 2, 9, 5, 7m)));
-
-        string Together(string list) => StatedFigure(Assert.Single(Regex.Matches(ClosedListOf(page, list), "<p class=\"ct-sum[^\"]*\" data-ct-sum=\"breakout\".*?</p>", RegexOptions.Singleline).Select(match => match.Value)), "together");
-
-        // B1's 100 shares made $200, B2 lost $100 and B3 sold level; the replaced revision's two made $5 and its B1 lost $15.
-        Assert.Equal("100.00", Together(MarkRenderer.OwnList));
-        Assert.Equal("100.00", Together(MarkRenderer.TogetherList));
-        Assert.Equal("90.00", Together(MarkRenderer.ClosedList));
     }
 
     // Accounts draws, where its lists stood, the statement's count of closed trades, one press from the page that draws as many
@@ -374,7 +349,7 @@ public partial class ReadSurface
                 Assert.Equal([want.Line], step.GetProperty("line").EnumerateArray().Select(one => one.GetString()));
                 Assert.Equal((want.Place, want.Back, want.On), (step.GetProperty("place").GetString(), step.GetProperty("back").GetBoolean(), step.GetProperty("on").GetBoolean()));
                 Assert.Equal(want.Line.Length == 0, step.GetProperty("total").GetBoolean());
-                Assert.Equal("1 to 10 of 15", step.GetProperty("other").GetString());
+                Assert.Equal("1 to 10 of 17", step.GetProperty("other").GetString());
             }
 
             Assert.Equal(expected.Length, driven.RootElement.GetArrayLength());

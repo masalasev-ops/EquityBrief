@@ -86,7 +86,7 @@ public partial class ReadSurface
         // The menu names the four, each opening its own.
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/changed\" data-view=\"paper-changed\">What changed since yesterday</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/closed\" data-view=\"paper-closed\">Closed trades</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/worth\" data-view=\"paper-worth\">Is each strategy worth running?</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a><a href=\"#/paper/accounts?at=account-size\" data-view=\"paper-size\">Account size and risk</a></div>", shell, StringComparison.Ordinal);
+        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/changed\" data-view=\"paper-changed\">What changed since yesterday</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/closed\" data-view=\"paper-closed\">Closed trades</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/worth\" data-view=\"paper-worth\">Is each strategy worth running?</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a><a href=\"#/paper/accounts?at=account-size\" data-view=\"paper-size\">Account size and risk</a><a href=\"#/paper/older\" data-view=\"paper-older\">Older versions</a></div>", shell, StringComparison.Ordinal);
     }
 
     // Each address the one page answered opens the page that holds what it named, in the shell's script and in the
@@ -192,8 +192,8 @@ public partial class ReadSurface
     [Fact]
     public void AccountsGroupsTheOpenTradesByRuleAndShowsEveryRow()
     {
-        PaperBoughtView Trade(string family, string ticker, int day, double made, long? shares = 10, string? version = null, string? not = null) =>
-            new("list-" + family, family, ticker, null, new DateOnly(2026, 11, day), new DateOnly(2026, 11, day), 10m, 9m, 12m, false, 63, null, new PaperPosition(11m, 11m, 9m, 1, made, 5, "on track"), null, [], null, version) { Shares = shares, NotBought = not };
+        PaperBoughtView Trade(string family, string ticker, int day, double made, long? shares = 10, string? not = null) =>
+            new("list-" + family, family, ticker, null, new DateOnly(2026, 11, day), new DateOnly(2026, 11, day), 10m, 9m, 12m, false, 63, null, new PaperPosition(11m, 11m, 9m, 1, made, 5, "on track"), null, [], null) { Shares = shares, NotBought = not };
         PaperAccountView Head(string family) =>
             new("list-" + family, family, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16));
         var last = new DateOnly(2026, 11, 30);
@@ -202,23 +202,23 @@ public partial class ReadSurface
         var none = new PaperWalk([(last, 10_000m)], [], 0, 0, 0, null, null, null, null, null, []) { Cash = 10_000m };
         decimal? Close(string ticker, DateOnly day) => day == last ? bought.First(one => one.Taken.Trade.Ticker == ticker).Now : 10m;
 
-        var page = new PaperPageView([Head("drift"), Head("pullback"), Head("breakout")], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([Head("drift"), Head("pullback"), Head("breakout")], [], [], new PaperNotBought([]), [], null)
         {
             Statement =
             [
-                new PaperStatementRow("pullback", "list-pullback", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close)),
-                new PaperStatementRow("breakout", "list-breakout", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
-                new PaperStatementRow("drift", "list-drift", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
+                new PaperStatementRow("pullback", "list-pullback", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close)),
+                new PaperStatementRow("breakout", "list-breakout", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
+                new PaperStatementRow("drift", "list-drift", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
             ],
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-pullback"] = [.. Enumerable.Range(1, 7).Select(at => Trade("pullback", "P" + at, at, at == 7 ? -0.2 : 0.1))] },
             NotTaken = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
             {
                 ["list-drift"] =
                 [
-                    Trade("drift", "D1", 3, 0.5, null, "Revision 2", PaperAccount.UnderTheCash),
-                    Trade("drift", "D2", 4, 0.5, null, "Revision 2", PaperAccount.UnderTheCash),
-                    Trade("drift", "D3", 5, 0.5, null, null, PaperAccount.HeldAlready),
-                    Trade("drift", "D4", 2, 0.5, null, null, PaperAccount.UnderTheCash) with { Open = null },
+                    Trade("drift", "D1", 3, 0.5, null, PaperAccount.UnderTheCash),
+                    Trade("drift", "D2", 4, 0.5, null, PaperAccount.UnderTheCash),
+                    Trade("drift", "D3", 5, 0.5, null, PaperAccount.HeldAlready),
+                    Trade("drift", "D4", 2, 0.5, null, PaperAccount.UnderTheCash) with { Open = null },
                 ],
             },
         };
@@ -235,12 +235,13 @@ public partial class ReadSurface
 
         // The summary: the pullback's 10,000 less 700 in cash and 740 in its trades, 10,040 in all; the breakout and the drift
         // untouched, saying no trade yet and why the drift is quiet where its nights are read; and the running revisions together
-        // 30,040, with no replaced revisions' line where no revision is replaced.
+        // 30,040, the one total there is.
         Assert.Contains("<tr data-statement=\"Bounce in an uptrend, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
         Assert.Matches("data-statement=\"Bounce in an uptrend, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.Contains("<span class=\"row-note\">revision 1, since <span data-same=\"SML drift since\">16 Nov</span> · <span data-same=\"SML drift trades\">no trades yet</span>", summary, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
-        Assert.DoesNotContain("data-total-replaced", summary, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(summary, " data-total[^a-z]"));
+        Assert.DoesNotContain("replaced", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
 
         var drift = WebUtility.HtmlDecode(MarkRenderer.StatementUntaken(page));
@@ -258,7 +259,7 @@ public partial class ReadSurface
         Assert.Equal(["2 picks it had no cash to buy", "1 pick of a stock it held already"], lines.Select(line => line.Says));
         Assert.Equal(["D2", "D1"], lines[0].Stocks);
         Assert.Equal(["D3"], lines[1].Stocks);
-        Assert.Contains("<span class=\"row-note\">revision 2</span>", drift, StringComparison.Ordinal);
+        Assert.DoesNotContain("revision", drift, StringComparison.OrdinalIgnoreCase);
 
         foreach (var shell in new[] { new SinglePageApp().Shell("EquityBrief"), EquityBrief.Web.Cloudflare.SiteCopy.Shell(new DateOnly(2026, 12, 3), new Dictionary<string, string>(StringComparer.Ordinal)) })
         {
@@ -279,8 +280,8 @@ public partial class ReadSurface
         var bought = Enumerable.Range(1, 7).Select(at => (Taken: new PaperTaken(new PaperTrade("P" + at, new DateOnly(2026, 11, at), 10m, 9m, null, null, null, 1), 10, null), Now: at == 7 ? 8m : 11m)).ToArray();
         decimal? Close(string ticker, DateOnly day) => day == last ? bought.First(one => one.Taken.Trade.Ticker == ticker).Now : 10m;
         PaperStatementRow Row(decimal now) =>
-            new("pullback", "list-pullback", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(last, now)], [.. bought.Select(one => one.Taken)], 7, 0, 0, null, null, null, null, null, []) { Cash = 9_300m }, 10_000m, Close));
-        PaperPageView Page(decimal now) => new([], [], [], [], new PaperNotBought([]), [], null) { Statement = [Row(now)] };
+            new("pullback", "list-pullback", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(last, now)], [.. bought.Select(one => one.Taken)], 7, 0, 0, null, null, null, null, null, []) { Cash = 9_300m }, 10_000m, Close));
+        PaperPageView Page(decimal now) => new([], [], [], new PaperNotBought([]), [], null) { Statement = [Row(now)] };
 
         Assert.True(Row(10_040m).Statement.AddsUp);
         Assert.Empty(SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_040m), new PaperLink("500"))));
@@ -301,62 +302,43 @@ public partial class ReadSurface
         Assert.Equal(2, found.Count(finding => finding.Kind == EquityBrief.Core.Paper.SiteSweepResult.Money));
     }
 
-    // Two running revisions, the pullback's 10,000 now 10,040 and the breakout's 10,000 untouched, and the pullback's replaced
-    // revision 6 holding one trade of 10 shares bought at 10 and now 12 with 9,900 in cash: the running revisions together start
-    // with 20,000 and hold 20,040, the replaced revisions' accounts together 10,000 and 10,020 on a line of their own beneath, each
-    // adding up; and the replaced line planted to hold 10,030 is marked and named by the sweep while the running total is not.
-    // see: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
+    // Two running revisions, the pullback's 10,000 now 10,040 and the breakout's 10,000 untouched: together they start with 20,000
+    // and hold 20,040, on the one total Accounts draws, which adds up; and one row planted to hold 10 more than it does is marked and
+    // named by the sweep with the total beneath it, while the other row is not.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
-    public void AccountsTotalsTheRunningRevisionsAndTheReplacedOnTwoRowsEachAddingUp()
+    public void AccountsTotalsTheRunningRevisionsOnOneRowThatAddsUp()
     {
         var last = new DateOnly(2026, 11, 30);
         var bought = Enumerable.Range(1, 7).Select(at => (Taken: new PaperTaken(new PaperTrade("P" + at, new DateOnly(2026, 11, at), 10m, 9m, null, null, null, 1), 10, null), Now: at == 7 ? 8m : 11m)).ToArray();
-        var kept = new PaperTaken(new PaperTrade("R1", new DateOnly(2026, 11, 2), 10m, 9m, null, null, null, 1), 10, null);
-        decimal? Close(string ticker, DateOnly day) => day != last ? 10m : ticker == "R1" ? 12m : bought.First(one => one.Taken.Trade.Ticker == ticker).Now;
-        var walk = new PaperWalk([(last, 10_040m)], [.. bought.Select(one => one.Taken)], 7, 0, 0, null, null, null, null, null, []) { Cash = 9_300m };
+        decimal? Close(string ticker, DateOnly day) => day != last ? 10m : bought.First(one => one.Taken.Trade.Ticker == ticker).Now;
         var none = new PaperWalk([(last, 10_000m)], [], 0, 0, 0, null, null, null, null, null, []) { Cash = 10_000m };
-        PaperWalk Replaced(decimal now) => new([(last, now)], [kept], 1, 0, 0, null, null, null, null, null, []) { Cash = 9_900m };
-        PaperPageView Page(decimal replacedNow) => new([], [], [], [], new PaperNotBought([]), [], null)
+        PaperWalk Walk(decimal now) => new([(last, now)], [.. bought.Select(one => one.Taken)], 7, 0, 0, null, null, null, null, null, []) { Cash = 9_300m };
+        PaperPageView Page(decimal now) => new([], [], [], new PaperNotBought([]), [], null)
         {
             Statement =
             [
-                new PaperStatementRow("pullback", "list-pullback", "revision 7", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close)),
-                new PaperStatementRow("pullback", "list-pullback", "revision 6, its own account", true, EquityBrief.Core.Paper.PaperStatement.Of(Replaced(replacedNow), 10_000m, Close)),
-                new PaperStatementRow("breakout", "list-breakout", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
+                new PaperStatementRow("pullback", "list-pullback", "revision 7", EquityBrief.Core.Paper.PaperStatement.Of(Walk(now), 10_000m, Close)),
+                new PaperStatementRow("breakout", "list-breakout", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
             ],
         };
 
-        var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500")));
-        var running = summary.IndexOf("data-statement=\"The running revisions together\"", StringComparison.Ordinal);
-        var replaced = summary.IndexOf("data-statement=\"The replaced revisions' accounts together\"", StringComparison.Ordinal);
+        var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(Page(10_040m), new PaperLink("500")));
 
-        Assert.True(running > 0 && replaced > running);
+        Assert.Equal(["Bounce in an uptrend, revision 7", "Breakout, revision 1", "The running revisions together"], Regex.Matches(summary, "<tr data-statement=\"([^\"]+)\"").Select(row => row.Groups[1].Value));
         Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"20000.00\".*?data-now=\"20040.00\".*?data-cash=\"19300.00\".*?data-in-open=\"740.00\"", summary);
-        Assert.Matches("<tr data-statement=\"The replaced revisions' accounts together\" data-adds=\"yes\" data-total-replaced>.*?each runs its trades to their own exits and counts in its own revision's record.*?data-started=\"10000.00\".*?data-now=\"10020.00\".*?data-cash=\"9900.00\".*?data-in-open=\"120.00\"", summary);
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
-        Assert.Empty(SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500"))));
+        Assert.Empty(SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_040m), new PaperLink("500"))));
 
         // The line beneath says what fails as the reader's word list leaves it, and never a search over settings.
-        var read = WebUtility.HtmlDecode(ReaderText.Page(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500"))));
+        var read = WebUtility.HtmlDecode(ReaderText.Page(MarkRenderer.StatementSummary(Page(10_040m), new PaperLink("500"))));
 
         Assert.Contains("A row that does not add up is marked red and the night's check of every page fails.", read, StringComparison.Ordinal);
         Assert.DoesNotContain("search over settings", read, StringComparison.Ordinal);
 
-        var planted = SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_030m), new PaperLink("500")));
+        var planted = SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_050m), new PaperLink("500")));
 
-        Assert.Contains(planted, line => line.StartsWith("its statement row \"The replaced revisions' accounts together\": Does not add up", StringComparison.Ordinal));
-        Assert.DoesNotContain(planted, line => line.Contains("The running revisions together", StringComparison.Ordinal));
-    }
-
-    // The words naming an earlier revisions' row: one revision or several, and trades bought before the rule's first registration.
-    [Fact]
-    public void AnEarlierRevisionsRowNamesTheRevisionsItCovers()
-    {
-        Assert.Equal("revision 6, its own account", PaperScreen.EarlierCovers(["Revision 6"]));
-        Assert.Equal("revisions 5 and 6, each its own account", PaperScreen.EarlierCovers(["Revision 5", "Revision 6"]));
-        Assert.Equal("revisions 2, 3 and 4, each its own account", PaperScreen.EarlierCovers(["Revision 2", "Revision 3", "Revision 4"]));
-        Assert.Equal("bought before its first registration, its own account", PaperScreen.EarlierCovers([EquityBrief.Core.Paper.PaperBooks.BeforeRegistration]));
-        Assert.Equal("bought before its first registration and under revision 1, each its own account", PaperScreen.EarlierCovers([EquityBrief.Core.Paper.PaperBooks.BeforeRegistration, "Revision 1"]));
+        Assert.Equal(["Bounce in an uptrend, revision 7", "The running revisions together"], planted.Select(line => Regex.Match(line, "^its statement row \"([^\"]+)\": Does not add up").Groups[1].Value));
     }
 
     // Each earlier revision's trades as that revision's own account took them, worked by hand on 100,000 dollars at 1% a trade and a
@@ -385,32 +367,18 @@ public partial class ReadSurface
         Assert.Empty(PaperBooks.EarlierTaken(account, null, days, days[^1], (_, _) => 100m));
     }
 
-    // A rule's page names the trades its earlier revisions bought and still hold by the revision that bought them.
+    // The pages over a constructed rule at its second revision, holding twelve trades and having closed twelve, beside a rule that has
+    // bought nothing: Accounts' cards and its table of every trade open now; one list's page turned and the other lists at their first;
+    // and no page of the first revision's own.
     [Fact]
-    public void ARulesPageNamesATradeBoughtUnderAnEarlierRevision()
-    {
-        static PaperBoughtView Trade(string ticker, string? version) =>
-            new("a", "improving", ticker, null, new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 23), 10m, null, null, false, null, null, new PaperPosition(11m, 11m, null, null, 0.1, 5, "still qualifies"), null, [], null, version);
-
-        Assert.Equal(string.Empty, MarkRenderer.EarlierWords([]));
-        Assert.Equal(string.Empty, MarkRenderer.EarlierWords([Trade("A", null), Trade("B", null)]));
-        Assert.Equal("2 bought under revision 2", MarkRenderer.EarlierWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 2")]));
-        Assert.Equal("1 bought under revision 3, 1 bought under revision 2", MarkRenderer.EarlierWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 3")]));
-        Assert.Equal("1 bought under revision 1, 1 bought before its first registration", MarkRenderer.EarlierWords([Trade("A", null), Trade("B", EquityBrief.Core.Paper.PaperBooks.BeforeRegistration), Trade("C", "Revision 1")]));
-    }
-
-    // The pages over a constructed rule of two revisions, its running one holding twelve trades and having closed twelve and its
-    // earlier one holding one, beside a rule that has bought nothing: Accounts' cards and its table of every trade open now; one
-    // list's page turned and the other lists at their first; and no page of the earlier revision's own.
-    [Fact]
-    public void AccountsAndARulesPageDrawWhatEachRevisionHoldsAndTurnOneListAtATime()
+    public void AccountsAndARulesPageDrawWhatTheRunningRevisionHoldsAndTurnOneListAtATime()
     {
         var night = new DateOnly(2026, 12, 2);
-        PaperBoughtView Trade(int at, bool open, string? version = null) =>
+        PaperBoughtView Trade(int at, bool open) =>
             new("list-improving", "improving", (open ? "O" : "C") + at.ToString("00", System.Globalization.CultureInfo.InvariantCulture), null, new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 23), 10m, 9m, 12m, false, 63,
                 open ? null : new DateOnly(2026, 12, 1),
                 open ? new PaperPosition(11m, 11m, 9m, 1, 0.1, 5, "on track") : null,
-                open ? null : new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null, version) { Shares = 10 };
+                open ? null : new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null) { Shares = 10 };
         PaperAccountView Head(string family, params RevisionView[] revisions) =>
             new("list-" + family, family, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, revisions[^1].From) { Revisions = revisions };
 
@@ -421,20 +389,17 @@ public partial class ReadSurface
         decimal? Close(string ticker, DateOnly day) => day == night ? 11m : 10m;
 
         // Worked by hand on 100,000: the running revision paid 100 for each of 24, sold twelve at 120 and holds twelve worth 110,
-        // so 99,040 in cash beside 1,320 and 100,360 in all; revision 1's own account paid 100 for O99, worth 110.
+        // so 99,040 in cash beside 1,320 and 100,360 in all.
         var running = new PaperWalk([(sold, 0m), (night, 100_360m)], [.. Enumerable.Range(1, 12).Select(at => Taken("O" + at.ToString("00", System.Globalization.CultureInfo.InvariantCulture), true)), .. Enumerable.Range(1, 12).Select(at => Taken("C" + at.ToString("00", System.Globalization.CultureInfo.InvariantCulture), false))], 24, 0, 0, null, null, null, null, null, []) { Cash = 99_040m };
-        var before = new PaperWalk([(night, 100_010m)], [Taken("O99", true)], 1, 0, 0, null, null, null, null, null, []) { Cash = 99_900m };
         var none = new PaperWalk([(night, 100_000m)], [], 0, 0, 0, null, null, null, null, null, []) { Cash = 100_000m };
-        var page = new PaperPageView([improving, drift], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([improving, drift], [], [], new PaperNotBought([]), [], null)
         {
             Statement =
             [
-                new PaperStatementRow("improving", "list-improving", "revision 2", false, EquityBrief.Core.Paper.PaperStatement.Of(running, 100_000m, Close)),
-                new PaperStatementRow("improving", "list-improving", "revision 1, its own account", true, EquityBrief.Core.Paper.PaperStatement.Of(before, 100_000m, Close, "Revision 1")),
-                new PaperStatementRow("drift", "list-drift", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(none, 100_000m, Close)),
+                new PaperStatementRow("improving", "list-improving", "revision 2", EquityBrief.Core.Paper.PaperStatement.Of(running, 100_000m, Close)),
+                new PaperStatementRow("drift", "list-drift", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(none, 100_000m, Close)),
             ],
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [.. Enumerable.Range(1, 12).Select(at => Trade(at, true)), .. Enumerable.Range(1, 12).Select(at => Trade(at, false))] },
-            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [Trade(99, true, "Revision 1")] },
             MarketNights = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal) { ["drift"] = [(new DateOnly(2026, 11, 30), true), (new DateOnly(2026, 12, 1), false), (new DateOnly(2026, 12, 2), true)] },
         };
         string Drawn(string part, PaperLink link) =>
@@ -443,14 +408,18 @@ public partial class ReadSurface
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
         Assert.Contains("<span class=\"row-note\">revision 2, since <span data-same=\"GSPC improving since\">16 Nov</span> · <span data-same=\"GSPC improving open\"><span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span></span>, <span data-same=\"GSPC improving closed\"><span data-count-of=\"statement-closed-list-improving\" data-count=\"12\" data-count-at=\"#/paper/closed?universe=500\">12 closed</span></span></span>", accounts, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"st-earlier\"><span class=\"st-rule\">Revision 1, its own account</span><span class=\"row-note\"><span data-count-of=\"statement-open-list-improving-earlier\" data-count=\"1\">1 open</span>, <span data-count-of=\"statement-closed-list-improving-earlier\" data-count=\"0\">0 closed</span></span>", accounts, StringComparison.Ordinal);
+        // No row, sum or list names an earlier one; the fold saying how the page is read says what became of them.
+        var (tables, guide) = (accounts[..accounts.IndexOf("How to read these accounts", StringComparison.Ordinal)], accounts[accounts.IndexOf("How to read these accounts", StringComparison.Ordinal)..]);
+
+        Assert.Contains(SinglePageApp.RevisionsWhat, guide, StringComparison.Ordinal);
+        Assert.DoesNotContain("earlier", tables, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("revision 1,", accounts[..accounts.IndexOf("data-family=\"drift\"", StringComparison.Ordinal)], StringComparison.OrdinalIgnoreCase);
         Assert.Matches($"data-statement=\"{Regex.Escape(EquityBrief.Core.Families.ImprovingRule.Label)}, revision 2\".*?data-closed-result=\"240.00\".*?data-open-result=\"120.00\".*?data-now=\"100360.00\".*?data-cash=\"99040.00\".*?data-in-open=\"1320.00\"", accounts);
         Assert.Contains("<span class=\"row-note\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", accounts, StringComparison.Ordinal);
-        Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-open ").Count);
+        Assert.Equal(12, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-open ").Count);
         Assert.DoesNotContain("statement-closed\"", Regex.Replace(accounts, "<span [^>]*data-count-at[^>]*>", string.Empty), StringComparison.Ordinal);
         Assert.Equal(12, Regex.Matches(Drawn(SinglePageApp.ClosedPartName, new PaperLink("500")), "<tr class=\"st-trade\" [^>]* statement-closed ").Count);
-        Assert.Matches("<tr class=\"st-trade\" data-on-group=\"improving\" data-ticker=\"O99\".*?<span class=\"row-note\">revision 1</span>", accounts);
 
         // The closed list at its second page and the open list at its first.
         var rule = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Tab = MarkRenderer.ClosedTab, Page = 2 });
@@ -458,20 +427,16 @@ public partial class ReadSurface
 
         Assert.Contains("Showing 11 to 12 of 12", List(MarkRenderer.ClosedTab), StringComparison.Ordinal);
         Assert.Contains("Showing 1 to 10 of 12", List(MarkRenderer.OpenTab), StringComparison.Ordinal);
-        Assert.DoesNotContain("O99", rule, StringComparison.Ordinal);
 
-        // Each count names what it covers: Accounts its 13 with the one revision 1 bought,
-        // at 10 shares of $10 each, and the rule's page its 12 under revision 2 with that one still open beside them.
-        Assert.Contains("data-count=\"13\" data-count-shown=\"13\">Showing 13 of 13 open trades</p>", accounts, StringComparison.Ordinal);
-        Assert.Contains("12 open under revision 2 · ", CountMarks.Off(rule), StringComparison.Ordinal);
-        Assert.Contains("<span data-earlier-open=\"1\">1 bought under revision 1, still open beside them, $100 invested</span>", rule, StringComparison.Ordinal);
+        // Each count names what it covers: Accounts its 12, and the rule's page its 12 under revision 2.
+        Assert.Contains("data-count=\"12\" data-count-shown=\"12\">Showing 12 of 12 open trades</p>", accounts, StringComparison.Ordinal);
+        Assert.Contains("12 open under revision 2", CountMarks.Off(rule), StringComparison.Ordinal);
+        // It names the revision before the running one once, in the line saying when that one ran.
+        Assert.Contains("Before it: revision 1, from 1 Oct", Words(rule), StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(Words(rule), "revision 1", RegexOptions.IgnoreCase));
 
-        // An address naming the earlier revision draws the strategy's page as it stands: the running revision's trades and no other's.
-        var earlier = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" });
-
-        Assert.Contains("data-ticker=\"O01\"", earlier, StringComparison.Ordinal);
-        Assert.DoesNotContain("O99", earlier, StringComparison.Ordinal);
-        Assert.DoesNotContain("No longer running", earlier, StringComparison.Ordinal);
+        // An address naming the first revision draws the strategy's page as it stands: the running revision's trades and no other's.
+        Assert.Equal(Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving")), Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" }));
     }
 
     // Why a quiet rule is quiet: the nights since its revision started on which a check of the market let it buy, read off the

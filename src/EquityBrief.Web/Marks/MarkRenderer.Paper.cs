@@ -13,8 +13,7 @@ public sealed record PaperSameView(string Family, DateOnly Since, IReadOnlyList<
 // One trade a live or provisional rule bought, as what the system bought draws it: the account and family that bought it,
 // its stock and company, the night that listed it, the session it was bought on and its price, its plan's stop and target,
 // whether its stop trails and the sessions it is given, the session it ended on, its figures tonight where it is open and
-// where it ended, the variants holding it too, which end of its plan its fill opened past, and for a trade an earlier
-// version listed, the version that listed it.
+// where it ended, the variants holding it too, and which end of its plan its fill opened past.
 public sealed record PaperBoughtView(
     string Account,
     string Family,
@@ -32,7 +31,6 @@ public sealed record PaperBoughtView(
     PaperEnded? Closed,
     IReadOnlyList<string> AlsoHeld,
     string? Past,
-    string? Version = null,
     string? Selling = null)
 {
     // From the 19.4 correction of 2026-11-07 how a holding with no price stop sells, by its own setup's rule, which its row
@@ -88,23 +86,21 @@ public sealed record PaperOnlyView(string Ticker, string? Company, IReadOnlyList
 // days start on, and where its series starts after them the session it does.
 public sealed record PaperFundView(string Fund, double? Return, DateOnly? From, DateOnly? Starts);
 
-// One row of the accounts' statement: the rule, its running account's key, the revision or revisions it covers in words,
-// whether it is its earlier revisions' accounts together, and its statement.
+// One row of the accounts' statement: the rule, its running account's key, the revision it covers in words, and its statement.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
-public sealed record PaperStatementRow(string Family, string Key, string Covers, bool Earlier, EquityBrief.Core.Paper.PaperStatement Statement)
+public sealed record PaperStatementRow(string Family, string Key, string Covers, EquityBrief.Core.Paper.PaperStatement Statement)
 {
     // The row's name on the page and in the sweep's finding: "Pullback, revision 7".
     public string Named => MarkRenderer.FamilyName(Family) + ", " + Covers;
 }
 
 // Paper trading as its page draws it: every account; the trades the live and provisional rules bought, open and closed, of
-// the families the chips show, and those of earlier versions; the stocks they did not buy; the trades only the chosen
-// family's variants took; the fund's tile; and from 21.11 the combined account.
+// the families the chips show; the stocks they did not buy; the trades only the chosen family's variants took; the fund's tile;
+// and the combined account.
 public sealed record PaperPageView(
     IReadOnlyList<PaperAccountView> Accounts,
     IReadOnlyList<PaperBoughtView> Open,
     IReadOnlyList<PaperBoughtView> Closed,
-    IReadOnlyList<PaperBoughtView> Earlier,
     PaperNotBought NotBought,
     IReadOnlyList<PaperOnlyView> OnlyVariants,
     PaperFundView? Fund,
@@ -156,15 +152,11 @@ public sealed record PaperPageView(
     // Each live account's same trades before its version, drawn apart under the account.
     public IReadOnlyList<PaperSameView> Same { get; init; } = [];
 
-    // Every rule's and variant's own trades by the account's key, and each running rule's earlier revisions' trades by its
-    // key, each named by the revision that listed it; and the orders each waits on and those that left its waiting list in the
-    // last five trading days, which its tabs draw.
+    // Every rule's and variant's own trades by the account's key; and the orders each waits on and those that left its waiting
+    // list in the last five trading days, which its tabs draw.
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> Traded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
 
-    public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> EarlierTraded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
-
-    // Every running rule's account as a statement, its earlier revisions' accounts together beneath it, in the menu's order of
-    // rules; none before the account settings are set.
+    // Every running rule's account as a statement, in the menu's order of rules; none before the account settings are set.
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
     public IReadOnlyList<PaperStatementRow> Statement { get; init; } = [];
 
@@ -213,6 +205,11 @@ public sealed record PaperPageView(
 
     // Each running rule's and variant's plan in plain rows by its key.
     public IReadOnlyDictionary<string, PlanRowsView> Plans { get; init; } = new Dictionary<string, PlanRowsView>(StringComparer.Ordinal);
+
+    // What the revision before each running rule's own did and what its own does in its place, and why, in plain words by its account's
+    // key; none for a rule still on its first settings.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+    public IReadOnlyDictionary<string, EquityBrief.Core.Candidates.PlainChange> Changed { get; init; } = new Dictionary<string, EquityBrief.Core.Candidates.PlainChange>(StringComparer.Ordinal);
 
     // From the 22.25 correction of 2026-11-11 this version's trades the accounts' walks did not buy by the night, each with
     // the walk's reason and whether it is open on the night, which the line of this version's trades counts.
@@ -736,7 +733,7 @@ public sealed partial class MarkRenderer
 
         if (page.Groups is { } groups)
         {
-            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-record-count data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-earlier-trades=\"{groups.EarlierVersions.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{SystemMarked(groups)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PaperAccountsRoute}\">See every rule's trades on Accounts</a></p>");
+            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-record-count data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{SystemMarked(groups)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PaperAccountsRoute}\">See every rule's trades on Accounts</a></p>");
         }
 
         // Each live account's same trades before its version under one press of its own, named by its setup and the day the
@@ -752,28 +749,6 @@ public sealed partial class MarkRenderer
                 html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-bought=\"{DayOf(trade.Bought)}\">");
                 html.Append(StockCell(trade.Ticker, trade.Company, null));
                 html.Append(FamilyCell(trade.Family));
-                html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
-                html.Append(trade.Closed is { } ended ? Formatted($"<td>{Escaped(Capitalised(ended.Said))}</td>") : trade.Selling is { } sells ? Formatted($"<td>{Escaped(Capitalised(TradeGroupsView.SellsWords(page.Groups?.Night)))}: {Escaped(sells)}</td>") : "<td><span class=\"pill\">open</span></td>");
-                html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
-            }
-
-            html.Append("</tbody></table></div></details>");
-        }
-
-        // On the read-only copy too, each row its stock, family, the words "an earlier version", the day bought and how it ended or
-        // that it is open with its result, the version itself drawn nowhere.
-        // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
-        if (page.Earlier.Count > 0)
-        {
-            html.Append(Invariant, $"<details class=\"paper-earlier\" data-earlier=\"{page.Earlier.Count}\"><summary>Earlier versions: {page.Earlier.Count} {(page.Earlier.Count == 1 ? "trade" : "trades")} a rule's earlier revisions bought, each run to its exit in that revision's own account</summary>");
-            html.Append("<div class=\"tbl-wrap\"><table class=\"paper-bought\"><thead><tr><th>Stock</th><th>Setup</th><th>Listed by</th><th class=\"r\">Bought</th><th>Open or how it ended</th><th class=\"r\">Result</th></tr></thead><tbody>");
-
-            foreach (var trade in page.Earlier)
-            {
-                html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-bought=\"{DayOf(trade.Bought)}\"{(Copying ? string.Empty : Formatted($" data-version=\"{Escaped(trade.Version ?? string.Empty)}\""))}>");
-                html.Append(StockCell(trade.Ticker, trade.Company, null));
-                html.Append(FamilyCell(trade.Family));
-                html.Append(Copying ? "<td>an earlier version</td>" : Formatted($"<td><span title=\"{Escaped(trade.Version ?? string.Empty)}\">an earlier version</span></td>"));
                 html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
                 html.Append(trade.Closed is { } ended ? Formatted($"<td>{Escaped(Capitalised(ended.Said))}</td>") : trade.Selling is { } sells ? Formatted($"<td>{Escaped(Capitalised(TradeGroupsView.SellsWords(page.Groups?.Night)))}: {Escaped(sells)}</td>") : "<td><span class=\"pill\">open</span></td>");
                 html.Append(Invariant, $"<td class=\"r num\">{Result(page, trade, trade.Closed is { } shut ? (shut.Risks, shut.Fraction) : (trade.Open?.Risks, trade.Open?.Fraction))}</td></tr>");
@@ -1537,12 +1512,6 @@ public sealed partial class MarkRenderer
 
         return html.ToString();
     }
-
-    // The line a stock's chart and name pages draw where an earlier version of a live rule still holds it, from the 22.25
-    // correction of 2026-11-11 naming its setup as paper trading's tag does.
-    // see: Every count of trades names its group and one function works the four groups
-    public static string EarlierHoldingLine(EarlierHoldingView holding) =>
-        $"<p class=\"card-note earlier-holding\" data-family=\"{System.Net.WebUtility.HtmlEncode(holding.Family)}\" data-bought=\"{holding.Bought.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\">{System.Net.WebUtility.HtmlEncode(holding.Words(FamilyName(holding.Family)))}</p>";
 
     // A strategy's one name, as its tag and every sentence read it.
     // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds

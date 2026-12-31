@@ -25,9 +25,10 @@ public class RevisionPages
     // rule, a live setup or a live rule, and a rule's list, the waiting list standing as the orders' own name and the watch list
     // as the operator's; "The short version" is a report's section in ordinary English and stands outside the check, as does a
     // release reading's version. The AI stock picker's versions are versions on every page, so the choice showing what is coming
-    // up on its paper-only versions reads as the operator named it.
+    // up on its paper-only versions reads as the operator named it, and so does the page of older versions where a page says what is
+    // on it.
     // see: The picker's versions read as versions on every page, each account of the picker's by its one name
-    static readonly Regex Version = new(@"(?<![\w'’-])(?:(?<!reading |paper-only )versions?|V[1-9]|provisional|live|(?<!waiting |watch )lists?)(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    static readonly Regex Version = new(@"(?<![\w'’-])(?:(?<!reading |paper-only |on\s+older )versions?|V[1-9]|provisional|live|(?<!waiting |watch )lists?)(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     static readonly Regex ShortVersion = new(@"The short version", RegexOptions.CultureInvariant);
 

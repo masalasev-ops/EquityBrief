@@ -217,7 +217,6 @@ public sealed partial class MarkRenderer
             $"bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}",
             trade.Marked ? $"now {DollarsOf(trade.Price)}" : null,
             days,
-            trade.Version is { } version ? version == PaperBooks.BeforeRegistration ? version : version.ToLowerInvariant() : null,
         }.OfType<string>());
         var made = trade.Marked
             ? SignedMoney(trade.Result) + $"<small>{OfCost(trade, OfCostKey(status), string.Empty)}{(reshuffle is { } next ? " \u00b7 reshuffle " + ShortDay(next) : string.Empty)}</small>"

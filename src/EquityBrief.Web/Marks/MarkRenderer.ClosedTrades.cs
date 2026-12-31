@@ -31,10 +31,9 @@ public sealed partial class MarkRenderer
             .Distinct(StringComparer.Ordinal)
             .OrderBy(SetupFamilies.OrderOf)];
 
-    // The statement's own row of a trade a list draws, the running revision's account before an earlier one's, so its sums are the
-    // statement's money.
+    // The statement's own row of a trade a list draws, so its sums are the statement's money.
     static StatementTrade? StatementOf(PaperPageView page, string family, string ticker, DateOnly bought) =>
-        page.Statement.Where(row => row.Family == family).OrderBy(row => row.Earlier)
+        page.Statement.Where(row => row.Family == family)
             .SelectMany(row => row.Statement.Trades)
             .FirstOrDefault(trade => trade.Trade.Ticker == ticker && trade.Trade.Bought == bought);
 

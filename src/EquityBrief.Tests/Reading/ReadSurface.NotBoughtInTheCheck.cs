@@ -58,7 +58,7 @@ public partial class ReadSurface
         [
             new PaperUnbought("the levels set no price, so no order was placed.", [("MET", new(2026, 12, 11)), ("HUM", new(2026, 11, 19)), ("HUM", new(2026, 11, 18))]),
         ]);
-        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], unbought, [], null), new MarkRenderer { Copying = true });
+        var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], unbought, [], null), new MarkRenderer { Copying = true });
         var line = WebUtility.HtmlDecode(Regex.Match(page, "<p class=\"paper-unbought\".*?</p>").Value);
 
         Assert.Equal("Not bought: 3 picks, the levels set no price, so no order was placed: MET, HUM (2 nights).", Regex.Replace(line, "<[^>]+>", string.Empty));

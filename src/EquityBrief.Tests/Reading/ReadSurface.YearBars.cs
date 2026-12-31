@@ -38,7 +38,7 @@ public partial class ReadSurface
     const string LoopPointsUnit = "points";
 
     static PaperPageView JudgedPage(PaperAccountView head, VerdictSumsView? sums = null, PaperLongVerdict? own = null) =>
-        new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null) { Sums = sums, Long = own is null ? [] : [own] };
+        new PaperPageView([head], [], [], new PaperNotBought([]), [], null) { Sums = sums, Long = own is null ? [] : [own] };
 
     // Every row of one table of years: its year's words, what it counts, its bar's class, its left edge and its length, and its figure.
     static IReadOnlyList<(string Year, string Counted, string Bar, double From, double Long, string Figure)> YearRows(string html, string marks)

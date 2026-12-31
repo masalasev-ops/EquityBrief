@@ -102,9 +102,9 @@ public partial class ReadSurface
         Assert.Null(SameFigures.RuleSaid("GSPC", "pullback", whole));
 
         var head = new PaperAccountView("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 3, 1, null, LeftOutDays[0]);
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
         {
-            Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", false, statement)],
+            Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", statement)],
         };
         var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")));
         var closed = WebUtility.HtmlDecode(MarkRenderer.StatementClosed(page, new PaperLink("500")));

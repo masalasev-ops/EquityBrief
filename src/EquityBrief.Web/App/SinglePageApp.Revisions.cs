@@ -145,11 +145,11 @@ public sealed partial class SinglePageApp
         // see: A past result of an older rule or a faulty test stands on no page and in no count, and every row of it stays stored
         var worked = page.Sums is { } run && run.Of(chosen.Family) is { HoldsPastYears: true } ? PastResult.Of(SameFigures.IndexOf(link.Universe), chosen.Family, run.RunId) : null;
 
-        // The rule's history above its running revision, each revision drawn once.
-        // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+        // How the rule came to its running revision, above it, with where the ones before it stand.
+        // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
         region.Append(Cards.Computed(
             family,
-            MarkRenderer.HistoryCard(page, chosen),
+            MarkRenderer.HistoryCard(page, chosen, OlderAddress(Universes.Of(link.Universe), chosen.Family)),
             title: MarkRenderer.HistoryTitle(chosen),
             stamp: Cards.Night(night),
             region: "paper-history"));

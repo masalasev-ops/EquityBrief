@@ -124,8 +124,8 @@ public partial class ReadSurface
         var marks = new MarkRenderer();
         (string Page, string Table, string[] Results)[] tables =
         [
-            (marks.PaperBought(new PaperPageView([], [open], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500")), "paper-bought", ["So far"]),
-            (marks.PaperBought(new PaperPageView([], [], [closed], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought", ["Result"]),
+            (marks.PaperBought(new PaperPageView([], [open], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500")), "paper-bought", ["So far"]),
+            (marks.PaperBought(new PaperPageView([], [], [closed], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought", ["Result"]),
             (marks.PicksTable([], named: true), "picks-table", ["Result"]),
             (marks.PicksTable([], named: false), "picks-table", ["Result"]),
         ];
@@ -150,7 +150,7 @@ public partial class ReadSurface
         var listed = new DateOnly(2026, 11, 23);
         var marks = new MarkRenderer();
         PaperBoughtView Closed(string ticker, decimal buy, decimal sale, double stored) => new("list-pullback", "pullback", ticker, null, listed, listed.AddDays(1), buy, 45m, 60m, false, 20, listed.AddDays(6), null, EquityBrief.Core.Cards.PaperAccount.Ended(new EquityBrief.Core.Cards.PaperTrade(ticker, listed.AddDays(1), buy, 45m, listed.AddDays(6), sale, null, 1, Listed: listed, Target: 60m), stored), [], null);
-        string ClosedTip(params PaperBoughtView[] trades) => TableHeadingsOf(marks.PaperBought(new PaperPageView([], [], trades, [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought").Tipped.Single(one => one.Heading == "Result").Says;
+        string ClosedTip(params PaperBoughtView[] trades) => TableHeadingsOf(marks.PaperBought(new PaperPageView([], [], trades, new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought").Tipped.Single(one => one.Heading == "Result").Says;
         PickCell Pick(string ticker, decimal buy, string status, decimal? sale, double? stored) => new(ticker, null, listed, "plan", buy, 45m, 60m, status, 4, stored, null, null, null, listed.AddDays(6), 43m, 40) { Sale = sale };
         string PicksTip(params PickCell[] rows) => TableHeadingsOf(marks.PicksTable(rows, named: true), "picks-table").Tipped.Single(one => one.Heading == "Result").Says;
         var gapped = Closed("GAPX", 44.60m, 43m, -1.40);

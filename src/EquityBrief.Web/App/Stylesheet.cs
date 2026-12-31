@@ -1800,6 +1800,18 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .pk-foot.plain{font-weight:400}
 .pk-foot.sum{border-top:1px solid var(--ink);border-bottom:0;margin-top:-1px;font-size:16.5px;font-weight:700}
 .shared-account [data-shared-list]+[data-shared-list] .pk-h{margin-top:22px}
+/* the older versions page: its three choices in a row, a stack on a phone, and the version picked under a badge of its own */
+.ov-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ov-row label{font:600 12.5px var(--sans);color:var(--soft);display:grid;gap:6px}
+.ov-row select{min-height:42px;width:100%;padding:0 10px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);color:var(--ink);font:500 15px var(--sans)}
+.ov-row select:disabled{color:var(--soft)}
+.ov-one{white-space:nowrap}
+.ov-head{margin:26px 0 14px}
+.ov-name{font:700 24px/1.25 var(--sans);margin:8px 0 0}
+.ov-closed{border:1px solid var(--hair-2);background:var(--page);color:var(--ink-2);font-size:12.5px;padding:3px 11px}
+.ov-fund{width:100%;min-width:0} .ov-fund .me td{font-weight:600}
+.older-versions .card{margin-bottom:14px}
+@media (max-width:760px){.ov-row{grid-template-columns:minmax(0,1fr)} .ov-name{font-size:21px}}
 @media (max-width:860px){
  .pk-doing{grid-template-columns:minmax(0,1fr)}
  .shared-account .card h2.pk-verdict,.judge-trades .card h2.pk-verdict{font-size:26px}
@@ -1888,11 +1900,6 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
  .list-table.sums-history td:nth-child(2)::before{content:'Ran'}
  .list-table.sums-history td:nth-child(3)::before{content:'What changed going into it'}
  .list-table.sums-history td:nth-child(4)::before{content:'Why'}
- .list-table.sums-history td:nth-child(5)::before{content:'What the next revision changed'}
- .list-table.sums-history td:nth-child(6)::before{content:'Trades'}
- .list-table.sums-history td:nth-child(7)::before{content:'Result'}
- .list-table.sums-history td:nth-child(8)::before{content:'Against the other stocks'}
- .list-table.sums-history td:nth-child(9)::before{content:'Did the change alter a trade?'}
 }
 /* the account with and without the news check: on a narrow screen a stock's row stacks, each cell under its heading */
 .news-check h4{font:600 14.5px var(--sans);margin:18px 0 4px}
@@ -2529,10 +2536,7 @@ details.rule-list[open]>summary{margin:0 0 10px}
 /* Accounts as a statement: the summary, the open and closed trades with their subtotals, a row that does not add up in red */
 .statement{min-width:760px;font-variant-numeric:tabular-nums}
 .statement .st-rule{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
-.statement td.st-earlier{padding-left:28px}
 .statement tr[data-total] td,.statement tr.st-sub td{font-weight:600;border-top:1px solid var(--hair-2)}
-.statement tr[data-total-replaced] td{color:var(--ink-2)}
-.statement tr[data-total-replaced] td.st-earlier{padding-left:12px}
 .statement tr.st-group th{text-align:left;font:600 14px var(--sans);color:var(--ink);padding-top:14px}
 .statement tr.st-group td{padding-top:14px;color:var(--ink-2)}
 .statement tr.st-group .fam-swatch,.ls-row .fam-swatch{display:inline-block;margin-right:6px}

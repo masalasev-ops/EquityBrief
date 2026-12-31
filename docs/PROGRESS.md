@@ -20667,3 +20667,53 @@ Carried:    - to the operator's word: the first read of every member's company r
               one, so such a trade stays open past its own limit. For the four held now the money is free from the night that goes
               live, and no past buy or share count moves.
             - to the open of 4 January: the fixed 5's sales, read off the night's check of the accounts.
+
+### 28.5 - An older version of a strategy stands on one page, which opens empty and draws one once it is picked   2026-12-31
+
+Queue:      done, 28.0 to 28.4 with their corrections; in progress, this; next, the AI stock picker's accounts and those beside them selling
+            a stock that leaves its index, and then 28.6 on the operator's word.
+Ordered:    by the operator on 2026-12-29 with the phase's plan; on 2026-12-30 at about 11:25 pm: "ok can you continue with the next 2
+            stages to completion ?"; and on 2026-12-31, of the mockup: "yes, with your first choice (the older rows leave each
+            strategy's page) and these two changes", the reasons written "in plain words that someone who never saw the project can
+            follow", and the page's index and the top menu's to "always show the same index". Kept in
+            `prompts/2026-12-30-28.4-28.5-operators-order.md`; the mockup is `prompts/2026-12-31-28.5-older-versions-mockup.html`.
+Built:      - *Older versions*, a page in Paper trading's menu. It opens with three choices, a strategy, an index and a version, and
+              names no version until a strategy is picked. A version picked stands under "Closed experiment" with its dates, what its
+              $100,000 became beside the fund over the same days, what replaced it and why, what it looked for and how it bought and
+              sold, and every trade it made.
+            - *what changed, in plain words:* for every version ever registered, what the one before it did, what it does instead and
+              why, naming no decision and no phase. A strategy's own page says the same of the version it runs now, and the rows of
+              its older ones left that page for a link.
+            - *one index:* the page's index and the top menu's are the page's own address, so choosing another in either changes both.
+              The strategy stays chosen and the version is let go.
+            - Short-term dip's versions and the AI stock picker's fixed-5 account are here and on no other page.
+            - *taken out:* the code that drew older versions' rows on Accounts, on Closed trades, in the counts and in the statement's
+              second total, which had drawn nothing since 27.3e.
+Faults:     61 of the plan's list.
+Checks:     the sweep of every page fails where an older version is drawn, counted or named on any other page, where a version's trades
+            do not come to its result, and where the page as it opens names one.
+Moved:      no pinned file of a live rule changed, and none the sums read.
+Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
+Swept:      every page over a copy of the store, 5,078 of them and 181,415 checks: 41 findings, none on the new page and none of an older
+            version anywhere else. 26 are Run's page quoting the words of the sweep before this one, which that copy alone keeps. 15 are
+            six cancelled orders of Bounce drawn as rows, fault 57, the page faults' stage's. The two pages read in 3.0 and 3.2 seconds
+            at 28.4's sweep were read again and neither was slow.
+Tests:      6,842, 16 more than 28.4.
+Mutated:    84, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 64 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
+            since the line it broke said again what the one beneath it says, and was taken out. Four faults were found by reading and
+            not by a test. Working six accounts by hand: an order at the next open, still waiting as its strategy was stopped, read as
+            one that never came to its price. Reading every version's page over a copy of the store: six trades of Strong earnings on
+            the S&P 500, closed on 28 December with their version, stood open, since the S&P 500's own list measures a pick for as
+            long as its plan runs. A trade is now sold where the rule's own record of it was closed. Short-term dip's versions that
+            stated an order said their time limit sells at that close, where the order sells at the next open, and the two that stated
+            none said the open where the close was used. A strategy's page said what changed twice, in plain words and beneath them in
+            the settings' own, and the second is gone.
+Claims:     1,954, one more than before: the page's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,842 of 6,842 tests ran with none failed, migrations 0 to
+            231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,954
+            claims, 1,954 passing, none out of scope and none unexamined, 1,972 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the next change to the files the sums are held to: a revision's own words on what it changed are still worked with it and
+              drawn nowhere, since taking them out alone would have the sums work every line again.

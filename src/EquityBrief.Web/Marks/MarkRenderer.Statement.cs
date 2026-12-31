@@ -19,10 +19,8 @@ public sealed partial class MarkRenderer
 
     public const string StatementClosedCounted = "statement-closed";
 
-    // The total row of every rule's running revision, and the line beneath it of every replaced revision's account.
+    // The total row of every rule's running revision.
     public const string RunningTogether = "The running revisions together";
-
-    public const string ReplacedTogether = "The replaced revisions' accounts together";
 
     // A sum of money with its sign written, "+$1,234", "-$56" or "$0", in the class its sign gives.
     public static string SignedMoney(decimal money)
@@ -59,7 +57,7 @@ public sealed partial class MarkRenderer
 
     // When the column of the monthly test fills again, once beneath the table while no strategy in it holds a result.
     static string TestsComing(PaperPageView page) =>
-        OldResults.Waits() && page.Statement.All(row => row.Earlier || page.Accounts.FirstOrDefault(account => account.Key == row.Key) is not { TestRun: not null })
+        OldResults.Waits() && page.Statement.All(row => page.Accounts.FirstOrDefault(account => account.Key == row.Key) is not { TestRun: not null })
             ? FormattableString.Invariant($"<p class=\"sh-line\" data-none-yet>Its monthly test: no strategy has a result for now. {Escaped(OldResults.Or(string.Empty))}</p>")
             : string.Empty;
 
@@ -162,7 +160,7 @@ public sealed partial class MarkRenderer
     // The name a statement row's open or closed trades are counted under beside the name every row's are, so the sweep holds
     // each row's counts to the trades drawn beneath.
     static string RowOf(PaperStatementRow row, string counted) =>
-        Escaped(counted + "-" + row.Key + (row.Earlier ? "-earlier" : string.Empty));
+        Escaped(counted + "-" + row.Key);
 
     // A sum of money with its sign written, as plain words.
     static string SignedPlain(decimal money) =>
@@ -190,7 +188,7 @@ public sealed partial class MarkRenderer
     // see: Closed trades is a page of its own whose tabs and pages turn with no server and whose sums are the statement's own rows
     static string RowCounts(PaperStatementRow row, string universe)
     {
-        string Same(string figure, string drawn) => row.Earlier ? drawn : SameFigures.Of(SameFigures.IndexOf(universe), row.Family, figure, drawn);
+        string Same(string figure, string drawn) => SameFigures.Of(SameFigures.IndexOf(universe), row.Family, figure, drawn);
 
         if (row.Statement.Trades.Count == 0)
         {
@@ -236,50 +234,39 @@ public sealed partial class MarkRenderer
         {
             var head = page.Accounts.FirstOrDefault(account => account.Key == row.Key);
             var opens = Escaped((link with { Rule = row.Family, Pick = null, Tab = null, Page = 1 }).Href);
-            var waiting = row.Earlier ? 0 : (page.Waiting.GetValueOrDefault(row.Key) ?? []).Count;
-            var quiet = row.Earlier || head is null ? null : QuietWords(head, row.Statement.OpenCount, row.Statement.ClosedCount, waiting, page.MarketNights.GetValueOrDefault(row.Family));
-            var account = row.Earlier ? row.Statement : page.Standings?.Of(row.Family) ?? row.Statement;
-            var began = row.Earlier ? string.Empty
-                : head?.Since is { } day ? ", since " + SameFigures.SinceDay(index, row.Family, day)
+            var waiting = (page.Waiting.GetValueOrDefault(row.Key) ?? []).Count;
+            var quiet = head is null ? null : QuietWords(head, row.Statement.OpenCount, row.Statement.ClosedCount, waiting, page.MarketNights.GetValueOrDefault(row.Family));
+            var account = page.Standings?.Of(row.Family) ?? row.Statement;
+            var began = head?.Since is { } day ? ", since " + SameFigures.SinceDay(index, row.Family, day)
                 : head?.NewFrom is { } newer ? ", " + Uncapitalised(RunningSettings.NewWords(newer))
                 : string.Empty;
             var waits = waiting == 0 ? string.Empty : ", " + SameFigures.Of(index, row.Family, SameFigures.Waiting, App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")));
 
             // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
-            var twice = row.Earlier || head is null ? null : HeldTwice(HeldNow(page, head));
-            var first = row.Earlier
-                ? FormattableString.Invariant($"<td class=\"st-earlier\"><span class=\"st-rule\">{Escaped(Capitalised(row.Covers))}</span><span class=\"row-note\">{RowCounts(row, link.Universe)}</span>")
-                : FormattableString.Invariant($"<td><a class=\"st-rule\" href=\"{opens}\"{(head is null ? string.Empty : FormattableString.Invariant($" title=\"{Escaped(head.Words)}\""))}><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</a><span class=\"row-note\">{Escaped(row.Covers)}{began} · {RowCounts(row, link.Universe)}{waits}</span>{(twice is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}</span>"))}{LeftOutNote(row.Statement)}{(SameFigures.RuleSaid(index, row.Family, account) is { } own ? FormattableString.Invariant($"<span class=\"row-note\" data-rule-result{ReaderText.AsWordedMark}>{own}</span>") : string.Empty)}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-quiet>{Escaped(quiet)}</span>"))}");
+            var twice = head is null ? null : HeldTwice(HeldNow(page, head));
+            var first = FormattableString.Invariant($"<td><a class=\"st-rule\" href=\"{opens}\"{(head is null ? string.Empty : FormattableString.Invariant($" title=\"{Escaped(head.Words)}\""))}><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</a><span class=\"row-note\">{Escaped(row.Covers)}{began} · {RowCounts(row, link.Universe)}{waits}</span>{(twice is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}</span>"))}{LeftOutNote(row.Statement)}{(SameFigures.RuleSaid(index, row.Family, account) is { } own ? FormattableString.Invariant($"<span class=\"row-note\" data-rule-result{ReaderText.AsWordedMark}>{own}</span>") : string.Empty)}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-quiet>{Escaped(quiet)}</span>"))}");
             // The index's fund over the account's own days, and where its closes start after the account's first day, so.
-            var fund = row.Earlier ? null
-                : row.Statement.Fund is { } made ? PaperPercent(made)
+            var fund = row.Statement.Fund is { } made ? PaperPercent(made)
                 : head?.Walk?.FundFrom is { } starts ? FormattableString.Invariant($"<span class=\"degraded\" data-fund-from=\"{DayOf(starts)}\">its closes start on <span class=\"day\">{DayOf(starts)}</span>, after this account's first day</span>")
                 : null;
 
-            // A running revision's row carries what its account's walk counts, every trade it holds whatever revision bought it
-            // and since when, as each figure the page and the worker are held to.
-            var marks = row.Earlier || head is null
-                ? FormattableString.Invariant($" data-family=\"{Escaped(row.Family)}\"{(row.Earlier ? " data-earlier" : string.Empty)}")
+            // A running revision's row carries what its account's walk counts, every trade it holds and since when, as each figure
+            // the page and the worker are held to.
+            var marks = head is null
+                ? FormattableString.Invariant($" data-family=\"{Escaped(row.Family)}\"")
                 : FormattableString.Invariant($" data-family=\"{Escaped(row.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walkedReturn ? walkedReturn.ToString("R", Invariant) : "none")}\" data-open=\"{HeldNow(page, head).Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } start ? DayOf(start) : "none")}\"");
 
-            html.Append(StatementTr(row.Named, account, first, fund, row.Earlier || head is null ? "-" : TestCell(index, head), marks, row.Earlier ? null : (index, row.Family)));
+            html.Append(StatementTr(row.Named, account, first, fund, head is null ? "-" : TestCell(index, head), marks, (index, row.Family)));
         }
 
         // The running accounts together, counted with the fund from the first day any of them began.
         // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
-        var running = page.Standings?.Together ?? PaperStatement.Together(page.Statement.Where(row => !row.Earlier).Select(row => row.Statement));
+        var running = page.Standings?.Together ?? PaperStatement.Together(page.Statement.Select(row => row.Statement));
         var from = page.Standings?.From ?? page.Fund?.From;
         var open = App.SinglePageApp.CountSame(StatementOpenCounted, running.OpenCount, FormattableString.Invariant($"{running.OpenCount} open"));
         var counts = FormattableString.Invariant($"<span class=\"row-note\">{SameFigures.Of(index, SameFigures.Together, SameFigures.Open, open)}, {SameFigures.Of(index, SameFigures.Together, SameFigures.Closed, ClosedCount(StatementClosedCounted, running.ClosedCount, link.Universe))}{(from is { } earliest ? ", since " + SameFigures.SinceDay(index, SameFigures.Together, earliest) : string.Empty)}</span>");
 
         html.Append(StatementTr(RunningTogether, running, FormattableString.Invariant($"<td class=\"st-total\">{RunningTogether}{counts}{LeftOutNote(running)}"), (page.Standings?.Together.Fund ?? page.Fund?.Return) is { } fundMade ? PaperPercent(fundMade) : null, string.Empty, " data-total", (index, SameFigures.Together)));
-
-        if (page.Statement.Any(row => row.Earlier))
-        {
-            var replaced = PaperStatement.Together(page.Statement.Where(row => row.Earlier).Select(row => row.Statement));
-
-            html.Append(StatementTr(ReplacedTogether, replaced, FormattableString.Invariant($"<td class=\"st-total st-earlier\">{Escaped(ReplacedTogether)}<span class=\"row-note\">each runs its trades to their own exits and counts in its own revision's record</span>"), null, string.Empty, " data-total-replaced"));
-        }
 
         html.Append("</tbody></table></div>");
         html.Append(TogetherFrom(page, fundName));
@@ -305,7 +292,7 @@ public sealed partial class MarkRenderer
 
     // A trade's page row, which its stop, take-profit, sessions and company are drawn from.
     static PaperBoughtView? DrawnOf(PaperPageView page, PaperStatementRow row, StatementTrade trade) =>
-        (page.Traded.GetValueOrDefault(row.Key) ?? []).Concat(page.EarlierTraded.GetValueOrDefault(row.Key) ?? [])
+        (page.Traded.GetValueOrDefault(row.Key) ?? [])
             .FirstOrDefault(one => one.Ticker == trade.Trade.Ticker && one.Listed == trade.Trade.ListedOn);
 
     // Every open trade, a group a statement row with its subtotal, and every open trade together.
@@ -339,8 +326,8 @@ public sealed partial class MarkRenderer
             {
                 var drawn = DrawnOf(page, row, trade) is { } found ? Stated(page, found) : null;
 
-                html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{RunningFlag(trade)}{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status) + (drawn.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), drawn.Stop, drawn.Target) : string.Empty))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
-                html.Append(StockTd(trade.Trade.Ticker, drawn?.Company, drawn?.Status).Replace("</td>", HalvedMark(trade) + (trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version == PaperBooks.BeforeRegistration ? "bought " + version : version.ToLowerInvariant())}</span>") : string.Empty) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
+                html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{ByRunning}{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status) + (drawn.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), drawn.Stop, drawn.Target) : string.Empty))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
+                html.Append(StockTd(trade.Trade.Ticker, drawn?.Company, drawn?.Status).Replace("</td>", HalvedMark(trade) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
                 html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
                 html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
                 html.Append(CostCell(trade));
@@ -382,8 +369,8 @@ public sealed partial class MarkRenderer
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
     static string HalvedFlag(StatementTrade trade) => trade.Trade.Halved ? " data-halved=\"true\"" : string.Empty;
 
-    // A trade the running revision bought, which the sweep holds the report's page to.
-    static string RunningFlag(StatementTrade trade) => trade.Version is null ? " data-by-running" : string.Empty;
+    // The mark of a trade the running revision bought, which every row carries and the sweep holds the report's page to.
+    const string ByRunning = " data-by-running";
 
     static string HalvedMark(StatementTrade trade) =>
         trade.Trade.Halved ? " <span class=\"pill\" title=\"The market check held one of its two signals that night, so the trade risked half the usual amount\">half size</span>" : string.Empty;
@@ -408,11 +395,10 @@ public sealed partial class MarkRenderer
         {
             var html = new StringBuilder();
             var drawn = DrawnOf(page, row, trade) is { } found ? Stated(page, found) : null;
-            var revision = trade.Version is { } version ? (version == PaperBooks.BeforeRegistration ? "before its first registration" : version.ToLowerInvariant()) : row.Covers;
 
-            html.Append(FormattableString.Invariant($"<tr class=\"st-trade\" data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{RunningFlag(trade)}{HalvedFlag(trade)}{(drawn?.Status is { Kind: OrderStatus.Sold } sale ? App.SinglePageApp.StateMarks(OrderStatus.Sold, sale) : string.Empty)} data-row-of=\"{StatementClosedCounted} {RowOf(row, StatementClosedCounted)}\">"));
+            html.Append(FormattableString.Invariant($"<tr class=\"st-trade\" data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{ByRunning}{HalvedFlag(trade)}{(drawn?.Status is { Kind: OrderStatus.Sold } sale ? App.SinglePageApp.StateMarks(OrderStatus.Sold, sale) : string.Empty)} data-row-of=\"{StatementClosedCounted} {RowOf(row, StatementClosedCounted)}\">"));
             html.Append(StockTd(trade.Trade.Ticker, drawn?.Company, drawn?.Status).Replace("</td>", HalvedMark(trade) + (trade.LeftOut ? AgainNote(Core.Paper.OrderStatuses.AgainLeftOut) : string.Empty) + "</td>", StringComparison.Ordinal));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(row.Family))}{(plain ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(revision)}</span>"))}</td>"));
+            html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(row.Family))}{(plain ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\">{Escaped(row.Covers)}</span>"))}</td>"));
             html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
             html.Append(MoneyTd(trade.Price, trade.Trade.Ended?.ToString("d MMM", Invariant)));
             html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\"{App.SinglePageApp.FactMark(App.SinglePageApp.SharesFact)}>{trade.Shares:#,0}</td>"));

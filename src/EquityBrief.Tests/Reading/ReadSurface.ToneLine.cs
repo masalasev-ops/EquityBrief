@@ -47,7 +47,7 @@ public partial class ReadSurface
         Assert.Equal([false, true, false], toned.Select(source => source.ReadsReleases));
 
         var views = PaperBooks.Views(toned, [], [], null, [], new DateOnly(2026, 10, 30), (_, _) => null, _ => null);
-        var page = new PaperPageView(views, [], [], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView(views, [], [], new PaperNotBought([]), [], null);
         var marks = new MarkRenderer();
         var link = new PaperLink("GSPC");
 
@@ -94,7 +94,7 @@ public partial class ReadSurface
         ];
 
         var views = PaperBooks.Views(sources, [], [], null, [], new DateOnly(2026, 10, 30), (_, _) => null, _ => null);
-        var page = new PaperPageView(views, [], [], [], new PaperNotBought([]), [], null);
+        var page = new PaperPageView(views, [], [], new PaperNotBought([]), [], null);
         var marks = new MarkRenderer();
         var link = new PaperLink("GSPC");
 

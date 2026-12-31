@@ -101,9 +101,9 @@ public static class PaperScreen
 
     // Paper trading's page: the trades the live and provisional rules bought,
     // open and closed and newest first, each open one's figures tonight with the variants of its family holding it
-    // too and each closed one's ending; the trades of earlier versions, folded; the stocks they did not buy; the trades only
-    // the chosen family's variants took; and the index's fund over the days the tiles count, from the earliest start among
-    // them. A holding's standing tonight is handed in, worked by the heavyweights rule's own functions.
+    // too and each closed one's ending; the stocks they did not buy; the trades only the chosen family's variants took; and the
+    // index's fund over the days the tiles count, from the earliest start among them. A holding's standing tonight is handed in,
+    // worked by the heavyweights rule's own functions.
     public static PaperPageView Page(
         IReadOnlyList<PaperAccountSource> sources,
         IReadOnlyList<PaperAccountView> views,
@@ -154,8 +154,8 @@ public static class PaperScreen
         // Each trade drawn as its account sells it, a book holding with the stop its own exit placed; where it stands is its own
         // rule's words tonight, as a holding's are, until it closes under that stop.
         // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
-        PaperBoughtView Drawn(PaperAccountView head, PaperTrade held, double? result, string? version, long? shares = null) =>
-            DrawnSold(head, held.AsSold(), result, version, shares, held.Stop is null);
+        PaperBoughtView Drawn(PaperAccountView head, PaperTrade held, double? result, long? shares = null) =>
+            DrawnSold(head, held.AsSold(), result, shares, held.Stop is null);
 
         PaperPosition? Standing(PaperPosition? open, bool book, string family, string ticker) =>
             book && open is { } position && !PaperAccount.IsClosedUnder(position.Standing) && Tonight(family, ticker) is { } words
@@ -165,7 +165,7 @@ public static class PaperScreen
         // see: A part of a trade sold while the rest is held is cash in its account from its sale, and the rest alone is what the account holds
         bool Held(PaperTrade trade) => trade.Ended is null || trade.Ended > night;
 
-        PaperBoughtView DrawnSold(PaperAccountView head, PaperTrade trade, double? result, string? version, long? shares, bool book) =>
+        PaperBoughtView DrawnSold(PaperAccountView head, PaperTrade trade, double? result, long? shares, bool book) =>
             new(
                 head.Key,
                 head.Family,
@@ -181,9 +181,8 @@ public static class PaperScreen
                 trade.Ended,
                 Standing(Opened(trade, head.Family, shares), book, head.Family, trade.Ticker),
                 Shut(trade, result, head.Family),
-                version is null && Held(trade) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
+                Held(trade) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
                 trade.Past,
-                version,
                 PaperAccount.Selling(trade, night, close))
             {
                 Sells = trade.Stop is null ? books?.GetValueOrDefault(head.Family)?.Sells : null,
@@ -195,18 +194,12 @@ public static class PaperScreen
         var bought = heads
             .SelectMany(head => (head.Walk?.Trades ?? [])
                 .Where(one => one.Skipped is null)
-                .Select(one => Drawn(head, one.Trade, source[head.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, null, one.Shares) with { LeftOut = one.LeftOut }))
+                .Select(one => Drawn(head, one.Trade, source[head.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, one.Shares) with { LeftOut = one.LeftOut }))
             .OrderByDescending(trade => trade.Bought)
             .ThenBy(trade => SetupFamilies.OrderOf(trade.Family))
             .ThenBy(trade => trade.Ticker, StringComparer.Ordinal)
             .ToArray();
-        PaperBoughtView[] earlier =
-        [
-            .. heads
-                .SelectMany(head => (source[head.Key].Earlier ?? []).Where(one => source[head.Key].Takes(one.Trade)).Select(one => Drawn(head, one.Trade, one.Result, one.Version)))
-                .OrderByDescending(trade => trade.Bought)
-                .ThenBy(trade => trade.Ticker, StringComparer.Ordinal),
-        ];
+
         // Each account's same trades before its version, drawn apart under the account and in none of its figures.
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
         PaperSameView[] same =
@@ -216,11 +209,11 @@ public static class PaperScreen
                 .Select(head => new PaperSameView(
                     head.Family,
                     source[head.Key].SameSince!.Value,
-                    [.. source[head.Key].Same.Where(one => source[head.Key].Takes(one.Trade)).Select(one => Drawn(head, one.Trade, one.Result, null)).OrderByDescending(trade => trade.Bought).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)],
+                    [.. source[head.Key].Same.Where(one => source[head.Key].Takes(one.Trade)).Select(one => Drawn(head, one.Trade, one.Result)).OrderByDescending(trade => trade.Bought).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)],
                     source[head.Key].CarriedBySwap)),
         ];
         var chosen = views.FirstOrDefault(view => view.Head && view.Family == variants);
-        var headTrades = chosen is null ? [] : source[chosen.Key].Trades.Select(one => one.Trade).Concat((source[chosen.Key].Earlier ?? []).Select(one => one.Trade)).Concat(source[chosen.Key].Same.Select(one => one.Trade)).ToArray();
+        var headTrades = chosen is null ? [] : source[chosen.Key].Trades.Select(one => one.Trade).Concat(source[chosen.Key].Same.Select(one => one.Trade)).ToArray();
         PaperOnlyView[] only =
         [
             .. views
@@ -235,8 +228,7 @@ public static class PaperScreen
         var from = views.Where(view => view.Head && view.Since is not null).Select(view => view.Since).Min();
         var counted = from is { } start ? PaperAccount.FundOver([.. sessions.Where(session => session >= start && session <= night)], fund) : null;
 
-        // Every rule's and every variant's own trades as its tabs draw them, those its walk bought, and each running rule's
-        // earlier revisions' trades, each named by the revision that listed it.
+        // Every rule's and every variant's own trades as its tabs draw them, those its walk bought.
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
         var traded = views
             .Where(view => view.Standing != PaperAccountView.You)
@@ -247,7 +239,7 @@ public static class PaperScreen
                     .. (view.Walk is { } walk
                             ? walk.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade, Result: source[view.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, Shares: (long?)one.Shares, one.LeftOut))
                             : source[view.Key].Trades.Where(one => source[view.Key].Takes(one.Trade)).Select(one => (one.Trade, one.Result, Shares: (long?)null, LeftOut: false)))
-                        .Select(one => Drawn(view, one.Trade, one.Result, null, one.Shares) with { LeftOut = one.LeftOut }),
+                        .Select(one => Drawn(view, one.Trade, one.Result, one.Shares) with { LeftOut = one.LeftOut }),
                 ],
                 StringComparer.Ordinal);
 
@@ -257,46 +249,18 @@ public static class PaperScreen
             ? []
             :
             [
-                .. source[you.Key].Trades.Select(one => Drawn(you, one.Trade, one.Result, null, you.Walk?.Trades.Where(taken => taken.Trade == one.Trade && taken.Skipped is null).Select(taken => (long?)taken.Shares).FirstOrDefault())),
+                .. source[you.Key].Trades.Select(one => Drawn(you, one.Trade, one.Result, you.Walk?.Trades.Where(taken => taken.Trade == one.Trade && taken.Skipped is null).Select(taken => (long?)taken.Shares).FirstOrDefault())),
             ];
-        // Each running rule's earlier revisions' accounts, each walked once, which their trades and the statement are read from.
-        var earlierWalks = views.Where(view => view.Head).ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, sessions, night, close), StringComparer.Ordinal);
-
-        // Each earlier revision's trades as its own account took them, those it never bought apart.
         // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
-        var earlierListed = heads.ToDictionary(
-            head => head.Key,
-            head =>
-            {
-                var own = PaperBooks.TakenOf(earlierWalks[head.Key]);
-
-                PaperBoughtView Taken(PaperTrade trade, double? result, string version) =>
-                    own.GetValueOrDefault((trade.Ticker, trade.ListedOn)) is { } taken
-                        ? Drawn(head, trade, result, version, taken.Skipped is null ? taken.Shares : null) with { NotBought = taken.Skipped, LeftOut = taken.LeftOut }
-                        : Drawn(head, trade, result, version) with { NotBought = source[head.Key].NotTaken.GetValueOrDefault((trade.Ticker, trade.ListedOn)) };
-
-                return (IReadOnlyList<PaperBoughtView>)
-                [
-                    .. (source[head.Key].Earlier ?? []).Select(one => Taken(one.Trade, one.Result, one.Version)),
-                    .. source[head.Key].Same.Select(one => Taken(one.Trade, one.Result, PaperBooks.VersionAt(source[head.Key].Revisions, one.Trade.ListedOn))),
-                ];
-            },
-            StringComparer.Ordinal);
-        var earlierTraded = earlierListed.ToDictionary(one => one.Key, one => (IReadOnlyList<PaperBoughtView>)[.. one.Value.Where(trade => trade.NotBought is null)], StringComparer.Ordinal);
         var notTaken = heads.ToDictionary(
             head => head.Key,
-            head => (IReadOnlyList<PaperBoughtView>)
-            [
-                .. (head.Walk?.Trades ?? []).Where(one => one.Skipped is not null).Select(one => Drawn(head, one.Trade, null, null) with { NotBought = one.Skipped }),
-                .. earlierListed[head.Key].Where(trade => trade.NotBought is not null),
-            ],
+            head => (IReadOnlyList<PaperBoughtView>)[.. (head.Walk?.Trades ?? []).Where(one => one.Skipped is not null).Select(one => Drawn(head, one.Trade, null) with { NotBought = one.Skipped })],
             StringComparer.Ordinal);
 
         return new PaperPageView(
             views,
             [.. bought.Where(trade => trade.Open is not null)],
             [.. bought.Where(trade => trade.Closed is not null)],
-            earlier,
             PaperAccount.NotBought([.. heads.Select(head => (head.Walk, source[head.Key].Unfilled ?? []))]),
             only,
             new PaperFundView(fundName, counted?.Return, from, counted?.From),
@@ -305,8 +269,7 @@ public static class PaperScreen
             Same = same,
             Yours = yours,
             Traded = traded,
-            EarlierTraded = earlierTraded,
-            Statement = Statement(views, earlierWalks, settings, close),
+            Statement = Statement(views, settings, close),
             NotTaken = notTaken,
             Skipped =
             [
@@ -331,35 +294,27 @@ public static class PaperScreen
         };
     }
 
-    // The closed trades Closed trades lists for an index, the running revisions' accounts and the replaced revisions' together,
-    // read off the same statement: how many, how many made money, how many lost and their result together.
+    // The closed trades Closed trades lists for an index, read off the same statement: how many, how many made money, how many
+    // lost and their result together.
     // see: Home's past ideas card draws a row for each running rule's revision with its index's fund over its own days and no average
-    public static (int Closed, int Won, int Lost, decimal Together) ClosedTrades(PaperAccounts paper, AccountSettings settings, DateOnly night)
+    public static (int Closed, int Won, int Lost, decimal Together) ClosedTrades(PaperAccounts paper, AccountSettings settings)
     {
-        EquityBrief.Core.Paper.StatementTrade[] closed = [.. ClosedStatementTrades(paper, settings, night).Select(one => one.Trade)];
+        EquityBrief.Core.Paper.StatementTrade[] closed = [.. ClosedStatementTrades(paper, settings).Select(one => one.Trade)];
 
         return (closed.Length, closed.Count(trade => trade.Result > 0m), closed.Count(trade => trade.Result < 0m), closed.Sum(trade => trade.Result));
     }
 
     // Each closed trade of the statement Closed trades lists, under the rule whose account holds it.
-    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night) =>
-        StatementTrades(paper, settings, night, false);
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> ClosedStatementTrades(PaperAccounts paper, AccountSettings settings) =>
+        StatementTrades(paper, settings, false);
 
-    // Each open trade of every row of the statement, an earlier revision's account's among them, under the rule whose account
-    // holds it: the money Accounts draws for it.
+    // Each open trade of every row of the statement, under the rule whose account holds it: the money Accounts draws for it.
     // see: A per cent beside a trade's money is that money over its cost with trading costs, and one trade draws one money on every page
-    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> OpenStatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night) =>
-        StatementTrades(paper, settings, night, true);
+    public static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> OpenStatementTrades(PaperAccounts paper, AccountSettings settings) =>
+        StatementTrades(paper, settings, true);
 
-    static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> StatementTrades(PaperAccounts paper, AccountSettings settings, DateOnly night, bool open)
-    {
-        var source = paper.Sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
-        var earlier = paper.Views
-            .Where(view => view.Head && source.ContainsKey(view.Key))
-            .ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, paper.Sessions ?? [], night, paper.Close), StringComparer.Ordinal);
-
-        return [.. Statement(paper.Views, earlier, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => trade.Open == open).Select(trade => (row.Family, trade)))];
-    }
+    static IReadOnlyList<(string Family, EquityBrief.Core.Paper.StatementTrade Trade)> StatementTrades(PaperAccounts paper, AccountSettings settings, bool open) =>
+        [.. Statement(paper.Views, settings, paper.Close).SelectMany(row => row.Statement.Trades.Where(trade => trade.Open == open).Select(trade => (row.Family, trade)))];
 
     // The picker's trade its statement holds for one of its orders: the same stock bought on the same day.
     public static EquityBrief.Core.Paper.StatementTrade? PickerTrade(EquityBrief.Core.Paper.PaperStatement? statement, EquityBrief.Core.Paper.OrderStatus state) =>
@@ -382,70 +337,29 @@ public static class PaperScreen
     // sold on it. The statement is read off the accounts worked on the settings the orders' states are, since a page may work its
     // own on none.
     // see: A sold trade its account charged no trading cost says its money is before trading costs as its per cent does
-    public static PaperAccounts WithStated(PaperAccounts paper, PaperAccounts stated, AccountSettings settings, DateOnly night)
+    public static PaperAccounts WithStated(PaperAccounts paper, PaperAccounts stated, AccountSettings settings)
     {
-        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] held = [.. ClosedStatementTrades(stated, settings, night), .. OpenStatementTrades(stated, settings, night)];
+        (string Family, EquityBrief.Core.Paper.StatementTrade Trade)[] held = [.. ClosedStatementTrades(stated, settings), .. OpenStatementTrades(stated, settings)];
         WaitingOrderView[] bought = [.. paper.BoughtToday.Select(order => order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.Sold } sold ? order with { Stated = HeldTrade(held, sold) } : order)];
 
         return paper with { BoughtToday = bought, Groups = paper.Groups is { } groups ? groups with { BoughtTodayOrders = bought } : null };
     }
 
-    // Every running rule's account as a statement in the menu's order of rules, and beneath it its earlier revisions' accounts
-    // together where any bought a trade; none before the account settings are set.
+    // Every running rule's account as a statement in the menu's order of rules; none before the account settings are set. A
+    // running rule whose account has walked no session yet still stands, at what it started with.
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
-    public static IReadOnlyList<PaperStatementRow> Statement(
-        IReadOnlyList<PaperAccountView> views,
-        IReadOnlyDictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>> earlier,
-        AccountSettings? settings,
-        Func<string, DateOnly, decimal?> close)
-    {
-        if (settings is not { } held)
-        {
-            return [];
-        }
-
-        var rows = new List<PaperStatementRow>();
-
-        // A running rule whose account has walked no session yet still stands, at what it started with.
-        foreach (var head in views.Where(view => view.Head).OrderBy(view => SetupFamilies.OrderOf(view.Family)))
-        {
-            rows.Add(new PaperStatementRow(head.Family, head.Key, head.Revision?.Name.ToLowerInvariant() ?? "its starting settings", false, head.Walk is { } walk ? PaperStatement.Of(walk, held.Size, close) : new PaperStatement(held.Size, held.Size, held.Size, [])));
-
-            PaperStatement[] before =
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+    public static IReadOnlyList<PaperStatementRow> Statement(IReadOnlyList<PaperAccountView> views, AccountSettings? settings, Func<string, DateOnly, decimal?> close) =>
+        settings is not { } held
+            ? []
+            :
             [
-                .. (earlier.GetValueOrDefault(head.Key) ?? [])
-                    .OrderBy(one => one.Version == PaperBooks.BeforeRegistration ? 0 : 1)
-                    .ThenBy(one => one.Version.Length)
-                    .ThenBy(one => one.Version, StringComparer.Ordinal)
-                    .Select(one => PaperStatement.Of(one.Walk, held.Size, close, one.Version))
-                    .Where(one => one.Trades.Count > 0),
+                .. views.Where(view => view.Head).OrderBy(view => SetupFamilies.OrderOf(view.Family)).Select(head => new PaperStatementRow(
+                    head.Family,
+                    head.Key,
+                    head.Revision?.Name.ToLowerInvariant() ?? "its starting settings",
+                    head.Walk is { } walk ? PaperStatement.Of(walk, held.Size, close) : new PaperStatement(held.Size, held.Size, held.Size, []))),
             ];
-
-            if (before.Length > 0)
-            {
-                rows.Add(new PaperStatementRow(head.Family, head.Key, EarlierCovers([.. before.Select(one => one.Trades[0].Version!)]), true, PaperStatement.Together(before)));
-            }
-        }
-
-        return rows;
-    }
-
-    // The earlier revisions a statement row covers: "revision 6, its own account", "revisions 5 and 6, each its own account".
-    public static string EarlierCovers(IReadOnlyList<string> versions)
-    {
-        string[] named = [.. versions.Select(version => version == PaperBooks.BeforeRegistration ? version : version.ToLowerInvariant())];
-        string[] numbers = [.. named.Where(one => one.StartsWith("revision ", StringComparison.Ordinal)).Select(one => one["revision ".Length..])];
-        var before = named.Any(one => one == PaperBooks.BeforeRegistration);
-        var listed = numbers.Length switch
-        {
-            0 => string.Empty,
-            1 => "revision " + numbers[0],
-            _ => "revisions " + string.Join(", ", numbers[..^1]) + " and " + numbers[^1],
-        };
-        var all = before ? (listed.Length == 0 ? "bought " + PaperBooks.BeforeRegistration : "bought " + PaperBooks.BeforeRegistration + " and under " + listed) : listed;
-
-        return all + (named.Length == 1 ? ", its own account" : ", each its own account");
-    }
 
     // The live setups' accounts, averaged, on an index: each family's live or provisional account given an equal share of one
     // account of the settings' size, over the sessions from the first day any of them counts, one that began later or has not begun

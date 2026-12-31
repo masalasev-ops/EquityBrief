@@ -203,7 +203,7 @@ public partial class ReadSurface
             new(standing, family, standing, "An account", "A rule.", standing == PaperAccountView.You ? RuleVerdict.Yours : RuleVerdict.NotTested, null, "R", [], null, 0, 0, null, null);
 
         PaperAccountView[] accounts = [Account(PaperAccountView.Live, "pullback"), Account(PaperAccountView.Variant, "pullback"), Account(PaperAccountView.Provisional, "breakout"), Account(PaperAccountView.You, "you")];
-        var page = new PaperPageView(accounts, [], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
+        var page = new PaperPageView(accounts, [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
 
         string Monthly(string state) =>
             renderer.MonthlyRunRegion(new MonthlyRunView(new DateTimeOffset(since.ToDateTime(new TimeOnly(14, 0)), TimeSpan.Zero), state, state == WorryItem.Held ? null : "its history step did not hold", "2026-01", [], 0, 60, null), "#/loop", "#/paper");

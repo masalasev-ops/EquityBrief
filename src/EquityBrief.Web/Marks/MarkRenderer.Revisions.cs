@@ -183,7 +183,7 @@ public sealed partial class MarkRenderer
         return "Of its trades and orders below, " + (parts.Length == 1 ? parts[0] : string.Join(", ", parts[..^1]) + ", and " + parts[^1]) + ". Each row says which.";
     }
 
-    // The running revision's card: the running box, the plan, what changed from the one before, its tiles and its lists.
+    // The running revision's card: the running box, the plan, its tiles and its lists. What changed going into it is the card above's to say.
     // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
     public string RevisionCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
@@ -204,14 +204,7 @@ public sealed partial class MarkRenderer
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
             html.Append(PlanBox(plan, null, running: true));
-            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)));
-
-            if (revision?.Changed is { } changed && before is not null)
-            {
-                html.Append(FormattableString.Invariant($" <span data-changed>Changed from {Escaped(before.Name.ToLowerInvariant())}: {Escaped(Uncapitalised(changed))}.</span>"));
-            }
-
-            html.Append("</p>");
+            html.Append("<p class=\"plan-foot\">" + Escaped(MeasuredWords(head.Family)) + "</p>");
 
             // Which part of the take-profit row each of its trades and orders took, counted, so the row and the prices agree.
             string?[] notes = [.. waiting.Select(row => row.TakeProfitFrom), .. trades.Where(trade => trade.Open is not null).Select(trade => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, trade.Ticker, trade.Listed)))];
@@ -222,7 +215,7 @@ public sealed partial class MarkRenderer
             }
         }
 
-        html.Append(RevisionTiles(head, trades, waiting, revision?.Name.ToLowerInvariant(), [.. HeldNow(page, head).Where(trade => trade.Version is not null)], page.Standings?.Of(head.Family) is { } account ? (SameFigures.IndexOf(link.Universe), account) : null));
+        html.Append(RevisionTiles(head, trades, waiting, revision?.Name.ToLowerInvariant(), page.Standings?.Of(head.Family) is { } account ? (SameFigures.IndexOf(link.Universe), account) : null));
         html.Append(HeldTwice(HeldNow(page, head)) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainLeftOut)}.</p>") : string.Empty);
 
         using var tags = RevisionTags.Use(link.Universe, page.Revisions);
@@ -282,7 +275,7 @@ public sealed partial class MarkRenderer
     // count a verdict needs. Its counts and cash name the revision they cover. The running revision's figures are the ones every page
     // draws of it, each under the mark the night's check reads.
     // see: Every page gives each strategy the same trades and money and return and comparisons with its fund, and a nightly check names any difference
-    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting, string? named = null, IReadOnlyList<PaperBoughtView>? earlier = null, (string Index, EquityBrief.Core.Paper.PaperStatement Account)? stands = null)
+    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting, string? named = null, (string Index, EquityBrief.Core.Paper.PaperStatement Account)? stands = null)
     {
         var under = named is null ? string.Empty : " under " + named;
         var html = new StringBuilder("<div class=\"tiles\">");
@@ -328,11 +321,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{cash:0.00}\" data-invested=\"{invested:0.00}\" data-open=\"{holds}\"><b>{Same(SameFigures.Cash, FormattableString.Invariant($"${cash:#,0}"))}</b><span>Cash, beside ${invested:#,0} invested in {(named is null ? "its" : Escaped(named) + "'s")} open trades</span></div>"));
         }
 
-        var older = earlier is { Count: > 0 }
-            ? FormattableString.Invariant($" <span data-earlier-open=\"{earlier.Count}\">{Escaped(EarlierWords(earlier))}, still open beside them, ${earlier.Sum(trade => (LeftOf(trade) ?? 0) * trade.Buy):#,0} invested</span>")
-            : string.Empty;
-
-        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{Same(SameFigures.Open, App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open")))}{Escaped(under)} · {Same(SameFigures.Waiting, App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting")))}</b> <span>{Same(SameFigures.Closed, App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed")))}: {endings}{(leftOut > 0 ? FormattableString.Invariant($", {leftOut} {EquityBrief.Core.Paper.OrderStatuses.LeftOutWords}") : string.Empty)}</span>{older}</div>"));
+        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{Same(SameFigures.Open, App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open")))}{Escaped(under)} · {Same(SameFigures.Waiting, App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting")))}</b> <span>{Same(SameFigures.Closed, App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed")))}: {endings}{(leftOut > 0 ? FormattableString.Invariant($", {leftOut} {EquityBrief.Core.Paper.OrderStatuses.LeftOutWords}") : string.Empty)}</span></div>"));
         html.Append(FormattableString.Invariant($"<div data-tile=\"made\"><b>{(risks.Length > 0 ? EquityBrief.Core.SignedFigure.Of(risks.Average(), EquityBrief.Core.SignedFigure.Cents) : "none yet")}</b><span>made per $1 risked, closed trades</span></div>"));
 
         if (head?.CountLine is { } count)
@@ -380,11 +369,10 @@ public sealed partial class MarkRenderer
         return html.Append("</tbody></table></div>").ToString();
     }
 
-    // A sale in the last five days as its account's statement holds it: its rule's row, the running revision's or an earlier
-    // one's, by its stock and its listing night.
+    // A sale in the last five days as its account's statement holds it, by its stock and its listing night.
     static StatementTrade? SoldOf(PaperPageView page, LeftOrderView row) =>
         row.Family is { } family && row.Listed is { } listed
-            ? page.Statement.Where(held => held.Family == family).OrderBy(held => held.Earlier)
+            ? page.Statement.Where(held => held.Family == family)
                 .SelectMany(held => held.Statement.Trades)
                 .FirstOrDefault(trade => !trade.Open && trade.Trade.Ticker == row.Ticker && trade.Trade.ListedOn == listed)
             : null;

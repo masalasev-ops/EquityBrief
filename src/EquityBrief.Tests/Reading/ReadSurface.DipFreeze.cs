@@ -180,7 +180,7 @@ public partial class ReadSurface
             // From the 22.3 correction of 2026-10-25 an open dip trade's target reads none, since its plan holds no target
             // and its stop never trails, as Past picks reads it, where a trade whose stop trails reads that it trails.
             static string Bought(decimal? target, bool trails) => new MarkRenderer().PaperBought(
-                new PaperPageView([], [new PaperBoughtView(ReadApi.PageList + "-" + DipRule.Name, DipRule.Name, "M2", null, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 2), 50m, 44m, target, trails, 5, null, null, null, [], null)], [], [], new PaperNotBought([]), [], null),
+                new PaperPageView([], [new PaperBoughtView(ReadApi.PageList + "-" + DipRule.Name, DipRule.Name, "M2", null, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 2), 50m, 44m, target, trails, 5, null, null, null, [], null)], [], new PaperNotBought([]), [], null),
                 new PaperLink("400"));
 
             var dipRow = Assert.Single(Blocks(Bought(null, false), "<tr data-ticker=\"M2\".*?</tr>"));

@@ -12,22 +12,14 @@ public sealed record TradeCountView(int Bought, int Open, int Closed, int MadeMo
 // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
 public sealed record SellingTradeView(string Family, string Who, string Ticker, DateOnly Listed, string Why);
 
-// A trade an earlier version of a family's live rule still holds of a stock: the family, the version that bought it, the day,
-// and from the 22.25 correction of 2026-11-11 whether it was listed before the rule was first registered.
-public sealed record EarlierHoldingView(string Family, string Version, DateOnly Bought, bool BeforeFirstRegistration = false)
-{
-    public string Words(string setup) =>
-        FormattableString.Invariant($"An earlier version of {setup} still holds this stock, bought on {Bought.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}{(BeforeFirstRegistration ? ", before the rule was first registered" : " under " + Version)}. It counts among {TradeGroupsView.SystemWords} and not toward this version's verdict.");
-}
-
-// The named groups, once: the system's trades, every trade the live rules bought under any version since each family first
-// went live; this version's trades, those of each rule as registered now, which alone count toward a verdict; the same
-// trades before this version, those a replay under the version reproduced from before its first session, kept apart under
-// each account; the earlier versions' trades; and the stocks to buy at the next session's open, which are in none of them until
-// bought. The system's are the other three added. The words each group is named in are here, so that every page says the
-// same.
+// The named groups, once: the system's trades, every trade the live rules bought; this version's trades, those of each rule as
+// registered now, which alone count toward a verdict; the same trades before this version, those a replay under the version
+// reproduced from before its first session, kept apart under each account; and the stocks to buy at the next session's open, which
+// are in none of them until bought. The system's are the other two added, and an earlier version's trades are in none. The words
+// each group is named in are here, so that every page says the same.
 // see: Every count of trades names its group and one function works the four groups
-public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince, TradeCountView System, TradeCountView ThisVersion, TradeCountView EarlierVersions, int ToBuy, int ToBuyFromReshuffles = 0)
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince, TradeCountView System, TradeCountView ThisVersion, int ToBuy, int ToBuyFromReshuffles = 0)
 {
     // The new picks among those to buy, the rest being the monthly books' reshuffle.
     public int NewPicks => ToBuy - ToBuyFromReshuffles;
@@ -79,8 +71,6 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     public const string VersionWords = "this version's trades";
 
     public const string SameGroupWords = "the same trades before this version";
-
-    public const string EarlierWords = "earlier versions' trades";
 
     // From the operator's order of 2026-11-14 the night the groups are counted on, whose next session's open a sale or a buy
     // happens at, named from the trading calendar.
@@ -136,12 +126,12 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 
     // The first day any trade it counts could be bought: the earliest of the current rules' starts, and the day the rules first went
-    // live where it counts what an earlier version bought.
+    // live where it counts the same trades from before them.
     // see: The accounts together count from the first day any of them began, for the strategies and the fund alike
-    DateOnly? CountedFrom => EarlierVersions.Bought + SameTrades.Bought > 0 ? FirstLive : VersionSince ?? FirstLive;
+    DateOnly? CountedFrom => SameTrades.Bought > 0 ? FirstLive : VersionSince ?? FirstLive;
 
-    // Paper trading's line above its fold of earlier versions, as the operator worded it, naming no account's start: each
-    // account's day stands on its own tile.
+    // Paper trading's line on every trade, as the operator worded it, naming no account's start: each account's day stands on its
+    // own tile.
     public string SystemLine =>
         FormattableString.Invariant($"The system has bought {System.Bought} {(System.Bought == 1 ? "trade" : "trades")}{(CountedFrom is { } first ? " since " + Day(first) : string.Empty)}: {System.Open} open, {(System.Selling > 0 ? Selling(System.Selling, Night) + ", " : string.Empty)}{System.AtTarget} reached their target, {System.AtStop} hit their stop, {(System.Closed - System.AtTarget - System.AtStop is > 0 and var other ? $"{other} sold by their rules' other exits, " : string.Empty)}{Overall} overall.");
 

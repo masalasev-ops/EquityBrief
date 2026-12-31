@@ -8,10 +8,12 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// 22.25: every count of trades names its group and comes from one function. The night after a constructed restart: a rule
-// that first went live on 2 October and was registered again on 3 November, holding trades of both versions and one stock
-// waiting on the open, beside a monthly book and a variant, whose trades are nobody's count.
+// Every count of trades names its group and comes from one function. The night after a constructed restart: a rule that first went
+// live on 2 October and was registered again on 3 November, holding a trade of its running version, three the same rule bought
+// before it, one of an older version and one stock waiting on the open, beside a monthly book and a variant. The older version's
+// trade and the variant's are nobody's count.
 // see: Every count of trades names its group and one function works the four groups
+// see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 public partial class ReadSurface
 {
     static readonly DateOnly RestartNight = new(2026, 11, 4);
@@ -36,13 +38,17 @@ public partial class ReadSurface
                 (BoughtTrade("NEW1", new DateOnly(2026, 11, 4)), null),
             ],
             new DateOnly(2026, 11, 4),
-            Earlier:
+            Earlier: [(BoughtTrade("OLDER", new DateOnly(2026, 10, 7)), null, "Revision 1")],
+            Unfilled: [("WAIT", RestartNight, PaperAccount.Waiting), ("GONE", RestartNight, "no open was stored")])
+        {
+            Same =
             [
-                (BoughtTrade("WIN", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 20), 120m, 120m, 95m), 2.0, "the version registered 2026-10-02"),
-                (BoughtTrade("LOSS", new DateOnly(2026, 10, 6), new DateOnly(2026, 10, 21), 95m, 120m, 95m), -1.0, "the version registered 2026-10-02"),
-                (BoughtTrade("HELD", new DateOnly(2026, 10, 28)), null, "the version registered 2026-10-23"),
+                (BoughtTrade("WIN", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 20), 120m, 120m, 95m), 2.0),
+                (BoughtTrade("LOSS", new DateOnly(2026, 10, 6), new DateOnly(2026, 10, 21), 95m, 120m, 95m), -1.0),
+                (BoughtTrade("HELD", new DateOnly(2026, 10, 28)), null),
             ],
-            Unfilled: [("WAIT", RestartNight, PaperAccount.Waiting), ("GONE", RestartNight, "no open was stored")]),
+            SameSince = new DateOnly(2026, 10, 2),
+        },
         new PaperAccountSource(
             "book-quality",
             QualityRule.Name,
@@ -78,17 +84,18 @@ public partial class ReadSurface
             "GSPC");
 
     [Fact]
-    public void AfterARestartTheSystemsTradesThisVersionsAndTheEarlierVersionsAreCountedByHand()
+    public void AfterARestartTheSystemsTradesAndThisVersionsAreCountedByHandAndAnOlderVersionsInNeither()
     {
         var groups = RestartGroups();
 
-        // Worked by hand: four bought under the rule across its versions, the variant's in no group. Open: NEW1 and HELD.
-        // Closed: WIN at its target and LOSS at its stop. This version's: NEW1 alone, its restart reset the verdict's count.
+        // Worked by hand: NEW1 of this version and the three the same rule bought before it, OLDER and the variant's in no group.
+        // Open: NEW1 and HELD. Closed: WIN at its target and LOSS at its stop. This version's: NEW1 alone, its restart reset the
+        // verdict's count.
         Assert.Equal(new DateOnly(2026, 10, 2), groups.FirstLive);
         Assert.Equal((4, 2, 2), (groups.System.Bought, groups.System.Open, groups.System.Closed));
         Assert.Equal((1, 1, 1), (groups.System.MadeMoney, groups.System.AtTarget, groups.System.AtStop));
         Assert.Equal((1, 1, 0), (groups.ThisVersion.Bought, groups.ThisVersion.Open, groups.ThisVersion.Closed));
-        Assert.Equal((3, 1, 2), (groups.EarlierVersions.Bought, groups.EarlierVersions.Open, groups.EarlierVersions.Closed));
+        Assert.Equal((3, 1, 2), (groups.SameTrades.Bought, groups.SameTrades.Open, groups.SameTrades.Closed));
 
         // To buy: WAIT and the two the book's reshuffle chose, none of them open; GONE holds no fill for its own reason.
         Assert.Equal(3, groups.ToBuy);
@@ -148,21 +155,6 @@ public partial class ReadSurface
             RestartGroups().SystemLine);
     }
 
-    [Fact]
-    public void TheStockAnEarlierVersionHoldsIsNamedWithThatVersionAndNoOtherIs()
-    {
-        var held = Assert.Single(TradeGroups.EarlierHoldings(RestartSources(), "HELD", RestartNight));
-
-        Assert.Equal("the version registered 2026-10-23", held.Version);
-        Assert.Equal(
-            "An earlier version of Earnings drift still holds this stock, bought on 28 Oct 2026 under the version registered 2026-10-23. It counts among the system's trades and not toward this version's verdict.",
-            held.Words("Earnings drift"));
-
-        // One the earlier version sold, and one the current version holds, draw nothing.
-        Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "WIN", RestartNight));
-        Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "NEW1", RestartNight));
-    }
-
     // Home's line on the closed trades of every running strategy, drawn by Home's own function, and its cards of the orders that wait,
     // the reshuffle's two alone on this night.
     static string HomeAfterTheRestart =>
@@ -172,7 +164,7 @@ public partial class ReadSurface
         $"<p>{SinglePageApp.SystemLine(new HomePast(new DateOnly(2026, 10, 2), closed, won, lost, together, true, "SPY", []), Universes.Large.Code)} <a href=\"#/paper/closed?universe=500\">Closed trades</a> lists each.</p>";
 
     const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from Strong earnings.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
-    const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall.</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";
+    const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall. 3 of them are the same trades before this version, kept apart under each account below and in none of its figures.</p>";
 
     [Fact]
     public void TheProofPassesEachPageDrawingItsGroupsCountAfterARestart()
@@ -200,7 +192,8 @@ public partial class ReadSurface
     [InlineData("1 reached", "0 reached", "paper", "Paper trading's reached target are the system's")]
     [InlineData("1 hit their", "0 hit their", "paper", "Paper trading's hit their stop are the system's")]
     [InlineData("trades: 1 open", "trades: 2 open", "paper", "Paper trading's open of this version are this version's")]
-    [InlineData("versions: 3 trades", "versions: 0 trades", "paper", "Paper trading's fold counts the earlier versions'")]
+    [InlineData("3 of them are", "2 of them are", "paper", "Paper trading's same trades before this version are that group's")]
+    [InlineData("of its figures.", "of its figures. Earlier versions: 1 trade a rule's earlier versions listed", "paper", "Paper trading counts no trade of an earlier version")]
     public void TheProofFailsAPageCountingAnotherGroupAfterARestart(string right, string wrong, string which, string rule)
     {
         var home = which == "home" ? HomeAfterTheRestart.Replace(right, wrong, StringComparison.Ordinal) : HomeAfterTheRestart;
@@ -213,7 +206,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void AnEarlierVersionsSplitThatDoesNotAddUpFailsAndAPageDrawingNoCountIsUnexamined()
+    public void ASplitOfTheSystemsTradesThatDoesNotAddUpFailsAndAPageDrawingNoCountIsUnexamined()
     {
         var groups = RestartGroups();
         var broken = groups with { ThisVersion = groups.ThisVersion with { Bought = 2 } };
@@ -222,16 +215,16 @@ public partial class ReadSurface
         Assert.All(CountsProof.Check(groups, string.Empty, TonightAfterTheRestart, PaperAfterTheRestart).Where(verdict => verdict.Rule.StartsWith("Home", StringComparison.Ordinal)), verdict => Assert.Equal("unexamined", verdict.Verdict));
     }
 
-    // The same night where no earlier version of the drift holds a trade, as every page reads the groups: the line on the open trades
-    // gives their count once, the line on what the system bought counts from the current rules' own start, the quality book's of
-    // 1 Nov, and a page with no fold of earlier versions' trades has none to count. A wrong count and such a fold each fail.
-    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
+    // The same night where the drift's running version bought every trade counted, as every page reads the groups: the line on the
+    // open trades gives their count once, and the line on what the system bought counts from the current rules' own start, the
+    // quality book's of 1 Nov. A wrong count fails, and so does a page counting an older version's trades.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
     [Fact]
     public void WhereTheCurrentRulesBoughtEveryTradeEachLineGivesTheirCountOnceAndTheProofReadsIt()
     {
         TradeGroupsView Groups(params string[] bought) =>
             TradeGroups.Of(
-                [RestartSources()[0] with { Trades = [.. bought.Select(ticker => (BoughtTrade(ticker, RestartNight), (double?)null))], Earlier = [] }, .. RestartSources().Skip(1)],
+                [RestartSources()[0] with { Trades = [.. bought.Select(ticker => (BoughtTrade(ticker, RestartNight), (double?)null))], Same = [], SameSince = null }, .. RestartSources().Skip(1)],
                 RestartNight,
                 (_, _) => 110m,
                 [
@@ -259,7 +252,7 @@ public partial class ReadSurface
             Assert.Equal(open, groups.OpenLine("S&P 500"));
             Assert.All(Checked(groups, open), verdict => Assert.Equal("pass", verdict.Verdict));
             Assert.Equal(
-                "Paper trading's fold counts the earlier versions'",
+                "Paper trading counts no trade of an earlier version",
                 Assert.Single(Checked(groups, open, "<details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>"), verdict => verdict.Verdict != "pass").Rule);
         }
 
@@ -370,43 +363,18 @@ public partial class ReadSurface
         Assert.Equal(2, CountsProof.Check(groups, HomeAfterTheRestart, TonightAfterTheRestart, PaperAfterTheRestart).Count(verdict => verdict.Verdict == "fail"));
     }
 
-    // The operator's amendment of 22.17: the copy's fold, each row its stock, family, "an earlier version", the day and its end, no version.
-    [Fact]
-    public void TheReadOnlyCopysFoldDrawsEveryEarlierTradeAndNoVersion()
-    {
-        const string Version = "the live quality rule at a score of 7 in 9, code f6b52da6e0c6";
-        var row = new PaperBoughtView("k", QualityRule.Name, "AUB", "Atlantic Union", new DateOnly(2026, 10, 23), new DateOnly(2026, 10, 26), 40.06m, null, null, false, null, null, null, null, [], null, Version);
-        var page = new PaperPageView([], [], [], [row], new PaperNotBought([]), [], null);
-
-        var copy = new MarkRenderer { Copying = true }.PaperBought(page, new PaperLink("500", null, false, null, null, null));
-        var read = new MarkRenderer().PaperBought(page, new PaperLink("500", null, false, null, null, null));
-
-        Assert.Contains("<td>an earlier version</td>", copy, StringComparison.Ordinal);
-        Assert.Contains("data-ticker=\"AUB\"", copy, StringComparison.Ordinal);
-        Assert.DoesNotContain("f6b52da6e0c6", copy, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-version", copy, StringComparison.Ordinal);
-        Assert.Contains("f6b52da6e0c6", read, StringComparison.Ordinal);
-
-        // The upload's leak check reads the fold with the rest of the page: this copy passes it and the operator's own is refused.
-        var needles = EquityBrief.Web.Cloudflare.SiteCopy.MethodNeedles([Version], [Version]);
-
-        Assert.Empty(EquityBrief.Web.Cloudflare.SiteCopy.Leaks("screens/paper.html", copy, needles));
-        Assert.NotEmpty(EquityBrief.Web.Cloudflare.SiteCopy.Leaks("screens/paper.html", read, needles));
-    }
-
-    // The 22.25 correction of 2026-11-11, on the operator's answer that the same trades before a version are a group of their
-    // own: the drift registered again on 3 November, its replay reproducing its trades from 30 October, SAME1 open and SAME2
-    // sold at its stop listed in between.
+    // On the operator's answer that the same trades before a version are a group of their own: two more of them beside the restart's
+    // three, SAME1 open and SAME2 sold at its stop.
     static IReadOnlyList<PaperAccountSource> SameSources() =>
     [
         RestartSources()[0] with
         {
             Same =
             [
+                .. RestartSources()[0].Same,
                 (BoughtTrade("SAME1", new DateOnly(2026, 10, 31)), null),
                 (BoughtTrade("SAME2", new DateOnly(2026, 10, 31), new DateOnly(2026, 11, 3), 95m, 120m, 95m), -1.0),
             ],
-            SameSince = new DateOnly(2026, 10, 30),
         },
         .. RestartSources().Skip(1),
     ];
@@ -429,19 +397,18 @@ public partial class ReadSurface
         $"<p>1 new pick to buy at Thursday's open, all from Strong earnings.</p><p>{groups.OpenLine("S&P 500")} None ended tonight.</p><p>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>";
 
     static string PaperWithTheSame(TradeGroupsView groups) =>
-        $"<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>{groups.SystemLine} {groups.SameLine}</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";
+        $"<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>{groups.SystemLine} {groups.SameLine}</p>";
 
     [Fact]
-    public void TheSameTradesBeforeAVersionAreAGroupOfTheirOwnAndTheSystemsAreTheOtherThreeAdded()
+    public void TheSameTradesBeforeAVersionAreAGroupOfTheirOwnAndTheSystemsAreTheTwoAdded()
     {
         var groups = SameGroups();
 
-        // Worked by hand: this version's NEW1; the same trades SAME1, open, and SAME2, at its stop; the earlier versions' WIN at
-        // its target, LOSS at its stop and HELD, open. The system's are the six: three open, three closed, WIN alone making
-        // money, one at its target and two at their stops, the mean of +20%, -5%, -5% and three open at +10% being +6.67%.
+        // Worked by hand: this version's NEW1; the same trades WIN at its target, LOSS and SAME2 at their stops, and HELD and SAME1,
+        // open. The system's are the six: three open, three closed, WIN alone making money, one at its target and two at their
+        // stops, the mean of +20%, -5%, -5% and three open at +10% being +6.67%. OLDER is in none.
         Assert.Equal((1, 1, 0), (groups.ThisVersion.Bought, groups.ThisVersion.Open, groups.ThisVersion.Closed));
-        Assert.Equal((2, 1, 1, 1), (groups.SameTrades.Bought, groups.SameTrades.Open, groups.SameTrades.Closed, groups.SameTrades.AtStop));
-        Assert.Equal((3, 1, 2), (groups.EarlierVersions.Bought, groups.EarlierVersions.Open, groups.EarlierVersions.Closed));
+        Assert.Equal((5, 2, 3, 2), (groups.SameTrades.Bought, groups.SameTrades.Open, groups.SameTrades.Closed, groups.SameTrades.AtStop));
         Assert.Equal((6, 3, 3), (groups.System.Bought, groups.System.Open, groups.System.Closed));
         Assert.Equal((1, 1, 2), (groups.System.MadeMoney, groups.System.AtTarget, groups.System.AtStop));
         Assert.Equal(0.066667, groups.System.MeanReturn!.Value, 6);
@@ -450,25 +417,25 @@ public partial class ReadSurface
         // version's NEW1 among them, since 1 Nov, the earlier of the two live accounts' starts, the drift's 4 Nov and the
         // quality book's 1 Nov.
         Assert.Equal("3 trades are open on the S&P 500, 1 of them bought under the current rules since 1 Nov.", groups.OpenLine("S&P 500"));
-        Assert.Equal("2 of them are the same trades before this version, kept apart under each account below and in none of its figures.", groups.SameLine);
+        Assert.Equal("5 of them are the same trades before this version, kept apart under each account below and in none of its figures.", groups.SameLine);
 
-        // A night with no such trade draws no same line, and its open line counts NEW1 and HELD.
+        // Without the two its open line counts NEW1 and HELD, and with none of them it draws no such line.
         Assert.Equal("2 trades are open on the S&P 500, 1 of them bought under the current rules since 1 Nov.", RestartGroups().OpenLine("S&P 500"));
-        Assert.Empty(RestartGroups().SameLine);
+        Assert.Empty((groups with { SameTrades = new TradeCountView(0, 0, 0, 0, 0, 0, null) }).SameLine);
     }
 
     [Fact]
     public void PaperTradingNamesTheSameTradesBeneathWhatTheSystemBought()
     {
         var groups = SameGroups();
-        var page = new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, Groups: groups);
+        var page = new PaperPageView([], [], [], new PaperNotBought([]), [], null, Groups: groups);
         var drawn = new MarkRenderer().PaperBought(page, new PaperLink("500", null, false, null, null, null)).Replace("&#39;", "'", StringComparison.Ordinal);
 
-        Assert.Contains("data-same-trades=\"2\">The system has bought 6 trades since 2 Oct: 3 open, 1 reached their target, 2 hit their stop, <span class=\"gain\">+6.7%</span> overall. 2 of them are the same trades before this version, kept apart under each account below and in none of its figures. <a href=", drawn, StringComparison.Ordinal);
+        Assert.Contains("data-same-trades=\"5\">The system has bought 6 trades since 2 Oct: 3 open, 1 reached their target, 2 hit their stop, <span class=\"gain\">+6.7%</span> overall. 5 of them are the same trades before this version, kept apart under each account below and in none of its figures. <a href=", drawn, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void TheProofHoldsTheSameTradesToTheirGroupAndTheSystemsToTheFourAdded()
+    public void TheProofHoldsTheSameTradesToTheirGroupAndTheSystemsToTheTwoAdded()
     {
         var groups = SameGroups();
         var verdicts = CountsProof.Check(groups, HomeWithTheSame, TonightWithTheSame(groups), PaperWithTheSame(groups));
@@ -483,7 +450,7 @@ public partial class ReadSurface
             "Paper trading's same trades before this version are that group's",
             Assert.Single(CountsProof.Check(groups, HomeWithTheSame, TonightWithTheSame(groups), PaperWithTheSame(groups).Replace(groups.SameLine, string.Empty, StringComparison.Ordinal)), verdict => verdict.Verdict != "pass").Rule);
 
-        // The system's six are this version's one, the same two and the earlier three: a split leaving the same out fails.
+        // The system's six are this version's one and the same five: a split leaving the same out fails.
         var left = groups with { SameTrades = new TradeCountView(0, 0, 0, 0, 0, 0, null) };
 
         Assert.Contains(CountsProof.Check(left, HomeWithTheSame, TonightWithTheSame(left), PaperWithTheSame(left)), verdict => verdict.Rule.StartsWith("The system's trades are", StringComparison.Ordinal) && verdict.Verdict == "fail");
@@ -547,13 +514,12 @@ public partial class ReadSurface
         Assert.Equal("fail", CountsProof.Check(RestartGroups(), home.Replace("ideas: 0 stocks", "ideas: 1 stock", StringComparison.Ordinal), TonightAfterTheRestart, PaperAfterTheRestart).Single(verdict => verdict.Rule == rule).Verdict);
     }
 
-    // The 22.25 correction of 2026-11-11, from phase 22's second sign-off review (G1): the approved change to the S&P 500's
-    // Quality rule reworded its live rule at 21:43Z on 2026-11-10, and its earlier live rule's eleven trades fell out of every
-    // group, the system's 135 reading 132. Here the book is reworded the same way: the earlier words, first registered on
-    // 25 Oct, hold BEFORE, chosen on 23 Oct before the family went live, AFTER, chosen on 2 Nov, and SHUT, sold, and DUP,
-    // chosen on 10 Nov by both words; the new words, registered on 10 Nov, hold DUP and NEW.
+    // A book reworded by an approved change, as the S&P 500's Quality was on 2026-11-10: the earlier words, first registered on
+    // 25 Oct, hold BEFORE, chosen on 23 Oct before the family went live, AFTER, chosen on 2 Nov, and SHUT, sold, and DUP, chosen on
+    // 10 Nov by both words; the new words, registered on 10 Nov, hold DUP and NEW. The account keeps the earlier words' trades
+    // apart by the version that listed each, and no count holds one.
     [Fact]
-    public void ABookRewordedByAnApprovedChangeKeepsItsEarlierWordsTradesAmongTheEarlierVersions()
+    public void ABookRewordedByAnApprovedChangeKeepsItsEarlierWordsTradesApartAndInNoCount()
     {
         const string Before = "the live S&P 500 quality rule at a score of 7 in 9";
         const string After = "the live S&P 500 quality rule at a score of 7 in 9, its list ordered by the learned score";
@@ -580,51 +546,18 @@ public partial class ReadSurface
         var head = sources.Single(account => account.Family == QualityRule.Name && account.Standing == PaperAccountView.Live);
         var groups = TradeGroups.Of(sources, night, (_, _) => 110m, register, "GSPC", QualityRule.Name);
 
-        // Worked by hand: this version's DUP and NEW, listed from 10 Nov under the new words, both open; the same none, no
-        // replay carrying the record back; the earlier versions' BEFORE and AFTER open and SHUT sold, the earlier words' DUP
-        // counted once under the new words. The system's five, four open and one closed.
+        // Worked by hand: this version's DUP and NEW, listed from 10 Nov under the new words, both open, and the system's no more;
+        // the same none, no replay carrying the record back.
         Assert.Equal(["DUP", "NEW"], head.Trades.Select(one => one.Trade.Ticker).Order(StringComparer.Ordinal));
         Assert.Equal((2, 2), (groups.ThisVersion.Bought, groups.ThisVersion.Open));
         Assert.Equal(0, groups.SameTrades.Bought);
-        Assert.Equal((3, 2, 1), (groups.EarlierVersions.Bought, groups.EarlierVersions.Open, groups.EarlierVersions.Closed));
-        Assert.Equal((5, 4, 1), (groups.System.Bought, groups.System.Open, groups.System.Closed));
+        Assert.Equal((2, 2, 0), (groups.System.Bought, groups.System.Open, groups.System.Closed));
 
         // Each named by the version that listed it: BEFORE and SHUT before the family's first registration, AFTER by the
-        // earlier words' registration of 25 Oct; and the stock's page naming the earlier version that holds it.
+        // earlier words' registration of 25 Oct.
         Assert.Equal(
             [("AFTER", "Revision 1"), ("BEFORE", PaperBooks.BeforeRegistration), ("SHUT", PaperBooks.BeforeRegistration)],
             (head.Earlier ?? []).Select(one => (one.Trade.Ticker, one.Version)).OrderBy(one => one.Ticker, StringComparer.Ordinal));
-        Assert.Equal(PaperBooks.BeforeRegistration, Assert.Single(TradeGroups.EarlierHoldings(sources, "BEFORE", night)).Version);
-        Assert.True(Assert.Single(TradeGroups.EarlierHoldings(sources, "BEFORE", night)).BeforeFirstRegistration);
-        Assert.False(Assert.Single(TradeGroups.EarlierHoldings(sources, "AFTER", night)).BeforeFirstRegistration);
-        Assert.Contains("An earlier version of", Assert.Single(TradeGroups.EarlierHoldings(sources, "AFTER", night)).Words("Quality at a fair price"), StringComparison.Ordinal);
-        Assert.Empty(TradeGroups.EarlierHoldings(sources, "SHUT", night));
-    }
-
-    // The 22.25 correction of 2026-11-11, from phase 22's second sign-off review (G3): the line a stock's chart and name pages
-    // draw where an earlier version holds it named the books by their internal keys, "An earlier version of improving still
-    // holds this stock" on ESNT's page, and read a trade listed before its rule's first registration in after "under",
-    // "bought on 26 Oct 2026 under before its first registration" on FSLR's. On the operator's answer of that day each setup
-    // is named by its label and that case is worded as a sentence. The line is the one the pages draw.
-    [Fact]
-    public void TheLineOfAnEarlierVersionsHoldingNamesItsSetupByItsLabelAndSaysWhenItCameBeforeTheRulesFirstRegistration()
-    {
-        string Line(string family, string version, bool before = false) =>
-            System.Net.WebUtility.HtmlDecode(MarkRenderer.EarlierHoldingLine(new EarlierHoldingView(family, version, new DateOnly(2026, 10, 26), before)));
-
-        foreach (var (family, label) in new[] { (ImprovingRule.Name, "Fundamentals"), (QualityRule.Name, "Quality at a fair price"), (HeavyweightRule.Name, "Sector heavyweights"), (DriftRule.Name, "Strong earnings") })
-        {
-            var line = Line(family, "the version registered 2026-10-25");
-
-            Assert.Contains($">An earlier version of {label} still holds this stock, bought on 26 Oct 2026 under the version registered 2026-10-25. It counts among the system's trades and not toward this version's verdict.</p>", line, StringComparison.Ordinal);
-            Assert.DoesNotContain($" of {family} still", line, StringComparison.Ordinal);
-        }
-
-        Assert.Contains(
-            ">An earlier version of Quality at a fair price still holds this stock, bought on 26 Oct 2026, before the rule was first registered. It counts among the system's trades and not toward this version's verdict.</p>",
-            Line(QualityRule.Name, PaperBooks.BeforeRegistration, before: true),
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("under before", Line(QualityRule.Name, PaperBooks.BeforeRegistration, before: true), StringComparison.Ordinal);
     }
 
     [Fact]

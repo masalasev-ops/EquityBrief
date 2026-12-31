@@ -55,11 +55,10 @@ public static partial class CountsProof
             Same("Paper trading's reached target are the system's", Read(onPaper, @"(\d+) reached their target"), groups.System.AtTarget),
             Same("Paper trading's hit their stop are the system's", Read(onPaper, @"(\d+) hit their stop"), groups.System.AtStop),
             Same("Paper trading's open of this version are this version's", Read(onPaper, @"This version's trades: (\d+) open", "No live setup has bought a trade under its current version"), groups.ThisVersion.Open),
-            // A page drawing no fold of them draws none.
-            // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
-            Same("Paper trading's fold counts the earlier versions'", Read(onPaper, @"Earlier versions: (\d+) trades?", "The system has bought"), groups.EarlierVersions.Bought),
+            // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+            Same("Paper trading counts no trade of an earlier version", Read(onPaper, @"Earlier versions: (\d+) trades?", "The system has bought"), 0),
             Same("Paper trading's same trades before this version are that group's", Read(onPaper, @"(\d+) of them (?:is|are) the same trades? before this version", "The system has bought"), groups.SameTrades.Bought),
-            new("The system's trades are this version's, the same before it and the earlier versions'", groups.System.Bought == groups.ThisVersion.Bought + groups.SameTrades.Bought + groups.EarlierVersions.Bought && groups.System.Open == groups.ThisVersion.Open + groups.SameTrades.Open + groups.EarlierVersions.Open ? Pass : Fail),
+            new("The system's trades are this version's and the same before it", groups.System.Bought == groups.ThisVersion.Bought + groups.SameTrades.Bought && groups.System.Open == groups.ThisVersion.Open + groups.SameTrades.Open ? Pass : Fail),
 
             // From the 23.10 correction of 2026-11-13 the orders earlier nights placed still waiting for their price, a group
             // of their own on Home beneath its heading and on Tonight beneath the open trades. Home's holds the monthly books' orders

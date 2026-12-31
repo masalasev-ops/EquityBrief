@@ -12,9 +12,9 @@ public sealed record PickerCardView(string Key, string Name, double? Return, dou
 // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
 public sealed partial class MarkRenderer
 {
-    // Every trade a rule holds open tonight: its running revision's account's and those its earlier revisions still hold.
+    // Every trade a rule's account holds open tonight.
     public static IReadOnlyList<PaperBoughtView> HeldNow(PaperPageView page, PaperAccountView head) =>
-        [.. (page.Traded.GetValueOrDefault(head.Key) ?? []).Concat(page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Open is not null).Select(trade => Stated(page, trade))];
+        [.. (page.Traded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Open is not null).Select(trade => Stated(page, trade))];
 
     // A trade with its account's state from the one read.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
@@ -22,17 +22,6 @@ public sealed partial class MarkRenderer
         page.Statuses?.OfFamily(trade.Family, trade.Ticker, trade.Listed) is { } status
             ? trade with { Status = status, HalfSold = trade.HalfSold ?? (trade.Open is null ? null : EquityBrief.Core.Paper.OrderStatuses.SoldSoFar(status.Words)) }
             : trade;
-
-    // The trades an earlier revision bought, by the revision: "2 bought under revision 2, 1 bought before its first
-    // registration"; empty where every trade is the running revision's.
-    public static string EarlierWords(IReadOnlyList<PaperBoughtView> held)
-    {
-        static bool Before(string version) => version == Core.Paper.PaperBooks.BeforeRegistration;
-
-        var earlier = held.Where(trade => trade.Version is not null).GroupBy(trade => trade.Version!, StringComparer.Ordinal).OrderBy(group => Before(group.Key)).ThenByDescending(group => group.Key, StringComparer.Ordinal);
-
-        return string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought {(Before(group.Key) ? string.Empty : "under ")}{group.Key.ToLowerInvariant()}")));
-    }
 
     // The note a list of every strategy ends at, which the sweep reads it to.
     public const string StrategyListEnd = "<!-- the strategies end -->";
@@ -129,7 +118,7 @@ public sealed partial class MarkRenderer
             {
                 html.Append(FormattableString.Invariant($"<tr class=\"not-taken\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatuses.Unbought(trade.Status), trade.Status)} data-row-of=\"{counted}\">"));
                 html.Append(StockTd(trade.Ticker, trade.Company));
-                html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(trade.Family))}{(trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version.ToLowerInvariant())}</span>") : string.Empty)}</td>"));
+                html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(trade.Family))}</td>"));
                 html.Append(FormattableString.Invariant($"<td>{trade.Listed:d MMM}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}</tr>"));
             }
 

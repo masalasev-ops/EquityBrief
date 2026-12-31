@@ -44,6 +44,9 @@ public static class ReaderText
     // see: The picker's versions read as versions on every page, each account of the picker's by its one name
     const string NotThePickers = @"(?<!picker |picker, |picker's |picker’s |replaced by )";
 
+    // The name of the page the older versions stand on, which a strategy's page links and which reads the same there as in the menu.
+    const string NotThePage = "(?<!(?-i:Older) )";
+
     // The market's breadth in the reader's words.
     public const string Breadth = "share of stocks above their 200-day average";
 
@@ -112,7 +115,7 @@ public static class ReaderText
         (@"live setups", "running revisions"),
         (@"live setup's", "running revision's"),
         (@"live setup", "running revision"),
-        (NotThePickers + "versions", "revisions"),
+        (NotThePickers + NotThePage + "versions", "revisions"),
         (NotThePickers + "version's(?! fixed-5)", "revision's"),
         (NotThePickers + "version" + NorNumbered, "revision"),
         (NotByTheNews + "held back", "set aside"),
@@ -235,7 +238,7 @@ public static class ReaderText
         (@"live rule's", "running revision's"),
         (@"live rule", "running revision"),
         (@"live (pullback|breakout|drift|dip|heavyweights|quality|Fundamentals) rule", "running $1 revision"),
-        (NotThePickers + "(?<!reading |short )versions", "revisions"),
+        (NotThePickers + NotThePage + "(?<!reading |short )versions", "revisions"),
         (NotThePickers + "(?<!reading |short )version's(?! fixed-5)", "revision's"),
         (NotThePickers + "(?<!reading |short )version" + NorNumbered, "revision"),
     ];

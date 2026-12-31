@@ -7,7 +7,7 @@ using EquityBrief.Core.Verdicts;
 namespace EquityBrief.Web.Marks;
 
 // A rule page's four cards off the newest finished sums run, each figure as its row stores it and none worked here: how the
-// rule reached its running revision, each revision with when it ran and why it was made, and what the running one has bought and
+// rule reached its running revision, when that one started and why it was made, and what it has bought and
 // made; the rule followed as one account beside its index's fund; its record a year
 // at a time and by its index against its 200-day average; and three ways its record can look like skill when it is not.
 // see: The verdict sums run after each monthly run alone as a job of their own, and store every figure the pages draw
@@ -16,9 +16,12 @@ public sealed partial class MarkRenderer
 {
     public const string NotWorkedOut = "Not worked out yet. These figures are worked out by a job of their own outside the night, and its first run fills them in.";
 
-    public const string HistorySummary = "One line for each revision, newest first: when it ran, what changed going into it and why, and what the next one changed. Beneath them, what the revision running now has bought and made.";
+    public const string HistorySummary = "The version running now: when it started, what changed going into it and why. Beneath it, what it has bought and made.";
 
-    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. What an earlier revision bought and made is kept, counts in no total and is drawn on no page.";
+    public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have.";
+
+    // What stands for a change no plain line is written of yet.
+    public const string NotWrittenDown = "Not written down yet";
 
     // A revision's closed trades against the index's other stocks: its mean over the trades compared, how many of those closed
     // they are and what the rest wait on or why they never will be; a row a run wrote before it counted them says the next run
@@ -130,15 +133,13 @@ public sealed partial class MarkRenderer
     public static string HistoryTitle(PaperAccountView head) =>
         FormattableString.Invariant($"How {FamilyName(head.Family)} reached {(head.Revisions.FirstOrDefault(revision => revision.Running) is { } running ? "revision " + running.Number : "its starting settings")}");
 
-    // Each revision newest first, what changed going into it and why as the sums stored them, matched by its number, and what the next
-    // one changed; then what the revision running now has bought and made, once a night has run it. What an earlier one bought or made
-    // stands nowhere on it.
-    // see: A replaced setting's trades stand on no page and in no total, and every row of them stays stored
-    public static string HistoryCard(PaperPageView page, PaperAccountView head)
+    // The revision running now alone: when it started, what the one before it did and what it does, and why, each in words that need
+    // nothing else read; then what it has bought and made, once a night has run it, and where the ones before it stand, which this page
+    // draws none of.
+    // see: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
+    public static string HistoryCard(PaperPageView page, PaperAccountView head, string? older = null)
     {
-        var stored = page.Sums?.Of(head.Family)?.Revisions ?? [];
         var html = new StringBuilder(CardSummary(HistorySummary));
-        RevisionView[] revisions = [.. head.Revisions.Where(revision => revision.Running), .. head.Revisions.Where(revision => !revision.Running).Reverse()];
         var notYet = Escaped(page.Sums is null ? "Not worked out yet" : "Not in the newest run");
 
         if (page.Sums is null)
@@ -146,31 +147,37 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(NotWorkedOut)}</p>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-history data-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\" data-revisions=\"{revisions.Length}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th><th>What the next revision changed</th></tr></thead><tbody>"));
-
-        foreach (var revision in revisions)
+        if (head.Revisions.FirstOrDefault(revision => revision.Running) is { } running)
         {
-            var next = head.Revisions.FirstOrDefault(one => one.Number == revision.Number + 1);
-            var row = stored.FirstOrDefault(one => one.Number == revision.Number);
+            var (first, change) = (head.Revisions[0].Number == running.Number, page.Changed.GetValueOrDefault(head.Key));
+            var why = first ? "none" : change?.Why ?? Core.Candidates.RevisionReasons.NoReason;
+            var (changed, reason) = first ? (Escaped(RevisionView.FirstSettings), "-")
+                : change is null ? (Escaped(NotWrittenDown), Escaped(NotWrittenDown))
+                : ($"<b>Before:</b> {Escaped(change.Before)}<br><b>Now:</b> {Escaped(change.After)}", Escaped(change.Why));
 
-            // One that started after the newest run of the sums reads its change off its settings and its reason off the committed list.
-            // see: A revision's reason is a committed line citing the decision, entry or approval it came from
-            var (changed, why, source) = row is not null ? (row.Changed, row.Why, row.WhyFrom)
-                : page.Sums is not null && revision.Reason is { } reason ? (revision.Changed ?? RevisionView.FirstSettings, reason.Why, reason.Source)
-                : ((string?)null, (string?)null, (string?)null);
+            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-history data-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th></tr></thead><tbody>"));
+            html.Append(FormattableString.Invariant($"<tr data-revision=\"{running.Number}\" data-running=\"yes\" data-why=\"{Escaped(why)}\"><td>{Escaped(running.Name)}</td><td>{Escaped("Since " + RevisionView.Day(running.From))}</td><td>{changed}</td><td>{reason}</td></tr></tbody></table></div>"));
 
-            html.Append(FormattableString.Invariant($"<tr data-revision=\"{revision.Number}\" data-running=\"{(revision.Running ? "yes" : "no")}\" data-why=\"{Escaped(why ?? "none")}\">"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(revision.Name)}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(revision.Until is { } until ? RevisionView.Ran(revision.From, until) : "Since " + RevisionView.Day(revision.From))}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{(changed is null ? notYet : Escaped(changed))}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{(why is null ? notYet : Escaped(why) + (source is null ? string.Empty : "<br><span class=\"why-from\">From: " + Escaped(source) + "</span>"))}</td>"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } after ? Capitalised(after) + "." : "-")}</td></tr>"));
+            if (change is not null && OlderExplained(string.Join(" ", change.Before, change.After, change.Why)) is { Length: > 0 } explained)
+            {
+                html.Append(explained);
+            }
+
+            if (head.NewFrom is null)
+            {
+                html.Append(RunningSoFar(page, head, running, page.Sums?.Of(head.Family)?.Revisions.FirstOrDefault(one => one.Number == running.Number), notYet));
+            }
         }
 
-        html.Append("</tbody></table></div>");
-        html.Append(head.NewFrom is { } newer ? FormattableString.Invariant($"<p class=\"sh-line\" data-new-from=\"{DayOf(newer)}\">{Escaped(FamilyName(head.Family))} runs new settings from {RevisionView.Day(newer)}. What they buy and make stands here once a night has run them.</p>")
-            : revisions.FirstOrDefault(revision => revision.Running) is { } now ? RunningSoFar(page, head, now, stored.FirstOrDefault(one => one.Number == now.Number), notYet)
-            : string.Empty);
+        if (head.NewFrom is { } newer)
+        {
+            html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-new-from=\"{DayOf(newer)}\">{Escaped(FamilyName(head.Family))} runs new settings from {RevisionView.Day(newer)}. What they buy and make stands here once a night has run them.</p>"));
+        }
+
+        if (older is not null && head.Revisions.Count > 1)
+        {
+            html.Append($"<p class=\"sh-line\">The revisions before it are on <a href=\"{Escaped(older)}\">{App.SinglePageApp.OlderEntry}</a>.</p>");
+        }
 
         return html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">{Escaped(HistoryFoot)}</p>")).ToString();
     }

@@ -82,8 +82,8 @@ public partial class ReadSurface
         PaperTaken[] listed = [new(new PaperTrade("PB", new DateOnly(2026, 10, 1), 50m, 47m, new DateOnly(2026, 11, 3), 55m, null, 1, Edge: 1.5), 10, null)];
         decimal? Close(string ticker, DateOnly day) => null;
         PaperStatementRow Row(string family, PaperTaken[] taken) =>
-            new(family, family, "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 11, 2), 10_000m), (new DateOnly(2026, 11, 3), 10_000m), (last, 10_000m)], taken, 1, 0, 0, null, null, null, null, null, []) { Cash = 10_000m }, 10_000m, Close));
-        var page = new PaperPageView([], [], [], [], new PaperNotBought([]), [], null)
+            new(family, family, "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 11, 2), 10_000m), (new DateOnly(2026, 11, 3), 10_000m), (last, 10_000m)], taken, 1, 0, 0, null, null, null, null, null, []) { Cash = 10_000m }, 10_000m, Close));
+        var page = new PaperPageView([], [], [], new PaperNotBought([]), [], null)
         {
             Statement = [Row(EquityBrief.Core.Families.HeavyweightRule.Name, held), Row("pullback", listed)],
         };
@@ -108,9 +108,9 @@ public partial class ReadSurface
         var walk = new PaperWalk([(new DateOnly(2026, 11, 6), 10_000m)], [], 0, 0, 0, null, null, null, null, null, []) { Cash = 10_000m };
         decimal? Close(string ticker, DateOnly day) => null;
         var head = new PaperAccountView("live", "pullback", PaperAccountView.Live, "V1", "the S&P 500 pullback rule", "not tested yet", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 2));
-        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        var page = new PaperPageView([head], [], [], new PaperNotBought([]), [], null)
         {
-            Statement = [new PaperStatementRow("pullback", "live", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close))],
+            Statement = [new PaperStatementRow("pullback", "live", "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close))],
         };
         var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")));
         var open = WebUtility.HtmlDecode(MarkRenderer.StatementOpen(page));

@@ -194,7 +194,7 @@ public partial class ReadSurface
         DecisionCardView Card(string ticker, DateOnly on) => new("GSPC", on, "pullback", ticker, "the pullback rule", 100m, 90m, null, [], null);
 
         var none = new TradeCountView(0, 0, 0, 0, 0, 0, null);
-        var groups = new TradeGroupsView(null, null, none, none, none, 0)
+        var groups = new TradeGroupsView(null, null, none, none, 0)
         {
             StillWaitingOrders = [Order("FAR", 100m, 110m), Order("NEAR", 100m, 101m), Order("MID", 100m, 105m)],
         };
