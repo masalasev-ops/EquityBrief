@@ -14,6 +14,15 @@ Was, the stages: 28.6 right after 28.5, with nothing between them.
 Was, what 28.6 builds: "The ten stocks that rose most in each month in each index, and one reason for each: never picked, never reached its price, no cash, or sold too early." It named no first month and neither of the two sentences the page now owes.
 Why: the operator's two orders of 2026-12-31, "Add this to phase 28's plan as a part of its own, right after stage 5." and "Continue building all the stages to completion please.", and their answers of the same day on 28.6.
 
+### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/HOW_IT_WORKS.html - the AI stock picker's accounts and those they are compared with sell a stock that leaves its index, at 28.4
+Authorised by: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+Was, the failure table's row "A name leaves the index": "it disappears from the universe and its old reports still open", with nothing on an account that holds it.
+Was, the catalogue's row of Paper reads and the picker page's "Reads": nothing on the day a stock left its index.
+Was, the paragraph of the paper accounts: ending its account of a part sold at what the account holds after it, with nothing on how the rest is sold later.
+Was, BUILD_PLAN: 28.4 with no line on a stock that leaves its index.
+Was, HOW_IT_WORKS, of Its trades: "and its finished trades with what each made.", with nothing on such a stock.
+Why: the operator's answer of 2026-12-31, "Yes, sell a stock that leaves its index at its last stored close, in the picker's accounts and those it is compared with. For the four held now, the money is free from the night this goes live. No past buy or share count changes."
+
 ### 2026-12-31 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/HOW_IT_WORKS.html - an older version of a strategy stands on one page of its own once it is picked there, and the code that drew its rows elsewhere is taken out, at 28.5
 Authorised by: An older version stands on one page of closed experiments that opens empty, and on no other page and in no total; Accounts totals the running revisions' accounts on one row that adds up
 Was, 15.21's paragraph on settings no longer run: opening "A setting its strategy no longer runs is on no screen." and saying "The list of what changed going into each revision stays and holds no trade or result of an older one".

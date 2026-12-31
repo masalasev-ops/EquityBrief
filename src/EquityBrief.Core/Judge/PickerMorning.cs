@@ -74,11 +74,13 @@ public static class PickerMorning
 
         int[] kept = [0, .. Enumerable.Range(1, bars.Sessions.Count - 1).Where(at => bars.Sessions[at] >= from)];
 
-        return new JudgeBars(
-            [.. kept.Select(at => bars.Sessions[at])],
-            [.. kept.Select(at => bars.Opens[at])],
-            [.. kept.Select(at => bars.Closes[at])],
-            bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null) { Splits = bars.Splits, Dividends = bars.Dividends, Deals = bars.Deals };
+        return bars with
+        {
+            Sessions = [.. kept.Select(at => bars.Sessions[at])],
+            Opens = [.. kept.Select(at => bars.Opens[at])],
+            Closes = [.. kept.Select(at => bars.Closes[at])],
+            Lows = bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null,
+        };
     }
 
     public static string Stamp(DateOnly night) => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

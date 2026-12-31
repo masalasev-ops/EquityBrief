@@ -20740,3 +20740,32 @@ Verified:   with the correction beneath this, `tools/ci.ps1` green and `tools/ve
 Carried:    to 28.5b: the operator's answer on `prompts/2026-12-31-28.5b-tests-keep-or-stop.md`. The two mockups they named, its own and
             the top of Plans' for 28.7b, were put in `prompts/` the same day. 28.6 and 28.7a are worked on meanwhile, up to where
             each stops itself.
+
+### 28.4 - correction: the AI stock picker's accounts and those they are compared with sell a stock that leaves its index   2026-12-31
+
+Queue:      done, 28.0 to 28.5 with their corrections; in progress, this; next, 28.5b once its list is answered, with 28.6 and
+            28.7a worked on meanwhile.
+Ordered:    by the operator on 2026-12-31: "Yes, sell a stock that leaves its index at its last stored close, in the picker's accounts
+            and those it is compared with. For the four held now, the money is free from the night this goes live. No past buy or share
+            count changes." Kept in `prompts/2026-12-30-28.4-28.5-operators-order.md`.
+Built:      - the picker's running version, its versions on paper and replaced, Statistics only and the random picks sell what they hold
+              of a stock on the first session its index trades without it, at the last close stored for it, and cancel an order that had
+              not bought it by then. The day it left is read off the membership.
+            - the first night is 4 January 2027. A stock that had left before then is sold on that night, so the four Statistics only
+              holds on the S&P 600 free their money then and no buy made before it moves.
+            - each page says so: the pick's card, the finished trades, a stock's tab, the night's list of what changed and the
+              orders to remove.
+Found:      a trade whose half had sold at an open, and whose rest later sold as its stock left, would have had that half counted at its
+            day's close from then on, and so taken back the money of a buy made that morning. Each part is now counted at the hour it
+            sold, in the paper accounts, in the shared accounts and in the nightly check of them all.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed, to the one the entry
+            beneath this states.
+Guide:      a sentence in its account of the picker's trades.
+Tests:      6,853, 11 more than 28.5.
+Mutated:    56, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 44 turned a test red that stood, and the other 12 did once checks were written for them.
+Claims:     1,954, as before.
+Verified:   with the entry beneath this, `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the one tree carrying both
+            entries.
+Carried:    - to the night of 4 January: Statistics only's four sales on the S&P 600, read off its page and the night's check.
+            - to 28.7b: a revision's own words on what it changed, which nothing draws, still worked with it.

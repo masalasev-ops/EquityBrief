@@ -542,6 +542,7 @@ public sealed partial class SinglePageApp
             Core.Loop.PlanPoints.Reached => "reached its take-profit",
             Core.Loop.PlanPoints.Trailed or Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing stop", held.GaveUpAt),
             Core.Loop.PlanPoints.Timed => "reached its time limit",
+            Core.Judge.LeftItsIndex.Why => "sold at its last stored close, as it left the index",
             _ => "sold",
         };
 

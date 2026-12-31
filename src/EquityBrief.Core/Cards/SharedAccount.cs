@@ -35,6 +35,9 @@ public sealed record SharedOrder(
 
     public double? Under { get; init; }
 
+    // Whether the parts it sold while the rest was held were sold at a close, where that is not how it ended.
+    public bool? PartsAtTheClose { get; init; }
+
     // Of a holding bought in parts, how many there are and the night its strategy chose the stock on, which each of them carries.
     public int Parts { get; init; } = 1;
 
@@ -182,11 +185,14 @@ public static class SharedAccount
 
         void Sell(DateOnly session, bool atTheClose)
         {
-            foreach (var position in open.Where(one => atTheClose || !one.Order.SellsAtTheClose).ToArray())
+            foreach (var position in open.ToArray())
             {
-                cash += position.PayParts(session);
+                if (atTheClose || !(position.Order.PartsAtTheClose ?? position.Order.SellsAtTheClose))
+                {
+                    cash += position.PayParts(session);
+                }
 
-                if (position.PayRest(session) is { } rest)
+                if ((atTheClose || !position.Order.SellsAtTheClose) && position.PayRest(session) is { } rest)
                 {
                     cash += rest;
                     open.Remove(position);

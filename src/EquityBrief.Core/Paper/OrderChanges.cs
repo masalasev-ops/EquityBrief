@@ -1158,7 +1158,7 @@ public static class OrderChanges
         }
         : (trade.EndedBy, trade.Outcome) switch
         {
-            (_, ReplacedTrades.Closed) => ReplacedTrades.Closed,
+            (_, ReplacedTrades.Closed or RuleWording.IndexFamilies.LeftTheIndex) => trade.Outcome,
             (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
             (PlanPoints.Stopped, _) when trade.GaveUpAt is not null => trailing,
             (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
@@ -1179,8 +1179,9 @@ public static class OrderChanges
             : trade is { Cap: { } cap, Ended: { } end } && Bars.ExchangeClosures.SessionsUntil(trade.ListedOn, trade.FiredOn ?? end) < cap ? "an exit of its own"
             : "its time limit");
 
-        // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is.
-        if (book && trade is { HalfSoldOn: { } first, HalfSale: { } part })
+        // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is, and so is a
+        // picker's account's that sold for that one.
+        if ((book || why == RuleWording.IndexFamilies.LeftTheIndex) && trade is { HalfSoldOn: { } first, HalfSale: { } part })
         {
             return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why, PaperAccount.StopAtSale(trade), !trade.AtTheNextOpen)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
         }

@@ -96,6 +96,9 @@ public partial class ReadSurface
 
         Assert.Equal("sold at the next open after closing under its trailing stop of $107.00", SinglePageApp.WhySold(held with { EndedBy = PlanPoints.Trailed, GaveUpAt = 107m }));
 
+        // see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
+        Assert.Equal("sold at its last stored close, as it left the index", SinglePageApp.WhySold(held with { EndedBy = LeftItsIndex.Why }));
+
         // Reached today draws no close words for a trade the night recorded sold that day.
         var row = new ReachedRowView(ReachChecks.TakeProfit, "the live drift rule", "TGT", null, FiredListed, FiredFilled, 110m, 111m, ReachChecks.Confirmation, true) { Close = 111m };
 

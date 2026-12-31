@@ -628,6 +628,7 @@ public sealed partial class SinglePageApp
         (JudgeAccounts.OpenedAbove, "opened above its range"),
         (JudgeAccounts.OpenedBelow, "opened below its range"),
         (Core.Judge.PickerNotBought.BuyoutWhy, "because its company was being bought out"),
+        (Core.Judge.PickerNotBought.LeftWhy, "because it left the index first"),
         (Core.Paper.OrderGates.OpenedUnder, "opened at or under its stop"),
         (Core.Paper.OrderGates.TooClose, "with its stop too close to its buy price"),
         (Core.Paper.OrderGates.BoughtTooClose, "with its stop too close to the price it would have paid"),
@@ -725,6 +726,7 @@ public sealed partial class SinglePageApp
         Core.Cards.PaperAccount.HeldAlready => "its account already held",
         JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow => "opened outside the range its account buys in",
         Core.Judge.PickerNotBought.BuyoutWhy => "its account did not buy because the company was being bought out",
+        Core.Judge.PickerNotBought.LeftWhy => "its account did not buy because it left the index first",
         _ => "its account did not buy: " + why,
     };
 
@@ -796,9 +798,10 @@ public sealed partial class SinglePageApp
             var unfunded = picks[at].Held is { Skipped: Core.Cards.PaperAccount.UnderTheCash };
             var outside = picks[at].Held is { Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow };
             var boughtOut = picks[at].Held is { Skipped: Core.Judge.PickerNotBought.BuyoutWhy };
-            var skipped = unfunded ? ", not bought: no cash" : outside ? ", not bought: outside its range" : boughtOut ? ", not bought: being bought out" : string.Empty;
+            var left = picks[at].Held is { Skipped: Core.Judge.PickerNotBought.LeftWhy };
+            var skipped = unfunded ? ", not bought: no cash" : outside ? ", not bought: outside its range" : boughtOut ? ", not bought: being bought out" : left ? ", not bought: left the index" : string.Empty;
 
-            html.Append(CultureInfo.InvariantCulture, $"<label class=\"car-chip{(unfunded || outside || boughtOut ? " skip" : string.Empty)}\" for=\"{Slide(at)}\">{Escaped(picks[at].Ticker)}<span>{picks[at].Rank}{skipped}</span></label>");
+            html.Append(CultureInfo.InvariantCulture, $"<label class=\"car-chip{(skipped.Length > 0 ? " skip" : string.Empty)}\" for=\"{Slide(at)}\">{Escaped(picks[at].Ticker)}<span>{picks[at].Rank}{skipped}</span></label>");
         }
 
         html.Append("</div><div class=\"car-navs\">");
@@ -858,6 +861,10 @@ public sealed partial class SinglePageApp
         {
             html.Append($"<p class=\"judge-since\" data-buyout-skip>{Escaped(RangeNotBoughtLine(boughtOut))}</p>");
         }
+        else if (pick.Held is { Skipped: Core.Judge.PickerNotBought.LeftWhy })
+        {
+            html.Append($"<p class=\"judge-since\" data-left-skip>Not bought: {Core.Judge.PickerNotBought.LeftWhy} before its account could buy it.</p>");
+        }
 
         // The shares and money its account put in, and the pick measured on its own at a tenth of the example account
         // whatever its account's cash.
@@ -904,7 +911,7 @@ public sealed partial class SinglePageApp
     // see: A card's past cases say what they were run under and how they are counted, and the pick beside them is its own account's order
     static PickReviewView AsItCame(PickReviewView cases, JudgeCardView pick) => pick switch
     {
-        { Held.Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or Core.Judge.PickerNotBought.BuyoutWhy } => cases with { Stands = PickStands.Unbought, ClosedOn = pick.Status is { Unbought: true } ended ? ended.On : null },
+        { Held.Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow or Core.Judge.PickerNotBought.BuyoutWhy or Core.Judge.PickerNotBought.LeftWhy } => cases with { Stands = PickStands.Unbought, ClosedOn = pick.Status is { Unbought: true } ended ? ended.On : null },
         { Held: { Result: { } made, Ended: { } ended } } => cases with { Stands = PickStands.Closed, Real = made, ClosedOn = ended },
         { Held: null, Status.Kind: Core.Paper.OrderStatus.NotRecorded } => cases with { Stands = PickStands.NotRecorded },
         _ => cases with { Stands = PickStands.Open },

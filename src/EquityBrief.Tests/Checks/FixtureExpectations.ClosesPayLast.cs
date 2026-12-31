@@ -31,7 +31,7 @@ public partial class FixtureExpectations
         var walk = PaperAccount.Walk(new AccountSettings(10_000m, 10m, 1m), [held, TheBuy(day, stop: stop)], PartSessions(day), (ticker, _) => ticker == "NEXT" ? 50m : 100m);
         var given = walk.Trades.Single(one => one.Trade.Ticker == "NEXT");
 
-        Assert.Equal(walk.Cash + (given.Shares * 50m) + (held.Ended is null ? 100m * PartSales.Left(held, 100, day) : 0m), walk.Values[^1].Value);
+        Assert.Equal(walk.Cash + (given.Shares * 50m) + (held.Ended <= day ? 0m : 100m * PartSales.Left(held, 100, day)), walk.Values[^1].Value);
 
         return (given.Shares, given.Skipped, walk.Cash);
     }

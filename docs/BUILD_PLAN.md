@@ -2875,6 +2875,7 @@ Decisions written here, each name with at most one comma:
 - A trade's link opens the page of the account that holds it, at that trade
 - The AI stock picker's fixed-5 account is stopped, its trades sold at the next open and its orders cancelled
 - A buyout stops the AI stock picker's buys and those of every account it is compared with
+- The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close
 - An older version stands on one page of closed experiments that opens empty, and on no other page and in no total
 - Every news line is about the right company and says what its story says, whether or not it stops a buy
 - The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
@@ -2949,6 +2950,7 @@ Decisions written here, each name with at most one comma:
 - *A buyout* stops the buys of the picker, of the trained partner, of its own paper versions and of the random picks, from the first read before the open after this is live, by the check the strategies already use (see: A buyout stops the AI stock picker's buys and those of every account it is compared with).
 - *Six of the numbered faults* and half of a seventh, marked 28.4 above.
 - *The trading cost of finished trades,* on the operator's word of 2026-12-31: each is charged its stored round trip over its own rule's risk, and no past buy or share count moves (see: A finished trade is charged its stored round trip over its own rule's risk and no share already bought changes).
+- *A stock that leaves its index,* a change of its own on the operator's word of 2026-12-31: the picker's accounts and those they are compared with sell it at its last stored close, from the night of 4 January 2027 (see: The AI stock picker's accounts and those they are compared with sell a stock that leaves its index at its last stored close).
 
 **Done when** the page adds up on each index and the sweep fails where a figure of it does not, or where a link opens a page without its trade, each shown with a planted fault; a made-up buyout stops the buy in each of those accounts and leaves an open trade alone; the running picker's version is the same before and after; nothing the two pages show today is lost but what the order takes out; pictures of three indexes and three accounts went to the operator before it went live; and the phase's conditions hold.
 

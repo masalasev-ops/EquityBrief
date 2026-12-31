@@ -4575,6 +4575,13 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 
     var dividends = await read.JudgeDividendsAsync(bars, splits, first);
     var deals = await read.StockDealsAsync();
+    var left = new Dictionary<string, IReadOnlyDictionary<string, DateOnly>>(StringComparer.Ordinal);
+
+    foreach (var universe in Universes.Offered)
+    {
+        left[universe.Code] = await read.LeftAsync(universe.Code);
+    }
+
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
     var table = await read.DrawsAsync(nights);
@@ -4608,7 +4615,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends, deals: deals);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits, dividends: dividends, deals: deals, left: left[within.Code]);
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4629,7 +4636,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 
         return view with
         {
-            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits, dividends: dividends, deals: deals).Tiles[0])],
+            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits, dividends: dividends, deals: deals, left: left[universe.Code]).Tiles[0])],
             RecordTile = view.Tiles[0],
         };
     }
@@ -4641,7 +4648,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
     [
         .. Universes.Offered.Select(universe => universe == within
             ? view
-            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, partner: partnered, splits: splits, dividends: dividends, deals: deals)),
+            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, partner: partnered, splits: splits, dividends: dividends, deals: deals, left: left[universe.Code])),
     ];
 
     return view with

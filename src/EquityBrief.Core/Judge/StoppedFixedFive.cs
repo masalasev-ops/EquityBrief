@@ -1,4 +1,3 @@
-using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 
@@ -26,36 +25,6 @@ public static class StoppedFixedFive
             return placed;
         }
 
-        var on = bars.Sessions[closes];
-
-        if (placed.Trade is not { } trade || trade.Bought >= on)
-        {
-            return placed.DecidedOn < on ? placed : new JudgePlaced(null, PickerNotBought.Stopped) { DecidedOn = on };
-        }
-
-        if (trade.Ended <= on)
-        {
-            return placed;
-        }
-
-        var open = Statistic.ToPrice(bars.Opens[closes]);
-        var half = trade.HalfSoldOn < on ? trade.HalfSale : null;
-
-        return placed with
-        {
-            Trade = trade with
-            {
-                Ended = on,
-                Sale = half is { } sold ? (sold + open) / 2m : open,
-                Outcome = ReplacedTrades.Closed,
-                EndedBy = null,
-                GaveUpAt = null,
-                StandsAt = null,
-                HalfSoldOn = half is null ? null : trade.HalfSoldOn,
-                HalfSale = half,
-                RestSale = half is null ? null : open,
-                Dividends = TradeDividends.Owed(trade.Bought, on, bars.Dividends),
-            },
-        };
+        return placed.EndedOn(bars.Sessions[closes], atTheClose: false, Statistic.ToPrice(bars.Opens[closes]), ReplacedTrades.Closed, PickerNotBought.Stopped, bars.Dividends);
     }
 }
