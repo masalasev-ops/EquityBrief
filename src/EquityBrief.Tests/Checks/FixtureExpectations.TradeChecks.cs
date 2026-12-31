@@ -14,6 +14,7 @@ namespace EquityBrief.Tests.Checks;
 // least a trade must gain over what it could lose, the most an open may stand under its order's price, the most of the account one
 // industry may hold, and a monthly holding bought in parts a week apart. Then the tables of an index made up by hand.
 // see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public partial class FixtureExpectations
 {
     static SharedWalk Checked(SharedChecks checks, params SharedOrder[] orders) => SharedAccount.Walk(SharedWhole, orders, SharedWeek, (_, _) => null, SharedCash.Turns, checks: checks);
@@ -247,6 +248,9 @@ public partial class FixtureExpectations
         Assert.Equal(11, result.Settings);
         Assert.Equal(4, result.Tables.Count);
 
+        // Without the four strategies whose prices were also chosen from 2019 it holds Quality's one stock, $1,000 lost in every run.
+        Assert.Equal(new SharedRuns(200, 99_000m, 99_000m, 99_000m), shared.Halves.Single(half => half.Half == VerdictHalf.Recent).WithoutFour);
+
         // At least once as much to gain refuses the early loser alone, so it is chosen; from 2019 it refuses a loser and a winner.
         var reward = result.Tables[0];
 
@@ -266,8 +270,10 @@ public partial class FixtureExpectations
         Assert.Equal((new TradeSum(1, -500m), new TradeSum(0, 0m)), (Judged(under, 1).LossesAvoided, Judged(under, 1).GainsMissed));
         Assert.Equal((3, 1), (under.Read, under.Unread));
 
-        // The setting that refuses the loser beats today's rule on every random order, and one that refuses nothing on none.
-        Assert.Equal([0, SharedDraws.Draws, 0, 0], under.Spans.Single(span => span.Judged).Columns.Select(column => column.DrawsAbove));
+        // The setting that refuses the loser beats today's rule in every run, and one that refuses nothing in none. Its cash buys every
+        // order whichever comes first, so its middle, its lowest and its highest run are all $101,000.
+        Assert.Equal([0, SharedDraws.Draws, 0, 0], under.Spans.Single(span => span.Judged).Columns.Select(column => column.RunsAbove));
+        Assert.Equal((new SharedRuns(200, 101_000m, 101_000m, 101_000m), 500m), (Judged(under, 1).Runs, Judged(under, 1).MiddleAgainst));
 
         // A tenth in one industry buys the bank ranked first and, from 2019, the stock that left the banks.
         var industry = result.Tables[2];
@@ -289,9 +295,9 @@ public partial class FixtureExpectations
 
         var page = TradeChecksReport.Page(picks, result);
 
-        Assert.Contains("1. **Skip a trade with less to gain than to lose.** On the years to 2018 the best setting was at least 1 times. From 2019 it ended with $100,000, $500 behind today's rule. The fund ended with $100,000. With the cash handed out in random order 200 times, it beat today's rule 0 times. Chance of luck: ", page, StringComparison.Ordinal);
-        Assert.Contains("2. **Don't buy at a bad price at the open.** Today's rule made the most on the years to 2018, so no setting is chosen.", page, StringComparison.Ordinal);
-        Assert.Contains("There are no trades to 2018 to choose a setting on, so none is chosen. From 2019 the best of them, in 2 parts, ended $1,130 ahead of today's rule. With the cash handed out in random order 200 times, it beat today's rule 200 times.", page, StringComparison.Ordinal);
+        Assert.Contains("1. **Skip a trade with less to gain than to lose.** On the years to 2018 the best setting was at least 1 times. From 2019 its middle run ended with $100,000, $500 behind the middle run of today's rule. Its lowest was $100,000 and its highest $100,000. It beat today's rule in 0 of the same 200 runs. The fund ended with $100,000. Chance of luck: ", page, StringComparison.Ordinal);
+        Assert.Contains("2. **Don't buy at a bad price at the open.** Today's rule had the best middle run on the years to 2018, so no setting is chosen.", page, StringComparison.Ordinal);
+        Assert.Contains("There are no trades to 2018 to choose a setting on, so none is chosen. The best of them was in 2 parts. From 2019 its middle run ended with $101,630, $1,130 ahead of the middle run of today's rule. Its lowest was $101,630 and its highest $101,630. It beat today's rule in 200 of the same 200 runs.", page, StringComparison.Ordinal);
         Assert.Contains("| Losses avoided |  | 1, $500 | 1, $500 | 1, $500 |  |", page, StringComparison.Ordinal);
         Assert.Contains("| Gains missed |  | 1, $1,000 | 1, $1,000 | 1, $1,000 |  |", page, StringComparison.Ordinal);
         Assert.Contains("| Losing trades that lost less |  | 1, $1,130 | 1, $1,060 |  |", page, StringComparison.Ordinal);
@@ -300,9 +306,88 @@ public partial class FixtureExpectations
 
         // The setting the earlier years chose is marked over both spans, the judged years stand first, and luck is said once a table.
         Assert.Equal(2, page.Split("| At least 1 times (chosen) |").Length - 1);
-        Assert.Equal(2, page.Split("(chosen)").Length - 1);
+        Assert.Equal(2 * result.Tables.Count(table => table.Chosen is not null), page.Split("(chosen)").Length - 1);
         Assert.True(page.IndexOf("The years it is judged on, January 2019", StringComparison.Ordinal) < page.IndexOf("The years its setting was chosen on, January 2018", StringComparison.Ordinal));
         Assert.Equal(4, page.Split("| Chance of luck, over all the years |").Length - 1);
+    }
+
+    // Cash for ten of sixty stocks, in the early week and again in the late one. Ten that rose most over six months gain too little for
+    // the check and lose a tenth; thirty that rose least gain too little for it and make a tenth; twenty between them pass it and come
+    // out level. The one run that gives its cash to the biggest riser first buys the ten losers, $10,000 lost, and with the check the
+    // level ones. By chance ten of the sixty lose one stock for every three that gain, so the middle of today's runs is ahead of the
+    // level $100,000 the check always comes to: the one run would choose the check, and the middle of the runs keeps today's rule.
+    [Fact]
+    public void ACheckIsChosenAndJudgedByTheMiddleOfTheSameRunsAndNeverByOne()
+    {
+        static SharedHalf Half(string name, DateOnly[] week)
+        {
+            SharedPick Pick(string ticker, decimal sale, double rise, double reward) =>
+                new(ticker, week[0].AddDays(-3), week[0], 100m, 90m, week[2], sale, 1, null, true, null, 1, null, rise, null, null, []) { Reward = reward };
+
+            return new(name, null, week,
+                [
+                    .. Enumerable.Range(0, 10).Select(at => Pick("LOST" + at, 90m, 0.9, 0.5)),
+                    .. Enumerable.Range(0, 20).Select(at => Pick("LEVEL" + at, 100m, 0.5, 3)),
+                    .. Enumerable.Range(0, 30).Select(at => Pick("WON" + at, 110m, 0.1, 0.5)),
+                ],
+                new Dictionary<string, IReadOnlyList<SharedClose>>(), null, null);
+        }
+
+        DateOnly[] sessions = [.. EarlyWeek, .. LateWeek];
+        var picks = new SharedPicks("SML", LateWeek[^1], SumsClock(0).UtcNow, "IJR", [.. sessions.Select(day => new SharedClose(day, 100m))], sessions,
+            [new SharedStrategy(DriftRule.Name, "the live rule", 20, null, 0, null, null, [Half(VerdictHalf.Long, EarlyWeek), Half(VerdictHalf.Recent, LateWeek)])])
+        {
+            Industries = new Dictionary<string, IReadOnlyList<IndustryFrom>>(StringComparer.Ordinal),
+        };
+        var shared = SharedResults.Of(picks, _ => { });
+        var result = TradeChecks.Worked(picks, shared, [TradeChecks.Of("SML")[0]], _ => { });
+        var table = Assert.Single(result.Tables);
+
+        Assert.Empty(result.Faults);
+        Assert.All(table.Spans, span =>
+        {
+            var (today, asked) = (span.Columns[0], span.Columns[1]);
+
+            Assert.Equal((90_000m, 100_000m, 10_000m), (today.Figures.End, asked.Figures.End, asked.Against));
+            Assert.Equal(new SharedRuns(200, 100_000m, 100_000m, 100_000m), asked.Runs);
+            Assert.True(today.Runs.Middle > 100_000m, $"the middle of today's runs is {today.Runs.Middle}");
+            Assert.Equal(100_000m - today.Runs.Middle, asked.MiddleAgainst);
+            Assert.InRange(asked.RunsAbove, 1, 99);
+        });
+        Assert.Null(table.Chosen);
+
+        // The shared account's own runs are today's rule's, and its page gives the middle one with the lowest and the highest.
+        var late = shared.Halves.Single(half => half.Half == VerdictHalf.Recent);
+        var (runs, page) = (late.Runs, SharedReport.Page(picks, shared));
+
+        Assert.Equal(table.Spans.Single(span => span.Judged).Columns[0].Runs, runs);
+        Assert.Equal(nameof(SharedCash.Rise), shared.Chosen);
+        Assert.True(late.AtMoreCost.Middle < runs.Middle);
+        Assert.Null(late.WithoutFour);
+        Assert.Contains(FormattableString.Invariant($"the middle of 200 runs became **${runs.Middle:#,0}**, the lowest ${runs.Low:#,0} and the highest ${runs.High:#,0}. The fund, IJR, became **$100,000**. The middle run ended ${runs.Middle - 100_000m:#,0} ahead, and {late.Draws.Count(end => end > 100_000m)} of the 200 ended ahead."), page, StringComparison.Ordinal);
+        Assert.Contains("| The strategies take turns | The biggest 6-month riser first (the paper account's) |", page, StringComparison.Ordinal);
+
+        // The runs stand from the lowest up. The one run by the rise buys the ten losers alone, which no run can end under, and its
+        // orders alone are marked as the paper account's way.
+        var ahead = late.Draws.Count(end => end > 100_000m);
+
+        Assert.Equal(late.Draws.Order(), late.Draws);
+        Assert.Equal((90_000m, 0), late.Ways.Where(way => way.Way == nameof(SharedCash.Rise)).Select(way => (way.Figures.End, way.AboveDraws)).Single());
+        Assert.InRange(ahead, 101, 199);
+        Assert.Contains(FormattableString.Invariant($"| Runs that ended ahead of the fund | {ahead} |"), page, StringComparison.Ordinal);
+        Assert.All(shared.Rows, row => Assert.Equal(row.Way == nameof(SharedCash.Rise), row.Chosen));
+
+        // A setting chosen is said by what its runs came to, each figure in its own place.
+        var chosen = table with
+        {
+            Chosen = 1,
+            Spans = [.. table.Spans.Select(span => span with { Columns = [span.Columns[0], span.Columns[1] with { Runs = new SharedRuns(200, 104_000m, 91_000m, 123_000m), MiddleAgainst = -1_500m, RunsAbove = 77 }, .. span.Columns.Skip(2)] })],
+        };
+
+        Assert.Contains(
+            "From 2019 its middle run ended with $104,000, $1,500 behind the middle run of today's rule. Its lowest was $91,000 and its highest $123,000. It beat today's rule in 77 of the same 200 runs.",
+            TradeChecksReport.Answer(chosen),
+            StringComparison.Ordinal);
     }
 
     // Large-cap Sector heavyweights in parts: $1,000 made in 2019 stands in the years to 2022 it is chosen on, and $1,000 lost by the

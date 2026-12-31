@@ -31,27 +31,36 @@ public sealed record SharedPass(string Family, PaperTrade Trade, string Why, dec
 public sealed record SharedRow(string Family, int Reached, int Bought, int NoCash, int Held, int NoShares, int Sold, int Open, decimal Made);
 
 // One order still waiting for its price and what the shared account would buy of it today; nothing where it holds the stock already.
-public sealed record SharedWaiting(string Family, string Ticker, DateOnly Listed, decimal? Price, decimal? Floor, DateOnly? LastDay, long Shares, decimal Cost, bool HeldAlready);
+public sealed record SharedWaiting(string Family, string Ticker, DateOnly Listed, decimal? Price, decimal? Floor, DateOnly? LastDay, long Shares, decimal Cost, bool HeldAlready)
+{
+    // Its stock's rise over the six months to the night's close, by which the cash goes to it before another; none where not known.
+    public double? Rise { get; init; }
+}
 
-// What a shared account and the index's fund made of the same start in the test over past prices.
-public sealed record SharedPast(string Index, decimal Became, decimal Fund);
+// What the runs of the test over past prices made of a shared account's start, and what the index's fund made of the same.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
+public sealed record SharedPast(string Index, SharedRuns Runs, decimal Fund);
 
 // An index's shared account on paper: one account that takes the orders of all six strategies from the night it opened, beside the six
 // strategies' own and in none of their totals. Nothing of it is stored. It is worked from the strategies' own stored trades each time
 // it is read, by the walk the test over past prices used, so its page and the night's check of the accounts can never hold two of it.
 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
-public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement Statement, IReadOnlyList<SharedTrade> Trades, IReadOnlyList<SharedPass> Passed, int Turn)
+public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement Statement, IReadOnlyList<SharedTrade> Trades, IReadOnlyList<SharedPass> Passed)
 {
     // The night it opens, whose orders are the first it takes and from whose close it and the fund are counted.
     public static DateOnly Opens { get; } = new(2027, 1, 4);
 
     public static IReadOnlyList<string> Indexes { get; } = [FundHoldings.MidCapIndex, FundHoldings.SmallCapIndex];
 
-    // The order the strategies take turns in where the cash cannot buy every order of a day.
+    // Who its cash goes to on a day it cannot buy every order: the stock that rose most over the six months to the close before.
+    // see: A shared account's short cash goes to the stock that rose most over six months first
+    public const SharedCash CashTo = SharedCash.Rise;
+
+    // The six strategies whose orders it takes, in the order in which the earlier one's stock buys first where two rose alike.
     public static IReadOnlyList<string> Turns { get; } =
         [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name];
 
-    // The orders still waiting for their price, in the order the strategies take turns in.
+    // The orders still waiting for their price, the stock that rose most over six months first.
     public IReadOnlyList<SharedWaiting> Waiting { get; init; } = [];
 
     // The orders the morning's news stopped, which neither it nor the strategy's own account bought.
@@ -101,16 +110,8 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
         }),
     ];
 
-    // The strategy whose order buys first of those waiting, by whose turn it is; none where none waits that it could buy.
-    public string? NextInTurn
-    {
-        get
-        {
-            int[] waiting = [.. Waiting.Where(order => !order.HeldAlready).Select(order => TurnOf(order.Family)).Where(turn => turn >= 0).Distinct().Order()];
-
-            return waiting.Length == 0 ? null : Turns[waiting.Where(turn => turn >= Turn).DefaultIfEmpty(waiting[0]).First()];
-        }
-    }
+    // The order that buys first of those waiting it could buy; none where it could buy none.
+    public SharedWaiting? FirstInLine => Waiting.FirstOrDefault(order => order.Shares > 0);
 
     // The whole weeks it has run by the night.
     public int Weeks => (Night.DayNumber - Opens.DayNumber) / 7;
@@ -133,8 +134,25 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
     // stock it held or waited on or a stop too close, and one that opened under its stop, buys in no account.
     static bool Placed(PaperTaken taken) => taken.Skipped is null or PaperAccount.UnderTheCash or PaperAccount.NotSized;
 
+    // Each stock's rise over the six months to its last close before a day, read off its closes of the year before; none where it holds
+    // too few of them.
+    // see: A shared account's short cash goes to the stock that rose most over six months first
+    public static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Before), double?>> RisesAsync(IPaperReads reads, IReadOnlyCollection<(string Ticker, DateOnly Before)> asked)
+    {
+        if (asked.Count == 0)
+        {
+            return new Dictionary<(string, DateOnly), double?>();
+        }
+
+        var closes = (await reads.ClosesAsync([.. asked.Select(one => one.Ticker).Distinct(StringComparer.Ordinal)], asked.Min(one => one.Before).AddYears(-1)))
+            .OrderBy(one => one.Key.Session)
+            .ToLookup(one => one.Key.Ticker, one => (one.Key.Session, Close: one.Value), StringComparer.Ordinal);
+
+        return asked.Distinct().ToDictionary(one => one, one => SharedAccount.RiseOf([.. closes[one.Ticker].Where(close => close.Session < one.Before).Select(close => close.Close)]));
+    }
+
     // The walk itself, off the strategies' accounts as they stand: every order placed from the night it opened that reached its price.
-    // Each strategy's best pick is the one its own night ranked highest, the earlier night's before a later one's where the two rank alike.
+    // Of two of a strategy's stocks that rose alike the one its own night ranked higher buys first, and then the earlier night's.
     public static async Task<SharedWalk> WalkAsync(IPaperReads reads, PaperWorked worked, AccountSettings settings, DateOnly night)
     {
         (string Family, PaperTrade Trade)[] orders =
@@ -145,6 +163,8 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
         ];
         var opens = await reads.OpensAsync([.. orders.Where(one => one.Trade.OrderPrice is not null).Select(one => (one.Trade.Ticker, one.Trade.Bought)).Distinct()]);
 
+        var rises = await RisesAsync(reads, [.. orders.Select(one => (one.Trade.Ticker, one.Trade.Bought))]);
+
         return SharedAccount.Walk(
             settings with { PositionCap = PaperAccount.AccountCap },
             [
@@ -153,12 +173,13 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
                     TurnOf(one.Family),
                     -one.Trade.Place,
                     -one.Trade.ListedOn.DayNumber,
+                    Rise: rises[(one.Trade.Ticker, one.Trade.Bought)],
                     AtTheOpen: BoughtAtTheOpen(one.Trade, opens.TryGetValue((one.Trade.Ticker, one.Trade.Bought), out var open) ? open : null, worked),
                     SellsAtTheClose: PaperAccount.SellsAtTheClose(one.Trade))),
             ],
             [.. worked.Sessions.Where(session => session >= Opens && session <= night)],
             (order, session) => worked.Close(order.Trade.Ticker, session),
-            SharedCash.Turns);
+            CashTo);
     }
 
     // Whether a trade bought at its session's open rather than at its price later in the day: every order that waits at no price does,
@@ -220,8 +241,7 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
                     Holder = one.HeldBy is { } holder ? Turns[holder.Strategy] : null,
                     HeldSince = one.HeldBy?.Trade.Bought,
                 }),
-            ],
-            walk.Turn);
+            ]);
     }
 
     // Whether a plan's first sale is of a part of the trade, by the price it paid.
@@ -231,8 +251,9 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
         && TradeExit.Of(row.Order, buy, stop).FirstIsPart;
 
     // The account with the orders still waiting for their price, off the one record of each order's state: those placed from the night it
-    // opened, each sized as it would be bought today, with the range one that buys in a range buys in.
-    public SharedPaper WithWaiting(OrderStatusBook book, PaperWorked worked, AccountSettings settings, Func<OrderStatus, BuyRange?> ranges)
+    // opened, each sized as it would be bought today, with the range one that buys in a range buys in, and the one whose stock rose most
+    // to the night's close first.
+    public SharedPaper WithWaiting(OrderStatusBook book, PaperWorked worked, AccountSettings settings, Func<OrderStatus, BuyRange?> ranges, IReadOnlyDictionary<(string Ticker, DateOnly Before), double?> rises)
     {
         var (worth, held) = (SizedFrom, Trades.Where(trade => trade.Stated.Open).Select(trade => trade.Stated.Trade.Ticker).ToHashSet(StringComparer.Ordinal));
 
@@ -245,7 +266,7 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
             [
                 .. book.States
                     .Where(state => state is { Kind: OrderStatus.Waiting, Family: { } family } && Turns.Contains(family, StringComparer.Ordinal) && state.Listed >= Opens)
-                    .OrderBy(state => TurnOf(state.Family!)).ThenBy(state => state.Listed).ThenBy(state => state.Ticker, StringComparer.Ordinal)
+                    .OrderByDescending(state => rises.GetValueOrDefault((state.Ticker, Night.AddDays(1))) ?? double.NegativeInfinity).ThenBy(state => TurnOf(state.Family!)).ThenBy(state => state.Listed).ThenBy(state => state.Ticker, StringComparer.Ordinal)
                     .Select(state =>
                     {
                         var plan = (state.Price ?? worked.Close(state.Ticker, Night)) is { } at && !held.Contains(state.Ticker)
@@ -261,7 +282,10 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
                             state.LastDay,
                             plan?.Shares ?? 0,
                             plan?.Value ?? 0m,
-                            held.Contains(state.Ticker));
+                            held.Contains(state.Ticker))
+                        {
+                            Rise = rises.GetValueOrDefault((state.Ticker, Night.AddDays(1))),
+                        };
                     }),
             ],
         };
@@ -275,14 +299,15 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
     // The day the last of the settings that test used began to run.
     public static DateOnly PastSettings { get; } = new(2026, 12, 31);
 
-    // What $100,000 became in the test on each index, with the strategies taking turns.
+    // What $100,000 became in the test on each index over its 200 runs, each handing out the cash in an order drawn by chance.
+    // see: A test of an account is judged by the middle of at least 100 runs and never by one
     public static decimal PastStart => 100_000m;
 
     public static IReadOnlyList<SharedPast> Past { get; } =
     [
-        new("GSPC", 240_316.36m, 331_214.82m),
-        new(FundHoldings.MidCapIndex, 210_858.34m, 242_879.62m),
-        new(FundHoldings.SmallCapIndex, 279_429.22m, 218_463.51m),
+        new("GSPC", new SharedRuns(200, 196_014.23m, 133_873.67m, 279_418.31m), 331_214.82m),
+        new(FundHoldings.MidCapIndex, new SharedRuns(200, 281_707.20m, 170_251.62m, 437_388.28m), 242_879.62m),
+        new(FundHoldings.SmallCapIndex, new SharedRuns(200, 325_411.76m, 207_671.03m, 534_030.72m), 218_463.51m),
     ];
 
     // The test's result on an index, none once a strategy there runs settings the test did not use.

@@ -703,12 +703,9 @@ public static partial class VerdictWalks
         };
     }
 
-    // The sessions of six months, which a stock's rise before its buy is read over.
-    public const int RiseSessions = 126;
-
     // A stock's rise over the six months to the close before a bar; none where it holds no price that far back.
     static double? RiseTo(SweepSeries one, int bar) =>
-        bar - 1 - RiseSessions is >= 0 and var from && one.Bars[from].Close > 0m ? Statistic.FromRatio((one.Bars[bar - 1].Close / one.Bars[from].Close) - 1m) : null;
+        SharedAccount.RiseOf([.. one.Bars[Math.Max(0, bar - 1 - SharedAccount.RiseSessions)..Math.Max(0, bar)].Select(held => held.Close)]);
 
     // A ranking's reading, none where it is no number.
     static double? Ranked(double reading) => double.IsNaN(reading) ? null : reading;

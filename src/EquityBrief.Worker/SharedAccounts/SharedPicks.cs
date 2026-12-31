@@ -100,7 +100,7 @@ public sealed record SharedPicks(
     // Each stock's industries as it stood in them, by the day each began.
     public IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>>? Industries { get; init; }
 
-    // The order the strategies take turns in, the one the account on paper takes them in.
+    // The order the strategies take turns in where they do, the one the account on paper lists them in.
     public static IReadOnlyList<string> Turns => SharedPaper.Turns;
 
     // A ranking may be endless, which a strategy gives a stock it reads nothing of so it stands last, and is kept as it is.

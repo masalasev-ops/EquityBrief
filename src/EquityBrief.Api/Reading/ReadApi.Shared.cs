@@ -28,7 +28,8 @@ public sealed partial class ReadApi
             var book = await OrderStatusesAsync(size.Code, night, settings);
             var raised = await Paper.TrailStopsBeforeAsync(size.Code, SharedPaper.Opens, night);
             var ranges = await AccountOrderWork.RangesAsync(Paper, book.States.Where(state => state.Listed >= SharedPaper.Opens), night);
-            var shared = SharedPaper.Of(size.Code, walk, worked, settings, night, raised).WithWaiting(book, worked, settings, ranges);
+            var rises = await SharedPaper.RisesAsync(Paper, [.. book.States.Where(state => state.Kind == OrderStatus.Waiting && state.Listed >= SharedPaper.Opens).Select(state => (state.Ticker, night.AddDays(1)))]);
+            var shared = SharedPaper.Of(size.Code, walk, worked, settings, night, raised).WithWaiting(book, worked, settings, ranges, rises);
             var held = HeldFill.On(await Paper.HeldFillsAsync(), night).Values;
             string[] named = [.. shared.Trades.Select(trade => trade.Stated.Trade.Ticker).Concat(shared.Passed.Select(pass => pass.Trade.Ticker)).Concat(shared.Waiting.Select(order => order.Ticker)).Distinct(StringComparer.Ordinal)];
             var stocks = await PaperStocksAsync(named, night);

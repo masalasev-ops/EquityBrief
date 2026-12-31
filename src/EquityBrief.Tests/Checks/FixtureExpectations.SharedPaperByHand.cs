@@ -14,25 +14,48 @@ namespace EquityBrief.Tests.Checks;
 // The shared account over strategies' accounts made up by hand, for what a night of real orders rarely holds: which orders it is offered
 // and in what order, what it says of a trade that sells in parts or under a risen stop, and what it would buy of each order waiting.
 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+// see: A shared account's short cash goes to the stock that rose most over six months first
 public partial class FixtureExpectations
 {
-    // A reader that answers with the opens it was given, and nothing else is asked of it.
-    class OpensOnly : DispatchProxy
+    // A reader that answers with the opens and the closes it was given, each close for a stock and from a day it is asked for, and nothing
+    // else is asked of it.
+    class SharedReads : DispatchProxy
     {
         internal IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> Opens = new Dictionary<(string, DateOnly), decimal>();
 
+        internal IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> Closes = new Dictionary<(string, DateOnly), decimal>();
+
+        internal static IPaperReads Closing(IEnumerable<(string Ticker, DateOnly Session, decimal Close)> closes)
+        {
+            var reads = Of();
+
+            ((SharedReads)(object)reads).Closes = closes.ToDictionary(one => (one.Ticker, one.Session), one => one.Close);
+
+            return reads;
+        }
+
         internal static IPaperReads Of(params (string Ticker, DateOnly Session, decimal Open)[] opens)
         {
-            var reads = Create<IPaperReads, OpensOnly>();
+            var reads = Create<IPaperReads, SharedReads>();
 
-            ((OpensOnly)(object)reads).Opens = opens.ToDictionary(one => (one.Ticker, one.Session), one => one.Open);
+            ((SharedReads)(object)reads).Opens = opens.ToDictionary(one => (one.Ticker, one.Session), one => one.Open);
 
             return reads;
         }
 
         protected override object? Invoke(MethodInfo? method, object?[]? given) =>
-            method?.Name == nameof(IPaperReads.OpensAsync) ? Task.FromResult(Opens) : throw new NotSupportedException(method?.Name);
+            method?.Name switch
+            {
+                nameof(IPaperReads.OpensAsync) => Task.FromResult(Opens),
+                nameof(IPaperReads.ClosesAsync) => Task.FromResult<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>>(
+                    Closes.Where(one => ((IReadOnlyList<string>)given![0]!).Contains(one.Key.Ticker) && one.Key.Session >= (DateOnly)given[1]!).ToDictionary(one => one.Key, one => one.Value)),
+                _ => throw new NotSupportedException(method?.Name),
+            };
     }
+
+    // A stock at $100.00 for six months to the night the account opens, whose close that night is the one given.
+    static IEnumerable<(string Ticker, DateOnly Session, decimal Close)> SixMonthsTo(string ticker, decimal close) =>
+        [.. Enumerable.Range(1, SharedAccount.RiseSessions).Select(back => (ticker, SharedPaper.Opens.AddDays(-back), 100m)), (ticker, SharedPaper.Opens, close)];
 
     static readonly DateOnly[] SharedDays = [new(2026, 12, 31), new(2027, 1, 4), new(2027, 1, 5), new(2027, 1, 6), new(2027, 1, 7), new(2027, 1, 8)];
 
@@ -77,7 +100,7 @@ public partial class FixtureExpectations
         {
             Sources = [new PaperAccountSource(bounce.Key, bounce.Family, bounce.Standing, "Bounce", "words", null, false, [], SharedPaper.Opens, Earlier: [(SharedOrderOf("AAA"), null, "before")])],
         };
-        var walk = await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast);
+        var walk = await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast);
 
         Assert.Equal(["AAA bought", "BBB bought", "CCC bought"], OfferedBy(walk));
 
@@ -86,12 +109,36 @@ public partial class FixtureExpectations
         Assert.Equal(0.10, Math.Round(SharedPaper.Of("MID", walk, worked, AccountSettings.Example, SharedLast).Statement.Fund!.Value, 9));
     }
 
-    // Two of a strategy's orders a day are offered its best pick first, and where two nights ranked theirs alike the earlier night's.
+    // Six orders of three strategies on one morning are offered the stock that rose most over the six months to the night before first,
+    // whichever strategy's it is and however its night ranked it. Two rose alike, and the one of the strategy listed earlier comes before
+    // the other. JMP jumped on the day it was bought, which is after the close its rise is read to, and NEW has a session too few.
     [Fact]
-    public async Task AStrategysBestPickIsOfferedFirstAndTheEarlierNightsWhereTwoRankAlike()
+    public async Task TheSharedAccountOffersItsCashToTheStockThatRoseMostOverSixMonthsFirst()
     {
         var walk = await SharedPaper.WalkAsync(
-            OpensOnly.Of(),
+            SharedReads.Closing(
+            [
+                .. SixMonthsTo("BNC", 110m), .. SixMonthsTo("JMP", 105m), ("JMP", SharedDays[2], 900m), .. SixMonthsTo("NEW", 300m).Skip(1),
+                .. SixMonthsTo("BRK", 130m), .. SixMonthsTo("SAM", 110m), .. SixMonthsTo("FEL", 80m),
+            ]),
+            SharedWorkedOf(
+                SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (SharedOrderOf("BNC", 3), null), (SharedOrderOf("JMP"), null), (SharedOrderOf("NEW", 2), null)),
+                SharedViewOf(BreakoutRule.Name, PaperAccountView.Live, (SharedOrderOf("SAM"), null), (SharedOrderOf("BRK", 2), null)),
+                SharedViewOf(DriftRule.Name, PaperAccountView.Live, (SharedOrderOf("FEL"), null))),
+            AccountSettings.Example,
+            SharedLast);
+
+        Assert.Equal(["BRK bought", "BNC bought", "SAM bought", "JMP bought", "FEL bought", "NEW bought"], OfferedBy(walk));
+        Assert.Equal([0.3, 0.1, 0.1, 0.05, -0.2, null], walk.Orders.Select(one => one.Order.Rise is { } rise ? Math.Round(rise, 9) : (double?)null));
+    }
+
+    // Two of a strategy's orders a day whose rises are not known are offered its best pick first, and where two nights ranked theirs alike
+    // the earlier night's.
+    [Fact]
+    public async Task OfOrdersThatRoseAlikeAStrategysBestPickIsOfferedFirstAndThenTheEarlierNights()
+    {
+        var walk = await SharedPaper.WalkAsync(
+            SharedReads.Of(),
             SharedWorkedOf(SharedViewOf(
                 SetupFamilies.Pullback,
                 PaperAccountView.Live,
@@ -117,7 +164,7 @@ public partial class FixtureExpectations
             SharedViewOf(QualityRule.Name, PaperAccountView.Live, [.. held.Select(trade => (trade, (string?)null))]),
             SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (SharedOrderOf("AAA", day: 6), null), (SharedOrderOf("BBB", day: 7), null)));
 
-        Assert.Equal(["AAA " + PaperAccount.UnderTheCash, "BBB bought"], OfferedBy(await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast))[10..]);
+        Assert.Equal(["AAA " + PaperAccount.UnderTheCash, "BBB bought"], OfferedBy(await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast))[10..]);
     }
 
     // Two orders at $50.00 buy at $49.00 on a day their stocks have since been halved by a split: the store holds an open of $24.50 beside a
@@ -132,7 +179,7 @@ public partial class FixtureExpectations
             Closes = new[] { "AAA", "BBB" }.SelectMany(ticker => SharedDays.Select(day => (ticker, day))).ToDictionary(key => key, _ => 25m),
             TradedCloses = new[] { "AAA", "BBB" }.ToDictionary(ticker => (ticker, SharedDays[2]), _ => 50m),
         };
-        var walk = await SharedPaper.WalkAsync(OpensOnly.Of(("AAA", SharedDays[2], 24.50m), ("BBB", SharedDays[2], 25.50m)), worked, AccountSettings.Example, SharedLast);
+        var walk = await SharedPaper.WalkAsync(SharedReads.Of(("AAA", SharedDays[2], 24.50m), ("BBB", SharedDays[2], 25.50m)), worked, AccountSettings.Example, SharedLast);
 
         Assert.Equal([("AAA", true), ("CCC", true), ("BBB", false)], walk.Orders.Select(one => (one.Order.Trade.Ticker, one.Order.AtTheOpen)));
     }
@@ -142,7 +189,7 @@ public partial class FixtureExpectations
     public async Task ADividendIsPaidIntoTheSharedAccountOnce()
     {
         var worked = SharedWorkedOf(SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (SharedOrderOf("AAA") with { Dividends = [new TradeDividend(SharedDays[3], 1m)] }, null)));
-        var walk = await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast);
+        var walk = await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast);
         var shared = SharedPaper.Of("MID", walk, worked, AccountSettings.Example, SharedLast);
         var held = Assert.Single(shared.Trades).Stated;
 
@@ -168,7 +215,7 @@ public partial class FixtureExpectations
 
         worked = worked with { Read = worked.Read with { Planned = [Planned("HLF", true), Planned("ALL", false), Planned("SLD", true)] } };
 
-        var shared = SharedPaper.Of("MID", await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast), worked, AccountSettings.Example, SharedLast);
+        var shared = SharedPaper.Of("MID", await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast), worked, AccountSettings.Example, SharedLast);
 
         Assert.Equal([("HLF", true), ("ALL", false), ("SLD", false)], shared.Trades.Select(trade => (trade.Stated.Trade.Ticker, trade.TakesPartFirst)));
     }
@@ -180,7 +227,7 @@ public partial class FixtureExpectations
     {
         var trade = SharedOrderOf("AAA") with { Trail = 3m, Ended = SharedLast, Sale = 51.90m, FiredOn = SharedDays[4], EndedBy = PlanPoints.Trailed };
         var worked = SharedWorkedOf(SharedViewOf(BreakoutRule.Name, PaperAccountView.Live, (trade, null)));
-        var walk = await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast);
+        var walk = await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast);
         TrailStopRow[] raised = [new(BreakoutRule.Name, "AAA", SharedPaper.Opens, SharedDays[3], 47m, 52.10m)];
 
         string? Why(IReadOnlyList<TrailStopRow>? rows) => Assert.Single(SharedPaper.Of("MID", walk, worked, AccountSettings.Example, SharedLast, rows).Trades).Why;
@@ -197,7 +244,7 @@ public partial class FixtureExpectations
         var worked = SharedWorkedOf(
             SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (SharedOrderOf("AAA"), null), (SharedOrderOf("LLL", 2) with { Ended = SharedDays[3], Sale = 40m }, null)),
             SharedViewOf(QualityRule.Name, PaperAccountView.Live, (SharedOrderOf("AQQ", day: 8, buy: 100m, stop: null) with { Listed = SharedPaper.Opens.AddDays(-20), BookHoldings = 22 }, null)));
-        var shared = SharedPaper.Of("MID", await SharedPaper.WalkAsync(OpensOnly.Of(), worked, AccountSettings.Example, SharedLast), worked, AccountSettings.Example, SharedLast);
+        var shared = SharedPaper.Of("MID", await SharedPaper.WalkAsync(SharedReads.Of(), worked, AccountSettings.Example, SharedLast), worked, AccountSettings.Example, SharedLast);
 
         static OrderStatus State(string family, string ticker, DateOnly listed, decimal? price, string kind = OrderStatus.Waiting) =>
             new("MID", SetupNames.WhoOf(family, "S&P 400"), ticker, listed, kind) { Family = family, Price = price, Stop = price is null ? null : 47m };
@@ -210,16 +257,16 @@ public partial class FixtureExpectations
             ]),
             worked,
             AccountSettings.Example,
-            _ => null);
+            _ => null,
+            new Dictionary<(string Ticker, DateOnly Before), double?> { [("AAA", SharedLast.AddDays(1))] = 0.5, [("AQQ", SharedLast.AddDays(1))] = 0.2, [("BBB", SharedLast)] = 0.9 });
 
-        // It is worth $98,000: a tenth of it buys 196 of BBB, and a 22nd buys 44 of AQQ.
-        Assert.Equal([("AAA", 0L, true), ("BBB", 196L, false), ("AQQ", 44L, false)], waiting.Waiting.Select(order => (order.Ticker, order.Shares, order.HeldAlready)));
+        // It is worth $98,000: a tenth of it buys 196 of BBB, and a 22nd buys 44 of AQQ. The one that rose most by the night's close stands
+        // first, and BBB, whose rise by that close is not known, last.
+        Assert.Equal([("AAA", 0L, true, 0.5), ("AQQ", 44L, false, 0.2), ("BBB", 196L, false, null)], waiting.Waiting.Select(order => (order.Ticker, order.Shares, order.HeldAlready, order.Rise)));
 
-        // Quality's is next whatever the turn, since the other it could buy is Bounce's: an order for a stock it holds takes no turn.
-        Assert.Equal(SetupFamilies.Pullback, (waiting with { Turn = 0 }).NextInTurn);
-        Assert.Equal(QualityRule.Name, (waiting with { Turn = 0, Waiting = [.. waiting.Waiting.Where(order => order.Ticker != "BBB")] }).NextInTurn);
-        Assert.Equal(QualityRule.Name, (waiting with { Turn = 1 }).NextInTurn);
-        Assert.Equal(SetupFamilies.Pullback, (waiting with { Turn = 5 }).NextInTurn);
+        // First in line is the first it could buy, which AAA is not since it holds it.
+        Assert.Equal("AQQ", waiting.FirstInLine!.Ticker);
+        Assert.Null((waiting with { Waiting = [waiting.Waiting[0]] }).FirstInLine);
     }
 
     // The test over past prices ran the settings that began by 31 December 2026: once a strategy on the index runs newer ones its result is
@@ -300,7 +347,8 @@ public partial class FixtureExpectations
         new(family, ticker, SharedPaper.Opens, 50m, floor, new(2027, 2, 2), shares, cost, held);
 
     // What each order waiting would buy, and what they come to: one it holds and one under a share buy nothing and are in no sum; two that
-    // cost more than its cash say who is next in turn; and one in a range says both its prices.
+    // cost more than its cash say which is first in line and what it rose, unless its rise is not known; and one in a range says both its
+    // prices.
     [Fact]
     public void TheSharedAccountsWaitingOrdersSayWhatTheyWouldBuyAndWhetherItsCashIsEnough()
     {
@@ -308,7 +356,7 @@ public partial class FixtureExpectations
 
         var nothing = Waits(SharedWaitOf("AAA", 0, 0m, held: true), SharedWaitOf("BIG", 0, 0m));
 
-        Assert.Equal(["Nothing: it holds this stock already", "Nothing: its size is under one share"], SharedRowsOf(nothing, "waiting").Select(row => row.Split(" | ")[3]));
+        Assert.Equal(["Nothing: it holds this stock already", "Nothing: its size is under one share"], SharedRowsOf(nothing, "waiting").Select(row => row.Split(" | ")[4]));
         Assert.StartsWith("It would buy none of them today. It has $100,000.", InWords(nothing), StringComparison.Ordinal);
 
         Assert.StartsWith("The one it would buy costs $10,000 and it has $100,000, so it can buy it.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
@@ -316,10 +364,14 @@ public partial class FixtureExpectations
         Assert.StartsWith("The 2 it would buy come to $20,000 and it has", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m), SharedWaitOf("BIG", 0, 0m))), StringComparison.Ordinal);
         Assert.StartsWith("The two together would cost $20,000 and it has $100,000, so it can buy them all.", InWords(Waits(SharedWaitOf("AAA", 200, 10_000m), SharedWaitOf("BBB", 200, 10_000m))), StringComparison.Ordinal);
         Assert.StartsWith(
-            "All 3 together would cost $120,000 and it has $100,000. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.",
-            InWords(Waits(SharedWaitOf("AAA", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("BBB", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("CCC", 200, 40_000m, BreakoutRule.Name))),
+            "All 3 together would cost $120,000 and it has $100,000. Where two reach their price on one day, the stock that rose most over 6 months buys first. First in line is AAA, -1.5%",
+            InWords(Waits(SharedWaitOf("AAA", 200, 40_000m, BreakoutRule.Name) with { Rise = -0.0151 }, SharedWaitOf("BBB", 200, 40_000m, BreakoutRule.Name), SharedWaitOf("CCC", 200, 40_000m, BreakoutRule.Name))),
             StringComparison.Ordinal);
-        Assert.Equal("between $48.00 and $50.00", Assert.Single(SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 10_000m, QualityRule.Name, floor: 48m)), "waiting")).Split(" | ")[2]);
+        Assert.Contains("the stock that rose most over 6 months buys first. Stock Strategy", InWords(Waits(SharedWaitOf("AAA", 200, 60_000m), SharedWaitOf("BBB", 200, 60_000m) with { Rise = 0.4 })), StringComparison.Ordinal);
+        Assert.Equal(["+12.5%", "0.0%", "not known"], SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 1m) with { Rise = 0.125 }, SharedWaitOf("BBB", 200, 1m) with { Rise = 0.0004 }, SharedWaitOf("CCC", 200, 1m)), "waiting").Select(row => row.Split(" | ")[2]));
+        Assert.Contains(MarkRenderer.SignedFigure(0.4, 1, "+0.4%"), Waits(SharedWaitOf("AAA", 200, 1m) with { Rise = 0.004 }), StringComparison.Ordinal);
+        Assert.NotEqual(MarkRenderer.SignedFigure(0.4, 1, "+0.4%"), MarkRenderer.SignedFigure(0.004, 1, "+0.4%"));
+        Assert.Equal("between $48.00 and $50.00", Assert.Single(SharedRowsOf(Waits(SharedWaitOf("AAA", 200, 10_000m, QualityRule.Name, floor: 48m)), "waiting")).Split(" | ")[3]);
     }
 
     // Seven orders it had no cash for over seven days, five a page and the newest first; an address past the last page draws the last.
@@ -392,7 +444,7 @@ public partial class FixtureExpectations
         static PaperTrade Order(string ticker, int place) => SharedOrderOf(ticker, place, buy: 49m) with { RoundTrip = 0.20m };
 
         var walk = await SharedPaper.WalkAsync(
-            OpensOnly.Of(),
+            SharedReads.Of(),
             SharedWorkedOf(
                 SharedViewOf(SetupFamilies.Pullback, PaperAccountView.Live, (Order("AAA", 11), null)),
                 SharedViewOf(BreakoutRule.Name, PaperAccountView.Live, (Order("BBB", 1), null), (Order("CCC", 2), null), (Order("DDD", 3), null))),

@@ -19,8 +19,10 @@ namespace EquityBrief.Tests.Checks;
 // The shared account of the S&P 400 over a constructed store, from the night it opens to the third day after: 16 orders reach their
 // price on its first morning and its cash buys 11 of them. Every figure is worked by hand from the prices, the 0.0645% each buy and
 // each sale costs, and the sizes each strategy's own rule gives: a tenth of what the account is worth for the three that wait at a
-// price, and a 22nd of it for the three that buy at the open.
+// price, and a 22nd of it for the three that buy at the open. Each of the 16 stocks stood at one price for six months before December,
+// which is what it has risen from.
 // see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500
+// see: A shared account's short cash goes to the stock that rose most over six months first
 public partial class FixtureExpectations
 {
     internal static readonly string[] SharedPaperClaims =
@@ -31,6 +33,16 @@ public partial class FixtureExpectations
 
     // Nine more stocks that Bounce in an uptrend orders on the night the account opens, after its own best, which is PULB.
     static readonly string[] SharedMore = ["XAAA", "XBBB", "XCCC", "XDDD", "XEEE", "XFFF", "XGGG", "XHHH", "XIII"];
+
+    // What each stock stood at for the six months before December. By their closes on the night the account opens DRIB has doubled, XIII is
+    // up 87.5% and so on down to XHHH, which has fallen.
+    static readonly (string Ticker, decimal From)[] SharedRises =
+    [
+        ("DRIB", 27.50m), ("XIII", 32m), ("PULB", 40m), ("BROB", 40m), ("HEVB", 80m), ("IMPB", 85m), ("QUAB", 90m), ("XAAA", 55m),
+        ("XBBB", 56m), ("XCCC", 57m), ("XDDD", 58m), ("XEEE", 59m), ("XFFF", 60m), ("XGGG", 61m), ("XHHH", 62m),
+    ];
+
+    static IEnumerable<string> StoodAt(string ticker, decimal price) => Weekdays(new DateOnly(2026, 5, 18), SharedAccount.RiseSessions).Select(day => BarOf(ticker, day, price));
 
     static NewsOrder MidOrderOf(string family) => NewsOrders.Single(order => order.Index == "MID" && order.Family == family);
 
@@ -45,7 +57,7 @@ public partial class FixtureExpectations
         {
             NewStock(ticker), BarOf(ticker, OrderReadNight, 60m), MoveOf(ticker, OrderReadNight), BarOf(ticker, OrderReadDay, 49m), MoveOf(ticker, OrderReadDay),
             OrderedOn(OrderReadNight, MidOrderOf(SetupFamilies.Pullback), ticker, at + 2),
-        }).Append(OrderedOn(OrderReadNight, MidOrderOf(BreakoutRule.Name), SharedMore[0], 2))));
+        }).Append(OrderedOn(OrderReadNight, MidOrderOf(BreakoutRule.Name), SharedMore[0], 2)).Concat(SharedRises.SelectMany(one => StoodAt(one.Ticker, one.From)))));
 
         return store;
     }
@@ -82,7 +94,8 @@ public partial class FixtureExpectations
     // The two days after the first buys. PULB closes at $45.00 on the 6th, under its stop of $46.00, and sells at the 7th's open of $46.00;
     // HEVB pays $1.00 a share on the 7th; the fund gains 1% on the 7th. Of the two orders placed on the night of the 6th, XJJJ of Bounce
     // opens at $49.00 on the 7th, and XKKK of Breakout opens at $55.00 and falls to its $50.00 later in the day. Three more are placed on
-    // the night of the 7th, one of them Strong earnings' for BROB, which the account holds.
+    // the night of the 7th: one of Strong earnings' for BROB, which the account holds; Breakout's for XLLL, up a fifth over six months; and
+    // Bounce's for XMMM, which has no price before that day.
     static async Task TwoDaysOn(TemporaryStore store)
     {
         SharedDayAt(store, OrderSecondDay, 49m, ("PULB", 45m));
@@ -98,7 +111,7 @@ public partial class FixtureExpectations
             "UPDATE bar SET open = '55.00', high = '55.00', low = '49.50' WHERE ticker = 'XKKK' AND session_date = '2027-01-07';",
             "UPDATE market_bar SET open = '101.00', high = '101.00', low = '101.00', close = '101.00' WHERE series = 'IJH' AND session_date = '2027-01-07';",
             "INSERT INTO dividend_event (ticker, ex_date, amount, source, run_id) VALUES ('HEVB', '2027-01-07', '1.00', 'night', 'constructed');",
-            NewStock("XLLL"), BarOf("XLLL", OrderThirdDay, 60m), MoveOf("XLLL", OrderThirdDay), OrderedOn(OrderThirdDay, MidOrderOf(BreakoutRule.Name), "XLLL", 1),
+            string.Join("\n", StoodAt("XLLL", 50m)), NewStock("XLLL"), BarOf("XLLL", OrderThirdDay, 60m), MoveOf("XLLL", OrderThirdDay), OrderedOn(OrderThirdDay, MidOrderOf(BreakoutRule.Name), "XLLL", 1),
             NewStock("XMMM"), BarOf("XMMM", OrderThirdDay, 60m), MoveOf("XMMM", OrderThirdDay), OrderedOn(OrderThirdDay, MidOrderOf(SetupFamilies.Pullback), "XMMM", 1),
             OrderedOn(OrderThirdDay, MidOrderOf(DriftRule.Name), "BROB", 2)));
         await SharedNightWorked(store, OrderThirdDay);
@@ -161,7 +174,7 @@ public partial class FixtureExpectations
         [.. Regex.Matches(page, "<span class=\"pk-why\" role=\"cell\">(.*?)</small></span>", RegexOptions.Singleline).Select(why => InWords(why.Groups[1].Value))];
 
     [Fact]
-    public async Task TheSharedAccountBuysTheSixStrategiesOrdersInTurnWithOneLotOfCashAndSaysWhatItPassedOver()
+    public async Task TheSharedAccountBuysTheBiggestRisersFirstWithOneLotOfCashAndSaysWhatItPassedOver()
     {
         using var store = await SharedStore();
 
@@ -174,17 +187,21 @@ public partial class FixtureExpectations
         Assert.Contains("It has bought nothing yet. It takes the orders placed from tonight on, so its first buys can come at the open of Tue 5 Jan. It does not take over what the six accounts already hold.", InWords(opening[0]), StringComparison.Ordinal);
         Assert.Contains("The fund, IJH, is counted from the same close of 4 Jan, with $100,000 and its dividends. The two stand side by side here from tomorrow night.", InWords(opening[0]), StringComparison.Ordinal);
         Assert.Contains("16 orders waiting for their price", InWords(opening[0]), StringComparison.Ordinal);
-        Assert.Contains("All 16 together would cost $143,635 and it has $100,000. Where two reach their price on one day, the strategies take turns. Next in turn is Bounce in an uptrend.", InWords(opening[0]), StringComparison.Ordinal);
+        Assert.Contains("All 16 together would cost $143,635 and it has $100,000. Where two reach their price on one day, the stock that rose most over 6 months buys first. First in line is DRIB, +100.0%", InWords(opening[0]), StringComparison.Ordinal);
         Assert.Equal(10, SharedRowsOf(opening[0], "waiting").Length);
-        Assert.Equal("PULB Pulbrook Inc | Bounce in an uptrend | $50.00 or less | 200 shares, $10,000 | Tue 2 Feb", SharedRowsOf(opening[0], "waiting")[0]);
+        Assert.Equal("DRIB Dristone Inc | Strong earnings | +100.0% | $50.00 or less | 200 shares, $10,000 | Tue 2 Feb", SharedRowsOf(opening[0], "waiting")[0]);
+        Assert.Equal(
+            ["DRIB +100.0%", "XIII +87.5%", "PULB +52.5%", "BROB +45.0%", "HEVB +25.0%", "IMPB +17.6%", "QUAB +11.1%", "XAAA +9.1%", "XAAA +9.1%", "XBBB +7.1%"],
+            SharedRowsOf(opening[0], "waiting").Select(row => row[..4] + " " + row.Split(" | ")[2]));
         Assert.Contains("1 to 10 of 16", InWords(opening[0]), StringComparison.Ordinal);
         Assert.Contains("11 to 16 of 16", InWords(opening[1]), StringComparison.Ordinal);
-        Assert.Equal(["BROB", "XAAA", "DRIB", "HEVB", "QUAB", "IMPB"], SharedRowsOf(opening[1], "waiting").Select(row => row[..4]));
+        Assert.Equal(["XCCC +5.3%", "XDDD +3.4%", "XEEE +1.7%", "XFFF 0.0%", "XGGG -1.6%", "XHHH -3.2%"], SharedRowsOf(opening[1], "waiting").Select(row => row[..4] + " " + row.Split(" | ")[2]));
         Assert.Empty(SharedStrategiesOf(opening[0]));
 
-        // 5 January: 13 open at $49.00 and three at $100.00. The strategies buy one each in turn, then Breakout's turn finds XAAA held and
-        // Bounce buys on while the cash lasts. 204 shares cost $10,002.45, 203 cost $9,953.42 once the account is worth under $99,960, and
-        // 45 of the books' cost $4,502.90. With $6,618.81 left the last four cannot be bought.
+        // 5 January: 13 open at $49.00 and three at $100.00. The biggest riser buys first, whichever strategy's it is, and the next while the
+        // cash lasts: XIII, its night's last pick, is second, and Breakout's order for XAAA finds it held. 204 shares cost $10,002.45, 203
+        // cost $9,953.42 once the account is worth under $99,960, and 45 of the books' cost $4,502.90. With $6,618.81 left the four that rose
+        // least cannot be bought.
         AllBoughtOnTheFifth(store);
         await SharedNightWorked(store, OrderReadDay);
         store.Execute(RowOf(
@@ -206,7 +223,7 @@ public partial class FixtureExpectations
             SharedStrategiesOf(first));
         Assert.Equal(
             [
-                "PULB 10002.45 9996.00 -6.45", "XAAA 10002.45 9996.00 -6.45", "XBBB 10002.45 9996.00 -6.45", "XCCC 9953.42 9947.00 -6.42", "XDDD 9953.42 9947.00 -6.42", "XEEE 9953.42 9947.00 -6.42",
+                "PULB 10002.45 9996.00 -6.45", "XAAA 10002.45 9996.00 -6.45", "XBBB 9953.42 9947.00 -6.42", "XCCC 9953.42 9947.00 -6.42", "XDDD 9953.42 9947.00 -6.42", "XIII 10002.45 9996.00 -6.45",
                 "BROB 10002.45 9996.00 -6.45", "DRIB 10002.45 9996.00 -6.45", "HEVB 4502.90 4500.00 -2.90", "QUAB 4502.90 4500.00 -2.90", "IMPB 4502.90 4500.00 -2.90",
             ],
             SharedLinesOf(first, "open").Select(line => line.Split(" | ")[0]));
@@ -214,12 +231,12 @@ public partial class FixtureExpectations
         Assert.Equal(
             ["held to the next monthly reshuffle", "held to the next monthly reshuffle", "day 1 of 63"],
             new[] { "HEVB", "QUAB", "IMPB" }.Select(ticker => SharedLinesOf(first, "open").Single(line => line.StartsWith(ticker, StringComparison.Ordinal)).Split(", ")[2]));
-        Assert.Equal(new[] { "XFFF", "XGGG", "XHHH", "XIII" }.Select(ticker => $"Tue 5 Jan | {ticker} {ticker} Corp | Bounce in an uptrend | $9,953 | $6,619"), SharedRowsOf(first, "cash"));
+        Assert.Equal(new[] { "XEEE", "XFFF", "XGGG", "XHHH" }.Select(ticker => $"Tue 5 Jan | {ticker} {ticker} Corp | Bounce in an uptrend | $9,953 | $6,619"), SharedRowsOf(first, "cash"));
         Assert.Equal(["Tue 5 Jan | XAAA XAAA Corp | Breakout | Bounce in an uptrend bought 5 Jan"], SharedRowsOf(first, "held"));
         Assert.Contains("5 orders it did not buy", InWords(first), StringComparison.Ordinal);
 
         // Two days on. The 7th's open sells PULB for $9,384 less $6.45 and pays HEVB's $45.00, and that same open buys 202 of XJJJ for
-        // $9,904.38 though it is Breakout's turn, since XKKK opened over its price. When XKKK falls to $50.00 it would cost $9,906.39 and
+        // $9,904.38, since XKKK opened over its price. When XKKK falls to $50.00 it would cost $9,906.39 and
         // $6,136.98 is left. PULB lost $624.89.
         await TwoDaysOn(store);
 
@@ -242,12 +259,12 @@ public partial class FixtureExpectations
         Assert.Equal(5, SharedRowsOf(third, "cash").Length);
         Assert.Equal(
             [
-                "XMMM XMMM Corp | Bounce in an uptrend | $50.00 or less | 198 shares, $9,900 | Fri 5 Feb",
-                "XLLL XLLL Corp | Breakout | $50.00 or less | 198 shares, $9,900 | Fri 5 Feb",
-                "BROB Broxton Inc | Strong earnings | $50.00 or less | Nothing: it holds this stock already | Fri 5 Feb",
+                "BROB Broxton Inc | Strong earnings | +22.5% | $50.00 or less | Nothing: it holds this stock already | Fri 5 Feb",
+                "XLLL XLLL Corp | Breakout | +20.0% | $50.00 or less | 198 shares, $9,900 | Fri 5 Feb",
+                "XMMM XMMM Corp | Bounce in an uptrend | not known | $50.00 or less | 198 shares, $9,900 | Fri 5 Feb",
             ],
             SharedRowsOf(third, "waiting"));
-        Assert.Contains("The 2 it would buy come to $19,800 and it has $6,137. Where two reach their price on one day, the strategies take turns. Next in turn is Breakout.", InWords(third), StringComparison.Ordinal);
+        Assert.Contains("The 2 it would buy come to $19,800 and it has $6,137. Where two reach their price on one day, the stock that rose most over 6 months buys first. First in line is XLLL, +20.0%", InWords(third), StringComparison.Ordinal);
 
         await TheAccountsCheckReplaysTheSharedAccount(store);
         await TheSharedAccountsPageReadsTheStopsRaisedAndHowItsMonthlyRuleSells(store);
@@ -481,7 +498,7 @@ public partial class FixtureExpectations
         var held = taken.Where(one => one.Stated.Open).Sum(one => one.Stated.Worth);
         var back = taken.Sum(one => one.Stated.Paid + one.Stated.Dividends);
 
-        return new SharedPaper("MID", night, new PaperStatement(100_000m, 100_000m - paid + worth + back, 100_000m - paid + worth - held + back, [.. taken.Select(one => one.Stated)], 0.0), taken, [], 0);
+        return new SharedPaper("MID", night, new PaperStatement(100_000m, 100_000m - paid + worth + back, 100_000m - paid + worth - held + back, [.. taken.Select(one => one.Stated)], 0.0), taken, []);
     }
 
     // Why each trade sold: the price its close was read against and when it sold, a book that sells at that close said so and Fundamentals
@@ -583,21 +600,26 @@ public partial class FixtureExpectations
         Assert.Equal("day 6", Held(ImprovingRule.Name));
     }
 
-    // What the test over past prices left on each index, to the cent, as two programs worked it from the orders it kept: ahead of the
-    // fund on the S&P 600 and behind it on the other two, which each page says as it is.
+    // What the 200 runs of the test over past prices came to on each index, to the cent, read off the results it kept: the middle, the
+    // lowest and the highest beside the fund, which each page says as they are and never one run alone.
     [Fact]
-    public void EachIndexStatesWhatItsOwnAccountBecameInTheTestAndThatItIsNoProof()
+    public void EachIndexStatesTheMiddleAndTheEndsOfItsOwnRunsAndThatTheyAreNoProof()
     {
         Assert.Equal(
-            [("GSPC", 240_316.36m, 331_214.82m), ("MID", 210_858.34m, 242_879.62m), ("SML", 279_429.22m, 218_463.51m)],
-            SharedPaper.Past.Select(past => (past.Index, past.Became, past.Fund)));
+            [
+                ("GSPC", 200, 196_014.23m, 133_873.67m, 279_418.31m, 331_214.82m),
+                ("MID", 200, 281_707.20m, 170_251.62m, 437_388.28m, 242_879.62m),
+                ("SML", 200, 325_411.76m, 207_671.03m, 534_030.72m, 218_463.51m),
+            ],
+            SharedPaper.Past.Select(past => (past.Index, past.Runs.Count, past.Runs.Middle, past.Runs.Low, past.Runs.High, past.Fund)));
 
         static string Notice(string index) => InWords(MarkRenderer.SharedPastNotice(index));
 
-        Assert.Contains("In a test over past prices, from January 2019 to 29 December 2026, an account like this one turned $100,000 into $210,858 , and the fund, IJH, turned it into $242,880 .", Notice("MID"), StringComparison.Ordinal);
-        Assert.Contains("turned $100,000 into $279,429 , and the fund, IJR, turned it into $218,464 .", Notice("SML"), StringComparison.Ordinal);
+        Assert.Contains("In a test over past prices, from January 2019 to 29 December 2026, an account like this one was run 200 times, each time with the cash handed out in a different random order. The middle run turned $100,000 into $281,707 . The lowest came to $170,252 and the highest to $437,388. The fund, IJH, turned it into $242,880 .", Notice("MID"), StringComparison.Ordinal);
+        Assert.Contains("The middle run turned $100,000 into $325,412 . The lowest came to $207,671 and the highest to $534,031. The fund, IJR, turned it into $218,464 .", Notice("SML"), StringComparison.Ordinal);
         Assert.All(new[] { "MID", "SML" }, index => Assert.Contains("The strategies' picks were chosen using these same years, so this past result is not proof.", Notice(index), StringComparison.Ordinal));
-        Assert.Contains("one on the S&P 500 ended $90,898 behind the fund, SPY.", InWords(MarkRenderer.SharedNone("GSPC", "S&P 500")), StringComparison.Ordinal);
+        Assert.All(new[] { "MID", "SML" }, index => Assert.Contains("Those runs did not test giving the cash to the stock that rose most over 6 months first, as this account does.", Notice(index), StringComparison.Ordinal));
+        Assert.Contains("one on the S&P 500 was run 200 times. The middle run turned $100,000 into $196,014, the lowest into $133,874 and the highest into $279,418. The fund, SPY, turned it into $331,215.", InWords(MarkRenderer.SharedNone("GSPC", "S&P 500")), StringComparison.Ordinal);
     }
 
     // Before the night it opens, its page and its card say when it does, and its page how it works; the S&P 500 runs none at any time.

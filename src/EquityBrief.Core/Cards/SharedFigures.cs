@@ -69,15 +69,30 @@ public sealed record SharedFigures(
             : null;
 }
 
-// What cash handed out by chance would have made: the same orders walked under one draw of the order of the day after another,
-// each from a seed of its own, so a run again reads the same draws.
-// see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+// What the runs of an account's test came to: how many there were, the middle of what they ended with, the lowest and the highest.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
+public sealed record SharedRuns(int Count, decimal Middle, decimal Low, decimal High)
+{
+    // The fewest runs a test of an account is judged by.
+    public const int Least = 100;
+
+    // Of an even count the upper of the two in the middle, so it is what one of the runs ended with.
+    public static SharedRuns Of(IEnumerable<decimal> ends)
+    {
+        decimal[] each = [.. ends.Order()];
+
+        return each.Length < Least
+            ? throw new ArgumentException(FormattableString.Invariant($"{each.Length} runs, and an account's test is judged by at least {Least}"), nameof(ends))
+            : new SharedRuns(each.Length, each[each.Length / 2], each[0], each[^1]);
+    }
+}
+
+// The runs an account's test is judged by: the same orders walked with the cash handed out in one order drawn by chance after another,
+// each from a seed of its own, so a run again reads the same draws and two rules walked under one seed are compared on one run.
+// see: A test of an account is judged by the middle of at least 100 runs and never by one
 public static class SharedDraws
 {
     public const int Draws = 200;
-
-    // The share of pairs of draws that may differ by as much as two ways do before the ways are too close to tell apart.
-    public const double TooCloseOver = 0.05;
 
     // The seed of each draw, the first one a fixed number and each after it the next.
     public const int FirstSeed = 20261229;
@@ -90,29 +105,6 @@ public static class SharedDraws
 
         return ends;
     }
-
-    // The share of every pair of draws whose ends differ by at least a gap.
-    public static double PairsAsFarApart(IReadOnlyList<decimal> ends, decimal gap)
-    {
-        var (pairs, apart) = (0L, 0L);
-
-        for (var one = 0; one < ends.Count; one++)
-        {
-            for (var other = one + 1; other < ends.Count; other++)
-            {
-                pairs++;
-                apart += Math.Abs(ends[one] - ends[other]) >= gap ? 1 : 0;
-            }
-        }
-
-        return pairs == 0 ? 1 : 1.0 * apart / pairs;
-    }
-
-    // The way chosen on the years to 2018: the strategies in turn where the two are too close to tell apart or the years hold no
-    // draws, and otherwise the one that ended with more.
-    public static (SharedCash Way, bool TooClose) Chosen(decimal turns, decimal rise, IReadOnlyList<decimal> ends) =>
-        PairsAsFarApart(ends, Math.Abs(turns - rise)) > TooCloseOver ? (SharedCash.Turns, true)
-        : (rise > turns ? SharedCash.Rise : SharedCash.Turns, false);
 }
 
 // The chance that luck alone would have led by as much as an account's trades did over the index's other stocks: each trade's lead

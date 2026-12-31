@@ -2858,7 +2858,8 @@ Decisions written here, each name with at most one comma:
 - Phase 28 makes no paid call and takes no new data but the two amounts the operator named
 - A page the operator names no mockup for is drawn as one first and waits for their yes
 - An index's shared account is tested on every order its six strategies would have placed before one opens on paper
-- Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+- A shared account's short cash goes to the stock that rose most over six months first
+- A test of an account is judged by the middle of at least 100 runs and never by one
 - A shared account's past result says it is not proof and that its paper account is the real test
 - The operator chooses line by line whether a page or its rule changes, from a list with the dollars
 - Paper trades count their dividends as the funds do
@@ -2883,7 +2884,7 @@ Decisions written here, each name with at most one comma:
 - *Sizes:* each strategy keeps its own sizing rule, worked from the shared account's worth: up to 10 per cent a trade for Bounce in an uptrend, Breakout and Strong earnings, and an equal share of its places for the other three.
 - *Each day in order:* sales and buys at the open, then orders that reach their price, then sales at the close, which pay only from the next day.
 - *Same stock:* never held twice, a second strategy's order for it counted as already held and apart from no cash.
-- *Short cash:* taking turns with each strategy's best pick first, or the stock that rose most over 6 months first, both shown from 2019 with the one the years to 2018 chose marked, beside 200 random orders (see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns).
+- *Short cash:* 200 runs, each handing it out in a random order, whose middle judges the account with the lowest and the highest beside it (see: A test of an account is judged by the middle of at least 100 runs and never by one), beside one run of each way of handing it out: the strategies in turn, each with its best pick first, and the stock that rose most over 6 months first, which is the paper account's (see: A shared account's short cash goes to the stock that rose most over six months first).
 - *Each index's table,* to 2018 and from 2019, with dividends on both sides: what $100,000 became, the fund, and each strategy alone under the same cash rule; the gain each year and the worst fall, each beside the fund's; the share in stocks; trades, the share won and the most in one industry; the result without its 5 and its 10 best trades and with 0.3% more cost a trade; the chance it is luck, worked as it is for each strategy today; which strategies' settings were chosen on the years from 2019, and the result without those four.
 - *At its top* the sentence that the result is not proof (see: A shared account's past result says it is not proof and that its paper account is the real test).
 - *With it* the two chances of luck still from an older working are worked again: Bounce in an uptrend on the S&P 500 and Quality at a fair price on the S&P 400.
@@ -2891,7 +2892,7 @@ Decisions written here, each name with at most one comma:
 **Done when** with today's order of the day switched on each strategy walked alone equals its known past account to the dollar; a second program works one index again from the saved picks to the same dollar; over made-up days worked by hand a sale at the close pays for no buy of that day, two orders for one stock buy it once, and cash for one of two orders buys the one the stated order puts first; each index's table holds every line above, went to the operator as soon as it was done, and its trades add up to its result; the two chances of luck are told; and the phase's conditions hold.
 
 ### 28.1b The paper account
-**Builds.** On the S&P 400 and the S&P 600, as the operator named them on 2026-12-30, and not on the S&P 500: a paper account called "Shared account" with $100,000 on each, open from the night of 4 January 2027, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it (see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500). Its page says what it made in dollars, what the fund made, the cash left, which strategy each trade came from and what was passed over for lack of cash, under the sentence that its past result is not proof. It joins the night's checks of the accounts and of every page.
+**Builds.** On the S&P 400 and the S&P 600, as the operator named them on 2026-12-30, and not on the S&P 500: a paper account called "Shared account" with $100,000 on each, open from the night of 4 January 2027, beside the 18 and in none of their totals, on the 18's own orders, so the read before the open already covers it (see: The shared account opens on paper on the S&P 400 and 600 and not on the S&P 500). Its page says what it made in dollars, what the fund made, the cash left, which strategy each trade came from and what was passed over for lack of cash, under what the middle, the lowest and the highest of the test's 200 runs came to and the sentence that it is not proof. Where the cash can't buy every order it goes to the stock that rose most over 6 months first (see: A shared account's short cash goes to the stock that rose most over six months first). It joins the night's checks of the accounts and of every page.
 
 **Done when** the account worked again from its stored trades equals its page to the cent; an order passed over for cash and one passed over as already held each stand on the page under their own words; no total of the 18 moves; an order the morning's news holds buys in neither account; the page is the approved mockup's; and the phase's conditions hold.
 
@@ -2916,7 +2917,7 @@ Decisions written here, each name with at most one comma:
 ### 28.3 Four trade checks
 **The operator can open** one table a check in `prompts/`, for each index. **Mockup:** none owed for the tables; words for a page come to them first where one goes live. **Depends on** their answer to 28.1, since it runs on the shared accounts, or on the strategies where they say no to those. **Stops** before the run, and before any of the four goes live.
 
-**Builds.** The test's code alone (see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes):
+**Builds.** The test's code alone (see: Four trade checks are tested on the shared accounts at three settings each at most, and none goes live without the operator's yes), and none of the four goes live (see: The four trade checks were tested and none of them goes live):
 
 | Check | Settings tried |
 |---|---|

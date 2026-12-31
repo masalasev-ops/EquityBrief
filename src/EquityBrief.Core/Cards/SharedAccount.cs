@@ -1,11 +1,12 @@
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Core.Cards;
 
 // Who a shared account's cash goes to on a day it cannot buy every order: the strategies in turn, each with its best pick first;
-// the stock that rose most over six months; an order drawn by chance from a seed; or as the accounts buy, by place and then by
-// stock, a stock they held or waited on when it was picked never ordered.
-// see: Both ways of handing out short cash are shown from 2019, and where the years to 2018 can't tell them apart the strategies take turns
+// the stock that rose most over six months, as the account on paper hands it out; an order drawn by chance from a seed; or as the
+// accounts buy, by place and then by stock, a stock they held or waited on when it was picked never ordered.
+// see: A shared account's short cash goes to the stock that rose most over six months first
 public enum SharedCash
 {
     Turns,
@@ -86,9 +87,6 @@ public sealed record SharedWalk(IReadOnlyList<SharedDay> Days, IReadOnlyList<Sha
     public int Passed(string why) => Orders.Count(one => one.Skipped == why);
 
     public decimal? Value => Days.Count > 0 ? Days[^1].Value : null;
-
-    // The place in the turns the next buy goes on from: the strategy after the last that bought.
-    public int Turn { get; init; }
 }
 
 // One account taking the orders of several strategies, followed day by day on daily prices. Each strategy's trade is sized by its
@@ -99,6 +97,13 @@ public sealed record SharedWalk(IReadOnlyList<SharedDay> Days, IReadOnlyList<Sha
 // see: An index's shared account is tested on every order its six strategies would have placed before one opens on paper
 public static class SharedAccount
 {
+    // The sessions of six months, which a stock's rise before its buy is read over.
+    public const int RiseSessions = 126;
+
+    // A stock's rise over the six months to the last of its closes, the oldest first; none where it holds no price that far back.
+    public static double? RiseOf(IReadOnlyList<decimal> closes) =>
+        closes.Count > RiseSessions && closes[^(RiseSessions + 1)] is > 0m and var from ? Statistic.FromRatio((closes[^1] / from) - 1m) : null;
+
     // One trade the account holds: its shares and what the parts it sold have paid in.
     sealed class Position(SharedOrder order, long shares)
     {
@@ -323,7 +328,7 @@ public static class SharedAccount
             days.Add(At(session, cash, open, close));
         }
 
-        return new SharedWalk(days, offered, cash) { Turn = turn };
+        return new SharedWalk(days, offered, cash);
     }
 
     // The orders in the order they are offered on a day, each day's kept in it.
@@ -341,8 +346,24 @@ public static class SharedAccount
 
         if (cashTo == SharedCash.Chance)
         {
+            // A holding's later parts are offered where its first part is, so the orders the two rules share draw alike whether the parts
+            // stand among them or not; a holding whose first part made no trade draws after every order that did.
+            // see: A test of an account is judged by the middle of at least 100 runs and never by one
+            static bool IsLater(SharedOrder order) => order.ChosenOn is { } chosen && chosen != order.Trade.ListedOn;
+            static (int, string, DateOnly?) HoldingOf(SharedOrder order) => (order.Strategy, order.Trade.Ticker, order.ChosenOn);
+
             var random = new Random(seed);
-            var drawn = each.Select(_ => random.NextDouble()).ToArray();
+            var (drawn, holdings) = (new double[each.Length], new Dictionary<(int, string, DateOnly?), double>());
+
+            foreach (var (order, at) in each.Where(one => !IsLater(one.Order)))
+            {
+                drawn[at] = holdings[HoldingOf(order)] = random.NextDouble();
+            }
+
+            foreach (var (order, at) in each.Where(one => IsLater(one.Order)))
+            {
+                drawn[at] = holdings.TryGetValue(HoldingOf(order), out var own) ? own : holdings[HoldingOf(order)] = random.NextDouble();
+            }
 
             return each.OrderBy(one => drawn[one.At]);
         }
