@@ -156,10 +156,11 @@ public static class OlderVersions
         var planned = await reads.PlannedTradesAsync(index, night);
         var cells = large ? PlannedTrades.Cells(PickCells.Of(await reads.PicksAsync(night), night), planned, night) : [];
         var register = AsTheyRan(await reads.RegisteredCandidatesAsync(), version);
+        var its = Its(version, planned, rows);
         var own = PaperBooks.Accounts(large, OwnStepCandidate.NameOf(index), night, register, null, rows, cells, [])
             .Where(account => account.Family == version.Strategy)
-            .Select(account => account.Standing == PaperAccountView.Live ? PartOf(account, planned, version.Candidate, version.From, version.Until)
-                : version.RanOn is { } on && account.Listed == on.Candidate ? PartOf(account, planned, on.Candidate, version.Until.AddDays(1), on.Until)
+            .Select(account => account.Standing == PaperAccountView.Live ? PartOf(account, planned, version.Candidate, its)
+                : version.RanOn is { } on && account.Listed == on.Candidate ? PartOf(account, planned, on.Candidate, its)
                 : null)
             .OfType<PaperAccountSource>()
             .ToArray();
@@ -186,7 +187,7 @@ public static class OlderVersions
             Close,
             await reads.FundClosesAsync(PaperBooks.Fund(index), version.From));
         var raised = await reads.TrailStopsBeforeAsync(index, version.From, night);
-        var (cancelled, never) = Unbought(version, planned, rows);
+        var (cancelled, never) = Unbought(version, planned, rows, its);
 
         return walked with
         {
@@ -196,20 +197,34 @@ public static class OlderVersions
         };
     }
 
-    // An account's trades and orders listed over a version's sessions alone, under the words that version kept them by.
-    static PaperAccountSource PartOf(PaperAccountSource account, IReadOnlyList<PlannedTradeRow> planned, string? candidate, DateOnly from, DateOnly until)
+    // Whether a version placed an order kept under a name. One left running beside the version in its place took its orders with it
+    // under the name it ran on by, so each of those is read there and never under its first name as well.
+    static Func<string?, string, DateOnly, bool> Its(OlderVersion version, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows)
     {
-        bool InIt(DateOnly listed) => listed >= from && listed <= until;
+        if (version.RanOn is not { } on)
+        {
+            return (owner, _, listed) => owner == version.Candidate && listed >= version.From && listed <= version.Until;
+        }
 
-        return account with
+        var taken = planned.Where(row => row.Owner == on.Candidate).Select(row => (row.Ticker, row.Listed))
+            .Concat(rows.Where(row => row.Account == on.Candidate).Select(row => (row.Ticker, Listed: row.Bought)))
+            .ToHashSet();
+
+        return (owner, ticker, listed) =>
+            (owner == on.Candidate && listed >= version.From && listed <= on.Until)
+            || (owner == version.Candidate && listed >= version.From && listed <= version.Until && !taken.Contains((ticker, listed)));
+    }
+
+    // An account's trades and orders a version placed alone, under the words that version kept them by.
+    static PaperAccountSource PartOf(PaperAccountSource account, IReadOnlyList<PlannedTradeRow> planned, string? candidate, Func<string?, string, DateOnly, bool> its) =>
+        account with
         {
             Listed = account.Listed is null ? null : candidate,
-            Trades = [.. account.Trades.Concat(account.Same).Concat((account.Earlier ?? []).Select(one => (one.Trade, one.Result))).Where(one => InIt(one.Trade.ListedOn))],
+            Trades = [.. account.Trades.Concat(account.Same).Concat((account.Earlier ?? []).Select(one => (one.Trade, one.Result))).Where(one => its(candidate, one.Trade.Ticker, one.Trade.ListedOn))],
             Same = [],
             Earlier = [],
-            Unfilled = [.. planned.Where(row => row.Fill is null && row.Owner == candidate && InIt(row.Listed)).Select(row => (row.Ticker, row.Listed, row.Why ?? PaperAccount.Waiting))],
+            Unfilled = [.. planned.Where(row => row.Fill is null && row.Owner == candidate && its(row.Owner, row.Ticker, row.Listed)).Select(row => (row.Ticker, row.Listed, row.Why ?? PaperAccount.Waiting))],
         };
-    }
 
     // The trades walked from the version's first session to the last sale its account made, or to the night while it still holds one, so
     // the account and the fund beside it are counted over the same sessions.
@@ -277,19 +292,15 @@ public static class OlderVersions
 
     // The orders a version placed that nothing bought: those still waiting as it ended, by their stocks, and how many ended before.
     // see: An order its revision placed and never filled is cancelled when the revision is replaced, and every page says so
-    static (IReadOnlyList<string> Cancelled, int Never) Unbought(OlderVersion version, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows)
+    static (IReadOnlyList<string> Cancelled, int Never) Unbought(OlderVersion version, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<PaperRow> rows, Func<string?, string, DateOnly, bool> its)
     {
-        bool Its(string owner, DateOnly listed) =>
-            (owner == version.Candidate && listed >= version.From && listed <= version.Until)
-            || (version.RanOn is { } on && owner == on.Candidate && listed > version.Until && listed <= on.Until);
-
         bool AtTheStop(DateOnly last) => version.ClosedAt is { } closed && last >= closed;
 
         (string Ticker, DateOnly Listed, bool Cancelled)[] orders =
         [
-            .. planned.Where(row => row.Fill is null && Its(row.Owner, row.Listed) && !row.Order.PlacesNoPrice())
+            .. planned.Where(row => row.Fill is null && its(row.Owner, row.Ticker, row.Listed) && !row.Order.PlacesNoPrice())
                 .Select(row => (row.Ticker, row.Listed, PlanOrderWords.IsReplaced(row.Why) || AtTheStop(PlannedTrades.LastDay(row.Listed, row.Order.Window)))),
-            .. rows.Where(row => row.Fill is null && Its(row.Account, row.Bought)).Select(row => (row.Ticker, row.Bought, PlanOrderWords.IsReplaced(row.Unfilled))),
+            .. rows.Where(row => row.Fill is null && its(row.Account, row.Ticker, row.Bought)).Select(row => (row.Ticker, row.Bought, PlanOrderWords.IsReplaced(row.Unfilled))),
         ];
         var each = orders.GroupBy(order => (order.Ticker, order.Listed)).Select(group => (group.Key.Ticker, Cancelled: group.Any(order => order.Cancelled))).ToArray();
 

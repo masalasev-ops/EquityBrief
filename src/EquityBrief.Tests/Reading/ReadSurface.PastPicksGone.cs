@@ -82,7 +82,7 @@ public partial class ReadSurface
         PaperTaken[] listed = [new(new PaperTrade("PB", new DateOnly(2026, 10, 1), 50m, 47m, new DateOnly(2026, 11, 3), 55m, null, 1, Edge: 1.5), 10, null)];
         decimal? Close(string ticker, DateOnly day) => null;
         PaperStatementRow Row(string family, PaperTaken[] taken) =>
-            new(family, family, "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 11, 2), 10_000m), (new DateOnly(2026, 11, 3), 10_000m), (last, 10_000m)], taken, 1, 0, 0, null, null, null, null, null, []) { Cash = 10_000m }, 10_000m, Close));
+            new(family, family, "revision 1", EquityBrief.Core.Paper.PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 11, 2), 10_000m), (new DateOnly(2026, 11, 3), 10_000m), (last, 10_000m)], taken, 1, 0, 0, null, null, null, null, null, []) { Cash = 10_000m }, 10_000m, Close));
         var page = new PaperPageView([], [], [], new PaperNotBought([]), [], null)
         {
             Statement = [Row(EquityBrief.Core.Families.HeavyweightRule.Name, held), Row("pullback", listed)],

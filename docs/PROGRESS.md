@@ -20667,3 +20667,34 @@ Carried:    - to the operator's word: the first read of every member's company r
               one, so such a trade stays open past its own limit. For the four held now the money is free from the night that goes
               live, and no past buy or share count moves.
             - to the open of 4 January: the fixed 5's sales, read off the night's check of the accounts.
+
+### 28.5 - An older version of a strategy stands on one page, which opens empty and draws one once it is picked   2026-12-31
+
+Queue:      done, 28.0 to 28.4 with their corrections; in progress, this; next, 28.6 on the operator's word.
+Ordered:    by the operator on 2026-12-29 with the phase's plan; on 2026-12-30 at about 11:25 pm: "ok can you continue with the next 2
+            stages to completion ?"; and on 2026-12-31, of the mockup: "yes, with your first choice (the older rows leave each
+            strategy's page) and these two changes", the reasons written "in plain words that someone who never saw the project can
+            follow", and the page's index and the top menu's to "always show the same index". Kept in
+            `prompts/2026-12-30-28.4-28.5-operators-order.md`; the mockup is `prompts/2026-12-31-28.5-older-versions-mockup.html`.
+Built:      - *Older versions*, a page in Paper trading's menu. It opens with three choices, a strategy, an index and a version, and
+              names no version until a strategy is picked. A version picked stands under "Closed experiment" with its dates, what its
+              $100,000 became beside the fund over the same days, what replaced it and why, what it looked for and how it bought and
+              sold, and every trade it made.
+            - *what changed, in plain words:* for every version ever registered, what the one before it did, what it does instead and
+              why, naming no decision and no phase. A strategy's own page says the same of the version it runs now, and the rows of
+              its older ones left that page for a link.
+            - *one index:* the page's index and the top menu's are the page's own address, so choosing another in either changes both.
+              The strategy stays chosen and the version is let go.
+            - Short-term dip's versions and the AI stock picker's fixed-5 account are here and on no other page.
+            - *taken out:* the code that drew older versions' rows on Accounts, on Closed trades, in the counts and in the statement's
+              second total, which had drawn nothing since 27.3e.
+Faults:     61 of the plan's list.
+Checks:     the sweep of every page fails where an older version is drawn, counted or named on any other page, where a version's trades
+            do not come to its result, and where the page as it opens names one.
+Moved:      no pinned file of a live rule changed, and none the sums read.
+Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
+Tests:      TO-FILL
+Mutated:    TO-FILL
+Claims:     TO-FILL, one more than before: the page's row.
+Verified:   TO-FILL
+Carried:    nothing.

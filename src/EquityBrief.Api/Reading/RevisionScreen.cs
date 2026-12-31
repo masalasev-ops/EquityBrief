@@ -1,4 +1,5 @@
 using EquityBrief.Core.Bars;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Prices;
 using EquityBrief.Web.Marks;

@@ -99,20 +99,27 @@ public partial class FixtureExpectations
                 Assert.DoesNotMatch("Closed experiment</span>|data-older-(?:now|row)|DRI[BC]", picked);
             }
 
-            // The S&P 600's: 204 DRIC at $49.00, $9,996, a tenth of its $100,000, sold $5.00 a share lower, $1,020, and what it paid to
-            // trade them.
+            // The S&P 600's: 204 DRIC at $49.00, $9,996, a tenth of its $100,000, sold $5.00 a share lower, $1,020, and the published
+            // 0.129% of its price a company of no stated size costs to trade, 6.3 cents a share, $12.92.
             var drawn = pages[OlderPickedVersion];
             var said = TextOf(drawn);
 
-            decimal Figure(string name) => decimal.Parse(Regex.Match(drawn, $"data-older-{name}=\"(-?[0-9.]+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            decimal Figure(string name)
+            {
+                var stated = Regex.Match(drawn, $"data-older-{name}=\"(-?[0-9.]+)\"");
 
-            Assert.Equal((100_000m, 98_974m, -1_026m), (Figure("started"), decimal.Round(Figure("now")), decimal.Round(Figure("made"))));
+                Assert.True(stated.Success, $"it says nothing of what it {name}: {said}");
+
+                return decimal.Parse(stated.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            Assert.Equal((100_000m, 98_967m, -1_033m), (Figure("started"), decimal.Round(Figure("now")), decimal.Round(Figure("made"))));
             Assert.Contains("Closed experiment", said, StringComparison.Ordinal);
-            Assert.Contains("It ended down $1,026", said, StringComparison.Ordinal);
+            Assert.Contains("It ended down $1,033", said, StringComparison.Ordinal);
             Assert.Contains("204", said, StringComparison.Ordinal);
             Assert.Contains("Closed because its version was replaced, sold at the open", said, StringComparison.Ordinal);
-            Assert.Contains("Revision 2, from 5 January 2027", said, StringComparison.Ordinal);
-            Assert.Contains("Its settings then ran on beside the new version to 5 January 2027, so the two could be compared.", said, StringComparison.Ordinal);
+            Assert.Contains("Revision 2, from 5 Jan 2027", said, StringComparison.Ordinal);
+            Assert.Contains("Its settings then ran on beside the new version to 5 Jan 2027, so the two could be compared.", said, StringComparison.Ordinal);
             Assert.Equal(["DRIC"], Regex.Matches(drawn, "data-older-row=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(row => row.Groups[1].Value));
             Assert.DoesNotContain("DRIB", said, StringComparison.Ordinal);
 
@@ -170,7 +177,10 @@ public partial class FixtureExpectations
             var dip = SetupNames.WhoOf(DipRule.Name, OwnStepCandidate.NameOf("SML"));
             var held = rule with { Stopped = [DipRule.Name] };
 
-            IReadOnlyList<string> With(string planted, string address = accounts) => SiteSweep.OlderElsewhere(address, pages["paper/accounts?universe=600"] + planted, held);
+            // The strategy runs in this store, so the page to plant on is read as one that names it nowhere.
+            var clean = pages["paper/accounts?universe=600"].Replace("Short-term dip", "Another strategy", StringComparison.Ordinal);
+
+            IReadOnlyList<string> With(string planted, string address = accounts) => SiteSweep.OlderElsewhere(address, clean + planted, held);
 
             foreach (var (planted, found) in new[]
             {
@@ -211,8 +221,8 @@ public partial class FixtureExpectations
             {
                 (version.Replace("data-page-index=\"600\"", "data-page-index=\"400\"", StringComparison.Ordinal), new[] { "its own choice shows the S&P 600, and the menu above it the S&P 400" }),
                 (Raised("now"), ["what it started with and what its trades made come to $"]),
-                (Raised("made"), ["what it started with and what its trades made come to $", "its trades made $"]),
-                (Raised("result"), ["its trades made $", "DRIC cost $"]),
+                (Raised("made"), ["what it started with and what its trades made come to $", "its trades made -$"]),
+                (Raised("result"), ["its trades made -$", "DRIC cost $"]),
                 (Raised("back"), ["DRIC cost $"]),
                 (Raised("cost"), ["DRIC cost $"]),
                 (Raised("count"), ["it counts 6 trades and draws 1"]),

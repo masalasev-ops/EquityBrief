@@ -38,13 +38,13 @@ public static class PlainChanges
 
     const string OneList = "Every version is written from one list of settings, so the running one had to name it too.";
 
-    const string TwoMarketChecks = "Its settings did not mention two checks on the whole market: whether the index is over its own average, and whether the VIX, a measure of how nervous investors are, is falling.";
+    const string TwoMarketChecks = "Its settings did not mention two checks on the whole market: whether the index was over its own average, and whether the VIX, a measure of how nervous investors are, was falling.";
 
     const string BothOff = "They mention both, switched off. It buys and sells exactly as before.";
 
     const string TestedTheCheck = "A second version was started on paper to test one of those checks. " + OneList;
 
-    const string OldName = "The setting that says when it sells was stored under one name.";
+    const string OldName = "The setting for when to sell was stored under one name.";
 
     const string NewName = "It is stored under another. It buys and sells exactly as before.";
 
@@ -139,7 +139,7 @@ public static class PlainChanges
             "They mention it, switched off. It buys and sells exactly as before.",
             "A second version was started on paper to test that check. " + OneList),
         new("swing-filter", On(2026, 10, 30),
-            "Its settings did not say which copy of a company's filings a check for a weakening business reads.",
+            "Its settings did not say which copy of a company's filings to read in the check for a weakening business.",
             "They say it, and the check itself stays switched off. It buys and sells exactly as before.",
             "The paper version that tests the check began to read each filing as it was first sent in, so a test of past years never uses a figure no one had yet. " + OneList),
         new("swing-filter", On(2026, 11, 16),

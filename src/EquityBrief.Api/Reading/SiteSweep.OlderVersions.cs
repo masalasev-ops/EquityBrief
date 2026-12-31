@@ -152,7 +152,7 @@ public static partial class SiteSweep
             found.Add($"it links an older version, {link}");
         }
 
-        if (address.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal))
+        if (address.StartsWith(SinglePageApp.RunRoute.TrimEnd('/'), StringComparison.Ordinal))
         {
             return found;
         }

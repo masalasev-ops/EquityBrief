@@ -90,7 +90,7 @@ public partial class ReadSurface
         var now = new Dictionary<string, decimal>(StringComparer.Ordinal) { ["AAA"] = 110m, ["BBB"] = 60m, ["CCC"] = 190m, ["DDD"] = 23.5m };
 
         PaperStatementRow Row(string family, PaperTaken[] held) =>
-            new(family, "list-" + family, "revision 1", false, PaperStatement.Of(new PaperWalk([(OutlookNight, 100_000m)], held, held.Length, 0, 0, null, null, null, null, null, []), 100_000m, (ticker, _) => now[ticker]));
+            new(family, "list-" + family, "revision 1", PaperStatement.Of(new PaperWalk([(OutlookNight, 100_000m)], held, held.Length, 0, 0, null, null, null, null, null, []), 100_000m, (ticker, _) => now[ticker]));
 
         PaperBoughtView Drawn(string family, PaperTaken held, decimal stop, string near) =>
             new("list-" + family, family, held.Trade.Ticker, held.Trade.Ticker + " Industries", held.Trade.ListedOn, held.Trade.Bought, held.Trade.Buy, stop, held.Trade.Target, held.Trade.Trail is not null, held.Trade.Cap, null, new PaperPosition(now[held.Trade.Ticker], now[held.Trade.Ticker], stop, null, 0.1, 10, "on track") { Near = near }, null, [], null);
@@ -188,7 +188,7 @@ public partial class ReadSurface
         ];
         var page = OutlookPage() with
         {
-            Statement = [new("pullback", "list-pullback", "revision 1", false, PaperStatement.Of(new PaperWalk([(OutlookNight, 100_000m)], held, held.Length, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 110m))],
+            Statement = [new("pullback", "list-pullback", "revision 1", PaperStatement.Of(new PaperWalk([(OutlookNight, 100_000m)], held, held.Length, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 110m))],
             Odds = new Dictionary<(string, DateOnly, string), (double?, int)> { [("pullback", first, "AAA")] = (0.25, 250), [("pullback", first, "FEW")] = (0.4, 5) },
         };
         var html = WebUtility.HtmlDecode(MarkRenderer.OpenOutlook(page));
@@ -213,7 +213,7 @@ public partial class ReadSurface
         page = page with
         {
             Accounts = [Head("breakout"), Head("dip"), Head("improving"), Head("quality")],
-            Statement = [.. page.Statement, new("dip", "list-dip", "revision 1", false, PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 12, 10), 100_000m), (OutlookNight, 100_000m)], [sold], 1, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 50m))],
+            Statement = [.. page.Statement, new("dip", "list-dip", "revision 1", PaperStatement.Of(new PaperWalk([(new DateOnly(2026, 12, 10), 100_000m), (OutlookNight, 100_000m)], [sold], 1, 0, 0, null, null, null, null, null, []), 100_000m, (_, _) => 50m))],
             MarketNights = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal) { ["breakout"] = [(since, false), (since.AddDays(1), false), (since.AddDays(2), true)] },
         };
 

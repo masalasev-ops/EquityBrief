@@ -50,11 +50,10 @@ public static class OlderVersionScreen
 
     static string LookedFor(string strategy, IReadOnlyDictionary<string, double> parameters, string looksFor) => strategy switch
     {
-        SetupFamilies.Pullback when parameters.ContainsKey("breakoutVolumeMultiple") => looksFor + " It also bought a stock that broke out over its recent prices.",
+        SetupFamilies.Pullback when parameters.ContainsKey("breakoutVolumeMultiple") => PastWords.Of(looksFor) + " It also bought a stock that broke out over its recent prices.",
         QualityRule.Name when parameters.Keys.Any(key => key.StartsWith("score_", StringComparison.Ordinal)) => PastWords.Of(looksFor) + " " + PlainChanges.LearnedOrder,
         ImprovingRule.Name when parameters.GetValueOrDefault(ImprovingCandidate.FlagParameter) == 1 => PastWords.Of(looksFor[..(looksFor.IndexOf(". ", StringComparison.Ordinal) + 1)]) + " " + PlainChanges.NeededASign,
-        QualityRule.Name or ImprovingRule.Name => PastWords.Of(looksFor),
-        _ => looksFor,
+        _ => PastWords.Of(looksFor),
     };
 
     // A monthly strategy before it had a stop and a take-profit of its own.

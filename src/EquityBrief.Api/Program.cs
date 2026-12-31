@@ -3697,7 +3697,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
             accounts.Raised,
             walkedOn,
             accounts.Traded)
-        : new PaperPageView([], [], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
+        : new PaperPageView([], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
 
     // From 24.47 the night's order changes on the three indices, as the night wrote them.
     // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
