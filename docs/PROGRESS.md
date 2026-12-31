@@ -20599,3 +20599,47 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1,952 passing, none out of scope and none unexamined, 1,970 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    to the night of 4 January: both shared accounts open, and their first orders are read against this order on their pages.
+
+### 28.4 - The AI stock picker's trades page opens on what its account made, a stock's page has a tab for each account, the fixed-5 account stops and a buyout stops the picker's buys   2026-12-31
+
+Queue:      done, 28.0 to 28.3 with their corrections; in progress, this; next, 28.5, whose mockup the operator approved on 2026-12-31.
+Ordered:    by the operator on 2026-12-24 as a mockup and its brief, on 2026-12-29 with the phase's plan, and on 2026-12-30 at about
+            11:25 pm: "ok can you continue with the next 2 stages to completion ?"; and on 2026-12-31: "Yes, add a tab on a stock's page
+            for a shared account that holds it, waits for it or has sold it." Kept in
+            `prompts/2026-12-30-28.4-28.5-operators-order.md`.
+Built:      - *Its trades* opens on "Is it making money?" in dollars, then how it got there, the cash left over, the easy alternatives
+              over the same days, the open trades on the bar, what waits, the finished trades with their results and every pick it did
+              not buy. No account tabs stand at its top; the accounts kept to compare are links at its foot.
+            - *the bar* between a stop and a take-profit is one piece, drawn on Accounts and here. Where a stop has risen past the
+              price paid it says so in words and draws no buying mark outside its ends.
+            - *a stock's page* has a tab for each account that holds it, waits for it or has sold it: the strategies, then the picker,
+              then the accounts kept to compare. It opens on an account that holds or waits before one that only sold, and every "See
+              the trade" opens the account that holds that trade. A shared account that holds the stock, waits for it or has sold it
+              has its own tab after the picker's, naming the strategy whose order it took with its own shares and money.
+            - *the fixed 5* sells what it holds at the open of 4 January 2027 and cancels what waits. It is on no page, in no count
+              and in none of the sums; its rows stay stored, and the night's check of the accounts still works its end.
+            - *a buyout* ends the unfilled orders of the picker, Statistics only and the picker's paper versions, and leaves the stock out
+              of the random picks, from the first read before the open that finds it. What is already bought is left alone. Who is being
+              bought out is kept in a table of its own, one row a change, never dated back. The reports of every member are read each
+              trading morning after the orders' own read, ending by 9:50 am, once a first read of all of them has been through.
+            - *the two sentences:* a past case counts as reaching the take-profit only where its plan ends that way, and results worked
+              before costs are said so.
+Found:      no version starts again. The plan expected the paper version that reads past cases to, since its sheet would change; no
+            version's plan sells half and trails, so no sheet of any version reads differently.
+Faults:     1, 2, 21, 34, 44 and 62 of the plan's list, and the picker's half of 3.
+Checks:     the sweep of every page fails where a figure of the picker's page does not add up to the others, where its three indexes do
+            not add up to the row of all, and where a link to a trade opens a page or a tab without it.
+Moved:      migration 231, the table of the days a company began and stopped being bought out. No pinned file of a live rule changed. The
+            sums' own fingerprint, `4633108ade661c34` to TO-FILL, since files they read changed.
+Guide:      its accounts of the picker's trades page, of a stock's page and of the fixed 5.
+Tests:      6,809, 17 more than 28.1b's correction.
+Mutated:    TO-FILL
+Claims:     1,953, one more than before: the new table's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,809 of 6,809 tests ran with none failed, migrations 0 to
+            231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,953
+            claims, 1,953 passing, none out of scope and none unexamined, 1,971 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - to the operator's word: the first read of every member's company reports, `order-news --members --word`, free and about 38
+              minutes. Until it has run, a buyout is told only of a stock an order already names.
+            - to the open of 4 January: the fixed 5's sales, read off the night's check of the accounts.

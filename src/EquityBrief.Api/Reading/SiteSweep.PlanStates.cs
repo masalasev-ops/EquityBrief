@@ -16,7 +16,7 @@ public static partial class SiteSweep
 {
     // The stocks the record holds a plan or trade of on any index, each one's chart page swept whether or not a list links it.
     public static IReadOnlyList<string> RecordedStocks(IEnumerable<OrderStatusBook> books) =>
-        [.. books.SelectMany(book => book.States).Select(state => state.Ticker).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        [.. books.SelectMany(book => book.WithTheShared().States).Select(state => state.Ticker).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     // Whether a state is inside its window: an order still waiting for its price or a trade still held.
     public static bool InWindow(OrderStatus state) =>
@@ -113,11 +113,12 @@ public static partial class SiteSweep
     private static partial Regex PlanLinkMark();
 
     // Each plan inside its window the record holds of the stock that its chart page does not draw with the record's state and
-    // words, a comparison account's under its tab as any other's, and the page's line saying it has none where the record holds one.
+    // words, a comparison account's and the shared account's under their tabs as any other's, and the page's line saying it has none where
+    // the record holds one.
     // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     public static IEnumerable<string> PlansDrawn(string ticker, string html, OrderStatusBook book)
     {
-        OrderStatus[] live = [.. StockPlans.WithATab(book).States.Where(state => state.Ticker == ticker && InWindow(state))];
+        OrderStatus[] live = [.. StockPlans.WithATab(book).WithTheShared().States.Where(state => state.Ticker == ticker && InWindow(state))];
 
         if (live.Length == 0)
         {

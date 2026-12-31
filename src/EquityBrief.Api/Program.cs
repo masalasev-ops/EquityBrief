@@ -792,8 +792,8 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
         foreach (var code in EquityBrief.Core.Paper.AccountOrderWork.Indices)
         {
             if (Universes.ByCode(code) is { } held
-                && StockPlans.WithATab(await read.OrderStatusesAsync(code, booksOn, StatusSettings())) is var heldBook
-                && (code == indexCode || heldBook.States.Any(state => state.Ticker == ticker)))
+                && StockPlans.WithATab(await read.StatusesWithTheSharedAsync(held, booksOn, StatusSettings())) is var heldBook
+                && (code == indexCode || heldBook.WithTheShared().States.Any(state => state.Ticker == ticker)))
             {
                 plansBooks.Add((code, held, heldBook));
             }
@@ -803,7 +803,10 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     if (night is { } plansOn && (plansBooks.FirstOrDefault(one => one.Code == indexCode) is { Book: not null } home ? home : plansBooks.FirstOrDefault()) is { Book: not null } main)
     {
         var (plansCode, plansIndex) = (main.Code, main.Index);
-        var statuses = new EquityBrief.Core.Paper.OrderStatusBook(plansOn, plansBooks.All(one => one.Book.Recorded), [.. plansBooks.SelectMany(one => one.Book.States.Where(state => state.Ticker == ticker))]);
+        var statuses = new EquityBrief.Core.Paper.OrderStatusBook(plansOn, plansBooks.All(one => one.Book.Recorded), [.. plansBooks.SelectMany(one => one.Book.States.Where(state => state.Ticker == ticker))])
+        {
+            Shared = [.. plansBooks.SelectMany(one => one.Book.Shared.Where(state => state.Ticker == ticker))],
+        };
         decimal? closedAt = bars.Count > 0 ? bars[^1].Close : null;
         var waiting = new List<WaitingOrderView>();
         var metAgain = new List<MetAgainNight>();
@@ -852,8 +855,19 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             pickersOf[code] = SinglePageApp.PickerStatedTrades(await JudgeViewAsync(read, store, heldIndex, withRules: false));
         }
 
+        var sharedOf = new Dictionary<string, EquityBrief.Core.Paper.SharedPaper>(StringComparer.Ordinal);
+
+        foreach (var (code, heldIndex, _) in plansBooks.Where(one => statuses.Shared.Any(state => state.Index == one.Code)))
+        {
+            if (await read.SharedAsync(heldIndex, plansOn, resultSettings) is { } own)
+            {
+                sharedOf[code] = own;
+            }
+        }
+
         EquityBrief.Core.Paper.StatementTrade? StatedOf(EquityBrief.Core.Paper.OrderStatus state) =>
-            state.Family is null ? pickersOf.TryGetValue(state.Index, out var picker) ? picker(state) : null
+            EquityBrief.Core.Paper.SharedPaper.Holds(state.Who) ? sharedOf.GetValueOrDefault(state.Index)?.StatedOf(state)
+            : state.Family is null ? pickersOf.TryGetValue(state.Index, out var picker) ? picker(state) : null
             : (state.Kind == EquityBrief.Core.Paper.OrderStatus.Sold ? closedOf : openOf).TryGetValue(state.Index, out var held) ? PaperScreen.HeldTrade(held, state) : null;
 
         // What a strategy or the running picker has live, which its coming dates, its own provisional plan and how close it came turn on.
@@ -6718,7 +6732,9 @@ if (copyServer is not null && sweeping)
     {
         if (!books.TryGetValue(index, out var book))
         {
-            books[index] = book = newest is { } night ? await read.OrderStatusesAsync(index, night, StatusSettings()) : null;
+            books[index] = book = newest is not { } night ? null
+                : Universes.ByCode(index) is { } size ? await read.StatusesWithTheSharedAsync(size, night, StatusSettings())
+                : await read.OrderStatusesAsync(index, night, StatusSettings());
         }
 
         return book;

@@ -1,3 +1,4 @@
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
@@ -62,6 +63,33 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
 
     // The orders still waiting for their price, the stock that rose most over six months first.
     public IReadOnlyList<SharedWaiting> Waiting { get; init; } = [];
+
+    // Each of its trades and of the orders it could buy as the one read of an account's orders states one, by its own shares and money:
+    // what a stock's page draws under its tab, and what a trade of its own page links to.
+    // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
+    public IReadOnlyList<OrderStatus> States { get; init; } = [];
+
+    public OrderStatus? StateOf(string family, string ticker, DateOnly listed) =>
+        States.FirstOrDefault(state => state.Family == family && state.Ticker == ticker && state.Listed == listed);
+
+    // The statement's own trade of one of its states, whose money every page draws.
+    public StatementTrade? StatedOf(OrderStatus state) =>
+        Trades.FirstOrDefault(trade => trade.Family == state.Family && trade.Stated.Trade.Ticker == state.Ticker && trade.Stated.Trade.ListedOn == state.Listed)?.Stated;
+
+    // Who its states say placed an order: the account on its index, and after it the strategy whose order it took, two of whose orders
+    // may stand in one stock at once.
+    public static string AccountOn(string indexName) => Account + " on the " + indexName;
+
+    public static string WhoOf(string family, string indexName) => AccountOn(indexName) + OrderBy + SetupNames.ShortOf(family);
+
+    public static bool Holds(string who) => who.StartsWith(Account + " on the ", StringComparison.Ordinal);
+
+    // The account alone of who placed a state, which its tab gathers its orders under.
+    public static string AccountOf(string who) => Holds(who) && who.IndexOf(OrderBy, StringComparison.Ordinal) is > 0 and var at ? who[..at] : who;
+
+    const string Account = "the shared account";
+
+    const string OrderBy = ", an order of ";
 
     // The orders the morning's news stopped, which neither it nor the strategy's own account bought.
     public int Stopped { get; init; }
@@ -209,6 +237,8 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
         var parts = worked.Read.Rows.Where(row => row.TakesHalf).Select(row => (row.Family, row.Ticker, Listed: row.Bought))
             .Concat(worked.Read.Planned.Where(row => row.Live && SellsAPartFirst(row)).Select(row => (row.Family, row.Ticker, row.Listed)))
             .ToHashSet();
+        var name = OwnStepCandidate.NameOf(index);
+        var filled = worked.Read.Planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.FirstOrDefault(row => row.Live) ?? group.First());
 
         SharedTrade[] trades =
         [
@@ -241,7 +271,10 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
                     Holder = one.HeldBy is { } holder ? Turns[holder.Strategy] : null,
                     HeldSince = one.HeldBy?.Trade.Bought,
                 }),
-            ]);
+            ])
+        {
+            States = [.. walk.Bought.Select(one => (Family: Turns[one.Order.Strategy], one.Order.Trade, one.Shares)).Select(one => OrderStatuses.OfTaken(index, WhoOf(one.Family, name), one.Family, new PaperTaken(one.Trade, one.Shares, null), HowItSells.IsBook(one.Family) ? null : filled.GetValueOrDefault((one.Family, one.Trade.Ticker, one.Trade.ListedOn)), raised, night))],
+        };
     }
 
     // Whether a plan's first sale is of a part of the trade, by the price it paid.
@@ -260,33 +293,46 @@ public sealed record SharedPaper(string Index, DateOnly Night, PaperStatement St
         int? Places(string family) => !HowItSells.IsBook(family) ? null
             : worked.Views.Where(view => view.Head && view.Family == family).SelectMany(view => view.Walk?.Trades ?? []).Select(one => one.Trade.BookHoldings).FirstOrDefault(places => places is not null) ?? PaperBooks.BookHoldings;
 
+        var (name, ordered) = (OwnStepCandidate.NameOf(Index), book.States.Where(state => state.Family is { } family && Turns.Contains(family, StringComparer.Ordinal) && state.Listed >= Opens).ToArray());
+
+        (OrderStatus State, PositionPlan? Plan)[] waiting =
+        [
+            .. ordered
+                .Where(state => state.Kind == OrderStatus.Waiting)
+                .OrderByDescending(state => rises.GetValueOrDefault((state.Ticker, Night.AddDays(1))) ?? double.NegativeInfinity).ThenBy(state => TurnOf(state.Family!)).ThenBy(state => state.Listed).ThenBy(state => state.Ticker, StringComparer.Ordinal)
+                .Select(state => (state, (state.Price ?? worked.Close(state.Ticker, Night)) is { } at && !held.Contains(state.Ticker)
+                    ? OrderChanges.PlanOf(settings, worth, at, state.Stop, Places(state.Family!))
+                    : null)),
+        ];
+
+        OrderStatus Its(OrderStatus state) => state with { Who = WhoOf(state.Family!, name), Revision = null, Replaced = false };
+
         return this with
         {
             Waiting =
             [
-                .. book.States
-                    .Where(state => state is { Kind: OrderStatus.Waiting, Family: { } family } && Turns.Contains(family, StringComparer.Ordinal) && state.Listed >= Opens)
-                    .OrderByDescending(state => rises.GetValueOrDefault((state.Ticker, Night.AddDays(1))) ?? double.NegativeInfinity).ThenBy(state => TurnOf(state.Family!)).ThenBy(state => state.Listed).ThenBy(state => state.Ticker, StringComparer.Ordinal)
-                    .Select(state =>
-                    {
-                        var plan = (state.Price ?? worked.Close(state.Ticker, Night)) is { } at && !held.Contains(state.Ticker)
-                            ? OrderChanges.PlanOf(settings, worth, at, state.Stop, Places(state.Family!))
-                            : null;
+                .. waiting.Select(one => new SharedWaiting(
+                    one.State.Family!,
+                    one.State.Ticker,
+                    one.State.Listed,
+                    one.State.Price,
+                    ranges(one.State) is { Floor: { } floor } ? Statistic.ToPrice(floor) : null,
+                    one.State.LastDay,
+                    one.Plan?.Shares ?? 0,
+                    one.Plan?.Value ?? 0m,
+                    held.Contains(one.State.Ticker))
+                {
+                    Rise = rises.GetValueOrDefault((one.State.Ticker, Night.AddDays(1))),
+                }),
+            ],
 
-                        return new SharedWaiting(
-                            state.Family!,
-                            state.Ticker,
-                            state.Listed,
-                            state.Price,
-                            ranges(state) is { Floor: { } floor } ? Statistic.ToPrice(floor) : null,
-                            state.LastDay,
-                            plan?.Shares ?? 0,
-                            plan?.Value ?? 0m,
-                            held.Contains(state.Ticker))
-                        {
-                            Rise = rises.GetValueOrDefault((state.Ticker, Night.AddDays(1))),
-                        };
-                    }),
+            // An order it would buy nothing of is no order of its own; and while the night is still being written its trades and the orders
+            // placed for it are not recorded yet, as every account's are.
+            States =
+            [
+                .. book.Recorded ? States : OrderStatuses.Unwritten(States, Night),
+                .. waiting.Where(one => one.Plan is not null).Select(one => Its(one.State) with { Shares = one.Plan!.Shares, Money = OrderStatuses.MoneyOf(one.Plan) }),
+                .. ordered.Where(state => state is { Kind: OrderStatus.NotRecorded, BoughtOn: null } && !held.Contains(state.Ticker)).Select(Its),
             ],
         };
     }

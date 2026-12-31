@@ -35,16 +35,16 @@ public static class StockPlans
         Func<OrderStatus, int?>? limitOf = null,
         Func<OrderStatus, StatementTrade?>? statedOf = null)
     {
-        var states = WithATab(book).States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal)
+        var states = WithATab(book).WithTheShared().States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal)
             .Select(state => state.Kind == OrderStatus.Sold ? state with { Money = SoldMoney(state, statedOf?.Invoke(state)?.Result) } : state).ToArray();
-        var own = states.Where(state => !KeptBeside(state)).ToArray();
+        var own = states.Where(state => !KeptBeside(state) && !SharedPaper.Holds(state.Who)).ToArray();
         var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named, book.Day, limitOf?.Invoke(state), state.Kind is OrderStatus.Bought or OrderStatus.Sold ? statedOf?.Invoke(state) : null)).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing,
         // each read off that rule on its own index and named as its other rows are.
-        foreach (var again in metAgain.Where(again => !states.Any(state => state.Index == again.Index && state.Family == again.Family && state.Listed == again.Night)))
+        foreach (var again in metAgain.Where(again => !own.Any(state => state.Index == again.Index && state.Family == again.Family && state.Listed == again.Night)))
         {
-            var standing = states.FirstOrDefault(state => state.Index == again.Index && state.Family == again.Family && state.Listed < again.Night && !state.Unbought);
+            var standing = own.FirstOrDefault(state => state.Index == again.Index && state.Family == again.Family && state.Listed < again.Night && !state.Unbought);
             var rule = SetupNames.ShortOf(again.Family) + OnIndex(again.Index, states);
 
             plans.Add(new StockPlanView(OrderStatuses.PlanWord(rule, again.Night) + "-again", rule, OrderStatus.NotBought, again.Night)
@@ -60,7 +60,8 @@ public static class StockPlans
         }
 
         StockPlanView[] every = [.. plans.OrderByDescending(plan => plan.Listed).ThenBy(plan => plan.Family is null ? 1 : 0).ThenBy(plan => plan.Rule, StringComparer.Ordinal)];
-        StockPlanView[] live = [.. every.Where(plan => plan is { Live: true, Compared: false }).OrderBy(plan => plan.Picker).ThenByDescending(plan => plan.Listed)];
+        StockPlanView[] itsOwn = [.. every.Where(plan => plan is { Compared: false, Shared: false })];
+        StockPlanView[] live = [.. itsOwn.Where(plan => plan.Live).OrderBy(plan => plan.Picker).ThenByDescending(plan => plan.Listed)];
         var accounts = AccountsOf(every);
         var open = accounts.FirstOrDefault(account => account.Cards.Any(plan => plan.Key == chosen))
             ?? accounts.FirstOrDefault(account => account.Live.Count > 0)
@@ -70,7 +71,7 @@ public static class StockPlans
         return new StockPlansView(
             ticker,
             live,
-            [.. every.Where(plan => !plan.Compared)],
+            itsOwn,
             (open?.Cards.FirstOrDefault(plan => plan.Key == chosen) ?? open?.Cards.FirstOrDefault())?.Key,
             live.Length == 0 && ReachedOf(own, nearest, named) is null ? Closest(nearest) : null)
         {
@@ -78,12 +79,12 @@ public static class StockPlans
             Accounts = accounts,
             Open = open?.Key,
             Named = open?.Cards.Any(plan => plan.Key == chosen) == true,
-            Flagged = accounts.Count == 0 ? [.. every.Where(plan => !plan.Compared)] : [.. every.Where(plan => opened.Contains(plan.Account))],
+            Flagged = accounts.Count == 0 ? itsOwn : [.. every.Where(plan => opened.Contains(plan.Account))],
         };
     }
 
     // Each account that holds the stock, waits to buy it or has sold it, with its own plans and trades: the strategies in the page's
-    // order, the AI stock picker, and the accounts kept to compare, the one resting on plain statistics first.
+    // order, the AI stock picker, the shared account, and the accounts kept to compare, the one resting on plain statistics first.
     // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     static IReadOnlyList<StockAccountView> AccountsOf(IReadOnlyList<StockPlanView> plans) =>
     [
@@ -95,10 +96,11 @@ public static class StockPlans
                 [.. group.Where(plan => plan.Live).OrderByDescending(plan => plan.Listed)],
                 [.. group.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until)])
             {
-                Family = group.First().Family,
+                Family = group.First().Shared ? null : group.First().Family,
                 Compared = group.First().Compared,
+                Shared = group.First().Shared,
             })
-            .OrderBy(account => account.Compared ? 2 : account.Family is null ? 1 : 0)
+            .OrderBy(account => account.Compared ? 3 : account.Shared ? 2 : account.Family is null ? 1 : 0)
             .ThenBy(account => account.Family is { } family ? SetupFamilies.OrderOf(family) : account.Name.StartsWith(PartnerPicks.AccountName, StringComparison.Ordinal) ? 0 : 1)
             .ThenBy(account => account.Name, StringComparer.Ordinal),
     ];
@@ -139,12 +141,12 @@ public static class StockPlans
     // see: A stock's page gives each account that holds it or waits for it or has sold it a tab of its own
     public static bool KeptBeside(OrderStatus state) => state.Family is null && ComingUp.OnPaperOnly(state.Who);
 
-    // What the strategies and the running picker hold of a book's stocks.
+    // What the strategies and the running picker hold of a book's stocks, the shared account's of the strategies' own orders left out.
     public static OrderStatusBook OfItsOwn(OrderStatusBook book) => new(book.Day, book.Recorded, [.. book.States.Where(state => !KeptBeside(state))]);
 
     // What the accounts with a tab on a stock's page hold: every one but a version of the picker's that picks no more, which the page
     // of closed experiments alone draws.
-    public static OrderStatusBook WithATab(OrderStatusBook book) => new(book.Day, book.Recorded, [.. book.States.Where(state => !OrderChanges.PicksNoMore(state.Who))]);
+    public static OrderStatusBook WithATab(OrderStatusBook book) => new(book.Day, book.Recorded, [.. book.States.Where(state => !OrderChanges.PicksNoMore(state.Who))]) { Shared = book.Shared };
 
     // The account a card or a line names: the picker's by its version, any other by its rule, and its
     // index last on a page of more than one.
@@ -160,7 +162,8 @@ public static class StockPlans
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
     public static string PlacedWords(OrderStatus state, bool picker, DateOnly? metAgain)
     {
-        var by = picker ? "in its own account" : RevisionOf(state) is { } revision ? "by " + revision : "by its rule";
+        var by = SharedPaper.Holds(state.Who) ? (state.BoughtOn is null ? "by " : "on an order of ") + MarkRenderer.FamilyName(state.Family!)
+            : picker ? "in its own account" : RevisionOf(state) is { } revision ? "by " + revision : "by its rule";
         var said = state.Kind switch
         {
             OrderStatus.Bought => $"Bought {Day(state.BoughtOn!.Value)} {by} · still held",
@@ -249,16 +252,18 @@ public static class StockPlans
         var own = named?.Invoke(state.Who);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
-        var again = metAgain.Where(met => met.Index == state.Index && met.Family == state.Family && met.Night > state.Listed).Select(met => (DateOnly?)met.Night).DefaultIfEmpty().Max();
+        var shared = SharedPaper.Holds(state.Who);
+        var again = metAgain.Where(met => !shared && met.Index == state.Index && met.Family == state.Family && met.Night > state.Listed).Select(met => (DateOnly?)met.Night).DefaultIfEmpty().Max();
         var soFar = state.Kind == OrderStatus.Bought ? TradeWords.Moved(state, close) : null;
         var (what, result, hue) = Happened(state, states, soFar, stated);
 
         return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), AccountOn(state, states, named), state.Kind, state.Listed)
         {
             Family = state.Family,
-            Account = AccountKey(state.Who),
+            Account = AccountKey(SharedPaper.AccountOf(state.Who)),
             Tab = TabName(state, states, named),
             Compared = KeptBeside(state),
+            Shared = shared,
             Live = live,
             Picker = picker,
             State = state.Kind switch
@@ -369,7 +374,7 @@ public static class StockPlans
     // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
     static string FlagOf(OrderStatus state, bool picker, string? named = null)
     {
-        var account = named ?? (picker ? EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name : SetupNames.ShortOf(state.Family!));
+        var account = named ?? (SharedPaper.Holds(state.Who) ? OrderChanges.RuleOf(state.Who) : picker ? EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name : SetupNames.ShortOf(state.Family!));
         var became = state.Kind switch
         {
             OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",

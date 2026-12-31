@@ -24,6 +24,9 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
 
     public bool Compared { get; init; }
 
+    // Whether it is the shared account's of a strategy's order, whose strategy it names as its own.
+    public bool Shared { get; init; }
+
     public string State { get; init; } = string.Empty;
 
     public string Placed { get; init; } = string.Empty;
@@ -108,6 +111,8 @@ public sealed record StockAccountView(string Key, string Name, IReadOnlyList<Sto
 
     public bool Compared { get; init; }
 
+    public bool Shared { get; init; }
+
     public IEnumerable<StockPlanView> Cards => Live.Concat(Sold);
 }
 
@@ -181,7 +186,7 @@ public sealed partial class MarkRenderer
         if (view.Accounts.Count > 1)
         {
             html.Append(Formatted($"<div class=\"rule-links on-chips sk-tabs\" role=\"group\" aria-label=\"The accounts that hold it, wait to buy it or have sold it\" data-accounts=\"{view.Accounts.Count}\">"));
-            html.Append(string.Concat(view.Accounts.Select(account => Formatted($"<button type=\"button\" class=\"rule-link\" data-acct-tab=\"{Escaped(account.Key)}\" aria-pressed=\"{(account.Key == view.Open ? "true" : "false")}\">{(account.Family is { } family ? Formatted($"<span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>") : string.Empty)}<span>{Escaped(account.Name)}<small>{(account.Compared ? KeptToCompare + ", " : string.Empty)}{HasIt(account)}</small></span></button>"))));
+            html.Append(string.Concat(view.Accounts.Select(account => Formatted($"<button type=\"button\" class=\"rule-link\" data-acct-tab=\"{Escaped(account.Key)}\" aria-pressed=\"{(account.Key == view.Open ? "true" : "false")}\">{(account.Family is { } family ? Formatted($"<span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>") : string.Empty)}<span>{Escaped(account.Name)}<small>{(account.Compared ? KeptToCompare + ", " : account.Shared ? TakesTheirOrders + ", " : string.Empty)}{HasIt(account)}</small></span></button>"))));
             html.Append("</div>");
         }
 
@@ -210,6 +215,8 @@ public sealed partial class MarkRenderer
     }
 
     public const string KeptToCompare = "kept on paper to compare";
+
+    public const string TakesTheirOrders = "one lot of cash for all six strategies";
 
     // Where an account stands with the stock, as its tab says it.
     static string HasIt(StockAccountView account) =>
@@ -247,8 +254,8 @@ public sealed partial class MarkRenderer
         // say what it made, its price's move and its result per $1 risked beneath.
         // see: Every page draws one trade alike in its state and stop and take-profit and shares and cost, and the sweep reads each as drawn
         html.Append(sold
-            ? Formatted($"<dt>{(plan.Picker ? ResultOnItsAccount : ResultOnTheRules)}</dt><dd class=\"{plan.Hue ?? string.Empty}\" data-result>{(plan.Money is { } made ? Formatted($"<span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(made, plan.Kind, plan.Stated))}</span>") : string.Empty)}{(plan.Stated is { Open: false } ended ? OfCost(ended, plan.StatusKey, "sk-made") : string.Empty)}{(plan.Made is { } moved ? Formatted($"<span class=\"sk-made\">{Escaped(moved)}</span>") : string.Empty)}</dd>")
-            : plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? App.SinglePageApp.OwnAccountLabel : App.SinglePageApp.RuleAccountLabel)}</dt><dd><span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(money, plan.Kind))}</span>{WhatItPaid(plan.Stated)}</dd>") : string.Empty);
+            ? Formatted($"<dt>{(plan.Picker || plan.Shared ? ResultOnItsAccount : ResultOnTheRules)}</dt><dd class=\"{plan.Hue ?? string.Empty}\" data-result>{(plan.Money is { } made ? Formatted($"<span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(made, plan.Kind, plan.Stated))}</span>") : string.Empty)}{(plan.Stated is { Open: false } ended ? OfCost(ended, plan.StatusKey, "sk-made") : string.Empty)}{(plan.Made is { } moved ? Formatted($"<span class=\"sk-made\">{Escaped(moved)}</span>") : string.Empty)}</dd>")
+            : plan.Money is { } money ? Formatted($"<dt>{(plan.Picker || plan.Shared ? App.SinglePageApp.OwnAccountLabel : App.SinglePageApp.RuleAccountLabel)}</dt><dd><span{App.SinglePageApp.FactMark(App.SinglePageApp.MoneyFact)}>{Escaped(App.SinglePageApp.MoneySaid(money, plan.Kind))}</span>{WhatItPaid(plan.Stated)}</dd>") : string.Empty);
 
         var taken = Core.Paper.OrderStatuses.HalfTaken(plan.Words);
         var setAsItBuys = plan.Kind == Core.Paper.OrderStatus.Waiting && Core.Paper.HowItSells.IsBook(plan.Family);

@@ -2942,7 +2942,7 @@ Decisions written here, each name with at most one comma:
 **Builds.**
 - *The picker's page:* "Is it making money?" in dollars at the top, figures that add up, cash left over, the easy alternatives, open trades on the bar, finished trades with their results, and no account tabs at the top.
 - *The bar* Accounts draws for open trades, made one shared piece used here and at 28.6.
-- *A stock's page:* one tab for each account that holds, waits for or has sold it, the strategies first, then the picker, then the accounts kept to compare. Every "See the trade" opens the right tab.
+- *A stock's page:* one tab for each account that holds, waits for or has sold it, the strategies first, then the picker, then the index's shared account, on the operator's word of 2026-12-31, then the accounts kept to compare. Every "See the trade" opens the right tab.
 - *The fixed-5 account stops,* its orders cancelled and its trades sold at the next open, its rows staying stored.
 - *The two wrong sentences.* By the code the running picker reads neither when it picks, so its account and record go on and only its paper version that reads past cases starts again. The not-done list said the picker itself would. That is confirmed on the store before anything is built, and the operator told where the running one would restart.
 - *A buyout* stops the buys of the picker, of the trained partner, of its own paper versions and of the random picks, from the first read before the open after this is live, by the check the strategies already use (see: A buyout stops the AI stock picker's buys and those of every account it is compared with).

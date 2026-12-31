@@ -19,9 +19,18 @@ public sealed partial class SinglePageApp
 
     public const string RowOfThePickers = "Its row in the AI stock picker's trades";
 
+    public const string RowOnShared = "The shared account's page";
+
+    // One of the shared account's opens that account's page on its index, whose lists carry no key of a trade.
     public static (string Words, string Href) TradeRow(OrderStatus state)
     {
         var universe = (Universes.ByCode(state.Index) ?? Universes.Large).Word;
+
+        if (SharedPaper.Holds(state.Who))
+        {
+            return (RowOnShared, SharedRoute + "?" + Universes.Query + "=" + universe);
+        }
+
         var (words, route) = state.Family is not { } family ? (RowOfThePickers, PickerTradesRoute + "?" + Universes.Query + "=" + universe)
             : state.Kind == OrderStatus.Sold ? (RowOnClosed, Marks.MarkRenderer.ClosedAt(universe))
             : state.BoughtOn is not null ? (RowOnAccounts, new Marks.PaperLink(universe).Href)

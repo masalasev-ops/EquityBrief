@@ -33,8 +33,11 @@ public sealed partial class MarkRenderer
 
     static decimal FundMade(PaperStatement statement) => statement.Made - (statement.AccountAgainst ?? 0m);
 
-    static string SharedStock(SharedPaper shared, string ticker, string cell = "small") =>
-        $"<a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>"
+    // A stock with its company, opening its page at the account's own order or trade where the row is one, and the plain page for an order it
+    // did not buy.
+    // see: A trade's link opens the page of the account that holds it, at that trade
+    static string SharedStock(SharedPaper shared, string ticker, (string Family, DateOnly Listed)? own = null, string cell = "small") =>
+        $"<a class=\"name-link\" href=\"{Escaped(ChartAt(ticker, own is { } its ? shared.StateOf(its.Family, ticker, its.Listed) : null))}\">{Escaped(ticker)}</a>"
         + (CompanyName.Drawn(shared.Companies.GetValueOrDefault(ticker)) is { Length: > 0 } company ? $"<{cell}>{company}</{cell}>" : string.Empty);
 
     // What the runs of the test over past prices came to, the middle one beside the lowest and the highest, which stand first on the page
@@ -209,7 +212,7 @@ public sealed partial class MarkRenderer
             trade.Dividends > 0m ? $"dividends {Whole(trade.Dividends)}" : null,
         ];
 
-        return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"open\" data-shared-family=\"{Escaped(held.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker)}</span>"
+        return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"open\" data-shared-family=\"{Escaped(held.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker, (held.Family, own.ListedOn))}</span>"
             + Track(trade, stop, own.HalfSoldOn is null ? own.Target : null, own.Trail is null ? "stop" : "give-up price", held.TakesPartFirst ? "take-profit half at" : "take-profit", " role=\"cell\"")
             + SharedNumber("Cost", trade.Cost, "cost") + SharedNumber("Worth now", trade.Worth, "worth") + SharedResult(trade)
             + $"<p class=\"pk-more\">{FamilyMark(held.Family)} {string.Join(", ", said.OfType<string>())}</p></div>";
@@ -240,7 +243,7 @@ public sealed partial class MarkRenderer
         var ended = own.Ended!.Value;
         var days = PaperAccount.HeldDays(own.Bought, ended);
 
-        return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"sold\" data-shared-family=\"{Escaped(sold.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker)}</span>"
+        return $"<div class=\"pk-line\" role=\"row\" data-shared-row=\"sold\" data-shared-family=\"{Escaped(sold.Family)}\" data-ticker=\"{Escaped(own.Ticker)}\"><span class=\"pk-stock\" role=\"cell\">{SharedStock(shared, own.Ticker, (sold.Family, own.ListedOn))}</span>"
             + $"<span class=\"pk-why\" role=\"cell\"><b>{Escaped(SharedWhy(sold))}</b><small>Bought {ShortDay(own.Bought)} at {DollarsOf(own.Buy)}, sold {ShortDay(ended)} at {DollarsOf(PartSales.RestOf(own) ?? trade.Price)}{(days is { } held ? $", {SharedHeld} " + Many(held, "trading day", "trading days") : string.Empty)}</small></span>"
             + SharedNumber("Cost", trade.Cost, "cost") + SharedNumber("Got back", trade.Worth + trade.Dividends, "worth") + SharedResult(trade)
             + $"<p class=\"pk-more\">{FamilyMark(sold.Family)} {SharesOf(trade)}{(trade.Dividends > 0m ? $", with {Whole(trade.Dividends)} in dividends" : string.Empty)}</p></div>";
@@ -305,7 +308,7 @@ public sealed partial class MarkRenderer
         static string Rose(SharedWaiting order) => order.Rise is { } rise ? RiseOf(rise) : "not known";
 
         var rows = string.Concat(PageOfShared(shared.Waiting, page, SharedListPage).Select(order =>
-            $"<tr data-shared-row=\"waiting\" data-shared-cost=\"{Cents(order.Cost)}\">" + Cell("Stock", SharedStock(shared, order.Ticker)) + Cell("Strategy", FamilyMark(order.Family)) + Cell("6-month rise", Rose(order)) + Cell("Buys at", BuysAt(order)) + Cell("What it would buy today", WouldBuy(order))
+            $"<tr data-shared-row=\"waiting\" data-shared-cost=\"{Cents(order.Cost)}\">" + Cell("Stock", SharedStock(shared, order.Ticker, (order.Family, order.Listed))) + Cell("Strategy", FamilyMark(order.Family)) + Cell("6-month rise", Rose(order)) + Cell("Buys at", BuysAt(order)) + Cell("What it would buy today", WouldBuy(order))
             + Cell("Last day", order.LastDay is { } last ? WeekDay(last) : "-") + "</tr>"));
 
         return $"<p class=\"card-summary\" data-summary>{SharedNeeds(shared)}</p><div class=\"tbl-wrap\"><table class=\"list-table ap-tbl stack\"><thead><tr><th>Stock</th><th>Strategy</th><th>6-month rise</th><th>Buys at</th><th>What it would buy today</th><th>Last day</th></tr></thead><tbody>" + rows + "</tbody></table></div>"

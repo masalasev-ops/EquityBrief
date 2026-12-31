@@ -878,7 +878,7 @@ public static partial class SiteSweep
 
             if (recorded.Count > 0)
             {
-                var kept = new OrderStatusBook(recorded[0].Day, recorded.All(one => one.Recorded), [.. recorded.SelectMany(one => one.States)]);
+                var kept = new OrderStatusBook(recorded[0].Day, recorded.All(one => one.Recorded), [.. recorded.SelectMany(one => one.States)]) { Shared = [.. recorded.SelectMany(one => one.Shared)] };
 
                 foreach (var line in PlansDrawn(charted, page.Html, kept))
                 {
@@ -906,20 +906,23 @@ public static partial class SiteSweep
                     }
                 }
 
-                book = new OrderStatusBook(book.Day, books.All(one => one.Recorded), [.. books.SelectMany(one => one.States)]);
+                book = new OrderStatusBook(book.Day, books.All(one => one.Recorded), [.. books.SelectMany(one => one.States)]) { Shared = [.. books.SelectMany(one => one.Shared)] };
             }
 
-            foreach (var line in PicksProof.States(index.Code, [(NameOf(page.Address), page.Html)], book))
+            // What is coming up and what changed draw no order of the shared account's, so each is held to every other account's.
+            var every = book.WithTheShared();
+
+            foreach (var line in PicksProof.States(index.Code, [(NameOf(page.Address), page.Html)], every))
             {
                 Say(SiteSweepResult.States, line.Words);
             }
 
-            foreach (var unsized in Unsized(page.Html, book))
+            foreach (var unsized in Unsized(page.Html, every))
             {
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            foreach (var exit in ComingHeld(page.Html, book).Concat(Exits(page.Html, book)).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)).Concat(TradeFacts(page.Html, book)).Concat(ChangesDrawn(page.Html, book)))
+            foreach (var exit in ComingHeld(page.Html, book).Concat(Exits(page.Html, every)).Concat(HalvesUnsaid(page.Html, every)).Concat(SellingNotHeld(page.Html, every)).Concat(TradeFacts(page.Html, every)).Concat(ChangesDrawn(page.Html, book)))
             {
                 Say(SiteSweepResult.States, exit);
             }
