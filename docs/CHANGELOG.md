@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-30 - docs/ARCHITECTURE.html - a stock the provider answers not found for has no prices, at 28.3's correction
+Authorised by: A name the provider answers not found for is a name with no prices, and it never stops a night
+Was, the failure table's row of a name the provider serves no year for: opening at "nothing is stored, and the name is asked for again".
+Now: it says first that an answer of no sessions and one of not found are read alike.
+Why: the night of 30 December stopped on the 404 for AXM, a spin-off announced to join the S&P 500 and not trading yet.
+
 ### 2026-12-30 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the shared account's test walks four checks of a trade, at 28.3
 Authorised by: Each of the four trade checks is read at the price paid and lets through a trade it cannot read
 Was, the catalogue's row of the shared account test: its reads ending at "release readings, reading pins", and its text ending at "and it moves no rule, plan or account".

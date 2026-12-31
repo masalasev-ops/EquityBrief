@@ -2127,6 +2127,46 @@ public partial class NightlyRun
         Assert.Contains($"more than {MembershipLoader.MostUnlistedInANight} tickers in one night", does, StringComparison.Ordinal);
     }
 
+    // A night whose feed answers not found for a stock announced to join on a later day, a spin-off that has not traded yet, runs to
+    // its end on its first try: the stock has no prices and is named to be asked for again the next night, and every other member
+    // has the prices it holds on a night without that one.
+    // see: A name the provider answers not found for is a name with no prices, and it never stops a night
+    [Fact]
+    public async Task ANightWhoseFeedAnswersNotFoundForAStockThatHasNotTradedYetFinishesAndAsksForItAgain()
+    {
+        var feeds = NightFeeds.FromFixture(FixtureFolder());
+
+        using var without = new TemporaryStore();
+        using var store = new TemporaryStore();
+
+        var (plain, _, plainError) = await NightAsync(without, feeds, "night-one", FixedClock.At(Night, SessionZones.UnitedStates));
+
+        Assert.True(plain == 0, plainError);
+
+        feeds = NightFeeds.FromFixture(FixtureFolder());
+
+        var joined = feeds with
+        {
+            Membership = new AddedMembershipFeed(feeds.Membership, "ZZZZ", new DateOnly(2026, 9, 14)),
+            Historical = new NotFoundHistoricalFeed(feeds.Historical, "ZZZZ"),
+        };
+        var (code, _, error) = await NightAsync(store, joined, "night-one", FixedClock.At(Night, SessionZones.UnitedStates));
+
+        Assert.True(code == 0, error);
+        Assert.Equal(1, Scalar(store, $"SELECT COUNT(*) FROM run_log WHERE stage = '{Backfill.Stage}' AND outcome = '{Backfill.Partial}';"));
+        Assert.Contains(
+            "{\"ticker\":\"ZZZZ\",\"nights\":1,\"last\":\"2026-09-08\",\"next\":null}",
+            Texts(store, $"SELECT detail FROM run_log WHERE stage = '{Backfill.Stage}';").Single(),
+            StringComparison.Ordinal);
+
+        Assert.Equal(0, Scalar(store, "SELECT COUNT(*) FROM bar WHERE ticker = 'ZZZZ';"));
+
+        var bars = Scalar(without, "SELECT COUNT(*) FROM bar;");
+
+        Assert.True(bars > 0);
+        Assert.Equal(bars, Scalar(store, "SELECT COUNT(*) FROM bar;"));
+    }
+
     [Fact]
     public async Task AMemberTheProviderServesNoYearIsAskedOnTheRefetchScheduleAndItsPageAndTheRunPageSaySo()
     {
@@ -3138,6 +3178,28 @@ sealed class AddedMembershipFeed(IIndexMembershipFeed inner, string ticker, Date
         string indexCode,
         CancellationToken cancellationToken = default) =>
         [.. await inner.ConstituentsAsync(indexCode, cancellationToken), new IndexConstituent(ticker, joined, null)];
+}
+
+// The live historical feed for one name, its provider answering not found, and the recorded one for every other.
+sealed class NotFoundHistoricalFeed(IHistoricalBarFeed inner, string ticker) : IHistoricalBarFeed
+{
+    sealed class NotFound : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.NotFound) { Content = new StringContent("Ticker Not Found.") });
+    }
+
+    readonly EodhdHistoricalBarFeed live = new(
+        new HttpClient(new NotFound()) { BaseAddress = new Uri("https://eodhd.example/api/") },
+        new ProviderCredentials("a-key-no-provider-gave"),
+        new ProviderRequest(RetryPolicy.Standard, (_, _) => Task.CompletedTask));
+
+    public int Requests => inner.Requests + live.Requests;
+
+    public Task<IReadOnlyList<ProviderBar>> BarsAsync(string name, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+        string.Equals(name, ticker, StringComparison.OrdinalIgnoreCase)
+            ? live.BarsAsync(name, from, to, cancellationToken)
+            : inner.BarsAsync(name, from, to, cancellationToken);
 }
 
 // A historical feed serving no year for one name, as the provider does for a ticker its price
