@@ -71,7 +71,7 @@ public partial class FixtureExpectations
 
         const string OlderBoughtNothing = "paper/older?universe=400&of=drift&version=1";
 
-        static string PickedIn(string page, string choice) =>
+        internal static string PickedIn(string page, string choice) =>
             WebUtility.HtmlDecode(Regex.Match(page, $"<select data-goto data-older-pick=\"{choice}\".*?<option value=\"([^\"]*)\" selected>", RegexOptions.Singleline).Groups[1].Value);
 
         [Fact]
@@ -122,6 +122,10 @@ public partial class FixtureExpectations
             Assert.Contains("Its settings then ran on beside the new version to 5 Jan 2027, so the two could be compared.", said, StringComparison.Ordinal);
             Assert.Equal(["DRIC"], Regex.Matches(drawn, "data-older-row=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(row => row.Groups[1].Value));
             Assert.DoesNotContain("DRIB", said, StringComparison.Ordinal);
+
+            // Its one order stands stored under both of its names, cancelled under the first and bought under the second, and is read once.
+            Assert.DoesNotContain("still waiting", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("bought nothing", said, StringComparison.Ordinal);
 
             // The S&P 400's bought nothing, so it has no result, and the order it left waiting was cancelled.
             var none = TextOf(pages[OlderBoughtNothing]);

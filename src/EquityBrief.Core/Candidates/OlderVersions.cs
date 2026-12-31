@@ -303,7 +303,7 @@ public static class OlderVersions
         (string Ticker, DateOnly Listed, bool Cancelled)[] orders =
         [
             .. planned.Where(row => row.Fill is null && its(row.Owner, row.Ticker, row.Listed) && !row.Order.PlacesNoPrice())
-                .Select(row => (row.Ticker, row.Listed, PlanOrderWords.IsReplaced(row.Why) || AtTheStop(row))),
+                .Select(row => (row.Ticker, row.Listed, AtTheStop(row))),
             .. rows.Where(row => row.Fill is null && its(row.Account, row.Ticker, row.Bought)).Select(row => (row.Ticker, row.Bought, PlanOrderWords.IsReplaced(row.Unfilled))),
         ];
         var each = orders.GroupBy(order => (order.Ticker, order.Listed)).Select(group => (group.Key.Ticker, Cancelled: group.Any(order => order.Cancelled))).ToArray();

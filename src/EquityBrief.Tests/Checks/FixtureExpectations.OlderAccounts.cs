@@ -94,23 +94,24 @@ public partial class FixtureExpectations
 
     // The S&P 400's Strong earnings three times over under one name. Its first settings bought 204 DRIB at $49.00 on 5 January and held it
     // as they were replaced on the evening of the 6th, so it sold at the $55.00 the 7th opened at: $1,224 made, less the 6.32 cents a share
-    // it cost to trade, $12.90. Its second, from the 7th, ordered BROB that night at $50.00 and bought it at the $49.00 it opened at on the
-    // 8th. Its third took their place that evening. Its Bounce was waiting for PULB as it was replaced, and its Quality held QUAB, sold at
-    // the next open.
+    // it cost to trade, $12.90, and their order for DIPB of that same evening was cancelled. Its second, from the 7th, ordered BROB that
+    // night at $50.00 and bought it at the $49.00 it opened at on the 8th. Its third took their place that evening. Its Bounce was waiting
+    // for PULB as it was replaced, and its Quality held QUAB, sold at the next open.
     [Fact]
     public async Task AVersionBetweenTwoOthersHoldsWhatItsOwnSettingsPlacedAndNothingOfTheirs()
     {
         using var store = await ReplacedOnTheSixth();
 
-        store.Execute("UPDATE index_rule_trade SET ended_on = NULL, result = NULL WHERE ticker = 'DRIB';");
-        await ReplacedAndWorked(store, closing: true);
-
         var strong = NewsOrders.Single(order => order.Ticker == "DRIB");
 
-        store.Execute(RowOf(
+        string OrderedOn(DateOnly night, string ticker, int place) => RowOf(
             "index_rule_trade",
-            ("candidate", LiveRuleOf(strong)), ("index_code", strong.Index), ("family", strong.Family), ("ticker", "BROB"), ("session_date", Day(OrderThirdDay)), ("place", 1),
-            ("entry", "50.00"), ("stop", "47.00"), ("cap", 63), ("risk_moves", 1.5), ("plan", WaitingPlan(20))));
+            ("candidate", LiveRuleOf(strong)), ("index_code", strong.Index), ("family", strong.Family), ("ticker", ticker), ("session_date", Day(night)), ("place", place),
+            ("entry", "50.00"), ("stop", "47.00"), ("cap", 63), ("risk_moves", 1.5), ("plan", WaitingPlan(20)));
+
+        store.Execute("UPDATE index_rule_trade SET ended_on = NULL, result = NULL WHERE ticker = 'DRIB';\n" + OrderedOn(OrderSecondDay, "DIPB", 2));
+        await ReplacedAndWorked(store, closing: true);
+        store.Execute(OrderedOn(OrderThirdDay, "BROB", 1));
         TradedEach(store, OrderFourthDay, ticker => ticker == "BROB" ? 49m : NewsOrders.FirstOrDefault(order => order.Ticker == ticker) is { Monthly: false } ? 55m : 100m);
         await NightWorked(store, OrderFourthDay);
         store.Execute(ReplacedAt(strong, 970, "2027-01-09T02:00:00Z", CandidateEvaluator.Write(PlanHook.ParametersOf(AtALowerPrice))));
@@ -129,6 +130,8 @@ public partial class FixtureExpectations
         Assert.Equal((OrderThirdDay, 1_211m), (first.Through, decimal.Round(first.Statement.Made)));
         Assert.Equal([("BROB", 204, true, false)], HeldBy(second));
         Assert.Equal(OrderFourthDay, second.Through);
+        Assert.Equal(["DIPB"], first.Cancelled);
+        Assert.Empty(second.Cancelled);
 
         var bounce = await Of(SetupFamilies.Pullback, 1);
 

@@ -20693,8 +20693,16 @@ Checks:     the sweep of every page fails where an older version is drawn, count
             do not come to its result, and where the page as it opens names one.
 Moved:      no pinned file of a live rule changed, and none the sums read.
 Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
-Tests:      TO-FILL
-Mutated:    TO-FILL
-Claims:     TO-FILL, one more than before: the page's row.
-Verified:   TO-FILL
+Tests:      6,830, 15 more than 28.4.
+Mutated:    69, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 49 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
+            since the line it broke said again what the one beneath it says, and was taken out. Working six accounts by hand found one
+            fault that stood: an order at the next open, still waiting as its strategy was stopped, read as one that never came to its
+            price.
+Claims:     1,954, one more than before: the page's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,830 of 6,830 tests ran with none failed, migrations 0 to
+            231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,954
+            claims, 1,954 passing, none out of scope and none unexamined, 1,972 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
 Carried:    nothing.
