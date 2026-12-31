@@ -20670,7 +20670,8 @@ Carried:    - to the operator's word: the first read of every member's company r
 
 ### 28.5 - An older version of a strategy stands on one page, which opens empty and draws one once it is picked   2026-12-31
 
-Queue:      done, 28.0 to 28.4 with their corrections; in progress, this; next, 28.6 on the operator's word.
+Queue:      done, 28.0 to 28.4 with their corrections; in progress, this; next, the AI stock picker's accounts and those beside them selling
+            a stock that leaves its index, and then 28.6 on the operator's word.
 Ordered:    by the operator on 2026-12-29 with the phase's plan; on 2026-12-30 at about 11:25 pm: "ok can you continue with the next 2
             stages to completion ?"; and on 2026-12-31, of the mockup: "yes, with your first choice (the older rows leave each
             strategy's page) and these two changes", the reasons written "in plain words that someone who never saw the project can
@@ -20693,7 +20694,7 @@ Checks:     the sweep of every page fails where an older version is drawn, count
             do not come to its result, and where the page as it opens names one.
 Moved:      no pinned file of a live rule changed, and none the sums read.
 Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
-Tests:      6,832, 16 more than 28.4.
+Tests:      6,842, 16 more than 28.4.
 Mutated:    84, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
             wrong one. 64 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
             since the line it broke said again what the one beneath it says, and was taken out. Four faults were found by reading and
@@ -20706,7 +20707,7 @@ Mutated:    84, in a copy of the tree, by the rule stated before the run: each t
             the settings' own, and the second is gone.
 Claims:     1,954, one more than before: the page's row.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 6,832 of 6,832 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 6,842 of 6,842 tests ran with none failed, migrations 0 to
             231 with none pending, schema version 231, against `data-ci` and never `data`; the phase report 73 tables, 1,954
             claims, 1,954 passing, none out of scope and none unexamined, 1,972 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
