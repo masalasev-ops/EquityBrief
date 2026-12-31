@@ -101,18 +101,7 @@ public sealed partial class OrderNewsReader
 
         var working = new Working(RunIdFor(clock.UtcNow), clock.UtcNow, null, output);
 
-        await using (var insert = connection.CreateCommand())
-        {
-            insert.CommandText = InsertOnYourWord;
-            insert.Parameters.AddWithValue("$run_id", working.RunId);
-            insert.Parameters.AddWithValue("$state", held.State);
-            insert.Parameters.AddWithValue("$reasons", string.Join(',', held.Reasons));
-            insert.Parameters.AddWithValue("$detail", held.ToJson());
-            insert.Parameters.AddWithValue("$read_at", Instant(working.Started));
-            insert.Parameters.AddWithValue("$row", row);
-
-            working.Rows += await insert.ExecuteNonQueryAsync(cancellation);
-        }
+        working.Rows += await InsertAgainAsync(connection, working, row, held, working.Started, cancellation);
 
         await RecordAsync(working, "ok", new { said = $"{order.Ticker}, {OrderChanges.AsDrawn(order.Who)}: held for {OrderChanges.Day(day)} on the operator's word: {held.OnYourWord}", kind = OnWord, session = Text(day), held = 1 }, cancellation);
         await output.WriteLineAsync($"{Stage}: 1 row added under the run {working.RunId}, and nothing that stood is changed");

@@ -472,6 +472,11 @@ public class PinnedConstants
             new("Paid model retirement warning", "30", ModelProfiles.RetirementWarningDays, "ModelProfiles.RetirementWarningDays"),
             new("News labelling window", "30", Worker.News.NewsLabeller.WindowDays, "NewsLabeller.WindowDays"),
             new("News labelling window", "8,000", Core.News.NewsInstruction.TextCharacters, "NewsInstruction.TextCharacters"),
+            new("Whose news a story is", "600", Core.News.StoryMatch.Opening, "StoryMatch.Opening"),
+            new("Whose news a story is", "1,500", Core.News.NewsInstruction.SentCharacters, "NewsInstruction.SentCharacters"),
+            new("Whose news a story is", "160", Core.News.NewsInstruction.SaysCharacters, "NewsInstruction.SaysCharacters"),
+            new("Whose news a story is", "5,000", Core.News.AnalystInstruction.SentCharacters, "AnalystInstruction.SentCharacters"),
+            new("Whose news a story is", "20", Core.News.NewsTestResult.OneIn, "NewsTestResult.OneIn"),
             new("News labeller time limit", "20", Worker.News.NewsLimits.DefaultTimeLimitMinutes, "NewsLimits.DefaultTimeLimitMinutes"),
             new("News labeller month limit", "5", Worker.News.NewsLimits.DefaultMonthLimit, "NewsLimits.DefaultMonthLimit"),
             // The local run's reading settings, 20.1.

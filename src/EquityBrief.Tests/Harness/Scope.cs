@@ -2121,7 +2121,7 @@ internal static class Scope
             Verdict.Pass,
             "each row of the first list carries the positive and negative stories of the window as the test's own arithmetic over the store counts them, the newest label of each article with opinion pieces and articles before the window left out, a name with no label saying so, and the second list's rows carrying none",
             ByReadSurface),
-        [CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit")] = new Scoped(
+        [CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and those not the stock's own and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit")] = new Scoped(
             Verdict.Pass,
             "the night's line is read off the labeller's own row for that night, a local run's naming its model and spending nothing with the labels, the unreadable by cause, the stories not answered, the refused, the names reached and the stop, a paid run's with its cost, the month's and the limit, and a night with no row says so",
             ByReadSurface),
@@ -2131,7 +2131,15 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.9 Name", "News")] = new Scoped(
             Verdict.Pass,
-            "the region is drawn after the nights the list picked the name, its bar and tabs counting as the test's own arithmetic over the store gives them, the article labelled twice reading its newer label, an opinion piece under its tab alone and in no count, a refused and an unreadable row saying so, the model named once, a name holding no label for the night saying why by each cause the store is given, and a name with nothing stored saying so",
+            "the region is drawn after the nights the list picked the name, its bar and tabs counting as the test's own arithmetic over the store gives them, the article labelled twice reading its newer label, an opinion piece under its tab alone and in no count, a refused and an unreadable row saying so, the model named once, a name holding no label for the night saying why by each cause the store is given, a name with nothing stored saying so, a story found to be another company's or only naming this one or told of a fund on no row and in no count, and one holding no label but an older question's saying it is not checked yet with no button",
+            ByReadSurface),
+        [CheckReach.Key("15.9 Name", "Wrong story")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the button read back beside a story two stocks share, a press from anything but a page refused and one on a story the store holds none of writing nothing; the press kept with the story as it stood, its row then saying so with the button that takes it back, one fewer bad story on that stock's page and on tonight's and the other stock's as before; taken back, the page as it was to the letter; each press kept and an update and a delete refused; a copy the feed carried again marked with it; and neither button in the read-only copy or in a report's file",
+            ByReadSurface),
+        [CheckReach.Key("15.10 Run", "The test of the news lines")] = new Scoped(
+            Verdict.Pass,
+            "over constructed readings the row read back off the board with its day in New York, what it found and its table worked by hand, at the aim's edge and one line past it and with one piece of real bad news newly missed, needing a look past either; with none stored the row saying so and needing none; and a marked story listed with its stock, when it was marked and what that changed, gone once it is taken back",
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "What else is waiting on a count, the mid and small cap indices' members holding four dated rating counts against nine in ten of them")] = new Scoped(
             Verdict.Pass,
@@ -2800,7 +2808,7 @@ internal static class Scope
         // section 17's five rows and section 18's eight.
         [CheckReach.Key(CatalogueTable, "News labeller")] = new Scoped(
             Verdict.Pass,
-            "the class declares the membership, listings, gate results, fundamental readings, articles and run log it reads, the paid model it asks through the spend cap and the labels and run log it writes, and the declaration matches this row, its matrix row, SCHEMA's ownership and the statements in its own source",
+            "the class declares every store and feed the row names and no other, and the declaration matches this row, its matrix row, SCHEMA's ownership and the statements in its own source; and over a constructed store a story its words settle as another's is asked of no model, one the model finds no news of the stock's is kept with why and no label, an analyst's is asked what he changed, and no version is written for a question and a model file the marked stories were not read by",
             ByAccess),
         [CheckReach.Key(MatrixTable, "News labeller")] = new Scoped(
             Verdict.Pass,
@@ -5728,6 +5736,36 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and each order's answer is stored with every reason it holds",
             ByMigration),
+        // Whose news a story is: what the read before a buy asked of it, what the operator marked, the stories marked by hand and
+        // what each reading of them came to, with the component that reads them and the limits of the question.
+        [CheckReach.Key(StoresTable, "Order story owners")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each story that would stop a buy is answered for once under the version's model, an analyst's with what he changed beside it and no filing asked of",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News presses")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a press keeps its story as it stood with the label it had and the one that takes it back stands beside it",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News test stories")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a file loaded again adds nothing and one holding a mark no story may have keeps none of it",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "News test runs")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a whole reading is stored with each figure worked by hand and one cut short stores nothing",
+            ByMigration),
+        [CheckReach.Key(CatalogueTable, "News question test")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every store and feed the row names and no other, each reconciled against the row; and over constructed stories marked by hand each is read through the labeller's own piece with no mark handed to it, one the operator marked read with them and one taken back not, and a run that gives way or whose model stops answering says why and stores nothing",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "News question test")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(LimitsTable, "Whose news a story is")] = new Scoped(
+            Verdict.Pass,
+            "a constructed story's words read over its title and opening and no further, each question sent the title and as much of the text as it reads, what a story says held to its length by the schema it is answered under and left off where it holds a figure, the aim met at one line in twenty and missed at one in nineteen or with one piece of real bad news newly missed, and each figure read off the document against its constant",
+            ByExpectations),
         [CheckReach.Key(StoresTable, "Order agreements")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each filing a company's sale is told from is kept once with its words and fetched on no later morning, a stock's with an order and every other member's",
@@ -8848,7 +8886,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "What else is waiting on a count, the ratings refresh's runs against five with the asks they made and the failed among them and the stocks holding a stored answer")] = "21.6",
         [CheckReach.Key("15.10 Run", "The setup families, beside each rule's edge its edge after each trade's own round trip at the published table over the trades priced")] = "15.2",
         [CheckReach.Key("15.7 Tonight", "The list, the positive and negative stories of the thirty days before the night as the name page's bar counts them")] = "12.6",
-        [CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit")] = "12.6",
+        [CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and those not the stock's own and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit")] = "12.6",
         [CheckReach.Key("15.10 Run", "What else is waiting on a count, the nights the news labeller ran against twenty with its measured duration and its month's spend and the share of answers refused for a digit")] = "12.6",
         // The fundamentals item's screens, a 12.2 correction, each part owed where it is drawn.
         [CheckReach.Key("15.7 Tonight", "The list, the state-first order from the first night whose readings are stored and a night before it in the filter's own order")] = "12.2",
@@ -9154,6 +9192,8 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "The shared account")] = "28.1b",
         [CheckReach.Key("15.21 Paper trading", "An older version")] = "28.5",
         [CheckReach.Key("15.21 Paper trading", "Everything running")] = "28.5b",
+        [CheckReach.Key("15.9 Name", "Wrong story")] = "28.7a",
+        [CheckReach.Key("15.10 Run", "The test of the news lines")] = "28.7a",
         [CheckReach.Key("15.21 Paper trading", "Why the paper trades lost money")] = "27.2a",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
@@ -9464,7 +9504,7 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "Compare tonight's picks")] =
             ["a choice of the versions running beside the live list kept in the link", "the names only the live list picked and those both picked and those only the version picked with the setting that made the difference beside each name only one side picked", "two overlapping rings holding the three counts", "the version's picks over the last twenty evenings with the share the live list also picked and the evenings it picked a stock the live list did not", "picks alone with no figure from how a pick turned out"],
         [CheckReach.Key("15.10 Run", "Research and spend")] =
-            ["from 19.7 what research spent on the night's day and in its month against their caps", "the reports carrying fresh prose against reused", "the month's spend against the month cap", "the reports the paid model wrote on each of the last seven nights", "the reports written over those nights", "the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit"],
+            ["from 19.7 what research spent on the night's day and in its month against their caps", "the reports carrying fresh prose against reused", "the month's spend against the month cap", "the reports the paid model wrote on each of the last seven nights", "the reports written over those nights", "the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and those not the stock's own and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit"],
         [CheckReach.Key("15.10 Run", "How each report did")] =
             ["one row per report over the seven nights with its stock and day and what it cost", "a cell per section saying whether it passed first time or on retry or was left out with why or was not warranted, with what its own calls cost and none of a trial's", "the two cases' cell marked where a draft of the pass carried a figure on both sides, with how many of the newest twenty reports' two cases did", "each section's share passed first time and its share left out over the newest twenty reports that warranted it"],
         [CheckReach.Key("15.10 Run", "Anything to worry about")] =

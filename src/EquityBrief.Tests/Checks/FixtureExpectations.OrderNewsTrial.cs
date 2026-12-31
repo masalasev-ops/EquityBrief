@@ -1,4 +1,5 @@
 using EquityBrief.Core.Families;
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Providers;
 using EquityBrief.Tests.Harness;
@@ -361,7 +362,7 @@ public partial class FixtureExpectations
         Assert.True(draw.Whole);
         Assert.Equal(TriedTrades, draw.Said.Split('\n').Where(line => line.StartsWith("== ", StringComparison.Ordinal)).Select(line => line[3..7]));
         Assert.Contains("order-news: 6 of the 6 paper trades as the night of 2027-01-05 left them, drawn by the seed 20261223\n", draw.Said, StringComparison.Ordinal);
-        Assert.Contains("[dropped: " + OrderStories.AnotherCompany + "] Impstead Group (LSE:IMPB) was in the news.", draw.Said, StringComparison.Ordinal);
+        Assert.Contains("[dropped: " + WhoseNews.OtherListing + "] Impstead Group (LSE:IMPB) was in the news.", draw.Said, StringComparison.Ordinal);
         Assert.Contains("  [listed] 30 Dec 10:00 | 424B2\n", draw.Said, StringComparison.Ordinal);
         Assert.Contains("  0000900021-26-000009 | 30 Dec 16:05 | SEC filing | 8-K: a public disclosure\n", draw.Said, StringComparison.Ordinal);
         Assert.EndsWith("order-news: 10 stories and filings to mark\n", draw.Said, StringComparison.Ordinal);

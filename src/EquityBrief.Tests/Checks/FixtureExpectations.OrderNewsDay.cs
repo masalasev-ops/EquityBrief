@@ -89,7 +89,7 @@ public partial class FixtureExpectations
 
         StoryRead Out(int hour, int minute, string id = "s1", string state = StoryRead.Bad) => Found(state, "2027-01-05T15:00:00Z", id) with { At = InNewYork(OrderReadDay, hour, minute) };
 
-        static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news));
+        static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news, "AAA"));
 
         const string Cut = "News read from 7 Dec. Bad company news: \"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan";
         const string Held = "News read from 7 Dec. Held back by the news until 21 Jan. \"Company cuts its full-year forecast\", finance.yahoo.com, 5 Jan";

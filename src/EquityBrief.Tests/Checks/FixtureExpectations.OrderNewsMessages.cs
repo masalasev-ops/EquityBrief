@@ -211,7 +211,7 @@ public partial class FixtureExpectations
         };
         var order = new OrderStatus("GSPC", "Breakout on the S&P 500", ticker, OrderPickNight, OrderStatus.Waiting);
 
-        return new(order, new OrderNewsSaid(OrderReadDay, morning.State, OrderNewsWords.Line(new OrderDayNews(morning))) { Morning = morning }, new OrderRow());
+        return new(order, new OrderNewsSaid(OrderReadDay, morning.State, OrderNewsWords.Line(new OrderDayNews(morning), ticker)) { Morning = morning }, new OrderRow());
     }
 
     // A start before the first check with no word lists the orders and asks nothing, one well before 8:30 am is refused, one a few
@@ -325,14 +325,14 @@ public partial class FixtureExpectations
     // ---- the checks of the day ------------------------------------------------------
 
     // A check of the 5th with a phone, its news read again by a reader of its own, and what the check printed and kept.
-    static async Task<(IReadOnlyList<(string Title, string Text)> Sent, string Row)> CheckedWithAPhone(TemporaryStore store, TimeOnly slot, Func<DateOnly, TimeOnly, IReadOnlySet<string>, CancellationToken, Task<OrderNewsRun>>? newsAgain, DateOnly? on = null, Func<NewsOrder, (decimal Open, decimal Low, decimal Last)>? traded = null)
+    static async Task<(IReadOnlyList<(string Title, string Text)> Sent, string Row)> CheckedWithAPhone(TemporaryStore store, TimeOnly slot, Func<DateOnly, TimeOnly, IReadOnlySet<string>, CancellationToken, Task<OrderNewsRun>>? newsAgain, DateOnly? on = null, Func<NewsOrder, (decimal Open, decimal Low, decimal Last)>? traded = null, Func<DateOnly, IReadOnlySet<(string Index, string Who, string Ticker, DateOnly Listed)>, CancellationToken, Task<string?>>? afterPresses = null)
     {
         var day = on ?? OrderReadDay;
         var at = InNewYork(day, slot.Hour, slot.Minute);
         var (clock, phone) = (new CallClock(at), new KeptPhone());
         var quotes = new RecordedLows([.. EveryNewsOrder.Select(order => (order.Ticker, Of: (traded ?? OnTheFifth)(order))).Select(one => new DayLow(one.Ticker, at.AddMinutes(-15), one.Of.Low) { Open = one.Of.Open, High = Math.Max(one.Of.Open, one.Of.Last), Last = one.Of.Last })]);
 
-        Assert.Equal(0, await new FillCheck(clock, store.DatabaseFile, quotes, phone, newsAgain).RunAsync(day, slot, await FillCheck.WatchedAsync(clock, store.DatabaseFile, store.Root, day), true, TextWriter.Null));
+        Assert.Equal(0, await new FillCheck(clock, store.DatabaseFile, quotes, phone, newsAgain, afterPresses).RunAsync(day, slot, await FillCheck.WatchedAsync(clock, store.DatabaseFile, store.Root, day), true, TextWriter.Null));
 
         return (phone.Sent, Query(store, "SELECT detail FROM run_log WHERE stage = 'fill-check' ORDER BY rowid DESC LIMIT 1;").Single());
     }

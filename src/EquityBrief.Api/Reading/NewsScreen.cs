@@ -32,7 +32,8 @@ public static class NewsScreen
         string? Refused,
         bool Local = false,
         int NotAnswered = 0,
-        string? Why = null);
+        string? Why = null,
+        int? NotIts = null);
 
     public static RunDetail Detail(LabellerRunRow run)
     {
@@ -67,7 +68,8 @@ public static class NewsScreen
                 Text(root, "refused"),
                 root.TryGetProperty("local", out var local) && local.ValueKind == JsonValueKind.True,
                 Whole(root, "notAnswered"),
-                Text(root, "why"));
+                Text(root, "why"),
+                root.TryGetProperty("notIts", out _) ? Whole(root, "notIts") : null);
         }
         catch (JsonException)
         {
@@ -101,24 +103,26 @@ public static class NewsScreen
     // A name's news region for a night: each stored article of the window with the newest label written for
     // it, the counts the tabs and the bar draw, the model that wrote the newest label, and where the name
     // holds no label the one line saying why, read off the labeller's run for the night and the night's list.
-    // The articles are the company's own, those the feed tagged it with that name another company counted apart.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
+    // The articles are the company's own and those whose news is still to be asked, which say so and are counted in none.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     // A story the feed carried more than once is drawn and counted once, its labelled copy kept where the labeller read one,
-    // and the copies merged are counted for the page to say.
+    // and the copies merged are counted for the page to say; one the operator marked in any of its copies is drawn as marked and
+    // counts for nothing.
     // see: A story the feed carried more than once is drawn and counted once, and the page says how many copies it merged
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
     // An earlier night's page is handed the first session whose articles are still shown, and says what of the thirty
     // days before that night it shows rather than that nothing was written.
     // see: An earlier night's page draws each price as it traded that night and says what the store no longer keeps
     // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
-    public static NewsView Build(string ticker, DateOnly night, IReadOnlyList<NewsArticleRow> stored, bool listed, LabellerRunRow? run, int otherCompanies = 0, DateOnly? shownFrom = null)
+    public static NewsView Build(string ticker, DateOnly night, IReadOnlyList<NewsArticleRow> stored, bool listed, LabellerRunRow? run, DateOnly? shownFrom = null)
     {
         var held = NewsReach.Of(night, shownFrom);
-        var articles = EquityBrief.Core.News.NewsDuplicates.Once(stored, article => article.Title, article => article.PublishedAt, article => article.Outcome == NewsLabelling.Labelled);
+        var articles = Once(stored);
         var rows = new List<NewsRow>(articles.Count);
 
         foreach (var article in articles)
         {
-            var state = article.Outcome switch
+            var state = article.Marked is not null ? NewsRow.Marked : article.Outcome switch
             {
                 NewsLabelling.Labelled => NewsRow.Labelled,
                 NewsLabelling.Unreadable => NewsRow.Unreadable,
@@ -126,7 +130,7 @@ public static class NewsScreen
             };
             var labelled = state == NewsRow.Labelled;
             var opinion = labelled && NewsInstruction.IsOpinion(article.Kind);
-            var tabs = opinion ? "opinion" : labelled ? "all " + article.Direction : "all " + NewsRow.Unlabelled;
+            var tabs = opinion ? "opinion" : labelled ? "all " + article.Direction : state == NewsRow.Marked ? "all" : "all " + NewsRow.Unlabelled;
 
             rows.Add(new NewsRow(
                 article.ArticleId,
@@ -135,12 +139,15 @@ public static class NewsScreen
                 ReadApi.DayThere(article.PublishedAt),
                 article.Link,
                 state,
-                labelled && article.Kind is { } kind ? NewsInstruction.NameOf(kind) : null,
+                labelled && article.Kind is { } kind ? NewsInstruction.NameOf(kind, article.Direction) : null,
                 labelled ? article.Direction : null,
                 labelled ? article.Reason : null,
                 state == NewsRow.Unreadable ? article.Cause : null,
                 state == NewsRow.Refused ? article.Admissibility : null,
-                tabs));
+                tabs)
+            {
+                Key = StoryKey.Of(article.Link, article.Title, DateTimeOffset.Parse(article.PublishedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal)),
+            });
         }
 
         var counted = rows.Where(row => row.State == NewsRow.Labelled && row.Tabs != "opinion").ToArray();
@@ -170,13 +177,32 @@ public static class NewsScreen
             newest?.Profile,
             why,
             code,
-            otherCompanies,
-            newest?.LabelVersion is { } version && version >= NewsInstruction.Version,
+            newest is not null,
             run is null ? 0 : articles.Count(article => article.Outcome == NewsLabelling.Labelled && string.Equals(article.LabelRun, run.RunId, StringComparison.Ordinal)),
             stored.Count - articles.Count)
         {
             ShownFrom = held == NewsHeld.Part ? shownFrom : null,
+            NotChecked = rows.Count(row => row.State == NewsRow.Unlabelled),
         };
+    }
+
+    // The stories once each: of a story's copies the one the operator marked, and otherwise one the labeller read.
+    static IReadOnlyList<NewsArticleRow> Once(IReadOnlyList<NewsArticleRow> stored)
+    {
+        var marked = stored.Where(article => article.Marked is not null).Select(Same).ToHashSet(StringComparer.Ordinal);
+
+        return NewsDuplicates.Once(stored, article => article.Title, article => article.PublishedAt, article => marked.Contains(Same(article)) ? article.Marked is not null : article.Outcome == NewsLabelling.Labelled);
+    }
+
+    static string Same(NewsArticleRow article) => NewsDuplicates.Key(article.Title, article.PublishedAt);
+
+    // The stories that count for the stock: each once, none the operator marked and none whose news is still to be asked.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public static IReadOnlyList<NewsArticleRow> Counting(IReadOnlyList<NewsArticleRow> stored)
+    {
+        var marked = stored.Where(article => article.Marked is not null).Select(Same).ToHashSet(StringComparer.Ordinal);
+
+        return [.. stored.Where(article => article.Outcome is not null && !marked.Contains(Same(article)))];
     }
 
     // Why a name holding articles holds no label for the night, in one line: the labeller has not run for
@@ -252,7 +278,8 @@ public static class NewsScreen
             detail.Refused,
             detail.Local,
             detail.NotAnswered,
-            detail.Why);
+            detail.Why,
+            detail.NotIts);
     }
 
     // The nights the labeller ran, against the twenty its time limit, its month limit and the share of
@@ -282,7 +309,7 @@ public static class NewsScreen
             .OrderBy(value => value)
             .ToArray();
         var median = minutes.Length == 0 ? 0 : minutes.Length % 2 == 1 ? minutes[minutes.Length / 2] : (minutes[(minutes.Length / 2) - 1] + minutes[minutes.Length / 2]) / 2;
-        var answers = ran.Sum(pair => pair.Detail.Labelled + pair.Detail.Unreadable.Values.Sum());
+        var answers = ran.Sum(pair => pair.Detail.Labelled + (pair.Detail.NotIts ?? 0) + pair.Detail.Unreadable.Values.Sum());
         var digits = ran.Sum(pair => pair.Detail.Unreadable.GetValueOrDefault(NewsInstruction.DigitInTheReason));
         var month = ran[0].Detail.MonthCost;
 

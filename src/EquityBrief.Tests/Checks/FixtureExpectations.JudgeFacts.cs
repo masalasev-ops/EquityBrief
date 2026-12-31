@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Ledger;
+using EquityBrief.Core.News;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
@@ -155,6 +156,52 @@ public partial class FixtureExpectations
         // A night written again replaces its own rows.
         Assert.Equal(2, await writer.WriteAsync(DateOnly.ParseExact(JudgeNight, "yyyy-MM-dd", CultureInfo.InvariantCulture), "judge-facts-again"));
         Assert.Equal(["judge-facts-again", "judge-facts-again"], FamilyRows(store, "SELECT run_id FROM judge_fact;"));
+    }
+
+    // Worked by hand over AAA's five stories, two read good and one bad under the older question by the next morning. Nothing asked
+    // whose news they are by then, so the first sheet counts those three, and a story asked only after that morning changes none of
+    // it. Then the newer question is asked of four by then: a2 is another company's, so while it alone is asked nothing counts; a1 is
+    // bad for it, a5 is good for it, and a3 was not reached, so only a1 and a5 count.a1 marked as the wrong story counts for nothing, a5 marked after that morning still
+    // counts, and a1 taken back counts again.
+    [Fact]
+    public async Task ThePickersNewsCountsTheStocksOwnStoriesAloneOnceWhoseNewsTheyAreHasBeenAsked()
+    {
+        using var store = JudgeStore();
+        var night = DateOnly.ParseExact(JudgeNight, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        async Task<string> News() => (await JudgeFactReader.ReadAsync(store.DatabaseFile, night, "AAA")).Single().Shown["news"];
+
+        void Asked(string story, string outcome, string? direction, string at) => store.Execute(
+            "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, kind, direction, labelled_at, run_id) VALUES "
+            + $"('AAA', '{story}', 'local', {NewsInstruction.Version}, 'm', '{outcome}', {(direction is null ? "NULL, NULL" : $"'results', '{direction}'")}, '{at}', 'r3');");
+
+        void Pressed(string story, bool wrong, string at) => store.Execute(
+            "INSERT INTO news_press (ticker, company, story_key, wrong, title, link, source, published_at, text, kind, direction, pressed_at) VALUES "
+            + $"('AAA', 'Alpha Corp', '{story}', {(wrong ? 1 : 0)}, 't', 'l', 's', '2026-11-18T12:00:00Z', 'x', 'results', 'negative', '{at}');");
+
+        Assert.Equal("2 good and 1 bad", await News());
+
+        Asked("a4", NewsLabelling.Labelled, "positive", "2026-11-20T15:00:00Z");
+
+        Assert.Equal("2 good and 1 bad", await News());
+
+        Asked("a2", NewsLabelling.NotIts, null, "2026-11-20T03:01:00Z");
+
+        Assert.Equal("0 good and 0 bad", await News());
+
+        Asked("a1", NewsLabelling.Labelled, "negative", "2026-11-20T03:00:00Z");
+        Asked("a5",NewsLabelling.Labelled, "positive", "2026-11-20T03:02:00Z");
+
+        Assert.Equal("1 good and 1 bad", await News());
+
+        Pressed("a1", true, "2026-11-20T04:00:00Z");
+        Pressed("a5", true, "2026-11-20T15:00:00Z");
+
+        Assert.Equal("1 good and 0 bad", await News());
+
+        Pressed("a1", false, "2026-11-20T05:00:00Z");
+
+        Assert.Equal("1 good and 1 bad", await News());
     }
 
     // A member's stored fields' shown texts by key, the tenths 24.24 stores beside them left out.

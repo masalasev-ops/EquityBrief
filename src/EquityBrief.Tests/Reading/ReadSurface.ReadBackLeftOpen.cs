@@ -265,7 +265,7 @@ public partial class ReadSurface
         Assert.Equal(ReportProof.Failed, VerdictOf(ReportProof.Evaluate("BA", Unfiled + Release), "newest-quarter"));
         Assert.Equal(ReportProof.Passed, VerdictOf(ReportProof.Evaluate("BA", Card), "newest-quarter"));
 
-        const string News = "<div class=\"news-region\" data-ticker=\"ROP\" data-articles=\"2\" data-all=\"2\" data-positive=\"1\" data-negative=\"0\" data-neutral=\"0\" data-opinion=\"0\" data-unlabelled=\"1\" data-left=\"0\">";
+        const string News = "<div class=\"news-region\" data-ticker=\"ROP\" data-articles=\"2\" data-all=\"2\" data-positive=\"1\" data-negative=\"0\" data-neutral=\"0\" data-opinion=\"0\" data-unlabelled=\"1\">";
         const string Labelled = "<li class=\"news-row\" data-article=\"a\" data-state=\"labelled\" data-tabs=\"all positive\">";
         const string Waiting = "<li class=\"news-row\" data-article=\"b\" data-state=\"unlabelled\" data-tabs=\"all\">";
         const string Left = "<li class=\"news-row\" data-article=\"c\" data-state=\"unreadable\" data-tabs=\"all\">";

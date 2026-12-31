@@ -5,6 +5,7 @@ using System.Text.Json;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Indicators;
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
@@ -55,6 +56,9 @@ public sealed partial class OrderNewsReader
     sealed record Stored(string Id, bool Filing, DateTimeOffset At, string Title, string? Link, string Site, IReadOnlyList<string> Items, string State, string? Why, string? CopyOf, string Text)
     {
         public string? Form { get; init; }
+
+        // When a read kept it, none for one being sorted now.
+        public DateTimeOffset? FetchedAt { get; init; }
     }
 
     // What is known of a run's stocks before their news is fetched.
@@ -63,6 +67,12 @@ public sealed partial class OrderNewsReader
         public required IReadOnlyDictionary<string, PaperStockRow> Stocks { get; init; }
 
         public required IReadOnlyDictionary<string, string> Ciks { get; init; }
+
+        // Every company of the three indices, for telling a name from a longer one that holds it, and each story the operator marked as
+        // the wrong one for a stock.
+        public required MemberNames Members { get; init; }
+
+        public required WrongStories Wrong { get; set; }
 
         // Every day each stock is known to have reported on, stored quarters' and the stored calendar's, with the hour the calendar
         // states for it.
@@ -96,6 +106,12 @@ public sealed partial class OrderNewsReader
         public double? Closed(string ticker, DateOnly session) => (Bars.GetValueOrDefault(ticker) ?? []).Where(bar => bar.Session == session).Select<StoryBar, double?>(bar => bar.Close).FirstOrDefault();
 
         public string? CompanyOf(string ticker) => Stocks.TryGetValue(ticker, out var stock) ? stock.Company : null;
+
+        // What a story's words settle of whose news it is, a filing being its own company's, and whether its title or its opening
+        // names the company at all.
+        public Whose? Settled(string ticker, Stored story) => story.Filing ? new Whose(true, WhoseNews.Its) : WhoseNews.Settled(story.Title, story.Text, ticker, CompanyOf(ticker), Members);
+
+        public bool Names(string ticker, Stored story) => story.Filing || StoryMatch.IsAbout(story.Title, story.Text, ticker, CompanyOf(ticker));
 
         // Which of its funds an order's stock fell with over the days its news was read, from the last close before them to the
         // last before the order's day.
@@ -167,6 +183,8 @@ public sealed partial class OrderNewsReader
         {
             Stocks = stocks,
             Ciks = await CiksAsync(connection, cancellation),
+            Members = await MemberCompanies.NamesAsync(connection, night, cancellation),
+            Wrong = await WrongStories.ReadAsync(connection, cancellation),
             Reported = (await ReportedAsync(connection, tickers, orders.Min(order => order.Day).AddDays(-CardLines.EstimateReach), cancellation)).ToLookup(one => one.Ticker, one => (one.On, one.Timing), StringComparer.Ordinal),
             Events = events.ToLookup(one => one.Ticker, one => (one.EventDate, !string.IsNullOrWhiteSpace(one.Actual), one.Timing), StringComparer.Ordinal),
             EventsCause = eventsCause,
@@ -372,10 +390,10 @@ public sealed partial class OrderNewsReader
 
         var company = known.CompanyOf(ticker);
         var held = await StoriesAsync(connection, ticker, need, cancellation);
-        var fresh = stories.Select(one => (one.Id, one.Article, Why: OrderStories.Dropped(one.Article.Title, one.Article.Text, one.Article.Url, OrderNewsDays.DayOf(one.Article.Published), ticker, company, one.Article.American))).ToArray();
+        var fresh = stories.Select(one => (one.Id, one.Article, Why: OrderStories.Dropped(one.Article.Title, one.Article.Text, one.Article.Url, OrderNewsDays.DayOf(one.Article.Published), ticker, company, known.Members, one.Article.American))).ToArray();
         var copyOf = OrderStories.Together(
             [
-                .. held.Where(story => !story.Filing && WhyDropped(story, ticker, company) is null).Select(story => new KeptStory(story.Id, story.At, story.Title, story.Text, story.State == AskedState ? 1 : 2)),
+                .. held.Where(story => !story.Filing && WhyDropped(known, story, ticker) is null).Select(story => new KeptStory(story.Id, story.At, story.Title, story.Text, story.State == AskedState ? 1 : 2)),
                 .. fresh.Where(one => one.Why is null).Select(one => new KeptStory(one.Id, one.Article.Published, one.Article.Title, one.Article.Text, 3)),
             ])
             .SelectMany(copies => copies.All.Where(story => story.Id != copies.Asked.Id).Select(story => (story.Id, Of: copies.Asked.Id)))
@@ -400,8 +418,8 @@ public sealed partial class OrderNewsReader
 
     // Why code drops a story kept already as the tests stand now, its feed's own tags read as they were when it was fetched, so a
     // test put right reads every story again and asks the provider for none.
-    static string? WhyDropped(Stored story, string ticker, string? company) =>
-        story.Why == OrderStories.NotListed ? OrderStories.NotListed : OrderStories.Dropped(story.Title, story.Text, story.Link, OrderNewsDays.DayOf(story.At), ticker, company);
+    static string? WhyDropped(Known known, Stored story, string ticker) =>
+        story.Why == OrderStories.NotListed ? OrderStories.NotListed : OrderStories.Dropped(story.Title, story.Text, story.Link, OrderNewsDays.DayOf(story.At), ticker, known.CompanyOf(ticker), known.Members);
 
     // The filings of a company's over the days needed that are not kept yet, or why they could not be read, with each prospectus of
     // the days before them that a sale told of on the first of them could rest on. Each report a deal could be told from is taken
@@ -609,7 +627,7 @@ public sealed partial class OrderNewsReader
     }
 
     const string StoriesKept = @"
-        SELECT story_id, source, published_at, title, link, site, form, items, state, why, copy_of, text_gzip
+        SELECT story_id, source, published_at, title, link, site, form, items, state, why, copy_of, text_gzip, fetched_at
         FROM order_story WHERE ticker = $ticker AND published_at >= $from
         ORDER BY published_at, story_id;";
 
@@ -641,7 +659,7 @@ public sealed partial class OrderNewsReader
                 reader.GetString(8),
                 Column(9),
                 Column(10),
-                reader.IsDBNull(11) ? string.Empty : ResultsReleases.Decompressed((byte[])reader.GetValue(11))) { Form = Column(6) });
+                reader.IsDBNull(11) ? string.Empty : ResultsReleases.Decompressed((byte[])reader.GetValue(11))) { Form = Column(6), FetchedAt = At(reader.GetString(12)) });
         }
 
         return stories;

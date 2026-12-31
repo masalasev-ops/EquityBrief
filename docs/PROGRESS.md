@@ -20924,3 +20924,52 @@ Settled:    a stopped test of a strategy stands on the page of older versions to
 Verified:   `tools/ci.ps1` green over the tree carrying this entry and the one of 28.7a after it, which merge in one pull request; that
             entry states what the run measured. This pass is documents alone.
 Carried:    to 28.7b and 28.9: both, each built when its stage comes.
+
+### 28.7a - Every news line is checked for whose news its story is, and a button marks the wrong ones   2027-01-01
+
+Queue:      done, 28.0 to 28.5c and 28.7c; in progress, this; next, 28.6 and then 28.7b.
+Ordered:    by the operator on 2026-12-29 and corrected by them the same day, word for word in
+            `prompts/2026-12-29-28.0-phase-28-plan-order.md`; their answers of 2026-12-31 on the button's mockup, yes as drawn, in
+            `prompts/2026-12-31-28.5b-operators-answers.md`.
+Built:      - *one check of whose news a story is,* for a stock's page, tonight's counts, the AI stock picker's sheet, the lines of an order
+              and the phone messages. A story's own words settle it where they can; the local model is asked of the rest, and the same
+              question gives the label. A story that only names the company is another's.
+            - *a label says what the story says.* An analyst's story is asked what he changed, so a cut rating and a cut price target are told
+              apart and a view that changed neither draws no line.
+            - *the button "Wrong story"* beside each news story on a stock's page and on an order's line. A press stops that story counting
+              for that stock at once, and that day's 10 am or 3 pm check answers the order again. "Take it back" undoes it.
+            - *the test of the question.* The stories marked by hand are kept for good and read by the labeller's own code. Until they have
+              been read under a question and a model's file, no label is written by them and no read before a buy asks them. Run draws
+              what the newest reading came to and every story the operator marked.
+Measured:   over 200 stored stories drawn at random from the three indexes and marked before any answer was seen: 60 of the 200 lines drawn
+            today were wrong, 32 about another company and 28 saying what their story does not; with the check 131 are drawn and 4 are wrong,
+            by the worker's own reading of them over a copy of the store. Of 295 pieces of real bad news that held a buy or stand among the
+            marked ones, none is missed that was caught. The first such reading missed four, so before a buy a story whose title names the
+            company is now left to the third look as one whose bad sentence names it is; three of the four are kept by that, and the fourth
+            was marked wrongly, its sentence being about another company. 8 of a company's own stories are left out, none of them bad
+            news. Of the 31 analysts' stories read before a buy so far, 18 were drawn as a cut rating and 1 was one. On the picker's
+            sheet of the night of 29 December the counts change for 39 of 60 stocks drawn at random. A morning's read rehearsed over
+            that copy, with its stories stored already, asked the model of 59 orders from 8:30 and ended at 8:41.
+Moved:      no pinned file of a live rule changed. The sums' own fingerprint moved, since files they read changed,
+            `f6036ead4bf859c1` to `3f332580954b0cd4`.
+Guide:      a stock's news, the news read before a buy, and the Run page's list.
+Found:      about 13 of the 23 stories the read before a buy had thrown out as another company's were the company's own, the word after its
+            name (Corp, Inc, Group) not standing in the name as it is stored. None of them looked like bad news that should have held a buy.
+Tests:      6,985, 57 more than the entry of 28.7c.
+Mutated:    52, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
+            wrong one. 40 turned a test red that stood, and twelve did once checks were written for them: a name read inside a longer
+            word, a wrong label not counted wrong, a marked story counted in an industry's news, an answer that stays as it was written
+            again, a story of after the morning's read counted in it, a fill check that answers no press, a press answered after the
+            last check, a press taken back still standing, one address in two spellings, a button with no stock to mark for, another
+            company's story on the picker's sheet, and the test handed no title.
+Claims:     1,965, 9 more: the test's four stores with their catalogue and matrix rows, section 17's row, and the pages' rows of the
+            button beside a news line and of the newest test.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 6,985 of 6,985 tests ran with none failed, migrations 0 to
+            237 with none pending, schema version 237, against `data-ci` and never `data`; the phase report 73 tables, 1,965
+            claims, 1,965 passing, none out of scope and none unexamined, 1,983 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    - going live, each on the operator's word: the marked stories loaded and read on the live store, the version written, every stored
+              story labelled again under it, and the read surface started last.
+            - a story found only to name a stock is still counted by the night's own counter of a stock's news, which asks no model. That
+              count draws nothing and can only make a report due again.

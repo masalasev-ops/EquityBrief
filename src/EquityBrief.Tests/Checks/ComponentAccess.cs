@@ -321,6 +321,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Order news reader"),
     ];
 
+    // The reading of the stories marked by hand, before a news question or its model goes live.
+    internal static string[] NewsQuestionTestRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "News question test"),
+        CheckReach.Key(Scope.MatrixTable, "News question test"),
+    ];
+
     // What each strategy's account did with an order the news held back.
     internal static string[] AccountFillerRows =>
     [
@@ -634,6 +641,7 @@ public partial class ComponentAccess
             .. CaseRows,
             .. TradeStoryRows,
             .. OrderNewsReaderRows,
+            .. NewsQuestionTestRows,
             .. AccountFillerRows,
             .. DipClosingRows,
             .. ReplacedClosingRows,

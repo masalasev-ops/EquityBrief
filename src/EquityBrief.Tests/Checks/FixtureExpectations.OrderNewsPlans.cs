@@ -191,7 +191,7 @@ public partial class FixtureExpectations
 
     static string PartOf(string markup, string pattern) => TextOf(Regex.Match(markup, pattern, RegexOptions.Singleline).Value);
 
-    const string NewsPart = "<p class=\"order-news\".*?</p>";
+    static string NewsIn(string markup) => NewsWordsOf(Regex.Match(markup, "<p class=\"order-news\".*?</p>", RegexOptions.Singleline).Value);
 
     // Every order Home draws to buy, a new idea or one waiting, by its stock.
     static Dictionary<string, DrawnOrder> OrdersOnHome(string page) =>
@@ -202,7 +202,7 @@ public partial class FixtureExpectations
                 Regex.IsMatch(card.Value, "<(b|span) class=\"wo-[^>]*>Held back by the news</"),
                 PartOf(card.Value, "<p class=\"wo-cond\".*?</p>|<span class=\"aim-from\">.*?</span>"),
                 string.Empty,
-                PartOf(card.Value, NewsPart)),
+                NewsIn(card.Value)),
             StringComparer.Ordinal);
 
     // Every plan of an order to buy Plans draws, by its stock, its row of the list marked as its plan is.
@@ -215,7 +215,7 @@ public partial class FixtureExpectations
                 PartOf(plan.Value, "<span class=\"pp-st\".*?</span>").EndsWith(" · held back by the news", StringComparison.Ordinal),
                 PartOf(plan.Value, "<p class=\"pp-cond\">.*?</p>"),
                 PartOf(plan.Value, "(?<=<div data-figure=\"buy\"><dt>[^<]*</dt><dd class=\"buy\">[^<]*</dd>)<small>.*?</small>"),
-                PartOf(plan.Value, NewsPart)),
+                NewsIn(plan.Value)),
             StringComparer.Ordinal);
 
         Assert.Equal(

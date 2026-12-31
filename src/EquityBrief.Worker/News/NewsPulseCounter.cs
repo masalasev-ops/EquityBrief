@@ -53,10 +53,8 @@ public sealed class NewsPulseCounter : IComponent
         ON CONFLICT (ticker, article_id) DO NOTHING;
     ";
 
-    // An article's id: the first sixteen hex characters of a hash of its link, which is what tells one
-    // article from another across the two feeds that carry it.
-    public static string ArticleId(string link) =>
-        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(link.Trim())))[..16];
+    // An article's id is its story's key.
+    public static string ArticleId(string link) => EquityBrief.Core.News.StoryKey.Of(link);
 
     // The article judged as a document a claim could rest on, over the window the night reads: the session
     // and the day before it, since a provider stamps a publish instant in its own zone.
@@ -146,6 +144,7 @@ public sealed class NewsPulseCounter : IComponent
         await connection.OpenAsync(cancellation);
 
         var members = await MembersAsync(connection, indexCode, sessionDate, cancellation, wider);
+        var names = await MemberCompanies.NamesAsync(connection, sessionDate, cancellation);
         var written = 0;
         var counted = 0;
         var stored = 0;
@@ -165,7 +164,7 @@ public sealed class NewsPulseCounter : IComponent
             // That is a measurement rather than an absence: the pulse is
             // compared against its own baseline, and a night missing from the
             // series would read as a night nobody counted.
-            var found = Own(byName, ticker, company);
+            var found = Own(byName, ticker, company, names);
             var count = found.Count;
 
             await using var command = connection.CreateCommand();
@@ -233,13 +232,14 @@ public sealed class NewsPulseCounter : IComponent
         await connection.OpenAsync(cancellation);
 
         var members = await MembersAsync(connection, indexCode, day, cancellation);
+        var names = await MemberCompanies.NamesAsync(connection, day, cancellation);
         var stored = 0;
 
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
 
         foreach (var (ticker, company) in members)
         {
-            foreach (var article in Own(byName, ticker, company))
+            foreach (var article in Own(byName, ticker, company, names))
             {
                 await using var keep = connection.CreateCommand();
 
@@ -304,12 +304,18 @@ public sealed class NewsPulseCounter : IComponent
         return members;
     }
 
-    // The stories the feed tagged a member with that are its own: those naming the company by its name or its American
-    // listing, which alone are counted and stored.
-    // see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
-    static IReadOnlyList<NewsArticle> Own(IReadOnlyDictionary<string, IReadOnlyList<NewsArticle>> byName, string ticker, string? company) =>
+    // The stories the feed tagged a member with that are counted and stored: those whose title or opening names the company and that
+    // their words do not settle as another's. The night asks no model, so a story that only names the company is stored here, and
+    // the labeller tells it apart before any page shows it. A member whose company's name is not on file keeps every story, since
+    // there is no name to hold them to.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    static IReadOnlyList<NewsArticle> Own(IReadOnlyDictionary<string, IReadOnlyList<NewsArticle>> byName, string ticker, string? company, EquityBrief.Core.News.MemberNames names) =>
         byName.TryGetValue(ticker, out var tagged)
-            ? EquityBrief.Core.News.StoryMatch.Members(tagged, article => (article.Title, article.Text), ticker, company)
+            ? [
+                .. tagged.Where(article =>
+                    (string.IsNullOrWhiteSpace(company) || EquityBrief.Core.News.StoryMatch.IsAbout(article.Title, article.Text, ticker, company))
+                    &&EquityBrief.Core.News.WhoseNews.Settled(article.Title, article.Text, ticker, company, names) is not { Own: false }),
+            ]
             : [];
 
     static async Task<int> DroppedAsync(SqliteConnection connection, DateOnly oldest, CancellationToken cancellation)

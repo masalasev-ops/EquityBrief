@@ -53,5 +53,8 @@ public static class ChanceWords
     // tenfold the same length.
     public static double Place(double chance) => Math.Clamp(-Math.Log(Math.Max(chance, 1 / ScaleEnd), ScaleEnd), 0, 1);
 
+    // So many of a count, which is no chance, as one in so many.
+    public static string ShareOf(int part, int whole) => "about " + One((int)decimal.Round(decimal.Divide(whole, part), 0, MidpointRounding.AwayFromZero));
+
     static string One(int of) => "1 in " + of.ToString("#,0", CultureInfo.InvariantCulture);
 }

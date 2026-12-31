@@ -45,11 +45,12 @@ public partial class ReadSurface
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        // Twenty-three, stated in advance: the passes, the quote, the analysts, the ratings, the night's resume, the withdraw, the
+        // Twenty-four, stated in advance: the passes, the quote, the analysts, the ratings, the night's resume, the withdraw, the
         // write now, the off-peak run's start, the watch and unwatch, the account, the taken, not taken and exit presses, the Loop page's decide and restore,
         // the marking page's confirm, the case for promotion's Promote and Keep, the idea box's ask and confirm, a picker
-        // version's Promote and Stop, the word on selling at the take-profit during the day, and a task the operator paused.
-        Assert.Equal(23, writes.Length);
+        // version's Promote and Stop, a news story marked as the wrong one, the word on selling at the take-profit during the day,
+        // and a task the operator paused.
+        Assert.Equal(24, writes.Length);
 
         using var bare = host.Server.CreateClient();
 

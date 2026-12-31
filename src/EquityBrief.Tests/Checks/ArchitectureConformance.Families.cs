@@ -495,9 +495,11 @@ public partial class ArchitectureConformance
         // settings still held, and 1948 with the two stores of an industry's news, and 1950 with the catalogue and matrix rows of the
         // test of one account taking an index's six strategies' orders, and 1952 with that account's card on Accounts and its page,
         // and 1953 with the store of the days each stock's company began being bought out and stopped being so, and 1954 with the page
-        // of older versions, and 1955 with the page of everything running, and 1956 with the store of the tests stopped while they waited.
+        // of older versions, and 1955 with the page of everything running, and 1956 with the store of the tests stopped while they waited,
+        // and 1965 with the one check of whose news a story is: its test's four stores, catalogue and matrix rows and section 17's
+        // row, and the pages' rows of the button beside a news line and of the newest test.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1956),
+            (789, 853, 6, 4, 855, 876, 1965),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

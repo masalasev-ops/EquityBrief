@@ -1136,6 +1136,24 @@ public sealed partial class SinglePageApp : IComponent
           const place = screen.querySelector('.watch-said');
           if (place) { place.innerHTML = said; }
         });
+        // A news story marked as the wrong one for a stock, or that taken back: the button's own stock, story and answer sent with
+        // the page's header, and the page drawn again where it stood. Only a press that wrote nothing is said, above the page.
+        document.addEventListener('click', async (event) => {
+          const button = event.target.closest('button.{{{WrongStory.Class}}}[data-press]');
+          if (!button) { return; }
+          event.preventDefault();
+          button.disabled = true;
+          const response = await fetch(button.dataset.press, {
+            method: 'POST',
+            headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
+            body: new URLSearchParams({ {{{WrongStory.Story}}}: button.dataset.story, {{{WrongStory.Wrong}}}: button.dataset.wrong }),
+          });
+          const said = await response.text();
+          const kept = scrollY;
+          await redrawn(null, said);
+          scrollTo(0, kept);
+          if (!said.includes('data-written="true"')) { screen.insertAdjacentHTML('afterbegin', said); }
+        });
         // A card folded behind a details element whose open state the link keeps: opening or folding it writes its key
         // into the link or takes it out, with no redraw, so a view is a link.
         document.addEventListener('toggle', (event) => {

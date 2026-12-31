@@ -383,7 +383,7 @@ public partial class FixtureExpectations
 
         static StoryRead Agreement(string id, string at) => Found(StoryRead.Agreed, at, id, title: "8-K: an agreement signed", source: OrderFilings.Source);
 
-        static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news));
+        static string Said(OrderDayNews news) => OrderNewsWords.Text(OrderNewsWords.Line(news, "AAA"));
 
         const string Told = "News read from 17 Dec. Its company has agreed to be bought out, 5 Jan";
         const string Stops = ". It stops buys for as long as the deal stands";
@@ -450,7 +450,7 @@ public partial class FixtureExpectations
         ("IMPB", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 3 Aug 2026, before it was picked. It stops buys for as long as the deal stands. No results date on file"),
         ("QUAB", "held", "bought-out,results", "News read from 17 Dec. Its company has agreed to be bought out, 2 Nov 2026, before it was picked. It stops buys for as long as the deal stands. Results expected about 8 Jan, in 3 trading days"),
         ("DIPA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
-        ("DRIA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 28 Dec 2026. It stops buys for as long as the deal stands. 1 story unclear"),
+        ("DRIA", "held", "bought-out", "News read from 7 Dec. Its company has agreed to be bought out, 28 Dec 2026. It stops buys for as long as the deal stands"),
         ("PARA", "held", "bought-out", "News read from 17 Dec. Its company has agreed to be bought out, 6 Oct 2026, before it was picked. It stops buys for as long as the deal stands"),
     ];
 
@@ -474,10 +474,10 @@ public partial class FixtureExpectations
 
         // Each report under a deal's items is fetched back to three years before, the thirteen here beside the two filings any morning
         // reads, and one under other events only within the days read. No model is asked of a deal: what it is asked is those two and
-        // the one report of the days read, as any filing of them is.
+        // the one report of the days read, as any filing of them is, and whose news a story is of the news stories any morning asks it.
         Assert.Equal(15, archive.Asked.Count(asked => asked.StartsWith("page ", StringComparison.Ordinal)));
         Assert.DoesNotContain(archive.Asked, asked => asked.StartsWith("document drib", StringComparison.Ordinal));
-        Assert.Equal((38, 63), (run.Asked, model.Requests));
+        Assert.Equal((38, 74), (run.Asked, model.Requests));
         Assert.All(model.Asked, request => Assert.DoesNotContain("with and into", request.Text, StringComparison.Ordinal));
 
         // Each is kept with its words, once and for good, and only one of the days read stands among its stock's stories too. The

@@ -1,5 +1,6 @@
 using System.Globalization;
 using EquityBrief.Core.Candidates;
+using EquityBrief.Core.News;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
 
@@ -7,7 +8,15 @@ namespace EquityBrief.Core.OrderNews;
 
 // A stretch of an order's news line: the page's own words, or a story's title, whose words are its writer's, with the address it
 // leads to where one is on file.
-public sealed record LinePart(string Text, string? Link = null, bool Title = false);
+public sealed record LinePart(string Text, string? Link = null, bool Title = false)
+{
+    // The story whose button stands here, which a page draws and no message holds: the one that marks it as the wrong story, or the
+    // one that takes that back.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public string? Story { get; init; }
+
+    public bool Marked { get; init; }
+}
 
 // The one line every order that could buy carries of its news, in the words every place says it in: what was read from which day,
 // each reason it does not buy, and what else was found that stops nothing.
@@ -19,6 +28,10 @@ public static class OrderNewsWords
     public const string FellWithWords = "Fell with its industry or the market, no news of its own";
 
     public const string PickerWords = "It does not stop the AI stock picker";
+
+    public const string RatingCutWords = "An analyst cut its rating";
+
+    public const string TargetCutWords = "An analyst cut its price target";
 
     public const string NoFilerWords = "No SEC filings on file, so its news alone was read";
 
@@ -65,11 +78,36 @@ public static class OrderNewsWords
     // What the line's last sentence opens on, which tells of the index's fund and stops nothing.
     public const string MarketWords = "Market, for information only: ";
 
-    public static IReadOnlyList<LinePart> Line(OrderMorning morning) => Line(morning, _ => string.Empty);
+    public static IReadOnlyList<LinePart> Line(OrderMorning morning) => Joined(Sentences(morning, _ => string.Empty));
 
     // A day's line: its morning's answer with what the day's checks found since, each story found since with when it came out
-    // beside the check that first saw the price, since a day's low does not say when it was reached.
-    public static IReadOnlyList<LinePart> Line(OrderDayNews news) => Line(news.Whole!, story => Since(news, story));
+    // beside the check that first saw the price, since a day's low does not say when it was reached. A story the operator marked is
+    // left out of it and told as marked: in place of the line where it held the order, and after it otherwise.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public static IReadOnlyList<LinePart> Line(OrderDayNews news, string ticker)
+    {
+        if (news.Marked.Count == 0)
+        {
+            return Joined(Sentences(news.Whole!, story => Since(news, story)));
+        }
+
+        var left = news.WithoutTheMarked();
+        var held = news.Morning is { Stops: true, State: OrderMorning.HeldState };
+
+        if (held && MarkedLine.InPlace(news, left.Morning!, ticker) is { } told)
+        {
+            return Joined(told);
+        }
+
+        var line = Sentences(left.Whole!, story => Since(left, story));
+
+        return Joined(held
+            ? [.. MarkedLine.Sentences(news), Say(MarkedLine.NoLongerCounts(ticker)), Say("The order is still held back"), .. line]
+            : [.. line, .. MarkedLine.Sentences(news)]);
+    }
+
+    static IReadOnlyList<LinePart> Joined(IEnumerable<IReadOnlyList<LinePart>> said) =>
+        [.. said.SelectMany((sentence, at) => at == 0 ? sentence : [new LinePart(". "), .. sentence])];
 
     static string Since(OrderDayNews news, StoryRead story) =>
         !news.FoundSince(story) ? string.Empty
@@ -78,7 +116,7 @@ public static class OrderNewsWords
             : story.At > seen.At ? ", after the buy"
             : "; " + ReachChecks.SeenBy(seen.Slot) + " first saw the price");
 
-    static IReadOnlyList<LinePart> Line(OrderMorning morning, Func<StoryRead, string> since)
+    static List<IReadOnlyList<LinePart>> Sentences(OrderMorning morning, Func<StoryRead, string> since)
     {
         var said = new List<IReadOnlyList<LinePart>>();
 
@@ -135,7 +173,7 @@ public static class OrderNewsWords
 
             said.Add([
                 new(what + Day(newest.On) + ", which stopped buys to " + Day(newest.Freed is { } freed ? OrderNewsDays.Step(freed, -1) : OrderNewsDays.Through(newest.CountsFrom)) + Counted(newest) + ": "),
-                .. IsAFiling(newest) ? [Told(newest, opens: false)] : new LinePart[] { Titled(newest), new(", " + newest.Source) },
+                .. IsAFiling(newest) ? [Told(newest, opens: false)] : new LinePart[] { Titled(newest), new(", " + newest.Source), Pressed(newest) },
             ]);
         }
 
@@ -218,15 +256,12 @@ public static class OrderNewsWords
             }
         }
 
-        if (morning.Opinions.Count > 0)
+        // An analyst's story is told only where he cut something, and as what he cut. One that says neither is told of nowhere.
+        // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+        if (morning.Opinions.FirstOrDefault(story => Cut(story) is not null) is { } analyst)
         {
-            said.Add([new("An analyst cut its rating: "), .. Named(morning.Opinions[0])]);
+            said.Add([new(Cut(analyst)! + ": "), .. Named(analyst)]);
             said.Add(Say("It stops no buy"));
-        }
-
-        if (morning.Unclear > 0)
-        {
-            said.Add(Say(Count(morning.Unclear, "story unclear", "stories unclear")));
         }
 
         if (!morning.Filer)
@@ -256,7 +291,7 @@ public static class OrderNewsWords
             said.Add(Say(Moved(market)));
         }
 
-        return [.. said.SelectMany((sentence, at) => at == 0 ? sentence : [new LinePart(". "), .. sentence])];
+        return said;
     }
 
     // How its index's fund moved over the last trading day and over the last five, each to a tenth of a per cent, or that its prices
@@ -409,7 +444,18 @@ public static class OrderNewsWords
     // What happened and when: a news story by its own title with its source, and a filing in plain words, each leading to it.
     // see: A filing's bad news is told in plain words on every page and a news story's by its own title
     static IEnumerable<LinePart> Named(StoryRead story, bool opens = false) =>
-        IsAFiling(story) ? [Told(story, opens), new(", " + Day(story.On))] : [Titled(story), new(", " + story.Source + ", " + Day(story.On))];
+        IsAFiling(story) ? [Told(story, opens), new(", " + Day(story.On))] : [Titled(story), new(", " + story.Source + ", " + Day(story.On)), Pressed(story)];
+
+    // Where a news story's button stands, which a page draws and no message holds. A filing has none: it is the company's own.
+    static LinePart Pressed(StoryRead story) => new(string.Empty) { Story = story.Key };
+
+    // What an analyst's story opens on, none where he cut neither a rating nor a price target.
+    public static string? Cut(StoryRead story) => story.Change switch
+    {
+        AnalystInstruction.RatingCut => RatingCutWords,
+        AnalystInstruction.TargetCut => TargetCutWords,
+        _ => null,
+    };
 
     static bool IsAFiling(StoryRead story) => story.Source == OrderFilings.Source;
 

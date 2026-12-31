@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Ledger;
+using EquityBrief.Core.News;
 using EquityBrief.Data;
 using Microsoft.Data.Sqlite;
 
@@ -41,19 +42,28 @@ public static class JudgeFactReader
 
     const string Bands = "SELECT ticker, low_edge, high_edge, role FROM level WHERE as_of = $session AND ($ticker IS NULL OR ticker = $ticker);";
 
-    // Each story published in the window counted once, by the label of the newest instruction it was labelled under by
-    // the next morning, and of the stories still read alone.
+    // Each story published in the window counted once, by the label of the newest instruction it was labelled under by the next
+    // morning, and of the stories still read alone. From the first morning by which the question that says whose news a story is had
+    // labelled any, a story counts by that question's label alone, and one marked as the wrong story by then counts for nothing.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
     // see: A news story and its label are kept for good, and everything that reads news reads the newest 31 days of them
     static readonly string News = @"
         WITH stories AS (
             SELECT a.ticker, a.article_id FROM news_article a
             WHERE a.published_at > $from AND a.published_at <= $through AND ($ticker IS NULL OR a.ticker = $ticker)
               AND " + StoriesRead.Of("a") + @"),
+        asked AS (
+            SELECT CASE WHEN EXISTS (SELECT 1 FROM news_label WHERE instruction_version >= $version AND labelled_at <= $through) THEN $version ELSE 0 END AS version),
         labels AS (
             SELECT l.ticker, l.article_id, l.direction,
                 ROW_NUMBER() OVER (PARTITION BY l.ticker, l.article_id ORDER BY l.instruction_version DESC, l.labelled_at DESC) AS n
             FROM news_label l JOIN stories s ON s.ticker = l.ticker AND s.article_id = l.article_id
-            WHERE l.outcome = 'labelled' AND l.labelled_at <= $through)
+            WHERE l.outcome = 'labelled' AND l.labelled_at <= $through AND l.instruction_version >= (SELECT version FROM asked)
+              AND NOT EXISTS (
+                SELECT 1 FROM news_press p
+                WHERE p.wrong = 1 AND p.id = (
+                    SELECT MAX(q.id) FROM news_press q WHERE q.ticker = l.ticker AND q.story_key = l.article_id AND q.pressed_at <= $through)))
         SELECT ticker, SUM(direction = 'positive'), SUM(direction = 'negative'), COUNT(*) FROM labels WHERE n = 1 GROUP BY ticker;";
 
     // The read-only connection the reader opens on a store file.
@@ -179,7 +189,7 @@ public static class JudgeFactReader
             }
         }
 
-        await foreach (var row in RowsAsync(connection, News, [("$from", from), ("$through", through), ("$ticker", named)], cancellation))
+        await foreach (var row in RowsAsync(connection, News, [("$from", from), ("$through", through), ("$ticker", named), ("$version", NewsInstruction.Version)], cancellation))
         {
             news[row.GetString(0)] = (row.GetInt32(1), row.GetInt32(2));
         }

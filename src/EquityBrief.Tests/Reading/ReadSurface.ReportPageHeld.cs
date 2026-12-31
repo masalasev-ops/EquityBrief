@@ -298,7 +298,7 @@ public partial class ReadSurface
     [Fact]
     public void TheProofReadsTheNewsLabelsTheOwnLimitAndListsThePeerGroupsToApprove()
     {
-        const string News = "<div class=\"news-region\" data-ticker=\"ROP\" data-articles=\"2\" data-all=\"2\" data-positive=\"1\" data-negative=\"0\" data-neutral=\"0\" data-opinion=\"0\" data-unlabelled=\"1\" data-left-out=\"3\">";
+        const string News = "<div class=\"news-region\" data-ticker=\"ROP\" data-articles=\"2\" data-all=\"2\" data-positive=\"1\" data-negative=\"0\" data-neutral=\"0\" data-opinion=\"0\" data-unlabelled=\"1\">";
         const string Labelled = "<li class=\"news-row\" data-article=\"abb42726f9194b1f\" data-state=\"labelled\" data-tabs=\"all positive\">";
         const string Waiting = "<li class=\"news-row\" data-article=\"675afc98361468a3\" data-state=\"unlabelled\" data-tabs=\"all\">";
         const string Refused = "<li class=\"news-row\" data-article=\"eda56412a9bf8d11\" data-state=\"refused\" data-tabs=\"all\">";

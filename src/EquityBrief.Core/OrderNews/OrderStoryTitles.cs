@@ -10,12 +10,12 @@ public static class OrderStoryTitles
 {
     // Whether the title gives the story as the stock's own: it names the company, in no list with another and against none. A name
     // is read with its apostrophe and without, as BJ's Wholesale Club is filed as BJs.
-    public static bool OwnNews(string title, string ticker, string? company)
+    public static bool OwnNews(string title, string ticker, string? company, MemberNames members)
     {
         var said = JoiningWords.Replace(Straight(title), word => word.Value.ToLowerInvariant());
         (string Title, string? Company)[] written = [(said, company), (Unmarked(said), company is null ? null : Unmarked(Straight(company)))];
 
-        return written.Any(one => OrderStories.Refused(one.Title, string.Empty, ticker, one.Company) is null)
+        return written.Any(one => WhoseNews.TitleNames(one.Title, ticker, one.Company, members))
             && !written.Any(one => AmongOthers(one.Title, [.. StoryMatch.NamesOf(ticker, one.Company), ticker]));
     }
 

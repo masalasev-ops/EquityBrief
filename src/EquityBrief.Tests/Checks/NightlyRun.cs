@@ -2400,9 +2400,10 @@ public partial class NightlyRun
         // 15.1's correction for the members it asks for on their return. The
         // loader reads it for the spans it closes when the feed stops listing them. From 21.6 the short interest reader
         // reads it for the stocks it asks FINRA about at a settlement, every stock held on or after it, and from the 23.10
-        // correction of 2026-11-17 the names refresh for the stocks it keeps a name for, every stock held that day.
+        // correction of 2026-11-17 the names refresh for the stocks it keeps a name for, every stock held that day. The one
+        // list of the members' names, by which a story is told to be one company's or another's, holds a stock announced to join.
         Assert.Equal(
-            ["Backfill", "BarFetcher", "CorporateActionChecker", "CorporateActionChecker", "CorporateActionChecker", "CorporateActionChecker", "LateBarReadings", "MembershipLoader", "MembershipLoader", "NamesRefresh", "ShortInterestReader"],
+            ["Backfill", "BarFetcher", "CorporateActionChecker", "CorporateActionChecker", "CorporateActionChecker", "CorporateActionChecker", "LateBarReadings", "MemberCompanies", "MembershipLoader", "MembershipLoader", "NamesRefresh", "ShortInterestReader"],
             stored.Order(StringComparer.Ordinal));
 
         // Every other read asks the join date as well. Stated as a set, and a

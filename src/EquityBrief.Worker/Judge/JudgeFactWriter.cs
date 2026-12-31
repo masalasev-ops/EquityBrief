@@ -26,6 +26,7 @@ public sealed class JudgeFactWriter(IClock clock, string databaseFile) : ICompon
             new StoreTouch(Store.Ladder, Touch.Read),
             new StoreTouch(Store.NewsArticle, Touch.Read),
             new StoreTouch(Store.NewsLabel, Touch.Read),
+            new StoreTouch(Store.NewsPress, Touch.Read),
             new StoreTouch(Store.JudgeFact, Touch.Insert | Touch.Delete),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],

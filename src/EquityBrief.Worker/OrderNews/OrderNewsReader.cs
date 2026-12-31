@@ -45,7 +45,8 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // The read before a buy. For every order that could buy on a day, off the orders' own states, it fetches its stock's news from the
 // tenth trading day before its pick and its company's SEC filings over the same days, asks the provider again when its results are
 // due, keeps every story and filing for good with what code made of it, puts each that is the stock's own to the local model one
-// at a time with the company's name out, tells by code from its filings whether its company is being bought out, and has code answer
+// at a time with the company's name out, asks it whose news a story is where that decides what it comes to, leaves out each the
+// operator marked as the wrong story, tells by code from its filings whether its company is being bought out, and has code answer
 // for the order: whether it could buy that day and every reason it could not. One stock is finished before the next is begun, the
 // orders that buy soonest first, so a read cut short has answered the most urgent. What cannot be read leaves its orders not read,
 // whatever else is known of them, and a stock whose read breaks leaves its own orders so and no other's.
@@ -58,6 +59,7 @@ public sealed record OrderNewsRun(string RunId, DateOnly Day, string Slot, DateO
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
 // see: A pinned local model answers one fixed question about each story before a buy, and code decides the order
 // see: Every story and filing read before a buy is kept for good
+// see: Every news line is about the right company and says what its story says, whether or not it stops a buy
 // see: A company that has agreed to be bought out is bought by no order while the deal stands
 // see: A buyout stops the AI stock picker's buys and those of every account it is compared with
 // see: The morning read runs at 8:30 am New York time as a fourth start of the price check task
@@ -109,6 +111,9 @@ public sealed partial class OrderNewsReader(
             new StoreTouch(Store.OrderNewsRead, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStory, Touch.Read | Touch.Insert),
             new StoreTouch(Store.OrderStoryAnswer, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.OrderStoryWhose, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.NewsPress, Touch.Read),
+            new StoreTouch(Store.NewsTestRun, Touch.Read),
             new StoreTouch(Store.OrderAgreement, Touch.Read | Touch.Insert),
             new StoreTouch(Store.StockDeal, Touch.Read | Touch.Insert),
             new StoreTouch(Store.Membership, Touch.Read),
@@ -161,6 +166,9 @@ public sealed partial class OrderNewsReader(
         public int SecondLooks { get; set; }
 
         public int ThirdLooks { get; set; }
+
+        // How many times whose news a story is, or what an analyst changed by it, was put to the model.
+        public int WhoseAsked { get; set; }
 
         public string? Stop { get; set; }
 
@@ -443,6 +451,10 @@ public sealed partial class OrderNewsReader(
         SELECT ticker, story_id, $pin, $run_id, answer, kind, sentence, words, cause, second, second_cause, $third, $third_cause, sentences, whole, prompt_tokens, $seconds, $at, COALESCE(carried_from, pin)
         FROM order_story_answer WHERE ticker = $ticker AND story_id = $story AND pin = $from_pin AND run_id = $from_run;";
 
+    const string InsertWhose = @"
+        INSERT INTO order_story_whose (ticker, story_id, question_sha256, pin, run_id, about, says, kind, direction, change, cause, seconds, asked_at)
+        VALUES ($ticker, $story, $question, $pin, $run_id, $about, $says, $kind, $direction, $change, $cause, $seconds, $at);";
+
     // A story two reads bring in at once is kept once.
     const string InsertIndustryStory = @"
         INSERT INTO industry_story (story_id, published_at, title, link, site, tickers, state, why, copy_of, text_gzip, text_sha256, characters, fetched_at, run_id)
@@ -457,8 +469,9 @@ public sealed partial class OrderNewsReader(
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
         VALUES ($session_date, $slot, $index_code, $who, $ticker, $listed, $run_id, $family, $last_day, $price, $stops, $binds, $state, $reasons, $detail, $pin, $read_at);";
 
-    // An order's answer that stands written once more with the operator's word added, every other column of it as it is.
-    const string InsertOnYourWord = @"
+    // An order's answer that stands written once more with the operator's word added, or without a story they marked as the wrong one,
+    // every other column of it as it is.
+    const string InsertAnsweredAgain = @"
         INSERT INTO order_news (session_date, slot, index_code, who, ticker, listed, run_id, family, last_day, price, stops, binds, state, reasons, detail, pin, read_at)
         SELECT session_date, slot, index_code, who, ticker, listed, $run_id, family, last_day, price, stops, binds, $state, $reasons, $detail, pin, $read_at
         FROM order_news WHERE rowid = $row;";
@@ -642,6 +655,7 @@ public sealed partial class OrderNewsReader(
             asked = run.Asked,
             secondLooks = run.SecondLooks,
             thirdLooks = run.ThirdLooks,
+            whoseAsked = working.WhoseAsked == 0 ? (int?)null : working.WhoseAsked,
             pin = working.Model.Pin?.Id,
             model = working.Model.Why,
             fileCheck = working.Model.FileCheck,

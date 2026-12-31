@@ -2,12 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace EquityBrief.Core.News;
 
-// Whether a story is about a member: the feed tags a story with every listing it names, and one ticker can be another
-// company's on another exchange, so a story is the member's only where it carries the member's American listing and its
-// title or the opening of its text names the company, by its name or by its ticker beside an American exchange or a
-// ticker's own marks. A story naming the company only further in, as a holding, a peer or a parent, is about something
-// else, and a ticker standing in another exchange's listing, as Roche's beside SIX, is not the member's.
-// see: A story is a member's where its title or its opening names the company by its name or its American listing, and no other story is drawn or counted
+// Whether a story's words name a member: the feed tags a story with every listing it names, and one ticker can be another
+// company's on another exchange, so a story is looked at for a member only where it carries the member's American listing,
+// and its title or the opening of its text names the company by its name or by its ticker beside an American exchange or a
+// ticker's own marks. A ticker standing in another exchange's listing, as Roche's beside SIX, is not the member's. Naming
+// the company does not make the story its news: whose news it is, is asked apart.
+// see: Every news line is about the right company and says what its story says, whether or not it stops a buy
 public static class StoryMatch
 {
     // The feed's mark for a listing on an American exchange, the one exchange every index the night reads trades on.
@@ -74,14 +74,11 @@ public static class StoryMatch
     // letters or more and no other exchange's colon or mark stands against it.
     public static bool IsAbout(string title, string text, string ticker, string? company)
     {
-        var story = ForeignListing.Replace(Plain(title + " " + (text.Length > Opening ? text[..Opening] : text)), " ");
+        var story = ForeignListing.Replace(Plain(title + " " + OpeningOf(text)), " ");
 
-        foreach (var key in NamesOf(ticker, company))
+        if (NamesOf(ticker, company).Any(key => Holds(story, key)))
         {
-            if (Regex.IsMatch(story, $@"(?<![A-Za-z0-9]){Regex.Escape(key)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase))
-            {
-                return true;
-            }
+            return true;
         }
 
         var symbol = Regex.Escape(ticker);
@@ -91,14 +88,19 @@ public static class StoryMatch
             || (ticker.Length >= 3 && Regex.IsMatch(story, $@"(?<![A-Za-z0-9:.]){symbol}(?![A-Za-z0-9]|\.[A-Za-z])"));
     }
 
-    // The stories a page draws and counts: the member's alone, where its company's name is known; a name no index holds
-    // carries no company to hold its stories to, and keeps them as stored.
-    public static IReadOnlyList<T> Members<T>(IReadOnlyList<T> stories, Func<T, (string Title, string Text)> read, string ticker, string? company) =>
-        string.IsNullOrWhiteSpace(company)
-            ? stories
-            : [.. stories.Where(story => read(story) is var (title, text) && IsAbout(title, text, ticker, company))];
+    // The part of a story's text read with its title for the company's name.
+    public static string OpeningOf(string text) => text.Length > Opening ? text[..Opening] : text;
 
-    static string Plain(string text) => text.Replace('’', '\'').Replace('‘', '\'').Replace("&amp;", "&", StringComparison.Ordinal);
+    // Whether some words hold a name, whole and in any case.
+    public static bool Holds(string words, string name) =>
+        Regex.IsMatch(words, $@"(?<![A-Za-z0-9]){Regex.Escape(name)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase);
+
+    // Whether they write it as a name: opening on a capital or a figure, or exactly as filed, so the word "block" is never Block.
+    public static bool Written(string words, string name) =>
+        Regex.Matches(words, $@"(?<![A-Za-z0-9]){Regex.Escape(name)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase)
+            .Any(at => !char.IsLower(at.Value[0]) || string.Equals(at.Value, name, StringComparison.Ordinal));
+
+    public static string Plain(string text) => text.Replace('’', '\'').Replace('‘', '\'').Replace("&amp;", "&", StringComparison.Ordinal);
 
     // A bracketed listing naming an exchange other than an American one, every ticker in it that exchange's; a bracket
     // naming the ticker or the symbol in capitals names no exchange.

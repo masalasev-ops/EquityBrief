@@ -80,7 +80,7 @@ public static partial class ReportProof
         ("next-report-clear", "A next report estimated falls more than 45 days after the newest report the page draws."),
         ("rules-family", "How the rules read it opens on the checks of the family that picked the stock."),
         ("trend-words", "A trend gate that failed is said in plain words."),
-        ("news-matched", "The news region states how many stories it left out as another company's, and its counts add up over the stories it kept."),
+        ("news-matched", "The news region's counts add up over the stories it draws, one marked as the wrong story counting in none."),
         ("news-labelled", "No story the news region keeps was read by the labeller and left unlabelled without saying why; a story it has not reached waits for it."),
         ("industry-label", "The peer group is labelled as the provider's classification or the stock's override."),
         ("industry-mismatch", "A peer group naming none of the business that the company's own clean segment table puts more than half the quarter's revenue in is flagged, and one naming it is not."),
@@ -244,20 +244,19 @@ public static partial class ReportProof
 
         Add("trend-words", trendFailed ? page.Contains("class=\"trend-why\"", StringComparison.Ordinal) : null, trendFailed ? null : "no trend gate failed on the page");
 
-        // The news region states how many stories it left out as another company's, and its counts add up over the stories
-        // it kept: every story is an opinion or in the whole list, and every one in the whole list is positive, negative,
-        // neutral or not labelled.
+        // The news region's counts add up over the stories it draws: every story is an opinion or in the whole list, and every one in
+        // the whole list is positive, negative, neutral, not labelled or marked as the wrong story, which counts in none of the four.
+        // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
         var news = NewsRegion().Match(page);
         int Count(string name) => int.Parse(news.Groups[name].Value, CultureInfo.InvariantCulture);
-        var leftOutStated = news.Success && news.Groups["left"].Success;
-        var adds = leftOutStated
+        var adds = news.Success
             && Count("articles") == Count("all") + Count("opinion")
-            && Count("all") == Count("positive") + Count("negative") + Count("neutral") + Count("unlabelled");
+            && Count("all") == Count("positive") + Count("negative") + Count("neutral") + Count("unlabelled") + NewsRow().Matches(page).Count(row => row.Groups[1].Value == EquityBrief.Web.Marks.NewsRow.Marked);
 
         Add(
             "news-matched",
             news.Success ? adds : null,
-            !news.Success ? "no news region is drawn" : !leftOutStated ? "the region states no count of the stories it left out" : adds ? null : "its counts do not add up over the stories it kept");
+            !news.Success ? "no news region is drawn" : adds ? null : "its counts do not add up over the stories it draws");
 
         // A story the labeller read and left without a label fails; one it has not reached yet waits for it, and says so.
         // see: The proof reads a results release newer than the filed quarter as passing where the page says that quarter is awaited, and a story the labeller has not reached as waiting
@@ -764,8 +763,8 @@ public static partial class ReportProof
     [GeneratedRegex("(?<=[.!?][\"”']?)\\s+(?=[A-Z\"“])")]
     private static partial Regex SentenceBreak();
 
-    // The news region's counts and the count of the stories it left out.
-    [GeneratedRegex("<div class=\"news-region\"[^>]*?data-articles=\"(?<articles>\\d+)\" data-all=\"(?<all>\\d+)\" data-positive=\"(?<positive>\\d+)\" data-negative=\"(?<negative>\\d+)\" data-neutral=\"(?<neutral>\\d+)\" data-opinion=\"(?<opinion>\\d+)\" data-unlabelled=\"(?<unlabelled>\\d+)\"(?: data-left-out=\"(?<left>\\d+)\")?")]
+    // The news region's counts.
+    [GeneratedRegex("<div class=\"news-region\"[^>]*?data-articles=\"(?<articles>\\d+)\" data-all=\"(?<all>\\d+)\" data-positive=\"(?<positive>\\d+)\" data-negative=\"(?<negative>\\d+)\" data-neutral=\"(?<neutral>\\d+)\" data-opinion=\"(?<opinion>\\d+)\" data-unlabelled=\"(?<unlabelled>\\d+)\"")]
     private static partial Regex NewsRegion();
 
     // The peer group's label: the group and what the page says it is.

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EquityBrief.Core.Indicators;
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Providers;
@@ -33,8 +34,8 @@ public sealed partial class OrderNewsReader
     public const string IndustryBroke = "its industry's read broke: ";
 
     // One story of the pool: the first of its copies to come out, whose title and time it is drawn under, the one the model is
-    // asked, and every stock any copy of it is tagged with.
-    sealed record Shared(KeptStory First, KeptStory Asked, string? Link, string Site, IReadOnlySet<string> Tickers);
+    // asked, every stock any copy of it is tagged with, and the key of each copy, by which the operator's mark of it is found.
+    sealed record Shared(KeptStory First, KeptStory Asked, string? Link, string Site, IReadOnlySet<string> Tickers, IReadOnlyList<string> Keys);
 
     // One look at a story as it stands: its answer or why it has none, what else it said, and the sentence it rests on.
     sealed record Seen(string? Answer, string? Detail, string? Words, string? Cause);
@@ -50,6 +51,9 @@ public sealed partial class OrderNewsReader
         public required IReadOnlyDictionary<string, IReadOnlySet<string>> ReadBy { get; init; }
 
         public required IReadOnlyDictionary<string, (DateOnly On, IndustryNews News)> Left { get; init; }
+
+        // The instant of the morning an answer is worked again as at, none for a read of its own time.
+        public DateTimeOffset? AsOf { get; set; }
 
         public Task<(IReadOnlyList<NewsArticle> Articles, string? Cause)>? Market { get; set; }
 
@@ -76,7 +80,7 @@ public sealed partial class OrderNewsReader
     {
         try
         {
-            return market is null ? null : await IndustriesAsync(orders, day, slot, cancellation);
+            return market is null ? null : await IndustriesAsync(orders, day, slot, fromTheStore: false, cancellation);
         }
         catch (Exception broke) when (broke is not OperationCanceledException)
         {
@@ -93,7 +97,7 @@ public sealed partial class OrderNewsReader
         Cause = why,
     };
 
-    async Task<Industries> IndustriesAsync(IReadOnlyList<OrderToRead> orders, DateOnly day, string slot, CancellationToken cancellation)
+    async Task<Industries> IndustriesAsync(IReadOnlyList<OrderToRead> orders, DateOnly day, string slot, bool fromTheStore, CancellationToken cancellation)
     {
         string[] tickers = [.. orders.Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
 
@@ -112,7 +116,7 @@ public sealed partial class OrderNewsReader
             Left = await LeftAsync(tickers, day, slot != Morning, cancellation),
         };
 
-        industries.Market = MarketsStoriesAsync(industries.Since, cancellation);
+        industries.Market = fromTheStore ? Task.FromResult<(IReadOnlyList<NewsArticle>, string?)>(([], null)) : MarketsStoriesAsync(industries.Since, cancellation);
 
         return industries;
     }
@@ -267,7 +271,8 @@ public sealed partial class OrderNewsReader
         return industries.Stories =
         [
             .. copies.Select(one => new Shared(
-                one.First, one.Asked, byId[one.First.Id].Link, byId[one.First.Id].Site, one.All.SelectMany(copy => byId[copy.Id].Tickers).ToHashSet(StringComparer.Ordinal))),
+                one.First, one.Asked, byId[one.First.Id].Link, byId[one.First.Id].Site, one.All.SelectMany(copy => byId[copy.Id].Tickers).ToHashSet(StringComparer.Ordinal),
+                [.. one.All.Select(copy => StoryKey.Of(byId[copy.Id].Link, copy.Title, copy.At))])),
         ];
     }
 
@@ -358,11 +363,16 @@ public sealed partial class OrderNewsReader
 
         var news = IndustryRule.Of(before, found, notRead, day, before?.Event is { } held && Settled(known, ticker, held.At, day));
 
-        return news is { Holds: true } && slot == Morning ? news with { BeforeOpen = await BeforeOpenAsync(known, ticker, day, cancellation) } : news;
+        return news is { Holds: true } && slot == Morning && industries.AsOf is null ? news with { BeforeOpen = await BeforeOpenAsync(known, ticker, day, cancellation) } : news;
     }
 
+    // What an earlier morning left of a stock's industry news, none where the operator has marked the event it rests on as the wrong
+    // story for that stock since.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
     static IndustryNews? LeftOf(Industries industries, Known known, string ticker, DateOnly day) =>
-        industries.Left.TryGetValue(ticker, out var left) ? IndustryRule.TakenUp(left.News, left.On, day, morning => Settled(known, ticker, left.News.Event!.At, morning)) : null;
+        industries.Left.TryGetValue(ticker, out var left) && left.News.Event is { } held && !known.Wrong.Holds(ticker, held.Link, held.Title, held.At)
+            ? IndustryRule.TakenUp(left.News, left.On, day, morning => Settled(known, ticker, held.At, morning))
+            : null;
 
     static bool Settled(Known known, string ticker, DateTimeOffset eventAt, DateOnly day) => IndustryRule.Settled(
         eventAt,
@@ -396,7 +406,12 @@ public sealed partial class OrderNewsReader
 
         industries.Read.Add(industry);
 
-        foreach (var story in stories.Where(story => story.Tickers.Overlaps(industries.ReadBy[industry])).OrderBy(story => story.First.At).ThenBy(story => story.First.Id, StringComparer.Ordinal))
+        bool Counts(Shared story) =>
+            story.Tickers.Overlaps(industries.ReadBy[industry])
+            && !(story.First.At > industries.AsOf)
+            && !story.Keys.Any(key => known.Wrong.Holds(ticker, key));
+
+        foreach (var story in stories.Where(Counts).OrderBy(story => story.First.At).ThenBy(story => story.First.Id, StringComparer.Ordinal))
         {
             if (await HurtsAsync(working, industries, known, ticker, industry, story, cancellation) is not { } hurts)
             {

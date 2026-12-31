@@ -276,7 +276,7 @@ public partial class FixtureExpectations
 
         Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
-        Assert.Contains($"{SiteSweep.Verb}: 19 presses made, the slowest ", said, StringComparison.Ordinal);
+        Assert.Contains($"{SiteSweep.Verb}: 20 presses made, the slowest ", said, StringComparison.Ordinal);
 
         // No surface of the operator's serves the suite's store, so the sweep found no redraw to wait for and kept that line.
         // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended

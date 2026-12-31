@@ -194,6 +194,9 @@ public class SchemaColumns
     // The read before a buy: its question's versions, what was asked for, each story, each answer about one and each order's own.
     internal static string[] OrderNewsStoreRows => [.. new[] { "Order news pins", "Order news reads", "Order stories", "Order story answers", "Order news" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // Whose news a story is: the answers of the read before a buy, the operator's presses, and the marked stories with each reading of them.
+    internal static string[] WhoseNewsStoreRows => [.. new[] { "Order story owners", "News presses", "News test stories", "News test runs" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
+
     // The filings a company's own sale is told from, each with its words.
     internal static string[] OrderAgreementStoreRows => [CheckReach.Key(Scope.StoresTable, "Order agreements")];
 
@@ -463,6 +466,7 @@ public class SchemaColumns
             .. CaseStoreRows,
             .. TradeStoryStoreRows,
             .. OrderNewsStoreRows,
+            .. WhoseNewsStoreRows,
             .. AccountFillStoreRows,
             .. RangeFillStoreRows,
             .. OrderAgreementStoreRows,

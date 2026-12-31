@@ -109,7 +109,7 @@ public partial class ReadSurface
                 $"('F1', '{id}', 'https://example.invalid/{id}', 'F1 in the news', 'wire.example', '{published}T12:00:00Z', 'The company said so.', 20, '{EquityBrief.Core.Research.Admissibility.Accepted}', '{published}');");
             store.Execute(
                 "INSERT INTO news_label (ticker, article_id, profile, instruction_version, model, outcome, cause, kind, direction, reason, labelled_at, run_id) VALUES " +
-                $"('F1', '{id}', 'deepseek', 1, 'deepseek-flash', '{EquityBrief.Core.News.NewsLabelling.Labelled}', NULL, 'results', '{direction}', 'The company said so.', '{published}T23:10:00Z', 'label-news-test');");
+                $"('F1', '{id}', 'deepseek', {EquityBrief.Core.News.NewsInstruction.Version}, 'deepseek-flash','{EquityBrief.Core.News.NewsLabelling.Labelled}', NULL, 'results', '{direction}', 'The company said so.', '{published}T23:10:00Z', 'label-news-test');");
         }
 
         if (registered)

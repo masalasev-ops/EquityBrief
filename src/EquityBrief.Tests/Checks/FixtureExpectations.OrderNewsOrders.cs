@@ -29,7 +29,7 @@ public partial class FixtureExpectations
             .OrderBy(row => row.Item1, StringComparer.Ordinal),
     ];
 
-    static string[] OrdersNews(string panel, string list) => [.. OrdersIn(panel, list).Select(row => row.Ticker + ": " + TextOf(row.News))];
+    static string[] OrdersNews(string panel, string list) => [.. OrdersIn(panel, list).Select(row => row.Ticker + ": " + NewsWordsOf(row.News))];
 
     // What one press copies from a tab, and what the other copies of all three indexes.
     static string[] Copied(string panel) => [.. Regex.Matches(panel, "data-broker=\"([^\"]*)\"").SelectMany(row => WebUtility.HtmlDecode(row.Groups[1].Value).Split('\n', StringSplitOptions.RemoveEmptyEntries)).Order(StringComparer.Ordinal)];

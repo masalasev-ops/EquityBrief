@@ -58,7 +58,7 @@ public partial class FixtureExpectations
     [InlineData("Acme Widgets versus Bolt Works: which to own", "AAA", "Acme Widgets Inc", false)]
     [InlineData("Acme Widgets and its founder part ways", "AAA", "Acme Widgets Inc", true)]
     public void ATitleGivesAStoryAsACompanysOwnWhereItNamesItInNoListAndAgainstNone(string title, string ticker, string company, bool own) =>
-        Assert.Equal(own, OrderStoryTitles.OwnNews(title, ticker, company));
+        Assert.Equal(own, OrderStoryTitles.OwnNews(title, ticker, company, Companies));
 
     // The fall counts whatever the looks made of the words, or where they made nothing yet. It counts on no analyst's opinion, on no
     // story the third look found another company's, and on no title that names several, though a filing's own title names nobody.
@@ -68,7 +68,7 @@ public partial class FixtureExpectations
         var fell = new FirstClose(OnDay("22 Dec 2026"), true, -3.4);
         var own = Found(StoryRead.Clear, "2026-12-22T13:00:00Z", title: "Acme Widgets opens a plant");
 
-        double? On(StoryRead story, bool filing = false, FirstClose? close = null) => OrderStoryRule.FellOn(story, filing, "AAA", "Acme Widgets Inc", close ?? fell);
+        double? On(StoryRead story, bool filing = false, FirstClose? close = null) => OrderStoryRule.FellOn(story, filing, "AAA", "Acme Widgets Inc", Companies, close ?? fell);
 
         Assert.All([StoryRead.Clear, StoryRead.Unclear, StoryRead.Unread, StoryRead.Waits, StoryRead.LetGo, StoryRead.Bad], state => Assert.Equal(3.4, On(own with { State = state })));
         Assert.Equal(3.4, On(own with { State = StoryRead.LetGo, Why = OrderStoryRule.Milder }));

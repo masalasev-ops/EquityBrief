@@ -25,7 +25,10 @@ namespace EquityBrief.Worker.Paper;
 // sends nothing.
 // From the first morning whose news stops a buy, each stock an order reached its buy price in has its news read again before the
 // check's rows and messages go out, and each message says what was read: an order its morning's news held back reached its price
-// and bought nothing. What a check finds stops nothing more that day.
+// and bought nothing. What a check finds stops nothing more that day. Before that, at each check of the open day, an order whose
+// price no check has seen reached is answered again as its morning where the operator marked a story of its stock as the wrong one
+// since, or took that back, so a hold resting on that story alone is lifted.
+// see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
 // see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols
 // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
 // see: An order buys only on a morning its news and filings and next results were read and nothing stops it
@@ -34,7 +37,8 @@ public sealed class FillCheck(
     string databaseFile,
     IDayLowFeed feed,
     IPhoneMessageFeed phone,
-    Func<DateOnly, TimeOnly, IReadOnlySet<string>, CancellationToken, Task<OrderNewsRun>>? newsAgain = null) : IComponent
+    Func<DateOnly, TimeOnly, IReadOnlySet<string>, CancellationToken, Task<OrderNewsRun>>? newsAgain = null,
+    Func<DateOnly, IReadOnlySet<(string Index, string Who, string Ticker, DateOnly Listed)>, CancellationToken, Task<string?>>? afterPresses = null) : IComponent
 {
     public const string Stage = "fill-check";
 
@@ -342,7 +346,7 @@ public sealed class FillCheck(
             !RunningSettings.Replaced(running, index, who, listed) || own.Any(one => one.Is(index, who, ticker));
 
         var seenBefore = await ReachedEarlierAsync(day, Told, cancellation);
-        var readAgain = await ReadAgainAsync(accounts, day, slot, states, output, cancellation);
+        var readAgain = await AfterPressesAsync(day, slot, states, output, cancellation) + await ReadAgainAsync(accounts, day, slot, states, output, cancellation);
 
         await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
 
@@ -386,6 +390,31 @@ public sealed class FillCheck(
         output.WriteLine($"{Stage}: {detail}");
 
         return 0;
+    }
+
+    // Each order whose stock had a story marked as the wrong one since its morning answered again, while the exchange is still open
+    // for it to buy. One whose price this check or an earlier one saw reached keeps its answer, the day's low having said so. A
+    // failure is said, and holds back neither a row nor a message.
+    async Task<string> AfterPressesAsync(DateOnly day, TimeOnly slot, IReadOnlyList<(Watched Watched, string State)> states, TextWriter output, CancellationToken cancellation)
+    {
+        if (afterPresses is null || slot == ReachChecks.Confirmation)
+        {
+            return string.Empty;
+        }
+
+        try
+        {
+            var reached = states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached)
+                .Select(one => (one.Watched.Index, one.Watched.Who, one.Watched.Ticker, one.Watched.Listed)).ToHashSet();
+
+            return await afterPresses(day, reached, cancellation) is { } said ? "; " + said : string.Empty;
+        }
+        catch (Exception broke) when (broke is not OperationCanceledException || !cancellation.IsCancellationRequested)
+        {
+            await output.WriteLineAsync($"{Stage}: the orders of a story marked as the wrong one were not answered again: {broke.Message}");
+
+            return "; the orders of a story marked as the wrong one were not answered again, which its log says why";
+        }
     }
 
     // The news of every stock an order reached its buy price in read again, at each check of the day and not the first to see it

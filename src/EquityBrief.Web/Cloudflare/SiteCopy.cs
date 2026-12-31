@@ -304,14 +304,14 @@ public static partial class SiteCopy
     }
 
     // A fragment with every control the copy cannot answer taken out: every form with its presses and its fields, a column
-    // of Watch presses with its heading, a choice of a view the copy does not hold left as the words of the one chosen, the folds' Hide control, the night's
+    // of Watch presses with its heading, a choice of a view the copy does not hold left as the words of the one chosen, the folds' Hide control, a news line's button, the night's
     // date arrows and calendar and when the next night runs, the export link, every line stating research spend against
     // its caps, the controls that write a report again, a card's and a brief's line asking for the account's settings,
     // Yahoo's firm actions and the TipRanks section; and every attribute naming an address of the surface, a live quote's
     // session or a row's pick.
     public static string Clean(string fragment)
     {
-        var text = WatchCell().Replace(fragment, string.Empty);
+        var text = WrongStory.Without(WatchCell().Replace(fragment, string.Empty));
 
         text = Removed(text, "th", start => AttributeOf(start, "data-heading") == "Watch");
         text = Removed(text, "form", _ => true);

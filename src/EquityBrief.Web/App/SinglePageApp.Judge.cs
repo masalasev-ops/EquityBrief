@@ -265,6 +265,9 @@ public sealed record JudgeView(
     // record counts from.
     public DateOnly? CountedFrom { get; init; }
 
+    // The first night whose picks read the news counts of the question that asks whose news a story is, none before one has.
+    public DateOnly? NewsCorrectedFrom { get; init; }
+
     // From the 24.14 correction of 2026-11-21 each earlier version apart from the record, the record's own number where
     // there is one, and the earlier version whose picks the drawn night's are.
     public IReadOnlyList<JudgeVersionView> Earlier { get; init; } = [];
@@ -466,7 +469,7 @@ public sealed partial class SinglePageApp
             region.Append(CultureInfo.InvariantCulture, $"<p class=\"home-past-night\" data-past-night=\"{Cards.Day(earlierNight)}\">{Escaped(PickerPastNightWords(earlierNight))} <a href=\"{JudgeRoute}{query}\">Back to tonight</a></p>");
         }
 
-        region.Append(Cards.Computed("AI stock picker", $"<p data-summary>{Escaped(JudgeLede)}</p>{RunLine(view)}{CountedFromLine(view)}", title: "Your local AI picks its own stocks, in its own paper account", region: "judge-lede"));
+        region.Append(Cards.Computed("AI stock picker", $"<p data-summary>{Escaped(JudgeLede)}</p>{RunLine(view)}{CountedFromLine(view)}{NewsCorrectedLine(view)}", title: "Your local AI picks its own stocks, in its own paper account", region: "judge-lede"));
         if (view.Tiles.Count > 1)
         {
             region.Append(Cards.Computed("Its three accounts", IndexTiles(view.Tiles, chosen, view.Past ? view.Shown : null) + FixedRuleLine() + AcrossOpenLine(view, chosen), title: "The AI stock picker in each index", lede: Escaped(TilesLede), region: "judge-tiles"));
@@ -558,6 +561,17 @@ public sealed partial class SinglePageApp
         view.CountedFrom is { } from
             ? $"<p class=\"judge-version\" data-version=\"counted\">{Escaped(CountedFromWords(from, view.RecordNumber ?? 2))}</p>"
             : string.Empty;
+
+    // The first night whose picks read the corrected news counts, none before one has.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    static string NewsCorrectedLine(JudgeView view) =>
+        view.NewsCorrectedFrom is { } from
+            ? $"<p class=\"judge-version\" data-news-corrected=\"{Cards.Day(from)}\">{Escaped(NewsCorrectedWords(from))}</p>"
+            : string.Empty;
+
+    public static string NewsCorrectedWords(DateOnly from) =>
+        "From the night of " + from.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+        + " the good and bad news it reads is counted correctly: a story counts for a stock only where it is that company's news, and one you marked as the wrong story counts for nothing. What it read on earlier nights stays as it was.";
 
     public static string CountedFromWords(DateOnly from, int number) =>
         string.Create(CultureInfo.InvariantCulture, $"Its record counts version {number}'s picks alone, from the night of ")

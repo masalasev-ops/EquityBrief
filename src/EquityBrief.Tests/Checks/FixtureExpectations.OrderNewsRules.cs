@@ -3,6 +3,7 @@ using System.Globalization;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.News;
 using EquityBrief.Core.OrderNews;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
@@ -200,49 +201,100 @@ public partial class FixtureExpectations
         Assert.Equal([OrderMorning.NotReadReason], unreached.Reasons);
     }
 
-    // Whose story one is. APA the oil producer shares its ticker and its first word with Australia's APA Group; "block" is a word
-    // before it is Block; and NOW is a ticker only outside a line shouted in capitals.
+    static readonly MemberNames Companies = new([("GLW", "Corning Inc"), ("OC", "OWENS CORNING"), ("APA", "APA Corporation"), ("DG", "Dollar General Corporation"), ("DLTR", "Dollar Tree Inc")]);
+
+    // What a story's words settle of whose it is, and where they settle nothing and the model is asked. APA the oil producer shares its
+    // ticker and its first word with Australia's APA Group, which only the exchange's mark tells from it; Owens Corning is never
+    // Corning, and both in one line are both; a fund is its own and not its maker's; and a title giving the ticker in brackets beside
+    // no other is the company's.
     [Theory]
     [InlineData("APA Corp. agrees to sell its Permian acreage", "The oil producer said so on Tuesday.", "APA", "APA Corporation", null)]
-    [InlineData("APA Group lifts its dividend", "The pipeline owner said so on Tuesday.", "APA", "APA Corporation", OrderStories.AnotherCompany)]
-    [InlineData("Pipeline owner lifts its dividend", "The company (ASX: APA) said so on Tuesday.", "APA", "APA Corporation", OrderStories.AnotherCompany)]
-    [InlineData("APA.AX hits a high", "Pipelines rose.", "APA", "APA Corporation", OrderStories.AnotherCompany)]
+    [InlineData("APA Group lifts its dividend", "The pipeline owner said so on Tuesday.", "APA", "APA Corporation", null)]
+    [InlineData("Oil prices fall", "Exxon and Chevron fell.", "APA", "APA Corporation", null)]
+    [InlineData("Pipeline owner lifts its dividend", "The company (ASX: APA) said so on Tuesday.", "APA", "APA Corporation", WhoseNews.OtherListing)]
+    [InlineData("APA.AX hits a high", "Pipelines rose.", "APA", "APA Corporation", WhoseNews.OtherListing)]
     [InlineData("APA.N falls", "Oil fell.", "APA", "APA Corporation", null)]
     [InlineData("APA.US falls", "Oil fell.", "APA", "APA Corporation", null)]
     [InlineData("Oil producer lifts its dividend", "The company (NASDAQ: APA) said so on Tuesday.", "APA", "APA Corporation", null)]
     [InlineData("Which oil stocks fell", "Traders sold $APA and others.", "APA", "APA Corporation", null)]
-    [InlineData("Oil prices fall", "Exxon and Chevron fell.", "APA", "APA Corporation", OrderStories.NotNamed)]
-    [InlineData("Shares change hands in a block trade", "A block of shares was sold.", "XYZ", "Block, Inc.", OrderStories.NotNamed)]
-    [InlineData("Block cuts its forecast", "The payments company said so on Tuesday.", "XYZ", "Block, Inc.", null)]
-    [InlineData("WHAT TO BUY NOW AS RATES FALL", "Rates fell.", "NOW", "ServiceNow, Inc.", OrderStories.NotNamed)]
-    [InlineData("Why NOW fell", "The software stock slid.", "NOW", "ServiceNow, Inc.", null)]
-    [InlineData("S&amp;P Global cuts its outlook", "The ratings company said so on Tuesday.", "SPGI", "S&P Global Inc.", null)]
-    public void AStoryIsAStocksOwnOnlyWhereItsTitleOrOpeningNamesTheCompanyAndNoOtherOne(string title, string text, string ticker, string company, string? refused) =>
-        Assert.Equal(refused, OrderStories.Refused(title, text, ticker, company));
-
-    // The company named only past the opening is in somebody else's story, and one the feed does not tag with the American listing
-    // is not read at all.
-    [Fact]
-    public void AStoryNamingTheCompanyPastItsOpeningOrUntaggedByTheFeedIsNotRead()
+    [InlineData("Owens Corning lifts its outlook", "The roofing maker said so on Tuesday.", "GLW", "Corning Inc", WhoseNews.LongerName)]
+    [InlineData("Owens Corning lifts its outlook", "The roofing maker said so on Tuesday.", "OC", "OWENS CORNING", null)]
+    [InlineData("Owens Corning and Corning both rise", "Glass makers rose.", "GLW", "Corning Inc", null)]
+    [InlineData("Dollar Tree cuts its forecast", "The discounter said so on Tuesday.", "DG", "Dollar General Corporation", WhoseNews.LongerName)]
+    [InlineData("Invesco QQQ ETF (QQQ) falls", "The fund fell.", "IVZ", "Invesco Ltd", WhoseNews.OfAFund)]
+    [InlineData("Corning (GLW) falls", "It fell.", "GLW", "Corning Inc", WhoseNews.InTheTitle)]
+    [InlineData("Corning (NYSE:GLW) falls", "It fell.", "GLW", "Corning Inc", WhoseNews.InTheTitle)]
+    [InlineData("Corning (GLW) and Owens Corning (OC) fall", "They fell.", "GLW", "Corning Inc", null)]
+    public void AStorysWordsSettleWhoseItIsOnlyWhereTheyCanAndTheModelIsAskedOfTheRest(string title, string text, string ticker, string company, string? said)
     {
-        string After(int characters) => new string('a', characters - 1) + " APA Corp. said so.";
+        var settled = WhoseNews.Settled(title, text, ticker, company, Companies);
 
-        Assert.Null(OrderStories.Refused("Oil prices fall", After(570), "APA", "APA Corporation"));
-        Assert.Equal(OrderStories.NotNamed, OrderStories.Refused("Oil prices fall", After(600), "APA", "APA Corporation"));
-        Assert.Equal(OrderStories.NotListed, OrderStories.Refused("APA Corp. falls", "It fell.", "APA", "APA Corporation", ["XOM"]));
-        Assert.Null(OrderStories.Refused("APA Corp. falls", "It fell.", "APA", "APA Corporation", ["XOM", "APA"]));
+        Assert.Equal(said, settled?.Said);
+        Assert.Equal(said is null ? null : said == WhoseNews.InTheTitle, settled?.Own);
     }
 
-    // What is the stock's own is still held to the tool's test of a source, whose story it is asked first.
+    // What the model answered stands wherever the words settled nothing, and never against them; and before a buy a story it calls only
+    // named stays the company's where its title or the very words called bad name it.
     [Fact]
-    public void AStocksOwnStoryIsDroppedWhereTheToolsTestOfASourceRefusesIt()
+    public void TheModelsAnswerStandsWhereTheWordsSettleNothingAndATitleOrABadSentenceNamingTheCompanyKeepsItsStory()
     {
-        string? Dropped(string title, string text) => OrderStories.Dropped(title, text, "https://example.com/news/1", OrderReadNight, "APA", "APA Corporation");
+        Assert.Equal(new Whose(true, WhoseNews.Its), WhoseNews.Of(null, WhoseNews.Its));
+        Assert.Equal(new Whose(false, WhoseNews.NamedOnly), WhoseNews.Of(null, WhoseNews.NamedOnly));
+        Assert.Equal(new Whose(false, WhoseNews.OtherListing), WhoseNews.Of(new Whose(false, WhoseNews.OtherListing), WhoseNews.Its));
+
+        Whose Before(string answer, string? words, Whose? settled = null, string title = "Glass makers fell on Tuesday") => WhoseNews.BeforeABuy(settled, answer, title, words, "GLW", "Corning Inc", Companies);
+
+        Assert.True(Before(WhoseNews.NamedOnly, "Corning lowered its outlook.").Own);
+        Assert.True(Before(WhoseNews.NamedOnly, "Shares of GLW fell on the news.").Own);
+        Assert.False(Before(WhoseNews.NamedOnly, "Owens Corning lowered its outlook.").Own);
+        Assert.False(Before(WhoseNews.NamedOnly, "The supplier lowered its outlook.").Own);
+        Assert.False(Before(WhoseNews.NamedOnly, null).Own);
+        Assert.True(Before(WhoseNews.NamedOnly, "Management lowered its outlook.", title: "Marvell and Corning have been highlighted as Bull and Bear of the Day").Own);
+        Assert.False(Before(WhoseNews.NamedOnly, "Management lowered its outlook.", title: "Marvell and Owens Corning have been highlighted as Bull and Bear of the Day").Own);
+        Assert.False(Before(WhoseNews.NamedOnly, null, title: "If You Invested $1000 in Corning a Decade Ago").Own);
+        Assert.False(Before(WhoseNews.Another, "Management lowered its outlook.", title: "Corning lifts its dividend").Own);
+        Assert.False(Before(WhoseNews.Another, "Corning lowered its outlook.").Own);
+        Assert.False(Before(WhoseNews.Its, "Corning lowered its outlook.", new Whose(false, WhoseNews.OfAFund)).Own);
+    }
+
+    // A title alone: "block" is a word before it is Block, NOW is a ticker only outside a line shouted in capitals, and a ticker under
+    // another exchange's mark is another company's.
+    [Theory]
+    [InlineData("Shares change hands in a block trade", "XYZ", "Block, Inc.", false)]
+    [InlineData("Block cuts its forecast", "XYZ", "Block, Inc.", true)]
+    [InlineData("WHAT TO BUY NOW AS RATES FALL", "NOW", "ServiceNow, Inc.", false)]
+    [InlineData("Why NOW fell", "NOW", "ServiceNow, Inc.", true)]
+    [InlineData("S&amp;P Global cuts its outlook", "SPGI", "S&P Global Inc.", true)]
+    [InlineData("APA.AX hits a high", "APA", "APA Corporation", false)]
+    [InlineData("Owens Corning lifts its outlook", "GLW", "Corning Inc", false)]
+    [InlineData("Oil prices fall", "APA", "APA Corporation", false)]
+    public void ATitleNamesACompanyOnlyWhereItWritesItsNameOrItsTicker(string title, string ticker, string company, bool names) =>
+        Assert.Equal(names, WhoseNews.TitleNames(title, ticker, company, Companies));
+
+    // A name is read whole: Ball is in no football, whatever follows it or stands before it.
+    [Theory]
+    [InlineData("Football season lifts broadcasters", false)]
+    [InlineData("A ballot delays the merger", false)]
+    [InlineData("Ball lifts its outlook", true)]
+    [InlineData("Can makers fall, led by Ball's", true)]
+    public void AStoryNamesACompanyOnlyWhereItsNameStandsAsAWholeWord(string title, bool about) =>
+        Assert.Equal(about, StoryMatch.IsAbout(title, "The shares moved on Tuesday.", "BALL", "Ball Corporation"));
+
+    // One the feed does not tag with the American listing is not read at all, what the words settle is another's is let go before the
+    // tool's test of a source, and what is left is held to that test.
+    [Fact]
+    public void AStoryIsDroppedByTheFeedsTagThenByItsWordsAndThenByTheToolsTestOfASource()
+    {
+        string? Dropped(string title, string text, params string[] american) =>
+            OrderStories.Dropped(title, text, "https://example.com/news/1", OrderReadNight, "APA", "APA Corporation", Companies, american.Length == 0 ? null : american);
 
         Assert.Null(Dropped("APA Corp. agrees to sell its Permian acreage", "The oil producer said so on Tuesday."));
+        Assert.Null(Dropped("Oil prices fall", "Exxon and Chevron fell."));
         Assert.Equal(Admissibility.PriceForecast, Dropped("APA Corp. stock forecast to 2030", "Where the shares may trade."));
         Assert.Equal(Admissibility.NoText, Dropped("APA Corp. falls", string.Empty));
-        Assert.Equal(OrderStories.AnotherCompany, Dropped("APA Group stock forecast to 2030", "Where the shares may trade."));
+        Assert.Equal(WhoseNews.OtherListing, Dropped("APA.AX stock forecast to 2030", "Where the shares may trade."));
+        Assert.Equal(OrderStories.NotListed, Dropped("APA.AX falls", "It fell.", "XOM"));
+        Assert.Null(Dropped("APA Corp. falls", "It fell.", "XOM", "APA"));
     }
 
     // One story carried again is one story under the first one's date: the same words on any later day, or the same title within a
@@ -563,9 +615,19 @@ public partial class FixtureExpectations
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am. Fell with its industry or the market, no news of its own", Said(clear with { FellWith = FellWith.Sector }));
         Assert.Equal(
             "News read from 17 Dec. Nothing bad found, read at 8:31 am. An analyst cut its rating: \"Bank cuts Company to sell\", marketwatch.com, 29 Dec. It stops no buy",
-            Said(clear with { Opinions = [cut] }));
-        Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am. 2 stories unclear", Said(clear with { Unclear = 2 }));
-        Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am. 1 story unclear", Said(clear with { Unclear = 1 }));
+            Said(clear with { Opinions = [cut with { Change = AnalystInstruction.RatingCut }] }));
+
+        // One who cut the price he expects is said to have cut that and never the rating, told past a view that cut neither.
+        Assert.Equal(
+            "News read from 17 Dec. Nothing bad found, read at 8:31 am. An analyst cut its price target: \"Bank expects less of Company\", marketwatch.com, 29 Dec. It stops no buy",
+            Said(clear with { Opinions = [cut with { Change = AnalystInstruction.NoChange }, cut with { Title = "Bank expects less of Company", Change = AnalystInstruction.TargetCut }] }));
+
+        // A view that cut nothing, or whose question no answer came to, is told of nowhere, and so is a story whose words said nothing
+        // clearly.
+        Assert.All(
+            new[] { null, AnalystInstruction.NoChange, AnalystInstruction.RatingRaised, AnalystInstruction.TargetRaised },
+            change => Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am", Said(clear with { Opinions = [cut with { Change = change }] })));
+        Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am", Said(clear with { Unclear = 2 }));
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am. No SEC filings on file, so its news alone was read", Said(clear with { Filer = false }));
         Assert.Equal("News read from 17 Dec. Nothing bad found, read at 8:31 am. No results date on file", Said(clear with { Results = null, ResultsIn = null }));
         Assert.Equal("News not read, so not bought", Said(clear with { NotRead = ["the news gave no answer"] }));

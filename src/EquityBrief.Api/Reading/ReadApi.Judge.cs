@@ -204,6 +204,27 @@ public sealed partial class ReadApi
         SELECT MAX(ended_at) FROM judge_run
         WHERE session_date = $night AND standing = 'paper' AND outcome <> 'not run' AND run_id NOT LIKE 'judge-replay-%';";
 
+    // The first night the running picker read an index's stocks after the question that asks whose news a story is had labelled any.
+    const string NewsCorrectedOn = @"
+        SELECT MIN(r.session_date) FROM judge_run r
+        WHERE r.index_code = $index AND (r.standing IS NULL OR r.standing = 'running') AND r.outcome IN ('picked', 'none')
+          AND r.run_id NOT LIKE 'judge-replay-%'
+          AND r.started_at >= (SELECT MIN(labelled_at) FROM news_label WHERE instruction_version >= $version AND outcome = $labelled);";
+
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    public async Task<DateOnly?> NewsCorrectedFromAsync(string index)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = NewsCorrectedOn;
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$version", EquityBrief.Core.News.NewsInstruction.Version);
+        command.Parameters.AddWithValue("$labelled", EquityBrief.Core.News.NewsLabelling.Labelled);
+
+        return await command.ExecuteScalarAsync() is string day ? Day(day) : null;
+    }
+
     public async Task<(DateOnly Night, string Outcome, string Why)?> NewestPickerMorningAsync()
     {
         await using var connection = Open();

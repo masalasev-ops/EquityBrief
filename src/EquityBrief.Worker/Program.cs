@@ -116,6 +116,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "sweep-context" => await SweepContextRun(),
     "sweep-wider" => await SweepWiderRun(),
     "label-news" => await LabelNews(args),
+    "news-test" => await NewsTest(args),
     "news-fill" => await NewsFill(args),
     "backup" => await BackupRun(args),
     "quote" => await QuoteRun(args),
@@ -502,7 +503,9 @@ static async Task<int> FillCheckVerb(string[] args)
                 feed,
                 phone,
                 (day, at, stocks, stop) => NewsReaderOf(configuration, store, clock, phone)
-                    .ReadAsync(day, EquityBrief.Core.Quotes.ReachChecks.Key(at), clock.UtcNow + EquityBrief.Worker.Paper.FillCheck.NewsWithin, Console.Out, stop, stocks))
+                    .ReadAsync(day, EquityBrief.Core.Quotes.ReachChecks.Key(at), clock.UtcNow + EquityBrief.Worker.Paper.FillCheck.NewsWithin, Console.Out, stop, stocks),
+                (day, reached, stop) => NewsReaderOf(configuration, store, clock, phone)
+                    .AfterPressesAsync(day, reached, clock.UtcNow + EquityBrief.Worker.Paper.FillCheck.NewsWithin, Console.Out, stop))
             .RunAsync(check.Day, slot, watched, word, Console.Out);
     }
     catch (ProviderRefusal refusal)
@@ -2579,7 +2582,7 @@ static async Task<int> TestsEnd(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 128 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 129 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2781,8 +2784,10 @@ static int NoVerb()
         "'sweep-ideas' adds each new idea to the base, today's rule with its reward-to-risk floor at 2, one at a time " +
         "over the stored history and the market series, reading the store and writing nothing to it, and writes its " +
         "report in a run folder of its own, " +
-        "'label-news' labels the stored articles of the names on the newest night's list and of every name a report is written for through the news job's paid model, " +
-        "as the night starts it after the close, with '--session <yyyy-MM-dd>' naming the night, and " +
+        "'label-news' asks the local model of every stored story not yet read under the question's version whose news it is and what it says of the company, " +
+        "as the off-peak run starts it, with '--session <yyyy-MM-dd>' naming the night, '--all --until <yyyy-MM-ddTHH:mmZ>' reading every stored story and '--pin' writing the version it labels under, and " +
+        "'news-test' reads every story marked by hand and every one the operator marked wrong under the news question, holds each answer against its mark and stores what they came to, which '--pin' waits for, " +
+        "with '--load <file>' keeping the marked stories of a file, and " +
         "'news-fill --days <n>' stores the articles of the last n days from the news feed's dated query, one a day, " +
         "for the names the index holds, and " +
         "'backup' copies the store into the copies' folder once no night or drain holds it, opens and reads the copy " +
@@ -6096,8 +6101,8 @@ static async Task<int> LabelNews(string[] args)
         return 0;
     }
 
-    // '--all' labels every admitted story still read once, the member's own, newest first, in a batch that stops
-    // before the instant '--until' names, the next writer's slot, and starts while no night or drain holds the store.
+    // '--all' asks about every admitted story still read once, newest first, in a batch that stops before the instant
+    // '--until' names, the next writer's slot, and starts while no night or drain holds the store.
     if (args.Contains("--all"))
     {
         if (Argument(args, "--until") is not { } written
@@ -6119,7 +6124,7 @@ static async Task<int> LabelNews(string[] args)
 
         Console.WriteLine(
             FormattableString.Invariant($"label-news: {runId} over every stored story on the local model {local.Model}: {batch.NamesReached} of {batch.Names} name(s) reached, ") +
-            FormattableString.Invariant($"{batch.Labelled} labelled, {batch.UnreadableCount} unreadable, {batch.NotAnswered} not answered, stopped by {batch.Stop}"));
+            FormattableString.Invariant($"{batch.Labelled} labelled, {batch.NotIts} not the company's news, {batch.UnreadableCount} unreadable, {batch.NotAnswered} not answered, stopped by {batch.Stop}"));
 
         return 0;
     }
@@ -6128,10 +6133,55 @@ static async Task<int> LabelNews(string[] args)
 
     Console.WriteLine(
         FormattableString.Invariant($"label-news: {runId} over the night of {session:yyyy-MM-dd} on the local model {local.Model}: {outcome.NamesReached} of {outcome.Names} name(s) reached, ") +
-        FormattableString.Invariant($"{outcome.Labelled} labelled, {outcome.UnreadableCount} unreadable, {outcome.NotAnswered} not answered, {outcome.RefusedByAdmissibility} refused by admissibility, ") +
+        FormattableString.Invariant($"{outcome.Labelled} labelled, {outcome.NotIts} not the company's news, {outcome.UnreadableCount} unreadable, {outcome.NotAnswered} not answered, {outcome.RefusedByAdmissibility} refused by admissibility, ") +
         FormattableString.Invariant($"{outcome.AlreadyLabelled} labelled before, nothing spent, stopped by {outcome.Stop}"));
 
     return 0;
+}
+
+// The stories marked by hand, loaded from a file with '--load' and read under the news question without it.
+// see: A change of the news question or its model goes live only after the marked stories are read again
+static async Task<int> NewsTest(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    if (!File.Exists(store.DatabaseFile))
+    {
+        Console.Error.WriteLine($"{NewsQuestionTest.Verb}: no store at '{store.DatabaseFile}'.");
+
+        return 1;
+    }
+
+    LocalModelSettings local;
+
+    try
+    {
+        local = LocalLane.Settings(configuration);
+    }
+    catch (InvalidOperationException refusal)
+    {
+        Console.Error.WriteLine($"{NewsQuestionTest.Verb}: {refusal.Message}");
+
+        return 1;
+    }
+
+    var test = new NewsQuestionTest(LmStudioReadingFeed.Live(local), local, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot);
+
+    if (Argument(args, "--load") is { } file)
+    {
+        var (loaded, answer) = await test.LoadAsync(file);
+
+        (loaded ? Console.Out : Console.Error).WriteLine(answer);
+
+        return loaded ? 0 : 1;
+    }
+
+    var (result, said) = await test.RunAsync();
+
+    (result is null ? Console.Error : Console.Out).WriteLine(said);
+
+    return result is null ? 1 : 0;
 }
 
 // The store copied into the copies' folder, as tools/backup runs it on its schedule or by hand: it waits while a night

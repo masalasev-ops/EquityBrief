@@ -169,9 +169,11 @@ public sealed class LocalComparison(
                             runtime ??= RuntimeOf(reply);
                             answers.Add(reply.Content ?? string.Empty);
 
-                            (label, cause) = string.Equals(reply.FinishReason, ReleaseAnswers.BudgetReached, StringComparison.Ordinal)
+                            var (answer, refusal) = string.Equals(reply.FinishReason, ReleaseAnswers.BudgetReached, StringComparison.Ordinal)
                                 ? (null, NewsInstruction.CutOff)
                                 : NewsInstruction.Read(reply.Content ?? string.Empty);
+
+                            (label, cause) = (answer?.Label, refusal);
                         }
                         catch (ReadingRefused refused)
                         {

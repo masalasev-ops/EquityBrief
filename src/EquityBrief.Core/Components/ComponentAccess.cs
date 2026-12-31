@@ -344,6 +344,12 @@ public enum Store
     OrderNewsRead,
     OrderStory,
     OrderStoryAnswer,
+    // Whose news each of those stories is and what an analyst changed, by the question the labels ask.
+    OrderStoryWhose,
+    // The operator's presses of Wrong story, and the stories marked by hand with each reading of them, which no rule reads.
+    NewsPress,
+    NewsTestStory,
+    NewsTestRun,
     OrderAgreement,
     StockDeal,
     IndustryStory,

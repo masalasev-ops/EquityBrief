@@ -1,7 +1,7 @@
 namespace EquityBrief.Core.News;
 
 // The words the news labeller's rows carry, held where the worker that writes them and the read surface that
-// draws them both reach: the labeller's run and stage names, a label row's two outcomes, the stops a run names,
+// draws them both reach: the labeller's run and stage names, a label row's three outcomes, the stops a run names,
 // and the window it reads. The worker's labeller states each as its own, by these.
 // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
 public static class NewsLabelling
@@ -11,8 +11,11 @@ public static class NewsLabelling
     public const string Stage = "news-labels";
     public const string NightStage = "label-news";
 
-    // The outcomes a label row carries.
+    // The outcomes a label row carries. A story that is not the company's news is kept as that with why, code's word or the model's,
+    // so it is asked once and stands on no page of the stock and in none of its counts.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
     public const string Labelled = "labelled";
+    public const string NotIts = "not its news";
     public const string Unreadable = "unreadable";
 
     // The stops, in the words the row and the pages state. A peak window and the caps stopped only a paid run, and are

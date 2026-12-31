@@ -1526,8 +1526,9 @@ public partial class ArchitectureConformance
         // two banners and its row of what a run overnight did not do taken out. 405 with the bar's line saying a newer version
         // is running. 408 with the orders the news holds back, on Orders and on Reached today, and a strategy's account beside the
         // same one with no news read. 409 with why the paper trades lost money. 411 with the shared account's card and its page.
-        // 412 with the page of older versions. 413 with the page of everything running.
-        Assert.Equal(413,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // 412 with the page of older versions. 413 with the page of everything running. 415 with the button beside a news line
+        // and the newest test of the news check on Run.
+        Assert.Equal(415,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1740,8 +1741,9 @@ public partial class ArchitectureConformance
         // parts where it was six. 773 with the bar's line saying a newer version is running. 776 with the orders the news holds
         // back, on Orders and on Reached today, and a strategy's account beside the same one with no news read. 777 with why the
         // paper trades lost money. 779 with the shared account's card and its page.
-        // 780 with the page of older versions. 781 with the page of everything running.
-        Assert.Equal(781,inDocument.Length);
+        // 780 with the page of older versions. 781 with the page of everything running. 783 with the button beside a news line and
+        // the newest test of the news check on Run.
+        Assert.Equal(783,inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

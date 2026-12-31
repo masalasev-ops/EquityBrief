@@ -62,8 +62,8 @@ public partial class FixtureExpectations
         ("DIPB", "held", "results", "News read from 7 Dec. Results due on 12 Jan, in 4 trading days"),
         ("DIPA", "held", "bad-news", "News read from 7 Dec. Held back by the news until 21 Jan. \"Dipford cuts its forecast\", example.invalid, 5 Jan. The stock is level since, with no full session traded yet. An analyst cut its rating: \"Dipford loses a fan\", example.invalid, 23 Dec. It stops no buy"),
         ("DRIC", "held", "not-read", "News not read, so not bought"),
-        ("DRIB", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
-        ("DRIA", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear"),
+        ("DRIB", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am"),
+        ("DRIA", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am"),
         ("BROC", "clear", "", "News read from 7 Dec. Nothing bad found, read at 8:30 am. Fell with its industry or the market, no news of its own"),
         ("BROB", "held", "bad-news", "News read from 7 Dec. Held back by the news until 14 Jan. \"Broxton cuts it again\", example.invalid, 29 Dec. " + NoCloseBefore),
         ("BROA", "clear", "", "News read from 7 Dec. Bad company news of 15 Dec, which stopped buys to 30 Dec: \"Brodale cuts its forecast\", example.invalid"),
@@ -97,9 +97,9 @@ public partial class FixtureExpectations
         Assert.Equal(SecondMorningAnswers.Select(answer => (answer.Ticker, new DateOnly(2027, 1, 2), OrderSecondDay)), news.Asked);
         Assert.Equal((20, 20), (archive.Asked.Count, archive.Asked.Count(asked => asked.StartsWith("submissions", StringComparison.Ordinal))));
 
-        // The model is asked the new story, three times for its yes, and the one it could not be read on, twice; no story it has
-        // answered.
-        Assert.Equal((1, 2, 1, 1, 5), (run.Stories, run.Asked, run.SecondLooks, run.ThirdLooks, model.Requests));
+        // The model is asked the new story, three times for its yes and once for whose news it is, and the one it could not be read on,
+        // twice; no story it has answered.
+        Assert.Equal((1, 2, 1, 1, 6), (run.Stories, run.Asked, run.SecondLooks, run.ThirdLooks, model.Requests));
         Assert.Equal(["41"], Query(store, "SELECT COUNT(*) FROM order_story;"));
         Assert.Equal(["2027-01-05|23", "2027-01-06|21"], Query(store, "SELECT session_date, COUNT(*) FROM order_news GROUP BY session_date ORDER BY session_date;"));
     }

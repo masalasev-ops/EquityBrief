@@ -13,12 +13,15 @@ public static class OrderNewsLine
     public const string Class = "order-news";
 
     public static string Drawn(OrderNewsSaid said, string tag = "p") =>
-        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\"{ReaderText.AsWordedMark}>{Words(said.Line)}</{tag}>");
+        FormattableString.Invariant($"<{tag} class=\"{Class}\" data-news=\"{said.State}\" data-news-day=\"{said.Day:yyyy-MM-dd}\"{ReaderText.AsWordedMark}>{Words(said.Line, said.Ticker)}</{tag}>");
 
-    public static string Words(IEnumerable<LinePart> line) => string.Concat(line.Select(Part));
+    // A line's words, each news story of it with its button where the stock it is of is named.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    public static string Words(IEnumerable<LinePart> line, string? ticker = null) => string.Concat(line.Select(part => Part(part, ticker)));
 
-    static string Part(LinePart part) =>
-        part.Link is { } link ? $"<a class=\"news-title\" href=\"{AsSent(link)}\" rel=\"noopener\" target=\"_blank\"{(part.Title ? ReaderText.AsFiledMark : string.Empty)}>{AsSent(part.Text)}</a>"
+    static string Part(LinePart part, string? ticker) =>
+        part.Story is { } story ? ticker is null ? string.Empty : part.Marked ? WrongStory.TakeBack(ticker, story) : WrongStory.Button(ticker, story)
+        : part.Link is { } link ? $"<a class=\"news-title\" href=\"{AsSent(link)}\" rel=\"noopener\" target=\"_blank\"{(part.Title ? ReaderText.AsFiledMark : string.Empty)}>{AsSent(part.Text)}</a>"
         : part.Title ? ReaderText.AsWritten(AsSent(part.Text))
         : WebUtility.HtmlEncode(part.Text);
 

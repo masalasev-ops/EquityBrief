@@ -855,7 +855,133 @@ public static class SchemaMigrations
         new Migration(232, "create waiting_variant_stop: each test that waited for a place in its family and was stopped before it had one", CreateWaitingVariantStop),
         new Migration(233, "add to picker_rule the cut points and the closed trades' results its test read, which a version started from it later runs on", AddPickerRuleTested),
         new Migration(234, "keep every stored story and its label for good: the store refuses to delete one, and an index by night finds the days still read; no row moves", KeepStories),
+        new Migration(235, "create news_press: each press of Wrong story and each one taken back, with the story as it stood", CreateNewsPress),
+        new Migration(236, "create news_test_story and news_test_run: the stories marked by hand, and each reading of them by the news question and its model", CreateNewsTest),
+        new Migration(237, "create order_story_whose: whose news a story read before a buy is, as the model answered it, and what an analyst changed", CreateOrderStoryWhose),
     ];
+
+    // Whose news a story read before a buy is, by the one question the labels ask, and for an analyst's story whether a rating or a
+    // price target was changed. An answer stands for its story while the question and the model stand. It takes inserts alone.
+    // see: Every news line is about the right company and says what its story says, whether or not it stops a buy
+    const string CreateOrderStoryWhose = @"
+        CREATE TABLE order_story_whose (
+            ticker           TEXT    NOT NULL,
+            story_id         TEXT    NOT NULL,
+            question_sha256  TEXT    NOT NULL,
+            pin              INTEGER NOT NULL,
+            run_id           TEXT    NOT NULL,
+            about            TEXT,
+            says             TEXT,
+            kind             TEXT,
+            direction        TEXT,
+            change           TEXT,
+            cause            TEXT,
+            seconds          REAL    NOT NULL,
+            asked_at         TEXT    NOT NULL,
+            PRIMARY KEY (ticker, story_id, question_sha256, pin, run_id),
+            CHECK (about IS NOT NULL OR cause IS NOT NULL),
+            CHECK (change IS NULL OR about IS NOT NULL)
+        ) STRICT;
+
+        CREATE TRIGGER order_story_whose_takes_inserts_alone_on_change BEFORE UPDATE ON order_story_whose
+        BEGIN SELECT RAISE(ABORT, 'order_story_whose takes inserts alone.'); END;
+        CREATE TRIGGER order_story_whose_takes_inserts_alone_on_removal BEFORE DELETE ON order_story_whose
+        BEGIN SELECT RAISE(ABORT, 'order_story_whose takes inserts alone.'); END;
+    ";
+
+    // The stories marked by hand before any answer was seen: whose news each is, every label that would be right, whether it is real bad
+    // news, and what was drawn of it before. And each reading of them: under which question and model, how many lines were wrong before
+    // and are wrong now, and which. Both take inserts alone, and the stories are kept whole as they were marked.
+    // see: A change of the news question or its model goes live only after the marked stories are read again
+    const string CreateNewsTest = @"
+        CREATE TABLE news_test_story (
+            story             INTEGER NOT NULL PRIMARY KEY,
+            ticker            TEXT    NOT NULL,
+            company           TEXT    NOT NULL,
+            story_key         TEXT    NOT NULL,
+            title             TEXT    NOT NULL,
+            link              TEXT,
+            source            TEXT    NOT NULL,
+            published_at      TEXT    NOT NULL,
+            text              TEXT    NOT NULL,
+            drawn             TEXT    NOT NULL CHECK (drawn IN ('random', 'analyst', 'held')),
+            its               TEXT    NOT NULL CHECK (its IN ('yes', 'no', 'either')),
+            kinds             TEXT    NOT NULL,
+            directions        TEXT    NOT NULL,
+            bad_news          INTEGER NOT NULL CHECK (bad_news IN (0, 1)),
+            bad_words         TEXT,
+            before_kind       TEXT,
+            before_direction  TEXT,
+            loaded_at         TEXT    NOT NULL,
+            run_id            TEXT    NOT NULL,
+            CHECK ((before_kind IS NULL) = (before_direction IS NULL)),
+            UNIQUE (drawn, ticker, story_key)
+        ) STRICT;
+
+        CREATE TABLE news_test_run (
+            id                 INTEGER NOT NULL PRIMARY KEY,
+            run_id             TEXT    NOT NULL,
+            question_version   INTEGER NOT NULL,
+            question_sha256    TEXT    NOT NULL,
+            model              TEXT    NOT NULL,
+            model_sha256       TEXT    NOT NULL,
+            drawn_at_random    INTEGER NOT NULL,
+            marked_wrong       INTEGER NOT NULL,
+            shown_before       INTEGER NOT NULL,
+            shown_now          INTEGER NOT NULL,
+            company_before     INTEGER NOT NULL,
+            company_now        INTEGER NOT NULL,
+            label_before       INTEGER NOT NULL,
+            label_now          INTEGER NOT NULL,
+            left_out           INTEGER NOT NULL,
+            bad_news           INTEGER NOT NULL,
+            bad_missed_before  INTEGER NOT NULL,
+            bad_missed_now     INTEGER NOT NULL,
+            newly_missed       INTEGER NOT NULL,
+            not_answered       INTEGER NOT NULL,
+            wrong              TEXT    NOT NULL,
+            seconds            REAL    NOT NULL,
+            read_at            TEXT    NOT NULL
+        ) STRICT;
+
+        CREATE TRIGGER news_test_story_takes_inserts_alone_on_change BEFORE UPDATE ON news_test_story
+        BEGIN SELECT RAISE(ABORT, 'news_test_story takes inserts alone.'); END;
+        CREATE TRIGGER news_test_story_takes_inserts_alone_on_removal BEFORE DELETE ON news_test_story
+        BEGIN SELECT RAISE(ABORT, 'news_test_story takes inserts alone.'); END;
+        CREATE TRIGGER news_test_run_takes_inserts_alone_on_change BEFORE UPDATE ON news_test_run
+        BEGIN SELECT RAISE(ABORT, 'news_test_run takes inserts alone.'); END;
+        CREATE TRIGGER news_test_run_takes_inserts_alone_on_removal BEFORE DELETE ON news_test_run
+        BEGIN SELECT RAISE(ABORT, 'news_test_run takes inserts alone.'); END;
+    ";
+
+    // Each press of Wrong story for a stock, and each one taken back: the newest for a stock and a story says whether the story counts for
+    // it. The story stands whole beside it, since it joins the marked stories. It takes inserts alone.
+    // see: The operator's press of Wrong story stops that story counting for that stock and adds it to the test of the news question
+    const string CreateNewsPress = @"
+        CREATE TABLE news_press (
+            id            INTEGER NOT NULL PRIMARY KEY,
+            ticker        TEXT    NOT NULL,
+            company       TEXT    NOT NULL,
+            story_key     TEXT    NOT NULL,
+            wrong         INTEGER NOT NULL CHECK (wrong IN (0, 1)),
+            title         TEXT    NOT NULL,
+            link          TEXT,
+            source        TEXT    NOT NULL,
+            published_at  TEXT    NOT NULL,
+            text          TEXT    NOT NULL,
+            kind          TEXT,
+            direction     TEXT,
+            pressed_at    TEXT    NOT NULL,
+            CHECK ((kind IS NULL) = (direction IS NULL))
+        ) STRICT;
+
+        CREATE INDEX news_press_by_story ON news_press (ticker, story_key, id);
+
+        CREATE TRIGGER news_press_takes_inserts_alone_on_change BEFORE UPDATE ON news_press
+        BEGIN SELECT RAISE(ABORT, 'news_press takes inserts alone.'); END;
+        CREATE TRIGGER news_press_takes_inserts_alone_on_removal BEFORE DELETE ON news_press
+        BEGIN SELECT RAISE(ABORT, 'news_press takes inserts alone.'); END;
+    ";
 
     // Every stored story and its label are kept for good. The store itself refuses to delete a story, and a label but an answer that
     // could not be read, which the labeller forgets so the story is asked again. The index finds the newest night and the days still

@@ -30,10 +30,10 @@ public partial class FixtureExpectations
 
     const string StruckOnTheFourth = "\"Missiles hit a Caribbean port\", example.invalid, 4 Jan";
 
-    const string HeldForTheFourth = "News read from 7 Dec. Bad industry news: " + StruckOnTheFourth + ". It stops buys today and is read again tomorrow. 1 story unclear";
+    const string HeldForTheFourth = "News read from 7 Dec. Bad industry news: " + StruckOnTheFourth + ". It stops buys today and is read again tomorrow";
 
     const string PassedTheFourth = "News read from 7 Dec. Industry news that stops no buy: " + StruckOnTheFourth
-        + ". The stock has traded a full session since and did not fall more than a typical day's move. Nothing else bad found, read at 8:30 am. 1 story unclear";
+        + ". The stock has traded a full session since and did not fall more than a typical day's move. Nothing else bad found, read at 8:30 am";
 
     // The 4th opened at 14:30 UTC. A strike of any instant after it was traded in no whole session by the next morning and holds both
     // stocks, 1 pm among them. One by the open was, and holds the stock that fell more than its typical day's move alone.
@@ -65,8 +65,8 @@ public partial class FixtureExpectations
     // A stock whose event passed it by: told of again the next morning it holds nothing, and the line of that morning says nothing of
     // it; got worse, it holds the order, though its shares stood level.
     [Theory]
-    [InlineData("The strike a day on", "People still speak of how missiles struck the port.", "clear", "News read from 7 Dec. Nothing bad found, read at 8:30 am. 1 story unclear")]
-    [InlineData("The port will not reopen", "The army closed the port for good this morning.", "held", "News read from 7 Dec. Bad industry news: \"The port will not reopen\", example.invalid, 6 Jan. It stops buys today and is read again tomorrow. 1 story unclear")]
+    [InlineData("The strike a day on", "People still speak of how missiles struck the port.", "clear", "News read from 7 Dec. Nothing bad found, read at 8:30 am")]
+    [InlineData("The port will not reopen", "The army closed the port for good this morning.", "held", "News read from 7 Dec. Bad industry news: \"The port will not reopen\", example.invalid, 6 Jan. It stops buys today and is read again tomorrow")]
     public async Task AnEventAStockHadSettledFromHoldsNothingWhenToldAgainAndHoldsTheOrderOnceItGetsWorse(string title, string words, string state, string line)
     {
         using var store = await IndustryStore();
@@ -85,8 +85,8 @@ public partial class FixtureExpectations
     // Two events of one day, the stock settled from the first and not from the second: the second holds it. Settled from both, it is
     // told the newest.
     [Theory]
-    [InlineData("2027-01-04T18:00:00Z", "held", "News read from 7 Dec. Bad industry news: \"A levy on cruises\", example.invalid, 4 Jan. It stops buys today and is read again tomorrow. 1 story unclear")]
-    [InlineData("2027-01-04T14:10:00Z", "clear", "News read from 7 Dec. Industry news that stops no buy: \"A levy on cruises\", example.invalid, 4 Jan. The stock has traded a full session since and did not fall more than a typical day's move. Nothing else bad found, read at 8:30 am. 1 story unclear")]
+    [InlineData("2027-01-04T18:00:00Z", "held", "News read from 7 Dec. Bad industry news: \"A levy on cruises\", example.invalid, 4 Jan. It stops buys today and is read again tomorrow")]
+    [InlineData("2027-01-04T14:10:00Z", "clear", "News read from 7 Dec. Industry news that stops no buy: \"A levy on cruises\", example.invalid, 4 Jan. The stock has traded a full session since and did not fall more than a typical day's move. Nothing else bad found, read at 8:30 am")]
     public async Task OfTwoEventsTheOneAStockHasNotSettledFromHoldsItsOrder(string second, string state, string line)
     {
         using var store = await IndustryStore();
@@ -104,7 +104,7 @@ public partial class FixtureExpectations
     // worse holds the order from its own instant.
     [Theory]
     [InlineData("The strike a day on", "People still speak of how missiles struck the port.", "clear", PassedTheFourth)]
-    [InlineData("The port will not reopen", "The army closed the port for good this morning.", "held", "News read from 7 Dec. Bad industry news: \"The port will not reopen\", example.invalid, 4 Jan. It stops buys today and is read again tomorrow. 1 story unclear")]
+    [InlineData("The port will not reopen", "The army closed the port for good this morning.", "held", "News read from 7 Dec. Bad industry news: \"The port will not reopen\", example.invalid, 4 Jan. It stops buys today and is read again tomorrow")]
     public async Task ALaterStoryOfTheSameDayHoldsAnOrderOnlyWhereTheEventGotWorse(string title, string words, string state, string line)
     {
         using var store = await IndustryStore();
