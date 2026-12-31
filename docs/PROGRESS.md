@@ -20694,6 +20694,10 @@ Checks:     the sweep of every page fails where an older version is drawn, count
             do not come to its result, and where the page as it opens names one.
 Moved:      no pinned file of a live rule changed, and none the sums read.
 Guide:      a part of its own on older versions, and its accounts of a strategy's page and of what a count holds.
+Swept:      every page over a copy of the store, 5,078 of them and 181,415 checks: 41 findings, none on the new page and none of an older
+            version anywhere else. 26 are Run's page quoting the words of the sweep before this one, which that copy alone keeps. 15 are
+            six cancelled orders of Bounce drawn as rows, fault 57, the page faults' stage's. The two pages read in 3.0 and 3.2 seconds
+            at 28.4's sweep were read again and neither was slow.
 Tests:      6,842, 16 more than 28.4.
 Mutated:    84, in a copy of the tree, by the rule stated before the run: each thing an added or changed line decides made the plainest
             wrong one. 64 turned a test red that stood, and 19 did once checks were written for them. The last made no difference,
